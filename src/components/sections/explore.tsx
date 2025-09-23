@@ -2,6 +2,7 @@ import { Filter, Grid, List } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { NFTCard } from "@/components/ui/nft-card";
+import { useState } from "react";
 import nft1 from "@/assets/nft-1.jpg";
 import nft2 from "@/assets/nft-2.jpg";
 import nft3 from "@/assets/nft-3.jpg";
@@ -65,6 +66,32 @@ const nfts = [
 ];
 
 export function Explore() {
+  const [sortBy, setSortBy] = useState("recent");
+  const [viewMode, setViewMode] = useState("grid");
+  const [filteredNfts, setFilteredNfts] = useState(nfts);
+
+  const handleSort = (value: string) => {
+    setSortBy(value);
+    let sorted = [...nfts];
+    
+    switch (value) {
+      case "price-low":
+        sorted.sort((a, b) => parseFloat(a.price) - parseFloat(b.price));
+        break;
+      case "price-high":
+        sorted.sort((a, b) => parseFloat(b.price) - parseFloat(a.price));
+        break;
+      case "popular":
+        sorted.sort((a, b) => b.likes - a.likes);
+        break;
+      case "recent":
+      default:
+        // Keep original order for recent
+        break;
+    }
+    
+    setFilteredNfts(sorted);
+  };
   return (
     <section className="py-16 bg-background">
       <div className="container mx-auto px-4">
@@ -82,11 +109,11 @@ export function Explore() {
           
           {/* Filters and View Controls */}
           <div className="flex items-center gap-4 mt-4 lg:mt-0">
-            <Select defaultValue="recent">
-              <SelectTrigger className="w-32">
+            <Select value={sortBy} onValueChange={handleSort}>
+              <SelectTrigger className="w-40 bg-background border-border">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="bg-background border-border shadow-lg z-50">
                 <SelectItem value="recent">Recently Added</SelectItem>
                 <SelectItem value="price-low">Price: Low to High</SelectItem>
                 <SelectItem value="price-high">Price: High to Low</SelectItem>
@@ -94,16 +121,26 @@ export function Explore() {
               </SelectContent>
             </Select>
             
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" className="border-border hover:bg-lumio-surface">
               <Filter className="w-4 h-4 mr-2" />
               Filters
             </Button>
             
-            <div className="flex border border-border rounded-lg p-1">
-              <Button variant="ghost" size="sm" className="p-2">
+            <div className="flex border border-border rounded-lg p-1 bg-background">
+              <Button 
+                variant={viewMode === "grid" ? "secondary" : "ghost"} 
+                size="sm" 
+                className="p-2"
+                onClick={() => setViewMode("grid")}
+              >
                 <Grid className="w-4 h-4" />
               </Button>
-              <Button variant="ghost" size="sm" className="p-2">
+              <Button 
+                variant={viewMode === "list" ? "secondary" : "ghost"} 
+                size="sm" 
+                className="p-2"
+                onClick={() => setViewMode("list")}
+              >
                 <List className="w-4 h-4" />
               </Button>
             </div>
@@ -111,8 +148,12 @@ export function Explore() {
         </div>
 
         {/* NFT Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {nfts.map((nft) => (
+        <div className={`${
+          viewMode === "grid" 
+            ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" 
+            : "flex flex-col gap-4"
+        }`}>
+          {filteredNfts.map((nft) => (
             <NFTCard
               key={nft.id}
               image={nft.image}
@@ -121,6 +162,7 @@ export function Explore() {
               price={nft.price}
               likes={nft.likes}
               views={nft.views}
+              className={viewMode === "list" ? "flex-row max-w-none" : ""}
             />
           ))}
         </div>
