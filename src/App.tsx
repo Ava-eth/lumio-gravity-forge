@@ -7,7 +7,7 @@ import Index from "./pages/Index";
 import Profile from "./pages/Profile";
 import Create from "./pages/Create";
 import Live from "./pages/Live";
-import Marketplace from "./pages/Marketplace";
+
 import NotFound from "./pages/NotFound";
 
 const App = () => (
@@ -22,7 +22,7 @@ const App = () => (
           <Route path="/profile" element={<Profile />} />
           <Route path="/create" element={<Create />} />
           <Route path="/live" element={<Live />} />
-          <Route path="/marketplace" element={<Marketplace />} />
+          
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

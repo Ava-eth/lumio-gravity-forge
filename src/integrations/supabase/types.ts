@@ -82,6 +82,124 @@ export type Database = {
           },
         ]
       }
+      marketplace_bids: {
+        Row: {
+          bid_amount: number
+          bidder_wallet_address: string
+          created_at: string
+          currency: string
+          id: string
+          is_winning_bid: boolean | null
+          marketplace_item_id: string
+          transaction_hash: string | null
+        }
+        Insert: {
+          bid_amount: number
+          bidder_wallet_address: string
+          created_at?: string
+          currency?: string
+          id?: string
+          is_winning_bid?: boolean | null
+          marketplace_item_id: string
+          transaction_hash?: string | null
+        }
+        Update: {
+          bid_amount?: number
+          bidder_wallet_address?: string
+          created_at?: string
+          currency?: string
+          id?: string
+          is_winning_bid?: boolean | null
+          marketplace_item_id?: string
+          transaction_hash?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_bids_item_id_fkey"
+            columns: ["marketplace_item_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketplace_items: {
+        Row: {
+          auction_end_time: string | null
+          auction_id: number | null
+          auction_start_time: string | null
+          contract_address: string | null
+          created_at: string
+          currency: string
+          expires_at: string | null
+          highest_bid: number | null
+          highest_bidder_wallet: string | null
+          id: string
+          is_active: boolean
+          listing_type: string
+          nft_id: string
+          price: number
+          reserve_price: number | null
+          seller_wallet_address: string
+          start_price: number | null
+          token_id: number | null
+          transaction_hash: string | null
+          updated_at: string
+        }
+        Insert: {
+          auction_end_time?: string | null
+          auction_id?: number | null
+          auction_start_time?: string | null
+          contract_address?: string | null
+          created_at?: string
+          currency?: string
+          expires_at?: string | null
+          highest_bid?: number | null
+          highest_bidder_wallet?: string | null
+          id?: string
+          is_active?: boolean
+          listing_type?: string
+          nft_id: string
+          price: number
+          reserve_price?: number | null
+          seller_wallet_address: string
+          start_price?: number | null
+          token_id?: number | null
+          transaction_hash?: string | null
+          updated_at?: string
+        }
+        Update: {
+          auction_end_time?: string | null
+          auction_id?: number | null
+          auction_start_time?: string | null
+          contract_address?: string | null
+          created_at?: string
+          currency?: string
+          expires_at?: string | null
+          highest_bid?: number | null
+          highest_bidder_wallet?: string | null
+          id?: string
+          is_active?: boolean
+          listing_type?: string
+          nft_id?: string
+          price?: number
+          reserve_price?: number | null
+          seller_wallet_address?: string
+          start_price?: number | null
+          token_id?: number | null
+          transaction_hash?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_items_nft_id_fkey"
+            columns: ["nft_id"]
+            isOneToOne: false
+            referencedRelation: "nfts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nfts: {
         Row: {
           attributes: Json | null
@@ -217,6 +335,29 @@ export type Database = {
       check_profile_completion: {
         Args: { user_row: Database["public"]["Tables"]["users"]["Row"] }
         Returns: boolean
+      }
+      get_marketplace_items_with_nft_details: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          auction_end_time: string
+          contract_address: string
+          created_at: string
+          creator_wallet: string
+          currency: string
+          expires_at: string
+          highest_bid: number
+          listing_type: string
+          marketplace_item_id: string
+          nft_attributes: Json
+          nft_description: string
+          nft_id: string
+          nft_image_url: string
+          nft_name: string
+          owner_wallet: string
+          price: number
+          seller_wallet: string
+          token_id: number
+        }[]
       }
       is_collection_live: {
         Args: {
