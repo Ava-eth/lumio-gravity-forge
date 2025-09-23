@@ -1,4 +1,4 @@
-import { Search, User, Plus, Menu, ChevronDown, LogOut, UserIcon, Activity, Award, Trophy, Palette, Music, Gamepad2, Camera } from "lucide-react";
+import { Search, User, Plus, Menu, ChevronDown, LogOut, UserIcon, Activity, Award, Trophy, Palette, Music, Gamepad2, Camera, Flame, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -23,6 +23,7 @@ import logo from "@/assets/logo.png";
 
 export function Navbar() {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { isConnected, user, connectWallet, disconnectWallet, loading } = useWallet();
   const navigate = useNavigate();
   return (
@@ -45,45 +46,50 @@ export function Navbar() {
                     <NavigationMenuTrigger className="text-foreground hover:text-lumio-primary bg-transparent data-[state=open]:bg-transparent">
                       Explore
                     </NavigationMenuTrigger>
-                    <NavigationMenuContent>
-                      <div className="w-56 p-2 bg-background border border-border shadow-lg z-50">
-                        <div className="grid gap-1">
-                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
-                            <Palette className="w-4 h-4 mr-2 text-purple-400" />
-                            Digital Art
-                          </Button>
-                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
-                            <Camera className="w-4 h-4 mr-2 text-blue-400" />
-                            Photography
-                          </Button>
-                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
-                            <div className="w-4 h-4 mr-2 bg-gradient-to-r from-cyan-400 to-blue-500 rounded" />
-                            3D Art
-                          </Button>
-                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
-                            <div className="w-4 h-4 mr-2 bg-gradient-to-r from-pink-400 to-purple-500 rounded" />
-                            Abstract
-                          </Button>
-                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
-                            <Gamepad2 className="w-4 h-4 mr-2 text-green-400" />
-                            Gaming
-                          </Button>
-                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
-                            <Music className="w-4 h-4 mr-2 text-yellow-400" />
-                            Music
-                          </Button>
-                          <div className="border-t border-border my-1" />
-                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
-                            <Award className="w-4 h-4 mr-2 text-orange-400" />
-                            SBT
-                          </Button>
-                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
-                            <Trophy className="w-4 h-4 mr-2 text-amber-400" />
-                            OATS
-                          </Button>
-                        </div>
-                      </div>
-                    </NavigationMenuContent>
+                     <NavigationMenuContent>
+                       <div className="w-56 p-2 bg-background border border-border shadow-lg z-50">
+                         <div className="grid gap-1">
+                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface font-bold text-red-500">
+                             <Flame className="w-4 h-4 mr-2 text-red-500" />
+                             LIVE
+                           </Button>
+                           <div className="border-t border-border my-1" />
+                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
+                             <Palette className="w-4 h-4 mr-2 text-purple-400" />
+                             Digital Art
+                           </Button>
+                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
+                             <Camera className="w-4 h-4 mr-2 text-blue-400" />
+                             Photography
+                           </Button>
+                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
+                             <div className="w-4 h-4 mr-2 bg-gradient-to-r from-cyan-400 to-blue-500 rounded" />
+                             3D Art
+                           </Button>
+                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
+                             <div className="w-4 h-4 mr-2 bg-gradient-to-r from-pink-400 to-purple-500 rounded" />
+                             Abstract
+                           </Button>
+                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
+                             <Gamepad2 className="w-4 h-4 mr-2 text-green-400" />
+                             Gaming
+                           </Button>
+                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
+                             <Music className="w-4 h-4 mr-2 text-yellow-400" />
+                             Music
+                           </Button>
+                           <div className="border-t border-border my-1" />
+                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
+                             <Award className="w-4 h-4 mr-2 text-orange-400" />
+                             SBT
+                           </Button>
+                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
+                             <Trophy className="w-4 h-4 mr-2 text-amber-400" />
+                             OATS
+                           </Button>
+                         </div>
+                       </div>
+                     </NavigationMenuContent>
                   </NavigationMenuItem>
                 </NavigationMenuList>
               </NavigationMenu>
@@ -195,12 +201,170 @@ export function Navbar() {
                 </DropdownMenu>
               )}
 
-              <Button variant="ghost" size="sm" className="lg:hidden">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="md:hidden"
+                onClick={() => setIsMobileMenuOpen(true)}
+              >
                 <Menu className="w-4 h-4" />
               </Button>
             </div>
           </div>
         </div>
+        
+        {/* Mobile Menu Overlay */}
+        {isMobileMenuOpen && (
+          <div className="fixed inset-0 z-50 md:hidden">
+            <div className="fixed inset-0 bg-black/50" onClick={() => setIsMobileMenuOpen(false)} />
+            <div className="fixed top-0 right-0 h-full w-80 bg-background border-l border-border shadow-lg">
+              <div className="flex items-center justify-between p-4 border-b border-border">
+                <h2 className="text-lg font-semibold">Menu</h2>
+                <Button variant="ghost" size="sm" onClick={() => setIsMobileMenuOpen(false)}>
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+              
+              <div className="p-4 space-y-4">
+                {/* Search */}
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                  <Input
+                    placeholder="Search NFTs..."
+                    className="pl-10 bg-lumio-surface border-border focus:border-lumio-primary"
+                  />
+                </div>
+                
+                {/* Navigation Items */}
+                <div className="space-y-2">
+                  <div>
+                    <h3 className="text-sm font-medium text-muted-foreground mb-2">Explore</h3>
+                    <div className="space-y-1 ml-4">
+                      <Button variant="ghost" className="w-full justify-start text-sm font-bold text-red-500">
+                        <Flame className="w-4 h-4 mr-2 text-red-500" />
+                        LIVE
+                      </Button>
+                      <Button variant="ghost" className="w-full justify-start text-sm">
+                        <Palette className="w-4 h-4 mr-2 text-purple-400" />
+                        Digital Art
+                      </Button>
+                      <Button variant="ghost" className="w-full justify-start text-sm">
+                        <Camera className="w-4 h-4 mr-2 text-blue-400" />
+                        Photography
+                      </Button>
+                      <Button variant="ghost" className="w-full justify-start text-sm">
+                        <div className="w-4 h-4 mr-2 bg-gradient-to-r from-cyan-400 to-blue-500 rounded" />
+                        3D Art
+                      </Button>
+                      <Button variant="ghost" className="w-full justify-start text-sm">
+                        <div className="w-4 h-4 mr-2 bg-gradient-to-r from-pink-400 to-purple-500 rounded" />
+                        Abstract
+                      </Button>
+                      <Button variant="ghost" className="w-full justify-start text-sm">
+                        <Gamepad2 className="w-4 h-4 mr-2 text-green-400" />
+                        Gaming
+                      </Button>
+                      <Button variant="ghost" className="w-full justify-start text-sm">
+                        <Music className="w-4 h-4 mr-2 text-yellow-400" />
+                        Music
+                      </Button>
+                      <Button variant="ghost" className="w-full justify-start text-sm">
+                        <Award className="w-4 h-4 mr-2 text-orange-400" />
+                        SBT
+                      </Button>
+                      <Button variant="ghost" className="w-full justify-start text-sm">
+                        <Trophy className="w-4 h-4 mr-2 text-amber-400" />
+                        OATS
+                      </Button>
+                    </div>
+                  </div>
+                  
+                  <Button variant="ghost" className="w-full justify-start">
+                    Collections
+                  </Button>
+                  
+                  {isConnected && (
+                    <button 
+                      onClick={() => {
+                        navigate('/create');
+                        setIsMobileMenuOpen(false);
+                      }}
+                      className="w-full text-left bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent font-semibold hover:opacity-80 transition-opacity cursor-pointer"
+                    >
+                      Create
+                    </button>
+                  )}
+                </div>
+                
+                {/* User Actions */}
+                <div className="border-t border-border pt-4">
+                  {!isConnected ? (
+                    <Button 
+                      variant="outline" 
+                      className="w-full border-lumio-primary text-lumio-primary hover:bg-lumio-primary hover:text-background"
+                      onClick={() => {
+                        connectWallet();
+                        setIsMobileMenuOpen(false);
+                      }}
+                      disabled={loading}
+                    >
+                      <Plus className="w-4 h-4 mr-2" />
+                      {loading ? 'Connecting...' : 'Connect Wallet'}
+                    </Button>
+                  ) : (
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-3 p-2 rounded-lg bg-lumio-surface">
+                        <Avatar className="h-8 w-8 border-2 border-lumio-primary">
+                          <AvatarImage src={user?.avatar_url} />
+                          <AvatarFallback className="bg-gradient-to-r from-lumio-primary to-lumio-secondary text-background text-sm font-bold">
+                            {user?.display_name?.[0] || 'U'}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <p className="text-sm font-medium">
+                            {user?.display_name || 'Anonymous User'}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {user?.wallet_address ? `${user.wallet_address.substring(0, 6)}...${user.wallet_address.substring(-4)}` : 'No address'}
+                          </p>
+                        </div>
+                      </div>
+                      
+                      <Button variant="ghost" className="w-full justify-start" onClick={() => {
+                        navigate(`/profile/${user?.wallet_address}`);
+                        setIsMobileMenuOpen(false);
+                      }}>
+                        <UserIcon className="w-4 h-4 mr-2" />
+                        Profile
+                      </Button>
+                      
+                      <Button variant="ghost" className="w-full justify-start" onClick={() => {
+                        navigate('/create');
+                        setIsMobileMenuOpen(false);
+                      }}>
+                        <Plus className="w-4 h-4 mr-2" />
+                        Create
+                      </Button>
+                      
+                      <Button variant="ghost" className="w-full justify-start">
+                        <Activity className="w-4 h-4 mr-2" />
+                        Activity
+                      </Button>
+                      
+                      <Button variant="ghost" className="w-full justify-start text-red-500 hover:text-red-400" onClick={() => {
+                        disconnectWallet();
+                        setIsMobileMenuOpen(false);
+                      }}>
+                        <LogOut className="w-4 h-4 mr-2" />
+                        Disconnect Wallet
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </nav>
   );
