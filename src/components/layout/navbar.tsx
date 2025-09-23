@@ -1,7 +1,19 @@
-import { Search, User, Plus, Menu } from "lucide-react";
+import { Search, User, Plus, Menu, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+} from "@/components/ui/navigation-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export function Navbar() {
   return (
@@ -17,21 +29,33 @@ export function Navbar() {
               <span className="text-2xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
                 LUMIO
               </span>
-              <Badge variant="outline" className="ml-2 text-xs border-lumio-accent text-lumio-accent">
-                Gravity L1
-              </Badge>
             </div>
             
             {/* Navigation Links */}
             <div className="hidden md:flex items-center space-x-6">
-              <Button variant="ghost" className="text-foreground hover:text-lumio-primary">
-                Explore
-              </Button>
+              <NavigationMenu>
+                <NavigationMenuList>
+                  <NavigationMenuItem>
+                    <NavigationMenuTrigger className="text-foreground hover:text-lumio-primary bg-transparent">
+                      Explore
+                    </NavigationMenuTrigger>
+                    <NavigationMenuContent>
+                      <div className="w-48 p-2">
+                        <div className="grid gap-1">
+                          <Button variant="ghost" className="justify-start text-sm">Digital Art</Button>
+                          <Button variant="ghost" className="justify-start text-sm">Photography</Button>
+                          <Button variant="ghost" className="justify-start text-sm">3D Art</Button>
+                          <Button variant="ghost" className="justify-start text-sm">Abstract</Button>
+                          <Button variant="ghost" className="justify-start text-sm">Gaming</Button>
+                          <Button variant="ghost" className="justify-start text-sm">Music</Button>
+                        </div>
+                      </div>
+                    </NavigationMenuContent>
+                  </NavigationMenuItem>
+                </NavigationMenuList>
+              </NavigationMenu>
               <Button variant="ghost" className="text-foreground hover:text-lumio-primary">
                 Collections
-              </Button>
-              <Button variant="ghost" className="text-foreground hover:text-lumio-primary">
-                Activity
               </Button>
             </div>
           </div>
@@ -54,9 +78,30 @@ export function Navbar() {
               Create
             </Button>
             
-            <Button variant="ghost" size="sm" className="hidden sm:flex">
-              <User className="w-4 h-4" />
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm" className="hidden sm:flex">
+                  <User className="w-4 h-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48 bg-background border border-border">
+                <DropdownMenuItem>
+                  <span>Connect Wallet</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <span>Activity</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <span>My Profile</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <span>My Collections</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <span>Settings</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             <Button variant="ghost" size="sm" className="md:hidden">
               <Menu className="w-4 h-4" />
