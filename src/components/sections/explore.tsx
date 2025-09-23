@@ -5,17 +5,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MarketplaceNFTCard } from "@/components/ui/marketplace-nft-card";
 import { useMarketplaceData } from "@/hooks/useMarketplaceData";
 import { useState } from "react";
-
 export function Explore() {
-  const { marketplaceItems, isLoading, error } = useMarketplaceData();
+  const {
+    marketplaceItems,
+    isLoading,
+    error
+  } = useMarketplaceData();
   const [sortBy, setSortBy] = useState("recent");
   const [viewMode, setViewMode] = useState("grid");
   const [activeTab, setActiveTab] = useState("all");
-
   const handleSort = (value: string) => {
     setSortBy(value);
   };
-
   const filteredItems = marketplaceItems.filter(item => {
     if (activeTab === "fixed_price") return item.listing_type === "fixed_price";
     if (activeTab === "auction") return item.listing_type === "auction";
@@ -33,32 +34,23 @@ export function Explore() {
         return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     }
   });
-
   if (error) {
-    return (
-      <section className="py-16 bg-background">
+    return <section className="py-16 bg-background">
         <div className="container mx-auto px-4 text-center">
           <p className="text-destructive">Error loading marketplace items: {error.message}</p>
         </div>
-      </section>
-    );
+      </section>;
   }
-
-  return (
-    <section className="py-16 bg-background">
+  return <section className="py-16 bg-background">
       <div className="container mx-auto px-4">
         {/* Header */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-8">
           <div>
             <h2 className="text-3xl font-bold mb-2">
               Explore{" "}
-              <span className="bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
-                Marketplace
-              </span>
+              <span className="bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent"></span>
             </h2>
-            <p className="text-muted-foreground">
-              Discover and trade amazing NFTs from verified creators on Gravity
-            </p>
+            <p className="text-muted-foreground">Discover, mint and trade amazing NFTs on Gravity </p>
           </div>
           
           {/* Filters and View Controls */}
@@ -81,20 +73,10 @@ export function Explore() {
             </Button>
             
             <div className="flex border border-border rounded-lg p-1 bg-background">
-              <Button 
-                variant={viewMode === "grid" ? "secondary" : "ghost"} 
-                size="sm" 
-                className="p-2"
-                onClick={() => setViewMode("grid")}
-              >
+              <Button variant={viewMode === "grid" ? "secondary" : "ghost"} size="sm" className="p-2" onClick={() => setViewMode("grid")}>
                 <Grid className="w-4 h-4" />
               </Button>
-              <Button 
-                variant={viewMode === "list" ? "secondary" : "ghost"} 
-                size="sm" 
-                className="p-2"
-                onClick={() => setViewMode("list")}
-              >
+              <Button variant={viewMode === "list" ? "secondary" : "ghost"} size="sm" className="p-2" onClick={() => setViewMode("list")}>
                 <List className="w-4 h-4" />
               </Button>
             </div>
@@ -126,38 +108,23 @@ export function Explore() {
               </span>
             </div>
             
-            {isLoading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {Array.from({ length: 8 }).map((_, i) => (
-                  <div key={i} className="animate-pulse">
+            {isLoading ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {Array.from({
+              length: 8
+            }).map((_, i) => <div key={i} className="animate-pulse">
                     <div className="bg-muted h-64 rounded-lg mb-4" />
                     <div className="bg-muted h-4 rounded mb-2" />
                     <div className="bg-muted h-6 rounded" />
-                  </div>
-                ))}
-              </div>
-            ) : filteredItems.length > 0 ? (
-              <div className={`${
-                viewMode === "grid" 
-                  ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" 
-                  : "flex flex-col gap-3 max-w-4xl mx-auto"
-              }`}>
-                {filteredItems.map((item) => (
-                  <MarketplaceNFTCard
-                    key={item.marketplace_item_id}
-                    item={item}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-12">
+                  </div>)}
+              </div> : filteredItems.length > 0 ? <div className={`${viewMode === "grid" ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" : "flex flex-col gap-3 max-w-4xl mx-auto"}`}>
+                {filteredItems.map(item => <MarketplaceNFTCard key={item.marketplace_item_id} item={item} />)}
+              </div> : <div className="text-center py-12">
                 <ShoppingCart className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
                 <h3 className="text-lg font-semibold mb-2">No items available</h3>
                 <p className="text-muted-foreground">
                   Be the first to list an NFT on the marketplace!
                 </p>
-              </div>
-            )}
+              </div>}
           </TabsContent>
 
           <TabsContent value="fixed_price" className="space-y-6">
@@ -168,38 +135,23 @@ export function Explore() {
               </span>
             </div>
             
-            {isLoading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <div key={i} className="animate-pulse">
+            {isLoading ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {Array.from({
+              length: 6
+            }).map((_, i) => <div key={i} className="animate-pulse">
                     <div className="bg-muted h-64 rounded-lg mb-4" />
                     <div className="bg-muted h-4 rounded mb-2" />
                     <div className="bg-muted h-6 rounded" />
-                  </div>
-                ))}
-              </div>
-            ) : filteredItems.length > 0 ? (
-              <div className={`${
-                viewMode === "grid" 
-                  ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" 
-                  : "flex flex-col gap-3 max-w-4xl mx-auto"
-              }`}>
-                {filteredItems.map((item) => (
-                  <MarketplaceNFTCard
-                    key={item.marketplace_item_id}
-                    item={item}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-12">
+                  </div>)}
+              </div> : filteredItems.length > 0 ? <div className={`${viewMode === "grid" ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" : "flex flex-col gap-3 max-w-4xl mx-auto"}`}>
+                {filteredItems.map(item => <MarketplaceNFTCard key={item.marketplace_item_id} item={item} />)}
+              </div> : <div className="text-center py-12">
                 <ShoppingCart className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
                 <h3 className="text-lg font-semibold mb-2">No buy now items</h3>
                 <p className="text-muted-foreground">
                   Check back later for fixed-price NFTs!
                 </p>
-              </div>
-            )}
+              </div>}
           </TabsContent>
 
           <TabsContent value="auction" className="space-y-6">
@@ -210,41 +162,25 @@ export function Explore() {
               </span>
             </div>
             
-            {isLoading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="animate-pulse">
+            {isLoading ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {Array.from({
+              length: 4
+            }).map((_, i) => <div key={i} className="animate-pulse">
                     <div className="bg-muted h-64 rounded-lg mb-4" />
                     <div className="bg-muted h-4 rounded mb-2" />
                     <div className="bg-muted h-6 rounded" />
-                  </div>
-                ))}
-              </div>
-            ) : filteredItems.length > 0 ? (
-              <div className={`${
-                viewMode === "grid" 
-                  ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" 
-                  : "flex flex-col gap-3 max-w-4xl mx-auto"
-              }`}>
-                {filteredItems.map((item) => (
-                  <MarketplaceNFTCard
-                    key={item.marketplace_item_id}
-                    item={item}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-12">
+                  </div>)}
+              </div> : filteredItems.length > 0 ? <div className={`${viewMode === "grid" ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" : "flex flex-col gap-3 max-w-4xl mx-auto"}`}>
+                {filteredItems.map(item => <MarketplaceNFTCard key={item.marketplace_item_id} item={item} />)}
+              </div> : <div className="text-center py-12">
                 <Gavel className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
                 <h3 className="text-lg font-semibold mb-2">No active auctions</h3>
                 <p className="text-muted-foreground">
                   Check back later for exciting auction opportunities!
                 </p>
-              </div>
-            )}
+              </div>}
           </TabsContent>
         </Tabs>
       </div>
-    </section>
-  );
+    </section>;
 }

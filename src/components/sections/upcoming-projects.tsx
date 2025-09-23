@@ -1,13 +1,7 @@
 import { Calendar, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProjectCard } from "@/components/ui/project-card";
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@/components/ui/carousel";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
 import nft1 from "@/assets/nft-1.jpg";
 import nft2 from "@/assets/nft-2.jpg";
@@ -59,42 +53,23 @@ export function UpcomingProjects() {
                 Projects
               </span>
             </h2>
-            <p className="text-muted-foreground">Get ready for the next wave of amazing NFT collections</p>
+            <p className="text-muted-foreground">Get ready for the next wave of NFT collections</p>
           </div>
           
-          <Button variant="outline" className="mt-4 lg:mt-0 border-lumio-secondary text-lumio-secondary hover:bg-lumio-secondary hover:text-background">
-            View All Projects
-            <ArrowRight className="w-4 h-4 ml-2" />
-          </Button>
+          
         </div>
 
         {/* Projects Carousel */}
-        <Carousel
-          opts={{
-            align: "start",
-            loop: true,
-          }}
-          plugins={[
-            Autoplay({
-              delay: 3000,
-            }),
-          ]}
-          className="w-full"
-        >
+        <Carousel opts={{
+        align: "start",
+        loop: true
+      }} plugins={[Autoplay({
+        delay: 3000
+      })]} className="w-full">
           <CarouselContent>
-            {upcomingProjects.map((project) => (
-              <CarouselItem key={project.id} className="md:basis-1/2 lg:basis-1/3">
-                <ProjectCard 
-                  image={project.image} 
-                  title={project.title} 
-                  description={project.description} 
-                  mintDate={project.mintDate} 
-                  totalSupply={project.totalSupply} 
-                  followers={project.followers} 
-                  isLive={project.isLive} 
-                />
-              </CarouselItem>
-            ))}
+            {upcomingProjects.map(project => <CarouselItem key={project.id} className="md:basis-1/2 lg:basis-1/3">
+                <ProjectCard image={project.image} title={project.title} description={project.description} mintDate={project.mintDate} totalSupply={project.totalSupply} followers={project.followers} isLive={project.isLive} />
+              </CarouselItem>)}
           </CarouselContent>
           <CarouselPrevious />
           <CarouselNext />
