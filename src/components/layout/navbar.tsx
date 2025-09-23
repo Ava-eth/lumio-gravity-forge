@@ -49,7 +49,11 @@ export function Navbar() {
                      <NavigationMenuContent>
                        <div className="w-56 p-2 bg-background border border-border shadow-lg z-50">
                          <div className="grid gap-1">
-                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface font-bold text-red-500">
+                           <Button 
+                             variant="ghost" 
+                             className="justify-start text-sm hover:bg-lumio-surface font-bold text-red-500"
+                             onClick={() => navigate('/live')}
+                           >
                              <Flame className="w-4 h-4 mr-2 text-red-500" />
                              LIVE
                            </Button>
@@ -240,7 +244,14 @@ export function Navbar() {
                   <div>
                     <h3 className="text-sm font-medium text-muted-foreground mb-2">Explore</h3>
                     <div className="space-y-1 ml-4">
-                      <Button variant="ghost" className="w-full justify-start text-sm font-bold text-red-500">
+                      <Button 
+                        variant="ghost" 
+                        className="w-full justify-start text-sm font-bold text-red-500"
+                        onClick={() => {
+                          navigate('/live');
+                          setIsMobileMenuOpen(false);
+                        }}
+                      >
                         <Flame className="w-4 h-4 mr-2 text-red-500" />
                         LIVE
                       </Button>
