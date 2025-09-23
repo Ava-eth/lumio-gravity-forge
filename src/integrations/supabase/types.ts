@@ -14,7 +14,174 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      collections: {
+        Row: {
+          banner_image: string | null
+          category: string | null
+          created_at: string
+          creator_id: string
+          description: string | null
+          discord_url: string | null
+          featured_image: string | null
+          id: string
+          instagram_url: string | null
+          name: string
+          twitter_url: string | null
+          updated_at: string
+          website_url: string | null
+        }
+        Insert: {
+          banner_image?: string | null
+          category?: string | null
+          created_at?: string
+          creator_id: string
+          description?: string | null
+          discord_url?: string | null
+          featured_image?: string | null
+          id?: string
+          instagram_url?: string | null
+          name: string
+          twitter_url?: string | null
+          updated_at?: string
+          website_url?: string | null
+        }
+        Update: {
+          banner_image?: string | null
+          category?: string | null
+          created_at?: string
+          creator_id?: string
+          description?: string | null
+          discord_url?: string | null
+          featured_image?: string | null
+          id?: string
+          instagram_url?: string | null
+          name?: string
+          twitter_url?: string | null
+          updated_at?: string
+          website_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "collections_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nfts: {
+        Row: {
+          attributes: Json | null
+          category: string | null
+          collection_id: string | null
+          created_at: string
+          creator_id: string
+          currency: string | null
+          description: string | null
+          id: string
+          image_url: string
+          is_listed: boolean | null
+          name: string
+          owner_id: string
+          price: number | null
+          updated_at: string
+        }
+        Insert: {
+          attributes?: Json | null
+          category?: string | null
+          collection_id?: string | null
+          created_at?: string
+          creator_id: string
+          currency?: string | null
+          description?: string | null
+          id?: string
+          image_url: string
+          is_listed?: boolean | null
+          name: string
+          owner_id: string
+          price?: number | null
+          updated_at?: string
+        }
+        Update: {
+          attributes?: Json | null
+          category?: string | null
+          collection_id?: string | null
+          created_at?: string
+          creator_id?: string
+          currency?: string | null
+          description?: string | null
+          id?: string
+          image_url?: string
+          is_listed?: boolean | null
+          name?: string
+          owner_id?: string
+          price?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nfts_collection_id_fkey"
+            columns: ["collection_id"]
+            isOneToOne: false
+            referencedRelation: "collections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nfts_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nfts_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      users: {
+        Row: {
+          avatar_url: string | null
+          bio: string | null
+          created_at: string
+          display_name: string | null
+          id: string
+          instagram_url: string | null
+          twitter_url: string | null
+          updated_at: string
+          wallet_address: string
+          website_url: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          instagram_url?: string | null
+          twitter_url?: string | null
+          updated_at?: string
+          wallet_address: string
+          website_url?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          bio?: string | null
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          instagram_url?: string | null
+          twitter_url?: string | null
+          updated_at?: string
+          wallet_address?: string
+          website_url?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
