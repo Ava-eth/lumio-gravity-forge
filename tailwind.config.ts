@@ -47,6 +47,13 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        lumio: {
+          primary: "hsl(var(--lumio-primary))",
+          secondary: "hsl(var(--lumio-secondary))",
+          accent: "hsl(var(--lumio-accent))",
+          surface: "hsl(var(--lumio-surface))",
+          "surface-hover": "hsl(var(--lumio-surface-hover))",
+        },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",
