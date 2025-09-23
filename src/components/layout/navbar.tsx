@@ -1,6 +1,7 @@
-import { Search, User, Plus, Menu, ChevronDown } from "lucide-react";
+import { Search, User, Plus, Menu, ChevronDown, LogOut, UserIcon, Activity } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -13,12 +14,17 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { useState } from "react";
+import { useWallet } from "@/hooks/useWallet";
+import { useNavigate } from "react-router-dom";
 import logo from "@/assets/logo.png";
 
 export function Navbar() {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
+  const { isConnected, user, connectWallet, disconnectWallet, loading } = useWallet();
+  const navigate = useNavigate();
   return (
     <nav className="sticky top-0 z-50 w-full border-b border-border bg-background/80 backdrop-blur-lg">
       <div className="container mx-auto px-4">
@@ -98,14 +104,54 @@ export function Navbar() {
 
           {/* Right Actions */}
           <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" className="hidden sm:flex items-center gap-2 border-lumio-primary text-lumio-primary hover:bg-lumio-primary hover:text-background">
-              <Plus className="w-4 h-4" />
-              Connect Wallet
-            </Button>
-            
-            <Button variant="ghost" size="sm" className="hidden sm:flex">
-              Connect Wallet
-            </Button>
+            {!isConnected ? (
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={connectWallet}
+                disabled={loading}
+                className="hidden sm:flex items-center gap-2 border-lumio-primary text-lumio-primary hover:bg-lumio-primary hover:text-background"
+              >
+                <Plus className="w-4 h-4" />
+                {loading ? 'Connecting...' : 'Connect Wallet'}
+              </Button>
+            ) : (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className="hidden sm:flex items-center gap-2">
+                    <Avatar className="h-6 w-6">
+                      <AvatarImage src={user?.avatar_url} />
+                      <AvatarFallback className="bg-lumio-primary text-background text-xs">
+                        {user?.display_name?.[0] || 'U'}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="hidden md:inline">
+                      {user?.display_name || `${user?.wallet_address?.substring(0, 6)}...`}
+                    </span>
+                    <ChevronDown className="w-4 h-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuItem onClick={() => navigate(`/profile/${user?.wallet_address}`)}>
+                    <UserIcon className="w-4 h-4 mr-2" />
+                    Profile
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/create')}>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Create
+                  </DropdownMenuItem>
+                  <DropdownMenuItem>
+                    <Activity className="w-4 h-4 mr-2" />
+                    Activity
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={disconnectWallet}>
+                    <LogOut className="w-4 h-4 mr-2" />
+                    Disconnect Wallet
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
 
             <Button variant="ghost" size="sm" className="md:hidden">
               <Menu className="w-4 h-4" />
