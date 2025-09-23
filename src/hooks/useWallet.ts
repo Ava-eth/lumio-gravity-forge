@@ -72,34 +72,16 @@ export const useWalletConnection = () => {
       setIsConnected(true);
       localStorage.setItem('wallet_address', mockAddress);
 
-      // Create or fetch user
-      const { data: existingUser, error: fetchError } = await supabase
-        .from('users')
-        .select('*')
-        .eq('wallet_address', mockAddress)
-        .single();
-
-      if (fetchError && fetchError.code === 'PGRST116') {
-        // User doesn't exist, create new user
-        const { data: newUser, error: createError } = await supabase
-          .from('users')
-          .insert([
-            {
-              wallet_address: mockAddress,
-              display_name: `User_${mockAddress.substring(0, 8)}`,
-            }
-          ])
-          .select()
-          .single();
-
-        if (createError) {
-          console.error('Error creating user:', createError);
-        } else {
-          setUser(newUser);
-        }
-      } else if (!fetchError) {
-        setUser(existingUser);
-      }
+      // Create or fetch user with mock data for now
+      const mockUser = {
+        id: `mock-user-${Date.now()}`,
+        wallet_address: mockAddress,
+        display_name: `User_${mockAddress.substring(0, 8)}`,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+      
+      setUser(mockUser);
     } catch (error) {
       console.error('Error connecting wallet:', error);
     } finally {
