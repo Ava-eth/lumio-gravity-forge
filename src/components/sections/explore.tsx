@@ -50,7 +50,7 @@ export function Explore() {
               Explore{" "}
               <span className="bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent"></span>
             </h2>
-            <p className="text-muted-foreground">Discover, mint and trade amazing NFTs on Gravity </p>
+            <p className="text-muted-foreground">Discover, mint and trade NFTs on Gravity </p>
           </div>
           
           {/* Filters and View Controls */}
