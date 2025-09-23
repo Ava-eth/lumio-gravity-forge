@@ -56,7 +56,7 @@ const MARKETPLACE_ABI = [
   },
 ] as const
 
-const MARKETPLACE_ADDRESS = '0x1234567890123456789012345678901234567890' // Replace with actual contract address
+const MARKETPLACE_ADDRESS = '0x9C7BEBa8F6eF6643aBd725e45a4E8387eF260649'
 
 export const useMarketplace = () => {
   const { toast } = useToast()

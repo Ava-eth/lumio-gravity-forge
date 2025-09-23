@@ -13,8 +13,8 @@ const config: HardhatUserConfig = {
   },
   networks: {
     gravity: {
-      url: "https://rpc.gravity.xyz", // Gravity network RPC
-      chainId: 1625, // Gravity chain ID
+      url: "https://rpc.gravity.xyz",
+      chainId: 1625,
       accounts: process.env.PRIVATE_KEY !== undefined ? [process.env.PRIVATE_KEY] : [],
     },
     localhost: {
@@ -24,7 +24,17 @@ const config: HardhatUserConfig = {
   etherscan: {
     apiKey: {
       gravity: "YOUR_GRAVITY_EXPLORER_API_KEY"
-    }
+    },
+    customChains: [
+      {
+        network: "gravity",
+        chainId: 1625,
+        urls: {
+          apiURL: "https://explorer.gravity.xyz/api",
+          browserURL: "https://explorer.gravity.xyz/"
+        }
+      }
+    ]
   }
 };
 
