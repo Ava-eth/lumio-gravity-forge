@@ -14,8 +14,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useState } from "react";
+import logo from "@/assets/logo.png";
 
 export function Navbar() {
+  const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   return (
     <nav className="sticky top-0 z-50 w-full border-b border-border bg-background/80 backdrop-blur-lg">
       <div className="container mx-auto px-4">
@@ -23,12 +26,7 @@ export function Navbar() {
           {/* Logo */}
           <div className="flex items-center gap-8">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 bg-gradient-to-br from-lumio-primary to-lumio-secondary rounded-lg flex items-center justify-center">
-                <span className="text-background font-bold text-sm">L</span>
-              </div>
-              <span className="text-2xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
-                LUMIO
-              </span>
+              <img src={logo} alt="LUMIO" className="h-8 w-auto" />
             </div>
             
             {/* Navigation Links */}
@@ -61,13 +59,40 @@ export function Navbar() {
           </div>
 
           {/* Search Bar */}
-          <div className="hidden lg:flex items-center w-full max-w-md mx-8">
+          <div className="flex items-center w-full max-w-md mx-8">
             <div className="relative w-full">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-              <Input
-                placeholder="Search NFTs, collections, and creators"
-                className="pl-10 bg-lumio-surface border-border focus:border-lumio-primary"
-              />
+              {/* Desktop search bar */}
+              <div className="hidden lg:block relative w-full">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                <Input
+                  placeholder="Search NFTs, collections, and creators"
+                  className="pl-10 bg-lumio-surface border-border focus:border-lumio-primary"
+                />
+              </div>
+              
+              {/* Mobile/Tablet search */}
+              <div className="lg:hidden">
+                {isSearchExpanded ? (
+                  <div className="relative w-full">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                    <Input
+                      placeholder="Search..."
+                      className="pl-10 bg-lumio-surface border-border focus:border-lumio-primary"
+                      onBlur={() => setIsSearchExpanded(false)}
+                      autoFocus
+                    />
+                  </div>
+                ) : (
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => setIsSearchExpanded(true)}
+                    className="p-2"
+                  >
+                    <Search className="w-4 h-4" />
+                  </Button>
+                )}
+              </div>
             </div>
           </div>
 
