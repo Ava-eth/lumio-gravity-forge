@@ -161,10 +161,15 @@ export type Database = {
           bio: string | null
           created_at: string
           display_name: string | null
+          galxe_passport_id: string | null
+          galxe_passport_verified: boolean | null
           id: string
           instagram_url: string | null
+          is_verified_creator: boolean | null
+          profile_completed: boolean | null
           twitter_url: string | null
           updated_at: string
+          verification_date: string | null
           wallet_address: string
           website_url: string | null
         }
@@ -173,10 +178,15 @@ export type Database = {
           bio?: string | null
           created_at?: string
           display_name?: string | null
+          galxe_passport_id?: string | null
+          galxe_passport_verified?: boolean | null
           id?: string
           instagram_url?: string | null
+          is_verified_creator?: boolean | null
+          profile_completed?: boolean | null
           twitter_url?: string | null
           updated_at?: string
+          verification_date?: string | null
           wallet_address: string
           website_url?: string | null
         }
@@ -185,10 +195,15 @@ export type Database = {
           bio?: string | null
           created_at?: string
           display_name?: string | null
+          galxe_passport_id?: string | null
+          galxe_passport_verified?: boolean | null
           id?: string
           instagram_url?: string | null
+          is_verified_creator?: boolean | null
+          profile_completed?: boolean | null
           twitter_url?: string | null
           updated_at?: string
+          verification_date?: string | null
           wallet_address?: string
           website_url?: string | null
         }
@@ -199,6 +214,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_profile_completion: {
+        Args: { user_row: Database["public"]["Tables"]["users"]["Row"] }
+        Returns: boolean
+      }
       is_collection_live: {
         Args: {
           collection_row: Database["public"]["Tables"]["collections"]["Row"]
