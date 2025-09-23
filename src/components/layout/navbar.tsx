@@ -100,33 +100,12 @@ export function Navbar() {
           <div className="flex items-center gap-3">
             <Button variant="outline" size="sm" className="hidden sm:flex items-center gap-2 border-lumio-primary text-lumio-primary hover:bg-lumio-primary hover:text-background">
               <Plus className="w-4 h-4" />
-              Create
+              Connect Wallet
             </Button>
             
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="hidden sm:flex">
-                  <User className="w-4 h-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48 bg-background border border-border">
-                <DropdownMenuItem>
-                  <span>Connect Wallet</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <span>Activity</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <span>My Profile</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <span>My Collections</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <span>Settings</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <Button variant="ghost" size="sm" className="hidden sm:flex">
+              Connect Wallet
+            </Button>
 
             <Button variant="ghost" size="sm" className="md:hidden">
               <Menu className="w-4 h-4" />

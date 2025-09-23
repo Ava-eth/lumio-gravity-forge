@@ -1,6 +1,7 @@
 import { Twitter, MessageCircle, Github, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import logo from "@/assets/logo.png";
 
 export function Footer() {
   return (
@@ -10,12 +11,7 @@ export function Footer() {
           {/* Brand */}
           <div className="lg:col-span-1">
             <div className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 bg-gradient-to-br from-lumio-primary to-lumio-secondary rounded-lg flex items-center justify-center">
-                <span className="text-background font-bold text-sm">L</span>
-              </div>
-              <span className="text-2xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
-                LUMIO
-              </span>
+              <img src={logo} alt="LUMIO" className="h-8 w-auto" />
             </div>
             <p className="text-muted-foreground mb-4">
               The premier NFT marketplace on Gravity L1 blockchain, offering fast transactions and low fees.
