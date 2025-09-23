@@ -1,9 +1,8 @@
 import { createConfig, http } from 'wagmi'
-import { gravity } from 'wagmi/chains'
 import { metaMask, walletConnect, injected } from 'wagmi/connectors'
 
 // Define Gravity network chain
-const gravityChain = {
+export const gravityChain = {
   id: 1625,
   name: 'Gravity',
   nativeCurrency: {
