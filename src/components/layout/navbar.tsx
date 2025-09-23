@@ -36,9 +36,9 @@ export function Navbar() {
             </button>
           </div>
 
-          {/* Navigation Links - Moved to center */}
-          <div className="hidden lg:flex items-center justify-center flex-1 max-w-lg">
-            <div className="flex items-center space-x-8">
+          {/* Navigation Links - Responsive */}
+          <div className="hidden md:flex items-center justify-center flex-1 max-w-lg">
+            <div className="flex items-center space-x-6">
               <NavigationMenu>
                 <NavigationMenuList>
                   <NavigationMenuItem>
@@ -46,7 +46,7 @@ export function Navbar() {
                       Explore
                     </NavigationMenuTrigger>
                     <NavigationMenuContent>
-                      <div className="w-48 p-2 bg-background border border-border shadow-lg">
+                      <div className="w-48 p-2 bg-background border border-border shadow-lg z-50">
                         <div className="grid gap-1">
                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">Digital Art</Button>
                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">Photography</Button>
@@ -63,28 +63,31 @@ export function Navbar() {
               <Button variant="ghost" className="text-foreground hover:text-lumio-primary">
                 Collections
               </Button>
+              {/* Themed Gradient Create Button for tablets/desktop when connected */}
+              {isConnected && (
+                <Button 
+                  onClick={() => navigate('/create')}
+                  className="hidden md:flex bg-gradient-to-r from-lumio-primary to-lumio-secondary text-background hover:opacity-90 transition-opacity"
+                  size="sm"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Create
+                </Button>
+              )}
             </div>
           </div>
 
-          {/* Search Bar - Moved to right side */}
-          <div className="flex items-center gap-4">
-            {/* Desktop search bar */}
-            <div className="hidden md:block relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-              <Input
-                placeholder="Search NFTs..."
-                className="pl-10 w-64 bg-lumio-surface border-border focus:border-lumio-primary"
-              />
-            </div>
+          {/* User Actions and Search */}
+          <div className="flex items-center gap-3">
             
-            {/* Mobile/Tablet search */}
-            <div className="md:hidden">
+            {/* Mobile/Tablet search - Shows for tablet and mobile */}
+            <div className="lg:hidden">
               {isSearchExpanded ? (
-                <div className="absolute top-16 left-4 right-4 bg-background border border-border rounded-lg p-2 shadow-lg z-10">
+                <div className="absolute top-16 left-4 right-4 bg-background border border-border rounded-lg p-2 shadow-lg z-50">
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
                     <Input
-                      placeholder="Search..."
+                      placeholder="Search NFTs..."
                       className="pl-10 bg-lumio-surface border-border focus:border-lumio-primary"
                       onBlur={() => setIsSearchExpanded(false)}
                       autoFocus
@@ -101,6 +104,15 @@ export function Navbar() {
                   <Search className="w-4 h-4" />
                 </Button>
               )}
+            </div>
+            
+            {/* Desktop search bar - Only shows on large screens */}
+            <div className="hidden lg:block relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+              <Input
+                placeholder="Search NFTs..."
+                className="pl-10 w-64 bg-lumio-surface border-border focus:border-lumio-primary"
+              />
             </div>
 
             {/* User Actions */}
@@ -119,17 +131,17 @@ export function Navbar() {
               ) : (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="sm" className="hidden sm:flex items-center gap-2">
-                      <Avatar className="h-6 w-6">
+                    <Button variant="ghost" size="sm" className="hidden sm:flex items-center gap-2 hover:bg-lumio-surface">
+                      <Avatar className="h-8 w-8 border-2 border-lumio-primary">
                         <AvatarImage src={user?.avatar_url} />
-                        <AvatarFallback className="bg-lumio-primary text-background text-xs">
+                        <AvatarFallback className="bg-lumio-primary text-background text-sm font-semibold">
                           {user?.display_name?.[0] || 'U'}
                         </AvatarFallback>
                       </Avatar>
-                      <span className="hidden md:inline">
+                      <span className="hidden lg:inline text-foreground">
                         {user?.display_name || `${user?.wallet_address?.substring(0, 6)}...`}
                       </span>
-                      <ChevronDown className="w-4 h-4" />
+                      <ChevronDown className="w-4 h-4 text-muted-foreground" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-56 bg-background border-border shadow-lg z-50">
@@ -154,7 +166,7 @@ export function Navbar() {
                 </DropdownMenu>
               )}
 
-              <Button variant="ghost" size="sm" className="md:hidden">
+              <Button variant="ghost" size="sm" className="lg:hidden">
                 <Menu className="w-4 h-4" />
               </Button>
             </div>
