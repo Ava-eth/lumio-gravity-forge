@@ -1,97 +1,49 @@
-import { Filter, Grid, List } from "lucide-react";
+import { Filter, Grid, List, ShoppingCart, Gavel } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { NFTCard } from "@/components/ui/nft-card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { MarketplaceNFTCard } from "@/components/ui/marketplace-nft-card";
+import { useMarketplaceData } from "@/hooks/useMarketplaceData";
 import { useState } from "react";
-import nft1 from "@/assets/nft-1.jpg";
-import nft2 from "@/assets/nft-2.jpg";
-import nft3 from "@/assets/nft-3.jpg";
-import nft4 from "@/assets/nft-4.jpg";
-
-const nfts = [
-  {
-    id: 1,
-    image: nft1,
-    title: "Cyberpunk Cityscape #001",
-    creator: "NeonArtist",
-    price: "5.2",
-    likes: 234,
-    views: 1256,
-  },
-  {
-    id: 2,
-    image: nft2,
-    title: "Abstract Geometry",
-    creator: "DigitalMind",
-    price: "3.8",
-    likes: 189,
-    views: 892,
-  },
-  {
-    id: 3,
-    image: nft3,
-    title: "Mystical Forest",
-    creator: "FantasyCreator",
-    price: "7.1",
-    likes: 456,
-    views: 2134,
-  },
-  {
-    id: 4,
-    image: nft4,
-    title: "Cosmic Dreams",
-    creator: "SpaceArtist",
-    price: "4.5",
-    likes: 321,
-    views: 1678,
-  },
-  {
-    id: 5,
-    image: nft1,
-    title: "Urban Lights #002",
-    creator: "NeonArtist",
-    price: "6.3",
-    likes: 567,
-    views: 2890,
-  },
-  {
-    id: 6,
-    image: nft2,
-    title: "Digital Patterns",
-    creator: "DigitalMind",
-    price: "2.9",
-    likes: 145,
-    views: 734,
-  },
-];
 
 export function Explore() {
+  const { marketplaceItems, isLoading, error } = useMarketplaceData();
   const [sortBy, setSortBy] = useState("recent");
   const [viewMode, setViewMode] = useState("grid");
-  const [filteredNfts, setFilteredNfts] = useState(nfts);
+  const [activeTab, setActiveTab] = useState("all");
 
   const handleSort = (value: string) => {
     setSortBy(value);
-    let sorted = [...nfts];
-    
-    switch (value) {
+  };
+
+  const filteredItems = marketplaceItems.filter(item => {
+    if (activeTab === "fixed_price") return item.listing_type === "fixed_price";
+    if (activeTab === "auction") return item.listing_type === "auction";
+    return true; // all
+  }).sort((a, b) => {
+    switch (sortBy) {
       case "price-low":
-        sorted.sort((a, b) => parseFloat(a.price) - parseFloat(b.price));
-        break;
+        return a.price - b.price;
       case "price-high":
-        sorted.sort((a, b) => parseFloat(b.price) - parseFloat(a.price));
-        break;
+        return b.price - a.price;
       case "popular":
-        sorted.sort((a, b) => b.likes - a.likes);
-        break;
+        return b.highest_bid - a.highest_bid;
       case "recent":
       default:
-        // Keep original order for recent
-        break;
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     }
-    
-    setFilteredNfts(sorted);
-  };
+  });
+
+  if (error) {
+    return (
+      <section className="py-16 bg-background">
+        <div className="container mx-auto px-4 text-center">
+          <p className="text-destructive">Error loading marketplace items: {error.message}</p>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="py-16 bg-background">
       <div className="container mx-auto px-4">
@@ -101,10 +53,12 @@ export function Explore() {
             <h2 className="text-3xl font-bold mb-2">
               Explore{" "}
               <span className="bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
-                NFTs
+                Marketplace
               </span>
             </h2>
-            <p className="text-muted-foreground">Discover amazing digital art from creators on Gravity</p>
+            <p className="text-muted-foreground">
+              Discover and trade amazing NFTs from verified creators on Gravity
+            </p>
           </div>
           
           {/* Filters and View Controls */}
@@ -114,10 +68,10 @@ export function Explore() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="bg-background border-border shadow-lg z-50">
-                <SelectItem value="recent">Recently Added</SelectItem>
+                <SelectItem value="recent">Recently Listed</SelectItem>
                 <SelectItem value="price-low">Price: Low to High</SelectItem>
                 <SelectItem value="price-high">Price: High to Low</SelectItem>
-                <SelectItem value="popular">Most Popular</SelectItem>
+                <SelectItem value="popular">Highest Bids</SelectItem>
               </SelectContent>
             </Select>
             
@@ -147,33 +101,149 @@ export function Explore() {
           </div>
         </div>
 
-        {/* NFT Grid */}
-        <div className={`${
-          viewMode === "grid" 
-            ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" 
-            : "flex flex-col gap-3 max-w-4xl mx-auto"
-        }`}>
-          {filteredNfts.map((nft) => (
-            <NFTCard
-              key={nft.id}
-              image={nft.image}
-              title={nft.title}
-              creator={nft.creator}
-              price={nft.price}
-              likes={nft.likes}
-              views={nft.views}
-              className={viewMode === "list" ? "!flex !flex-row !h-32 !max-w-none" : ""}
-              isListView={viewMode === "list"}
-            />
-          ))}
-        </div>
+        {/* Marketplace Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid w-full grid-cols-3 max-w-md">
+            <TabsTrigger value="all" className="flex items-center gap-2">
+              <ShoppingCart className="w-4 h-4" />
+              All Items
+            </TabsTrigger>
+            <TabsTrigger value="fixed_price" className="flex items-center gap-2">
+              <ShoppingCart className="w-4 h-4" />
+              Buy Now
+            </TabsTrigger>
+            <TabsTrigger value="auction" className="flex items-center gap-2">
+              <Gavel className="w-4 h-4" />
+              Auctions
+            </TabsTrigger>
+          </TabsList>
 
-        {/* Load More */}
-        <div className="text-center mt-12">
-          <Button variant="outline" size="lg" className="border-lumio-primary text-lumio-primary hover:bg-lumio-primary hover:text-background">
-            Load More NFTs
-          </Button>
-        </div>
+          <TabsContent value="all" className="space-y-6">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xl font-semibold">All Marketplace Items</h3>
+              <span className="text-muted-foreground">
+                {filteredItems.length} items available
+              </span>
+            </div>
+            
+            {isLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <div key={i} className="animate-pulse">
+                    <div className="bg-muted h-64 rounded-lg mb-4" />
+                    <div className="bg-muted h-4 rounded mb-2" />
+                    <div className="bg-muted h-6 rounded" />
+                  </div>
+                ))}
+              </div>
+            ) : filteredItems.length > 0 ? (
+              <div className={`${
+                viewMode === "grid" 
+                  ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" 
+                  : "flex flex-col gap-3 max-w-4xl mx-auto"
+              }`}>
+                {filteredItems.map((item) => (
+                  <MarketplaceNFTCard
+                    key={item.marketplace_item_id}
+                    item={item}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <ShoppingCart className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                <h3 className="text-lg font-semibold mb-2">No items available</h3>
+                <p className="text-muted-foreground">
+                  Be the first to list an NFT on the marketplace!
+                </p>
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="fixed_price" className="space-y-6">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xl font-semibold">Buy Now Items</h3>
+              <span className="text-muted-foreground">
+                {filteredItems.length} items available
+              </span>
+            </div>
+            
+            {isLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="animate-pulse">
+                    <div className="bg-muted h-64 rounded-lg mb-4" />
+                    <div className="bg-muted h-4 rounded mb-2" />
+                    <div className="bg-muted h-6 rounded" />
+                  </div>
+                ))}
+              </div>
+            ) : filteredItems.length > 0 ? (
+              <div className={`${
+                viewMode === "grid" 
+                  ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" 
+                  : "flex flex-col gap-3 max-w-4xl mx-auto"
+              }`}>
+                {filteredItems.map((item) => (
+                  <MarketplaceNFTCard
+                    key={item.marketplace_item_id}
+                    item={item}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <ShoppingCart className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                <h3 className="text-lg font-semibold mb-2">No buy now items</h3>
+                <p className="text-muted-foreground">
+                  Check back later for fixed-price NFTs!
+                </p>
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="auction" className="space-y-6">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xl font-semibold">Active Auctions</h3>
+              <span className="text-muted-foreground">
+                {filteredItems.length} auctions active
+              </span>
+            </div>
+            
+            {isLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="animate-pulse">
+                    <div className="bg-muted h-64 rounded-lg mb-4" />
+                    <div className="bg-muted h-4 rounded mb-2" />
+                    <div className="bg-muted h-6 rounded" />
+                  </div>
+                ))}
+              </div>
+            ) : filteredItems.length > 0 ? (
+              <div className={`${
+                viewMode === "grid" 
+                  ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" 
+                  : "flex flex-col gap-3 max-w-4xl mx-auto"
+              }`}>
+                {filteredItems.map((item) => (
+                  <MarketplaceNFTCard
+                    key={item.marketplace_item_id}
+                    item={item}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12">
+                <Gavel className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                <h3 className="text-lg font-semibold mb-2">No active auctions</h3>
+                <p className="text-muted-foreground">
+                  Check back later for exciting auction opportunities!
+                </p>
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
       </div>
     </section>
   );

@@ -1,4 +1,4 @@
-import { Search, User, Plus, Menu, ChevronDown, LogOut, UserIcon, Activity, Award, Trophy, Palette, Music, Gamepad2, Camera, Flame, X, ShoppingCart } from "lucide-react";
+import { Search, User, Plus, Menu, ChevronDown, LogOut, UserIcon, Activity, Award, Trophy, Palette, Music, Gamepad2, Camera, Flame, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -97,13 +97,6 @@ export function Navbar() {
                   </NavigationMenuItem>
                 </NavigationMenuList>
               </NavigationMenu>
-              <Button 
-                variant="ghost" 
-                className="text-foreground hover:text-lumio-primary"
-                onClick={() => navigate('/marketplace')}
-              >
-                Marketplace
-              </Button>
               <Button variant="ghost" className="text-foreground hover:text-lumio-primary">
                 Collections
               </Button>
@@ -251,29 +244,18 @@ export function Navbar() {
                   <div>
                     <h3 className="text-sm font-medium text-muted-foreground mb-2">Explore</h3>
                     <div className="space-y-1 ml-4">
-                      <Button 
-                        variant="ghost" 
-                        className="w-full justify-start text-sm font-bold text-red-500"
-                        onClick={() => {
-                          navigate('/live');
-                          setIsMobileMenuOpen(false);
-                        }}
-                      >
-                        <Flame className="w-4 h-4 mr-2 text-red-500" />
-                        LIVE
-                       </Button>
                        <Button 
                          variant="ghost" 
-                         className="w-full justify-start text-sm font-bold"
+                         className="w-full justify-start text-sm font-bold text-red-500"
                          onClick={() => {
-                           navigate('/marketplace');
+                           navigate('/live');
                            setIsMobileMenuOpen(false);
                          }}
                        >
-                         <ShoppingCart className="w-4 h-4 mr-2" />
-                         MARKETPLACE
+                         <Flame className="w-4 h-4 mr-2 text-red-500" />
+                         LIVE
                        </Button>
-                      <Button variant="ghost" className="w-full justify-start text-sm">
+                       <Button variant="ghost" className="w-full justify-start text-sm">
                         <Palette className="w-4 h-4 mr-2 text-purple-400" />
                         Digital Art
                       </Button>
