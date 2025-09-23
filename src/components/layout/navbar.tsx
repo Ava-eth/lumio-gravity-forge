@@ -26,32 +26,34 @@ export function Navbar() {
   const { isConnected, user, connectWallet, disconnectWallet, loading } = useWallet();
   const navigate = useNavigate();
   return (
-    <nav className="sticky top-0 z-50 w-full border-b border-border bg-background/80 backdrop-blur-lg">
+    <nav className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur-lg">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
-          <div className="flex items-center gap-8">
-            <div className="flex items-center gap-2">
-              <img src={logo} alt="LUMIO" className="h-8 w-auto" />
-            </div>
-            
-            {/* Navigation Links */}
-            <div className="hidden md:flex items-center space-x-6">
+          <div className="flex items-center gap-2 min-w-0">
+            <button onClick={() => navigate('/')} className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+              <img src={logo} alt="LUMIO" className="h-10 w-auto object-contain" />
+            </button>
+          </div>
+
+          {/* Navigation Links - Moved to center */}
+          <div className="hidden lg:flex items-center justify-center flex-1 max-w-lg">
+            <div className="flex items-center space-x-8">
               <NavigationMenu>
                 <NavigationMenuList>
                   <NavigationMenuItem>
-                    <NavigationMenuTrigger className="text-foreground hover:text-lumio-primary bg-transparent">
+                    <NavigationMenuTrigger className="text-foreground hover:text-lumio-primary bg-transparent data-[state=open]:bg-transparent">
                       Explore
                     </NavigationMenuTrigger>
                     <NavigationMenuContent>
-                      <div className="w-48 p-2">
+                      <div className="w-48 p-2 bg-background border border-border shadow-lg">
                         <div className="grid gap-1">
-                          <Button variant="ghost" className="justify-start text-sm">Digital Art</Button>
-                          <Button variant="ghost" className="justify-start text-sm">Photography</Button>
-                          <Button variant="ghost" className="justify-start text-sm">3D Art</Button>
-                          <Button variant="ghost" className="justify-start text-sm">Abstract</Button>
-                          <Button variant="ghost" className="justify-start text-sm">Gaming</Button>
-                          <Button variant="ghost" className="justify-start text-sm">Music</Button>
+                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">Digital Art</Button>
+                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">Photography</Button>
+                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">3D Art</Button>
+                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">Abstract</Button>
+                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">Gaming</Button>
+                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">Music</Button>
                         </div>
                       </div>
                     </NavigationMenuContent>
@@ -64,22 +66,22 @@ export function Navbar() {
             </div>
           </div>
 
-          {/* Search Bar */}
-          <div className="flex items-center w-full max-w-md mx-8">
-            <div className="relative w-full">
-              {/* Desktop search bar */}
-              <div className="hidden lg:block relative w-full">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-                <Input
-                  placeholder="Search NFTs, collections, and creators"
-                  className="pl-10 bg-lumio-surface border-border focus:border-lumio-primary"
-                />
-              </div>
-              
-              {/* Mobile/Tablet search */}
-              <div className="lg:hidden">
-                {isSearchExpanded ? (
-                  <div className="relative w-full">
+          {/* Search Bar - Moved to right side */}
+          <div className="flex items-center gap-4">
+            {/* Desktop search bar */}
+            <div className="hidden md:block relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+              <Input
+                placeholder="Search NFTs..."
+                className="pl-10 w-64 bg-lumio-surface border-border focus:border-lumio-primary"
+              />
+            </div>
+            
+            {/* Mobile/Tablet search */}
+            <div className="md:hidden">
+              {isSearchExpanded ? (
+                <div className="absolute top-16 left-4 right-4 bg-background border border-border rounded-lg p-2 shadow-lg z-10">
+                  <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
                     <Input
                       placeholder="Search..."
@@ -88,74 +90,74 @@ export function Navbar() {
                       autoFocus
                     />
                   </div>
-                ) : (
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    onClick={() => setIsSearchExpanded(true)}
-                    className="p-2"
-                  >
-                    <Search className="w-4 h-4" />
-                  </Button>
-                )}
-              </div>
+                </div>
+              ) : (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => setIsSearchExpanded(true)}
+                  className="p-2"
+                >
+                  <Search className="w-4 h-4" />
+                </Button>
+              )}
             </div>
-          </div>
 
-          {/* Right Actions */}
-          <div className="flex items-center gap-3">
-            {!isConnected ? (
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={connectWallet}
-                disabled={loading}
-                className="hidden sm:flex items-center gap-2 border-lumio-primary text-lumio-primary hover:bg-lumio-primary hover:text-background"
-              >
-                <Plus className="w-4 h-4" />
-                {loading ? 'Connecting...' : 'Connect Wallet'}
+            {/* User Actions */}
+            <div className="flex items-center gap-3">
+              {!isConnected ? (
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={connectWallet}
+                  disabled={loading}
+                  className="hidden sm:flex items-center gap-2 border-lumio-primary text-lumio-primary hover:bg-lumio-primary hover:text-background"
+                >
+                  <Plus className="w-4 h-4" />
+                  {loading ? 'Connecting...' : 'Connect Wallet'}
+                </Button>
+              ) : (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="sm" className="hidden sm:flex items-center gap-2">
+                      <Avatar className="h-6 w-6">
+                        <AvatarImage src={user?.avatar_url} />
+                        <AvatarFallback className="bg-lumio-primary text-background text-xs">
+                          {user?.display_name?.[0] || 'U'}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="hidden md:inline">
+                        {user?.display_name || `${user?.wallet_address?.substring(0, 6)}...`}
+                      </span>
+                      <ChevronDown className="w-4 h-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56 bg-background border-border shadow-lg z-50">
+                    <DropdownMenuItem onClick={() => navigate(`/profile/${user?.wallet_address}`)}>
+                      <UserIcon className="w-4 h-4 mr-2" />
+                      Profile
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate('/create')}>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Create
+                    </DropdownMenuItem>
+                    <DropdownMenuItem>
+                      <Activity className="w-4 h-4 mr-2" />
+                      Activity
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={disconnectWallet}>
+                      <LogOut className="w-4 h-4 mr-2" />
+                      Disconnect Wallet
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+
+              <Button variant="ghost" size="sm" className="md:hidden">
+                <Menu className="w-4 h-4" />
               </Button>
-            ) : (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className="hidden sm:flex items-center gap-2">
-                    <Avatar className="h-6 w-6">
-                      <AvatarImage src={user?.avatar_url} />
-                      <AvatarFallback className="bg-lumio-primary text-background text-xs">
-                        {user?.display_name?.[0] || 'U'}
-                      </AvatarFallback>
-                    </Avatar>
-                    <span className="hidden md:inline">
-                      {user?.display_name || `${user?.wallet_address?.substring(0, 6)}...`}
-                    </span>
-                    <ChevronDown className="w-4 h-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuItem onClick={() => navigate(`/profile/${user?.wallet_address}`)}>
-                    <UserIcon className="w-4 h-4 mr-2" />
-                    Profile
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate('/create')}>
-                    <Plus className="w-4 h-4 mr-2" />
-                    Create
-                  </DropdownMenuItem>
-                  <DropdownMenuItem>
-                    <Activity className="w-4 h-4 mr-2" />
-                    Activity
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={disconnectWallet}>
-                    <LogOut className="w-4 h-4 mr-2" />
-                    Disconnect Wallet
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-
-            <Button variant="ghost" size="sm" className="md:hidden">
-              <Menu className="w-4 h-4" />
-            </Button>
+            </div>
           </div>
         </div>
       </div>
