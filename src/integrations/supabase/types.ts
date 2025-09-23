@@ -25,7 +25,11 @@ export type Database = {
           featured_image: string | null
           id: string
           instagram_url: string | null
+          is_live_minting: boolean | null
+          mint_end_date: string | null
+          mint_start_date: string | null
           name: string
+          tags: string[] | null
           twitter_url: string | null
           updated_at: string
           website_url: string | null
@@ -40,7 +44,11 @@ export type Database = {
           featured_image?: string | null
           id?: string
           instagram_url?: string | null
+          is_live_minting?: boolean | null
+          mint_end_date?: string | null
+          mint_start_date?: string | null
           name: string
+          tags?: string[] | null
           twitter_url?: string | null
           updated_at?: string
           website_url?: string | null
@@ -55,7 +63,11 @@ export type Database = {
           featured_image?: string | null
           id?: string
           instagram_url?: string | null
+          is_live_minting?: boolean | null
+          mint_end_date?: string | null
+          mint_start_date?: string | null
           name?: string
+          tags?: string[] | null
           twitter_url?: string | null
           updated_at?: string
           website_url?: string | null
@@ -187,7 +199,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      is_collection_live: {
+        Args: {
+          collection_row: Database["public"]["Tables"]["collections"]["Row"]
+        }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
