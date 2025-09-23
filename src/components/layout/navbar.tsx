@@ -1,4 +1,4 @@
-import { Search, User, Plus, Menu, ChevronDown, LogOut, UserIcon, Activity } from "lucide-react";
+import { Search, User, Plus, Menu, ChevronDown, LogOut, UserIcon, Activity, Award, Trophy, Palette, Music, Gamepad2, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -46,14 +46,41 @@ export function Navbar() {
                       Explore
                     </NavigationMenuTrigger>
                     <NavigationMenuContent>
-                      <div className="w-48 p-2 bg-background border border-border shadow-lg z-50">
+                      <div className="w-56 p-2 bg-background border border-border shadow-lg z-50">
                         <div className="grid gap-1">
-                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">Digital Art</Button>
-                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">Photography</Button>
-                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">3D Art</Button>
-                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">Abstract</Button>
-                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">Gaming</Button>
-                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">Music</Button>
+                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
+                            <Palette className="w-4 h-4 mr-2 text-purple-400" />
+                            Digital Art
+                          </Button>
+                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
+                            <Camera className="w-4 h-4 mr-2 text-blue-400" />
+                            Photography
+                          </Button>
+                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
+                            <div className="w-4 h-4 mr-2 bg-gradient-to-r from-cyan-400 to-blue-500 rounded" />
+                            3D Art
+                          </Button>
+                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
+                            <div className="w-4 h-4 mr-2 bg-gradient-to-r from-pink-400 to-purple-500 rounded" />
+                            Abstract
+                          </Button>
+                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
+                            <Gamepad2 className="w-4 h-4 mr-2 text-green-400" />
+                            Gaming
+                          </Button>
+                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
+                            <Music className="w-4 h-4 mr-2 text-yellow-400" />
+                            Music
+                          </Button>
+                          <div className="border-t border-border my-1" />
+                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
+                            <Award className="w-4 h-4 mr-2 text-orange-400" />
+                            SBT
+                          </Button>
+                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
+                            <Trophy className="w-4 h-4 mr-2 text-amber-400" />
+                            OATS
+                          </Button>
                         </div>
                       </div>
                     </NavigationMenuContent>
@@ -63,16 +90,14 @@ export function Navbar() {
               <Button variant="ghost" className="text-foreground hover:text-lumio-primary">
                 Collections
               </Button>
-              {/* Themed Gradient Create Button for tablets/desktop when connected */}
+              {/* Gradient Create Text for tablets/desktop when connected */}
               {isConnected && (
-                <Button 
+                <button 
                   onClick={() => navigate('/create')}
-                  className="hidden md:flex bg-gradient-to-r from-lumio-primary to-lumio-secondary text-background hover:opacity-90 transition-opacity"
-                  size="sm"
+                  className="hidden md:inline bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent font-semibold hover:opacity-80 transition-opacity cursor-pointer"
                 >
-                  <Plus className="w-4 h-4 mr-2" />
                   Create
-                </Button>
+                </button>
               )}
             </div>
           </div>
@@ -131,20 +156,24 @@ export function Navbar() {
               ) : (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="sm" className="hidden sm:flex items-center gap-2 hover:bg-lumio-surface">
-                      <Avatar className="h-8 w-8 border-2 border-lumio-primary">
+                    <button className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+                      <Avatar className="h-10 w-10 border-2 border-lumio-primary shadow-lg">
                         <AvatarImage src={user?.avatar_url} />
-                        <AvatarFallback className="bg-lumio-primary text-background text-sm font-semibold">
+                        <AvatarFallback className="bg-gradient-to-r from-lumio-primary to-lumio-secondary text-background text-sm font-bold">
                           {user?.display_name?.[0] || 'U'}
                         </AvatarFallback>
                       </Avatar>
-                      <span className="hidden lg:inline text-foreground">
-                        {user?.display_name || `${user?.wallet_address?.substring(0, 6)}...`}
-                      </span>
-                      <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                    </Button>
+                    </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-56 bg-background border-border shadow-lg z-50">
+                    <div className="px-3 py-2 border-b border-border">
+                      <p className="text-sm font-medium">
+                        {user?.display_name || 'Anonymous User'}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {user?.wallet_address ? `${user.wallet_address.substring(0, 6)}...${user.wallet_address.substring(-4)}` : 'No address'}
+                      </p>
+                    </div>
                     <DropdownMenuItem onClick={() => navigate(`/profile/${user?.wallet_address}`)}>
                       <UserIcon className="w-4 h-4 mr-2" />
                       Profile
