@@ -1,4 +1,5 @@
 import { useState, useEffect, createContext, useContext } from 'react';
+import { useAccount, useConnect, useDisconnect } from 'wagmi';
 import { supabase } from '@/integrations/supabase/client';
 
 interface WalletContextType {
@@ -28,20 +29,17 @@ export const useWallet = () => {
 };
 
 export const useWalletConnection = () => {
-  const [isConnected, setIsConnected] = useState(false);
-  const [address, setAddress] = useState<string | null>(null);
+  const { address, isConnected: wagmiConnected, chain } = useAccount();
+  const { connect, connectors, error: connectError } = useConnect();
+  const { disconnect } = useDisconnect();
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    // Check if wallet is already connected
-    const savedAddress = localStorage.getItem('wallet_address');
-    if (savedAddress) {
-      setAddress(savedAddress);
-      setIsConnected(true);
-      fetchUser(savedAddress);
+    if (wagmiConnected && address) {
+      fetchUser(address);
     }
-  }, []);
+  }, [wagmiConnected, address]);
 
   const fetchUser = async (walletAddress: string) => {
     try {
@@ -65,23 +63,10 @@ export const useWalletConnection = () => {
   const connectWallet = async () => {
     setLoading(true);
     try {
-      // Simulate wallet connection - in production, integrate with actual wallet provider
-      const mockAddress = `0x${Math.random().toString(16).substring(2, 42)}`;
-      
-      setAddress(mockAddress);
-      setIsConnected(true);
-      localStorage.setItem('wallet_address', mockAddress);
-
-      // Create or fetch user with mock data for now
-      const mockUser = {
-        id: `mock-user-${Date.now()}`,
-        wallet_address: mockAddress,
-        display_name: `User_${mockAddress.substring(0, 8)}`,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-      
-      setUser(mockUser);
+      const connector = connectors[0]; // Use first available connector (MetaMask)
+      if (connector) {
+        connect({ connector });
+      }
     } catch (error) {
       console.error('Error connecting wallet:', error);
     } finally {
@@ -90,18 +75,17 @@ export const useWalletConnection = () => {
   };
 
   const disconnectWallet = () => {
-    setAddress(null);
-    setIsConnected(false);
+    disconnect();
     setUser(null);
-    localStorage.removeItem('wallet_address');
   };
 
   return {
-    isConnected,
-    address,
+    isConnected: wagmiConnected,
+    address: address || null,
     user,
     connectWallet,
     disconnectWallet,
     loading,
+    chain,
   };
 };
