@@ -1,14 +1,14 @@
 import { createConfig, http } from 'wagmi'
 import { metaMask, walletConnect, injected } from 'wagmi/connectors'
 
-// Define Gravity network chain
+// Define Gravity Alpha Mainnet chain
 export const gravityChain = {
   id: 1625,
-  name: 'Gravity',
+  name: 'Gravity Alpha Mainnet',
   nativeCurrency: {
     decimals: 18,
     name: 'Gravity',
-    symbol: 'G',
+    symbol: 'G.',
   },
   rpcUrls: {
     default: {
@@ -16,7 +16,7 @@ export const gravityChain = {
     },
   },
   blockExplorers: {
-    default: { name: 'Explorer', url: 'https://explorer.gravity.xyz' },
+    default: { name: 'Explorer', url: 'https://explorer.gravity.xyz/' },
   },
 } as const
 
@@ -34,8 +34,8 @@ export const config = createConfig({
   },
 })
 
-// Contract addresses (deploy your contract and update these)
-export const MARKETPLACE_CONTRACT_ADDRESS = process.env.VITE_MARKETPLACE_CONTRACT_ADDRESS || "0x..."
+// Contract addresses
+export const MARKETPLACE_CONTRACT_ADDRESS = "0x9C7BEBa8F6eF6643aBd725e45a4E8387eF260649"
 export const MARKETPLACE_ABI = [
   // Add your contract ABI here - this is a simplified version
   "function createToken(string memory tokenURI, uint256 price, uint24 royaltyPoints, uint256 expirationTime, bool createAuction, uint256 auctionDuration) public payable returns (uint256)",
