@@ -54,7 +54,8 @@ export const useNFTCollectionFactory = () => {
     try {
       setIsLoading(true);
       
-      const fee = deploymentFee ? deploymentFee as bigint : parseEther("0.01");
+      // Platform fee: 1000G for collection deployment
+      const platformFee = parseEther("1000");
       
       writeContract({
         address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
@@ -69,7 +70,7 @@ export const useNFTCollectionFactory = () => {
           parseEther(params.mintPrice),
           BigInt(params.maxSupply)
         ],
-        value: fee,
+        value: platformFee,
       } as any);
 
       toast({
@@ -89,8 +90,8 @@ export const useNFTCollectionFactory = () => {
   };
 
   return {
-    // Factory data
-    deploymentFee: deploymentFee ? formatEther(deploymentFee as bigint) : '0.01',
+    // Platform deployment fee
+    deploymentFee: "1000",
     deployedCollections: deployedCollections as string[] || [],
     
     // Transaction state

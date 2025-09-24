@@ -89,6 +89,8 @@ export function RealContractDeployment() {
     }
 
     try {
+      // Platform fee for collection deployment: 1000G
+      const platformFee = parseEther("1000"); // 1000G platform fee
       // Auto-generate base URI for the collection
       const baseURI = `https://lumio-nft-api.com/metadata/${Date.now()}/`;
       await createCollection({
@@ -427,7 +429,8 @@ export function RealContractDeployment() {
           </h4>
           <div className="space-y-1 text-sm text-muted-foreground">
             <p>• Network: Gravity Chain (Live)</p>
-            <p>• Deployment Fee: {deploymentFee}G + gas fees</p>
+            <p>• <strong>Platform Fee: 1000G</strong> (Collection deployment)</p>
+            <p>• Gas Fees: Additional (paid to network)</p>
             <p>• Contract Type: ERC-721 Collection</p>
             <p>• Currency: G Tokens for all transactions</p>
             <p>• Features Enabled: {[
@@ -466,14 +469,14 @@ export function RealContractDeployment() {
               ) : (
                 <>
                   <Rocket className="w-4 h-4 mr-2" />
-                  Deploy NFT Collection ({deploymentFee}G + gas)
+                  Deploy NFT Collection (1000G + gas)
                 </>
               )}
             </Button>
           )}
           
           <p className="text-xs text-center text-muted-foreground">
-            By deploying, you agree that the contract will be publicly viewable on the Gravity blockchain
+            Platform fee: 1000G • Gas fees additional • All fees paid in G tokens
           </p>
         </div>
 

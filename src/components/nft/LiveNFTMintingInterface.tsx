@@ -492,6 +492,28 @@ export const LiveNFTMintingInterface = ({ collectionAddress, collectionName }: L
 
             {/* Mint Button */}
             <div className="space-y-4">
+              <div className="bg-muted p-3 rounded-lg">
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">Collection Mint Price</span>
+                    <span className="font-medium">As set by collection</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">Platform Fee</span>
+                    <span className="font-medium">5 G</span>
+                  </div>
+                  <div className="border-t pt-2">
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm font-bold">Total Cost</span>
+                      <span className="font-bold">Collection price + 5G</span>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground text-center">
+                    Individual NFT creation with metadata storage
+                  </p>
+                </div>
+              </div>
+              
               <Button
                 onClick={handleMint}
                 disabled={isLoading}
@@ -503,14 +525,14 @@ export const LiveNFTMintingInterface = ({ collectionAddress, collectionName }: L
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                     {isUploading ? 'Uploading...' : isMintPending ? 'Minting...' : 'Confirming...'}
                   </>
-                ) : (
-                  'Mint NFT'
-                )}
-              </Button>
-              
-              <div className="text-xs text-muted-foreground text-center">
-                Files will be uploaded to IPFS and metadata stored on-chain
-              </div>
+              ) : (
+                'Create NFT (Collection price + 5G platform fee)'
+              )}
+            </Button>
+            
+            <div className="text-xs text-muted-foreground text-center">
+              Files uploaded to IPFS • Metadata stored on-chain • 5G platform fee applies
+            </div>
             </div>
           </CardContent>
         </Card>
