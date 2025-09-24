@@ -30,7 +30,7 @@ export const useNFTContract = () => {
 
   // Contract address check
   const contractAddress = TEST_NFT_CONFIG.address as `0x${string}`;
-  const shouldSkipReads = !contractAddress || contractAddress === "0x...";
+  const shouldSkipReads = !contractAddress || contractAddress.startsWith("0x...");
 
   // Read contract data with proper typing
   const { data: mintPrice } = useReadContract({

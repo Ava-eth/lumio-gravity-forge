@@ -239,7 +239,7 @@ export const NFTMintingInterface = () => {
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="text-center">
-              <div className="text-2xl font-bold text-lumio-primary">{mintPrice} ETH</div>
+              <div className="text-2xl font-bold text-lumio-primary">{mintPrice}G</div>
               <div className="text-sm text-muted-foreground">Mint Price</div>
             </div>
             <div className="text-center">
