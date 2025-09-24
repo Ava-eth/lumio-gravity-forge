@@ -82,19 +82,27 @@ export function RealContractDeployment() {
       return;
     }
 
-    // Check if user is on Gravity network
+    // Check if user is on Gravity network and switch if needed
     if (chain?.id !== gravityChain.id) {
       toast({
-        title: "Wrong Network",
-        description: "Please switch to Gravity network to deploy your collection",
-        variant: "destructive",
+        title: "Switching to Gravity Network",
+        description: "Please approve the network switch to continue deployment",
       });
       
       try {
         await switchChain({ chainId: gravityChain.id });
-        return; // Wait for network switch
+        // Wait a moment for the network to switch, then continue
+        setTimeout(() => {
+          deployContract();
+        }, 1000);
+        return;
       } catch (error) {
         console.error('Failed to switch network:', error);
+        toast({
+          title: "Network Switch Failed",
+          description: "Please manually switch to Gravity network in your wallet",
+          variant: "destructive",
+        });
         return;
       }
     }
@@ -471,15 +479,10 @@ export function RealContractDeployment() {
               <Wallet className="w-4 h-4 mr-2" />
               Please connect your wallet to deploy a contract
             </Badge>
-          ) : chain?.id !== gravityChain.id ? (
-            <Badge variant="destructive" className="justify-center p-3">
-              <Wallet className="w-4 h-4 mr-2" />
-              Wrong Network - Please switch to Gravity Chain
-            </Badge>
           ) : (
             <Button 
               onClick={deployContract}
-              disabled={isDeploying || isConfirming || !contractData.name || !contractData.symbol || chain?.id !== gravityChain.id}
+              disabled={isDeploying || isConfirming || !contractData.name || !contractData.symbol}
               className="w-full"
               size="lg"
             >
@@ -492,6 +495,11 @@ export function RealContractDeployment() {
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                   Deploying Collection on Gravity...
+                </>
+              ) : chain?.id !== gravityChain.id ? (
+                <>
+                  <Rocket className="w-4 h-4 mr-2" />
+                  Switch to Gravity & Deploy ({canDeployFree ? 'Free' : '1000G'} + gas)
                 </>
               ) : (
                 <>
