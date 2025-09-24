@@ -3,7 +3,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyableAddress } from "@/components/ui/copyable-address";
-import { ShieldCheck, Trophy, Eye, Palette } from "lucide-react";
+import { ShieldCheck, Trophy, Eye, Palette, CheckCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 export default function Creators() {
@@ -112,8 +112,8 @@ export default function Creators() {
                 <div className="flex items-center gap-2 mb-2">
                   <CardTitle className="text-xl">{creator.display_name}</CardTitle>
                   {creator.is_verified_creator && (
-                    <Badge variant="secondary" className="flex items-center gap-1 bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400">
-                      <ShieldCheck className="h-3 w-3" />
+                    <Badge variant="secondary" className="flex items-center gap-1 bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400 border-blue-200 dark:border-blue-800">
+                      <CheckCircle className="h-3 w-3 fill-current" />
                       Verified
                     </Badge>
                   )}
