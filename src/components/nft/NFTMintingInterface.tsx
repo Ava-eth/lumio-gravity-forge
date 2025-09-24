@@ -479,13 +479,13 @@ export const NFTMintingInterface = () => {
                   </>
                 ) : (
                   <>
-                    Mint NFT for {mintPrice} ETH
+                    Mint NFT for {mintPrice} G
                   </>
                 )}
               </Button>
               
               <div className="text-xs text-muted-foreground text-center">
-                Gas fees are additional and paid separately
+                All transactions use G tokens on Gravity Chain
               </div>
             </div>
           </CardContent>
