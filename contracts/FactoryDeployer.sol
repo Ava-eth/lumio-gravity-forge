@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.19;
 
-import "./factory/LumioNFTFactory.sol";
+import "./LumioNFTFactory.sol";
 
 /**
- * @title Deploy Script for Lumio NFT Factory
- * @dev This contract deploys the LumioNFTFactory with proper configuration
+ * @title FactoryDeployer
+ * @dev Simple deployer for the NFT Factory with fixed treasury
  */
 contract FactoryDeployer {
     
@@ -15,11 +15,10 @@ contract FactoryDeployer {
     event FactoryDeployed(address indexed factory, address indexed treasury);
     
     /**
-     * @dev Deploy the NFT Factory
-     * @param _treasury Treasury address to receive deployment fees
+     * @dev Deploy the NFT Factory with treasury set to 0x4260AD9C250cba15D0A2279BC0A0Db4Ad20E03De
      */
-    constructor(address _treasury) {
-        require(_treasury != address(0), "Invalid treasury address");
+    constructor() {
+        address _treasury = 0x4260AD9C250cba15D0A2279BC0A0Db4Ad20E03De;
         
         treasury = _treasury;
         
