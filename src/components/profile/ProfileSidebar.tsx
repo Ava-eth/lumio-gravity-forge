@@ -21,7 +21,7 @@ interface ProfileSidebarProps {
 }
 
 export function ProfileSidebar({ activeView, onViewChange, isOwnProfile }: ProfileSidebarProps) {
-  const { gTokenBalance, ethBalance, loading } = useWalletBalance();
+  const { gTokenBalance, loading } = useWalletBalance();
   const menuItems = [
     {
       id: 'overview',
@@ -62,17 +62,14 @@ export function ProfileSidebar({ activeView, onViewChange, isOwnProfile }: Profi
       <SidebarHeader className="p-4">
         <h2 className="text-lg font-semibold">Profile Menu</h2>
         {isOwnProfile && (
-          <div className="mt-3 space-y-2">
+          <div className="mt-3">
             <div className="bg-muted/50 p-3 rounded-lg">
               <div className="text-xs text-muted-foreground">G Token Balance</div>
               <div className="text-lg font-bold text-primary">
                 {loading ? '...' : `${gTokenBalance}G`}
               </div>
-            </div>
-            <div className="bg-muted/50 p-3 rounded-lg">
-              <div className="text-xs text-muted-foreground">ETH Balance</div>
-              <div className="text-sm font-medium">
-                {loading ? '...' : `${ethBalance} ETH`}
+              <div className="text-xs text-muted-foreground mt-1">
+                Native currency on Gravity Chain
               </div>
             </div>
           </div>
