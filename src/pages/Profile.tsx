@@ -18,6 +18,7 @@ import { NFTMintingInterface } from '@/components/nft/NFTMintingInterface';
 import { DeployedContracts } from '@/components/profile/DeployedContracts';
 import { Edit, Plus, Globe, MessageCircle, Twitter, Instagram, DollarSign } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useUserStats } from '@/hooks/useUserStats';
 
 export default function Profile() {
   const { address } = useParams();
@@ -40,6 +41,7 @@ export default function Profile() {
 
   const isOwnProfile = !address || address === currentAddress;
   const targetAddress = address || currentAddress;
+  const { data: userStats } = useUserStats(targetAddress || '');
 
   useEffect(() => {
     if (targetAddress && targetAddress !== 'undefined') {
@@ -248,9 +250,18 @@ export default function Profile() {
                 <div className="flex-1">
                   <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
                     <div>
-                      <h1 className="text-3xl font-bold mb-2">
-                        {profileUser.display_name || `User_${profileUser.wallet_address?.substring(0, 8)}`}
-                      </h1>
+                      <div className="flex items-center gap-2 mb-2">
+                        <h1 className="text-3xl font-bold">
+                          {profileUser.display_name || `User_${profileUser.wallet_address?.substring(0, 8)}`}
+                        </h1>
+                        {profileUser.is_verified_creator && (
+                          <img 
+                            src="/src/assets/verified.png" 
+                            alt="Verified Creator" 
+                            className="h-6 w-6"
+                          />
+                        )}
+                      </div>
                       <p className="text-muted-foreground mb-2">
                         {profileUser.wallet_address?.substring(0, 8)}...{profileUser.wallet_address?.substring(-6)}
                       </p>
@@ -292,7 +303,7 @@ export default function Profile() {
             <div className="grid grid-cols-3 md:grid-cols-5 gap-4">
               <Card>
                 <CardContent className="p-4 text-center">
-                  <div className="text-2xl font-bold text-lumio-primary">{nfts.length}</div>
+                  <div className="text-2xl font-bold text-lumio-primary">{userStats?.totalNFTs || nfts.length}</div>
                   <div className="text-sm text-muted-foreground">NFTs</div>
                 </CardContent>
               </Card>
@@ -304,8 +315,20 @@ export default function Profile() {
               </Card>
               <Card>
                 <CardContent className="p-4 text-center">
-                  <div className="text-2xl font-bold text-lumio-primary">{nfts.filter(nft => nft.is_listed).length}</div>
-                  <div className="text-sm text-muted-foreground">Listed</div>
+                  <div className="text-2xl font-bold text-lumio-primary">{userStats?.totalSales || nfts.filter(nft => nft.is_listed).length}</div>
+                  <div className="text-sm text-muted-foreground">Sales</div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4 text-center">
+                  <div className="text-2xl font-bold text-lumio-primary">{userStats?.followers || 0}</div>
+                  <div className="text-sm text-muted-foreground">Followers</div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4 text-center">
+                  <div className="text-2xl font-bold text-lumio-primary">{userStats?.totalVolume?.toFixed(1) || '0'}G</div>
+                  <div className="text-sm text-muted-foreground">Volume</div>
                 </CardContent>
               </Card>
             </div>

@@ -1,14 +1,17 @@
+import { useState, useEffect } from "react";
 import { Calendar, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ProjectCard } from "@/components/ui/project-card";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
+import { supabase } from "@/integrations/supabase/client";
 import nft1 from "@/assets/nft-1.jpg";
 import nft2 from "@/assets/nft-2.jpg";
 import nft3 from "@/assets/nft-3.jpg";
 import nft4 from "@/assets/nft-4.jpg";
-const upcomingProjects = [{
-  id: 1,
+// Fallback projects in case database is empty
+const fallbackProjects = [{
+  id: '1',
   image: nft1,
   title: "CyberPunks Genesis",
   description: "A collection of 10,000 unique cyberpunk-themed characters living in a dystopian future on Gravity blockchain.",
@@ -17,7 +20,7 @@ const upcomingProjects = [{
   followers: 8420,
   isLive: true
 }, {
-  id: 2,
+  id: '2',
   image: nft2,
   title: "Abstract Dimensions",
   description: "Explore geometric patterns and abstract art forms that transcend reality in this unique NFT collection.",
@@ -25,7 +28,7 @@ const upcomingProjects = [{
   totalSupply: 5000,
   followers: 3250
 }, {
-  id: 3,
+  id: '3',
   image: nft3,
   title: "Mystical Guardians",
   description: "Magical creatures and guardians from an enchanted realm, each with unique powers and abilities.",
@@ -33,7 +36,7 @@ const upcomingProjects = [{
   totalSupply: 7500,
   followers: 6180
 }, {
-  id: 4,
+  id: '4',
   image: nft4,
   title: "Cosmic Voyagers",
   description: "Journey through space with these interstellar travelers, exploring galaxies far beyond our imagination.",
@@ -41,7 +44,44 @@ const upcomingProjects = [{
   totalSupply: 8000,
   followers: 4920
 }];
+
 export function UpcomingProjects() {
+  const [upcomingProjects, setUpcomingProjects] = useState(fallbackProjects);
+
+  useEffect(() => {
+    const fetchUpcomingProjects = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('upcoming_projects')
+          .select('*')
+          .order('featured', { ascending: false })
+          .order('created_at', { ascending: false })
+          .limit(8);
+
+        if (error) throw error;
+        
+        if (data && data.length > 0) {
+          // Map database projects to component format
+          const mappedProjects = data.map(project => ({
+            id: project.id,
+            image: project.image_url || nft1,
+            title: project.title,
+            description: project.description || '',
+            mintDate: project.mint_date ? new Date(project.mint_date).toLocaleDateString() : 'TBA',
+            totalSupply: project.total_supply,
+            followers: project.followers,
+            isLive: project.is_live
+          }));
+          setUpcomingProjects(mappedProjects);
+        }
+      } catch (error) {
+        console.error('Error fetching upcoming projects:', error);
+        // Keep fallback projects on error
+      }
+    };
+
+    fetchUpcomingProjects();
+  }, []);
   return <section className="py-16 bg-lumio-surface/30">
       <div className="container mx-auto px-4">
         {/* Header */}
