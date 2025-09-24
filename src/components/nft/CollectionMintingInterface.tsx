@@ -74,6 +74,8 @@ export function CollectionMintingInterface({
   };
 
   const totalCost = (parseFloat(mintPrice) * quantity).toFixed(4);
+  const platformFee = (5 * quantity).toFixed(0); // 5G platform fee per NFT
+  const totalWithPlatformFee = (parseFloat(totalCost) + parseFloat(platformFee)).toFixed(4);
   const remainingSupply = maxSupply - totalMinted;
   const mintProgress = maxSupply > 0 ? (totalMinted / maxSupply) * 100 : 0;
 
@@ -191,12 +193,24 @@ export function CollectionMintingInterface({
           </div>
 
           <div className="bg-muted p-3 rounded-lg">
-            <div className="flex justify-between items-center">
-              <span className="text-sm font-medium">Total Cost</span>
-              <div className="text-right">
-                <p className="font-bold">{totalCost} G</p>
-                <p className="text-xs text-muted-foreground">{mintPrice} G each</p>
+            <div className="space-y-2">
+              <div className="flex justify-between items-center">
+                <span className="text-sm">NFT Cost</span>
+                <span className="font-medium">{totalCost} G</span>
               </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm">Platform Fee</span>
+                <span className="font-medium">{platformFee} G</span>
+              </div>
+              <div className="border-t pt-2">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm font-bold">Total Cost</span>
+                  <span className="font-bold text-lg">{totalWithPlatformFee} G</span>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground text-center">
+                {mintPrice} G per NFT + 5G platform fee each
+              </p>
             </div>
           </div>
 
