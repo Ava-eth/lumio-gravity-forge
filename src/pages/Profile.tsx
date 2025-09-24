@@ -28,6 +28,8 @@ export default function Profile() {
   const [editForm, setEditForm] = useState({
     display_name: '',
     bio: '',
+    avatar_url: '',
+    banner_url: '',
     website_url: '',
     twitter_url: '',
     instagram_url: '',
@@ -68,6 +70,8 @@ export default function Profile() {
         setEditForm({
           display_name: userData.display_name || '',
           bio: userData.bio || '',
+          avatar_url: userData.avatar_url || '',
+          banner_url: userData.banner_url || '',
           website_url: userData.website_url || '',
           twitter_url: userData.twitter_url || '',
           instagram_url: userData.instagram_url || '',
@@ -195,12 +199,14 @@ export default function Profile() {
         <div className="relative mb-8">
           {/* Banner */}
           <div className="h-48 md:h-64 bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-lg mb-6 relative overflow-hidden">
-            {profileUser.banner_url && (
+            {profileUser.banner_url ? (
               <img 
                 src={profileUser.banner_url} 
                 alt="Profile banner" 
                 className="w-full h-full object-cover"
               />
+            ) : (
+              <div className="w-full h-full bg-gradient-to-r from-lumio-primary to-lumio-secondary" />
             )}
           </div>
           
@@ -291,11 +297,30 @@ export default function Profile() {
                             />
                           </div>
                           <div>
+                            <label className="text-sm font-medium mb-2 block">Avatar Image URL</label>
+                            <Input
+                              value={editForm.avatar_url}
+                              onChange={(e) => setEditForm({...editForm, avatar_url: e.target.value})}
+                              placeholder="https://example.com/avatar.jpg"
+                              type="url"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-sm font-medium mb-2 block">Banner Image URL</label>
+                            <Input
+                              value={editForm.banner_url}
+                              onChange={(e) => setEditForm({...editForm, banner_url: e.target.value})}
+                              placeholder="https://example.com/banner.jpg"
+                              type="url"
+                            />
+                          </div>
+                          <div>
                             <label className="text-sm font-medium mb-2 block">Website</label>
                             <Input
                               value={editForm.website_url}
                               onChange={(e) => setEditForm({...editForm, website_url: e.target.value})}
                               placeholder="https://yourwebsite.com"
+                              type="url"
                             />
                           </div>
                           <div>
@@ -304,6 +329,7 @@ export default function Profile() {
                               value={editForm.twitter_url}
                               onChange={(e) => setEditForm({...editForm, twitter_url: e.target.value})}
                               placeholder="https://twitter.com/username"
+                              type="url"
                             />
                           </div>
                           <div>
@@ -312,6 +338,7 @@ export default function Profile() {
                               value={editForm.instagram_url}
                               onChange={(e) => setEditForm({...editForm, instagram_url: e.target.value})}
                               placeholder="https://instagram.com/username"
+                              type="url"
                             />
                           </div>
                           <Button onClick={handleUpdateProfile} className="w-full">
