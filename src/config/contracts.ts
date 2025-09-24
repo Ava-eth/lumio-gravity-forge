@@ -37,13 +37,6 @@ export const NFT_COLLECTION_FACTORY_CONFIG = {
       "type": "function"
     },
     {
-      "inputs": [{"internalType": "address", "name": "account", "type": "address"}],
-      "name": "isAdmin",
-      "outputs": [{"internalType": "bool", "name": "", "type": "bool"}],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
       "anonymous": false,
       "inputs": [
         {"indexed": true, "internalType": "address", "name": "collectionAddress", "type": "address"},
