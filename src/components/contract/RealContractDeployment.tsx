@@ -120,8 +120,21 @@ export function RealContractDeployment() {
     try {
       // Platform fee for collection deployment (waived for admins)
       const platformFee = canDeployFree ? parseEther("0") : parseEther("1000");
+      
       // Auto-generate base URI for the collection
       const baseURI = `https://lumio-nft-api.com/metadata/${Date.now()}/`;
+      
+      console.log('Deploying collection with params:', {
+        name: contractData.name,
+        symbol: contractData.symbol,
+        baseURI,
+        royaltyFee: parseInt(contractData.royaltyFee) * 100,
+        royaltyReceiver: address,
+        mintPrice: contractData.mintPrice,
+        maxSupply: parseInt(contractData.maxSupply),
+        platformFee: platformFee.toString()
+      });
+      
       await createCollection({
         name: contractData.name,
         symbol: contractData.symbol,
@@ -133,6 +146,24 @@ export function RealContractDeployment() {
       });
     } catch (error: any) {
       console.error('Contract deployment error:', error);
+      
+      // Provide specific error messages for better UX
+      let errorMessage = "Contract deployment failed";
+      if (error?.message?.includes("User rejected")) {
+        errorMessage = "Transaction was rejected. Please try again.";
+      } else if (error?.message?.includes("insufficient funds")) {
+        errorMessage = "Insufficient G tokens. You need at least 1000G + gas fees.";
+      } else if (error?.message?.includes("network")) {
+        errorMessage = "Network issue. Please check your connection to Gravity chain.";
+      } else if (error?.message?.includes("Unknown transaction")) {
+        errorMessage = "Wallet compatibility issue. Try using a different wallet or refresh the page.";
+      }
+      
+      toast({
+        title: "Deployment Failed",
+        description: errorMessage,
+        variant: "destructive"
+      });
     }
   };
 
