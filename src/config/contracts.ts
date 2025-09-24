@@ -87,8 +87,14 @@ export const GRAVITY_CHAIN_CONFIG = {
   rpcUrl: "https://rpc.gravity.xyz",
   blockExplorer: "https://explorer.gravity.xyz",
   nativeCurrency: {
-    name: "ETH",
-    symbol: "ETH",
+    name: "G Token",
+    symbol: "G",
     decimals: 18
   }
 };
+
+// G Token mint fees
+export const MINT_FEES = {
+  SINGLE_NFT: "30", // 30G tokens
+  COLLECTION: "90", // 90G tokens
+} as const;
