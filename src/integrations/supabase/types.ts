@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_wallets: {
+        Row: {
+          created_at: string
+          id: string
+          privileges: Json | null
+          wallet_address: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          privileges?: Json | null
+          wallet_address: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          privileges?: Json | null
+          wallet_address?: string
+        }
+        Relationships: []
+      }
       collections: {
         Row: {
           banner_image: string | null
@@ -313,6 +334,66 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      upcoming_projects: {
+        Row: {
+          category: string | null
+          contract_address: string | null
+          created_at: string
+          creator_wallet: string
+          currency: string | null
+          description: string | null
+          featured: boolean | null
+          followers: number | null
+          id: string
+          image_url: string | null
+          is_live: boolean | null
+          mint_date: string | null
+          mint_price: number | null
+          social_links: Json | null
+          title: string
+          total_supply: number | null
+          updated_at: string
+        }
+        Insert: {
+          category?: string | null
+          contract_address?: string | null
+          created_at?: string
+          creator_wallet: string
+          currency?: string | null
+          description?: string | null
+          featured?: boolean | null
+          followers?: number | null
+          id?: string
+          image_url?: string | null
+          is_live?: boolean | null
+          mint_date?: string | null
+          mint_price?: number | null
+          social_links?: Json | null
+          title: string
+          total_supply?: number | null
+          updated_at?: string
+        }
+        Update: {
+          category?: string | null
+          contract_address?: string | null
+          created_at?: string
+          creator_wallet?: string
+          currency?: string | null
+          description?: string | null
+          featured?: boolean | null
+          followers?: number | null
+          id?: string
+          image_url?: string | null
+          is_live?: boolean | null
+          mint_date?: string | null
+          mint_price?: number | null
+          social_links?: Json | null
+          title?: string
+          total_supply?: number | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       user_contracts: {
         Row: {
