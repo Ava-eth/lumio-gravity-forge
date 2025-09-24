@@ -96,18 +96,30 @@ export const useNFTCollectionFactory = () => {
           BigInt(params.maxSupply)
         ],
         value: platformFee,
-        chainId: gravityChain.id,
       } as any);
 
       toast({
         title: "Collection creation initiated",
-        description: "Your NFT collection is being deployed on Gravity chain with G tokens. Please wait for confirmation.",
+        description: `Deploying on Gravity chain with ${canDeployFree ? '0G (Admin)' : '1000G'} platform fee + gas`,
       });
     } catch (error: any) {
       console.error('Collection creation error:', error);
+      
+      // Better error handling for wallet issues
+      let errorMessage = "Failed to create collection";
+      if (error?.message?.includes("User rejected")) {
+        errorMessage = "Transaction was rejected by user";
+      } else if (error?.message?.includes("insufficient funds")) {
+        errorMessage = "Insufficient G tokens for transaction";
+      } else if (error?.message?.includes("network")) {
+        errorMessage = "Network connection issue. Please try again.";
+      } else if (error?.message) {
+        errorMessage = error.message;
+      }
+      
       toast({
         title: "Collection creation failed",
-        description: error.message || "Failed to create collection",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
