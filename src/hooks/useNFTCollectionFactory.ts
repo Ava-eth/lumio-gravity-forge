@@ -3,6 +3,7 @@ import { useAccount, useWriteContract, useReadContract, useWaitForTransactionRec
 import { parseEther, formatEther } from 'viem';
 import { NFT_COLLECTION_FACTORY_CONFIG } from '@/config/contracts';
 import { useToast } from '@/hooks/use-toast';
+import { useAdminPrivileges } from '@/hooks/useAdminPrivileges';
 
 export interface CreateCollectionParams {
   name: string;
@@ -18,6 +19,7 @@ export const useNFTCollectionFactory = () => {
   const { address } = useAccount();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const { canDeployFree } = useAdminPrivileges();
   
   // Contract write hook
   const { writeContract, data: hash, isPending, error } = useWriteContract();
@@ -54,8 +56,8 @@ export const useNFTCollectionFactory = () => {
     try {
       setIsLoading(true);
       
-      // Platform fee: 1000G for collection deployment
-      const platformFee = parseEther("1000");
+      // Platform fee: 1000G for collection deployment (waived for admins)
+      const platformFee = canDeployFree ? parseEther("0") : parseEther("1000");
       
       writeContract({
         address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
@@ -90,8 +92,8 @@ export const useNFTCollectionFactory = () => {
   };
 
   return {
-    // Platform deployment fee
-    deploymentFee: "1000",
+    // Platform deployment fee (waived for admins)
+    deploymentFee: canDeployFree ? "0" : "1000",
     deployedCollections: deployedCollections as string[] || [],
     
     // Transaction state
