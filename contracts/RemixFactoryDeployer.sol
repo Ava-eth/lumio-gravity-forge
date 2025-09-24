@@ -2,12 +2,16 @@
 pragma solidity ^0.8.19;
 
 import "@openzeppelin/contracts/access/Ownable.sol";
+import "@openzeppelin/contracts/access/Ownable2Step.sol";
+import "@openzeppelin/contracts/access/AccessControl.sol";
 import "@openzeppelin/contracts/security/ReentrancyGuard.sol";
 import "@openzeppelin/contracts/security/Pausable.sol";
 import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import "@openzeppelin/contracts/token/ERC721/extensions/ERC721URIStorage.sol";
 import "@openzeppelin/contracts/token/ERC721/extensions/ERC721Royalty.sol";
 import "@openzeppelin/contracts/utils/Counters.sol";
+import "@openzeppelin/contracts/utils/Address.sol";
+import "@openzeppelin/contracts/proxy/utils/Initializable.sol";
 
 /**
  * @title NFT
@@ -220,7 +224,6 @@ contract NFT is ERC721, ERC721URIStorage, ERC721Royalty, Ownable {
  * @dev Advanced factory contract for deploying standardized NFT contracts
  */
 contract NFTFactory is
-    Initializable,
     Ownable2Step,
     ReentrancyGuard,
     Pausable,
@@ -312,6 +315,9 @@ contract NFTFactory is
     constructor(address _treasury) {
         require(_treasury != address(0), "Invalid treasury address");
         treasury = _treasury;
+        
+        // Transfer ownership to deployer
+        _transferOwnership(msg.sender);
         
         // Access control setup
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
