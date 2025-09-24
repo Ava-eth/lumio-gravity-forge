@@ -1,7 +1,8 @@
 import { useState, useEffect, createContext, useContext } from 'react';
-import { useAccount, useConnect, useDisconnect } from 'wagmi';
+import { useAccount, useConnect, useDisconnect, useSwitchChain } from 'wagmi';
 import type { Connector } from 'wagmi';
 import { supabase } from '@/integrations/supabase/client';
+import { gravityChain } from '@/config/wagmi';
 
 interface WalletContextType {
   isConnected: boolean;
@@ -37,19 +38,27 @@ export const useWalletConnection = () => {
   const { address, isConnected: wagmiConnected, chain } = useAccount();
   const { connect, connectors, error: connectError } = useConnect();
   const { disconnect } = useDisconnect();
+  const { switchChain } = useSwitchChain();
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    console.log('Wallet state changed:', { wagmiConnected, address });
+    console.log('Wallet state changed:', { wagmiConnected, address, chainId: chain?.id });
     if (wagmiConnected && address) {
       console.log('Fetching user for address:', address);
+      
+      // Check if user is on Gravity network
+      if (chain?.id !== gravityChain.id) {
+        console.log('Wrong network detected, switching to Gravity...');
+        switchChain({ chainId: gravityChain.id });
+      }
+      
       fetchUser(address);
     } else {
       console.log('Wallet not connected or no address');
       setUser(null);
     }
-  }, [wagmiConnected, address]);
+  }, [wagmiConnected, address, chain?.id, switchChain]);
 
   const fetchUser = async (walletAddress: string) => {
     console.log('fetchUser called with address:', walletAddress);
@@ -119,7 +128,14 @@ export const useWalletConnection = () => {
         ? connectors.find(c => c.id === connectorId) || connectors[0]
         : connectors[0];
       if (connector) {
-        connect({ connector });
+        await connect({ connector, chainId: gravityChain.id });
+        
+        // Additional check to ensure we're on Gravity network after connection
+        setTimeout(() => {
+          if (chain?.id !== gravityChain.id) {
+            switchChain({ chainId: gravityChain.id });
+          }
+        }, 1000);
       }
     } catch (error) {
       console.error('Error connecting wallet:', error);
