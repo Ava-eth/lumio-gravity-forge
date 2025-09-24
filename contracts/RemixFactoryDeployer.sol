@@ -10,10 +10,10 @@ import "@openzeppelin/contracts/token/ERC721/extensions/ERC721Royalty.sol";
 import "@openzeppelin/contracts/utils/Counters.sol";
 
 /**
- * @title LumioNFT
+ * @title NFT
  * @dev NFT contract with built-in royalties, minting controls, and batch operations
  */
-contract LumioNFT is ERC721, ERC721URIStorage, ERC721Royalty, Ownable {
+contract NFT is ERC721, ERC721URIStorage, ERC721Royalty, Ownable {
     using Counters for Counters.Counter;
     
     Counters.Counter private _tokenIdCounter;
@@ -216,10 +216,10 @@ contract LumioNFT is ERC721, ERC721URIStorage, ERC721Royalty, Ownable {
 }
 
 /**
- * @title LumioNFTFactory
+ * @title NFTFactory
  * @dev Factory contract for deploying standardized NFT contracts
  */
-contract LumioNFTFactory is Ownable, ReentrancyGuard, Pausable {
+contract NFTFactory is Ownable, ReentrancyGuard, Pausable {
     
     // Deployment fee configuration
     uint256 public deploymentFee = 1000 ether; // 1000 G tokens
@@ -290,7 +290,7 @@ contract LumioNFTFactory is Ownable, ReentrancyGuard, Pausable {
         require(royaltyRecipient != address(0), "Invalid royalty recipient");
         
         // Deploy new NFT contract
-        LumioNFT nftContract = new LumioNFT(
+        NFT nftContract = new NFT(
             name,
             symbol,
             maxSupply,
@@ -462,7 +462,7 @@ contract RemixFactoryDeployer {
         treasury = _treasury;
         
         // Deploy the factory contract
-        LumioNFTFactory factoryContract = new LumioNFTFactory(_treasury);
+        NFTFactory factoryContract = new NFTFactory(_treasury);
         factory = address(factoryContract);
         
         emit FactoryDeployed(factory, treasury);
