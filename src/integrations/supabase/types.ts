@@ -128,6 +128,7 @@ export type Database = {
           auction_end_time: string | null
           auction_id: number | null
           auction_start_time: string | null
+          buyer_id: string | null
           contract_address: string | null
           created_at: string
           currency: string
@@ -138,9 +139,12 @@ export type Database = {
           is_active: boolean
           listing_type: string
           nft_id: string
+          platform_fee: number | null
           price: number
           reserve_price: number | null
+          seller_id: string | null
           seller_wallet_address: string
+          sold_at: string | null
           start_price: number | null
           token_id: number | null
           transaction_hash: string | null
@@ -150,6 +154,7 @@ export type Database = {
           auction_end_time?: string | null
           auction_id?: number | null
           auction_start_time?: string | null
+          buyer_id?: string | null
           contract_address?: string | null
           created_at?: string
           currency?: string
@@ -160,9 +165,12 @@ export type Database = {
           is_active?: boolean
           listing_type?: string
           nft_id: string
+          platform_fee?: number | null
           price: number
           reserve_price?: number | null
+          seller_id?: string | null
           seller_wallet_address: string
+          sold_at?: string | null
           start_price?: number | null
           token_id?: number | null
           transaction_hash?: string | null
@@ -172,6 +180,7 @@ export type Database = {
           auction_end_time?: string | null
           auction_id?: number | null
           auction_start_time?: string | null
+          buyer_id?: string | null
           contract_address?: string | null
           created_at?: string
           currency?: string
@@ -182,9 +191,12 @@ export type Database = {
           is_active?: boolean
           listing_type?: string
           nft_id?: string
+          platform_fee?: number | null
           price?: number
           reserve_price?: number | null
+          seller_id?: string | null
           seller_wallet_address?: string
+          sold_at?: string | null
           start_price?: number | null
           token_id?: number | null
           transaction_hash?: string | null
@@ -192,10 +204,24 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "marketplace_items_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "marketplace_items_nft_id_fkey"
             columns: ["nft_id"]
             isOneToOne: false
             referencedRelation: "nfts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_items_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
         ]
@@ -339,6 +365,31 @@ export type Database = {
         Args: { user_row: Database["public"]["Tables"]["users"]["Row"] }
         Returns: boolean
       }
+      get_active_marketplace_items: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          auction_end_time: string
+          contract_address: string
+          created_at: string
+          creator_wallet: string
+          currency: string
+          expires_at: string
+          highest_bid: number
+          highest_bidder_wallet: string
+          listing_type: string
+          marketplace_item_id: string
+          nft_attributes: Json
+          nft_description: string
+          nft_id: string
+          nft_image_url: string
+          nft_name: string
+          owner_wallet: string
+          price: number
+          seller_wallet: string
+          token_id: number
+          total_bids: number
+        }[]
+      }
       get_marketplace_items_with_nft_details: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -360,6 +411,16 @@ export type Database = {
           price: number
           seller_wallet: string
           token_id: number
+        }[]
+      }
+      get_user_marketplace_stats: {
+        Args: { user_wallet: string }
+        Returns: {
+          active_bids: number
+          items_listed: number
+          items_sold: number
+          total_sales_value: number
+          won_auctions: number
         }[]
       }
       is_collection_live: {
