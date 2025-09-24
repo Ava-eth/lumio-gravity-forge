@@ -58,7 +58,7 @@ contract NFT is ERC721, ERC721URIStorage, ERC721Royalty, Ownable {
     /**
      * @dev Mint a single NFT
      */
-    function mint(address to, string memory tokenURI) external payable {
+    function mint(address to, string memory _tokenURI) external payable {
         require(mintEnabled, "Minting is disabled");
         require(msg.value >= mintPrice, "Insufficient payment");
         require(totalMinted < maxSupply, "Max supply reached");
@@ -69,9 +69,9 @@ contract NFT is ERC721, ERC721URIStorage, ERC721Royalty, Ownable {
         totalMinted++;
         
         _safeMint(to, tokenId);
-        _setTokenURI(tokenId, tokenURI);
+        _setTokenURI(tokenId, _tokenURI);
         
-        emit NFTMinted(to, tokenId, tokenURI);
+        emit NFTMinted(to, tokenId, _tokenURI);
         
         // Refund excess payment
         if (msg.value > mintPrice) {
@@ -115,7 +115,7 @@ contract NFT is ERC721, ERC721URIStorage, ERC721Royalty, Ownable {
     /**
      * @dev Owner can mint for free (for giveaways, etc.)
      */
-    function ownerMint(address to, string memory tokenURI) external onlyOwner {
+    function ownerMint(address to, string memory _tokenURI) external onlyOwner {
         require(totalMinted < maxSupply, "Max supply reached");
         require(to != address(0), "Cannot mint to zero address");
         
@@ -124,9 +124,9 @@ contract NFT is ERC721, ERC721URIStorage, ERC721Royalty, Ownable {
         totalMinted++;
         
         _safeMint(to, tokenId);
-        _setTokenURI(tokenId, tokenURI);
+        _setTokenURI(tokenId, _tokenURI);
         
-        emit NFTMinted(to, tokenId, tokenURI);
+        emit NFTMinted(to, tokenId, _tokenURI);
     }
     
     /**
