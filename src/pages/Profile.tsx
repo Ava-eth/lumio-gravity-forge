@@ -18,7 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 
 export default function Profile() {
   const { address } = useParams();
-  const { user: currentUser, address: currentAddress } = useWallet();
+  const { user: currentUser, address: currentAddress, refreshUser } = useWallet();
   const { toast } = useToast();
   const [profileUser, setProfileUser] = useState<any>(null);
   const [nfts, setNfts] = useState<any[]>([]);
@@ -129,6 +129,12 @@ export default function Profile() {
       } else {
         setProfileUser({ ...profileUser, ...editForm });
         setIsEditOpen(false);
+        
+        // Refresh user data in wallet context to update navbar
+        if (isOwnProfile && refreshUser) {
+          await refreshUser();
+        }
+        
         toast({
           title: "Success",
           description: "Profile updated successfully",
