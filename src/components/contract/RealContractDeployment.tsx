@@ -356,7 +356,7 @@ export function RealContractDeployment() {
             <div className="flex items-center justify-between">
               <div>
                 <Label className="font-medium">Public Minting</Label>
-                <p className="text-xs text-muted-foreground">Allow anyone to mint NFTs</p>
+                
               </div>
               <Switch checked={contractData.enablePublicMinting} onCheckedChange={checked => handleInputChange('enablePublicMinting', checked)} />
             </div>
@@ -364,7 +364,7 @@ export function RealContractDeployment() {
             <div className="flex items-center justify-between">
               <div>
                 <Label className="font-medium">Whitelist System</Label>
-                <p className="text-xs text-muted-foreground">Control who can mint</p>
+                
               </div>
               <Switch checked={contractData.enableWhitelist} onCheckedChange={checked => handleInputChange('enableWhitelist', checked)} />
             </div>
@@ -372,7 +372,7 @@ export function RealContractDeployment() {
             <div className="flex items-center justify-between">
               <div>
                 <Label className="font-medium">Owner Minting</Label>
-                <p className="text-xs text-muted-foreground">Free minting for collection owner</p>
+                
               </div>
               <Switch checked={contractData.enableOwnerMinting} onCheckedChange={checked => handleInputChange('enableOwnerMinting', checked)} />
             </div>
@@ -380,7 +380,7 @@ export function RealContractDeployment() {
             <div className="flex items-center justify-between">
               <div>
                 <Label className="font-medium">Price Updates</Label>
-                <p className="text-xs text-muted-foreground">Change mint price after deployment</p>
+                
               </div>
               <Switch checked={contractData.enablePriceUpdates} onCheckedChange={checked => handleInputChange('enablePriceUpdates', checked)} />
             </div>
@@ -388,7 +388,7 @@ export function RealContractDeployment() {
             <div className="flex items-center justify-between">
               <div>
                 <Label className="font-medium">Revenue Withdrawal</Label>
-                <p className="text-xs text-muted-foreground">Withdraw collected G tokens</p>
+                
               </div>
               <Switch checked={contractData.enableWithdrawals} onCheckedChange={checked => handleInputChange('enableWithdrawals', checked)} />
             </div>
