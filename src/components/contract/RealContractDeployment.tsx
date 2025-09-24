@@ -5,7 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Rocket, Loader2, CheckCircle, ExternalLink, Wallet } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Rocket, Loader2, CheckCircle, ExternalLink, Wallet, Settings } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useWallet } from "@/hooks/useWallet";
 import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
@@ -19,6 +20,12 @@ interface ContractData {
   maxSupply: string;
   mintPrice: string;
   royaltyFee: string;
+  // Collection features
+  enablePublicMinting: boolean;
+  enableWhitelist: boolean;
+  enableOwnerMinting: boolean;
+  enablePriceUpdates: boolean;
+  enableWithdrawals: boolean;
 }
 
 import { NFT_COLLECTION_FACTORY_CONFIG } from "@/config/contracts";
@@ -31,7 +38,13 @@ export function RealContractDeployment() {
     description: "",
     maxSupply: "10000",
     mintPrice: "0.01",
-    royaltyFee: "5"
+    royaltyFee: "5",
+    // Default feature settings
+    enablePublicMinting: true,
+    enableWhitelist: false,
+    enableOwnerMinting: true,
+    enablePriceUpdates: true,
+    enableWithdrawals: true
   });
   const [deployedContract, setDeployedContract] = useState<string | null>(null);
   
@@ -48,7 +61,7 @@ export function RealContractDeployment() {
     error: deployError
   } = useNFTCollectionFactory();
 
-  const handleInputChange = (field: keyof ContractData, value: string) => {
+  const handleInputChange = (field: keyof ContractData, value: string | boolean) => {
     setContractData(prev => ({
       ...prev,
       [field]: value
@@ -155,7 +168,12 @@ export function RealContractDeployment() {
       description: "",
       maxSupply: "10000",
       mintPrice: "0.01",
-      royaltyFee: "5"
+      royaltyFee: "5",
+      enablePublicMinting: true,
+      enableWhitelist: false,
+      enableOwnerMinting: true,
+      enablePriceUpdates: true,
+      enableWithdrawals: true
     });
     setDeployedContract(null);
   };
@@ -316,7 +334,7 @@ export function RealContractDeployment() {
               id="mintPrice"
               type="number"
               min="0"
-              step="0.1"
+              step="0.001"
               value={contractData.mintPrice}
               onChange={(e) => handleInputChange('mintPrice', e.target.value)}
             />
@@ -337,14 +355,88 @@ export function RealContractDeployment() {
           </div>
         </div>
 
+        {/* Collection Features */}
+        <div className="space-y-4">
+          <div className="flex items-center gap-2">
+            <Settings className="w-4 h-4" />
+            <Label className="text-base font-semibold">Collection Features</Label>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-muted/50 rounded-lg">
+            <div className="flex items-center justify-between">
+              <div>
+                <Label className="font-medium">Public Minting</Label>
+                <p className="text-xs text-muted-foreground">Allow anyone to mint NFTs</p>
+              </div>
+              <Switch
+                checked={contractData.enablePublicMinting}
+                onCheckedChange={(checked) => handleInputChange('enablePublicMinting', checked)}
+              />
+            </div>
+            
+            <div className="flex items-center justify-between">
+              <div>
+                <Label className="font-medium">Whitelist System</Label>
+                <p className="text-xs text-muted-foreground">Control who can mint</p>
+              </div>
+              <Switch
+                checked={contractData.enableWhitelist}
+                onCheckedChange={(checked) => handleInputChange('enableWhitelist', checked)}
+              />
+            </div>
+            
+            <div className="flex items-center justify-between">
+              <div>
+                <Label className="font-medium">Owner Minting</Label>
+                <p className="text-xs text-muted-foreground">Free minting for collection owner</p>
+              </div>
+              <Switch
+                checked={contractData.enableOwnerMinting}
+                onCheckedChange={(checked) => handleInputChange('enableOwnerMinting', checked)}
+              />
+            </div>
+            
+            <div className="flex items-center justify-between">
+              <div>
+                <Label className="font-medium">Price Updates</Label>
+                <p className="text-xs text-muted-foreground">Change mint price after deployment</p>
+              </div>
+              <Switch
+                checked={contractData.enablePriceUpdates}
+                onCheckedChange={(checked) => handleInputChange('enablePriceUpdates', checked)}
+              />
+            </div>
+            
+            <div className="flex items-center justify-between">
+              <div>
+                <Label className="font-medium">Revenue Withdrawal</Label>
+                <p className="text-xs text-muted-foreground">Withdraw collected G tokens</p>
+              </div>
+              <Switch
+                checked={contractData.enableWithdrawals}
+                onCheckedChange={(checked) => handleInputChange('enableWithdrawals', checked)}
+              />
+            </div>
+          </div>
+        </div>
+
         <div className="bg-muted p-4 rounded-lg">
-          <h4 className="font-medium mb-2">Deployment Details</h4>
+          <h4 className="font-medium mb-2 flex items-center gap-2">
+            <Settings className="w-4 h-4" />
+            Deployment Summary
+          </h4>
           <div className="space-y-1 text-sm text-muted-foreground">
             <p>• Network: Gravity Chain (Live)</p>
             <p>• Deployment Fee: {deploymentFee}G + gas fees</p>
-            <p>• Contract Type: ERC-721 Collection with public minting</p>
-            <p>• Features: Public/whitelist minting, admin controls</p>
-            <p>• Metadata: Automatically managed via IPFS</p>
+            <p>• Contract Type: ERC-721 Collection</p>
+            <p>• Currency: G Tokens for all transactions</p>
+            <p>• Features Enabled: {[
+              contractData.enablePublicMinting && "Public Minting",
+              contractData.enableWhitelist && "Whitelist",
+              contractData.enableOwnerMinting && "Owner Minting",
+              contractData.enablePriceUpdates && "Price Updates",
+              contractData.enableWithdrawals && "Withdrawals"
+            ].filter(Boolean).join(", ") || "None"}</p>
           </div>
         </div>
 
