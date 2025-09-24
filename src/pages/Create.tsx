@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { CreatorVerification } from "@/components/sections/creator-verification";
-import { NFTMintingInterface } from "@/components/nft/NFTMintingInterface";
+import { UnifiedNFTCreationInterface } from "@/components/nft/UnifiedNFTCreationInterface";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Shield, Plus, Zap } from "lucide-react";
@@ -92,7 +92,7 @@ const Create = () => {
               </div>
             </div>
 
-            <NFTMintingInterface />
+            <UnifiedNFTCreationInterface />
           </div>
         </div>
         <Footer />
