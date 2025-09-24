@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ShoppingCart, DollarSign, Gavel, Edit, Timer, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useWallet } from "@/hooks/useWallet";
 import { supabase } from "@/integrations/supabase/client";
 
 interface ProfileNFTCardProps {
@@ -18,6 +19,7 @@ interface ProfileNFTCardProps {
 
 export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUpdate }: ProfileNFTCardProps) {
   const { toast } = useToast();
+  const { address } = useWallet();
   const [isListingOpen, setIsListingOpen] = useState(false);
   const [listingForm, setListingForm] = useState({
     price: "",
@@ -43,7 +45,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
         nft_id: nft.id,
         price: parseFloat(listingForm.price),
         listing_type: listingForm.listing_type,
-        seller_wallet_address: nft.owner_wallet_address || "", // This should come from the NFT data
+        seller_wallet_address: address || "", // Use current wallet address
         currency: "ETH",
         is_active: true,
       };

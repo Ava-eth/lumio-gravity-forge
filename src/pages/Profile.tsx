@@ -37,12 +37,17 @@ export default function Profile() {
   const targetAddress = address || currentAddress;
 
   useEffect(() => {
-    if (targetAddress) {
+    if (targetAddress && targetAddress !== 'undefined') {
       fetchProfileData();
     }
   }, [targetAddress]);
 
   const fetchProfileData = async () => {
+    if (!targetAddress || targetAddress === 'undefined') {
+      setLoading(false);
+      return;
+    }
+    
     try {
       setLoading(true);
       
@@ -151,7 +156,7 @@ export default function Profile() {
     );
   }
 
-  if (!profileUser) {
+  if (!profileUser && targetAddress && targetAddress !== 'undefined') {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
@@ -160,6 +165,21 @@ export default function Profile() {
             <h2 className="text-2xl font-bold mb-4">Profile not found</h2>
             <p className="text-muted-foreground mb-8">This user doesn't exist or hasn't connected their wallet yet.</p>
             <Button onClick={() => window.history.back()}>Go Back</Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!targetAddress || targetAddress === 'undefined') {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <div className="container mx-auto px-4 py-8">
+          <div className="text-center py-16">
+            <h2 className="text-2xl font-bold mb-4">Connect Wallet Required</h2>
+            <p className="text-muted-foreground mb-8">Please connect your wallet to view your profile.</p>
+            <Button onClick={() => window.location.href = '/'}>Go Home</Button>
           </div>
         </div>
       </div>
