@@ -13,7 +13,7 @@ import "@openzeppelin/contracts/security/Pausable.sol";
 contract LumioNFTFactory is Ownable, ReentrancyGuard, Pausable {
     
     // Deployment fee in wei
-    uint256 public deploymentFee = 0.1 ether; // 0.1 G tokens
+    uint256 public deploymentFee = 1000 ether; // 1000 G tokens
     
     // Maximum values for validation
     uint256 public constant MAX_SUPPLY_LIMIT = 1000000; // 1M NFTs max
