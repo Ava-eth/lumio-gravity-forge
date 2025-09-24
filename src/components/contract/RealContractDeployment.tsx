@@ -16,7 +16,6 @@ interface ContractData {
   name: string;
   symbol: string;
   description: string;
-  baseURI: string;
   maxSupply: string;
   mintPrice: string;
   royaltyFee: string;
@@ -30,7 +29,6 @@ export function RealContractDeployment() {
     name: "",
     symbol: "",
     description: "",
-    baseURI: "ipfs://your-base-uri/",
     maxSupply: "10000",
     mintPrice: "0.01",
     royaltyFee: "5"
@@ -68,20 +66,22 @@ export function RealContractDeployment() {
     }
 
     // Validate inputs
-    if (!contractData.name || !contractData.symbol || !contractData.baseURI) {
+    if (!contractData.name || !contractData.symbol) {
       toast({
         title: "Missing information",
-        description: "Please fill in all required fields",
+        description: "Please fill in collection name and symbol",
         variant: "destructive"
       });
       return;
     }
 
     try {
+      // Auto-generate base URI for the collection
+      const baseURI = `https://lumio-nft-api.com/metadata/${Date.now()}/`;
       await createCollection({
         name: contractData.name,
         symbol: contractData.symbol,
-        baseURI: contractData.baseURI,
+        baseURI: baseURI,
         royaltyFee: parseInt(contractData.royaltyFee) * 100, // Convert to basis points
         royaltyReceiver: address,
         mintPrice: contractData.mintPrice,
@@ -153,7 +153,6 @@ export function RealContractDeployment() {
       name: "",
       symbol: "",
       description: "",
-      baseURI: "ipfs://your-base-uri/",
       maxSupply: "10000",
       mintPrice: "0.01",
       royaltyFee: "5"
@@ -295,17 +294,7 @@ export function RealContractDeployment() {
             onChange={(e) => handleInputChange('description', e.target.value)}
             rows={3}
           />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="baseURI">Base URI *</Label>
-          <Input
-            id="baseURI"
-            placeholder="ipfs://your-base-uri/"
-            value={contractData.baseURI}
-            onChange={(e) => handleInputChange('baseURI', e.target.value)}
-          />
-          <p className="text-xs text-muted-foreground">Base URI for metadata (IPFS recommended)</p>
+          <p className="text-xs text-muted-foreground">This will be displayed on collection pages</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -355,7 +344,7 @@ export function RealContractDeployment() {
             <p>• Deployment Fee: {deploymentFee}G + gas fees</p>
             <p>• Contract Type: ERC-721 Collection with public minting</p>
             <p>• Features: Public/whitelist minting, admin controls</p>
-            <p>• Your contract will be verified automatically</p>
+            <p>• Metadata: Automatically managed via IPFS</p>
           </div>
         </div>
 
@@ -368,7 +357,7 @@ export function RealContractDeployment() {
           ) : (
             <Button 
               onClick={deployContract}
-              disabled={isDeploying || isConfirming || !contractData.name || !contractData.symbol || !contractData.baseURI}
+              disabled={isDeploying || isConfirming || !contractData.name || !contractData.symbol}
               className="w-full"
               size="lg"
             >

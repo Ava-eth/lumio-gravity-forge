@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Rocket, Coins, Plus, Settings } from "lucide-react";
 import { RealContractDeployment } from "@/components/contract/RealContractDeployment";
 import { CollectionMintingInterface } from "@/components/nft/CollectionMintingInterface";
+import { LiveNFTMintingInterface } from "@/components/nft/LiveNFTMintingInterface";
 import { CollectionAdminPanel } from "@/components/profile/CollectionAdminPanel";
 import { useUserContracts } from "@/hooks/useUserContracts";
 import { useWallet } from "@/hooks/useWallet";
@@ -93,7 +94,7 @@ export const UnifiedNFTCreationInterface = () => {
 
       {/* Main Interface */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="deploy" className="flex items-center gap-2">
             <Rocket className="w-4 h-4" />
             Deploy Collection
@@ -104,7 +105,15 @@ export const UnifiedNFTCreationInterface = () => {
             className="flex items-center gap-2"
           >
             <Plus className="w-4 h-4" />
-            Mint NFTs
+            Quick Mint
+          </TabsTrigger>
+          <TabsTrigger 
+            value="create" 
+            disabled={!selectedCollection}
+            className="flex items-center gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            Create NFT
           </TabsTrigger>
           <TabsTrigger 
             value="manage" 
@@ -134,9 +143,9 @@ export const UnifiedNFTCreationInterface = () => {
           {selectedCollection ? (
             <>
               <div className="text-center space-y-2">
-                <h2 className="text-2xl font-bold">Mint NFTs</h2>
+                <h2 className="text-2xl font-bold">Quick Mint</h2>
                 <p className="text-muted-foreground">
-                  Mint NFTs from your selected collection
+                  Mint directly from your collection (bulk minting)
                 </p>
               </div>
               <CollectionMintingInterface
@@ -148,10 +157,42 @@ export const UnifiedNFTCreationInterface = () => {
           ) : (
             <Card>
               <CardContent className="p-8 text-center">
-                <h3 className="text-lg font-semibold mb-2">No Collection Selected</h3>
-                <p className="text-muted-foreground mb-4">
-                  Please select a collection from above to start minting NFTs
-                </p>
+              <h3 className="text-lg font-semibold mb-2">No Collection Selected</h3>
+              <p className="text-muted-foreground mb-4">
+                Please select a collection from above to start quick minting
+              </p>
+              <Button 
+                onClick={() => setActiveTab("deploy")}
+                variant="outline"
+              >
+                Deploy New Collection
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+      </TabsContent>
+
+      <TabsContent value="create" className="space-y-6">
+        {selectedCollection ? (
+          <>
+            <div className="text-center space-y-2">
+              <h2 className="text-2xl font-bold">Create NFT</h2>
+              <p className="text-muted-foreground">
+                Create individual NFTs with metadata and IPFS storage
+              </p>
+            </div>
+            <LiveNFTMintingInterface
+              collectionAddress={selectedCollection}
+              collectionName={contracts.find(c => c.contract_address === selectedCollection)?.contract_name || ""}
+            />
+          </>
+        ) : (
+          <Card>
+            <CardContent className="p-8 text-center">
+              <h3 className="text-lg font-semibold mb-2">No Collection Selected</h3>
+              <p className="text-muted-foreground mb-4">
+                Please select a collection from above to create NFTs
+              </p>
                 <Button 
                   onClick={() => setActiveTab("deploy")}
                   variant="outline"
