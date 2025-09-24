@@ -25,7 +25,8 @@ export const config = createConfig({
   connectors: [
     metaMask(),
     walletConnect({ 
-      projectId: import.meta.env.VITE_WALLETCONNECT_PROJECT_ID || 'demo-project-id',
+      projectId: "2f05a7cdc2674bb905d564890b415bb4",
+      showQrModal: true,
     }),
     injected(),
   ],
