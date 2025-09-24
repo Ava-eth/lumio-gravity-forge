@@ -47,9 +47,9 @@ export function Navbar() {
               <NavigationMenu>
                 <NavigationMenuList>
                   <NavigationMenuItem>
-                    <NavigationMenuTrigger className="text-foreground hover:text-lumio-primary bg-transparent data-[state=open]:bg-transparent">
-                      Explore
-                    </NavigationMenuTrigger>
+                     <NavigationMenuTrigger className="text-foreground hover:text-lumio-primary bg-transparent data-[state=open]:bg-transparent transition-all duration-300 hover:bg-lumio-surface/50 rounded-md px-3 py-2">
+                       Explore
+                     </NavigationMenuTrigger>
                      <NavigationMenuContent>
                        <div className="w-56 p-2 bg-background border border-border shadow-lg z-50">
                          <div className="grid gap-1">
@@ -101,16 +101,16 @@ export function Navbar() {
                   </NavigationMenuItem>
                 </NavigationMenuList>
                </NavigationMenu>
-               <Button 
-                 variant="ghost" 
-                 className="text-foreground hover:text-lumio-primary"
-                 onClick={() => navigate('/creators')}
-               >
-                 Creators
-               </Button>
-               <Button variant="ghost" className="text-foreground hover:text-lumio-primary">
-                 Collections
-               </Button>
+                <Button 
+                  variant="ghost" 
+                  className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md"
+                  onClick={() => navigate('/creators')}
+                >
+                  Creators
+                </Button>
+                <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md">
+                  Collections
+                </Button>
               {/* Gradient Create Text for tablets/desktop when connected */}
               {isConnected && (
                 <button 
