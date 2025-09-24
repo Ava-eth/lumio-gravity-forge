@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Copy, Check, ShieldCheck } from "lucide-react";
+import { Copy, Check, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface CopyableAddressProps {
@@ -40,8 +40,8 @@ export function CopyableAddress({ address, isVerified = false, className = "" }:
         {truncatedAddress}
       </code>
       {isVerified && (
-        <Badge variant="secondary" className="flex items-center gap-1 bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400">
-          <ShieldCheck className="h-3 w-3" />
+        <Badge variant="secondary" className="flex items-center gap-1 bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400 border-blue-200 dark:border-blue-800">
+          <CheckCircle className="h-3 w-3 fill-current" />
           Verified
         </Badge>
       )}
