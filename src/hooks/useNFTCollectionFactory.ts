@@ -1,0 +1,107 @@
+import { useState } from 'react';
+import { useAccount, useWriteContract, useReadContract, useWaitForTransactionReceipt } from 'wagmi';
+import { parseEther, formatEther } from 'viem';
+import { NFT_COLLECTION_FACTORY_CONFIG } from '@/config/contracts';
+import { useToast } from '@/hooks/use-toast';
+
+export interface CreateCollectionParams {
+  name: string;
+  symbol: string;
+  baseURI: string;
+  royaltyFee: number; // In basis points (500 = 5%)
+  royaltyReceiver: string;
+  mintPrice: string;
+  maxSupply: number;
+}
+
+export const useNFTCollectionFactory = () => {
+  const { address } = useAccount();
+  const { toast } = useToast();
+  const [isLoading, setIsLoading] = useState(false);
+  
+  // Contract write hook
+  const { writeContract, data: hash, isPending, error } = useWriteContract();
+  
+  // Wait for transaction
+  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({
+    hash,
+  });
+
+  // Read deployment fee
+  const { data: deploymentFee } = useReadContract({
+    address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
+    abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+    functionName: 'deploymentFee',
+  });
+
+  // Read deployed collections
+  const { data: deployedCollections } = useReadContract({
+    address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
+    abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+    functionName: 'getDeployedCollections',
+  });
+
+  const createCollection = async (params: CreateCollectionParams) => {
+    if (!address) {
+      toast({
+        title: "Wallet not connected",
+        description: "Please connect your wallet to create a collection",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      
+      const fee = deploymentFee ? deploymentFee as bigint : parseEther("0.01");
+      
+      writeContract({
+        address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
+        abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+        functionName: 'createCollection',
+        args: [
+          params.name,
+          params.symbol,
+          params.baseURI,
+          BigInt(params.royaltyFee),
+          params.royaltyReceiver as `0x${string}`,
+          parseEther(params.mintPrice),
+          BigInt(params.maxSupply)
+        ],
+        value: fee,
+      } as any);
+
+      toast({
+        title: "Collection creation initiated",
+        description: "Your NFT collection is being deployed. Please wait for confirmation.",
+      });
+    } catch (error: any) {
+      console.error('Collection creation error:', error);
+      toast({
+        title: "Collection creation failed",
+        description: error.message || "Failed to create collection",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return {
+    // Factory data
+    deploymentFee: deploymentFee ? formatEther(deploymentFee as bigint) : '0.01',
+    deployedCollections: deployedCollections as string[] || [],
+    
+    // Transaction state
+    hash,
+    isPending,
+    isConfirming,
+    isSuccess,
+    isLoading: isLoading || isPending || isConfirming,
+    error,
+    
+    // Factory functions
+    createCollection,
+  };
+};
