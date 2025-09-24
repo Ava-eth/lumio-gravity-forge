@@ -1,3 +1,4 @@
+// Legacy contract hook - updated for new collection system
 import { useState } from 'react';
 import { useAccount, useWriteContract, useReadContract, useWaitForTransactionReceipt } from 'wagmi';
 import { parseEther, formatEther } from 'viem';
