@@ -1,15 +1,17 @@
 import { useState, useEffect, createContext, useContext } from 'react';
 import { useAccount, useConnect, useDisconnect } from 'wagmi';
+import type { Connector } from 'wagmi';
 import { supabase } from '@/integrations/supabase/client';
 
 interface WalletContextType {
   isConnected: boolean;
   address: string | null;
   user: any;
-  connectWallet: () => Promise<void>;
+  connectWallet: (connectorId?: string) => Promise<void>;
   disconnectWallet: () => void;
   refreshUser: () => Promise<void>;
   loading: boolean;
+  connectors: readonly Connector[];
 }
 
 export const WalletContext = createContext<WalletContextType>({
@@ -20,6 +22,7 @@ export const WalletContext = createContext<WalletContextType>({
   disconnectWallet: () => {},
   refreshUser: async () => {},
   loading: false,
+  connectors: [],
 });
 
 export const useWallet = () => {
@@ -109,10 +112,12 @@ export const useWalletConnection = () => {
     }
   };
 
-  const connectWallet = async () => {
+  const connectWallet = async (connectorId?: string) => {
     setLoading(true);
     try {
-      const connector = connectors[0]; // Use first available connector (MetaMask)
+      const connector = connectorId 
+        ? connectors.find(c => c.id === connectorId) || connectors[0]
+        : connectors[0];
       if (connector) {
         connect({ connector });
       }
@@ -142,6 +147,7 @@ export const useWalletConnection = () => {
     disconnectWallet,
     refreshUser,
     loading,
+    connectors,
     chain,
   };
 };
