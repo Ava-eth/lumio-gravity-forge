@@ -71,7 +71,7 @@ export default function Profile() {
           display_name: userData.display_name || '',
           bio: userData.bio || '',
           avatar_url: userData.avatar_url || '',
-          banner_url: userData.banner_url || '',
+          banner_url: (userData as any).banner_url || '',
           website_url: userData.website_url || '',
           twitter_url: userData.twitter_url || '',
           instagram_url: userData.instagram_url || '',
@@ -199,9 +199,9 @@ export default function Profile() {
         <div className="relative mb-8">
           {/* Banner */}
           <div className="h-48 md:h-64 bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-lg mb-6 relative overflow-hidden">
-            {profileUser.banner_url ? (
+            {(profileUser as any).banner_url ? (
               <img 
-                src={profileUser.banner_url} 
+                src={(profileUser as any).banner_url} 
                 alt="Profile banner" 
                 className="w-full h-full object-cover"
               />
