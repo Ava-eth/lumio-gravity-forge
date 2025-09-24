@@ -47,10 +47,14 @@ export const useWalletConnection = () => {
     if (wagmiConnected && address) {
       console.log('Fetching user for address:', address);
       
-      // Check if user is on Gravity network
-      if (chain?.id !== gravityChain.id) {
+      // Check if user is on Gravity network and switch if needed
+      if (chain?.id && chain.id !== gravityChain.id) {
         console.log('Wrong network detected, switching to Gravity...');
-        switchChain({ chainId: gravityChain.id });
+        try {
+          switchChain({ chainId: gravityChain.id });
+        } catch (error) {
+          console.error('Failed to switch network:', error);
+        }
       }
       
       fetchUser(address);
@@ -58,7 +62,7 @@ export const useWalletConnection = () => {
       console.log('Wallet not connected or no address');
       setUser(null);
     }
-  }, [wagmiConnected, address, chain?.id, switchChain]);
+  }, [wagmiConnected, address, chain?.id]);
 
   const fetchUser = async (walletAddress: string) => {
     console.log('fetchUser called with address:', walletAddress);
@@ -128,14 +132,7 @@ export const useWalletConnection = () => {
         ? connectors.find(c => c.id === connectorId) || connectors[0]
         : connectors[0];
       if (connector) {
-        await connect({ connector, chainId: gravityChain.id });
-        
-        // Additional check to ensure we're on Gravity network after connection
-        setTimeout(() => {
-          if (chain?.id !== gravityChain.id) {
-            switchChain({ chainId: gravityChain.id });
-          }
-        }, 1000);
+        await connect({ connector });
       }
     } catch (error) {
       console.error('Error connecting wallet:', error);
