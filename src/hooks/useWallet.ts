@@ -8,6 +8,7 @@ interface WalletContextType {
   user: any;
   connectWallet: () => Promise<void>;
   disconnectWallet: () => void;
+  refreshUser: () => Promise<void>;
   loading: boolean;
 }
 
@@ -17,6 +18,7 @@ export const WalletContext = createContext<WalletContextType>({
   user: null,
   connectWallet: async () => {},
   disconnectWallet: () => {},
+  refreshUser: async () => {},
   loading: false,
 });
 
@@ -126,12 +128,19 @@ export const useWalletConnection = () => {
     setUser(null);
   };
 
+  const refreshUser = async () => {
+    if (address) {
+      await fetchUser(address);
+    }
+  };
+
   return {
     isConnected: wagmiConnected,
     address: address || null,
     user,
     connectWallet,
     disconnectWallet,
+    refreshUser,
     loading,
     chain,
   };
