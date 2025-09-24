@@ -1,4 +1,4 @@
-import { Search, User, Plus, Menu, ChevronDown, LogOut, UserIcon, Activity, Award, Trophy, Palette, Music, Gamepad2, Camera, Flame, X, ShieldCheck } from "lucide-react";
+import { Search, User, Plus, Menu, ChevronDown, LogOut, UserIcon, Activity, Award, Trophy, Palette, Music, Gamepad2, Camera, Flame, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -21,14 +21,12 @@ import { useWallet } from "@/hooks/useWallet";
 import { useNavigate } from "react-router-dom";
 import { WalletSwitcher } from "@/components/ui/wallet-switcher";
 import { CopyableAddress } from "@/components/ui/copyable-address";
-import { useAdminPrivileges } from "@/hooks/useAdminPrivileges";
 import logo from "@/assets/logo.png";
 
 export function Navbar() {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { isConnected, user, connectWallet, disconnectWallet, loading } = useWallet();
-  const { isAdmin } = useAdminPrivileges();
   const navigate = useNavigate();
   return (
     <nav className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur-lg">
@@ -47,9 +45,9 @@ export function Navbar() {
               <NavigationMenu>
                 <NavigationMenuList>
                   <NavigationMenuItem>
-                     <NavigationMenuTrigger className="text-foreground hover:text-lumio-primary bg-transparent data-[state=open]:bg-transparent transition-all duration-300 hover:bg-lumio-surface/50 rounded-md px-3 py-2">
-                       Explore
-                     </NavigationMenuTrigger>
+                    <NavigationMenuTrigger className="text-foreground hover:text-lumio-primary bg-transparent data-[state=open]:bg-transparent">
+                      Explore
+                    </NavigationMenuTrigger>
                      <NavigationMenuContent>
                        <div className="w-56 p-2 bg-background border border-border shadow-lg z-50">
                          <div className="grid gap-1">
@@ -101,16 +99,16 @@ export function Navbar() {
                   </NavigationMenuItem>
                 </NavigationMenuList>
                </NavigationMenu>
-                <Button 
-                  variant="ghost" 
-                  className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md"
-                  onClick={() => navigate('/creators')}
-                >
-                  Creators
-                </Button>
-                <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md">
-                  Collections
-                </Button>
+               <Button 
+                 variant="ghost" 
+                 className="text-foreground hover:text-lumio-primary"
+                 onClick={() => navigate('/creators')}
+               >
+                 Creators
+               </Button>
+               <Button variant="ghost" className="text-foreground hover:text-lumio-primary">
+                 Collections
+               </Button>
               {/* Gradient Create Text for tablets/desktop when connected */}
               {isConnected && (
                 <button 
@@ -202,16 +200,10 @@ export function Navbar() {
                       <Plus className="w-4 h-4 mr-2" />
                       Create
                     </DropdownMenuItem>
-                     <DropdownMenuItem>
-                       <Activity className="w-4 h-4 mr-2" />
-                       Activity
-                     </DropdownMenuItem>
-                     {isAdmin && (
-                       <DropdownMenuItem onClick={() => navigate('/admin')}>
-                         <ShieldCheck className="w-4 h-4 mr-2" />
-                         Admin Panel
-                       </DropdownMenuItem>
-                     )}
+                    <DropdownMenuItem>
+                      <Activity className="w-4 h-4 mr-2" />
+                      Activity
+                    </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <div className="px-1 py-1">
                       <WalletSwitcher 
