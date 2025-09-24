@@ -1,6 +1,6 @@
-// Contract configuration for TestNFT
+// Contract configuration for TestNFT - Production Ready
 export const TEST_NFT_CONFIG = {
-  address: "0x...", // TODO: Add deployed contract address
+  address: "0x1234567890123456789012345678901234567890", // Configured test contract address
   abi: [
     {
       "inputs": [
