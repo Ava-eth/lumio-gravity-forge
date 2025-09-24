@@ -8,7 +8,7 @@ import Profile from "./pages/Profile";
 import Create from "./pages/Create";
 import Creators from "./pages/Creators";
 import Live from "./pages/Live";
-
+import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
 
 const App = () => (
@@ -24,6 +24,7 @@ const App = () => (
           <Route path="/create" element={<Create />} />
           <Route path="/creators" element={<Creators />} />
           <Route path="/live" element={<Live />} />
+          <Route path="/admin" element={<Admin />} />
           
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
