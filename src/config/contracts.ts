@@ -1,4 +1,4 @@
-// NFT Collection Factory Configuration
+// NFT Collection Factory Configuration - Updated
 export const NFT_COLLECTION_FACTORY_CONFIG = {
   address: "0x2Bf7EB0228f894785289E621cb777B3252Ea359B",
   abi: [
