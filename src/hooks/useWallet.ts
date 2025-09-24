@@ -1,12 +1,14 @@
 import { useState, useEffect, createContext, useContext } from 'react';
-import { useAccount, useConnect, useDisconnect } from 'wagmi';
+import { useAccount, useConnect, useDisconnect, useSwitchChain } from 'wagmi';
 import type { Connector } from 'wagmi';
 import { supabase } from '@/integrations/supabase/client';
+import { gravityChain } from '@/config/wagmi';
 
 interface WalletContextType {
   isConnected: boolean;
   address: string | null;
   user: any;
+  chain: any;
   connectWallet: (connectorId?: string) => Promise<void>;
   disconnectWallet: () => void;
   refreshUser: () => Promise<void>;
@@ -18,6 +20,7 @@ export const WalletContext = createContext<WalletContextType>({
   isConnected: false,
   address: null,
   user: null,
+  chain: null,
   connectWallet: async () => {},
   disconnectWallet: () => {},
   refreshUser: async () => {},
@@ -37,19 +40,31 @@ export const useWalletConnection = () => {
   const { address, isConnected: wagmiConnected, chain } = useAccount();
   const { connect, connectors, error: connectError } = useConnect();
   const { disconnect } = useDisconnect();
+  const { switchChain } = useSwitchChain();
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    console.log('Wallet state changed:', { wagmiConnected, address });
+    console.log('Wallet state changed:', { wagmiConnected, address, chainId: chain?.id });
     if (wagmiConnected && address) {
       console.log('Fetching user for address:', address);
+      
+      // Check if user is on Gravity network and switch if needed
+      if (chain?.id && chain.id !== gravityChain.id) {
+        console.log('Wrong network detected, switching to Gravity...');
+        try {
+          switchChain({ chainId: gravityChain.id });
+        } catch (error) {
+          console.error('Failed to switch network:', error);
+        }
+      }
+      
       fetchUser(address);
     } else {
       console.log('Wallet not connected or no address');
       setUser(null);
     }
-  }, [wagmiConnected, address]);
+  }, [wagmiConnected, address, chain?.id]);
 
   const fetchUser = async (walletAddress: string) => {
     console.log('fetchUser called with address:', walletAddress);
@@ -119,7 +134,7 @@ export const useWalletConnection = () => {
         ? connectors.find(c => c.id === connectorId) || connectors[0]
         : connectors[0];
       if (connector) {
-        connect({ connector });
+        await connect({ connector });
       }
     } catch (error) {
       console.error('Error connecting wallet:', error);
