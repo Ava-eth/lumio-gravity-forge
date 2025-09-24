@@ -1,4 +1,4 @@
-import { Search, User, Plus, Menu, ChevronDown, LogOut, UserIcon, Activity, Award, Trophy, Palette, Music, Gamepad2, Camera, Flame, X } from "lucide-react";
+import { Search, User, Plus, Menu, ChevronDown, LogOut, UserIcon, Activity, Award, Trophy, Palette, Music, Gamepad2, Camera, Flame, X, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -21,12 +21,14 @@ import { useWallet } from "@/hooks/useWallet";
 import { useNavigate } from "react-router-dom";
 import { WalletSwitcher } from "@/components/ui/wallet-switcher";
 import { CopyableAddress } from "@/components/ui/copyable-address";
+import { useAdminPrivileges } from "@/hooks/useAdminPrivileges";
 import logo from "@/assets/logo.png";
 
 export function Navbar() {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { isConnected, user, connectWallet, disconnectWallet, loading } = useWallet();
+  const { isAdmin } = useAdminPrivileges();
   const navigate = useNavigate();
   return (
     <nav className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur-lg">
@@ -200,10 +202,16 @@ export function Navbar() {
                       <Plus className="w-4 h-4 mr-2" />
                       Create
                     </DropdownMenuItem>
-                    <DropdownMenuItem>
-                      <Activity className="w-4 h-4 mr-2" />
-                      Activity
-                    </DropdownMenuItem>
+                     <DropdownMenuItem>
+                       <Activity className="w-4 h-4 mr-2" />
+                       Activity
+                     </DropdownMenuItem>
+                     {isAdmin && (
+                       <DropdownMenuItem onClick={() => navigate('/admin')}>
+                         <ShieldCheck className="w-4 h-4 mr-2" />
+                         Admin Panel
+                       </DropdownMenuItem>
+                     )}
                     <DropdownMenuSeparator />
                     <div className="px-1 py-1">
                       <WalletSwitcher 
