@@ -19,6 +19,7 @@ import {
 import { useState } from "react";
 import { useWallet } from "@/hooks/useWallet";
 import { useNavigate } from "react-router-dom";
+import { WalletSwitcher } from "@/components/ui/wallet-switcher";
 import logo from "@/assets/logo.png";
 
 export function Navbar() {
@@ -153,16 +154,12 @@ export function Navbar() {
             {/* User Actions */}
             <div className="flex items-center gap-3">
               {!isConnected ? (
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={connectWallet}
-                  disabled={loading}
-                  className="hidden sm:flex items-center gap-2 border-lumio-primary text-lumio-primary hover:bg-lumio-primary hover:text-background"
-                >
-                  <Plus className="w-4 h-4" />
-                  {loading ? 'Connecting...' : 'Connect Wallet'}
-                </Button>
+                <div className="hidden sm:block">
+                  <WalletSwitcher 
+                    variant="outline"
+                    size="sm"
+                  />
+                </div>
               ) : (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -197,10 +194,12 @@ export function Navbar() {
                       Activity
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={disconnectWallet}>
-                      <LogOut className="w-4 h-4 mr-2" />
-                      Disconnect Wallet
-                    </DropdownMenuItem>
+                    <div className="px-1 py-1">
+                      <WalletSwitcher 
+                        variant="ghost"
+                        size="sm"
+                      />
+                    </div>
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
@@ -310,18 +309,10 @@ export function Navbar() {
                 {/* User Actions */}
                 <div className="border-t border-border pt-4">
                   {!isConnected ? (
-                    <Button 
-                      variant="outline" 
-                      className="w-full border-lumio-primary text-lumio-primary hover:bg-lumio-primary hover:text-background"
-                      onClick={() => {
-                        connectWallet();
-                        setIsMobileMenuOpen(false);
-                      }}
-                      disabled={loading}
-                    >
-                      <Plus className="w-4 h-4 mr-2" />
-                      {loading ? 'Connecting...' : 'Connect Wallet'}
-                    </Button>
+                    <WalletSwitcher 
+                      variant="outline"
+                      size="default"
+                    />
                   ) : (
                     <div className="space-y-2">
                       <div className="flex items-center gap-3 p-2 rounded-lg bg-lumio-surface">
