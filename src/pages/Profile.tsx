@@ -9,10 +9,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { NFTCard } from '@/components/ui/nft-card';
+import { ProfileNFTCard } from '@/components/ui/profile-nft-card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Edit, Plus, Globe, MessageCircle, Twitter, Instagram } from 'lucide-react';
+import { Edit, Plus, Globe, MessageCircle, Twitter, Instagram, DollarSign } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export default function Profile() {
@@ -337,9 +338,10 @@ export default function Profile() {
 
         {/* Tabs */}
         <Tabs defaultValue="nfts" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="nfts">NFTs ({nfts.length})</TabsTrigger>
             <TabsTrigger value="collections">Collections ({collections.length})</TabsTrigger>
+            <TabsTrigger value="listed">Listed ({nfts.filter(nft => nft.is_listed).length})</TabsTrigger>
             <TabsTrigger value="activity">Activity</TabsTrigger>
           </TabsList>
           
@@ -347,15 +349,12 @@ export default function Profile() {
             {nfts.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {nfts.map((nft) => (
-                  <NFTCard
+                  <ProfileNFTCard
                     key={nft.id}
-                    image={nft.image_url}
-                    title={nft.name}
-                    creator={profileUser.display_name || 'Unknown'}
-                    price={nft.price || '0'}
-                    currency={nft.currency}
-                    likes={nft.likes_count}
-                    views={nft.views_count}
+                    nft={nft}
+                    showActions={isOwnProfile}
+                    canSell={profileUser?.is_verified_creator || false}
+                    onUpdate={fetchProfileData}
                   />
                 ))}
               </div>
@@ -399,10 +398,46 @@ export default function Profile() {
             ) : (
               <div className="text-center py-16">
                 <p className="text-muted-foreground mb-4">No collections found</p>
-                {isOwnProfile && (
+                {isOwnProfile && profileUser?.is_verified_creator && (
                   <Button asChild>
                     <a href="/create">Create your first collection</a>
                   </Button>
+                )}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="listed" className="mt-6">
+            {nfts.filter(nft => nft.is_listed).length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {nfts.filter(nft => nft.is_listed).map((nft) => (
+                  <ProfileNFTCard
+                    key={nft.id}
+                    nft={nft}
+                    showActions={isOwnProfile}
+                    canSell={profileUser?.is_verified_creator || false}
+                    onUpdate={fetchProfileData}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-16">
+                <p className="text-muted-foreground mb-4">No listed items</p>
+                {isOwnProfile && !profileUser?.is_verified_creator && (
+                  <div className="mt-4 p-4 border rounded-lg max-w-md mx-auto">
+                    <DollarSign className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
+                    <p className="text-sm text-muted-foreground mb-2">
+                      You need to be a verified creator to sell items
+                    </p>
+                    <Button variant="outline" size="sm">
+                      Get Verified
+                    </Button>
+                  </div>
+                )}
+                {isOwnProfile && profileUser?.is_verified_creator && nfts.length > 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    You can list your NFTs for sale from the NFTs tab
+                  </p>
                 )}
               </div>
             )}

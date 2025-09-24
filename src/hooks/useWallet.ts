@@ -49,7 +49,13 @@ export const useWalletConnection = () => {
         .eq('wallet_address', walletAddress)
         .single();
 
-      if (error && error.code !== 'PGRST116') {
+      if (error && error.code === 'PGRST116') {
+        // User doesn't exist, create new profile
+        await createUserProfile(walletAddress);
+        return;
+      }
+
+      if (error) {
         console.error('Error fetching user:', error);
         return;
       }
@@ -57,6 +63,33 @@ export const useWalletConnection = () => {
       setUser(data);
     } catch (error) {
       console.error('Error fetching user:', error);
+    }
+  };
+
+  const createUserProfile = async (walletAddress: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('users')
+        .insert([{
+          wallet_address: walletAddress,
+          display_name: `User ${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}`,
+          bio: '',
+          avatar_url: '',
+          is_verified_creator: false,
+          galxe_passport_verified: false,
+          profile_completed: false
+        }])
+        .select('*')
+        .single();
+
+      if (error) {
+        console.error('Error creating user profile:', error);
+        return;
+      }
+
+      setUser(data);
+    } catch (error) {
+      console.error('Error creating user profile:', error);
     }
   };
 
