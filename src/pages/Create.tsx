@@ -2,9 +2,10 @@ import { useState, useEffect } from "react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { CreatorVerification } from "@/components/sections/creator-verification";
+import { NFTMintingInterface } from "@/components/nft/NFTMintingInterface";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Shield, Plus } from "lucide-react";
+import { Shield, Plus, Zap } from "lucide-react";
 import { useWallet } from "@/hooks/useWallet";
 import { useCreatorVerification } from "@/hooks/useCreatorVerification";
 
@@ -81,24 +82,17 @@ const Create = () => {
                 </span>
               </h1>
               <p className="text-muted-foreground">
-                Welcome, verified creator! Start creating amazing NFTs and collections.
+                Welcome, verified creator! Mint your NFTs directly on Gravity Chain.
               </p>
+              <div className="flex items-center justify-center gap-2 mt-4">
+                <Zap className="w-4 h-4 text-lumio-primary" />
+                <span className="text-sm text-muted-foreground">
+                  Live minting on Gravity Chain • Max file size: 5MB
+                </span>
+              </div>
             </div>
 
-            {/* Create NFT Form will go here */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Plus className="w-5 h-5" />
-                  Create New NFT
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-12 text-muted-foreground">
-                  NFT creation form coming soon...
-                </div>
-              </CardContent>
-            </Card>
+            <NFTMintingInterface />
           </div>
         </div>
         <Footer />
