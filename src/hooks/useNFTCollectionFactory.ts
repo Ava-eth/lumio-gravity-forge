@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { useAccount, useWriteContract, useReadContract, useWaitForTransactionReceipt } from 'wagmi';
+import { useAccount, useWriteContract, useReadContract, useWaitForTransactionReceipt, useSwitchChain } from 'wagmi';
 import { parseEther, formatEther } from 'viem';
 import { NFT_COLLECTION_FACTORY_CONFIG } from '@/config/contracts';
+import { gravityChain } from '@/config/wagmi';
 import { useToast } from '@/hooks/use-toast';
 import { useAdminPrivileges } from '@/hooks/useAdminPrivileges';
 
@@ -16,7 +17,8 @@ export interface CreateCollectionParams {
 }
 
 export const useNFTCollectionFactory = () => {
-  const { address } = useAccount();
+  const { address, chain } = useAccount();
+  const { switchChain } = useSwitchChain();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const { canDeployFree } = useAdminPrivileges();
@@ -53,8 +55,29 @@ export const useNFTCollectionFactory = () => {
       return;
     }
 
+    // Check if user is on Gravity network
+    if (chain?.id !== gravityChain.id) {
+      toast({
+        title: "Wrong Network",
+        description: "Please switch to Gravity network to deploy your collection",
+        variant: "destructive",
+      });
+      
+      try {
+        await switchChain({ chainId: gravityChain.id });
+      } catch (error) {
+        console.error('Failed to switch network:', error);
+        return;
+      }
+    }
+
     try {
       setIsLoading(true);
+      
+      // Ensure we're on the correct network before proceeding
+      if (chain?.id !== gravityChain.id) {
+        throw new Error("Please switch to Gravity network first");
+      }
       
       // Platform fee: 1000G for collection deployment (waived for admins)
       const platformFee = canDeployFree ? parseEther("0") : parseEther("1000");
@@ -73,11 +96,12 @@ export const useNFTCollectionFactory = () => {
           BigInt(params.maxSupply)
         ],
         value: platformFee,
+        chainId: gravityChain.id,
       } as any);
 
       toast({
         title: "Collection creation initiated",
-        description: "Your NFT collection is being deployed. Please wait for confirmation.",
+        description: "Your NFT collection is being deployed on Gravity chain with G tokens. Please wait for confirmation.",
       });
     } catch (error: any) {
       console.error('Collection creation error:', error);

@@ -9,10 +9,11 @@ import { Switch } from "@/components/ui/switch";
 import { Rocket, Loader2, CheckCircle, ExternalLink, Wallet, Settings } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useWallet } from "@/hooks/useWallet";
-import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
+import { useWriteContract, useWaitForTransactionReceipt, useSwitchChain } from 'wagmi';
 import { parseEther } from 'viem';
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminPrivileges } from "@/hooks/useAdminPrivileges";
+import { gravityChain } from "@/config/wagmi";
 
 interface ContractData {
   name: string;
@@ -50,7 +51,8 @@ export function RealContractDeployment() {
   const [deployedContract, setDeployedContract] = useState<string | null>(null);
   
   const { toast } = useToast();
-  const { address, isConnected } = useWallet();
+  const { address, isConnected, chain } = useWallet();
+  const { switchChain } = useSwitchChain();
   const { canDeployFree } = useAdminPrivileges();
   
   const { 
@@ -78,6 +80,23 @@ export function RealContractDeployment() {
         variant: "destructive"
       });
       return;
+    }
+
+    // Check if user is on Gravity network
+    if (chain?.id !== gravityChain.id) {
+      toast({
+        title: "Wrong Network",
+        description: "Please switch to Gravity network to deploy your collection",
+        variant: "destructive",
+      });
+      
+      try {
+        await switchChain({ chainId: gravityChain.id });
+        return; // Wait for network switch
+      } catch (error) {
+        console.error('Failed to switch network:', error);
+        return;
+      }
     }
 
     // Validate inputs
@@ -430,9 +449,10 @@ export function RealContractDeployment() {
             Deployment Summary
           </h4>
           <div className="space-y-1 text-sm text-muted-foreground">
-            <p>• Network: Gravity Chain (Live)</p>
+            <p>• Network: Gravity Chain (Chain ID: {gravityChain.id})</p>
+            <p>• Current Network: {chain?.name || 'Unknown'} (ID: {chain?.id || 'N/A'})</p>
             <p>• <strong>Platform Fee: {canDeployFree ? 'Waived (Admin)' : '1000G'}</strong></p>
-            <p>• Gas Fees: Additional (paid to network)</p>
+            <p>• Gas Fees: Additional G tokens (paid to Gravity network)</p>
             <p>• Contract Type: ERC-721 Collection</p>
             <p>• Currency: G Tokens for all transactions</p>
             <p>• Features Enabled: {[
@@ -451,10 +471,15 @@ export function RealContractDeployment() {
               <Wallet className="w-4 h-4 mr-2" />
               Please connect your wallet to deploy a contract
             </Badge>
+          ) : chain?.id !== gravityChain.id ? (
+            <Badge variant="destructive" className="justify-center p-3">
+              <Wallet className="w-4 h-4 mr-2" />
+              Wrong Network - Please switch to Gravity Chain
+            </Badge>
           ) : (
             <Button 
               onClick={deployContract}
-              disabled={isDeploying || isConfirming || !contractData.name || !contractData.symbol}
+              disabled={isDeploying || isConfirming || !contractData.name || !contractData.symbol || chain?.id !== gravityChain.id}
               className="w-full"
               size="lg"
             >
@@ -466,7 +491,7 @@ export function RealContractDeployment() {
               ) : isConfirming ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Deploying Collection...
+                  Deploying Collection on Gravity...
                 </>
               ) : (
                 <>
