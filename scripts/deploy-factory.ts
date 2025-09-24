@@ -6,8 +6,8 @@ async function main() {
   console.log("Deploying Lumio NFT Factory with the account:", deployer.address);
   console.log("Account balance:", (await deployer.getBalance()).toString());
 
-  // Treasury address - replace with your actual treasury address
-  const treasuryAddress = deployer.address; // Using deployer as treasury for demo
+  // Treasury address for deployment fees
+  const treasuryAddress = "0x4260AD9C250cba15D0A2279BC0A0Db4Ad20E03De";
   
   console.log("Treasury address:", treasuryAddress);
 
@@ -31,7 +31,7 @@ async function main() {
   console.log("Factory Deployer:", factoryDeployer.address);
   console.log("NFT Factory:", factoryAddress);
   console.log("Treasury:", treasuryAddress);
-  console.log("Deployment Fee: 0.1 G");
+  console.log("Deployment Fee: 1000 G");
 
   console.log("\n=== NEXT STEPS ===");
   console.log("1. Update FACTORY_CONTRACT_ADDRESS in your frontend:");
