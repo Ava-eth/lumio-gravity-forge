@@ -8,15 +8,35 @@ import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import { useRealNFTMinting } from '@/hooks/useRealNFTMinting';
 import IPFSService, { type NFTMetadata } from '@/services/ipfs';
-import { Upload, FileImage, Trash2, Loader2, CheckCircle, AlertCircle, Palette } from 'lucide-react';
+import { Upload, FileImage, Trash2, Loader2, CheckCircle, AlertCircle, Palette, Tag } from 'lucide-react';
 
 interface NFTAttribute {
   trait_type: string;
   value: string;
 }
+
+interface NFTTag {
+  id: string;
+  label: string;
+  color: string;
+  icon: string;
+}
+
+const NFT_CATEGORIES: NFTTag[] = [
+  { id: 'live', label: 'LIVE', color: 'bg-red-500', icon: '🔴' },
+  { id: 'digital-art', label: 'Digital Art', color: 'bg-purple-500', icon: '🎨' },
+  { id: 'photography', label: 'Photography', color: 'bg-blue-500', icon: '📷' },
+  { id: '3d-art', label: '3D Art', color: 'bg-cyan-500', icon: '🧊' },
+  { id: 'abstract', label: 'Abstract', color: 'bg-pink-500', icon: '🎭' },
+  { id: 'gaming', label: 'Gaming', color: 'bg-green-500', icon: '🎮' },
+  { id: 'music', label: 'Music', color: 'bg-yellow-500', icon: '🎵' },
+  { id: 'sbt', label: 'SBT', color: 'bg-orange-500', icon: '🏆' },
+  { id: 'oats', label: 'OATS', color: 'bg-amber-500', icon: '🥇' }
+];
 
 interface LiveNFTMintingInterfaceProps {
   collectionAddress: string;
@@ -44,6 +64,7 @@ export const LiveNFTMintingInterface = ({ collectionAddress, collectionName }: L
   });
 
   const [attributes, setAttributes] = useState<NFTAttribute[]>([]);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>('');
   
@@ -104,6 +125,18 @@ export const LiveNFTMintingInterface = ({ collectionAddress, collectionName }: L
     setAttributes(attributes.filter((_, i) => i !== index));
   };
 
+  const handleTagToggle = (tagId: string) => {
+    setSelectedTags(prev => {
+      if (prev.includes(tagId)) {
+        return prev.filter(id => id !== tagId);
+      } else if (prev.length < 3) {
+        return [...prev, tagId];
+      } else {
+        return prev; // Don't add if already at max
+      }
+    });
+  };
+
   const validateForm = (): boolean => {
     if (!formData.name.trim()) {
       toast({
@@ -127,6 +160,15 @@ export const LiveNFTMintingInterface = ({ collectionAddress, collectionName }: L
       toast({
         title: "Missing file",
         description: "Please select a file for your NFT.",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    if (selectedTags.length < 1 || selectedTags.length > 3) {
+      toast({
+        title: "Invalid tags",
+        description: "Please select 1-3 category tags for your NFT.",
         variant: "destructive",
       });
       return false;
@@ -181,6 +223,7 @@ export const LiveNFTMintingInterface = ({ collectionAddress, collectionName }: L
   const resetForm = () => {
     setFormData({ name: '', description: '', externalUrl: '', backgroundColor: '' });
     setAttributes([]);
+    setSelectedTags([]);
     removeFile();
     setUploadStage('idle');
     setUploadProgress(0);
@@ -386,6 +429,63 @@ export const LiveNFTMintingInterface = ({ collectionAddress, collectionName }: L
                   </Button>
                 </div>
               ))}
+            </div>
+
+            <Separator />
+
+            {/* Category Tags */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Tag className="w-4 h-4" />
+                  <Label>Category Tags *</Label>
+                </div>
+                <Badge variant={selectedTags.length >= 1 && selectedTags.length <= 3 ? "default" : "destructive"}>
+                  {selectedTags.length}/3 selected
+                </Badge>
+              </div>
+              
+              <div className="text-sm text-muted-foreground mb-3">
+                Select 1-3 categories that best describe your NFT
+              </div>
+              
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                {NFT_CATEGORIES.map((category) => (
+                  <div
+                    key={category.id}
+                    className={`relative cursor-pointer rounded-lg border-2 p-3 transition-all ${
+                      selectedTags.includes(category.id)
+                        ? 'border-primary bg-primary/10'
+                        : 'border-muted hover:border-muted-foreground/20'
+                    } ${selectedTags.length >= 3 && !selectedTags.includes(category.id) ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    onClick={() => handleTagToggle(category.id)}
+                  >
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        checked={selectedTags.includes(category.id)}
+                        disabled={selectedTags.length >= 3 && !selectedTags.includes(category.id)}
+                        className="pointer-events-none"
+                      />
+                      <span className="text-lg">{category.icon}</span>
+                      <span className="text-sm font-medium">{category.label}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              
+              {selectedTags.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {selectedTags.map((tagId) => {
+                    const category = NFT_CATEGORIES.find(c => c.id === tagId);
+                    return category ? (
+                      <Badge key={tagId} variant="secondary" className="flex items-center gap-1">
+                        <span>{category.icon}</span>
+                        {category.label}
+                      </Badge>
+                    ) : null;
+                  })}
+                </div>
+              )}
             </div>
 
             <Separator />

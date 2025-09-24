@@ -5,7 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Coins, Loader2, Users, Lock } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Coins, Loader2, Users, Lock, Tag } from "lucide-react";
 import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useWallet } from "@/hooks/useWallet";
 
@@ -15,12 +16,25 @@ interface CollectionMintingInterfaceProps {
   collectionSymbol: string;
 }
 
+const NFT_CATEGORIES = [
+  { id: 'live', label: 'LIVE', icon: '🔴' },
+  { id: 'digital-art', label: 'Digital Art', icon: '🎨' },
+  { id: 'photography', label: 'Photography', icon: '📷' },
+  { id: '3d-art', label: '3D Art', icon: '🧊' },
+  { id: 'abstract', label: 'Abstract', icon: '🎭' },
+  { id: 'gaming', label: 'Gaming', icon: '🎮' },
+  { id: 'music', label: 'Music', icon: '🎵' },
+  { id: 'sbt', label: 'SBT', icon: '🏆' },
+  { id: 'oats', label: 'OATS', icon: '🥇' }
+];
+
 export function CollectionMintingInterface({ 
   collectionAddress, 
   collectionName, 
   collectionSymbol 
 }: CollectionMintingInterfaceProps) {
   const [quantity, setQuantity] = useState(1);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const { address, isConnected } = useWallet();
   
   const {
@@ -35,7 +49,24 @@ export function CollectionMintingInterface({
     error
   } = useNFTCollection(collectionAddress);
 
+  const handleTagToggle = (tagId: string) => {
+    setSelectedTags(prev => {
+      if (prev.includes(tagId)) {
+        return prev.filter(id => id !== tagId);
+      } else if (prev.length < 3) {
+        return [...prev, tagId];
+      } else {
+        return prev;
+      }
+    });
+  };
+
   const handleMint = () => {
+    if (selectedTags.length < 1 || selectedTags.length > 3) {
+      // Add toast notification here if available
+      return;
+    }
+    
     mint({
       amount: quantity,
       collectionAddress
@@ -118,6 +149,47 @@ export function CollectionMintingInterface({
             <p className="text-xs text-muted-foreground">Max 10 per transaction</p>
           </div>
 
+          {/* Category Tags */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Tag className="w-4 h-4" />
+                <Label>Category Tags *</Label>
+              </div>
+              <Badge variant={selectedTags.length >= 1 && selectedTags.length <= 3 ? "default" : "destructive"}>
+                {selectedTags.length}/3 selected
+              </Badge>
+            </div>
+            
+            <div className="text-sm text-muted-foreground">
+              Select 1-3 categories for your NFTs
+            </div>
+            
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+              {NFT_CATEGORIES.map((category) => (
+                <div
+                  key={category.id}
+                  className={`relative cursor-pointer rounded-lg border p-2 transition-all text-sm ${
+                    selectedTags.includes(category.id)
+                      ? 'border-primary bg-primary/10'
+                      : 'border-muted hover:border-muted-foreground/20'
+                  } ${selectedTags.length >= 3 && !selectedTags.includes(category.id) ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  onClick={() => handleTagToggle(category.id)}
+                >
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      checked={selectedTags.includes(category.id)}
+                      disabled={selectedTags.length >= 3 && !selectedTags.includes(category.id)}
+                      className="pointer-events-none h-3 w-3"
+                    />
+                    <span className="text-sm">{category.icon}</span>
+                    <span className="text-xs font-medium">{category.label}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
           <div className="bg-muted p-3 rounded-lg">
             <div className="flex justify-between items-center">
               <span className="text-sm font-medium">Total Cost</span>
@@ -146,7 +218,7 @@ export function CollectionMintingInterface({
           {/* Mint Button */}
           <Button
             onClick={handleMint}
-            disabled={!canMint || isLoading || quantity <= 0}
+            disabled={!canMint || isLoading || quantity <= 0 || selectedTags.length < 1 || selectedTags.length > 3}
             className="w-full"
             size="lg"
           >
@@ -158,6 +230,10 @@ export function CollectionMintingInterface({
               "Not Whitelisted"
             ) : remainingSupply <= 0 ? (
               "Sold Out"
+            ) : selectedTags.length < 1 ? (
+              "Select Category Tags"
+            ) : selectedTags.length > 3 ? (
+              "Too Many Tags Selected"
             ) : isLoading ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
