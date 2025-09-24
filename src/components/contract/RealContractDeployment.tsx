@@ -9,11 +9,9 @@ import { Switch } from "@/components/ui/switch";
 import { Rocket, Loader2, CheckCircle, ExternalLink, Wallet, Settings } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useWallet } from "@/hooks/useWallet";
-import { useWriteContract, useWaitForTransactionReceipt, useSwitchChain } from 'wagmi';
+import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { parseEther } from 'viem';
 import { supabase } from "@/integrations/supabase/client";
-import { useAdminPrivileges } from "@/hooks/useAdminPrivileges";
-import { gravityChain } from "@/config/wagmi";
 
 interface ContractData {
   name: string;
@@ -51,9 +49,7 @@ export function RealContractDeployment() {
   const [deployedContract, setDeployedContract] = useState<string | null>(null);
   
   const { toast } = useToast();
-  const { address, isConnected, chain } = useWallet();
-  const { switchChain } = useSwitchChain();
-  const { canDeployFree } = useAdminPrivileges();
+  const { address, isConnected } = useWallet();
   
   const { 
     createCollection,
@@ -82,31 +78,6 @@ export function RealContractDeployment() {
       return;
     }
 
-    // Check if user is on Gravity network and switch if needed
-    if (chain?.id !== gravityChain.id) {
-      toast({
-        title: "Switching to Gravity Network",
-        description: "Please approve the network switch to continue deployment",
-      });
-      
-      try {
-        await switchChain({ chainId: gravityChain.id });
-        // Wait a moment for the network to switch, then continue
-        setTimeout(() => {
-          deployContract();
-        }, 1000);
-        return;
-      } catch (error) {
-        console.error('Failed to switch network:', error);
-        toast({
-          title: "Network Switch Failed",
-          description: "Please manually switch to Gravity network in your wallet",
-          variant: "destructive",
-        });
-        return;
-      }
-    }
-
     // Validate inputs
     if (!contractData.name || !contractData.symbol) {
       toast({
@@ -118,23 +89,10 @@ export function RealContractDeployment() {
     }
 
     try {
-      // Platform fee for collection deployment (waived for admins)
-      const platformFee = canDeployFree ? parseEther("0") : parseEther("1000");
-      
+      // Platform fee for collection deployment: 1000G
+      const platformFee = parseEther("1000"); // 1000G platform fee
       // Auto-generate base URI for the collection
       const baseURI = `https://lumio-nft-api.com/metadata/${Date.now()}/`;
-      
-      console.log('Deploying collection with params:', {
-        name: contractData.name,
-        symbol: contractData.symbol,
-        baseURI,
-        royaltyFee: parseInt(contractData.royaltyFee) * 100,
-        royaltyReceiver: address,
-        mintPrice: contractData.mintPrice,
-        maxSupply: parseInt(contractData.maxSupply),
-        platformFee: platformFee.toString()
-      });
-      
       await createCollection({
         name: contractData.name,
         symbol: contractData.symbol,
@@ -146,24 +104,6 @@ export function RealContractDeployment() {
       });
     } catch (error: any) {
       console.error('Contract deployment error:', error);
-      
-      // Provide specific error messages for better UX
-      let errorMessage = "Contract deployment failed";
-      if (error?.message?.includes("User rejected")) {
-        errorMessage = "Transaction was rejected. Please try again.";
-      } else if (error?.message?.includes("insufficient funds")) {
-        errorMessage = "Insufficient G tokens. You need at least 1000G + gas fees.";
-      } else if (error?.message?.includes("network")) {
-        errorMessage = "Network issue. Please check your connection to Gravity chain.";
-      } else if (error?.message?.includes("Unknown transaction")) {
-        errorMessage = "Wallet compatibility issue. Try using a different wallet or refresh the page.";
-      }
-      
-      toast({
-        title: "Deployment Failed",
-        description: errorMessage,
-        variant: "destructive"
-      });
     }
   };
 
@@ -488,10 +428,9 @@ export function RealContractDeployment() {
             Deployment Summary
           </h4>
           <div className="space-y-1 text-sm text-muted-foreground">
-            <p>• Network: Gravity Chain (Chain ID: {gravityChain.id})</p>
-            <p>• Current Network: {chain?.name || 'Unknown'} (ID: {chain?.id || 'N/A'})</p>
-            <p>• <strong>Platform Fee: {canDeployFree ? 'Waived (Admin)' : '1000G'}</strong></p>
-            <p>• Gas Fees: Additional G tokens (paid to Gravity network)</p>
+            <p>• Network: Gravity Chain (Live)</p>
+            <p>• <strong>Platform Fee: 1000G</strong> (Collection deployment)</p>
+            <p>• Gas Fees: Additional (paid to network)</p>
             <p>• Contract Type: ERC-721 Collection</p>
             <p>• Currency: G Tokens for all transactions</p>
             <p>• Features Enabled: {[
@@ -525,24 +464,19 @@ export function RealContractDeployment() {
               ) : isConfirming ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Deploying Collection on Gravity...
-                </>
-              ) : chain?.id !== gravityChain.id ? (
-                <>
-                  <Rocket className="w-4 h-4 mr-2" />
-                  Switch to Gravity & Deploy ({canDeployFree ? 'Free' : '1000G'} + gas)
+                  Deploying Collection...
                 </>
               ) : (
                 <>
                   <Rocket className="w-4 h-4 mr-2" />
-                  Deploy NFT Collection ({canDeployFree ? 'Free' : '1000G'} + gas)
+                  Deploy NFT Collection (1000G + gas)
                 </>
               )}
             </Button>
           )}
           
           <p className="text-xs text-center text-muted-foreground">
-            Platform fee: {canDeployFree ? 'Waived (Admin)' : '1000G'} • Gas fees additional • All fees paid in G tokens
+            Platform fee: 1000G • Gas fees additional • All fees paid in G tokens
           </p>
         </div>
 
