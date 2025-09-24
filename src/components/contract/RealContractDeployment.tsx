@@ -315,10 +315,7 @@ export function RealContractDeployment() {
             <Label htmlFor="name">Collection Name *</Label>
             <Input id="name" placeholder="My Awesome Collection" value={contractData.name} onChange={e => handleInputChange('name', e.target.value)} />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="symbol">Symbol *</Label>
-            <Input id="symbol" placeholder="MAC" value={contractData.symbol} onChange={e => handleInputChange('symbol', e.target.value.toUpperCase())} maxLength={10} />
-          </div>
+          
         </div>
 
         <div className="space-y-2">
