@@ -231,6 +231,7 @@ export type Database = {
           attributes: Json | null
           category: string | null
           collection_id: string | null
+          contract_address: string | null
           created_at: string
           creator_id: string
           currency: string | null
@@ -238,15 +239,20 @@ export type Database = {
           id: string
           image_url: string
           is_listed: boolean | null
+          is_minted: boolean | null
+          metadata_uri: string | null
+          mint_tx_hash: string | null
           name: string
           owner_id: string
           price: number | null
+          token_id: number | null
           updated_at: string
         }
         Insert: {
           attributes?: Json | null
           category?: string | null
           collection_id?: string | null
+          contract_address?: string | null
           created_at?: string
           creator_id: string
           currency?: string | null
@@ -254,15 +260,20 @@ export type Database = {
           id?: string
           image_url: string
           is_listed?: boolean | null
+          is_minted?: boolean | null
+          metadata_uri?: string | null
+          mint_tx_hash?: string | null
           name: string
           owner_id: string
           price?: number | null
+          token_id?: number | null
           updated_at?: string
         }
         Update: {
           attributes?: Json | null
           category?: string | null
           collection_id?: string | null
+          contract_address?: string | null
           created_at?: string
           creator_id?: string
           currency?: string | null
@@ -270,9 +281,13 @@ export type Database = {
           id?: string
           image_url?: string
           is_listed?: boolean | null
+          is_minted?: boolean | null
+          metadata_uri?: string | null
+          mint_tx_hash?: string | null
           name?: string
           owner_id?: string
           price?: number | null
+          token_id?: number | null
           updated_at?: string
         }
         Relationships: [
@@ -293,6 +308,65 @@ export type Database = {
           {
             foreignKeyName: "nfts_owner_id_fkey"
             columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_contracts: {
+        Row: {
+          contract_address: string
+          contract_name: string
+          contract_symbol: string
+          created_at: string
+          deployed_at: string
+          deployment_tx_hash: string | null
+          id: string
+          is_verified: boolean | null
+          max_supply: number
+          mint_price: number
+          royalty_fee: number
+          total_minted: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          contract_address: string
+          contract_name: string
+          contract_symbol: string
+          created_at?: string
+          deployed_at?: string
+          deployment_tx_hash?: string | null
+          id?: string
+          is_verified?: boolean | null
+          max_supply: number
+          mint_price?: number
+          royalty_fee?: number
+          total_minted?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          contract_address?: string
+          contract_name?: string
+          contract_symbol?: string
+          created_at?: string
+          deployed_at?: string
+          deployment_tx_hash?: string | null
+          id?: string
+          is_verified?: boolean | null
+          max_supply?: number
+          mint_price?: number
+          royalty_fee?: number
+          total_minted?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_contracts_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
@@ -411,6 +485,21 @@ export type Database = {
           price: number
           seller_wallet: string
           token_id: number
+        }[]
+      }
+      get_user_contracts_with_stats: {
+        Args: { user_wallet: string }
+        Returns: {
+          contract_address: string
+          contract_id: string
+          contract_name: string
+          contract_symbol: string
+          deployed_at: string
+          is_verified: boolean
+          max_supply: number
+          mint_price: number
+          total_minted: number
+          total_nfts_created: number
         }[]
       }
       get_user_marketplace_stats: {
