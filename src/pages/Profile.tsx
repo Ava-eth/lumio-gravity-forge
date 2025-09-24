@@ -15,6 +15,7 @@ import { ProfileSettings } from '@/components/profile/ProfileSettings';
 import { LiveMintInterface } from '@/components/profile/LiveMintInterface';
 import { AuctionInterface } from '@/components/profile/AuctionInterface';
 import { NFTMintingInterface } from '@/components/nft/NFTMintingInterface';
+import { DeployedContracts } from '@/components/profile/DeployedContracts';
 import { Edit, Plus, Globe, MessageCircle, Twitter, Instagram, DollarSign } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -200,6 +201,8 @@ export default function Profile() {
 
   const renderContent = () => {
     switch (activeView) {
+      case 'contracts':
+        return <DeployedContracts walletAddress={targetAddress} />;
       case 'settings':
         return <ProfileSettings profileUser={profileUser} onUpdateProfile={handleUpdateProfile} />;
       case 'create':

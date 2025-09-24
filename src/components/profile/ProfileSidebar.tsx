@@ -12,7 +12,7 @@ import {
   SidebarMenuButton,
   SidebarHeader
 } from '@/components/ui/sidebar';
-import { Settings, Gavel, Zap, Plus, User } from 'lucide-react';
+import { Settings, Gavel, Zap, Plus, User, Package } from 'lucide-react';
 import gravityLogo from '@/assets/gravity-logo.png';
 
 interface ProfileSidebarProps {
@@ -31,6 +31,12 @@ export function ProfileSidebar({ activeView, onViewChange, isOwnProfile }: Profi
       description: 'Profile overview'
     },
     ...(isOwnProfile ? [
+      {
+        id: 'contracts',
+        title: 'My Contracts',
+        icon: Package,
+        description: 'Deployed NFT contracts'
+      },
       {
         id: 'settings',
         title: 'Settings',

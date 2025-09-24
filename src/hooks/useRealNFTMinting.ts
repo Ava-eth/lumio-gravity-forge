@@ -1,0 +1,234 @@
+import { useState } from 'react';
+import { useWriteContract, useWaitForTransactionReceipt, useAccount } from 'wagmi';
+import { parseEther } from 'viem';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from './use-toast';
+import IPFSService from '@/services/ipfs';
+
+interface MintNFTParams {
+  contractAddress: string;
+  name: string;
+  description: string;
+  image: File;
+  attributes: Array<{ trait_type: string; value: string }>;
+  mintPrice: number;
+}
+
+interface BatchMintParams {
+  contractAddress: string;
+  amount: number;
+  baseURI: string;
+  mintPrice: number;
+}
+
+// ERC721 ABI for minting
+const ERC721_ABI = [
+  {
+    "inputs": [
+      { "name": "to", "type": "address" },
+      { "name": "tokenURI", "type": "string" }
+    ],
+    "name": "mint",
+    "outputs": [{ "name": "", "type": "uint256" }],
+    "stateMutability": "payable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      { "name": "to", "type": "address" },
+      { "name": "amount", "type": "uint256" },
+      { "name": "baseURI", "type": "string" }
+    ],
+    "name": "batchMint",
+    "outputs": [{ "name": "", "type": "uint256[]" }],
+    "stateMutability": "payable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "totalSupply",
+    "outputs": [{ "name": "", "type": "uint256" }],
+    "stateMutability": "view",
+    "type": "function"
+  }
+] as const;
+
+export function useRealNFTMinting() {
+  const [isUploading, setIsUploading] = useState(false);
+  const { address } = useAccount();
+  const { toast } = useToast();
+  
+  const { 
+    writeContract, 
+    data: hash, 
+    isPending: isMintPending,
+    error: mintError 
+  } = useWriteContract();
+
+  const { 
+    isLoading: isConfirming, 
+    isSuccess: isConfirmed,
+    error: confirmError 
+  } = useWaitForTransactionReceipt({
+    hash,
+  });
+
+  // Upload metadata to IPFS and mint NFT
+  const mintNFT = async (params: MintNFTParams) => {
+    if (!address) {
+      toast({
+        title: "Wallet not connected",
+        description: "Please connect your wallet to mint NFTs",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      setIsUploading(true);
+      toast({
+        title: "Uploading to IPFS...",
+        description: "Please wait while we upload your NFT metadata"
+      });
+
+      // Upload image to IPFS
+      const imageResult = await IPFSService.uploadFile(params.image);
+      const imageURI = imageResult.url;
+      
+      // Create metadata object
+      const metadata = {
+        name: params.name,
+        description: params.description,
+        image: imageURI,
+        attributes: params.attributes
+      };
+
+      // Upload metadata to IPFS
+      const metadataResult = await IPFSService.uploadJSON(metadata);
+      const metadataURI = metadataResult.url;
+
+      setIsUploading(false);
+
+      toast({
+        title: "Minting NFT...",
+        description: "Please confirm the transaction in your wallet"
+      });
+
+      // Mint NFT on blockchain
+      writeContract({
+        address: params.contractAddress as `0x${string}`,
+        abi: ERC721_ABI,
+        functionName: 'mint',
+        args: [address, metadataURI],
+        value: parseEther(params.mintPrice.toString()),
+        chain: undefined,
+        account: address
+      });
+
+      // Store NFT data in database (will be updated when transaction confirms)
+      const { data: userData } = await supabase
+        .from('users')
+        .select('id')
+        .eq('wallet_address', address)
+        .single();
+
+      if (userData) {
+        await supabase
+          .from('nfts')
+          .insert({
+            creator_id: userData.id,
+            owner_id: userData.id,
+            name: params.name,
+            description: params.description,
+            image_url: imageURI,
+            attributes: params.attributes,
+            contract_address: params.contractAddress,
+            metadata_uri: metadataURI,
+            price: params.mintPrice,
+            is_minted: false, // Will be updated when transaction confirms
+            mint_tx_hash: hash
+          });
+      }
+
+    } catch (error: any) {
+      console.error('Minting error:', error);
+      setIsUploading(false);
+      toast({
+        title: "Minting failed",
+        description: error.message || "Failed to mint NFT",
+        variant: "destructive"
+      });
+    }
+  };
+
+  // Batch mint NFTs
+  const batchMint = async (params: BatchMintParams) => {
+    if (!address) {
+      toast({
+        title: "Wallet not connected",
+        description: "Please connect your wallet to mint NFTs",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      toast({
+        title: "Batch minting...",
+        description: "Please confirm the transaction in your wallet"
+      });
+
+      const totalPrice = params.mintPrice * params.amount;
+
+      writeContract({
+        address: params.contractAddress as `0x${string}`,
+        abi: ERC721_ABI,
+        functionName: 'batchMint',
+        args: [address, BigInt(params.amount), params.baseURI],
+        value: parseEther(totalPrice.toString()),
+        chain: undefined,
+        account: address
+      });
+
+    } catch (error: any) {
+      console.error('Batch minting error:', error);
+      toast({
+        title: "Batch minting failed",
+        description: error.message || "Failed to batch mint NFTs",
+        variant: "destructive"
+      });
+    }
+  };
+
+  // Update NFT data when transaction is confirmed
+  const updateNFTOnConfirmation = async (tokenId: number, contractAddress: string) => {
+    if (hash && isConfirmed) {
+      await supabase
+        .from('nfts')
+        .update({
+          is_minted: true,
+          token_id: tokenId,
+          mint_tx_hash: hash
+        })
+        .eq('contract_address', contractAddress)
+        .eq('mint_tx_hash', hash);
+
+      toast({
+        title: "NFT minted successfully!",
+        description: `Your NFT has been minted with token ID ${tokenId}`
+      });
+    }
+  };
+
+  return {
+    mintNFT,
+    batchMint,
+    updateNFTOnConfirmation,
+    hash,
+    isMintPending,
+    isUploading,
+    isConfirming,
+    isConfirmed,
+    error: mintError || confirmError
+  };
+}
