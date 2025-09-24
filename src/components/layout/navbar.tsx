@@ -20,6 +20,7 @@ import { useState } from "react";
 import { useWallet } from "@/hooks/useWallet";
 import { useNavigate } from "react-router-dom";
 import { WalletSwitcher } from "@/components/ui/wallet-switcher";
+import { CopyableAddress } from "@/components/ui/copyable-address";
 import logo from "@/assets/logo.png";
 
 export function Navbar() {
@@ -97,10 +98,17 @@ export function Navbar() {
                      </NavigationMenuContent>
                   </NavigationMenuItem>
                 </NavigationMenuList>
-              </NavigationMenu>
-              <Button variant="ghost" className="text-foreground hover:text-lumio-primary">
-                Collections
-              </Button>
+               </NavigationMenu>
+               <Button 
+                 variant="ghost" 
+                 className="text-foreground hover:text-lumio-primary"
+                 onClick={() => navigate('/creators')}
+               >
+                 Creators
+               </Button>
+               <Button variant="ghost" className="text-foreground hover:text-lumio-primary">
+                 Collections
+               </Button>
               {/* Gradient Create Text for tablets/desktop when connected */}
               {isConnected && (
                 <button 
@@ -172,15 +180,18 @@ export function Navbar() {
                       </Avatar>
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56 bg-background border-border shadow-lg z-50">
-                    <div className="px-3 py-2 border-b border-border">
-                      <p className="text-sm font-medium">
-                        {user?.display_name || 'Anonymous User'}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {user?.wallet_address ? `${user.wallet_address.substring(0, 6)}...${user.wallet_address.substring(-4)}` : 'No address'}
-                      </p>
-                    </div>
+                   <DropdownMenuContent align="end" className="w-56 bg-background border-border shadow-lg z-50">
+                     <div className="px-3 py-2 border-b border-border">
+                       <p className="text-sm font-medium">
+                         {user?.display_name || 'Anonymous User'}
+                       </p>
+                       <div className="mt-1">
+                         <CopyableAddress 
+                           address={user?.wallet_address || ''}
+                           isVerified={user?.is_verified_creator}
+                         />
+                       </div>
+                     </div>
                     <DropdownMenuItem onClick={() => navigate(`/profile/${user?.wallet_address}`)}>
                       <UserIcon className="w-4 h-4 mr-2" />
                       Profile
@@ -288,10 +299,21 @@ export function Navbar() {
                       </Button>
                     </div>
                   </div>
-                  
-                  <Button variant="ghost" className="w-full justify-start">
-                    Collections
-                  </Button>
+                   
+                   <Button 
+                     variant="ghost" 
+                     className="w-full justify-start"
+                     onClick={() => {
+                       navigate('/creators');
+                       setIsMobileMenuOpen(false);
+                     }}
+                   >
+                     Creators
+                   </Button>
+                   
+                   <Button variant="ghost" className="w-full justify-start">
+                     Collections
+                   </Button>
                   
                   {isConnected && (
                     <button 
@@ -322,14 +344,18 @@ export function Navbar() {
                             {user?.display_name?.[0] || 'U'}
                           </AvatarFallback>
                         </Avatar>
-                        <div>
-                          <p className="text-sm font-medium">
-                            {user?.display_name || 'Anonymous User'}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {user?.wallet_address ? `${user.wallet_address.substring(0, 6)}...${user.wallet_address.substring(-4)}` : 'No address'}
-                          </p>
-                        </div>
+                         <div>
+                           <p className="text-sm font-medium">
+                             {user?.display_name || 'Anonymous User'}
+                           </p>
+                           <div className="mt-1">
+                             <CopyableAddress 
+                               address={user?.wallet_address || ''}
+                               isVerified={user?.is_verified_creator}
+                               className="text-xs"
+                             />
+                           </div>
+                         </div>
                       </div>
                       
                       <Button variant="ghost" className="w-full justify-start" onClick={() => {
