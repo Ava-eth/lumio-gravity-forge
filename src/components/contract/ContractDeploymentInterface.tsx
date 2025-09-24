@@ -78,7 +78,14 @@ export function ContractDeploymentInterface() {
         }
       });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Edge function error:', error);
+        throw new Error(error.message || 'Failed to deploy contract');
+      }
+
+      if (!data || !data.contractAddress) {
+        throw new Error('Invalid response from deployment service');
+      }
 
       setDeployedContract(data.contractAddress);
       setTxHash(data.transactionHash);
@@ -90,9 +97,17 @@ export function ContractDeploymentInterface() {
 
     } catch (error: any) {
       console.error('Contract deployment error:', error);
+      
+      let errorMessage = "Failed to deploy contract";
+      if (error.message) {
+        errorMessage = error.message;
+      } else if (typeof error === 'string') {
+        errorMessage = error;
+      }
+      
       toast({
         title: "Deployment failed",
-        description: error.message || "Failed to deploy contract",
+        description: errorMessage,
         variant: "destructive"
       });
     } finally {
