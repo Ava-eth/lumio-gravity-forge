@@ -16,39 +16,23 @@ interface ContractData {
   name: string;
   symbol: string;
   description: string;
+  baseURI: string;
   maxSupply: string;
   mintPrice: string;
   royaltyFee: string;
 }
 
-// NFT Factory Contract ABI for deployment
-const NFT_FACTORY_ABI = [
-  {
-    "inputs": [
-      { "name": "_name", "type": "string" },
-      { "name": "_symbol", "type": "string" },
-      { "name": "_maxSupply", "type": "uint256" },
-      { "name": "_mintPrice", "type": "uint256" },
-      { "name": "_royaltyFee", "type": "uint256" },
-      { "name": "_royaltyRecipient", "type": "address" }
-    ],
-    "name": "deployNFTContract",
-    "outputs": [{ "name": "", "type": "address" }],
-    "stateMutability": "payable",
-    "type": "function"
-  }
-] as const;
-
-// Factory contract address on Gravity Chain (to be deployed)
-const FACTORY_CONTRACT_ADDRESS = "0x0000000000000000000000000000000000000000"; // TODO: Deploy factory contract
+import { NFT_COLLECTION_FACTORY_CONFIG } from "@/config/contracts";
+import { useNFTCollectionFactory } from "@/hooks/useNFTCollectionFactory";
 
 export function RealContractDeployment() {
   const [contractData, setContractData] = useState<ContractData>({
     name: "",
     symbol: "",
     description: "",
+    baseURI: "ipfs://your-base-uri/",
     maxSupply: "10000",
-    mintPrice: "30",
+    mintPrice: "0.01",
     royaltyFee: "5"
   });
   const [deployedContract, setDeployedContract] = useState<string | null>(null);
@@ -57,19 +41,14 @@ export function RealContractDeployment() {
   const { address, isConnected } = useWallet();
   
   const { 
-    writeContract, 
-    data: hash, 
-    isPending: isDeploying,
-    error: deployError 
-  } = useWriteContract();
-
-  const { 
-    isLoading: isConfirming, 
-    isSuccess: isConfirmed,
-    error: confirmError 
-  } = useWaitForTransactionReceipt({
+    createCollection,
+    deploymentFee,
     hash,
-  });
+    isPending: isDeploying,
+    isConfirming,
+    isSuccess: isConfirmed,
+    error: deployError
+  } = useNFTCollectionFactory();
 
   const handleInputChange = (field: keyof ContractData, value: string) => {
     setContractData(prev => ({
@@ -89,7 +68,7 @@ export function RealContractDeployment() {
     }
 
     // Validate inputs
-    if (!contractData.name || !contractData.symbol) {
+    if (!contractData.name || !contractData.symbol || !contractData.baseURI) {
       toast({
         title: "Missing information",
         description: "Please fill in all required fields",
@@ -99,43 +78,17 @@ export function RealContractDeployment() {
     }
 
     try {
-      toast({
-        title: "Preparing deployment...",
-        description: "Please confirm the transaction in your wallet"
+      await createCollection({
+        name: contractData.name,
+        symbol: contractData.symbol,
+        baseURI: contractData.baseURI,
+        royaltyFee: parseInt(contractData.royaltyFee) * 100, // Convert to basis points
+        royaltyReceiver: address,
+        mintPrice: contractData.mintPrice,
+        maxSupply: parseInt(contractData.maxSupply)
       });
-
-      // Deploy contract using factory pattern
-      const deploymentFee = parseEther("0.1"); // 0.1 G deployment fee
-      
-      // Check if factory contract is deployed
-      if (FACTORY_CONTRACT_ADDRESS === "0x0000000000000000000000000000000000000000") {
-        throw new Error("Factory contract not yet deployed. Please contact support.");
-      }
-      
-      writeContract({
-        address: FACTORY_CONTRACT_ADDRESS as `0x${string}`,
-        abi: NFT_FACTORY_ABI,
-        functionName: 'deployNFTContract',
-        args: [
-          contractData.name,
-          contractData.symbol,
-          BigInt(contractData.maxSupply),
-          parseEther(contractData.mintPrice),
-          BigInt(parseInt(contractData.royaltyFee) * 100), // Convert to basis points
-          address as `0x${string}`
-        ],
-        value: deploymentFee,
-        chain: undefined,
-        account: address as `0x${string}`
-      });
-
     } catch (error: any) {
       console.error('Contract deployment error:', error);
-      toast({
-        title: "Deployment failed",
-        description: error.message || "Failed to initiate contract deployment",
-        variant: "destructive"
-      });
     }
   };
 
@@ -200,8 +153,9 @@ export function RealContractDeployment() {
       name: "",
       symbol: "",
       description: "",
+      baseURI: "ipfs://your-base-uri/",
       maxSupply: "10000",
-      mintPrice: "30",
+      mintPrice: "0.01",
       royaltyFee: "5"
     });
     setDeployedContract(null);
@@ -343,6 +297,17 @@ export function RealContractDeployment() {
           />
         </div>
 
+        <div className="space-y-2">
+          <Label htmlFor="baseURI">Base URI *</Label>
+          <Input
+            id="baseURI"
+            placeholder="ipfs://your-base-uri/"
+            value={contractData.baseURI}
+            onChange={(e) => handleInputChange('baseURI', e.target.value)}
+          />
+          <p className="text-xs text-muted-foreground">Base URI for metadata (IPFS recommended)</p>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="space-y-2">
             <Label htmlFor="maxSupply">Max Supply</Label>
@@ -387,9 +352,9 @@ export function RealContractDeployment() {
           <h4 className="font-medium mb-2">Deployment Details</h4>
           <div className="space-y-1 text-sm text-muted-foreground">
             <p>• Network: Gravity Chain (Live)</p>
-            <p>• Deployment Fee: 0.1G + gas fees</p>
-            <p>• Contract Type: ERC-721 with royalties</p>
-            <p>• You pay gas fees from your wallet</p>
+            <p>• Deployment Fee: {deploymentFee}G + gas fees</p>
+            <p>• Contract Type: ERC-721 Collection with public minting</p>
+            <p>• Features: Public/whitelist minting, admin controls</p>
             <p>• Your contract will be verified automatically</p>
           </div>
         </div>
@@ -403,7 +368,7 @@ export function RealContractDeployment() {
           ) : (
             <Button 
               onClick={deployContract}
-              disabled={isDeploying || isConfirming || !contractData.name || !contractData.symbol}
+              disabled={isDeploying || isConfirming || !contractData.name || !contractData.symbol || !contractData.baseURI}
               className="w-full"
               size="lg"
             >
@@ -415,12 +380,12 @@ export function RealContractDeployment() {
               ) : isConfirming ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Deploying Contract...
+                  Deploying Collection...
                 </>
               ) : (
                 <>
                   <Rocket className="w-4 h-4 mr-2" />
-                  Deploy NFT Contract (0.1G + gas)
+                  Deploy NFT Collection ({deploymentFee}G + gas)
                 </>
               )}
             </Button>
@@ -431,10 +396,10 @@ export function RealContractDeployment() {
           </p>
         </div>
 
-        {(deployError || confirmError) && (
+        {deployError && (
           <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
             <p className="text-sm text-destructive">
-              {deployError?.message || confirmError?.message || "Deployment failed"}
+              {deployError?.message || "Deployment failed"}
             </p>
           </div>
         )}

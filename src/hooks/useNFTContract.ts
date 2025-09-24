@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAccount, useWriteContract, useReadContract, useWaitForTransactionReceipt } from 'wagmi';
 import { parseEther, formatEther } from 'viem';
-import { TEST_NFT_CONFIG } from '@/config/contracts';
+import { NFT_COLLECTION_ABI } from '@/config/contracts';
 import { useToast } from '@/hooks/use-toast';
 
 export interface MintNFTParams {
@@ -28,37 +28,37 @@ export const useNFTContract = () => {
     hash,
   });
 
-  // Contract address check
-  const contractAddress = TEST_NFT_CONFIG.address as `0x${string}`;
-  const shouldSkipReads = !contractAddress || contractAddress.startsWith("0x...");
+  // Legacy hook - kept for compatibility but points to empty state
+  const contractAddress = "" as `0x${string}`;
+  const shouldSkipReads = true;
 
-  // Read contract data with proper typing
+  // Placeholder read operations (disabled)
   const { data: mintPrice } = useReadContract({
     address: contractAddress,
-    abi: TEST_NFT_CONFIG.abi,
+    abi: NFT_COLLECTION_ABI,
     functionName: 'mintPrice',
-    query: { enabled: !shouldSkipReads }
+    query: { enabled: false }
   } as any);
 
   const { data: maxSupply } = useReadContract({
     address: contractAddress,
-    abi: TEST_NFT_CONFIG.abi,
+    abi: NFT_COLLECTION_ABI,
     functionName: 'maxSupply',
-    query: { enabled: !shouldSkipReads }
+    query: { enabled: false }
   } as any);
 
   const { data: totalSupply } = useReadContract({
     address: contractAddress,
-    abi: TEST_NFT_CONFIG.abi,
-    functionName: 'totalSupply',
-    query: { enabled: !shouldSkipReads }
+    abi: NFT_COLLECTION_ABI,
+    functionName: 'tokenCounter',
+    query: { enabled: false }
   } as any);
 
   const { data: isMintEnabled } = useReadContract({
     address: contractAddress,
-    abi: TEST_NFT_CONFIG.abi,
-    functionName: 'isMintEnabled',
-    query: { enabled: !shouldSkipReads }
+    abi: NFT_COLLECTION_ABI,
+    functionName: 'mintEnabled',
+    query: { enabled: false }
   } as any);
 
   const mintNFT = async (params: MintNFTParams) => {
@@ -83,13 +83,12 @@ export const useNFTContract = () => {
     try {
       setIsLoading(true);
       
-      writeContract({
-        address: contractAddress,
-        abi: TEST_NFT_CONFIG.abi,
-        functionName: 'mintNFT',
-        args: [params.tokenURI],
-        value: parseEther(params.price),
-      } as any);
+      // Legacy function - no longer functional
+      toast({
+        title: "Legacy function",
+        description: "Please use the new collection-based minting interface",
+        variant: "destructive",
+      });
 
       toast({
         title: "Minting initiated",
@@ -129,13 +128,12 @@ export const useNFTContract = () => {
     try {
       setIsLoading(true);
       
-      writeContract({
-        address: contractAddress,
-        abi: TEST_NFT_CONFIG.abi,
-        functionName: 'mintBatch',
-        args: [BigInt(params.amount), params.baseURI],
-        value: parseEther(params.price),
-      } as any);
+      // Legacy function - no longer functional
+      toast({
+        title: "Legacy function",
+        description: "Please use the new collection-based minting interface",
+        variant: "destructive",
+      });
 
       toast({
         title: "Batch minting initiated",
