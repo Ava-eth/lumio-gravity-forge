@@ -5,6 +5,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
 // NFT Contract Template
@@ -107,11 +108,25 @@ contract {{CONTRACT_NAME}} is ERC721, ERC721URIStorage, Ownable, IERC2981 {
 `;
 
 serve(async (req) => {
+  // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
+  if (req.method !== 'POST') {
+    return new Response(
+      JSON.stringify({ error: 'Method not allowed' }),
+      { 
+        status: 405, 
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+      }
+    );
+  }
+
   try {
+    console.log('Supabase URL:', Deno.env.get('SUPABASE_URL'));
+    console.log('Service Role Key exists:', !!Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'));
+    
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
@@ -130,8 +145,14 @@ serve(async (req) => {
     console.log('Deploying NFT contract:', { name, symbol, maxSupply, mintPrice, royaltyFee });
 
     // Validate inputs
-    if (!name || !symbol || !deployerAddress) {
+    if (!name || !symbol || !deployerAddress || !maxSupply || !mintPrice || !royaltyFee) {
+      console.error('Missing required fields:', { name, symbol, deployerAddress, maxSupply, mintPrice, royaltyFee });
       throw new Error('Missing required fields');
+    }
+
+    // Validate wallet address format
+    if (!deployerAddress.match(/^0x[a-fA-F0-9]{40}$/)) {
+      throw new Error('Invalid wallet address format');
     }
 
     // Generate contract code
@@ -146,6 +167,9 @@ serve(async (req) => {
     // For demo purposes, we'll simulate contract deployment
     // In production, you would use a proper deployment service or blockchain client
     
+    // Simulate deployment delay
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    
     // Generate a mock contract address (in production, this would come from actual deployment)
     const contractAddress = '0x' + Array.from(crypto.getRandomValues(new Uint8Array(20)))
       .map(b => b.toString(16).padStart(2, '0'))
@@ -154,6 +178,9 @@ serve(async (req) => {
     const txHash = '0x' + Array.from(crypto.getRandomValues(new Uint8Array(32)))
       .map(b => b.toString(16).padStart(2, '0'))
       .join('');
+
+    console.log('Generated contract address:', contractAddress);
+    console.log('Generated tx hash:', txHash);
 
     // Get user ID from wallet address
     const { data: userData, error: userError } = await supabaseClient
@@ -183,8 +210,8 @@ serve(async (req) => {
       });
 
     if (contractError) {
-      console.error('Contract storage error:', contractError);
-      throw new Error('Failed to store contract data');
+      console.error('Contract storage error details:', contractError);
+      throw new Error(`Failed to store contract data: ${contractError.message}`);
     }
 
     console.log('Contract deployed successfully:', contractAddress);
@@ -202,11 +229,17 @@ serve(async (req) => {
       }
     );
 
-  } catch (error) {
-    console.error('Contract deployment error:', error);
+  } catch (error: any) {
+    console.error('Contract deployment error details:', {
+      message: error.message,
+      stack: error.stack,
+      name: error.name
+    });
+    
     return new Response(
       JSON.stringify({ 
-        error: error.message || 'Contract deployment failed' 
+        error: error.message || 'Contract deployment failed',
+        details: error.stack || 'No additional details'
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
