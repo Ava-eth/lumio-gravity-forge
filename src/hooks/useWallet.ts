@@ -36,12 +36,18 @@ export const useWalletConnection = () => {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    console.log('Wallet state changed:', { wagmiConnected, address });
     if (wagmiConnected && address) {
+      console.log('Fetching user for address:', address);
       fetchUser(address);
+    } else {
+      console.log('Wallet not connected or no address');
+      setUser(null);
     }
   }, [wagmiConnected, address]);
 
   const fetchUser = async (walletAddress: string) => {
+    console.log('fetchUser called with address:', walletAddress);
     try {
       const { data, error } = await supabase
         .from('users')
@@ -49,8 +55,11 @@ export const useWalletConnection = () => {
         .eq('wallet_address', walletAddress)
         .single();
 
+      console.log('User fetch result:', { data, error });
+
       if (error && error.code === 'PGRST116') {
         // User doesn't exist, create new profile
+        console.log('User not found, creating new profile');
         await createUserProfile(walletAddress);
         return;
       }
@@ -60,6 +69,7 @@ export const useWalletConnection = () => {
         return;
       }
 
+      console.log('User found, setting user data:', data);
       setUser(data);
     } catch (error) {
       console.error('Error fetching user:', error);
@@ -67,6 +77,7 @@ export const useWalletConnection = () => {
   };
 
   const createUserProfile = async (walletAddress: string) => {
+    console.log('Creating user profile for address:', walletAddress);
     try {
       const { data, error } = await supabase
         .from('users')
@@ -82,11 +93,14 @@ export const useWalletConnection = () => {
         .select('*')
         .single();
 
+      console.log('User creation result:', { data, error });
+
       if (error) {
         console.error('Error creating user profile:', error);
         return;
       }
 
+      console.log('User profile created successfully:', data);
       setUser(data);
     } catch (error) {
       console.error('Error creating user profile:', error);
