@@ -8,6 +8,7 @@ interface WalletContextType {
   isConnected: boolean;
   address: string | null;
   user: any;
+  chain: any;
   connectWallet: (connectorId?: string) => Promise<void>;
   disconnectWallet: () => void;
   refreshUser: () => Promise<void>;
@@ -19,6 +20,7 @@ export const WalletContext = createContext<WalletContextType>({
   isConnected: false,
   address: null,
   user: null,
+  chain: null,
   connectWallet: async () => {},
   disconnectWallet: () => {},
   refreshUser: async () => {},
