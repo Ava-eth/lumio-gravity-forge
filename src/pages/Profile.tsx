@@ -252,7 +252,7 @@ export default function Profile() {
                     <div>
                       <div className="flex items-center gap-2 mb-2">
                         <h1 className="text-3xl font-bold">
-                          {profileUser.display_name || `User_${profileUser.wallet_address?.substring(0, 8)}`}
+                          {profileUser.display_name || `User_${profileUser.wallet_address?.substring(0, 0)}`}
                         </h1>
                         {profileUser.is_verified_creator && (
                           <img 
