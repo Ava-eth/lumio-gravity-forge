@@ -263,7 +263,7 @@ export default function Profile() {
                         )}
                       </div>
                       <p className="text-muted-foreground mb-2">
-                        {profileUser.wallet_address?.substring(0, 0)}...{profileUser.wallet_address?.substring(-6)}
+                        {profileUser.wallet_address?.substring(0, 0)} {profileUser.wallet_address?.substring(-6)}
                       </p>
                       {profileUser.bio && (
                         <p className="text-foreground max-w-2xl">{profileUser.bio}</p>
