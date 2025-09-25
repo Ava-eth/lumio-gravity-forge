@@ -252,7 +252,7 @@ export default function Profile() {
                     <div>
                       <div className="flex items-center gap-2 mb-2">
                         <h1 className="text-3xl font-bold">
-                          {profileUser.display_name || `User_${profileUser.wallet_address?.substring(0, 0)}`}
+                          {profileUser.display_name || `User_${profileUser.wallet_address?.substring(0, 8)}`}
                         </h1>
                         {profileUser.is_verified_creator && (
                           <img 
@@ -263,7 +263,7 @@ export default function Profile() {
                         )}
                       </div>
                       <p className="text-muted-foreground mb-2">
-                        {profileUser.wallet_address?.substring(0, 8)}...{profileUser.wallet_address?.substring(-6)}
+                        {profileUser.wallet_address?.substring(0, 0)}...{profileUser.wallet_address?.substring(-6)}
                       </p>
                       {profileUser.bio && (
                         <p className="text-foreground max-w-2xl">{profileUser.bio}</p>
