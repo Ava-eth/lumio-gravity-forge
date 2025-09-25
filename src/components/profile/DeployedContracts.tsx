@@ -13,7 +13,7 @@ interface DeployedContractsProps {
 
 export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
   const [showDeployment, setShowDeployment] = useState(false);
-  const { contracts, isLoading, refetch } = useUserContracts();
+  const { contracts, isLoading } = useUserContracts();
 
   const totalContracts = contracts.length;
   const totalMinted = contracts.reduce((sum, contract) => sum + contract.total_minted, 0);
@@ -143,9 +143,6 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
               onManage={(address) => {
                 console.log('Manage contract:', address);
                 // TODO: Open contract management modal
-              }}
-              onDelete={() => {
-                refetch();
               }}
             />
           ))}

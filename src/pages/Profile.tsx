@@ -413,10 +413,9 @@ export default function Profile() {
               </TabsContent>
               
               <TabsContent value="activity" className="mt-6">
-                <ActivityFeed 
-                  activities={activities} 
-                  isLoading={isLoadingActivity}
-                />
+                <div className="text-center py-16">
+                  <p className="text-muted-foreground">Activity feed will appear here</p>
+                </div>
               </TabsContent>
             </Tabs>
           </div>
