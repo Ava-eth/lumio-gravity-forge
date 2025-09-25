@@ -7,6 +7,7 @@ import { ShoppingCart, User, Clock, Gavel, Timer } from "lucide-react";
 import { Timer as TimerComponent } from "@/components/ui/timer";
 import { useMarketplaceData, type MarketplaceItem } from "@/hooks/useMarketplaceData";
 import { useWallet } from "@/hooks/useWallet";
+import { useToast } from "@/hooks/use-toast";
 
 interface MarketplaceNFTCardProps {
   item: MarketplaceItem;
@@ -15,6 +16,7 @@ interface MarketplaceNFTCardProps {
 export function MarketplaceNFTCard({ item }: MarketplaceNFTCardProps) {
   const { address, isConnected } = useWallet();
   const { buyNFT, placeBid, isBuying, isPlacingBid } = useMarketplaceData();
+  const { toast } = useToast();
   const [bidAmount, setBidAmount] = useState("");
 
   const isOwner = address?.toLowerCase() === item.seller_wallet.toLowerCase();
@@ -39,11 +41,19 @@ export function MarketplaceNFTCard({ item }: MarketplaceNFTCardProps) {
       return;
     }
     
-    // For demo purposes, using marketplace_item_id as auction_id
-    // In production, this should be the actual auction_id from contract
+    // For auction items, use the token_id as auction identifier
+    if (item.listing_type === 'auction' && !item.token_id) {
+      toast({
+        title: "Error",
+        description: "This auction is not properly configured",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     placeBid({
       marketplaceItemId: item.marketplace_item_id,
-      auctionId: BigInt(item.marketplace_item_id.slice(0, 8)), // Demo conversion
+      auctionId: item.token_id ? BigInt(item.token_id) : BigInt(0),
       bidAmount,
     });
     setBidAmount("");

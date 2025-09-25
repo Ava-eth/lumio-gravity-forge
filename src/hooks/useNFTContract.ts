@@ -153,11 +153,11 @@ export const useNFTContract = () => {
   };
 
   return {
-    // Contract data with fallback values for demo (using G tokens)
-    mintPrice: mintPrice ? formatEther(mintPrice as bigint) : '30', // 30G default
-    maxSupply: maxSupply ? Number(maxSupply) : 10000,
+    // Contract data - requires valid contract configuration
+    mintPrice: mintPrice ? formatEther(mintPrice as bigint) : '0',
+    maxSupply: maxSupply ? Number(maxSupply) : 0,
     totalSupply: totalSupply ? Number(totalSupply) : 0,
-    isMintEnabled: shouldSkipReads ? true : Boolean(isMintEnabled), // Default to true for demo
+    isMintEnabled: Boolean(isMintEnabled),
     
     // Transaction state
     hash,

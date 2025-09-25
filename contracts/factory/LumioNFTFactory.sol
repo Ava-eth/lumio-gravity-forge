@@ -22,8 +22,6 @@ contract LumioNFTFactory is Ownable, ReentrancyGuard, Pausable {
     // Treasury address for collecting fees
     address public treasury;
     
-    // Admin addresses that can deploy for free
-    mapping(address => bool) public adminAddresses;
     
     // Deployed contracts tracking
     mapping(address => address[]) public userContracts;
@@ -63,9 +61,6 @@ contract LumioNFTFactory is Ownable, ReentrancyGuard, Pausable {
     constructor(address _treasury) {
         require(_treasury != address(0), "Invalid treasury address");
         treasury = _treasury;
-        
-        // Set deployer as admin
-        adminAddresses[msg.sender] = true;
     }
     
     /**
@@ -85,10 +80,8 @@ contract LumioNFTFactory is Ownable, ReentrancyGuard, Pausable {
         uint256 _royaltyFee,
         address _royaltyRecipient
     ) external payable nonReentrant whenNotPaused returns (address) {
-        // Check deployment fee (admins can deploy for free)
-        if (!adminAddresses[msg.sender]) {
-            require(msg.value >= deploymentFee, "Insufficient deployment fee");
-        }
+        // Check deployment fee
+        require(msg.value >= deploymentFee, "Insufficient deployment fee");
         require(bytes(_name).length > 0, "Name cannot be empty");
         require(bytes(_symbol).length > 0, "Symbol cannot be empty");
         require(_maxSupply > 0 && _maxSupply <= MAX_SUPPLY_LIMIT, "Invalid max supply");
@@ -266,23 +259,6 @@ contract LumioNFTFactory is Ownable, ReentrancyGuard, Pausable {
         _unpause();
     }
     
-    /**
-     * @dev Add or remove admin address
-     * @param admin Address to update admin status for
-     * @param isAdmin Whether the address should be an admin
-     */
-    function setAdminAddress(address admin, bool isAdmin) external onlyOwner {
-        require(admin != address(0), "Invalid admin address");
-        adminAddresses[admin] = isAdmin;
-    }
-    
-    /**
-     * @dev Check if an address is an admin
-     * @param account Address to check
-     */
-    function isAdmin(address account) external view returns (bool) {
-        return adminAddresses[account];
-    }
     
     /**
      * @dev Update contract status (for moderation)

@@ -4,7 +4,6 @@ import { parseEther, formatEther } from 'viem';
 import { NFT_COLLECTION_FACTORY_CONFIG } from '@/config/contracts';
 import { gravityChain } from '@/config/wagmi';
 import { useToast } from '@/hooks/use-toast';
-import { useAdminPrivileges } from '@/hooks/useAdminPrivileges';
 
 export interface CreateCollectionParams {
   name: string;
@@ -21,7 +20,6 @@ export const useNFTCollectionFactory = () => {
   const { switchChain } = useSwitchChain();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
-  const { canDeployFree } = useAdminPrivileges();
   
   // Contract write hook
   const { writeContract, data: hash, isPending, error } = useWriteContract();
@@ -43,21 +41,6 @@ export const useNFTCollectionFactory = () => {
     address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
     abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
     functionName: 'getDeployedCollections',
-  });
-
-  // Check if current user is admin in the contract
-  const { data: isContractAdmin } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
-    abi: [...NFT_COLLECTION_FACTORY_CONFIG.abi, {
-      type: 'function',
-      name: 'isAdmin',
-      stateMutability: 'view',
-      inputs: [{ name: 'account', type: 'address' }],
-      outputs: [{ type: 'bool' }]
-    }],
-    functionName: 'isAdmin',
-    args: address ? [address] : undefined,
-    query: { enabled: !!address }
   });
 
   const createCollection = async (params: CreateCollectionParams) => {
@@ -94,9 +77,8 @@ export const useNFTCollectionFactory = () => {
         throw new Error("Please switch to Gravity network first");
       }
       
-      // Platform fee: 1000G for collection deployment (waived for contract admins)
-      const isAdminInContract = Boolean(isContractAdmin);
-      const platformFee = (canDeployFree || isAdminInContract) ? parseEther("0") : parseEther("1000");
+      // Platform fee: 1000G for collection deployment
+      const platformFee = parseEther("1000");
       
       writeContract({
         address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
@@ -116,7 +98,7 @@ export const useNFTCollectionFactory = () => {
 
       toast({
         title: "Collection creation initiated",
-        description: `Deploying on Gravity chain with ${(canDeployFree || isAdminInContract) ? '0G (Admin)' : '1000G'} platform fee + gas`,
+        description: "Deploying on Gravity chain with 1000G platform fee + gas",
       });
     } catch (error: any) {
       console.error('Collection creation error:', error);
@@ -144,8 +126,8 @@ export const useNFTCollectionFactory = () => {
   };
 
   return {
-    // Platform deployment fee (waived for admins)
-    deploymentFee: (canDeployFree || Boolean(isContractAdmin)) ? "0" : "1000",
+    // Platform deployment fee
+    deploymentFee: "1000",
     deployedCollections: deployedCollections as string[] || [],
     
     // Transaction state

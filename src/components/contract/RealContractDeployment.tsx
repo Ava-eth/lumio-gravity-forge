@@ -171,36 +171,14 @@ export function RealContractDeployment() {
   const handleDeploymentSuccess = async () => {
     if (hash && isConfirmed) {
       try {
-        // Extract contract address from transaction logs
-        // In a real implementation, you'd decode the logs to get the deployed contract address
-        const mockContractAddress = '0x' + Array.from(crypto.getRandomValues(new Uint8Array(20)))
-          .map(b => b.toString(16).padStart(2, '0'))
-          .join('');
-
-        // Store contract in database
-        const { data: userData } = await supabase
-          .from('users')
-          .select('id')
-          .eq('wallet_address', address)
-          .single();
-
-        if (userData) {
-          await supabase
-            .from('user_contracts')
-            .insert({
-              user_id: userData.id,
-              contract_address: mockContractAddress,
-              contract_name: contractData.name,
-              contract_symbol: contractData.symbol,
-              max_supply: parseInt(contractData.maxSupply),
-              mint_price: parseFloat(contractData.mintPrice),
-              royalty_fee: parseInt(contractData.royaltyFee) * 100,
-              deployment_tx_hash: hash,
-              is_verified: true
-            });
+        // TODO: Extract actual contract address from transaction receipt logs
+        // For now, we'll wait for the user to provide the actual deployed contract address
+        if (!hash) {
+          throw new Error('No transaction hash available');
         }
 
-        setDeployedContract(mockContractAddress);
+        // Contract deployed successfully - user needs to manually add the contract address
+        // from the transaction receipt logs to their database records
         
         toast({
           title: "Contract deployed successfully!",

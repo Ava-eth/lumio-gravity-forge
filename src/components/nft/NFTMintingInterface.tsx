@@ -217,12 +217,12 @@ export const NFTMintingInterface = () => {
     <div className="max-w-4xl mx-auto space-y-6">
       {/* Contract Status */}
       {!contractConfigured && (
-        <Card className="border-yellow-200 bg-yellow-50 dark:bg-yellow-950 dark:border-yellow-800">
+        <Card className="border-red-200 bg-red-50 dark:bg-red-950 dark:border-red-800">
           <CardContent className="p-4">
-            <div className="flex items-center gap-2 text-yellow-800 dark:text-yellow-200">
+            <div className="flex items-center gap-2 text-red-800 dark:text-red-200">
               <AlertCircle className="w-4 h-4" />
               <div className="text-sm">
-                <strong>Demo Mode:</strong> Contract not configured. Please deploy the TestNFT contract and update the address in <code>src/config/contracts.ts</code>
+                <strong>Contract Required:</strong> No valid NFT contract configured. Please deploy a contract first.
               </div>
             </div>
           </CardContent>
