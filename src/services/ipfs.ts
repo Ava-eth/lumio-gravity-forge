@@ -71,9 +71,7 @@ class IPFSService {
       };
     } catch (error) {
       console.error('IPFS upload error:', error);
-      
-      // Fallback: Use browser-based IPFS client (for demo purposes)
-      return this.uploadToLocalIPFS(file);
+      throw new Error('Failed to upload to IPFS. Please try again.');
     }
   }
 
@@ -116,30 +114,10 @@ class IPFSService {
       };
     } catch (error) {
       console.error('Metadata upload error:', error);
-      
-      // Fallback: Create a mock metadata URL for demo
-      const metadataStr = JSON.stringify(metadata, null, 2);
-      const mockHash = `demo_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-      return {
-        hash: mockHash,
-        url: `ipfs://${mockHash}`,
-        size: metadataStr.length
-      };
+      throw new Error('Failed to upload metadata to IPFS. Please try again.');
     }
   }
 
-  private static async uploadToLocalIPFS(file: File): Promise<IPFSUploadResult> {
-    // Fallback method for demo - creates a mock IPFS hash
-    const fileBuffer = await file.arrayBuffer();
-    const hashArray = Array.from(new Uint8Array(fileBuffer.slice(0, 8)));
-    const mockHash = 'Qm' + hashArray.map(b => b.toString(16).padStart(2, '0')).join('') + Math.random().toString(36).substr(2, 9);
-    
-    return {
-      hash: mockHash,
-      url: `ipfs://${mockHash}`,
-      size: file.size
-    };
-  }
 
   static validateFileType(file: File): boolean {
     const allowedTypes = [
