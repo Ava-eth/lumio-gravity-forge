@@ -2,20 +2,8 @@ import { Search, User, Plus, Menu, ChevronDown, LogOut, UserIcon, Activity, Awar
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import {
-  NavigationMenu,
-  NavigationMenuContent,
-  NavigationMenuItem,
-  NavigationMenuList,
-  NavigationMenuTrigger,
-} from "@/components/ui/navigation-menu";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu";
+import { NavigationMenu, NavigationMenuContent, NavigationMenuItem, NavigationMenuList, NavigationMenuTrigger } from "@/components/ui/navigation-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { useState } from "react";
 import { useWallet } from "@/hooks/useWallet";
 import { useNavigate } from "react-router-dom";
@@ -23,15 +11,21 @@ import { WalletSwitcher } from "@/components/ui/wallet-switcher";
 import { CopyableAddress } from "@/components/ui/copyable-address";
 import { useAdminPrivileges } from "@/hooks/useAdminPrivileges";
 import logo from "@/assets/logo.png";
-
 export function Navbar() {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const { isConnected, user, connectWallet, disconnectWallet, loading } = useWallet();
-  const { isAdmin } = useAdminPrivileges();
+  const {
+    isConnected,
+    user,
+    connectWallet,
+    disconnectWallet,
+    loading
+  } = useWallet();
+  const {
+    isAdmin
+  } = useAdminPrivileges();
   const navigate = useNavigate();
-  return (
-    <nav className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur-lg">
+  return <nav className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur-lg">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
@@ -53,11 +47,7 @@ export function Navbar() {
                      <NavigationMenuContent>
                        <div className="w-56 p-2 bg-background border border-border shadow-lg z-50">
                          <div className="grid gap-1">
-                           <Button 
-                             variant="ghost" 
-                             className="justify-start text-sm hover:bg-lumio-surface font-bold text-red-500"
-                             onClick={() => navigate('/live')}
-                           >
+                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface font-bold text-red-500" onClick={() => navigate('/live')}>
                              <Flame className="w-4 h-4 mr-2 text-red-500" />
                              LIVE
                            </Button>
@@ -101,25 +91,14 @@ export function Navbar() {
                   </NavigationMenuItem>
                 </NavigationMenuList>
                </NavigationMenu>
-                <Button 
-                  variant="ghost" 
-                  className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md"
-                  onClick={() => navigate('/creators')}
-                >
+                <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md" onClick={() => navigate('/creators')}>
                   Creators
                 </Button>
                 <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md">
                   Collections
                 </Button>
               {/* Gradient Create Text for tablets/desktop when connected */}
-              {isConnected && (
-                <button 
-                  onClick={() => navigate('/create')}
-                  className="hidden md:inline bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent font-semibold hover:opacity-80 transition-opacity cursor-pointer"
-                >
-                  Create
-                </button>
-              )}
+              {isConnected && <button onClick={() => navigate('/create')} className="hidden md:inline bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent font-semibold hover:opacity-80 transition-opacity cursor-pointer">+Create</button>}
             </div>
           </div>
 
@@ -128,50 +107,27 @@ export function Navbar() {
             
             {/* Mobile/Tablet search - Shows for tablet and mobile */}
             <div className="lg:hidden">
-              {isSearchExpanded ? (
-                <div className="absolute top-16 left-4 right-4 bg-background border border-border rounded-lg p-2 shadow-lg z-50">
+              {isSearchExpanded ? <div className="absolute top-16 left-4 right-4 bg-background border border-border rounded-lg p-2 shadow-lg z-50">
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-                    <Input
-                      placeholder="Search NFTs..."
-                      className="pl-10 bg-lumio-surface border-border focus:border-lumio-primary"
-                      onBlur={() => setIsSearchExpanded(false)}
-                      autoFocus
-                    />
+                    <Input placeholder="Search NFTs..." className="pl-10 bg-lumio-surface border-border focus:border-lumio-primary" onBlur={() => setIsSearchExpanded(false)} autoFocus />
                   </div>
-                </div>
-              ) : (
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  onClick={() => setIsSearchExpanded(true)}
-                  className="p-2"
-                >
+                </div> : <Button variant="ghost" size="sm" onClick={() => setIsSearchExpanded(true)} className="p-2">
                   <Search className="w-4 h-4" />
-                </Button>
-              )}
+                </Button>}
             </div>
             
             {/* Desktop search bar - Only shows on large screens */}
             <div className="hidden lg:block relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-              <Input
-                placeholder="Search NFTs..."
-                className="pl-10 w-64 bg-lumio-surface border-border focus:border-lumio-primary"
-              />
+              <Input placeholder="Search NFTs..." className="pl-10 w-64 bg-lumio-surface border-border focus:border-lumio-primary" />
             </div>
 
             {/* User Actions */}
             <div className="flex items-center gap-3">
-              {!isConnected ? (
-                <div className="hidden sm:block">
-                  <WalletSwitcher 
-                    variant="outline"
-                    size="sm"
-                  />
-                </div>
-              ) : (
-                <DropdownMenu>
+              {!isConnected ? <div className="hidden sm:block">
+                  <WalletSwitcher variant="outline" size="sm" />
+                </div> : <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button className="flex items-center gap-2 hover:opacity-80 transition-opacity">
                       <Avatar className="h-10 w-10 border-2 border-lumio-primary shadow-lg">
@@ -188,10 +144,7 @@ export function Navbar() {
                          {user?.display_name || 'Anonymous User'}
                        </p>
                        <div className="mt-1">
-                         <CopyableAddress 
-                           address={user?.wallet_address || ''}
-                           isVerified={user?.is_verified_creator}
-                         />
+                         <CopyableAddress address={user?.wallet_address || ''} isVerified={user?.is_verified_creator} />
                        </div>
                      </div>
                     <DropdownMenuItem onClick={() => navigate(`/profile/${user?.wallet_address}`)}>
@@ -206,29 +159,18 @@ export function Navbar() {
                        <Activity className="w-4 h-4 mr-2" />
                        Activity
                      </DropdownMenuItem>
-                     {isAdmin && (
-                       <DropdownMenuItem onClick={() => navigate('/admin')}>
+                     {isAdmin && <DropdownMenuItem onClick={() => navigate('/admin')}>
                          <ShieldCheck className="w-4 h-4 mr-2" />
                          Admin Panel
-                       </DropdownMenuItem>
-                     )}
+                       </DropdownMenuItem>}
                     <DropdownMenuSeparator />
                     <div className="px-1 py-1">
-                      <WalletSwitcher 
-                        variant="ghost"
-                        size="sm"
-                      />
+                      <WalletSwitcher variant="ghost" size="sm" />
                     </div>
                   </DropdownMenuContent>
-                </DropdownMenu>
-              )}
+                </DropdownMenu>}
 
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                className="md:hidden"
-                onClick={() => setIsMobileMenuOpen(true)}
-              >
+              <Button variant="ghost" size="sm" className="md:hidden" onClick={() => setIsMobileMenuOpen(true)}>
                 <Menu className="w-4 h-4" />
               </Button>
             </div>
@@ -236,8 +178,7 @@ export function Navbar() {
         </div>
         
         {/* Mobile Menu Overlay */}
-        {isMobileMenuOpen && (
-          <div className="fixed inset-0 z-50 md:hidden">
+        {isMobileMenuOpen && <div className="fixed inset-0 z-50 md:hidden">
             <div className="fixed inset-0 bg-black/50" onClick={() => setIsMobileMenuOpen(false)} />
             <div className="fixed top-0 right-0 h-full w-80 bg-background border-l border-border shadow-lg">
               <div className="flex items-center justify-between p-4 border-b border-border">
@@ -251,10 +192,7 @@ export function Navbar() {
                 {/* Search */}
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-                  <Input
-                    placeholder="Search NFTs..."
-                    className="pl-10 bg-lumio-surface border-border focus:border-lumio-primary"
-                  />
+                  <Input placeholder="Search NFTs..." className="pl-10 bg-lumio-surface border-border focus:border-lumio-primary" />
                 </div>
                 
                 {/* Navigation Items */}
@@ -262,14 +200,10 @@ export function Navbar() {
                   <div>
                     <h3 className="text-sm font-medium text-muted-foreground mb-2">Explore</h3>
                     <div className="space-y-1 ml-4">
-                       <Button 
-                         variant="ghost" 
-                         className="w-full justify-start text-sm font-bold text-red-500"
-                         onClick={() => {
-                           navigate('/live');
-                           setIsMobileMenuOpen(false);
-                         }}
-                       >
+                       <Button variant="ghost" className="w-full justify-start text-sm font-bold text-red-500" onClick={() => {
+                    navigate('/live');
+                    setIsMobileMenuOpen(false);
+                  }}>
                          <Flame className="w-4 h-4 mr-2 text-red-500" />
                          LIVE
                        </Button>
@@ -308,14 +242,10 @@ export function Navbar() {
                     </div>
                   </div>
                    
-                   <Button 
-                     variant="ghost" 
-                     className="w-full justify-start"
-                     onClick={() => {
-                       navigate('/creators');
-                       setIsMobileMenuOpen(false);
-                     }}
-                   >
+                   <Button variant="ghost" className="w-full justify-start" onClick={() => {
+                navigate('/creators');
+                setIsMobileMenuOpen(false);
+              }}>
                      Creators
                    </Button>
                    
@@ -323,28 +253,17 @@ export function Navbar() {
                      Collections
                    </Button>
                   
-                  {isConnected && (
-                    <button 
-                      onClick={() => {
-                        navigate('/create');
-                        setIsMobileMenuOpen(false);
-                      }}
-                      className="w-full text-left bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent font-semibold hover:opacity-80 transition-opacity cursor-pointer"
-                    >
+                  {isConnected && <button onClick={() => {
+                navigate('/create');
+                setIsMobileMenuOpen(false);
+              }} className="w-full text-left bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent font-semibold hover:opacity-80 transition-opacity cursor-pointer">
                       Create
-                    </button>
-                  )}
+                    </button>}
                 </div>
                 
                 {/* User Actions */}
                 <div className="border-t border-border pt-4">
-                  {!isConnected ? (
-                    <WalletSwitcher 
-                      variant="outline"
-                      size="default"
-                    />
-                  ) : (
-                    <div className="space-y-2">
+                  {!isConnected ? <WalletSwitcher variant="outline" size="default" /> : <div className="space-y-2">
                       <div className="flex items-center gap-3 p-2 rounded-lg bg-lumio-surface">
                         <Avatar className="h-8 w-8 border-2 border-lumio-primary">
                           <AvatarImage src={user?.avatar_url} />
@@ -357,27 +276,23 @@ export function Navbar() {
                              {user?.display_name || 'Anonymous User'}
                            </p>
                            <div className="mt-1">
-                             <CopyableAddress 
-                               address={user?.wallet_address || ''}
-                               isVerified={user?.is_verified_creator}
-                               className="text-xs"
-                             />
+                             <CopyableAddress address={user?.wallet_address || ''} isVerified={user?.is_verified_creator} className="text-xs" />
                            </div>
                          </div>
                       </div>
                       
                       <Button variant="ghost" className="w-full justify-start" onClick={() => {
-                        navigate(`/profile/${user?.wallet_address}`);
-                        setIsMobileMenuOpen(false);
-                      }}>
+                  navigate(`/profile/${user?.wallet_address}`);
+                  setIsMobileMenuOpen(false);
+                }}>
                         <UserIcon className="w-4 h-4 mr-2" />
                         Profile
                       </Button>
                       
                       <Button variant="ghost" className="w-full justify-start" onClick={() => {
-                        navigate('/create');
-                        setIsMobileMenuOpen(false);
-                      }}>
+                  navigate('/create');
+                  setIsMobileMenuOpen(false);
+                }}>
                         <Plus className="w-4 h-4 mr-2" />
                         Create
                       </Button>
@@ -388,20 +303,17 @@ export function Navbar() {
                       </Button>
                       
                       <Button variant="ghost" className="w-full justify-start text-red-500 hover:text-red-400" onClick={() => {
-                        disconnectWallet();
-                        setIsMobileMenuOpen(false);
-                      }}>
+                  disconnectWallet();
+                  setIsMobileMenuOpen(false);
+                }}>
                         <LogOut className="w-4 h-4 mr-2" />
                         Disconnect Wallet
                       </Button>
-                    </div>
-                  )}
+                    </div>}
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          </div>}
       </div>
-    </nav>
-  );
+    </nav>;
 }
