@@ -25,7 +25,8 @@ export function useUserContracts() {
   const {
     data: contracts = [],
     isLoading,
-    error
+    error,
+    refetch
   } = useQuery({
     queryKey: ['user-contracts', address],
     queryFn: async () => {
@@ -81,6 +82,7 @@ export function useUserContracts() {
     contracts,
     isLoading,
     error,
+    refetch,
     getContractDetails,
     updateContractStats: updateContractStats.mutate,
     isUpdating: updateContractStats.isPending

@@ -1,16 +1,19 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ExternalLink, Copy, Settings, TrendingUp } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { ExternalLink, Copy, Settings, TrendingUp, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { UserContract } from "@/hooks/useUserContracts";
+import { supabase } from "@/integrations/supabase/client";
 
 interface ContractManagementCardProps {
   contract: UserContract;
   onManage?: (contractAddress: string) => void;
+  onDelete?: (contractId: string) => void;
 }
 
-export function ContractManagementCard({ contract, onManage }: ContractManagementCardProps) {
+export function ContractManagementCard({ contract, onManage, onDelete }: ContractManagementCardProps) {
   const { toast } = useToast();
 
   const copyAddress = () => {
@@ -33,7 +36,32 @@ export function ContractManagementCard({ contract, onManage }: ContractManagemen
     });
   };
 
-  const mintingProgress = contract.max_supply > 0 
+  const handleDelete = async () => {
+    try {
+      const { error } = await supabase
+        .from('user_contracts')
+        .delete()
+        .eq('id', contract.contract_id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Contract Deleted",
+        description: "Contract has been removed from your dashboard",
+      });
+
+      onDelete?.(contract.contract_id);
+    } catch (error) {
+      console.error('Error deleting contract:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete contract. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const mintingProgress = contract.max_supply > 0
     ? (contract.total_minted / contract.max_supply) * 100 
     : 0;
 
@@ -71,6 +99,34 @@ export function ContractManagementCard({ contract, onManage }: ContractManagemen
             >
               <ExternalLink className="w-3 h-3" />
             </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 w-8 p-0 text-red-500 hover:text-red-600"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete Contract</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Are you sure you want to remove this contract from your dashboard? This will only remove it from your view - the contract will remain deployed on the blockchain.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction 
+                    onClick={handleDelete}
+                    className="bg-red-500 hover:bg-red-600"
+                  >
+                    Delete
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         </div>
       </CardHeader>
