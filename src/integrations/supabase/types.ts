@@ -14,6 +14,70 @@ export type Database = {
   }
   public: {
     Tables: {
+      activities: {
+        Row: {
+          activity_type: string
+          collection_id: string | null
+          created_at: string | null
+          currency: string | null
+          from_address: string | null
+          id: string
+          nft_id: string | null
+          price: number | null
+          to_address: string | null
+          transaction_hash: string | null
+          user_id: string | null
+        }
+        Insert: {
+          activity_type: string
+          collection_id?: string | null
+          created_at?: string | null
+          currency?: string | null
+          from_address?: string | null
+          id?: string
+          nft_id?: string | null
+          price?: number | null
+          to_address?: string | null
+          transaction_hash?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          activity_type?: string
+          collection_id?: string | null
+          created_at?: string | null
+          currency?: string | null
+          from_address?: string | null
+          id?: string
+          nft_id?: string | null
+          price?: number | null
+          to_address?: string | null
+          transaction_hash?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activities_collection_id_fkey"
+            columns: ["collection_id"]
+            isOneToOne: false
+            referencedRelation: "collections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activities_nft_id_fkey"
+            columns: ["nft_id"]
+            isOneToOne: false
+            referencedRelation: "nfts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activities_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_wallets: {
         Row: {
           created_at: string
