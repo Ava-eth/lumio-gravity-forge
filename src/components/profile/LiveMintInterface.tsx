@@ -1,30 +1,57 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { useAccount, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
-import { parseEther } from 'viem';
-import { Zap, ExternalLink, Coins } from 'lucide-react';
-
-const SINGLE_MINT_FEE = "30"; // 30G tokens
-const COLLECTION_MINT_FEE = "90"; // 90G tokens
+import { useAccount, useWriteContract, useWaitForTransactionReceipt, useReadContract } from 'wagmi';
+import { parseEther, formatEther } from 'viem';
+import { Zap, ExternalLink, Coins, Rocket, Package } from 'lucide-react';
+import { NFT_COLLECTION_ABI, MINT_FEES } from '@/config/contracts';
+import { useUserContracts } from '@/hooks/useUserContracts';
 
 export function LiveMintInterface() {
   const { address } = useAccount();
   const { toast } = useToast();
-  const [contractAddress, setContractAddress] = useState('');
-  const [tokenId, setTokenId] = useState('');
-  const [mintType, setMintType] = useState<'single' | 'collection'>('single');
+  const { contracts } = useUserContracts();
+  const [selectedContract, setSelectedContract] = useState('');
   const [amount, setAmount] = useState('1');
   const [loading, setLoading] = useState(false);
 
   const { writeContract, data: hash, isPending } = useWriteContract();
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({
     hash,
+  });
+
+  // Get contract details
+  const { data: mintPrice } = useReadContract({
+    address: selectedContract as `0x${string}`,
+    abi: NFT_COLLECTION_ABI,
+    functionName: 'mintPrice',
+    query: { enabled: !!selectedContract }
+  });
+
+  const { data: maxSupply } = useReadContract({
+    address: selectedContract as `0x${string}`,
+    abi: NFT_COLLECTION_ABI,
+    functionName: 'maxSupply',
+    query: { enabled: !!selectedContract }
+  });
+
+  const { data: tokenCounter } = useReadContract({
+    address: selectedContract as `0x${string}`,
+    abi: NFT_COLLECTION_ABI,
+    functionName: 'tokenCounter',
+    query: { enabled: !!selectedContract }
+  });
+
+  const { data: mintEnabled } = useReadContract({
+    address: selectedContract as `0x${string}`,
+    abi: NFT_COLLECTION_ABI,
+    functionName: 'mintEnabled',
+    query: { enabled: !!selectedContract }
   });
 
   const handleLiveMint = async () => {
@@ -37,10 +64,19 @@ export function LiveMintInterface() {
       return;
     }
 
-    if (!contractAddress || !tokenId) {
+    if (!selectedContract) {
       toast({
-        title: "Missing information",
-        description: "Please provide contract address and token ID",
+        title: "No contract selected",
+        description: "Please select a contract to mint from",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!mintEnabled) {
+      toast({
+        title: "Minting disabled",
+        description: "Minting is currently disabled for this contract",
         variant: "destructive",
       });
       return;
@@ -49,31 +85,20 @@ export function LiveMintInterface() {
     try {
       setLoading(true);
       
-      // Basic ERC721 mint function call
-      const mintFee = mintType === 'single' ? SINGLE_MINT_FEE : COLLECTION_MINT_FEE;
+      const mintAmount = parseInt(amount);
+      const totalPrice = mintPrice ? BigInt(mintPrice.toString()) * BigInt(mintAmount) : BigInt(0);
       
       writeContract({
-        address: contractAddress as `0x${string}`,
-        abi: [
-          {
-            name: 'mint',
-            type: 'function',
-            stateMutability: 'payable',
-            inputs: [
-              { name: 'to', type: 'address' },
-              { name: 'tokenId', type: 'uint256' }
-            ],
-            outputs: []
-          }
-        ],
+        address: selectedContract as `0x${string}`,
+        abi: NFT_COLLECTION_ABI,
         functionName: 'mint',
-        args: [address, BigInt(tokenId)],
-        value: parseEther(mintFee),
+        args: [BigInt(mintAmount)],
+        value: totalPrice,
       } as any);
 
       toast({
         title: "Live minting initiated",
-        description: `Minting from contract with ${mintFee}G fee`,
+        description: `Minting ${amount} NFT(s) from contract`,
       });
     } catch (error: any) {
       console.error('Live mint error:', error);
@@ -88,6 +113,8 @@ export function LiveMintInterface() {
   };
 
   const isLoading = loading || isPending || isConfirming;
+  const availableContracts = contracts.filter(contract => contract.contract_address);
+  const selectedContractData = contracts.find(c => c.contract_address === selectedContract);
 
   return (
     <div className="space-y-6">
@@ -100,131 +127,158 @@ export function LiveMintInterface() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Coins className="w-5 h-5" />
-            Mint from Existing Contracts
+            Mint from Your Deployed Contracts
           </CardTitle>
           <p className="text-sm text-muted-foreground">
-            Mint NFTs from already deployed contracts on Gravity Chain using G tokens
+            Mint NFTs from your already deployed contracts on Gravity Chain
           </p>
         </CardHeader>
         
         <CardContent className="space-y-6">
-          {/* Mint Type Selection */}
-          <div className="space-y-3">
-            <Label>Mint Type</Label>
-            <div className="flex gap-3">
-              <Button
-                variant={mintType === 'single' ? 'default' : 'outline'}
-                onClick={() => setMintType('single')}
-                className="flex-1"
-              >
-                Single NFT
-                <Badge variant="secondary" className="ml-2">
-                  {SINGLE_MINT_FEE}G
-                </Badge>
-              </Button>
-              <Button
-                variant={mintType === 'collection' ? 'default' : 'outline'}
-                onClick={() => setMintType('collection')}
-                className="flex-1"
-              >
-                Collection
-                <Badge variant="secondary" className="ml-2">
-                  {COLLECTION_MINT_FEE}G
-                </Badge>
-              </Button>
+          {availableContracts.length === 0 ? (
+            <div className="text-center py-8">
+              <div className="flex flex-col items-center gap-4">
+                <div className="p-4 rounded-full bg-muted">
+                  <Package className="w-8 h-8 text-muted-foreground" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold mb-2">No Contracts Available</h3>
+                  <p className="text-muted-foreground mb-4">
+                    You need to deploy a contract first before you can mint NFTs
+                  </p>
+                  <Button variant="outline">
+                    <Rocket className="w-4 h-4 mr-2" />
+                    Deploy Your First Contract
+                  </Button>
+                </div>
+              </div>
             </div>
-          </div>
+          ) : (
+            <>
+              {/* Contract Selection */}
+              <div className="space-y-2">
+                <Label htmlFor="contract-select">Select Contract</Label>
+                <Select value={selectedContract} onValueChange={setSelectedContract}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose a contract to mint from" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableContracts.map((contract) => (
+                      <SelectItem key={contract.contract_address} value={contract.contract_address}>
+                        <div className="flex items-center gap-2">
+                          <span>{contract.contract_name}</span>
+                          <Badge variant="secondary" className="text-xs">
+                            {contract.contract_symbol}
+                          </Badge>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-          {/* Contract Address */}
-          <div className="space-y-2">
-            <Label htmlFor="contract-address">Contract Address</Label>
-            <Input
-              id="contract-address"
-              placeholder="0x..."
-              value={contractAddress}
-              onChange={(e) => setContractAddress(e.target.value)}
-            />
-            <p className="text-xs text-muted-foreground">
-              Enter the contract address of the NFT you want to mint
-            </p>
-          </div>
-
-          {/* Token ID */}
-          <div className="space-y-2">
-            <Label htmlFor="token-id">Token ID</Label>
-            <Input
-              id="token-id"
-              placeholder="1"
-              type="number"
-              value={tokenId}
-              onChange={(e) => setTokenId(e.target.value)}
-            />
-          </div>
-
-          {/* Amount (for collection mints) */}
-          {mintType === 'collection' && (
-            <div className="space-y-2">
-              <Label htmlFor="amount">Amount</Label>
-              <Input
-                id="amount"
-                placeholder="1"
-                type="number"
-                min="1"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-              />
-            </div>
-          )}
-
-          {/* Fee Information */}
-          <div className="bg-muted/50 p-4 rounded-lg">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Mint Fee:</span>
-              <Badge variant="outline" className="font-mono">
-                {mintType === 'single' ? SINGLE_MINT_FEE : COLLECTION_MINT_FEE}G
-              </Badge>
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Fee will be paid in G tokens on Gravity Chain
-            </p>
-          </div>
-
-          {/* Mint Button */}
-          <Button
-            onClick={handleLiveMint}
-            disabled={isLoading || !contractAddress || !tokenId}
-            className="w-full"
-          >
-            {isLoading ? (
-              <>
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
-                {isConfirming ? 'Confirming...' : 'Minting...'}
-              </>
-            ) : (
-              <>
-                <Zap className="w-4 h-4 mr-2" />
-                Live Mint NFT
-              </>
-            )}
-          </Button>
-
-          {/* Success Message */}
-          {isSuccess && (
-            <div className="bg-success/10 border border-success/20 rounded-lg p-4">
-              <p className="text-success text-sm font-medium">
-                ✅ NFT minted successfully!
-              </p>
-              {hash && (
-                <a
-                  href={`https://explorer.gravity.xyz/tx/${hash}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-success hover:text-success/80 text-xs flex items-center gap-1 mt-1"
-                >
-                  View transaction <ExternalLink className="w-3 h-3" />
-                </a>
+              {/* Contract Info */}
+              {selectedContract && (
+                <div className="bg-muted/50 p-4 rounded-lg space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">Contract:</span>
+                    <span className="text-sm font-mono">{selectedContractData?.contract_name}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">Address:</span>
+                    <span className="text-xs font-mono">{selectedContract.slice(0, 6)}...{selectedContract.slice(-4)}</span>
+                  </div>
+                  {mintPrice && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium">Mint Price:</span>
+                      <span className="text-sm font-mono">{formatEther(mintPrice)} G</span>
+                    </div>
+                  )}
+                  {maxSupply && tokenCounter && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium">Supply:</span>
+                      <span className="text-sm">{tokenCounter.toString()} / {maxSupply.toString()}</span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">Status:</span>
+                    <Badge variant={mintEnabled ? "default" : "destructive"}>
+                      {mintEnabled ? "Minting Enabled" : "Minting Disabled"}
+                    </Badge>
+                  </div>
+                </div>
               )}
-            </div>
+
+              {/* Amount */}
+              <div className="space-y-2">
+                <Label htmlFor="amount">Amount to Mint</Label>
+                <Input
+                  id="amount"
+                  placeholder="1"
+                  type="number"
+                  min="1"
+                  max="10"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Maximum 10 NFTs per transaction
+                </p>
+              </div>
+
+              {/* Total Cost */}
+              {selectedContract && mintPrice && (
+                <div className="bg-muted/50 p-4 rounded-lg">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">Total Cost:</span>
+                    <Badge variant="outline" className="font-mono">
+                      {formatEther(BigInt(mintPrice.toString()) * BigInt(amount || 1))} G
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Price will be paid in G tokens on Gravity Chain
+                  </p>
+                </div>
+              )}
+
+              {/* Mint Button */}
+              <Button
+                onClick={handleLiveMint}
+                disabled={isLoading || !selectedContract || !mintEnabled || !amount}
+                className="w-full"
+              >
+                {isLoading ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2" />
+                    {isConfirming ? 'Confirming...' : 'Minting...'}
+                  </>
+                ) : (
+                  <>
+                    <Zap className="w-4 h-4 mr-2" />
+                    Live Mint {amount || 1} NFT{parseInt(amount || '1') > 1 ? 's' : ''}
+                  </>
+                )}
+              </Button>
+
+              {/* Success Message */}
+              {isSuccess && (
+                <div className="bg-success/10 border border-success/20 rounded-lg p-4">
+                  <p className="text-success text-sm font-medium">
+                    ✅ NFT{parseInt(amount || '1') > 1 ? 's' : ''} minted successfully!
+                  </p>
+                  {hash && (
+                    <a
+                      href={`https://explorer.gravity.xyz/tx/${hash}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-success hover:text-success/80 text-xs flex items-center gap-1 mt-1"
+                    >
+                      View transaction <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
+              )}
+            </>
           )}
         </CardContent>
       </Card>
