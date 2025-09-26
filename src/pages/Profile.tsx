@@ -451,7 +451,7 @@ export default function Profile() {
         </div>
       </SidebarProvider>
       
-      <Footer />
+      
     </div>
   );
 }

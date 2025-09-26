@@ -210,8 +210,8 @@ export function LiveMintInterface() {
 
           {/* Success Message */}
           {isSuccess && (
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-              <p className="text-green-800 text-sm font-medium">
+            <div className="bg-success/10 border border-success/20 rounded-lg p-4">
+              <p className="text-success text-sm font-medium">
                 ✅ NFT minted successfully!
               </p>
               {hash && (
@@ -219,7 +219,7 @@ export function LiveMintInterface() {
                   href={`https://explorer.gravity.xyz/tx/${hash}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-green-600 hover:text-green-800 text-xs flex items-center gap-1 mt-1"
+                  className="text-success hover:text-success/80 text-xs flex items-center gap-1 mt-1"
                 >
                   View transaction <ExternalLink className="w-3 h-3" />
                 </a>
