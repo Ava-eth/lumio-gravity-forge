@@ -155,10 +155,7 @@ export function Navbar() {
                       <Plus className="w-4 h-4 mr-2" />
                       Create
                     </DropdownMenuItem>
-                     <DropdownMenuItem>
-                       <Activity className="w-4 h-4 mr-2" />
-                       Activity
-                     </DropdownMenuItem>
+                     
                      {isAdmin && <DropdownMenuItem onClick={() => navigate('/admin')}>
                          <ShieldCheck className="w-4 h-4 mr-2" />
                          Admin Panel
