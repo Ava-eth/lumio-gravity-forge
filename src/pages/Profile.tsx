@@ -9,6 +9,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ProfileNFTCard } from '@/components/ui/profile-nft-card';
+import { ActivityFeed } from '@/components/ui/activity-feed';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
 import { ProfileSidebar } from '@/components/profile/ProfileSidebar';
 import { ProfileSettings } from '@/components/profile/ProfileSettings';
@@ -18,12 +19,14 @@ import { NFTMintingInterface } from '@/components/nft/NFTMintingInterface';
 import { DeployedContracts } from '@/components/profile/DeployedContracts';
 import { Edit, Plus, Globe, MessageCircle, Twitter, Instagram, DollarSign } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useActivity } from '@/hooks/useActivity';
 import { useUserStats } from '@/hooks/useUserStats';
 
 export default function Profile() {
   const { address } = useParams();
   const { user: currentUser, address: currentAddress, refreshUser } = useWallet();
   const { toast } = useToast();
+  const { activities, isLoading: isLoadingActivity } = useActivity();
   const [profileUser, setProfileUser] = useState<any>(null);
   const [nfts, setNfts] = useState<any[]>([]);
   const [collections, setCollections] = useState<any[]>([]);
@@ -413,9 +416,10 @@ export default function Profile() {
               </TabsContent>
               
               <TabsContent value="activity" className="mt-6">
-                <div className="text-center py-16">
-                  <p className="text-muted-foreground">Activity feed will appear here</p>
-                </div>
+                <ActivityFeed 
+                  activities={activities} 
+                  isLoading={isLoadingActivity}
+                />
               </TabsContent>
             </Tabs>
           </div>

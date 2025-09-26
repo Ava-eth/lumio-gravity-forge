@@ -609,6 +609,26 @@ export type Database = {
           total_bids: number
         }[]
       }
+      get_global_activities: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          activity_type: string
+          collection_id: string
+          collection_name: string
+          created_at: string
+          currency: string
+          from_address: string
+          id: string
+          nft_id: string
+          nft_name: string
+          price: number
+          to_address: string
+          transaction_hash: string
+          user_display_name: string
+          user_id: string
+          user_wallet: string
+        }[]
+      }
       get_marketplace_items_with_nft_details: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -630,6 +650,25 @@ export type Database = {
           price: number
           seller_wallet: string
           token_id: number
+        }[]
+      }
+      get_user_activities: {
+        Args: { user_wallet: string }
+        Returns: {
+          activity_type: string
+          collection_id: string
+          collection_name: string
+          created_at: string
+          currency: string
+          from_address: string
+          id: string
+          nft_id: string
+          nft_name: string
+          price: number
+          to_address: string
+          transaction_hash: string
+          user_display_name: string
+          user_id: string
         }[]
       }
       get_user_contracts_with_stats: {

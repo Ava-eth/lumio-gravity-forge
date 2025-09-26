@@ -13,6 +13,7 @@ import { useWriteContract, useWaitForTransactionReceipt, useSwitchChain } from '
 import { parseEther } from 'viem';
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminPrivileges } from "@/hooks/useAdminPrivileges";
+import { useActivity } from "@/hooks/useActivity";
 import { gravityChain } from "@/config/wagmi";
 
 interface ContractData {
@@ -34,6 +35,7 @@ import { NFT_COLLECTION_FACTORY_CONFIG } from "@/config/contracts";
 import { useNFTCollectionFactory } from "@/hooks/useNFTCollectionFactory";
 
 export function RealContractDeployment() {
+  const { recordActivity } = useActivity();
   const [contractData, setContractData] = useState<ContractData>({
     name: "",
     symbol: "",
@@ -180,9 +182,15 @@ export function RealContractDeployment() {
         // Contract deployed successfully - user needs to manually add the contract address
         // from the transaction receipt logs to their database records
         
+        // Record deployment activity
+        recordActivity({
+          activity_type: 'deploy',
+          transaction_hash: hash
+        });
+        
         toast({
           title: "Contract deployed successfully!",
-          description: `Your NFT contract has been deployed on Gravity Chain`,
+          description: "Your NFT contract has been deployed on Gravity Chain",
         });
 
       } catch (error) {
