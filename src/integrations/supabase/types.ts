@@ -99,6 +99,30 @@ export type Database = {
         }
         Relationships: []
       }
+      collection_views: {
+        Row: {
+          collection_id: string
+          created_at: string
+          id: string
+          ip_address: string | null
+          user_id: string | null
+        }
+        Insert: {
+          collection_id: string
+          created_at?: string
+          id?: string
+          ip_address?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          collection_id?: string
+          created_at?: string
+          id?: string
+          ip_address?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       collections: {
         Row: {
           banner_image: string | null
@@ -311,6 +335,51 @@ export type Database = {
           },
         ]
       }
+      nft_likes: {
+        Row: {
+          created_at: string
+          id: string
+          nft_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          nft_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          nft_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      nft_views: {
+        Row: {
+          created_at: string
+          id: string
+          ip_address: string | null
+          nft_id: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          ip_address?: string | null
+          nft_id: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          ip_address?: string | null
+          nft_id?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       nfts: {
         Row: {
           attributes: Json | null
@@ -518,6 +587,27 @@ export type Database = {
           },
         ]
       }
+      user_follows: {
+        Row: {
+          created_at: string
+          follower_id: string
+          following_id: string
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          follower_id: string
+          following_id: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          follower_id?: string
+          following_id?: string
+          id?: string
+        }
+        Relationships: []
+      }
       users: {
         Row: {
           avatar_url: string | null
@@ -609,6 +699,22 @@ export type Database = {
           total_bids: number
         }[]
       }
+      get_followed_creators_content: {
+        Args: { user_wallet: string }
+        Returns: {
+          created_at: string
+          creator_avatar_url: string
+          creator_display_name: string
+          creator_wallet: string
+          is_listed: boolean
+          nft_attributes: Json
+          nft_description: string
+          nft_id: string
+          nft_image_url: string
+          nft_name: string
+          price: number
+        }[]
+      }
       get_global_activities: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -650,6 +756,22 @@ export type Database = {
           price: number
           seller_wallet: string
           token_id: number
+        }[]
+      }
+      get_top_nfts_by_metric: {
+        Args: { limit_count?: number; metric_type: string }
+        Returns: {
+          creator_avatar_url: string
+          creator_display_name: string
+          creator_wallet: string
+          is_listed: boolean
+          metric_value: number
+          nft_attributes: Json
+          nft_description: string
+          nft_id: string
+          nft_image_url: string
+          nft_name: string
+          price: number
         }[]
       }
       get_user_activities: {
