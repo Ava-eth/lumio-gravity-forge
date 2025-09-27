@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAdminPrivileges } from "@/hooks/useAdminPrivileges";
 import { useActivity } from "@/hooks/useActivity";
 import { gravityChain } from "@/config/wagmi";
+
 interface ContractData {
   name: string;
   symbol: string;
@@ -29,12 +30,12 @@ interface ContractData {
   enablePriceUpdates: boolean;
   enableWithdrawals: boolean;
 }
+
 import { NFT_COLLECTION_FACTORY_CONFIG } from "@/config/contracts";
 import { useNFTCollectionFactory } from "@/hooks/useNFTCollectionFactory";
+
 export function RealContractDeployment() {
-  const {
-    recordActivity
-  } = useActivity();
+  const { recordActivity } = useActivity();
   const [contractData, setContractData] = useState<ContractData>({
     name: "",
     symbol: "",
@@ -50,21 +51,13 @@ export function RealContractDeployment() {
     enableWithdrawals: true
   });
   const [deployedContract, setDeployedContract] = useState<string | null>(null);
-  const {
-    toast
-  } = useToast();
-  const {
-    address,
-    isConnected,
-    chain
-  } = useWallet();
-  const {
-    switchChain
-  } = useSwitchChain();
-  const {
-    canDeployFree
-  } = useAdminPrivileges();
-  const {
+  
+  const { toast } = useToast();
+  const { address, isConnected, chain } = useWallet();
+  const { switchChain } = useSwitchChain();
+  const { canDeployFree } = useAdminPrivileges();
+  
+  const { 
     createCollection,
     deploymentFee,
     hash,
@@ -73,12 +66,14 @@ export function RealContractDeployment() {
     isSuccess: isConfirmed,
     error: deployError
   } = useNFTCollectionFactory();
+
   const handleInputChange = (field: keyof ContractData, value: string | boolean) => {
     setContractData(prev => ({
       ...prev,
       [field]: value
     }));
   };
+
   const deployContract = async () => {
     if (!isConnected || !address) {
       toast({
@@ -93,12 +88,11 @@ export function RealContractDeployment() {
     if (chain?.id !== gravityChain.id) {
       toast({
         title: "Switching to Gravity Network",
-        description: "Please approve the network switch to continue deployment"
+        description: "Please approve the network switch to continue deployment",
       });
+      
       try {
-        await switchChain({
-          chainId: gravityChain.id
-        });
+        await switchChain({ chainId: gravityChain.id });
         // Wait a moment for the network to switch, then continue
         setTimeout(() => {
           deployContract();
@@ -109,7 +103,7 @@ export function RealContractDeployment() {
         toast({
           title: "Network Switch Failed",
           description: "Please manually switch to Gravity network in your wallet",
-          variant: "destructive"
+          variant: "destructive",
         });
         return;
       }
@@ -124,12 +118,14 @@ export function RealContractDeployment() {
       });
       return;
     }
+
     try {
       // Platform fee for collection deployment (waived for admins)
       const platformFee = canDeployFree ? parseEther("0") : parseEther("1000");
-
+      
       // Auto-generate base URI for the collection
       const baseURI = `https://lumio-nft-api.com/metadata/${Date.now()}/`;
+      
       console.log('Deploying collection with params:', {
         name: contractData.name,
         symbol: contractData.symbol,
@@ -140,19 +136,19 @@ export function RealContractDeployment() {
         maxSupply: parseInt(contractData.maxSupply),
         platformFee: platformFee.toString()
       });
+      
       await createCollection({
         name: contractData.name,
         symbol: contractData.symbol,
         baseURI: baseURI,
-        royaltyFee: parseInt(contractData.royaltyFee) * 100,
-        // Convert to basis points
+        royaltyFee: parseInt(contractData.royaltyFee) * 100, // Convert to basis points
         royaltyReceiver: address,
         mintPrice: contractData.mintPrice,
         maxSupply: parseInt(contractData.maxSupply)
       });
     } catch (error: any) {
       console.error('Contract deployment error:', error);
-
+      
       // Provide specific error messages for better UX
       let errorMessage = "Contract deployment failed";
       if (error?.message?.includes("User rejected")) {
@@ -164,6 +160,7 @@ export function RealContractDeployment() {
       } else if (error?.message?.includes("Unknown transaction")) {
         errorMessage = "Wallet compatibility issue. Try using a different wallet or refresh the page.";
       }
+      
       toast({
         title: "Deployment Failed",
         description: errorMessage,
@@ -184,16 +181,18 @@ export function RealContractDeployment() {
 
         // Contract deployed successfully - user needs to manually add the contract address
         // from the transaction receipt logs to their database records
-
+        
         // Record deployment activity
         recordActivity({
           activity_type: 'deploy',
           transaction_hash: hash
         });
+        
         toast({
           title: "Contract deployed successfully!",
-          description: "Your NFT contract has been deployed on Gravity Chain"
+          description: "Your NFT contract has been deployed on Gravity Chain",
         });
+
       } catch (error) {
         console.error('Error storing contract:', error);
         toast({
@@ -209,6 +208,7 @@ export function RealContractDeployment() {
   if (isConfirmed && !deployedContract) {
     handleDeploymentSuccess();
   }
+
   const resetForm = () => {
     setContractData({
       name: "",
@@ -225,8 +225,10 @@ export function RealContractDeployment() {
     });
     setDeployedContract(null);
   };
+
   if (deployedContract) {
-    return <Card className="w-full max-w-2xl mx-auto">
+    return (
+      <Card className="w-full max-w-2xl mx-auto">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
             <CheckCircle className="w-16 h-16 text-green-500" />
@@ -262,40 +264,61 @@ export function RealContractDeployment() {
                 <code className="flex-1 p-2 bg-muted rounded text-sm font-mono">
                   {deployedContract}
                 </code>
-                <Button variant="outline" size="sm" onClick={() => navigator.clipboard.writeText(deployedContract)}>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => navigator.clipboard.writeText(deployedContract)}
+                >
                   Copy
                 </Button>
               </div>
             </div>
 
-            {hash && <div>
+            {hash && (
+              <div>
                 <Label className="text-sm font-medium">Transaction Hash</Label>
                 <div className="flex items-center gap-2 mt-1">
                   <code className="flex-1 p-2 bg-muted rounded text-sm font-mono">
                     {hash}
                   </code>
-                  <Button variant="outline" size="sm" asChild>
-                    <a href={`https://explorer.gravity.xyz/tx/${hash}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    asChild
+                  >
+                    <a 
+                      href={`https://explorer.gravity.xyz/tx/${hash}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1"
+                    >
                       <ExternalLink className="w-3 h-3" />
                       View
                     </a>
                   </Button>
                 </div>
-              </div>}
+              </div>
+            )}
           </div>
 
           <div className="flex gap-3">
             <Button onClick={resetForm} variant="outline" className="flex-1">
               Deploy Another Contract
             </Button>
-            <Button onClick={() => window.location.href = '/create'} className="flex-1">
+            <Button 
+              onClick={() => window.location.href = '/create'}
+              className="flex-1"
+            >
               Start Minting NFTs
             </Button>
           </div>
         </CardContent>
-      </Card>;
+      </Card>
+    );
   }
-  return <Card className="w-full max-w-2xl mx-auto">
+
+  return (
+    <Card className="w-full max-w-2xl mx-auto">
       <CardHeader>
         <CardTitle className="flex items-center gap-3">
           <Rocket className="w-6 h-6" />
@@ -309,34 +332,73 @@ export function RealContractDeployment() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label htmlFor="name">Collection Name *</Label>
-            <Input id="name" placeholder="My Awesome Collection" value={contractData.name} onChange={e => handleInputChange('name', e.target.value)} />
+            <Input
+              id="name"
+              placeholder="My Awesome Collection"
+              value={contractData.name}
+              onChange={(e) => handleInputChange('name', e.target.value)}
+            />
           </div>
           <div className="space-y-2">
             <Label htmlFor="symbol">Symbol *</Label>
-            <Input id="symbol" placeholder="MAC" value={contractData.symbol} onChange={e => handleInputChange('symbol', e.target.value.toUpperCase())} maxLength={10} />
+            <Input
+              id="symbol"
+              placeholder="MAC"
+              value={contractData.symbol}
+              onChange={(e) => handleInputChange('symbol', e.target.value.toUpperCase())}
+              maxLength={10}
+            />
           </div>
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="description">Description</Label>
-          <Textarea id="description" placeholder="Describe your NFT collection..." value={contractData.description} onChange={e => handleInputChange('description', e.target.value)} rows={3} />
+          <Textarea
+            id="description"
+            placeholder="Describe your NFT collection..."
+            value={contractData.description}
+            onChange={(e) => handleInputChange('description', e.target.value)}
+            rows={3}
+          />
           <p className="text-xs text-muted-foreground">This will be displayed on collection pages</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="space-y-2">
             <Label htmlFor="maxSupply">Max Supply</Label>
-            <Input id="maxSupply" type="number" min="1" max="100000" value={contractData.maxSupply} onChange={e => handleInputChange('maxSupply', e.target.value)} />
+            <Input
+              id="maxSupply"
+              type="number"
+              min="1"
+              max="100000"
+              value={contractData.maxSupply}
+              onChange={(e) => handleInputChange('maxSupply', e.target.value)}
+            />
             <p className="text-xs text-muted-foreground">Maximum NFTs that can be minted</p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="mintPrice">Mint Price (G)</Label>
-            <Input id="mintPrice" type="number" min="0" step="0.001" value={contractData.mintPrice} onChange={e => handleInputChange('mintPrice', e.target.value)} />
+            <Input
+              id="mintPrice"
+              type="number"
+              min="0"
+              step="0.001"
+              value={contractData.mintPrice}
+              onChange={(e) => handleInputChange('mintPrice', e.target.value)}
+            />
             <p className="text-xs text-muted-foreground">Price per NFT in G tokens</p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="royaltyFee">Royalty Fee (%)</Label>
-            <Input id="royaltyFee" type="number" min="0" max="10" step="0.1" value={contractData.royaltyFee} onChange={e => handleInputChange('royaltyFee', e.target.value)} />
+            <Input
+              id="royaltyFee"
+              type="number"
+              min="0"
+              max="10"
+              step="0.1"
+              value={contractData.royaltyFee}
+              onChange={(e) => handleInputChange('royaltyFee', e.target.value)}
+            />
             <p className="text-xs text-muted-foreground">Fee on secondary sales</p>
           </div>
         </div>
@@ -354,7 +416,10 @@ export function RealContractDeployment() {
                 <Label className="font-medium">Public Minting</Label>
                 <p className="text-xs text-muted-foreground">Allow anyone to mint NFTs</p>
               </div>
-              <Switch checked={contractData.enablePublicMinting} onCheckedChange={checked => handleInputChange('enablePublicMinting', checked)} />
+              <Switch
+                checked={contractData.enablePublicMinting}
+                onCheckedChange={(checked) => handleInputChange('enablePublicMinting', checked)}
+              />
             </div>
             
             <div className="flex items-center justify-between">
@@ -362,7 +427,10 @@ export function RealContractDeployment() {
                 <Label className="font-medium">Whitelist System</Label>
                 <p className="text-xs text-muted-foreground">Control who can mint</p>
               </div>
-              <Switch checked={contractData.enableWhitelist} onCheckedChange={checked => handleInputChange('enableWhitelist', checked)} />
+              <Switch
+                checked={contractData.enableWhitelist}
+                onCheckedChange={(checked) => handleInputChange('enableWhitelist', checked)}
+              />
             </div>
             
             <div className="flex items-center justify-between">
@@ -370,7 +438,10 @@ export function RealContractDeployment() {
                 <Label className="font-medium">Owner Minting</Label>
                 <p className="text-xs text-muted-foreground">Free minting for collection owner</p>
               </div>
-              <Switch checked={contractData.enableOwnerMinting} onCheckedChange={checked => handleInputChange('enableOwnerMinting', checked)} />
+              <Switch
+                checked={contractData.enableOwnerMinting}
+                onCheckedChange={(checked) => handleInputChange('enableOwnerMinting', checked)}
+              />
             </div>
             
             <div className="flex items-center justify-between">
@@ -378,7 +449,10 @@ export function RealContractDeployment() {
                 <Label className="font-medium">Price Updates</Label>
                 <p className="text-xs text-muted-foreground">Change mint price after deployment</p>
               </div>
-              <Switch checked={contractData.enablePriceUpdates} onCheckedChange={checked => handleInputChange('enablePriceUpdates', checked)} />
+              <Switch
+                checked={contractData.enablePriceUpdates}
+                onCheckedChange={(checked) => handleInputChange('enablePriceUpdates', checked)}
+              />
             </div>
             
             <div className="flex items-center justify-between">
@@ -386,43 +460,86 @@ export function RealContractDeployment() {
                 <Label className="font-medium">Revenue Withdrawal</Label>
                 <p className="text-xs text-muted-foreground">Withdraw collected G tokens</p>
               </div>
-              <Switch checked={contractData.enableWithdrawals} onCheckedChange={checked => handleInputChange('enableWithdrawals', checked)} />
+              <Switch
+                checked={contractData.enableWithdrawals}
+                onCheckedChange={(checked) => handleInputChange('enableWithdrawals', checked)}
+              />
             </div>
           </div>
         </div>
 
-        
+        <div className="bg-muted p-4 rounded-lg">
+          <h4 className="font-medium mb-2 flex items-center gap-2">
+            <Settings className="w-4 h-4" />
+            Deployment Summary
+          </h4>
+          <div className="space-y-1 text-sm text-muted-foreground">
+            <p>• Network: Gravity Chain (Chain ID: {gravityChain.id})</p>
+            <p>• Current Network: {chain?.name || 'Unknown'} (ID: {chain?.id || 'N/A'})</p>
+            <p>• <strong>Platform Fee: {canDeployFree ? 'Waived (Admin)' : '1000G'}</strong></p>
+            <p>• Gas Fees: Additional G tokens (paid to Gravity network)</p>
+            <p>• Contract Type: ERC-721 Collection</p>
+            <p>• Currency: G Tokens for all transactions</p>
+            <p>• Features Enabled: {[
+              contractData.enablePublicMinting && "Public Minting",
+              contractData.enableWhitelist && "Whitelist",
+              contractData.enableOwnerMinting && "Owner Minting",
+              contractData.enablePriceUpdates && "Price Updates",
+              contractData.enableWithdrawals && "Withdrawals"
+            ].filter(Boolean).join(", ") || "None"}</p>
+          </div>
+        </div>
 
         <div className="flex flex-col gap-3">
-          {!isConnected ? <Badge variant="destructive" className="justify-center p-3">
+          {!isConnected ? (
+            <Badge variant="destructive" className="justify-center p-3">
               <Wallet className="w-4 h-4 mr-2" />
               Please connect your wallet to deploy a contract
-            </Badge> : <Button onClick={deployContract} disabled={isDeploying || isConfirming || !contractData.name || !contractData.symbol} className="w-full" size="lg">
-              {isDeploying ? <>
+            </Badge>
+          ) : (
+            <Button 
+              onClick={deployContract}
+              disabled={isDeploying || isConfirming || !contractData.name || !contractData.symbol}
+              className="w-full"
+              size="lg"
+            >
+              {isDeploying ? (
+                <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                   Awaiting Wallet Confirmation...
-                </> : isConfirming ? <>
+                </>
+              ) : isConfirming ? (
+                <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                   Deploying Collection on Gravity...
-                </> : chain?.id !== gravityChain.id ? <>
+                </>
+              ) : chain?.id !== gravityChain.id ? (
+                <>
                   <Rocket className="w-4 h-4 mr-2" />
                   Switch to Gravity & Deploy ({canDeployFree ? 'Free' : '1000G'} + gas)
-                </> : <>
+                </>
+              ) : (
+                <>
                   <Rocket className="w-4 h-4 mr-2" />
                   Deploy NFT Collection ({canDeployFree ? 'Free' : '1000G'} + gas)
-                </>}
-            </Button>}
+                </>
+              )}
+            </Button>
+          )}
           
           <p className="text-xs text-center text-muted-foreground">
             Platform fee: {canDeployFree ? 'Waived (Admin)' : '1000G'} • Gas fees additional • All fees paid in G tokens
           </p>
         </div>
 
-        {deployError && <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
+        {deployError && (
+          <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
             <p className="text-sm text-destructive">
               {deployError?.message || "Deployment failed"}
             </p>
-          </div>}
+          </div>
+        )}
       </CardContent>
-    </Card>;
+    </Card>
+  );
 }

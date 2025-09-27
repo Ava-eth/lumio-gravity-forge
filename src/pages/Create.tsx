@@ -8,16 +8,13 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Shield, Plus, Zap } from "lucide-react";
 import { useWallet } from "@/hooks/useWallet";
 import { useCreatorVerification } from "@/hooks/useCreatorVerification";
+
 const Create = () => {
-  const {
-    user,
-    isConnected
-  } = useWallet();
-  const {
-    getVerificationStatus
-  } = useCreatorVerification();
+  const { user, isConnected } = useWallet();
+  const { getVerificationStatus } = useCreatorVerification();
   const [verificationStatus, setVerificationStatus] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+
   useEffect(() => {
     if (isConnected && user) {
       checkVerificationStatus();
@@ -25,14 +22,17 @@ const Create = () => {
       setLoading(false);
     }
   }, [isConnected, user]);
+
   const checkVerificationStatus = async () => {
     setLoading(true);
     const status = await getVerificationStatus();
     setVerificationStatus(status);
     setLoading(false);
   };
+
   if (!isConnected) {
-    return <div className="min-h-screen bg-background">
+    return (
+      <div className="min-h-screen bg-background">
         <Navbar />
         <div className="container mx-auto px-4 py-16">
           <Card className="max-w-2xl mx-auto">
@@ -46,10 +46,13 @@ const Create = () => {
           </Card>
         </div>
         <Footer />
-      </div>;
+      </div>
+    );
   }
+
   if (loading) {
-    return <div className="min-h-screen bg-background">
+    return (
+      <div className="min-h-screen bg-background">
         <Navbar />
         <div className="container mx-auto px-4 py-16">
           <div className="max-w-2xl mx-auto">
@@ -61,10 +64,13 @@ const Create = () => {
           </div>
         </div>
         <Footer />
-      </div>;
+      </div>
+    );
   }
+
   if (verificationStatus?.isVerifiedCreator) {
-    return <div className="min-h-screen bg-background">
+    return (
+      <div className="min-h-screen bg-background">
         <Navbar />
         <div className="container mx-auto px-4 py-16">
           <div className="max-w-4xl mx-auto">
@@ -75,7 +81,9 @@ const Create = () => {
                   NFTs
                 </span>
               </h1>
-              
+              <p className="text-muted-foreground">
+                Welcome, verified creator! Mint your NFTs directly on Gravity Chain.
+              </p>
               <div className="flex items-center justify-center gap-2 mt-4">
                 <Zap className="w-4 h-4 text-lumio-primary" />
                 <span className="text-sm text-muted-foreground">
@@ -88,9 +96,12 @@ const Create = () => {
           </div>
         </div>
         <Footer />
-      </div>;
+      </div>
+    );
   }
-  return <div className="min-h-screen bg-background">
+
+  return (
+    <div className="min-h-screen bg-background">
       <Navbar />
       <div className="container mx-auto px-4 py-16">
         <div className="text-center mb-8">
@@ -106,16 +117,20 @@ const Create = () => {
           </p>
         </div>
 
-        {!verificationStatus?.isVerifiedCreator && <Alert className="max-w-2xl mx-auto mb-8">
+        {!verificationStatus?.isVerifiedCreator && (
+          <Alert className="max-w-2xl mx-auto mb-8">
             <Shield className="h-4 w-4" />
             <AlertDescription>
               <strong>Creator verification required:</strong> Complete the steps below to start creating NFTs and collections.
             </AlertDescription>
-          </Alert>}
+          </Alert>
+        )}
 
         <CreatorVerification />
       </div>
       <Footer />
-    </div>;
+    </div>
+  );
 };
+
 export default Create;
