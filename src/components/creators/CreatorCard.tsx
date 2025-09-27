@@ -2,6 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { CopyableAddress } from "@/components/ui/copyable-address";
+import { FollowButton } from "@/components/ui/follow-button";
 import { Eye, Trophy, Palette } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useUserStats } from "@/hooks/useUserStats";
@@ -128,6 +129,11 @@ export function CreatorCard({ creator }: CreatorCardProps) {
 
         {/* Action Buttons */}
         <div className="flex gap-2">
+          <FollowButton 
+            creatorWallet={creator.wallet_address} 
+            variant="outline" 
+            size="sm" 
+          />
           <Button 
             variant="default" 
             className="flex-1"

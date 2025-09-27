@@ -1,0 +1,35 @@
+import { Navbar } from "@/components/layout/navbar";
+import { HorizontalNFTGrid } from "@/components/collections/HorizontalNFTGrid";
+import { NFTSortedList } from "@/components/collections/NFTSortedList";
+
+const Collections = () => {
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+      
+      <main className="container mx-auto px-4 py-8 space-y-12">
+        {/* Header */}
+        <div className="text-center space-y-4">
+          <h1 className="text-4xl font-bold text-foreground">Explore Collections</h1>
+          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            Discover amazing NFTs from talented creators around the world
+          </p>
+        </div>
+
+        {/* Top Picks Horizontal Scroll */}
+        <HorizontalNFTGrid title="🔥 Top Picks" metricType="most_liked" />
+        
+        {/* Trending Horizontal Scroll */}
+        <HorizontalNFTGrid title="📈 Trending" metricType="most_viewed" />
+        
+        {/* Best Sellers Horizontal Scroll */}
+        <HorizontalNFTGrid title="💎 Best Sellers" metricType="most_bought" />
+
+        {/* All NFTs with Sorting */}
+        <NFTSortedList />
+      </main>
+    </div>
+  );
+};
+
+export default Collections;
