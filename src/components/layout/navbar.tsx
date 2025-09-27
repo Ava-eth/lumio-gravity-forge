@@ -41,7 +41,7 @@ export function Navbar() {
               <NavigationMenu>
                 <NavigationMenuList>
                   <NavigationMenuItem>
-                     <NavigationMenuTrigger className="text-foreground hover:text-lumio-primary bg-transparent data-[state=open]:bg-transparent transition-all duration-300 hover:bg-lumio-surface/50 rounded-md px-3 py-2">
+                     <NavigationMenuTrigger className="text-foreground hover:text-lumio-primary bg-transparent data-[state=open]:bg-transparent transition-all duration-300 hover:opacity-100 hover:bg-lumio-surface/50 rounded-md px-3 py-2">
                        Explore
                      </NavigationMenuTrigger>
                      <NavigationMenuContent>
@@ -94,7 +94,7 @@ export function Navbar() {
                 <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md" onClick={() => navigate('/creators')}>
                   Creators
                 </Button>
-                <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md" onClick={() => navigate('/collections')}>
+                <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md">
                   Collections
                 </Button>
               {/* Gradient Create Text for tablets/desktop when connected */}
