@@ -2,10 +2,8 @@ import { Twitter, MessageCircle, Github, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import logo from "@/assets/logo.png";
-
 export function Footer() {
-  return (
-    <footer className="bg-lumio-surface border-t border-border">
+  return <footer className="bg-lumio-surface border-t border-border">
       <div className="container mx-auto px-4 py-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           {/* Brand */}
@@ -16,9 +14,7 @@ export function Footer() {
             <p className="text-muted-foreground mb-4">
               The premier NFT marketplace on Gravity L1 blockchain, offering fast transactions and low fees.
             </p>
-            <Badge variant="outline" className="border-lumio-accent text-lumio-accent">
-              Built on Gravity L1
-            </Badge>
+            
           </div>
 
           {/* Marketplace */}
@@ -80,6 +76,5 @@ export function Footer() {
           </div>
         </div>
       </div>
-    </footer>
-  );
+    </footer>;
 }
