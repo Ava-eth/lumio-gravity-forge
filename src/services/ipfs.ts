@@ -26,8 +26,8 @@ export interface NFTMetadata {
 
 class IPFSService {
   private static readonly MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-  private static readonly PINATA_API_KEY = ""; // TODO: Add Pinata API key
-  private static readonly PINATA_SECRET = ""; // TODO: Add Pinata secret
+  private static readonly PINATA_API_KEY = "14fa340010711dda06e5"; // TODO: Add Pinata API key
+  private static readonly PINATA_SECRET = "b3f04026f21cb36a0f1a6c38d20e6dd539f2cf1783d57dd11a1a8cc40458b284"; // TODO: Add Pinata secret
 
   static async uploadFile(file: File): Promise<IPFSUploadResult> {
     if (file.size > this.MAX_FILE_SIZE) {
