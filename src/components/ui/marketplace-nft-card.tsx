@@ -5,6 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { ShoppingCart, User, Clock, Gavel, Timer } from "lucide-react";
 import { Timer as TimerComponent } from "@/components/ui/timer";
+import { LikeButton } from "@/components/ui/like-button";
+import { FollowButton } from "@/components/ui/follow-button";
 import { useMarketplaceData, type MarketplaceItem } from "@/hooks/useMarketplaceData";
 import { useWallet } from "@/hooks/useWallet";
 import { useToast } from "@/hooks/use-toast";
@@ -115,9 +117,19 @@ export function MarketplaceNFTCard({ item }: MarketplaceNFTCardProps) {
             </span>
           </div>
 
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <User className="w-3 h-3" />
-            <span>Seller: {truncateAddress(item.seller_wallet)}</span>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <User className="w-3 h-3" />
+              <span>Seller: {truncateAddress(item.seller_wallet)}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <LikeButton nftId={item.nft_id} variant="ghost" size="sm" />
+              <FollowButton 
+                creatorWallet={item.creator_wallet} 
+                variant="ghost" 
+                size="sm"
+              />
+            </div>
           </div>
 
           {isAuction && item.auction_end_time && !auctionEnded && (

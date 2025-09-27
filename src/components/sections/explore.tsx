@@ -4,36 +4,71 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MarketplaceNFTCard } from "@/components/ui/marketplace-nft-card";
 import { useMarketplaceData } from "@/hooks/useMarketplaceData";
+import { useFollowedContent } from "@/hooks/useFollowedContent";
+import { useWallet } from "@/hooks/useWallet";
 import { useState } from "react";
 export function Explore() {
+  const { address } = useWallet();
   const {
     marketplaceItems,
     isLoading,
     error
   } = useMarketplaceData();
+  const { data: followedContent } = useFollowedContent();
   const [sortBy, setSortBy] = useState("recent");
   const [viewMode, setViewMode] = useState("grid");
   const [activeTab, setActiveTab] = useState("all");
   const handleSort = (value: string) => {
     setSortBy(value);
   };
-  const filteredItems = marketplaceItems.filter(item => {
+  const baseFilteredItems = marketplaceItems.filter(item => {
     if (activeTab === "fixed_price") return item.listing_type === "fixed_price";
     if (activeTab === "auction") return item.listing_type === "auction";
     return true; // all
-  }).sort((a, b) => {
-    switch (sortBy) {
-      case "price-low":
-        return a.price - b.price;
-      case "price-high":
-        return b.price - a.price;
-      case "popular":
-        return b.highest_bid - a.highest_bid;
-      case "recent":
-      default:
-        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-    }
   });
+
+  // Prioritize followed creators' content if user is connected
+  let filteredItems = [...baseFilteredItems];
+  
+  if (address && followedContent?.length) {
+    const followedCreatorWallets = new Set(followedContent.map(content => content.creator_wallet));
+    
+    filteredItems = filteredItems.sort((a, b) => {
+      const aIsFollowed = followedCreatorWallets.has(a.creator_wallet);
+      const bIsFollowed = followedCreatorWallets.has(b.creator_wallet);
+      
+      // Followed creators first
+      if (aIsFollowed && !bIsFollowed) return -1;
+      if (!aIsFollowed && bIsFollowed) return 1;
+      
+      // Then apply normal sorting
+      switch (sortBy) {
+        case "price-low":
+          return a.price - b.price;
+        case "price-high":
+          return b.price - a.price;
+        case "popular":
+          return b.highest_bid - a.highest_bid;
+        case "recent":
+        default:
+          return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      }
+    });
+  } else {
+    filteredItems = filteredItems.sort((a, b) => {
+      switch (sortBy) {
+        case "price-low":
+          return a.price - b.price;
+        case "price-high":
+          return b.price - a.price;
+        case "popular":
+          return b.highest_bid - a.highest_bid;
+        case "recent":
+        default:
+          return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      }
+    });
+  }
   if (error) {
     return <section className="py-16 bg-background">
         <div className="container mx-auto px-4 text-center">

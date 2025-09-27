@@ -6,19 +6,28 @@ import { Button } from "@/components/ui/button";
 import { useState } from "react";
 
 interface NFTCardProps {
+  id?: string;
   image: string;
-  title: string;
+  name?: string;
+  title?: string;
   creator: string;
-  price: string;
+  price: string | number;
   currency?: string;
   likes?: number;
   views?: number;
   className?: string;
   isListView?: boolean;
+  isListed?: boolean;
+  variant?: 'default' | 'horizontal';
+  showMetric?: boolean;
+  metricValue?: number;
+  metricType?: string;
 }
 
 export function NFTCard({
+  id,
   image,
+  name,
   title,
   creator,
   price,
@@ -27,7 +36,14 @@ export function NFTCard({
   views = 0,
   className,
   isListView = false,
+  isListed,
+  variant = 'default',
+  showMetric = false,
+  metricValue = 0,
+  metricType = 'likes'
 }: NFTCardProps) {
+  const displayTitle = name || title || 'Untitled';
+  const displayPrice = typeof price === 'number' ? price.toString() : price;
   const [isLiked, setIsLiked] = useState(false);
   const [currentLikes, setCurrentLikes] = useState(likes);
 
@@ -37,16 +53,16 @@ export function NFTCard({
     setCurrentLikes(prev => isLiked ? prev - 1 : prev + 1);
   };
 
-  if (isListView) {
+  if (isListView || variant === 'horizontal') {
     return (
       <Card className={`group overflow-hidden border-border bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-lumio-primary/20 ${className}`}>
         <Dialog>
           <DialogTrigger asChild>
             <div className="flex cursor-pointer">
               <div className="relative w-32 h-32 flex-shrink-0 overflow-hidden">
-                <img
+                 <img
                   src={image}
-                  alt={title}
+                  alt={displayTitle}
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300 flex items-center justify-center">
@@ -57,7 +73,7 @@ export function NFTCard({
                 <div className="flex justify-between items-start">
                   <div className="flex-1">
                     <h3 className="font-semibold text-lg mb-1 text-foreground group-hover:text-lumio-primary transition-colors">
-                      {title}
+                      {displayTitle}
                     </h3>
                     <p className="text-muted-foreground text-sm mb-2">by {creator}</p>
                     <div className="flex items-center gap-4">
@@ -79,7 +95,7 @@ export function NFTCard({
                   <div className="text-right">
                     <p className="text-xs text-muted-foreground">Current Price</p>
                     <p className="font-bold text-lg bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
-                      {price} {currency}
+                      {displayPrice} {currency}
                     </p>
                   </div>
                 </div>
@@ -90,14 +106,14 @@ export function NFTCard({
             <div className="flex flex-col items-center">
               <img 
                 src={image} 
-                alt={title}
+                alt={displayTitle}
                 className="max-w-full max-h-[80vh] object-contain rounded-lg"
               />
               <div className="mt-4 text-center">
-                <h3 className="text-xl font-semibold">{title}</h3>
+                <h3 className="text-xl font-semibold">{displayTitle}</h3>
                 <p className="text-muted-foreground">by {creator}</p>
                 <p className="text-2xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent mt-2">
-                  {price} {currency}
+                  {displayPrice} {currency}
                 </p>
               </div>
             </div>
@@ -114,7 +130,7 @@ export function NFTCard({
           <div className="relative aspect-square overflow-hidden cursor-pointer">
             <img
               src={image}
-              alt={title}
+              alt={displayTitle}
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
             />
             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300 flex items-center justify-center">
@@ -141,14 +157,14 @@ export function NFTCard({
           <div className="flex flex-col items-center">
             <img 
               src={image} 
-              alt={title}
+              alt={displayTitle}
               className="max-w-full max-h-[80vh] object-contain rounded-lg"
             />
             <div className="mt-4 text-center">
-              <h3 className="text-xl font-semibold">{title}</h3>
+              <h3 className="text-xl font-semibold">{displayTitle}</h3>
               <p className="text-muted-foreground">by {creator}</p>
               <p className="text-2xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent mt-2">
-                {price} {currency}
+                {displayPrice} {currency}
               </p>
             </div>
           </div>
@@ -156,14 +172,20 @@ export function NFTCard({
       </Dialog>
       <CardContent className="p-4">
         <h3 className="font-semibold text-lg mb-1 text-foreground group-hover:text-lumio-primary transition-colors">
-          {title}
+          {displayTitle}
         </h3>
         <p className="text-muted-foreground text-sm mb-3">by {creator}</p>
         <div className="flex items-center justify-between">
+          {showMetric && (
+            <div className="text-left">
+              <p className="text-xs text-muted-foreground">{metricType}</p>
+              <p className="font-bold text-sm">{metricValue}</p>
+            </div>
+          )}
           <div className="text-right">
             <p className="text-xs text-muted-foreground">Current Price</p>
             <p className="font-bold text-lg bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
-              {price} {currency}
+              {displayPrice} {currency}
             </p>
           </div>
         </div>

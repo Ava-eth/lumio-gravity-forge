@@ -9,6 +9,7 @@ import Create from "./pages/Create";
 import Creators from "./pages/Creators";
 import Live from "./pages/Live";
 import Admin from "./pages/Admin";
+import Collections from "./pages/Collections";
 import NotFound from "./pages/NotFound";
 
 const App = () => (
@@ -24,6 +25,7 @@ const App = () => (
           <Route path="/create" element={<Create />} />
           <Route path="/creators" element={<Creators />} />
           <Route path="/live" element={<Live />} />
+          <Route path="/collections" element={<Collections />} />
           <Route path="/admin" element={<Admin />} />
           
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
