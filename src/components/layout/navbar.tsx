@@ -91,10 +91,15 @@ export function Navbar() {
                   </NavigationMenuItem>
                 </NavigationMenuList>
                </NavigationMenu>
-                <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md" onClick={() => navigate('/creators')}>
-                  Creators
-                </Button>
-                <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md"  onClick={() => navigate('/collections')}>
+                <Button
+  variant="ghost"
+  className="text-foreground hover:text-lumio-primary transition-all duration-300 rounded-md hover:underline hover:underline-offset-4"
+  onClick={() => navigate('/creators')}
+>
+  Creators
+</Button>
+
+                <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md">
                   Collections
                 </Button>
               {/* Gradient Create Text for tablets/desktop when connected */}
