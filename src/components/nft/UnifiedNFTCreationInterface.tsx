@@ -10,19 +10,21 @@ import { LiveNFTMintingInterface } from "@/components/nft/LiveNFTMintingInterfac
 import { CollectionAdminPanel } from "@/components/profile/CollectionAdminPanel";
 import { useUserContracts } from "@/hooks/useUserContracts";
 import { useWallet } from "@/hooks/useWallet";
-
 export const UnifiedNFTCreationInterface = () => {
-  const { address } = useWallet();
-  const { contracts, isLoading } = useUserContracts();
+  const {
+    address
+  } = useWallet();
+  const {
+    contracts,
+    isLoading
+  } = useUserContracts();
   const [activeTab, setActiveTab] = useState("deploy");
   const [selectedCollection, setSelectedCollection] = useState<string>("");
 
   // Get the first collection if available
   const firstCollection = contracts?.[0];
-
   if (isLoading) {
-    return (
-      <Card>
+    return <Card>
         <CardContent className="p-8">
           <div className="animate-pulse space-y-4">
             <div className="h-8 bg-muted rounded w-1/2 mx-auto" />
@@ -30,15 +32,11 @@ export const UnifiedNFTCreationInterface = () => {
             <div className="h-32 bg-muted rounded" />
           </div>
         </CardContent>
-      </Card>
-    );
+      </Card>;
   }
-
-  return (
-    <div className="max-w-6xl mx-auto space-y-6">
+  return <div className="max-w-6xl mx-auto space-y-6">
       {/* Collection Overview */}
-      {contracts && contracts.length > 0 && (
-        <Card>
+      {contracts && contracts.length > 0 && <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Coins className="w-5 h-5" />
@@ -47,16 +45,7 @@ export const UnifiedNFTCreationInterface = () => {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {contracts.map((contract) => (
-                <Card 
-                  key={contract.contract_id} 
-                  className={`cursor-pointer transition-colors ${
-                    selectedCollection === contract.contract_address 
-                      ? 'ring-2 ring-primary' 
-                      : 'hover:bg-muted/50'
-                  }`}
-                  onClick={() => setSelectedCollection(contract.contract_address)}
-                >
+              {contracts.map(contract => <Card key={contract.contract_id} className={`cursor-pointer transition-colors ${selectedCollection === contract.contract_address ? 'ring-2 ring-primary' : 'hover:bg-muted/50'}`} onClick={() => setSelectedCollection(contract.contract_address)}>
                   <CardContent className="p-4">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
@@ -69,28 +58,22 @@ export const UnifiedNFTCreationInterface = () => {
                       <div className="text-xs text-muted-foreground">
                         Mint Price: {contract.mint_price} G
                       </div>
-                      {contract.is_verified && (
-                        <Badge variant="default" className="text-xs">Verified</Badge>
-                      )}
+                      {contract.is_verified && <Badge variant="default" className="text-xs">Verified</Badge>}
                     </div>
                   </CardContent>
-                </Card>
-              ))}
+                </Card>)}
             </div>
             
-            {selectedCollection && (
-              <div className="mt-4 p-4 bg-muted rounded-lg">
+            {selectedCollection && <div className="mt-4 p-4 bg-muted rounded-lg">
                 <p className="text-sm text-muted-foreground">
                   Selected: {contracts.find(c => c.contract_address === selectedCollection)?.contract_name}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   Address: {selectedCollection}
                 </p>
-              </div>
-            )}
+              </div>}
           </CardContent>
-        </Card>
-      )}
+        </Card>}
 
       {/* Main Interface */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -99,27 +82,15 @@ export const UnifiedNFTCreationInterface = () => {
             <Rocket className="w-4 h-4" />
             Deploy Collection
           </TabsTrigger>
-          <TabsTrigger 
-            value="mint" 
-            disabled={!selectedCollection}
-            className="flex items-center gap-2"
-          >
+          <TabsTrigger value="mint" disabled={!selectedCollection} className="flex items-center gap-2">
             <Plus className="w-4 h-4" />
             Quick Mint
           </TabsTrigger>
-          <TabsTrigger 
-            value="create" 
-            disabled={!selectedCollection}
-            className="flex items-center gap-2"
-          >
+          <TabsTrigger value="create" disabled={!selectedCollection} className="flex items-center gap-2">
             <Plus className="w-4 h-4" />
             Create NFT
           </TabsTrigger>
-          <TabsTrigger 
-            value="manage" 
-            disabled={!selectedCollection}
-            className="flex items-center gap-2"
-          >
+          <TabsTrigger value="manage" disabled={!selectedCollection} className="flex items-center gap-2">
             <Settings className="w-4 h-4" />
             Manage Collection
           </TabsTrigger>
@@ -130,104 +101,71 @@ export const UnifiedNFTCreationInterface = () => {
         </TabsList>
 
         <TabsContent value="deploy" className="space-y-6">
-          <div className="text-center space-y-2">
-            <h2 className="text-2xl font-bold">Deploy New Collection</h2>
-            <p className="text-muted-foreground">
-              Create a new NFT collection with public minting capabilities
-            </p>
-          </div>
+          
           <RealContractDeployment />
         </TabsContent>
 
         <TabsContent value="mint" className="space-y-6">
-          {selectedCollection ? (
-            <>
+          {selectedCollection ? <>
               <div className="text-center space-y-2">
                 <h2 className="text-2xl font-bold">Quick Mint</h2>
                 <p className="text-muted-foreground">
                   Mint directly from your collection (bulk minting)
                 </p>
               </div>
-              <CollectionMintingInterface
-                collectionAddress={selectedCollection}
-                collectionName={contracts.find(c => c.contract_address === selectedCollection)?.contract_name || ""}
-                collectionSymbol={contracts.find(c => c.contract_address === selectedCollection)?.contract_symbol || ""}
-              />
-            </>
-          ) : (
-            <Card>
+              <CollectionMintingInterface collectionAddress={selectedCollection} collectionName={contracts.find(c => c.contract_address === selectedCollection)?.contract_name || ""} collectionSymbol={contracts.find(c => c.contract_address === selectedCollection)?.contract_symbol || ""} />
+            </> : <Card>
               <CardContent className="p-8 text-center">
               <h3 className="text-lg font-semibold mb-2">No Collection Selected</h3>
               <p className="text-muted-foreground mb-4">
                 Please select a collection from above to start quick minting
               </p>
-              <Button 
-                onClick={() => setActiveTab("deploy")}
-                variant="outline"
-              >
+              <Button onClick={() => setActiveTab("deploy")} variant="outline">
                 Deploy New Collection
               </Button>
             </CardContent>
-          </Card>
-        )}
+          </Card>}
       </TabsContent>
 
       <TabsContent value="create" className="space-y-6">
-        {selectedCollection ? (
-          <>
+        {selectedCollection ? <>
             <div className="text-center space-y-2">
               <h2 className="text-2xl font-bold">Create NFT</h2>
               <p className="text-muted-foreground">
                 Create individual NFTs with metadata and IPFS storage
               </p>
             </div>
-            <LiveNFTMintingInterface
-              collectionAddress={selectedCollection}
-              collectionName={contracts.find(c => c.contract_address === selectedCollection)?.contract_name || ""}
-            />
-          </>
-        ) : (
-          <Card>
+            <LiveNFTMintingInterface collectionAddress={selectedCollection} collectionName={contracts.find(c => c.contract_address === selectedCollection)?.contract_name || ""} />
+          </> : <Card>
             <CardContent className="p-8 text-center">
               <h3 className="text-lg font-semibold mb-2">No Collection Selected</h3>
               <p className="text-muted-foreground mb-4">
                 Please select a collection from above to create NFTs
               </p>
-                <Button 
-                  onClick={() => setActiveTab("deploy")}
-                  variant="outline"
-                >
+                <Button onClick={() => setActiveTab("deploy")} variant="outline">
                   Deploy New Collection
                 </Button>
               </CardContent>
-            </Card>
-          )}
+            </Card>}
         </TabsContent>
 
         <TabsContent value="manage" className="space-y-6">
-          {selectedCollection ? (
-            <>
+          {selectedCollection ? <>
               <div className="text-center space-y-2">
                 <h2 className="text-2xl font-bold">Manage Collection</h2>
                 <p className="text-muted-foreground">
                   Configure minting settings and withdraw funds
                 </p>
               </div>
-              <CollectionAdminPanel
-                collectionAddress={selectedCollection}
-                collectionName={contracts.find(c => c.contract_address === selectedCollection)?.contract_name || ""}
-              />
-            </>
-          ) : (
-            <Card>
+              <CollectionAdminPanel collectionAddress={selectedCollection} collectionName={contracts.find(c => c.contract_address === selectedCollection)?.contract_name || ""} />
+            </> : <Card>
               <CardContent className="p-8 text-center">
                 <h3 className="text-lg font-semibold mb-2">No Collection Selected</h3>
                 <p className="text-muted-foreground">
                   Please select a collection from above to manage its settings
                 </p>
               </CardContent>
-            </Card>
-          )}
+            </Card>}
         </TabsContent>
 
         <TabsContent value="browse" className="space-y-6">
@@ -250,8 +188,7 @@ export const UnifiedNFTCreationInterface = () => {
       </Tabs>
 
       {/* Quick Actions */}
-      {contracts && contracts.length === 0 && (
-        <Card className="border-2 border-dashed">
+      {contracts && contracts.length === 0 && <Card className="border-2 border-dashed">
           <CardContent className="p-8 text-center">
             <Rocket className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
             <h3 className="text-lg font-semibold mb-2">Get Started</h3>
@@ -262,8 +199,6 @@ export const UnifiedNFTCreationInterface = () => {
               Deploy Your First Collection
             </Button>
           </CardContent>
-        </Card>
-      )}
-    </div>
-  );
+        </Card>}
+    </div>;
 };
