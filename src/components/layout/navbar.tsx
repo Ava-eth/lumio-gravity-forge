@@ -91,9 +91,15 @@ export function Navbar() {
                   </NavigationMenuItem>
                 </NavigationMenuList>
                </NavigationMenu>
-                <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md" onClick={() => navigate('/creators')}>
-                  Creators
-                </Button>
+               <Button
+  variant="ghost"
+  className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md 
+             hover:scale-105 hover:shadow-md hover:shadow-lumio-primary/20"
+  onClick={() => navigate('/creators')}
+>
+  Creators
+</Button>
+
                 <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md">
                   Collections
                 </Button>
