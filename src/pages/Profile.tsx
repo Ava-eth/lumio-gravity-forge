@@ -165,7 +165,7 @@ export default function Profile() {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="container mx-auto px-4 py-8">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-center justify-center h-64">
             <div className="text-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
@@ -181,10 +181,10 @@ export default function Profile() {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="container mx-auto px-4 py-8">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center py-16">
-            <h2 className="text-2xl font-bold mb-4">Profile not found</h2>
-            <p className="text-muted-foreground mb-8">This user doesn't exist or hasn't connected their wallet yet.</p>
+            <h2 className="text-xl sm:text-2xl font-bold mb-4">Profile not found</h2>
+            <p className="text-sm sm:text-base text-muted-foreground mb-8 px-4">This user doesn't exist or hasn't connected their wallet yet.</p>
             <Button onClick={() => window.history.back()}>Go Back</Button>
           </div>
         </div>
@@ -196,10 +196,10 @@ export default function Profile() {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="container mx-auto px-4 py-8">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center py-16">
-            <h2 className="text-2xl font-bold mb-4">Connect Wallet Required</h2>
-            <p className="text-muted-foreground mb-8">Please connect your wallet to view your profile.</p>
+            <h2 className="text-xl sm:text-2xl font-bold mb-4">Connect Wallet Required</h2>
+            <p className="text-sm sm:text-base text-muted-foreground mb-8 px-4">Please connect your wallet to view your profile.</p>
             <Button onClick={() => window.location.href = '/'}>Go Home</Button>
           </div>
         </div>
@@ -238,8 +238,8 @@ export default function Profile() {
               </div>
               
               {/* Profile Info */}
-              <div className="flex flex-col md:flex-row items-start md:items-end gap-6 -mt-16 relative z-10">
-                <div className="w-32 h-32 bg-lumio-surface border-4 border-background rounded-full overflow-hidden">
+              <div className="flex flex-col sm:flex-row items-start sm:items-end gap-4 sm:gap-6 -mt-16 relative z-10 px-4 sm:px-0">
+                <div className="w-24 h-24 sm:w-32 sm:h-32 bg-lumio-surface border-4 border-background rounded-full overflow-hidden">
                   {profileUser.avatar_url ? (
                     <img 
                       src={profileUser.avatar_url} 
@@ -247,24 +247,24 @@ export default function Profile() {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-lumio-primary to-lumio-secondary flex items-center justify-center text-2xl font-bold text-white">
+                    <div className="w-full h-full bg-gradient-to-br from-lumio-primary to-lumio-secondary flex items-center justify-center text-lg sm:text-2xl font-bold text-white">
                       {profileUser.display_name?.[0] || 'U'}
                     </div>
                   )}
                 </div>
                 
-                <div className="flex-1">
-                  <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div className="flex-1 w-full">
+                  <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
                     <div>
                       <div className="flex items-center gap-2 mb-2">
-                        <h1 className="text-3xl font-bold">
+                        <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">
                           {profileUser.display_name || `User_${profileUser.wallet_address?.substring(0, 8)}`}
                         </h1>
                         {profileUser.is_verified_creator && (
                           <img 
                             src="/src/assets/verified.png" 
                             alt="Verified Creator" 
-                            className="h-6 w-6"
+                            className="h-5 w-5 sm:h-6 sm:w-6"
                           />
                         )}
                       </div>
@@ -343,16 +343,16 @@ export default function Profile() {
 
             {/* Tabs */}
             <Tabs defaultValue="nfts" className="w-full">
-              <TabsList className="grid w-full grid-cols-4">
-                <TabsTrigger value="nfts">NFTs ({nfts.length})</TabsTrigger>
-                <TabsTrigger value="collections">Collections ({collections.length})</TabsTrigger>
-                <TabsTrigger value="listed">Listed ({nfts.filter(nft => nft.is_listed).length})</TabsTrigger>
-                <TabsTrigger value="activity">Activity</TabsTrigger>
+              <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
+                <TabsTrigger value="nfts" className="text-xs sm:text-sm">NFTs ({nfts.length})</TabsTrigger>
+                <TabsTrigger value="collections" className="text-xs sm:text-sm">Collections ({collections.length})</TabsTrigger>
+                <TabsTrigger value="listed" className="text-xs sm:text-sm">Listed ({nfts.filter(nft => nft.is_listed).length})</TabsTrigger>
+                <TabsTrigger value="activity" className="text-xs sm:text-sm">Activity</TabsTrigger>
               </TabsList>
               
               <TabsContent value="nfts" className="mt-6">
                 {nfts.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
                     {nfts.map((nft) => (
                       <ProfileNFTCard
                         key={nft.id}
@@ -375,7 +375,7 @@ export default function Profile() {
               
               <TabsContent value="collections" className="mt-6">
                 {collections.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                     {collections.map((collection) => (
                       <Card key={collection.id} className="overflow-hidden bg-lumio-surface border-border">
                         <div className="aspect-video bg-gradient-to-br from-lumio-primary to-lumio-secondary relative">
