@@ -34,12 +34,12 @@ const Create = () => {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="container mx-auto px-4 py-16">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-16">
           <Card className="max-w-2xl mx-auto">
-            <CardContent className="p-8 text-center">
+            <CardContent className="p-6 sm:p-8 text-center">
               <Shield className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-              <h2 className="text-2xl font-bold mb-2">Connect Your Wallet</h2>
-              <p className="text-muted-foreground">
+              <h2 className="text-xl sm:text-2xl font-bold mb-2">Connect Your Wallet</h2>
+              <p className="text-sm sm:text-base text-muted-foreground">
                 Please connect your wallet to access creator features.
               </p>
             </CardContent>
@@ -54,7 +54,7 @@ const Create = () => {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="container mx-auto px-4 py-16">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-16">
           <div className="max-w-2xl mx-auto">
             <div className="animate-pulse space-y-4">
               <div className="h-8 bg-muted rounded w-1/2 mx-auto" />
@@ -72,7 +72,7 @@ const Create = () => {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-         <div className="container mx-auto px-4 py-16">
+         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-16">
            <CreationTypeSelector />
          </div>
         <Footer />
@@ -83,15 +83,15 @@ const Create = () => {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <div className="container mx-auto px-4 py-16">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-16">
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold mb-4">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-4">
             Become a{" "}
             <span className="bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
               Verified Creator
             </span>
           </h1>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
+          <p className="text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto px-4">
             To create NFTs and collections on LUMIO, you need to complete your profile and verify your Galxe passport. 
             This ensures quality and authenticity on our platform.
           </p>

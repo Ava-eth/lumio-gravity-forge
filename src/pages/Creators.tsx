@@ -64,13 +64,13 @@ export default function Creators() {
   return <div className="min-h-screen bg-background">
       <Navbar />
       {/* Header */}
-      <div className="bg-[url('https://imgur.com/60KJwpn.png')] bg-cover bg-center py-16">
-        <div className="container mx-auto px-4">
+      <div className="bg-[url('https://imgur.com/60KJwpn.png')] bg-cover bg-center py-12 sm:py-16">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
-            <h1 className="text-4xl font-bold mb-4 bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-blue-500">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-4 bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-blue-500">
               TOP CREATORS
             </h1>
-            <p className="text-lg max-w-2xl mx-auto text-yellow-400">
+            <p className="text-base lg:text-lg max-w-2xl mx-auto text-yellow-400 px-4">
               Discover verified creators building amazing NFT collections on LUMIO
             </p>
           </div>
@@ -78,12 +78,12 @@ export default function Creators() {
       </div>
 
       {/* Creators Grid */}
-      <div className="container mx-auto px-4 py-12">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
         {isLoading ? <div className="flex justify-center items-center py-12">
             <Loader2 className="w-8 h-8 animate-spin text-lumio-primary" />
           </div> : creators.length === 0 ? <div className="text-center py-12">
             <p className="text-muted-foreground">No verified creators found.</p>
-          </div> : <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-8">
+          </div> : <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6 lg:gap-8">
             {creators.map(creator => <CreatorCard key={creator.id} creator={creator} />)}
           </div>}
       </div>

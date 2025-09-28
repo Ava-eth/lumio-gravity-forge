@@ -10,6 +10,8 @@ import { useNavigate } from "react-router-dom";
 import { WalletSwitcher } from "@/components/ui/wallet-switcher";
 import { CopyableAddress } from "@/components/ui/copyable-address";
 import { useAdminPrivileges } from "@/hooks/useAdminPrivileges";
+import { useSearch } from "@/hooks/useSearch";
+import { SearchResults } from "@/components/ui/search-results";
 import logo from "@/assets/logo.png";
 export function Navbar() {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
@@ -24,6 +26,14 @@ export function Navbar() {
   const {
     isAdmin
   } = useAdminPrivileges();
+  const {
+    query,
+    setQuery,
+    results,
+    loading: searchLoading,
+    isOpen: searchOpen,
+    setIsOpen: setSearchOpen
+  } = useSearch();
   const navigate = useNavigate();
   return <nav className="sticky top-0 z-50 w-full border-b border-border 
              bg-[url('https://imgur.com/jswpbV0.png')] bg-cover bg-center 
@@ -80,20 +90,52 @@ export function Navbar() {
             
             {/* Mobile/Tablet search - Shows for tablet and mobile */}
             <div className="lg:hidden">
-              {isSearchExpanded ? <div className="absolute top-16 left-4 right-4 bg-background border border-border rounded-lg p-2 shadow-lg z-50">
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-                    <Input placeholder="Search NFTs..." className="pl-10 bg-lumio-surface border-border focus:border-lumio-primary" onBlur={() => setIsSearchExpanded(false)} autoFocus />
+              {isSearchExpanded ? (
+                <div className="absolute top-16 left-4 right-4 bg-background border border-border rounded-lg shadow-lg z-[60]">
+                  <div className="relative p-2">
+                    <Search className="absolute left-5 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                    <Input 
+                      placeholder="Search NFTs, creators, collections..." 
+                      className="pl-10 bg-lumio-surface border-border focus:border-lumio-primary" 
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      onFocus={() => setSearchOpen(true)}
+                      onBlur={() => setTimeout(() => setSearchOpen(false), 200)}
+                      autoFocus 
+                    />
+                    {searchOpen && query && (
+                      <div className="absolute top-full left-0 right-0 bg-background border border-border rounded-lg shadow-lg mt-1 z-[70]">
+                        <SearchResults results={results} onResultClick={() => {
+                          setSearchOpen(false);
+                          setIsSearchExpanded(false);
+                        }} />
+                      </div>
+                    )}
                   </div>
-                </div> : <Button variant="ghost" size="sm" onClick={() => setIsSearchExpanded(true)} className="p-2">
+                </div>
+              ) : (
+                <Button variant="ghost" size="sm" onClick={() => setIsSearchExpanded(true)} className="p-2">
                   <Search className="w-4 h-4" />
-                </Button>}
+                </Button>
+              )}
             </div>
             
             {/* Desktop search bar - Only shows on large screens */}
             <div className="hidden lg:block relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-              <Input placeholder="Search NFTs..." className="pl-10 w-64 bg-lumio-surface border-border focus:border-lumio-primary" />
+              <Input 
+                placeholder="Search NFTs, creators, collections..." 
+                className="pl-10 w-64 bg-lumio-surface border-border focus:border-lumio-primary" 
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onFocus={() => setSearchOpen(true)}
+                onBlur={() => setTimeout(() => setSearchOpen(false), 200)}
+              />
+              {searchOpen && query && (
+                <div className="absolute top-full left-0 right-0 bg-background border border-border rounded-lg shadow-lg mt-1 z-[60]">
+                  <SearchResults results={results} onResultClick={() => setSearchOpen(false)} />
+                </div>
+              )}
             </div>
 
             {/* User Actions */}
@@ -162,7 +204,12 @@ export function Navbar() {
                 {/* Search */}
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-                  <Input placeholder="Search NFTs..." className="pl-10 bg-lumio-surface border-border focus:border-lumio-primary" />
+                  <Input 
+                    placeholder="Search NFTs, creators, collections..." 
+                    className="pl-10 bg-lumio-surface border-border focus:border-lumio-primary" 
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
                 </div>
                 
                 {/* Navigation Items */}
