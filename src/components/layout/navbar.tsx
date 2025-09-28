@@ -27,7 +27,7 @@ export function Navbar() {
   const navigate = useNavigate();
   return <nav 
   className="sticky top-0 z-50 w-full border-b border-border 
-             bg-[url('https://imgur.com/60KJwpn')] bg-cover bg-center 
+             bg-[url('https://imgur.com/60KJwpn.png')] bg-cover bg-center 
              backdrop-blur-lg rounded-2xl overflow-hidden"
 > <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
