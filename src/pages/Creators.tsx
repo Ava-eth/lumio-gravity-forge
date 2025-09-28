@@ -72,7 +72,7 @@ export default function Creators() {
       <Navbar />
       {/* Header */}
       <div 
-  className="bg-[url('')] bg-cover bg-center py-16"
+  className="bg-[url('https://imgur.com/60KJwpn.png')] bg-cover bg-center py-16"
 >
         <div className="container mx-auto px-4">
           <div className="text-center">
