@@ -12,10 +12,25 @@ import { useUserContracts } from "@/hooks/useUserContracts";
 import { useWallet } from "@/hooks/useWallet";
 
 export const UnifiedNFTCreationInterface = () => {
-  const { address } = useWallet();
+  const { address, user } = useWallet();
   const { contracts, isLoading } = useUserContracts();
   const [activeTab, setActiveTab] = useState("deploy");
   const [selectedCollection, setSelectedCollection] = useState<string>("");
+
+  // Check if user is verified creator
+  if (!user?.is_verified_creator) {
+    return (
+      <Card>
+        <CardContent className="p-8 text-center">
+          <Rocket className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+          <h2 className="text-2xl font-bold mb-2">Verification Required</h2>
+          <p className="text-muted-foreground">
+            You need to be a verified creator to create NFTs.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   // Get the first collection if available
   const firstCollection = contracts?.[0];
