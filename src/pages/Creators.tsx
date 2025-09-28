@@ -77,10 +77,10 @@ export default function Creators() {
         <div className="container mx-auto px-4">
           <div className="text-center">
             <h1 className="text-4xl font-bold mb-4 bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
-           
+           <br /><br />
             </h1>
             <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-              
+              <br /><br />
             </p>
           </div>
         </div>
