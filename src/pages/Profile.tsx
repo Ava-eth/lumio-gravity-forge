@@ -21,6 +21,8 @@ import { Edit, Plus, Globe, MessageCircle, Twitter, Instagram, DollarSign } from
 import { useToast } from '@/hooks/use-toast';
 import { useActivity } from '@/hooks/useActivity';
 import { useUserStats } from '@/hooks/useUserStats';
+import { FollowersModal } from '@/components/profile/FollowersModal';
+import { useFollow } from '@/hooks/useFollow';
 
 export default function Profile() {
   const { address } = useParams();
@@ -45,6 +47,7 @@ export default function Profile() {
   const isOwnProfile = !address || address === currentAddress;
   const targetAddress = address || currentAddress;
   const { data: userStats } = useUserStats(targetAddress || '');
+  const { following } = useFollow();
 
   useEffect(() => {
     if (targetAddress && targetAddress !== 'undefined') {
@@ -322,12 +325,14 @@ export default function Profile() {
                   <div className="text-sm text-muted-foreground">Sales</div>
                 </CardContent>
               </Card>
-              <Card>
-                <CardContent className="p-4 text-center">
-                  <div className="text-2xl font-bold text-lumio-primary">{userStats?.followers || 0}</div>
-                  <div className="text-sm text-muted-foreground">Followers</div>
-                </CardContent>
-              </Card>
+              <FollowersModal userAddress={targetAddress || ''}>
+                <Card className="cursor-pointer hover:shadow-md transition-shadow">
+                  <CardContent className="p-4 text-center">
+                    <div className="text-2xl font-bold text-lumio-primary">{userStats?.followers || 0}</div>
+                    <div className="text-sm text-muted-foreground">Followers</div>
+                  </CardContent>
+                </Card>
+              </FollowersModal>
               <Card>
                 <CardContent className="p-4 text-center">
                   <div className="text-2xl font-bold text-lumio-primary">{userStats?.totalVolume?.toFixed(1) || '0'}G</div>
