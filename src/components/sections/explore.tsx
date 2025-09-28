@@ -174,65 +174,6 @@ export function Explore() {
           </div>
         </div>
 
-        {/* Categories Section */}
-        <div className="mb-12">
-          <h3 className="text-2xl font-semibold mb-6">Browse by Category</h3>
-          <div className="space-y-4">
-            {categories.map((category) => (
-              <Collapsible 
-                key={category.name}
-                open={openCategories.includes(category.name)}
-                onOpenChange={() => toggleCategory(category.name)}
-              >
-                <CollapsibleTrigger asChild>
-                  <Button 
-                    variant="outline" 
-                    className="w-full justify-between hover:bg-lumio-surface border-border group"
-                  >
-                    <div className="flex items-center gap-3">
-                      {category.icon ? (
-                        <category.icon className={`w-5 h-5 text-${category.color}`} />
-                      ) : (
-                        <div className={`w-5 h-5 bg-gradient-to-r from-${category.color} to-purple-500 rounded`} />
-                      )}
-                      <span className="font-medium">{category.name}</span>
-                      <span className="text-muted-foreground text-sm">
-                        ({category.nfts.length} NFTs)
-                      </span>
-                    </div>
-                    <ChevronDown className="w-4 h-4 transition-transform group-data-[state=open]:rotate-180" />
-                  </Button>
-                </CollapsibleTrigger>
-                <CollapsibleContent className="mt-4">
-                  {category.nfts.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pl-4">
-                      {category.nfts.map((nft) => (
-                        <NFTCard
-                          key={nft.id}
-                          id={nft.id}
-                          image={nft.image}
-                          name={nft.name}
-                          creator={nft.creator}
-                          price={nft.price}
-                          currency={nft.currency}
-                          likes={nft.likes}
-                          views={nft.views}
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="text-center py-8 pl-4">
-                      <p className="text-muted-foreground">No NFTs available in this category yet.</p>
-                      <Button variant="link" className="mt-2 text-lumio-primary">
-                        Be the first to create!
-                      </Button>
-                    </div>
-                  )}
-                </CollapsibleContent>
-              </Collapsible>
-            ))}
-          </div>
-        </div>
 
         {/* Marketplace Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
