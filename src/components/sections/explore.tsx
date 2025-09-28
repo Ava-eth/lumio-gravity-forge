@@ -1,7 +1,7 @@
 import { Filter, Grid, List, ShoppingCart, Gavel, Palette, Camera, Gamepad2, Music, Award, Trophy, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { MarketplaceNFTCard } from "@/components/ui/marketplace-nft-card";
 import { NFTCard } from "@/components/ui/nft-card";
 import { useMarketplaceData } from "@/hooks/useMarketplaceData";
@@ -158,10 +158,28 @@ export function Explore() {
               </SelectContent>
             </Select>
             
-            <Button variant="outline" size="sm" className="border-border hover:bg-lumio-surface">
-              <Filter className="w-4 h-4 mr-2" />
-              Filters
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="border-border hover:bg-lumio-surface">
+                  <Filter className="w-4 h-4 mr-2" />
+                  Filters
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="bg-background border-border shadow-lg z-50">
+                <DropdownMenuItem onClick={() => setActiveTab("all")} className={activeTab === "all" ? "bg-lumio-surface" : ""}>
+                  <ShoppingCart className="w-4 h-4 mr-2" />
+                  All Items
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setActiveTab("fixed_price")} className={activeTab === "fixed_price" ? "bg-lumio-surface" : ""}>
+                  <ShoppingCart className="w-4 h-4 mr-2" />
+                  Buy Now
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setActiveTab("auction")} className={activeTab === "auction" ? "bg-lumio-surface" : ""}>
+                  <Gavel className="w-4 h-4 mr-2" />
+                  Auctions
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             
             <div className="flex border border-border rounded-lg p-1 bg-background">
               <Button variant={viewMode === "grid" ? "secondary" : "ghost"} size="sm" className="p-2" onClick={() => setViewMode("grid")}>
@@ -175,128 +193,55 @@ export function Explore() {
         </div>
 
 
-        {/* Marketplace Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3 max-w-md">
-            <TabsTrigger value="all" className="flex items-center gap-2">
-              <ShoppingCart className="w-4 h-4" />
-              All Items
-            </TabsTrigger>
-            <TabsTrigger value="fixed_price" className="flex items-center gap-2">
-              <ShoppingCart className="w-4 h-4" />
-              Buy Now
-            </TabsTrigger>
-            <TabsTrigger value="auction" className="flex items-center gap-2">
-              <Gavel className="w-4 h-4" />
-              Auctions
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="all" className="space-y-6">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xl font-semibold">All Marketplace Items</h3>
-              <span className="text-muted-foreground">
-                {filteredItems.length} items available
-              </span>
+        {/* Marketplace Content */}
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xl font-semibold">
+              {activeTab === "all" ? "All Marketplace Items" : 
+               activeTab === "fixed_price" ? "Buy Now Items" : 
+               "Active Auctions"}
+            </h3>
+            <span className="text-muted-foreground">
+              {filteredItems.length} {activeTab === "auction" ? "auctions active" : "items available"}
+            </span>
+          </div>
+          
+          {isLoading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="animate-pulse">
+                  <div className="bg-muted h-64 rounded-lg mb-4" />
+                  <div className="bg-muted h-4 rounded mb-2" />
+                  <div className="bg-muted h-6 rounded" />
+                </div>
+              ))}
             </div>
-            
-            {isLoading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {Array.from({ length: 8 }).map((_, i) => (
-                  <div key={i} className="animate-pulse">
-                    <div className="bg-muted h-64 rounded-lg mb-4" />
-                    <div className="bg-muted h-4 rounded mb-2" />
-                    <div className="bg-muted h-6 rounded" />
-                  </div>
-                ))}
-              </div>
-            ) : filteredItems.length > 0 ? (
-              <div className={`${viewMode === "grid" ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" : "flex flex-col gap-3 max-w-4xl mx-auto"}`}>
-                {filteredItems.map(item => (
-                  <MarketplaceNFTCard key={item.marketplace_item_id} item={item} />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-12">
-                <ShoppingCart className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-                <h3 className="text-lg font-semibold mb-2">No items available</h3>
-                <p className="text-muted-foreground">
-                  Be the first to list an NFT on the marketplace!
-                </p>
-              </div>
-            )}
-          </TabsContent>
-
-          <TabsContent value="fixed_price" className="space-y-6">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xl font-semibold">Buy Now Items</h3>
-              <span className="text-muted-foreground">
-                {filteredItems.length} items available
-              </span>
+          ) : filteredItems.length > 0 ? (
+            <div className={`${viewMode === "grid" ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" : "flex flex-col gap-3 max-w-4xl mx-auto"}`}>
+              {filteredItems.map(item => (
+                <MarketplaceNFTCard key={item.marketplace_item_id} item={item} />
+              ))}
             </div>
-            
-            {isLoading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <div key={i} className="animate-pulse">
-                    <div className="bg-muted h-64 rounded-lg mb-4" />
-                    <div className="bg-muted h-4 rounded mb-2" />
-                    <div className="bg-muted h-6 rounded" />
-                  </div>
-                ))}
-              </div>
-            ) : filteredItems.length > 0 ? (
-              <div className={`${viewMode === "grid" ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" : "flex flex-col gap-3 max-w-4xl mx-auto"}`}>
-                {filteredItems.map(item => (
-                  <MarketplaceNFTCard key={item.marketplace_item_id} item={item} />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-12">
-                <ShoppingCart className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-                <h3 className="text-lg font-semibold mb-2">No buy now items</h3>
-                <p className="text-muted-foreground">
-                  Check back later for fixed-price NFTs!
-                </p>
-              </div>
-            )}
-          </TabsContent>
-
-          <TabsContent value="auction" className="space-y-6">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xl font-semibold">Active Auctions</h3>
-              <span className="text-muted-foreground">
-                {filteredItems.length} auctions active
-              </span>
-            </div>
-            
-            {isLoading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="animate-pulse">
-                    <div className="bg-muted h-64 rounded-lg mb-4" />
-                    <div className="bg-muted h-4 rounded mb-2" />
-                    <div className="bg-muted h-6 rounded" />
-                  </div>
-                ))}
-              </div>
-            ) : filteredItems.length > 0 ? (
-              <div className={`${viewMode === "grid" ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" : "flex flex-col gap-3 max-w-4xl mx-auto"}`}>
-                {filteredItems.map(item => (
-                  <MarketplaceNFTCard key={item.marketplace_item_id} item={item} />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-12">
+          ) : (
+            <div className="text-center py-12">
+              {activeTab === "auction" ? (
                 <Gavel className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-                <h3 className="text-lg font-semibold mb-2">No active auctions</h3>
-                <p className="text-muted-foreground">
-                  Check back later for exciting auction opportunities!
-                </p>
-              </div>
-            )}
-          </TabsContent>
-        </Tabs>
+              ) : (
+                <ShoppingCart className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+              )}
+              <h3 className="text-lg font-semibold mb-2">
+                {activeTab === "all" ? "No items available" : 
+                 activeTab === "fixed_price" ? "No buy now items" : 
+                 "No active auctions"}
+              </h3>
+              <p className="text-muted-foreground">
+                {activeTab === "all" ? "Be the first to list an NFT on the marketplace!" : 
+                 activeTab === "fixed_price" ? "Check back later for fixed-price NFTs!" : 
+                 "Check back later for exciting auction opportunities!"}
+              </p>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

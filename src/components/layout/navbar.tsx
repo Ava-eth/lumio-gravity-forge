@@ -45,48 +45,16 @@ export function Navbar() {
                 <NavigationMenuList>
                   <NavigationMenuItem>
                      <NavigationMenuTrigger className="text-foreground hover:text-lumio-primary bg-transparent data-[state=open]:bg-transparent transition-all duration-300 hover:bg-lumio-surface/50 rounded-md px-3 py-2">
-                       Explore
+                       Product
                      </NavigationMenuTrigger>
                      <NavigationMenuContent>
                        <div className="w-56 p-2 bg-background border border-border shadow-lg z-50">
                          <div className="grid gap-1">
-                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface font-bold text-red-500" onClick={() => navigate('/live')}>
-                             <Flame className="w-4 h-4 mr-2 text-red-500" />
-                             LIVE
-                           </Button>
-                           <div className="border-t border-border my-1" />
                            <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
-                             <Palette className="w-4 h-4 mr-2 text-purple-400" />
-                             Digital Art
+                             DEPLOY TOKENS
                            </Button>
                            <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
-                             <Camera className="w-4 h-4 mr-2 text-blue-400" />
-                             Photography
-                           </Button>
-                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
-                             <div className="w-4 h-4 mr-2 bg-gradient-to-r from-cyan-400 to-blue-500 rounded" />
-                             3D Art
-                           </Button>
-                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
-                             <div className="w-4 h-4 mr-2 bg-gradient-to-r from-pink-400 to-purple-500 rounded" />
-                             Abstract
-                           </Button>
-                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
-                             <Gamepad2 className="w-4 h-4 mr-2 text-green-400" />
-                             Gaming
-                           </Button>
-                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
-                             <Music className="w-4 h-4 mr-2 text-yellow-400" />
-                             Music
-                           </Button>
-                           <div className="border-t border-border my-1" />
-                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
-                             <Award className="w-4 h-4 mr-2 text-orange-400" />
-                             SBT
-                           </Button>
-                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
-                             <Trophy className="w-4 h-4 mr-2 text-amber-400" />
-                             OATS
+                             AI DATASET
                            </Button>
                          </div>
                        </div>
@@ -94,10 +62,14 @@ export function Navbar() {
                   </NavigationMenuItem>
                 </NavigationMenuList>
                </NavigationMenu>
-                 <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md relative group" onClick={() => navigate('/creators')}>
-                   Creators
-                   <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
-                 </Button>
+                <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md relative group" onClick={() => navigate('/')}>
+                  Explore
+                  <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
+                </Button>
+                <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md relative group" onClick={() => navigate('/creators')}>
+                  Creators
+                  <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
+                </Button>
                   <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md relative group" onClick={() => navigate('/collections')}>
                     Collections
                     <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
@@ -198,51 +170,25 @@ export function Navbar() {
                 </div>
                 
                 {/* Navigation Items */}
-                <div className="space-y-2">
-                  <div>
-                    <h3 className="text-sm font-medium text-muted-foreground mb-2">Explore</h3>
-                    <div className="space-y-1 ml-4">
-                       <Button variant="ghost" className="w-full justify-start text-sm font-bold text-red-500" onClick={() => {
-                    navigate('/live');
-                    setIsMobileMenuOpen(false);
-                  }}>
-                         <Flame className="w-4 h-4 mr-2 text-red-500" />
-                         LIVE
-                       </Button>
-                       <Button variant="ghost" className="w-full justify-start text-sm">
-                        <Palette className="w-4 h-4 mr-2 text-purple-400" />
-                        Digital Art
-                      </Button>
-                      <Button variant="ghost" className="w-full justify-start text-sm">
-                        <Camera className="w-4 h-4 mr-2 text-blue-400" />
-                        Photography
-                      </Button>
-                      <Button variant="ghost" className="w-full justify-start text-sm">
-                        <div className="w-4 h-4 mr-2 bg-gradient-to-r from-cyan-400 to-blue-500 rounded" />
-                        3D Art
-                      </Button>
-                      <Button variant="ghost" className="w-full justify-start text-sm">
-                        <div className="w-4 h-4 mr-2 bg-gradient-to-r from-pink-400 to-purple-500 rounded" />
-                        Abstract
-                      </Button>
-                      <Button variant="ghost" className="w-full justify-start text-sm">
-                        <Gamepad2 className="w-4 h-4 mr-2 text-green-400" />
-                        Gaming
-                      </Button>
-                      <Button variant="ghost" className="w-full justify-start text-sm">
-                        <Music className="w-4 h-4 mr-2 text-yellow-400" />
-                        Music
-                      </Button>
-                      <Button variant="ghost" className="w-full justify-start text-sm">
-                        <Award className="w-4 h-4 mr-2 text-orange-400" />
-                        SBT
-                      </Button>
-                      <Button variant="ghost" className="w-full justify-start text-sm">
-                        <Trophy className="w-4 h-4 mr-2 text-amber-400" />
-                        OATS
-                      </Button>
-                    </div>
-                  </div>
+                 <div className="space-y-2">
+                   <div>
+                     <h3 className="text-sm font-medium text-muted-foreground mb-2">Product</h3>
+                     <div className="space-y-1 ml-4">
+                        <Button variant="ghost" className="w-full justify-start text-sm">
+                          DEPLOY TOKENS
+                        </Button>
+                        <Button variant="ghost" className="w-full justify-start text-sm">
+                          AI DATASET
+                        </Button>
+                     </div>
+                   </div>
+                   
+                   <Button variant="ghost" className="w-full justify-start" onClick={() => {
+                navigate('/');
+                setIsMobileMenuOpen(false);
+              }}>
+                     Explore
+                   </Button>
                    
                    <Button variant="ghost" className="w-full justify-start" onClick={() => {
                 navigate('/creators');
