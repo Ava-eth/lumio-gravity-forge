@@ -72,15 +72,15 @@ export default function Creators() {
       <Navbar />
       {/* Header */}
       <div 
-  className="bg-[url('https://images.unsplash.com/photo-1705327294763-example')] bg-cover bg-center py-16"
+  className="bg-[url('https://imgur.com/pzDsj1U.png')] bg-cover bg-center py-16"
 >
         <div className="container mx-auto px-4">
           <div className="text-center">
             <h1 className="text-4xl font-bold mb-4 bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
-              Top Creators
+           
             </h1>
             <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-              Discover the most talented verified creators on LUMIO. Explore their collections and connect with the artists shaping the future of digital art.
+              
             </p>
           </div>
         </div>
