@@ -16,9 +16,24 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2, Plus, Coins, Award, Palette, Zap } from 'lucide-react';
 
 export function CreationTypeSelector() {
-  const { address } = useWallet();
+  const { address, user } = useWallet();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState('nft');
+
+  // Check if user is verified creator
+  if (!user?.is_verified_creator) {
+    return (
+      <Card className="max-w-2xl mx-auto">
+        <CardContent className="p-8 text-center">
+          <Award className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+          <h2 className="text-2xl font-bold mb-2">Verification Required</h2>
+          <p className="text-muted-foreground">
+            You need to be a verified creator to access creation tools.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   // NFT Collection Form
   const [nftForm, setNftForm] = useState({
