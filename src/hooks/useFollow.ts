@@ -25,7 +25,7 @@ export function useFollow() {
         .from('user_follows')
         .select(`
           following_id,
-          users!user_follows_following_id_fkey(
+          following:users!following_id(
             id,
             wallet_address,
             display_name,
@@ -73,6 +73,7 @@ export function useFollow() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user-following'] });
+      queryClient.invalidateQueries({ queryKey: ['user-stats'] });
       toast({ title: "Successfully followed creator!" });
     },
     onError: (error) => {
@@ -117,6 +118,7 @@ export function useFollow() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user-following'] });
+      queryClient.invalidateQueries({ queryKey: ['user-stats'] });
       toast({ title: "Successfully unfollowed creator!" });
     },
     onError: (error) => {
@@ -130,7 +132,7 @@ export function useFollow() {
 
   const isFollowing = (creatorWallet: string) => {
     return following.some((follow: any) => 
-      follow.users?.wallet_address === creatorWallet
+      follow.following?.wallet_address === creatorWallet
     );
   };
 
