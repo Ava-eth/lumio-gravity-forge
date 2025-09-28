@@ -25,11 +25,9 @@ export function Navbar() {
     isAdmin
   } = useAdminPrivileges();
   const navigate = useNavigate();
-  return <nav 
-  className="sticky top-0 z-50 w-full border-b border-border 
+  return <nav className="sticky top-0 z-50 w-full border-b border-border 
              bg-[url('https://imgur.com/jswpbV0.png')] bg-cover bg-center 
-             backdrop-blur-lg rounded-2xl overflow-hidden"
-> <div className="container mx-auto px-4">
+             backdrop-blur-lg rounded-2xl overflow-hidden"> <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <div className="flex items-center gap-2 min-w-0">
@@ -62,10 +60,7 @@ export function Navbar() {
                   </NavigationMenuItem>
                 </NavigationMenuList>
                </NavigationMenu>
-                <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md relative group" onClick={() => navigate('/')}>
-                  Explore
-                  <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
-                </Button>
+                
                 <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md relative group" onClick={() => navigate('/creators')}>
                   Creators
                   <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
