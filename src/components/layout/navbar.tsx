@@ -97,9 +97,6 @@ export function Navbar() {
                  <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md" onClick={() => navigate('/collections')}>
                    Collections
                  </Button>
-                 <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md" onClick={() => navigate('/following')}>
-                   Following
-                 </Button>
               {/* Gradient Create Text for tablets/desktop when connected */}
               {isConnected && <button onClick={() => navigate('/create')} className="hidden md:inline bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent font-semibold hover:opacity-80 transition-opacity cursor-pointer">+Create</button>}
             </div>
@@ -254,13 +251,6 @@ export function Navbar() {
                 setIsMobileMenuOpen(false);
               }}>
                      Collections
-                   </Button>
-                   
-                   <Button variant="ghost" className="w-full justify-start" onClick={() => {
-                navigate('/following');
-                setIsMobileMenuOpen(false);
-              }}>
-                     Following
                    </Button>
                   
                   {isConnected && <button onClick={() => {
