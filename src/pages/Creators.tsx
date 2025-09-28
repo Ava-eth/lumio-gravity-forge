@@ -71,7 +71,11 @@ export default function Creators() {
     <div className="min-h-screen bg-background">
       <Navbar />
       {/* Header */}
-      <div className="bg-gradient-to-r from-lumio-primary/20 to-lumio-secondary/20 py-16">
+     <div 
+  className="bg-[url('https://images.unsplash.com/photo-1705327294763-example')] bg-cover bg-center py-16">
+  {/* content */}
+</div>
+
         <div className="container mx-auto px-4">
           <div className="text-center">
             <h1 className="text-4xl font-bold mb-4 bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
