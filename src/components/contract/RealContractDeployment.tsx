@@ -126,6 +126,12 @@ export function RealContractDeployment() {
       // Auto-generate base URI for the collection
       const baseURI = `https://lumio-nft-api.com/metadata/${Date.now()}/`;
       
+      // Show deployment confirmation toast
+      toast({
+        title: "⚙️ Contract Deployment Started",
+        description: `Deploying "${contractData.name}" NFT Collection Contract to Gravity Chain. Please confirm the transaction in your wallet.`,
+      });
+      
       console.log('Deploying collection with params:', {
         name: contractData.name,
         symbol: contractData.symbol,
@@ -489,6 +495,43 @@ export function RealContractDeployment() {
             ].filter(Boolean).join(", ") || "None"}</p>
           </div>
         </div>
+
+        {/* Transaction Status Display */}
+        {isDeploying && (
+          <div className="bg-blue-50 border border-blue-200 p-4 rounded-lg">
+            <div className="flex items-center gap-3">
+              <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
+              <div>
+                <h4 className="font-medium text-blue-900">📋 Contract Deployment in Progress</h4>
+                <p className="text-sm text-blue-700">
+                  You are deploying an NFT Collection Contract to Gravity Chain.
+                  <br />
+                  <strong>Contract:</strong> {contractData.name} ({contractData.symbol})
+                  <br />
+                  <strong>Action:</strong> Creating new ERC-721 smart contract
+                  <br />
+                  <strong>Network:</strong> Gravity Chain (Secure & Verified)
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {isConfirming && (
+          <div className="bg-yellow-50 border border-yellow-200 p-4 rounded-lg">
+            <div className="flex items-center gap-3">
+              <Loader2 className="w-5 h-5 animate-spin text-yellow-600" />
+              <div>
+                <h4 className="font-medium text-yellow-900">⏳ Confirming Contract Deployment</h4>
+                <p className="text-sm text-yellow-700">
+                  Your contract deployment transaction is being confirmed on Gravity Chain.
+                  <br />
+                  This may take a few moments. Please do not close this page.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="flex flex-col gap-3">
           {!isConnected ? (
