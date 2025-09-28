@@ -40,13 +40,13 @@ export function Navbar() {
           <div className="hidden md:flex items-center justify-center flex-1 max-w-lg">
             <div className="flex items-center space-x-6">
               <NavigationMenu>
-                <NavigationMenuList>
+                 <NavigationMenuList>
                   <NavigationMenuItem>
-                     <NavigationMenuTrigger className="text-foreground hover:text-lumio-primary bg-transparent data-[state=open]:bg-transparent transition-all duration-300 hover:bg-lumio-surface/50 rounded-md px-3 py-2">
+                     <NavigationMenuTrigger className="text-foreground hover:text-lumio-primary bg-transparent data-[state=open]:bg-transparent data-[active]:bg-transparent focus:bg-transparent transition-all duration-300 hover:bg-lumio-surface/50 rounded-md px-3 py-2">
                        Product
                      </NavigationMenuTrigger>
                      <NavigationMenuContent>
-                       <div className="w-56 p-2 bg-background border border-border shadow-lg z-50">
+                       <div className="w-56 p-2 bg-background border border-border shadow-lg z-[60]">
                          <div className="grid gap-1">
                            <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
                              DEPLOY TOKENS
@@ -61,14 +61,15 @@ export function Navbar() {
                 </NavigationMenuList>
                </NavigationMenu>
                 
-                <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md relative group" onClick={() => navigate('/creators')}>
-                  Creators
-                  <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
-                </Button>
-                  <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md relative group" onClick={() => navigate('/collections')}>
-                    Collections
-                    <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
-                  </Button>
+               <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md relative group" onClick={() => navigate('/creators')}>
+                 Creators
+                 <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
+               </Button>
+                
+               <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md relative group" onClick={() => navigate('/collections')}>
+                 Collections
+                 <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
+               </Button>
               {/* Gradient Create Text for tablets/desktop when connected */}
               {isConnected && <button onClick={() => navigate('/create')} className="hidden md:inline bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent font-semibold hover:opacity-80 transition-opacity cursor-pointer">+Create</button>}
             </div>
