@@ -14,16 +14,19 @@ import { useSBTFactory } from '@/hooks/useSBTFactory';
 import { useWallet } from '@/hooks/useWallet';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Plus, Coins, Award, Palette, Zap } from 'lucide-react';
-
 export function CreationTypeSelector() {
-  const { address, user } = useWallet();
-  const { toast } = useToast();
+  const {
+    address,
+    user
+  } = useWallet();
+  const {
+    toast
+  } = useToast();
   const [activeTab, setActiveTab] = useState('nft');
 
   // Check if user is verified creator
   if (!user?.is_verified_creator) {
-    return (
-      <Card className="max-w-2xl mx-auto">
+    return <Card className="max-w-2xl mx-auto">
         <CardContent className="p-8 text-center">
           <Award className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
           <h2 className="text-2xl font-bold mb-2">Verification Required</h2>
@@ -31,8 +34,7 @@ export function CreationTypeSelector() {
             You need to be a verified creator to access creation tools.
           </p>
         </CardContent>
-      </Card>
-    );
+      </Card>;
   }
 
   // NFT Collection Form
@@ -41,10 +43,11 @@ export function CreationTypeSelector() {
     symbol: '',
     description: '',
     baseURI: '',
-    royaltyFee: 500, // 5%
+    royaltyFee: 500,
+    // 5%
     royaltyReceiver: address || '',
     mintPrice: '0.1',
-    maxSupply: 10000,
+    maxSupply: 10000
   });
 
   // SBT Form
@@ -53,42 +56,37 @@ export function CreationTypeSelector() {
     symbol: '',
     description: '',
     burnable: false,
-    revocable: false,
+    revocable: false
   });
-
   const {
     createCollection,
     isLoading: isCreatingNFT,
     isSuccess: nftSuccess,
     hash: nftHash
   } = useNFTCollectionFactory();
-
   const {
     createSBT,
     isLoading: isCreatingSBT,
     isSuccess: sbtSuccess,
     hash: sbtHash
   } = useSBTFactory();
-
   const handleCreateNFTCollection = async () => {
     if (!address) {
       toast({
         title: "Wallet not connected",
         description: "Please connect your wallet to create a collection",
-        variant: "destructive",
+        variant: "destructive"
       });
       return;
     }
-
     if (!nftForm.name || !nftForm.symbol) {
       toast({
         title: "Missing required fields",
         description: "Please fill in all required fields",
-        variant: "destructive",
+        variant: "destructive"
       });
       return;
     }
-
     try {
       await createCollection({
         name: nftForm.name,
@@ -97,46 +95,41 @@ export function CreationTypeSelector() {
         royaltyFee: nftForm.royaltyFee,
         royaltyReceiver: nftForm.royaltyReceiver || address,
         mintPrice: nftForm.mintPrice,
-        maxSupply: nftForm.maxSupply,
+        maxSupply: nftForm.maxSupply
       });
     } catch (error) {
       console.error('Error creating NFT collection:', error);
     }
   };
-
   const handleCreateSBT = async () => {
     if (!address) {
       toast({
         title: "Wallet not connected",
         description: "Please connect your wallet to create an SBT",
-        variant: "destructive",
+        variant: "destructive"
       });
       return;
     }
-
     if (!sbtForm.name || !sbtForm.symbol) {
       toast({
         title: "Missing required fields",
         description: "Please fill in all required fields",
-        variant: "destructive",
+        variant: "destructive"
       });
       return;
     }
-
     try {
       await createSBT({
         name: sbtForm.name,
         symbol: sbtForm.symbol,
         burnable: sbtForm.burnable,
-        revocable: sbtForm.revocable,
+        revocable: sbtForm.revocable
       });
     } catch (error) {
       console.error('Error creating SBT:', error);
     }
   };
-
-  return (
-    <div className="max-w-4xl mx-auto space-y-6">
+  return <div className="max-w-4xl mx-auto space-y-6">
       {/* Header */}
       <div className="text-center space-y-4">
         <h1 className="text-3xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
@@ -169,121 +162,86 @@ export function CreationTypeSelector() {
                 NFT Collection Details
               </CardTitle>
               <div className="flex items-center gap-2">
-                <Badge variant="outline" className="text-lumio-primary border-lumio-primary">
-                  <Coins className="w-3 h-3 mr-1" />
-                  Platform Fee: 1000 G
-                </Badge>
+                
               </div>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <Label htmlFor="nft-name">Collection Name *</Label>
-                  <Input
-                    id="nft-name"
-                    placeholder="My Awesome Collection"
-                    value={nftForm.name}
-                    onChange={(e) => setNftForm({ ...nftForm, name: e.target.value })}
-                  />
+                  <Input id="nft-name" placeholder="My Awesome Collection" value={nftForm.name} onChange={e => setNftForm({
+                  ...nftForm,
+                  name: e.target.value
+                })} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="nft-symbol">Symbol *</Label>
-                  <Input
-                    id="nft-symbol"
-                    placeholder="MAC"
-                    value={nftForm.symbol}
-                    onChange={(e) => setNftForm({ ...nftForm, symbol: e.target.value.toUpperCase() })}
-                  />
+                  <Input id="nft-symbol" placeholder="MAC" value={nftForm.symbol} onChange={e => setNftForm({
+                  ...nftForm,
+                  symbol: e.target.value.toUpperCase()
+                })} />
                 </div>
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="nft-description">Description</Label>
-                <Textarea
-                  id="nft-description"
-                  placeholder="Describe your collection..."
-                  value={nftForm.description}
-                  onChange={(e) => setNftForm({ ...nftForm, description: e.target.value })}
-                />
+                <Textarea id="nft-description" placeholder="Describe your collection..." value={nftForm.description} onChange={e => setNftForm({
+                ...nftForm,
+                description: e.target.value
+              })} />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <Label htmlFor="mint-price">Mint Price (G)</Label>
-                  <Input
-                    id="mint-price"
-                    type="number"
-                    step="0.01"
-                    placeholder="0.1"
-                    value={nftForm.mintPrice}
-                    onChange={(e) => setNftForm({ ...nftForm, mintPrice: e.target.value })}
-                  />
+                  <Input id="mint-price" type="number" step="0.01" placeholder="0.1" value={nftForm.mintPrice} onChange={e => setNftForm({
+                  ...nftForm,
+                  mintPrice: e.target.value
+                })} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="max-supply">Max Supply</Label>
-                  <Input
-                    id="max-supply"
-                    type="number"
-                    placeholder="10000"
-                    value={nftForm.maxSupply}
-                    onChange={(e) => setNftForm({ ...nftForm, maxSupply: parseInt(e.target.value) || 0 })}
-                  />
+                  <Input id="max-supply" type="number" placeholder="10000" value={nftForm.maxSupply} onChange={e => setNftForm({
+                  ...nftForm,
+                  maxSupply: parseInt(e.target.value) || 0
+                })} />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <Label htmlFor="royalty-fee">Royalty Fee (%)</Label>
-                  <Input
-                    id="royalty-fee"
-                    type="number"
-                    min="0"
-                    max="10"
-                    step="0.1"
-                    placeholder="5"
-                    value={nftForm.royaltyFee / 100}
-                    onChange={(e) => setNftForm({ ...nftForm, royaltyFee: parseFloat(e.target.value) * 100 })}
-                  />
+                  <Input id="royalty-fee" type="number" min="0" max="10" step="0.1" placeholder="5" value={nftForm.royaltyFee / 100} onChange={e => setNftForm({
+                  ...nftForm,
+                  royaltyFee: parseFloat(e.target.value) * 100
+                })} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="base-uri">Base URI (Optional)</Label>
-                  <Input
-                    id="base-uri"
-                    placeholder="https://api.example.com/metadata/"
-                    value={nftForm.baseURI}
-                    onChange={(e) => setNftForm({ ...nftForm, baseURI: e.target.value })}
-                  />
+                  <Input id="base-uri" placeholder="https://api.example.com/metadata/" value={nftForm.baseURI} onChange={e => setNftForm({
+                  ...nftForm,
+                  baseURI: e.target.value
+                })} />
                 </div>
               </div>
 
               <Separator />
 
-              <Button 
-                onClick={handleCreateNFTCollection}
-                disabled={isCreatingNFT || !nftForm.name || !nftForm.symbol}
-                className="w-full"
-                size="lg"
-              >
-                {isCreatingNFT ? (
-                  <>
+              <Button onClick={handleCreateNFTCollection} disabled={isCreatingNFT || !nftForm.name || !nftForm.symbol} className="w-full" size="lg">
+                {isCreatingNFT ? <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                     Creating Collection...
-                  </>
-                ) : (
-                  <>
+                  </> : <>
                     <Plus className="w-4 h-4 mr-2" />
                     Create NFT Collection
-                  </>
-                )}
+                  </>}
               </Button>
 
-              {nftSuccess && nftHash && (
-                <div className="p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
+              {nftSuccess && nftHash && <div className="p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
                   <p className="text-green-800 dark:text-green-200 text-sm">
                     ✅ Collection created successfully! Transaction hash: {nftHash}
                   </p>
-                </div>
-              )}
+                </div>}
             </CardContent>
           </Card>
         </TabsContent>
@@ -296,47 +254,32 @@ export function CreationTypeSelector() {
                 <Award className="w-5 h-5 text-lumio-primary" />
                 SBT Collection Details
               </CardTitle>
-              <div className="flex items-center gap-2">
-                <Badge variant="outline" className="text-lumio-primary border-lumio-primary">
-                  <Coins className="w-3 h-3 mr-1" />
-                  Platform Fee: 2500 G
-                </Badge>
-                <Badge variant="secondary">
-                  <Zap className="w-3 h-3 mr-1" />
-                  Soulbound
-                </Badge>
-              </div>
+              
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <Label htmlFor="sbt-name">SBT Name *</Label>
-                  <Input
-                    id="sbt-name"
-                    placeholder="Achievement Badge"
-                    value={sbtForm.name}
-                    onChange={(e) => setSbtForm({ ...sbtForm, name: e.target.value })}
-                  />
+                  <Input id="sbt-name" placeholder="Achievement Badge" value={sbtForm.name} onChange={e => setSbtForm({
+                  ...sbtForm,
+                  name: e.target.value
+                })} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="sbt-symbol">Symbol *</Label>
-                  <Input
-                    id="sbt-symbol"
-                    placeholder="ACH"
-                    value={sbtForm.symbol}
-                    onChange={(e) => setSbtForm({ ...sbtForm, symbol: e.target.value.toUpperCase() })}
-                  />
+                  <Input id="sbt-symbol" placeholder="ACH" value={sbtForm.symbol} onChange={e => setSbtForm({
+                  ...sbtForm,
+                  symbol: e.target.value.toUpperCase()
+                })} />
                 </div>
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="sbt-description">Description</Label>
-                <Textarea
-                  id="sbt-description"
-                  placeholder="Describe your soulbound token collection..."
-                  value={sbtForm.description}
-                  onChange={(e) => setSbtForm({ ...sbtForm, description: e.target.value })}
-                />
+                <Textarea id="sbt-description" placeholder="Describe your soulbound token collection..." value={sbtForm.description} onChange={e => setSbtForm({
+                ...sbtForm,
+                description: e.target.value
+              })} />
               </div>
 
               <div className="space-y-4">
@@ -349,10 +292,10 @@ export function CreationTypeSelector() {
                       Allow token holders to burn their SBTs
                     </p>
                   </div>
-                  <Switch
-                    checked={sbtForm.burnable}
-                    onCheckedChange={(checked) => setSbtForm({ ...sbtForm, burnable: checked })}
-                  />
+                  <Switch checked={sbtForm.burnable} onCheckedChange={checked => setSbtForm({
+                  ...sbtForm,
+                  burnable: checked
+                })} />
                 </div>
 
                 <div className="flex items-center justify-between p-4 border rounded-lg">
@@ -362,45 +305,33 @@ export function CreationTypeSelector() {
                       Allow contract owner to revoke SBTs
                     </p>
                   </div>
-                  <Switch
-                    checked={sbtForm.revocable}
-                    onCheckedChange={(checked) => setSbtForm({ ...sbtForm, revocable: checked })}
-                  />
+                  <Switch checked={sbtForm.revocable} onCheckedChange={checked => setSbtForm({
+                  ...sbtForm,
+                  revocable: checked
+                })} />
                 </div>
               </div>
 
               <Separator />
 
-              <Button 
-                onClick={handleCreateSBT}
-                disabled={isCreatingSBT || !sbtForm.name || !sbtForm.symbol}
-                className="w-full"
-                size="lg"
-              >
-                {isCreatingSBT ? (
-                  <>
+              <Button onClick={handleCreateSBT} disabled={isCreatingSBT || !sbtForm.name || !sbtForm.symbol} className="w-full" size="lg">
+                {isCreatingSBT ? <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                     Creating SBT...
-                  </>
-                ) : (
-                  <>
+                  </> : <>
                     <Plus className="w-4 h-4 mr-2" />
                     Create SBT Collection
-                  </>
-                )}
+                  </>}
               </Button>
 
-              {sbtSuccess && sbtHash && (
-                <div className="p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
+              {sbtSuccess && sbtHash && <div className="p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
                   <p className="text-green-800 dark:text-green-200 text-sm">
                     ✅ SBT created successfully! Transaction hash: {sbtHash}
                   </p>
-                </div>
-              )}
+                </div>}
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
-  );
+    </div>;
 }
