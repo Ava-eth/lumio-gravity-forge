@@ -94,7 +94,7 @@ export function Navbar() {
                 <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md" onClick={() => navigate('/creators')}>
                   Creators
                 </Button>
-                <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md">
+                <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md" onClick={() => navigate('/collections')}>
                   Collections
                 </Button>
               {/* Gradient Create Text for tablets/desktop when connected */}
@@ -246,7 +246,10 @@ export function Navbar() {
                      Creators
                    </Button>
                    
-                   <Button variant="ghost" className="w-full justify-start">
+                   <Button variant="ghost" className="w-full justify-start" onClick={() => {
+                navigate('/collections');
+                setIsMobileMenuOpen(false);
+              }}>
                      Collections
                    </Button>
                   
