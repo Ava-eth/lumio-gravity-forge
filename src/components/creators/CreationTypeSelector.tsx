@@ -135,9 +135,7 @@ export function CreationTypeSelector() {
         <h1 className="text-3xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
           Create Your Collection
         </h1>
-        <p className="text-muted-foreground max-w-2xl mx-auto">
-          Choose between creating a traditional NFT collection or a Soulbound Token (SBT) collection
-        </p>
+        
       </div>
 
       {/* Creation Type Tabs */}
