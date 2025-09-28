@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { useEffect } from 'react';
 
 export interface UserStats {
   totalSales: number;
@@ -9,7 +10,7 @@ export interface UserStats {
 }
 
 export function useUserStats(walletAddress: string) {
-  return useQuery({
+  const query = useQuery({
     queryKey: ['user-stats', walletAddress],
     queryFn: async (): Promise<UserStats> => {
       if (!walletAddress) {
@@ -38,16 +39,46 @@ export function useUserStats(walletAddress: string) {
         .rpc('get_user_marketplace_stats', { user_wallet: walletAddress })
         .single();
 
-      // For now, followers is a placeholder since we don't have a follow system
-      const followers = Math.floor(Math.random() * 1000); // Replace with real follow count when implemented
+      // Get real followers count
+      const { count: followersCount } = await supabase
+        .from('user_follows')
+        .select('id', { count: 'exact' })
+        .eq('following_id', user.id);
 
       return {
         totalSales: marketplaceStats?.items_sold || 0,
         totalNFTs: nftCount || 0,
-        followers,
+        followers: followersCount || 0,
         totalVolume: marketplaceStats?.total_sales_value || 0
       };
     },
     enabled: !!walletAddress
   });
+
+  // Set up real-time subscription for followers updates
+  useEffect(() => {
+    if (!walletAddress) return;
+
+    const channel = supabase
+      .channel('user-follows-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'user_follows'
+        },
+        () => {
+          // Refetch user stats when follows change
+          query.refetch();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [walletAddress, query]);
+
+  return query;
 }
