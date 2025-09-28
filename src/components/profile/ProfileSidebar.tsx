@@ -49,7 +49,7 @@ export function ProfileSidebar({
     icon: Gavel,
     description: 'Auction management'
   }] : [])];
-  return <Sidebar side="left" className="w-64 bg-sidebar border-r border-sidebar-border backdrop-blur-sm">
+  return <Sidebar side="left" className="w-64 bg-sidebar border-r border-sidebar-border backdrop-blur-sm h-screen overflow-y-scroll [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
       <SidebarHeader className="p-6 border-b border-sidebar-border">
         <div className="bg-sidebar-accent/50 rounded-xl p-4 border border-sidebar-border">
           <h2 className="text-lg font-semibold text-sidebar-foreground mb-4">Profile Menu</h2>
