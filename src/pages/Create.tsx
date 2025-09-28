@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { CreatorVerification } from "@/components/sections/creator-verification";
-import { UnifiedNFTCreationInterface } from "@/components/nft/UnifiedNFTCreationInterface";
+import { CreationTypeSelector } from "@/components/creators/CreationTypeSelector";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Shield, Plus, Zap } from "lucide-react";
@@ -72,29 +72,9 @@ const Create = () => {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="container mx-auto px-4 py-16">
-          <div className="max-w-4xl mx-auto">
-            <div className="text-center mb-8">
-              <h1 className="text-4xl font-bold mb-4">
-                Create{" "}
-                <span className="bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
-                  NFTs
-                </span>
-              </h1>
-              <p className="text-muted-foreground">
-                Welcome, verified creator! Mint your NFTs directly on Gravity Chain.
-              </p>
-              <div className="flex items-center justify-center gap-2 mt-4">
-                <Zap className="w-4 h-4 text-lumio-primary" />
-                <span className="text-sm text-muted-foreground">
-                  Live minting on Gravity Chain • Max file size: 5MB
-                </span>
-              </div>
-            </div>
-
-            <UnifiedNFTCreationInterface />
-          </div>
-        </div>
+         <div className="container mx-auto px-4 py-16">
+           <CreationTypeSelector />
+         </div>
         <Footer />
       </div>
     );

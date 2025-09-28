@@ -2,6 +2,7 @@ import { useAccount, useWriteContract, useWaitForTransactionReceipt, useReadCont
 import { SBT_FACTORY_CONFIG } from '@/config/sbt-contracts';
 import { gravityChain } from '@/config/wagmi';
 import { useToast } from '@/hooks/use-toast';
+import { parseEther } from 'viem';
 
 interface CreateSBTParams {
   name: string;
@@ -55,12 +56,21 @@ export function useSBTFactory() {
     }
 
     try {
+      // Platform fee: 2500G for SBT deployment
+      const platformFee = parseEther("2500");
+      
       writeContract({
         address: SBT_FACTORY_CONFIG.address as `0x${string}`,
         abi: SBT_FACTORY_CONFIG.abi,
         functionName: 'createSBT',
         args: [params.name, params.symbol, params.burnable, params.revocable],
+        value: platformFee,
       } as any);
+
+      toast({
+        title: "SBT creation initiated",
+        description: "Please confirm the transaction in your wallet",
+      });
     } catch (error: any) {
       console.error('Error creating SBT:', error);
       toast({
