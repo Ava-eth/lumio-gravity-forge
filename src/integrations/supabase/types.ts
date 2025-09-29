@@ -635,6 +635,7 @@ export type Database = {
           id: string
           instagram_url: string | null
           is_verified_creator: boolean | null
+          privacy_settings: Json | null
           profile_completed: boolean | null
           twitter_url: string | null
           updated_at: string
@@ -653,6 +654,7 @@ export type Database = {
           id?: string
           instagram_url?: string | null
           is_verified_creator?: boolean | null
+          privacy_settings?: Json | null
           profile_completed?: boolean | null
           twitter_url?: string | null
           updated_at?: string
@@ -671,6 +673,7 @@ export type Database = {
           id?: string
           instagram_url?: string | null
           is_verified_creator?: boolean | null
+          privacy_settings?: Json | null
           profile_completed?: boolean | null
           twitter_url?: string | null
           updated_at?: string
@@ -820,6 +823,17 @@ export type Database = {
           user_id: string
         }[]
       }
+      get_user_activities_with_privacy: {
+        Args: { target_wallet: string; viewer_wallet?: string }
+        Returns: {
+          activity_type: string
+          created_at: string
+          currency: string
+          id: string
+          nft_name: string
+          price: number
+        }[]
+      }
       get_user_contracts_with_stats: {
         Args: { user_wallet: string }
         Returns: {
@@ -868,6 +882,22 @@ export type Database = {
           total_sales_value: number
           won_auctions: number
         }[]
+      }
+      get_user_nfts_with_privacy: {
+        Args: { target_wallet: string; viewer_wallet?: string }
+        Returns: {
+          created_at: string
+          description: string
+          id: string
+          image_url: string
+          is_listed: boolean
+          name: string
+          price: number
+        }[]
+      }
+      get_user_profile_with_privacy: {
+        Args: { target_wallet: string; viewer_wallet?: string }
+        Returns: Json
       }
       get_verified_creators: {
         Args: Record<PropertyKey, never>
