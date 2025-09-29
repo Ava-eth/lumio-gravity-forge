@@ -134,7 +134,6 @@ export function CreatorCard({ creator }: CreatorCardProps) {
               creatorWallet={creator.wallet_address} 
               variant="outline" 
               size="sm" 
-              className="flex-1"
             />
             <Button 
               variant="default" 
