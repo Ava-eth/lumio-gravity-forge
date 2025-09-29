@@ -25,6 +25,12 @@ export default function Creators() {
   const navigate = useNavigate();
   const [creators, setCreators] = useState<Creator[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Scroll to top when component mounts
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
   useEffect(() => {
     const fetchCreators = async () => {
       try {
@@ -61,7 +67,7 @@ export default function Creators() {
     };
     fetchCreators();
   }, []);
-  return <div className="min-h-screen bg-background">
+  return <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
       {/* Header */}
       <div className="bg-[url('https://imgur.com/60KJwpn.png')] bg-cover bg-center py-12 sm:py-16">
@@ -78,12 +84,12 @@ export default function Creators() {
       </div>
 
       {/* Creators Grid */}
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 flex-1">
         {isLoading ? <div className="flex justify-center items-center py-12">
             <Loader2 className="w-8 h-8 animate-spin text-lumio-primary" />
           </div> : creators.length === 0 ? <div className="text-center py-12">
             <p className="text-muted-foreground">No verified creators found.</p>
-          </div> : <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6 lg:gap-8">
+          </div> : <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4 lg:gap-6">
             {creators.map(creator => <CreatorCard key={creator.id} creator={creator} />)}
           </div>}
       </div>

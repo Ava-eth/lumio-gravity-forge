@@ -15,6 +15,11 @@ const Create = () => {
   const [verificationStatus, setVerificationStatus] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
+  // Scroll to top when component mounts
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
   useEffect(() => {
     if (isConnected && user) {
       checkVerificationStatus();
@@ -32,9 +37,9 @@ const Create = () => {
 
   if (!isConnected) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-background flex flex-col">
         <Navbar />
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-16 flex-1">
           <Card className="max-w-2xl mx-auto">
             <CardContent className="p-6 sm:p-8 text-center">
               <Shield className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
@@ -52,9 +57,9 @@ const Create = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-background flex flex-col">
         <Navbar />
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-16 flex-1">
           <div className="max-w-2xl mx-auto">
             <div className="animate-pulse space-y-4">
               <div className="h-8 bg-muted rounded w-1/2 mx-auto" />
@@ -70,9 +75,9 @@ const Create = () => {
 
   if (verificationStatus?.isVerifiedCreator) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-background flex flex-col">
         <Navbar />
-         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-16">
+         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-16 flex-1">
            <CreationTypeSelector />
          </div>
         <Footer />
@@ -81,9 +86,9 @@ const Create = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-16">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-16 flex-1">
         <div className="text-center mb-8">
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-4">
             Become a{" "}
