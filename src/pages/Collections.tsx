@@ -30,7 +30,20 @@ const Collections = () => {
         <HorizontalNFTGrid title="📈 Trending" metricType="most_viewed" />
         
         {/* Best Sellers Horizontal Scroll */}
-        <HorizontalNFTGrid title="💎 Best Sellers" metricType="most_bought" />
+       <HorizontalNFTGrid 
+  title={
+    <span className="flex items-center gap-2">
+      <img 
+        src="https://imgur.com/kJNmSey.png" 
+        alt="Logo" 
+        className="w-5 h-5 object-contain" 
+      />
+      Best Sellers
+    </span>
+  } 
+  metricType="most_bought" 
+/>
+
 
         {/* All NFTs with Sorting */}
         <NFTSortedList />
