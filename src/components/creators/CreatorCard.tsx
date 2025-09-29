@@ -41,7 +41,7 @@ export function CreatorCard({ creator }: CreatorCardProps) {
   };
 
   return (
-    <Card className="overflow-hidden hover:shadow-lg transition-shadow scale-75">
+    <Card className="overflow-hidden hover:shadow-lg transition-shadow">
       {/* Banner */}
       <div className="h-24 bg-gradient-to-r from-lumio-primary/20 to-lumio-secondary/20 relative">
         {creator.banner_url ? (
