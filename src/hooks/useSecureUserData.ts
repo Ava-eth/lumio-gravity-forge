@@ -24,149 +24,84 @@ export interface PrivateUserData extends PublicUserData {
   verification_date: string | null;
 }
 
-// Hook to get public user data (safe for everyone to see)
+// Hook to get user data using secure functions (returns public or private based on ownership)
+export function useUserDataByWallet(walletAddress: string | null) {
+  const { address: currentUserAddress } = useWallet();
+
+  return useQuery({
+    queryKey: ['secure-user-data', walletAddress, currentUserAddress],
+    queryFn: async () => {
+      if (!walletAddress) return null;
+
+      const { data, error } = await supabase
+        .rpc('get_safe_user_profile_by_wallet', {
+          target_wallet: walletAddress,
+          viewer_wallet: currentUserAddress || null
+        });
+
+      if (error) throw error;
+      return data as any;
+    },
+    enabled: !!walletAddress
+  });
+}
+
+// Hook to get public user data by ID
 export function usePublicUserData(userId: string | null) {
+  const { address: currentUserAddress } = useWallet();
+
   return useQuery({
     queryKey: ['public-user-data', userId],
     queryFn: async (): Promise<PublicUserData | null> => {
       if (!userId) return null;
 
       const { data, error } = await supabase
-        .from('users')
-        .select('id, display_name, avatar_url, is_verified_creator, created_at')
-        .eq('id', userId)
-        .single();
+        .rpc('get_safe_user_profile', {
+          target_user_id: userId,
+          viewer_wallet: currentUserAddress || null
+        });
 
       if (error) throw error;
-      return data;
+      return data as unknown as PublicUserData | null;
     },
     enabled: !!userId
   });
 }
 
-// Hook to get user's own private data (only if viewing own profile)
-export function usePrivateUserData(targetWalletAddress: string | null) {
-  const { address: currentUserAddress } = useWallet();
-  
-  return useQuery({
-    queryKey: ['private-user-data', targetWalletAddress],
-    queryFn: async (): Promise<PrivateUserData | null> => {
-      if (!targetWalletAddress || !currentUserAddress) return null;
-      
-      // Only allow users to see their own private data
-      if (targetWalletAddress.toLowerCase() !== currentUserAddress.toLowerCase()) {
-        throw new Error('Unauthorized: Cannot access private user data');
-      }
-
-      const { data, error } = await supabase
-        .from('users')
-        .select('*')
-        .eq('wallet_address', targetWalletAddress)
-        .single();
-
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!targetWalletAddress && !!currentUserAddress
-  });
-}
-
-// Hook to get user data by wallet address (returns public or private based on ownership)
-export function useUserDataByWallet(walletAddress: string | null) {
-  const { address: currentUserAddress } = useWallet();
-  const isOwnProfile = currentUserAddress && walletAddress && 
-    currentUserAddress.toLowerCase() === walletAddress.toLowerCase();
-
-  // If viewing own profile, get private data
-  const privateQuery = usePrivateUserData(isOwnProfile ? walletAddress : null);
-  
-  // If viewing someone else's profile, get public data only
-  const publicQuery = useQuery({
-    queryKey: ['public-user-data-by-wallet', walletAddress],
-    queryFn: async (): Promise<PublicUserData | null> => {
-      if (!walletAddress || isOwnProfile) return null;
-
-      const { data, error } = await supabase
-        .from('users')
-        .select('id, display_name, avatar_url, is_verified_creator, created_at')
-        .eq('wallet_address', walletAddress)
-        .single();
-
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!walletAddress && !isOwnProfile
-  });
-
-  if (isOwnProfile) {
-    return {
-      data: privateQuery.data,
-      isLoading: privateQuery.isLoading,
-      error: privateQuery.error,
-      isOwnProfile: true
-    };
-  }
-
-  return {
-    data: publicQuery.data,
-    isLoading: publicQuery.isLoading,
-    error: publicQuery.error,
-    isOwnProfile: false
-  };
-}
-
 // Hook for secure follow relationships (only show own follows/followers)
 export function useSecureFollowData() {
-  const { address, user } = useWallet();
+  const { address } = useWallet();
 
   const followingQuery = useQuery({
     queryKey: ['secure-following', address],
     queryFn: async () => {
-      if (!address || !user?.id) return [];
+      if (!address) return [];
 
       const { data, error } = await supabase
-        .from('user_follows')
-        .select(`
-          following_id,
-          created_at,
-          following:following_id (
-            id,
-            display_name,
-            avatar_url,
-            is_verified_creator
-          )
-        `)
-        .eq('follower_id', user.id);
+        .rpc('get_user_following', {
+          user_wallet: address
+        });
 
       if (error) throw error;
       return data || [];
     },
-    enabled: !!address && !!user?.id
+    enabled: !!address
   });
 
   const followersQuery = useQuery({
     queryKey: ['secure-followers', address],
     queryFn: async () => {
-      if (!address || !user?.id) return [];
+      if (!address) return [];
 
       const { data, error } = await supabase
-        .from('user_follows')
-        .select(`
-          follower_id,
-          created_at,
-          follower:follower_id (
-            id,
-            display_name,
-            avatar_url,
-            is_verified_creator
-          )
-        `)
-        .eq('following_id', user.id);
+        .rpc('get_user_followers', {
+          user_wallet: address
+        });
 
       if (error) throw error;
       return data || [];
     },
-    enabled: !!address && !!user?.id
+    enabled: !!address
   });
 
   return {
