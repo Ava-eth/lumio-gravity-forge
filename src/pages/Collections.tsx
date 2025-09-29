@@ -28,7 +28,7 @@ const Collections = () => {
   title={
     <span className="flex items-center gap-2">
       <img 
-        src="https://imgur.com/kJNmSey.png" 
+        src="https://imgur.com/TZws6Z9.png" 
         alt="Logo" 
         className="w-10 h-10 object-contain" 
       />
