@@ -41,7 +41,7 @@ export function CreatorCard({ creator }: CreatorCardProps) {
   };
 
   return (
-    <Card className="overflow-hidden hover:shadow-lg transition-shadow scale-100">
+    <Card className="overflow-hidden hover:shadow-lg transition-shadow scale-100 max-w-sm mx-auto w-full">
       {/* Banner */}
       <div className="h-24 bg-gradient-to-r from-lumio-primary/20 to-lumio-secondary/20 relative">
         {creator.banner_url ? (
@@ -128,21 +128,24 @@ export function CreatorCard({ creator }: CreatorCardProps) {
         </div>
 
         {/* Action Buttons */}
-        <div className="flex gap-2">
-          <FollowButton 
-            creatorWallet={creator.wallet_address} 
-            variant="outline" 
-            size="sm" 
-          />
-          <Button 
-            variant="default" 
-            className="flex-1"
-            onClick={() => navigate(`/profile/${creator.wallet_address}`)}
-          >
-            <Eye className="h-4 w-4 mr-2" />
-            View Profile
-          </Button>
-          <Button variant="outline" className="flex-1">
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-2">
+            <FollowButton 
+              creatorWallet={creator.wallet_address} 
+              variant="outline" 
+              size="sm" 
+              className="flex-1"
+            />
+            <Button 
+              variant="default" 
+              className="flex-1"
+              onClick={() => navigate(`/profile/${creator.wallet_address}`)}
+            >
+              <Eye className="h-4 w-4 mr-1" />
+              View
+            </Button>
+          </div>
+          <Button variant="outline" className="w-full">
             <Trophy className="h-4 w-4 mr-2" />
             Collection
           </Button>
