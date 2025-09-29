@@ -685,6 +685,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_view_user_profile: {
+        Args: { target_user_id: string; viewer_wallet: string }
+        Returns: boolean
+      }
       check_profile_completion: {
         Args: { user_row: Database["public"]["Tables"]["users"]["Row"] }
         Returns: boolean
@@ -823,6 +827,10 @@ export type Database = {
           total_nfts_created: number
         }[]
       }
+      get_user_id_from_wallet: {
+        Args: { wallet_addr: string }
+        Returns: string
+      }
       get_user_marketplace_stats: {
         Args: { user_wallet: string }
         Returns: {
@@ -837,6 +845,10 @@ export type Database = {
         Args: {
           collection_row: Database["public"]["Tables"]["collections"]["Row"]
         }
+        Returns: boolean
+      }
+      users_are_connected: {
+        Args: { user1_wallet: string; user2_wallet: string }
         Returns: boolean
       }
     }
