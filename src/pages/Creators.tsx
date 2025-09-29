@@ -34,11 +34,11 @@ export default function Creators() {
   useEffect(() => {
     const fetchCreators = async () => {
       try {
-        // Fetch verified creators from database
+        // Fetch verified creators from public view (security-compliant)
         const {
           data: users,
           error
-        } = await supabase.from('users').select('*').eq('is_verified_creator', true).order('created_at', {
+        } = await supabase.from('user_public_profiles').select('*').eq('is_verified_creator', true).order('created_at', {
           ascending: false
         });
         if (error) throw error;
