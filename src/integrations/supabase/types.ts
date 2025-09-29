@@ -73,6 +73,13 @@ export type Database = {
             foreignKeyName: "activities_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
+            referencedRelation: "user_public_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activities_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -182,6 +189,13 @@ export type Database = {
           website_url?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "collections_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "user_public_profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "collections_creator_id_fkey"
             columns: ["creator_id"]
@@ -316,6 +330,13 @@ export type Database = {
             foreignKeyName: "marketplace_items_buyer_id_fkey"
             columns: ["buyer_id"]
             isOneToOne: false
+            referencedRelation: "user_public_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_items_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -324,6 +345,13 @@ export type Database = {
             columns: ["nft_id"]
             isOneToOne: false
             referencedRelation: "nfts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_items_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "user_public_profiles"
             referencedColumns: ["id"]
           },
           {
@@ -456,7 +484,21 @@ export type Database = {
             foreignKeyName: "nfts_creator_id_fkey"
             columns: ["creator_id"]
             isOneToOne: false
+            referencedRelation: "user_public_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nfts_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nfts_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "user_public_profiles"
             referencedColumns: ["id"]
           },
           {
@@ -582,6 +624,13 @@ export type Database = {
             foreignKeyName: "user_contracts_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
+            referencedRelation: "user_public_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_contracts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -611,7 +660,21 @@ export type Database = {
             foreignKeyName: "user_follows_follower_id_fkey"
             columns: ["follower_id"]
             isOneToOne: false
+            referencedRelation: "user_public_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_follows_follower_id_fkey"
+            columns: ["follower_id"]
+            isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_follows_following_id_fkey"
+            columns: ["following_id"]
+            isOneToOne: false
+            referencedRelation: "user_public_profiles"
             referencedColumns: ["id"]
           },
           {
@@ -682,7 +745,30 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      user_public_profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string | null
+          display_name: string | null
+          id: string | null
+          is_verified_creator: boolean | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string | null
+          display_name?: string | null
+          id?: string | null
+          is_verified_creator?: boolean | null
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string | null
+          display_name?: string | null
+          id?: string | null
+          is_verified_creator?: boolean | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       can_view_user_profile: {
@@ -777,6 +863,14 @@ export type Database = {
           token_id: number
         }[]
       }
+      get_safe_user_profile: {
+        Args: { target_user_id: string; viewer_wallet?: string }
+        Returns: Json
+      }
+      get_safe_user_profile_by_wallet: {
+        Args: { target_wallet: string; viewer_wallet?: string }
+        Returns: Json
+      }
       get_top_nfts_by_metric: {
         Args: { limit_count?: number; metric_type: string }
         Returns: {
@@ -825,6 +919,26 @@ export type Database = {
           mint_price: number
           total_minted: number
           total_nfts_created: number
+        }[]
+      }
+      get_user_followers: {
+        Args: { user_wallet: string }
+        Returns: {
+          avatar_url: string
+          created_at: string
+          display_name: string
+          follower_id: string
+          is_verified_creator: boolean
+        }[]
+      }
+      get_user_following: {
+        Args: { user_wallet: string }
+        Returns: {
+          avatar_url: string
+          created_at: string
+          display_name: string
+          following_id: string
+          is_verified_creator: boolean
         }[]
       }
       get_user_id_from_wallet: {
