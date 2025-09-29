@@ -24,10 +24,34 @@ const Collections = () => {
         </div>
 
         {/* Top Picks Horizontal Scroll */}
-        <HorizontalNFTGrid title="🔥 Top Picks" metricType="most_liked" />
+                <HorizontalNFTGrid 
+  title={
+    <span className="flex items-center gap-2">
+      <img 
+        src="https://imgur.com/kJNmSey.png" 
+        alt="Logo" 
+        className="w-10 h-10 object-contain" 
+      />
+      Top Pick NFTs
+    </span>
+  } 
+  metricType="most_liked" 
+/>
         
         {/* Trending Horizontal Scroll */}
-        <HorizontalNFTGrid title="📈 Trending" metricType="most_viewed" />
+         <HorizontalNFTGrid 
+  title={
+    <span className="flex items-center gap-2">
+      <img 
+        src="https://imgur.com/nLKYjxu.png" 
+        alt="Logo" 
+        className="w-10 h-10 object-contain" 
+      />
+      Trending NFTs
+    </span>
+  } 
+  metricType="most_viewed" 
+/>
         
         {/* Best Sellers Horizontal Scroll */}
        <HorizontalNFTGrid 
