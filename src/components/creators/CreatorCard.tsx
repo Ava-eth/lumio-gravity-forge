@@ -41,9 +41,9 @@ export function CreatorCard({ creator }: CreatorCardProps) {
   };
 
   return (
-    <Card className="overflow-hidden hover:shadow-lg transition-shadow">
+    <Card className="overflow-hidden hover:shadow-lg transition-shadow scale-75">
       {/* Banner */}
-      <div className="h-32 bg-gradient-to-r from-lumio-primary/20 to-lumio-secondary/20 relative">
+      <div className="h-24 bg-gradient-to-r from-lumio-primary/20 to-lumio-secondary/20 relative">
         {creator.banner_url ? (
           <img 
             src={creator.banner_url} 
@@ -53,8 +53,8 @@ export function CreatorCard({ creator }: CreatorCardProps) {
         ) : (
           <div className="w-full h-full bg-gradient-to-r from-lumio-primary/20 to-lumio-secondary/20" />
         )}
-        <div className="absolute -bottom-6 left-6">
-          <Avatar className="h-16 w-16 border-4 border-background">
+        <div className="absolute -bottom-4 left-4">
+          <Avatar className="h-12 w-12 border-3 border-background">
             <AvatarImage src={creator.avatar_url} />
             <AvatarFallback className="bg-gradient-to-r from-lumio-primary to-lumio-secondary text-background text-lg font-bold">
               {creator.display_name[0]}
@@ -63,9 +63,9 @@ export function CreatorCard({ creator }: CreatorCardProps) {
         </div>
       </div>
 
-      <CardHeader className="pt-8">
+      <CardHeader className="pt-6">
         <div className="flex items-center gap-2 mb-2">
-          <CardTitle className="text-xl">{creator.display_name}</CardTitle>
+          <CardTitle className="text-lg">{creator.display_name}</CardTitle>
           {creator.is_verified_creator && (
             <div className="flex items-center gap-1">
               <img 

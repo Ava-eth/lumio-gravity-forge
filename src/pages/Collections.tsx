@@ -1,13 +1,20 @@
+import { useEffect } from "react";
 import { Navbar } from "@/components/layout/navbar";
+import { Footer } from "@/components/layout/footer";
 import { HorizontalNFTGrid } from "@/components/collections/HorizontalNFTGrid";
 import { NFTSortedList } from "@/components/collections/NFTSortedList";
 
 const Collections = () => {
+  // Scroll to top when component mounts
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
       
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 lg:space-y-12">
+      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 lg:space-y-12 flex-1">
         {/* Header */}
         <div className="text-center space-y-4">
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground">Explore Collections</h1>
@@ -28,6 +35,8 @@ const Collections = () => {
         {/* All NFTs with Sorting */}
         <NFTSortedList />
       </main>
+      
+      <Footer />
     </div>
   );
 };

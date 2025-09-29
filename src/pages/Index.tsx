@@ -3,14 +3,22 @@ import { Hero } from "@/components/sections/hero";
 import { Explore } from "@/components/sections/explore";
 import { UpcomingProjects } from "@/components/sections/upcoming-projects";
 import { Footer } from "@/components/layout/footer";
+import { useEffect } from "react";
 
 const Index = () => {
+  // Scroll to top when component mounts
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
-      <Hero />
-      <Explore />
-      <UpcomingProjects />
+      <div className="flex-1">
+        <Hero />
+        <Explore />
+        <UpcomingProjects />
+      </div>
       <Footer />
     </div>
   );
