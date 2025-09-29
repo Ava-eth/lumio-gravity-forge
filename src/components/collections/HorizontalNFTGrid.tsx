@@ -1,10 +1,10 @@
 import { useTopNFTs } from "@/hooks/useTopNFTs";
 import { NFTCard } from "@/components/ui/nft-card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, ReactNode } from "react";
 
 interface HorizontalNFTGridProps {
-  title: string;
+  title: string | ReactNode;
   metricType?: 'most_liked' | 'most_viewed' | 'most_bought' | 'recent';
 }
 
