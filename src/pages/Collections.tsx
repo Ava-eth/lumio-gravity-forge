@@ -36,7 +36,7 @@ const Collections = () => {
       <img 
         src="https://imgur.com/kJNmSey.png" 
         alt="Logo" 
-        className="w-7 h-7 object-contain" 
+        className="w-10 h-10 object-contain" 
       />
       Best Sellers
     </span>
