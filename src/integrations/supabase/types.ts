@@ -869,6 +869,19 @@ export type Database = {
           won_auctions: number
         }[]
       }
+      get_verified_creators: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_url: string
+          banner_url: string
+          bio: string
+          created_at: string
+          display_name: string
+          id: string
+          is_verified_creator: boolean
+          wallet_address: string
+        }[]
+      }
       is_collection_live: {
         Args: {
           collection_row: Database["public"]["Tables"]["collections"]["Row"]

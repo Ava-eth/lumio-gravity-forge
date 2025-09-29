@@ -34,13 +34,8 @@ export default function Creators() {
   useEffect(() => {
     const fetchCreators = async () => {
       try {
-        // Fetch verified creators from public view (security-compliant)
-        const {
-          data: users,
-          error
-        } = await supabase.from('user_public_profiles').select('*').eq('is_verified_creator', true).order('created_at', {
-          ascending: false
-        });
+        // Fetch verified creators using secure function
+        const { data: users, error } = await supabase.rpc('get_verified_creators');
         if (error) throw error;
 
         // Transform data without dummy stats - stats will be fetched per creator
