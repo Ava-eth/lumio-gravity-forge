@@ -35,9 +35,11 @@ export function Navbar() {
     setIsOpen: setSearchOpen
   } = useSearch();
   const navigate = useNavigate();
-  return <nav className="sticky top-0 z-50 w-full border-b border-border 
+  return (
+    <nav className="sticky top-0 z-50 w-full border-b border-border 
              bg-[url('https://imgur.com/jswpbV0.png')] bg-cover bg-center 
-             backdrop-blur-lg rounded-2xl"> <div className="container mx-auto px-4">
+             backdrop-blur-lg rounded-3xl">
+      <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <div className="flex items-center gap-2 min-w-0">
@@ -309,5 +311,6 @@ export function Navbar() {
             </div>
           </div>}
       </div>
-    </nav>;
+    </nav>
+  );
 }
