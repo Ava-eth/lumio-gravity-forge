@@ -42,7 +42,7 @@ export default function Profile() {
     instagram_url: '',
   });
 
-  const isOwnProfile = !address || address === currentAddress;
+  const isOwnProfile = !address || (address && currentAddress && address.toLowerCase() === currentAddress.toLowerCase());
   const targetAddress = address || currentAddress;
   const { data: userStats } = useUserStats(targetAddress || '');
   const { following } = useFollow();
@@ -255,12 +255,12 @@ export default function Profile() {
             {/* Profile Header */}
             <div className="relative">
               {/* Banner */}
-              <div className="h-48 md:h-64 bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-lg mb-6 relative overflow-hidden">
+              <div className="h-48 md:h-64 w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-lg mb-6 relative overflow-hidden">
                 {profileUser?.banner_url ? (
                   <img 
                     src={profileUser.banner_url} 
                     alt="Profile banner" 
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-center"
                   />
                 ) : (
                   <div className="w-full h-full bg-gradient-to-r from-lumio-primary to-lumio-secondary" />
