@@ -1,45 +1,37 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.19;
+pragma solidity ^0.8.20;
 
-import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import "@openzeppelin/contracts/token/ERC721/extensions/ERC721URIStorage.sol";
 import "@openzeppelin/contracts/token/ERC721/extensions/ERC721Royalty.sol";
-import "@openzeppelin/contracts/utils/Counters.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
+import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 /**
  * @title LumioNFT
- * @dev NFT contract with built-in royalties, minting controls, and batch operations
+ * @dev ERC721 token with minting, royalties, and controlled supply
  */
-contract LumioNFT is ERC721, ERC721URIStorage, ERC721Royalty, Ownable {
-    using Counters for Counters.Counter;
-    
-    Counters.Counter private _tokenIdCounter;
-    
-    // Contract configuration
-    uint256 public immutable maxSupply;
+contract LumioNFT is ERC721, ERC721URIStorage, ERC721Royalty, Ownable, ReentrancyGuard {
+    uint256 private _nextTokenId = 1;
+    uint256 public maxSupply;
     uint256 public mintPrice;
     bool public mintEnabled = true;
     
-    // Stats
-    uint256 public totalMinted;
-    
-    // Events
-    event NFTMinted(address indexed to, uint256 indexed tokenId, string tokenURI);
-    event BatchMinted(address indexed to, uint256 startTokenId, uint256 amount);
-    event MintStateChanged(bool enabled);
+    event Minted(address indexed to, uint256 indexed tokenId, string tokenURI);
+    event BatchMinted(address indexed to, uint256 amount, uint256 startTokenId);
     event MintPriceUpdated(uint256 newPrice);
-    
+    event MintStatusUpdated(bool enabled);
+
     constructor(
         string memory name,
         string memory symbol,
         uint256 _maxSupply,
         uint256 _mintPrice,
+        uint256 _royaltyFee,
         address _royaltyRecipient,
-        uint96 _royaltyFee
-    ) ERC721(name, symbol) {
+        address _owner
+    ) ERC721(name, symbol) Ownable(_owner) {
         require(_maxSupply > 0, "Max supply must be greater than 0");
-        require(_maxSupply <= 1000000, "Max supply cannot exceed 1,000,000");
         require(_royaltyFee <= 1000, "Royalty fee cannot exceed 10%");
         require(_royaltyRecipient != address(0), "Invalid royalty recipient");
         
@@ -47,30 +39,24 @@ contract LumioNFT is ERC721, ERC721URIStorage, ERC721Royalty, Ownable {
         mintPrice = _mintPrice;
         
         // Set default royalty
-        _setDefaultRoyalty(_royaltyRecipient, _royaltyFee);
-        
-        // Start token IDs at 1
-        _tokenIdCounter.increment();
+        _setDefaultRoyalty(_royaltyRecipient, uint96(_royaltyFee));
     }
     
     /**
      * @dev Mint a single NFT
      */
-    function mint(address to, string memory _tokenURI) external payable {
-        require(mintEnabled, "Minting is disabled");
+    function mint(address to, string memory _tokenURI) public payable nonReentrant {
+        require(mintEnabled, "Minting is not enabled");
         require(msg.value >= mintPrice, "Insufficient payment");
-        require(totalMinted < maxSupply, "Max supply reached");
+        require(_nextTokenId <= maxSupply, "Max supply reached");
         require(to != address(0), "Cannot mint to zero address");
-        
-        uint256 tokenId = _tokenIdCounter.current();
-        _tokenIdCounter.increment();
-        totalMinted++;
-        
+
+        uint256 tokenId = _nextTokenId++;
         _safeMint(to, tokenId);
         _setTokenURI(tokenId, _tokenURI);
-        
-        emit NFTMinted(to, tokenId, _tokenURI);
-        
+
+        emit Minted(to, tokenId, _tokenURI);
+
         // Refund excess payment
         if (msg.value > mintPrice) {
             payable(msg.sender).transfer(msg.value - mintPrice);
@@ -80,29 +66,26 @@ contract LumioNFT is ERC721, ERC721URIStorage, ERC721Royalty, Ownable {
     /**
      * @dev Batch mint multiple NFTs
      */
-    function batchMint(address to, uint256 amount, string memory baseURI) external payable {
-        require(mintEnabled, "Minting is disabled");
-        require(amount > 0 && amount <= 100, "Invalid amount (1-100)");
+    function batchMint(address to, uint256 amount, string memory baseURI) public payable nonReentrant {
+        require(mintEnabled, "Minting is not enabled");
+        require(amount > 0, "Amount must be greater than 0");
+        require(_nextTokenId + amount - 1 <= maxSupply, "Exceeds max supply");
         require(msg.value >= mintPrice * amount, "Insufficient payment");
-        require(totalMinted + amount <= maxSupply, "Exceeds max supply");
         require(to != address(0), "Cannot mint to zero address");
-        
-        uint256 startTokenId = _tokenIdCounter.current();
-        
+
+        uint256 startTokenId = _nextTokenId;
+
         for (uint256 i = 0; i < amount; i++) {
-            uint256 tokenId = _tokenIdCounter.current();
-            _tokenIdCounter.increment();
-            totalMinted++;
-            
+            uint256 tokenId = _nextTokenId++;
             _safeMint(to, tokenId);
             
-            // Set URI with token ID appended
+            // Create unique URI for each token
             string memory tokenURI = string(abi.encodePacked(baseURI, "/", _toString(tokenId)));
             _setTokenURI(tokenId, tokenURI);
         }
-        
-        emit BatchMinted(to, startTokenId, amount);
-        
+
+        emit BatchMinted(to, amount, startTokenId);
+
         // Refund excess payment
         uint256 totalCost = mintPrice * amount;
         if (msg.value > totalCost) {
@@ -111,20 +94,17 @@ contract LumioNFT is ERC721, ERC721URIStorage, ERC721Royalty, Ownable {
     }
     
     /**
-     * @dev Owner can mint for free (for giveaways, etc.)
+     * @dev Owner can mint for free
      */
-    function ownerMint(address to, string memory _tokenURI) external onlyOwner {
-        require(totalMinted < maxSupply, "Max supply reached");
+    function ownerMint(address to, string memory _tokenURI) public onlyOwner {
+        require(_nextTokenId <= maxSupply, "Max supply reached");
         require(to != address(0), "Cannot mint to zero address");
-        
-        uint256 tokenId = _tokenIdCounter.current();
-        _tokenIdCounter.increment();
-        totalMinted++;
-        
+
+        uint256 tokenId = _nextTokenId++;
         _safeMint(to, tokenId);
         _setTokenURI(tokenId, _tokenURI);
-        
-        emit NFTMinted(to, tokenId, _tokenURI);
+
+        emit Minted(to, tokenId, _tokenURI);
     }
     
     /**
@@ -132,9 +112,9 @@ contract LumioNFT is ERC721, ERC721URIStorage, ERC721Royalty, Ownable {
      */
     function setMintEnabled(bool enabled) external onlyOwner {
         mintEnabled = enabled;
-        emit MintStateChanged(enabled);
+        emit MintStatusUpdated(enabled);
     }
-    
+
     /**
      * @dev Update mint price
      */
@@ -142,48 +122,49 @@ contract LumioNFT is ERC721, ERC721URIStorage, ERC721Royalty, Ownable {
         mintPrice = newPrice;
         emit MintPriceUpdated(newPrice);
     }
-    
+
     /**
-     * @dev Withdraw contract balance to owner
+     * @dev Withdraw contract balance
      */
-    function withdraw() external onlyOwner {
+    function withdraw() external onlyOwner nonReentrant {
         uint256 balance = address(this).balance;
         require(balance > 0, "No funds to withdraw");
-        
         payable(owner()).transfer(balance);
     }
-    
+
     /**
-     * @dev Emergency withdrawal (if withdraw fails)
+     * @dev Emergency withdraw
      */
     function emergencyWithdraw() external onlyOwner {
-        (bool success, ) = payable(owner()).call{value: address(this).balance}("");
-        require(success, "Emergency withdrawal failed");
+        payable(owner()).transfer(address(this).balance);
     }
     
     /**
-     * @dev Get contract stats
+     * @dev Get current contract statistics
      */
     function getContractStats() external view returns (
-        uint256 _totalMinted,
+        uint256 totalMinted,
         uint256 _maxSupply,
         uint256 _mintPrice,
         bool _mintEnabled,
-        uint256 _remainingSupply
+        uint256 contractBalance
     ) {
         return (
-            totalMinted,
+            _nextTokenId - 1,
             maxSupply,
             mintPrice,
             mintEnabled,
-            maxSupply - totalMinted
+            address(this).balance
         );
     }
     
-    // Helper function to convert uint to string
+    /**
+     * @dev Convert uint to string
+     */
     function _toString(uint256 value) internal pure returns (string memory) {
-        if (value == 0) return "0";
-        
+        if (value == 0) {
+            return "0";
+        }
         uint256 temp = value;
         uint256 digits;
         while (temp != 0) {
@@ -198,17 +179,23 @@ contract LumioNFT is ERC721, ERC721URIStorage, ERC721Royalty, Ownable {
         }
         return string(buffer);
     }
-    
+
     // Required overrides
-    function _burn(uint256 tokenId) internal override(ERC721, ERC721URIStorage, ERC721Royalty) {
-        super._burn(tokenId);
-    }
-    
-    function tokenURI(uint256 tokenId) public view override(ERC721, ERC721URIStorage) returns (string memory) {
+    function tokenURI(uint256 tokenId)
+        public
+        view
+        override(ERC721, ERC721URIStorage)
+        returns (string memory)
+    {
         return super.tokenURI(tokenId);
     }
-    
-    function supportsInterface(bytes4 interfaceId) public view override(ERC721, ERC721Royalty) returns (bool) {
+
+    function supportsInterface(bytes4 interfaceId)
+        public
+        view
+        override(ERC721, ERC721URIStorage, ERC721Royalty)
+        returns (bool)
+    {
         return super.supportsInterface(interfaceId);
     }
 }
