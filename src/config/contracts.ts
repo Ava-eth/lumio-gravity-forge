@@ -3,7 +3,7 @@ export const NFT_COLLECTION_FACTORY_CONFIG = {
   address: "0xd0ab06b4f86d95473e19dad0f4ee07de3ee688c9",
   abi: [
     {
-      "inputs": [{"internalType": "uint256", "name": "_deploymentFee", "type": "uint256"}],
+      "inputs": [],
       "stateMutability": "nonpayable",
       "type": "constructor"
     },
