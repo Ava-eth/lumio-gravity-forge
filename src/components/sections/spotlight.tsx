@@ -23,7 +23,55 @@ export function Spotlight() {
   const navigate = useNavigate();
   const [currentIndex, setCurrentIndex] = useState(0);
 
-  const { data: spotlightProjects = [], isLoading } = useQuery({
+  // Demo spotlight data
+  const demoSpotlightProjects: SpotlightProject[] = [
+    {
+      id: 'demo-1',
+      name: 'Cosmic Dreamscapes',
+      description: 'Journey through surreal digital landscapes where reality bends and imagination takes flight. A collection of 10,000 unique pieces exploring the boundaries of digital art.',
+      banner_image: 'https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?w=800&q=80',
+      featured_image: 'https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?w=800&q=80',
+      creator_display_name: 'ArtByAlex',
+      creator_avatar_url: 'https://api.dicebear.com/7.x/avataaars/svg?seed=alex',
+      creator_wallet: '0x742d35Cc6634C0532925a3b844Bc9e7595f0bEb',
+      category: 'Digital Art'
+    },
+    {
+      id: 'demo-2',
+      name: 'Neon Genesis',
+      description: 'Cyberpunk-inspired collectibles featuring vibrant neon aesthetics and futuristic themes. Limited edition drops celebrating the fusion of technology and art.',
+      banner_image: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&q=80',
+      featured_image: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&q=80',
+      creator_display_name: 'NeonDreamer',
+      creator_avatar_url: 'https://api.dicebear.com/7.x/avataaars/svg?seed=neon',
+      creator_wallet: '0x8626f6940E2eb28930eFb4CeF49B2d1F2C9C1199',
+      category: 'Cyberpunk'
+    },
+    {
+      id: 'demo-3',
+      name: 'Abstract Dimensions',
+      description: 'Explore parallel dimensions through abstract geometric patterns and mesmerizing color combinations. Each piece is a gateway to infinite possibilities.',
+      banner_image: 'https://images.unsplash.com/photo-1620641788421-7a1c342ea42e?w=800&q=80',
+      featured_image: 'https://images.unsplash.com/photo-1620641788421-7a1c342ea42e?w=800&q=80',
+      creator_display_name: 'GeometryLabs',
+      creator_avatar_url: 'https://api.dicebear.com/7.x/avataaars/svg?seed=geometry',
+      creator_wallet: '0xdD2FD4581271e230360230F9337D5c0430Bf44C0',
+      category: 'Abstract'
+    },
+    {
+      id: 'demo-4',
+      name: 'Ethereal Beings',
+      description: 'A mystical collection of otherworldly creatures and beings from forgotten realms. Hand-crafted with intricate details and captivating stories.',
+      banner_image: 'https://images.unsplash.com/photo-1635236066411-8cfe80d05667?w=800&q=80',
+      featured_image: 'https://images.unsplash.com/photo-1635236066411-8cfe80d05667?w=800&q=80',
+      creator_display_name: 'MysticMint',
+      creator_avatar_url: 'https://api.dicebear.com/7.x/avataaars/svg?seed=mystic',
+      creator_wallet: '0xbDA5747bFD65F08deb54cb465eB87D40e51B197E',
+      category: 'Fantasy'
+    }
+  ];
+
+  const { data: dbSpotlightProjects = [], isLoading } = useQuery({
     queryKey: ['spotlight-projects'],
     queryFn: async (): Promise<SpotlightProject[]> => {
       const { data, error } = await supabase
@@ -72,6 +120,9 @@ export function Spotlight() {
       return collectionsWithCreators;
     }
   });
+
+  // Use database projects if available, otherwise use demo data
+  const spotlightProjects = dbSpotlightProjects.length > 0 ? dbSpotlightProjects : demoSpotlightProjects;
 
   const handlePrevious = () => {
     setCurrentIndex(prev => Math.max(0, prev - 1));
@@ -167,8 +218,8 @@ export function Spotlight() {
                          hover:scale-[1.02]"
                 onClick={() => handleProjectClick(project)}
               >
-                {/* Large Featured Image */}
-                <div className="relative h-80 overflow-hidden">
+                {/* Large Featured Image - Increased by 25% (from h-80 to h-100) */}
+                <div className="relative h-[25rem] overflow-hidden">
                   <img
                     src={project.banner_image || project.featured_image}
                     alt={project.name}
