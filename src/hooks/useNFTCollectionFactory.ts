@@ -8,9 +8,8 @@ import { useToast } from '@/hooks/use-toast';
 export interface CreateCollectionParams {
   name: string;
   symbol: string;
-  baseURI: string;
   royaltyFee: number; // In basis points (500 = 5%)
-  royaltyReceiver: string;
+  royaltyRecipient: string;
   mintPrice: string;
   maxSupply: number;
 }
@@ -34,29 +33,29 @@ export const useNFTCollectionFactory = () => {
     if (!receipt?.logs || !isSuccess) return null;
     
     try {
-      // Look for CollectionDeployed event in the transaction logs
-      const collectionDeployedEvent = receipt.logs.find(log => {
+      // Look for ContractDeployed event in the transaction logs
+      const contractDeployedEvent = receipt.logs.find(log => {
         try {
           const decoded = decodeEventLog({
             abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
             data: log.data,
             topics: log.topics,
           });
-          return (decoded as any).eventName === 'CollectionDeployed';
+          return (decoded as any).eventName === 'ContractDeployed';
         } catch {
           return false;
         }
       });
 
-      if (collectionDeployedEvent) {
+      if (contractDeployedEvent) {
         const decoded = decodeEventLog({
           abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-          data: collectionDeployedEvent.data,
-          topics: collectionDeployedEvent.topics,
+          data: contractDeployedEvent.data,
+          topics: contractDeployedEvent.topics,
         }) as any;
         
-        // Return the collection address from the event args
-        return decoded.args?.collectionAddress as string || null;
+        // Return the contract address from the event args
+        return decoded.args?.contractAddress as string || null;
       }
     } catch (error) {
       console.error('Error extracting contract address:', error);
@@ -69,11 +68,12 @@ export const useNFTCollectionFactory = () => {
   // This matches the DEPLOYMENT_FEE constant in the contract
   const FIXED_DEPLOYMENT_FEE = parseEther("1000");
 
-  // Read deployed collections
+  // Read user's deployed collections
   const { data: deployedCollections } = useReadContract({
     address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
     abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-    functionName: 'getDeployedCollections',
+    functionName: 'getUserContracts',
+    args: address ? [address] : undefined,
   });
 
   const createCollection = async (params: CreateCollectionParams) => {
@@ -116,15 +116,14 @@ export const useNFTCollectionFactory = () => {
       writeContract({
         address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
         abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-        functionName: 'createCollection',
+        functionName: 'deployNFTContract',
         args: [
           params.name,
           params.symbol,
-          params.baseURI,
-          BigInt(params.royaltyFee),
-          params.royaltyReceiver as `0x${string}`,
+          BigInt(params.maxSupply),
           parseEther(params.mintPrice),
-          BigInt(params.maxSupply)
+          BigInt(params.royaltyFee),
+          params.royaltyRecipient as `0x${string}`
         ],
         value: platformFee,
       } as any);

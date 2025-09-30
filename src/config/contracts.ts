@@ -3,7 +3,9 @@ export const NFT_COLLECTION_FACTORY_CONFIG = {
   address: "0xd0ab06b4f86d95473e19dad0f4ee07de3ee688c9",
   abi: [
     {
-      "inputs": [],
+      "inputs": [
+        {"internalType": "address", "name": "_treasury", "type": "address"}
+      ],
       "stateMutability": "nonpayable",
       "type": "constructor"
     },
@@ -11,33 +13,58 @@ export const NFT_COLLECTION_FACTORY_CONFIG = {
       "inputs": [
         {"internalType": "string", "name": "_name", "type": "string"},
         {"internalType": "string", "name": "_symbol", "type": "string"},
-        {"internalType": "string", "name": "baseURI_", "type": "string"},
-        {"internalType": "uint96", "name": "_royaltyFee", "type": "uint96"},
-        {"internalType": "address", "name": "_royaltyReceiver", "type": "address"},
+        {"internalType": "uint256", "name": "_maxSupply", "type": "uint256"},
         {"internalType": "uint256", "name": "_mintPrice", "type": "uint256"},
-        {"internalType": "uint256", "name": "_maxSupply", "type": "uint256"}
+        {"internalType": "uint256", "name": "_royaltyFee", "type": "uint256"},
+        {"internalType": "address", "name": "_royaltyRecipient", "type": "address"}
       ],
-      "name": "createCollection",
-      "outputs": [],
+      "name": "deployNFTContract",
+      "outputs": [{"internalType": "address", "name": "", "type": "address"}],
       "stateMutability": "payable",
       "type": "function"
     },
     {
-      "inputs": [],
-      "name": "getDeployedCollections",
+      "inputs": [
+        {"internalType": "address", "name": "user", "type": "address"}
+      ],
+      "name": "getUserContracts",
       "outputs": [{"internalType": "address[]", "name": "", "type": "address[]"}],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "getTotalContracts",
+      "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "deploymentFee",
+      "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "treasury",
+      "outputs": [{"internalType": "address", "name": "", "type": "address"}],
       "stateMutability": "view",
       "type": "function"
     },
     {
       "anonymous": false,
       "inputs": [
-        {"indexed": true, "internalType": "address", "name": "collectionAddress", "type": "address"},
+        {"indexed": true, "internalType": "address", "name": "creator", "type": "address"},
+        {"indexed": true, "internalType": "address", "name": "contractAddress", "type": "address"},
         {"indexed": false, "internalType": "string", "name": "name", "type": "string"},
         {"indexed": false, "internalType": "string", "name": "symbol", "type": "string"},
-        {"indexed": false, "internalType": "address", "name": "deployer", "type": "address"}
+        {"indexed": false, "internalType": "uint256", "name": "maxSupply", "type": "uint256"},
+        {"indexed": false, "internalType": "uint256", "name": "mintPrice", "type": "uint256"},
+        {"indexed": false, "internalType": "uint256", "name": "royaltyFee", "type": "uint256"}
       ],
-      "name": "CollectionDeployed",
+      "name": "ContractDeployed",
       "type": "event"
     }
   ]
