@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { useAccount, useWriteContract, useReadContract, useWaitForTransactionReceipt, useSwitchChain } from 'wagmi';
+import { useAccount, useWriteContract, useReadContract, useWaitForTransactionReceipt, useSwitchChain, useSimulateContract } from 'wagmi';
 import { parseEther, formatEther, decodeEventLog } from 'viem';
 import { NFT_COLLECTION_FACTORY_CONFIG } from '@/config/contracts';
 import { gravityChain } from '@/config/wagmi';
@@ -148,6 +148,7 @@ export const useNFTCollectionFactory = () => {
         chainId: chain.id
       });
       
+      // Write contract transaction
       writeContract({
         address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
         abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
