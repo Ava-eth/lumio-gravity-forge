@@ -1,7 +1,7 @@
 // NFT Collection Factory Configuration
-// TODO: Update with new factory address after deployment
+// Deployed on Gravity Chain with ReentrancyGuard protection
 export const NFT_COLLECTION_FACTORY_CONFIG = {
-  address: "", // AWAITING NEW DEPLOYMENT
+  address: "0xaad83f3bb7cfed481edb8fe2966b788dfb2d591e",
   abi: [
     {
       "inputs": [],
