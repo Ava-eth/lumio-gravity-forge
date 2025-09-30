@@ -17,6 +17,8 @@ interface SpotlightProject {
   creator_avatar_url: string;
   creator_wallet: string;
   category: string;
+  spotlight_url?: string;
+  spotlight_action?: string;
 }
 
 export function Spotlight() {
@@ -83,7 +85,9 @@ export function Spotlight() {
           banner_image,
           featured_image,
           category,
-          creator_id
+          creator_id,
+          spotlight_url,
+          spotlight_action
         `)
         .eq('is_spotlight', true)
         .order('spotlight_priority', { ascending: false })
@@ -113,6 +117,8 @@ export function Spotlight() {
             creator_avatar_url: creator?.avatar_url || '',
             creator_wallet: creator?.wallet_address || '',
             category: collection.category || 'Art',
+            spotlight_url: collection.spotlight_url,
+            spotlight_action: collection.spotlight_action || 'view_creator',
           };
         })
       );
@@ -133,7 +139,11 @@ export function Spotlight() {
   };
 
   const handleProjectClick = (project: SpotlightProject) => {
-    navigate(`/profile/${project.creator_wallet}`);
+    if (project.spotlight_url) {
+      window.open(project.spotlight_url, '_blank');
+    } else if (project.spotlight_action === 'view_creator') {
+      navigate(`/profile/${project.creator_wallet}`);
+    }
   };
 
   if (isLoading) {
