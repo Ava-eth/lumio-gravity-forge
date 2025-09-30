@@ -146,7 +146,6 @@ export function RealContractDeployment() {
       await createCollection({
         name: contractData.name,
         symbol: contractData.symbol,
-        baseURI: contractData.baseURI,
         royaltyFee: parseInt(contractData.royaltyFee) * 100, // Convert to basis points
         royaltyRecipient: address,
         mintPrice: contractData.mintPrice,
