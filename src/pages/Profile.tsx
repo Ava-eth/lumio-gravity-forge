@@ -444,7 +444,7 @@ export default function Profile() {
               </div>
             </div>
             
-            <div className="container mx-auto sm:px-6 lg:px-8 py-8 px-[320px]">
+            <div className="container mx-auto sm:px-6 lg:px-8 py-8 px-[310px]">
               {renderContent()}
             </div>
           </SidebarInset>
