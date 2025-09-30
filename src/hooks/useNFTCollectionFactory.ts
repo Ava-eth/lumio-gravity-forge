@@ -65,12 +65,8 @@ export const useNFTCollectionFactory = () => {
     return null;
   }, [receipt, isSuccess]);
 
-  // Read actual deployment fee from the contract
-  const { data: actualDeploymentFee } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-    functionName: 'deploymentFee',
-  });
+  // Fixed deployment fee: 1000G (platform fee to treasury)
+  const FIXED_DEPLOYMENT_FEE = parseEther("1000");
 
   // Read deployed collections
   const { data: deployedCollections } = useReadContract({
@@ -113,8 +109,8 @@ export const useNFTCollectionFactory = () => {
         throw new Error("Please switch to Gravity network first");
       }
       
-      // Use actual deployment fee from contract (should be 1000G)
-      const platformFee = actualDeploymentFee ? actualDeploymentFee : parseEther("1000");
+      // Fixed platform fee: 1000G to treasury
+      const platformFee = FIXED_DEPLOYMENT_FEE;
       
       writeContract({
         address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,

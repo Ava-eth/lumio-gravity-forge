@@ -121,7 +121,7 @@ export function RealContractDeployment() {
     }
 
     try {
-      // Fixed platform fee for collection deployment (1000G)
+      // Fixed platform fee for collection deployment (1000G to treasury)
       const platformFee = parseEther("1000");
       
       // Auto-generate base URI for the collection
