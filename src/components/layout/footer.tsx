@@ -3,10 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ContactForm } from "@/components/contact/ContactForm";
 import logo from "@/assets/logo.png";
-
 export function Footer() {
-  return (
-    <footer className="bg-[url('https://imgur.com/jswpbV0.png')] bg-cover bg-center backdrop-blur-lg border-t border-border rounded-3xl">
+  return <footer className="bg-[url('https://imgur.com/jswpbV0.png')] bg-cover bg-center backdrop-blur-lg border-t border-border rounded-3xl">
       <div className="container mx-auto px-4 py-8">
         {/* Main Content */}
         <div className="flex flex-col md:flex-row justify-between items-center gap-6">
@@ -18,9 +16,7 @@ export function Footer() {
           {/* Links */}
           <div className="flex flex-wrap justify-center gap-6 text-sm items-center">
             <ContactForm />
-            <a href="#" className="text-muted-foreground hover:text-lumio-primary transition-colors">
-              Help Center
-            </a>
+            <a href="#" className="text-muted-foreground hover:text-lumio-primary transition-colors">About us</a>
             <a href="#" className="text-muted-foreground hover:text-lumio-primary transition-colors">
               Terms of Service
             </a>
@@ -46,6 +42,5 @@ export function Footer() {
           </div>
         </div>
       </div>
-    </footer>
-  );
+    </footer>;
 }
