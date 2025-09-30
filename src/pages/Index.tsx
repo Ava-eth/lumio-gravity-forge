@@ -19,8 +19,8 @@ const Index = () => {
       <div className="flex-1">
         <Hero />
         <Spotlight />
+         <UpcomingProjects />
         <Explore />
-        <UpcomingProjects />
       </div>
       <Footer />
       <ChatBubble />
