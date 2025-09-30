@@ -20,6 +20,7 @@ interface ContractData {
   name: string;
   symbol: string;
   description: string;
+  baseURI: string;
   maxSupply: string;
   mintPrice: string;
   royaltyFee: string;
@@ -40,6 +41,7 @@ export function RealContractDeployment() {
     name: "",
     symbol: "",
     description: "",
+    baseURI: "ipfs://",
     maxSupply: "10000",
     mintPrice: "0.01",
     royaltyFee: "5",
@@ -121,11 +123,8 @@ export function RealContractDeployment() {
     }
 
     try {
-      // Fixed platform fee for collection deployment (1000G to treasury)
-      const platformFee = parseEther("1000");
-      
-      // Auto-generate base URI for the collection
-      const baseURI = `https://lumio-nft-api.com/metadata/${Date.now()}/`;
+      // Total deployment fee: 1500G (1000G deployment + 500G collection)
+      const totalFee = parseEther("1500");
       
       // Show deployment confirmation toast
       toast({
@@ -136,20 +135,20 @@ export function RealContractDeployment() {
       console.log('Deploying collection with params:', {
         name: contractData.name,
         symbol: contractData.symbol,
-        baseURI,
+        baseURI: contractData.baseURI,
         royaltyFee: parseInt(contractData.royaltyFee) * 100,
-        royaltyReceiver: address,
+        royaltyRecipient: address,
         mintPrice: contractData.mintPrice,
         maxSupply: parseInt(contractData.maxSupply),
-        platformFee: platformFee.toString()
+        totalFee: totalFee.toString()
       });
       
       await createCollection({
         name: contractData.name,
         symbol: contractData.symbol,
-        baseURI: baseURI,
+        baseURI: contractData.baseURI,
         royaltyFee: parseInt(contractData.royaltyFee) * 100, // Convert to basis points
-        royaltyReceiver: address,
+        royaltyRecipient: address,
         mintPrice: contractData.mintPrice,
         maxSupply: parseInt(contractData.maxSupply)
       });
@@ -161,7 +160,7 @@ export function RealContractDeployment() {
       if (error?.message?.includes("User rejected")) {
         errorMessage = "Transaction was rejected. Please try again.";
       } else if (error?.message?.includes("insufficient funds")) {
-        errorMessage = "Insufficient G tokens. You need at least 1000G + gas fees.";
+        errorMessage = "Insufficient G tokens. You need at least 1500G + gas fees.";
       } else if (error?.message?.includes("network")) {
         errorMessage = "Network issue. Please check your connection to Gravity chain.";
       } else if (error?.message?.includes("Unknown transaction")) {
@@ -233,6 +232,7 @@ export function RealContractDeployment() {
       name: "",
       symbol: "",
       description: "",
+      baseURI: "ipfs://",
       maxSupply: "10000",
       mintPrice: "0.01",
       royaltyFee: "5",
@@ -382,6 +382,17 @@ export function RealContractDeployment() {
           <p className="text-xs text-muted-foreground">This will be displayed on collection pages</p>
         </div>
 
+        <div className="space-y-2">
+          <Label htmlFor="baseURI">Base URI *</Label>
+          <Input
+            id="baseURI"
+            placeholder="ipfs://..."
+            value={contractData.baseURI}
+            onChange={(e) => handleInputChange('baseURI', e.target.value)}
+          />
+          <p className="text-xs text-muted-foreground">Base URI for NFT metadata (e.g., ipfs://...)</p>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="space-y-2">
             <Label htmlFor="maxSupply">Max Supply</Label>
@@ -494,7 +505,8 @@ export function RealContractDeployment() {
           </h4>
           <div className="space-y-1 text-sm text-muted-foreground">
             <p>• Network: Gravity Chain (Chain ID: {gravityChain.id})</p>
-            <p>• Platform Fee: 1000G (to treasury: 0x4260AD9C250cba15D0A2279BC0A0Db4Ad20E03De)</p>
+            <p>• Total Fee: 1500G (1000G deployment + 500G collection to treasury)</p>
+            <p>• Treasury: 0x4260AD9C250cba15D0A2279BC0A0Db4Ad20E03De</p>
             <p>• Current Network: {chain?.name || 'Unknown'} (ID: {chain?.id || 'N/A'})</p>
             <p>• Gas Fees: Additional G tokens (paid to Gravity network)</p>
             <p>• Contract Type: ERC-721 Collection</p>

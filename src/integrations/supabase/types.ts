@@ -99,6 +99,36 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_messages: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          read: boolean | null
+          receiver_wallet: string | null
+          sender_wallet: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message: string
+          read?: boolean | null
+          receiver_wallet?: string | null
+          sender_wallet: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          read?: boolean | null
+          receiver_wallet?: string | null
+          sender_wallet?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       collection_views: {
         Row: {
           collection_id: string
@@ -135,9 +165,13 @@ export type Database = {
           id: string
           instagram_url: string | null
           is_live_minting: boolean | null
+          is_spotlight: boolean | null
           mint_end_date: string | null
           mint_start_date: string | null
           name: string
+          spotlight_action: string | null
+          spotlight_priority: number | null
+          spotlight_url: string | null
           tags: string[] | null
           twitter_url: string | null
           updated_at: string
@@ -154,9 +188,13 @@ export type Database = {
           id?: string
           instagram_url?: string | null
           is_live_minting?: boolean | null
+          is_spotlight?: boolean | null
           mint_end_date?: string | null
           mint_start_date?: string | null
           name: string
+          spotlight_action?: string | null
+          spotlight_priority?: number | null
+          spotlight_url?: string | null
           tags?: string[] | null
           twitter_url?: string | null
           updated_at?: string
@@ -173,9 +211,13 @@ export type Database = {
           id?: string
           instagram_url?: string | null
           is_live_minting?: boolean | null
+          is_spotlight?: boolean | null
           mint_end_date?: string | null
           mint_start_date?: string | null
           name?: string
+          spotlight_action?: string | null
+          spotlight_priority?: number | null
+          spotlight_url?: string | null
           tags?: string[] | null
           twitter_url?: string | null
           updated_at?: string
@@ -185,6 +227,56 @@ export type Database = {
           {
             foreignKeyName: "collections_creator_id_fkey"
             columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      external_contracts: {
+        Row: {
+          added_by_admin: boolean | null
+          contract_address: string
+          contract_name: string
+          contract_type: string
+          created_at: string | null
+          description: string | null
+          id: string
+          is_verified: boolean | null
+          network: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          added_by_admin?: boolean | null
+          contract_address: string
+          contract_name: string
+          contract_type: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_verified?: boolean | null
+          network?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          added_by_admin?: boolean | null
+          contract_address?: string
+          contract_name?: string
+          contract_type?: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_verified?: boolean | null
+          network?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "external_contracts_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
@@ -623,6 +715,51 @@ export type Database = {
           },
         ]
       }
+      user_messages: {
+        Row: {
+          admin_notes: string | null
+          category: string | null
+          created_at: string | null
+          id: string
+          message: string
+          priority: string | null
+          status: string | null
+          subject: string
+          updated_at: string | null
+          user_email: string | null
+          user_name: string | null
+          user_wallet: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          category?: string | null
+          created_at?: string | null
+          id?: string
+          message: string
+          priority?: string | null
+          status?: string | null
+          subject: string
+          updated_at?: string | null
+          user_email?: string | null
+          user_name?: string | null
+          user_wallet: string
+        }
+        Update: {
+          admin_notes?: string | null
+          category?: string | null
+          created_at?: string | null
+          id?: string
+          message?: string
+          priority?: string | null
+          status?: string | null
+          subject?: string
+          updated_at?: string | null
+          user_email?: string | null
+          user_name?: string | null
+          user_wallet?: string
+        }
+        Relationships: []
+      }
       users: {
         Row: {
           avatar_url: string | null
@@ -916,6 +1053,10 @@ export type Database = {
         Args: {
           collection_row: Database["public"]["Tables"]["collections"]["Row"]
         }
+        Returns: boolean
+      }
+      is_platform_admin: {
+        Args: { check_wallet: string }
         Returns: boolean
       }
       users_are_connected: {

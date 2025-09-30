@@ -31,10 +31,17 @@ export function useUserContracts() {
     queryFn: async () => {
       if (!address) return [];
       
+      console.log('useUserContracts: Fetching contracts for address:', address);
+      
       const { data, error } = await supabase
         .rpc('get_user_contracts_with_stats', { user_wallet: address });
       
-      if (error) throw error;
+      if (error) {
+        console.error('useUserContracts: Error fetching contracts:', error);
+        throw error;
+      }
+      
+      console.log('useUserContracts: Fetched contracts:', data);
       return data as UserContract[];
     },
     enabled: !!address
