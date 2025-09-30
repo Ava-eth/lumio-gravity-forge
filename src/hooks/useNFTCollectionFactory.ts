@@ -65,9 +65,23 @@ export const useNFTCollectionFactory = () => {
     return null;
   }, [receipt, isSuccess]);
 
-  // Total deployment fee: 1000G deployment + 500G collection = 1500G
-  // This matches the deploymentFee + collectionFee in the contract
-  const TOTAL_DEPLOYMENT_FEE = parseEther("1500");
+  // Read actual fees from the deployed contract
+  const { data: deploymentFeeData } = useReadContract({
+    address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
+    abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+    functionName: 'deploymentFee',
+  });
+
+  const { data: collectionFeeData } = useReadContract({
+    address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
+    abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+    functionName: 'collectionFee',
+  });
+
+  // Calculate total fee from contract or use default
+  const TOTAL_DEPLOYMENT_FEE = (deploymentFeeData && collectionFeeData) 
+    ? (deploymentFeeData as bigint) + (collectionFeeData as bigint)
+    : parseEther("1500"); // Fallback to 1500G
 
   // Read user's deployed collections
   const { data: deployedCollections } = useReadContract({
@@ -160,8 +174,10 @@ export const useNFTCollectionFactory = () => {
   };
 
   return {
-    // Total deployment fee (1000G + 500G)
-    deploymentFee: "1500",
+    // Deployment fee in G tokens (formatted for display)
+    deploymentFee: deploymentFeeData ? formatEther(deploymentFeeData as bigint) : "1000",
+    collectionFee: collectionFeeData ? formatEther(collectionFeeData as bigint) : "500",
+    totalFee: formatEther(TOTAL_DEPLOYMENT_FEE),
     deployedCollections: deployedCollections as string[] || [],
     
     // Transaction state

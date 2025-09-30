@@ -62,6 +62,8 @@ export function RealContractDeployment() {
   const { 
     createCollection,
     deploymentFee,
+    collectionFee,
+    totalFee,
     hash,
     isPending: isDeploying,
     isConfirming,
@@ -123,13 +125,16 @@ export function RealContractDeployment() {
     }
 
     try {
-      // Total deployment fee: 1500G (1000G deployment + 500G collection)
-      const totalFee = parseEther("1500");
+      console.log('Deploying with fees:', {
+        deploymentFee,
+        collectionFee,
+        totalFee
+      });
       
-      // Show deployment confirmation toast
+      // Show deployment confirmation toast with actual fees
       toast({
         title: "⚙️ Contract Deployment Started",
-        description: `Deploying "${contractData.name}" NFT Collection Contract to Gravity Chain. Please confirm the transaction in your wallet.`,
+        description: `Deploying "${contractData.name}" - Fee: ${totalFee}G (${deploymentFee}G + ${collectionFee}G). Confirm in your wallet.`,
       });
       
       console.log('Deploying collection with params:', {
@@ -160,7 +165,7 @@ export function RealContractDeployment() {
       if (error?.message?.includes("User rejected")) {
         errorMessage = "Transaction was rejected. Please try again.";
       } else if (error?.message?.includes("insufficient funds")) {
-        errorMessage = "Insufficient G tokens. You need at least 1500G + gas fees.";
+        errorMessage = `Insufficient G tokens. You need ${totalFee}G + gas fees.`;
       } else if (error?.message?.includes("network")) {
         errorMessage = "Network issue. Please check your connection to Gravity chain.";
       } else if (error?.message?.includes("Unknown transaction")) {
@@ -505,7 +510,7 @@ export function RealContractDeployment() {
           </h4>
           <div className="space-y-1 text-sm text-muted-foreground">
             <p>• Network: Gravity Chain (Chain ID: {gravityChain.id})</p>
-            <p>• Total Fee: 1500G (1000G deployment + 500G collection to treasury)</p>
+            <p>• Total Fee: {totalFee}G ({deploymentFee}G deployment + {collectionFee}G collection to treasury)</p>
             <p>• Treasury: 0x4260AD9C250cba15D0A2279BC0A0Db4Ad20E03De</p>
             <p>• Current Network: {chain?.name || 'Unknown'} (ID: {chain?.id || 'N/A'})</p>
             <p>• Gas Fees: Additional G tokens (paid to Gravity network)</p>
