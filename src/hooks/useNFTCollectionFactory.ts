@@ -113,6 +113,20 @@ export const useNFTCollectionFactory = () => {
       // Fixed platform fee: 1000G to treasury
       const platformFee = FIXED_DEPLOYMENT_FEE;
       
+      console.log('=== CONTRACT DEPLOYMENT DEBUG ===');
+      console.log('Factory address:', NFT_COLLECTION_FACTORY_CONFIG.address);
+      console.log('Chain ID:', chain?.id);
+      console.log('Platform fee (wei):', platformFee.toString());
+      console.log('Args:', {
+        name: params.name,
+        symbol: params.symbol,
+        baseURI: params.baseURI,
+        royaltyFee: params.royaltyFee,
+        royaltyReceiver: params.royaltyReceiver,
+        mintPrice: params.mintPrice,
+        maxSupply: params.maxSupply
+      });
+      
       writeContract({
         address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
         abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
