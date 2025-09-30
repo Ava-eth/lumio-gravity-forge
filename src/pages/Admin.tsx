@@ -6,6 +6,7 @@ import { ContractsManager } from '@/components/admin/ContractsManager';
 import { AdminManager } from '@/components/admin/AdminManager';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
 import { Loader2, Shield, ShieldCheck, Sparkles, Mail, FileText, Code, Users } from 'lucide-react';
 
 export default function Admin() {
@@ -39,12 +40,22 @@ export default function Admin() {
     <div className="min-h-screen bg-background">
       <header className="border-b">
         <div className="container mx-auto px-4 py-6">
-          <div className="flex items-center gap-3">
-            <ShieldCheck className="w-8 h-8 text-primary" />
-            <div>
-              <h1 className="text-3xl font-bold">Admin Dashboard</h1>
-              <p className="text-muted-foreground">Platform administration and management</p>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <ShieldCheck className="w-8 h-8 text-primary" />
+              <div>
+                <h1 className="text-3xl font-bold">Admin Dashboard</h1>
+                <p className="text-muted-foreground">Platform administration and management</p>
+              </div>
             </div>
+            <Button 
+              variant="outline" 
+              onClick={() => window.location.href = '/'}
+              className="gap-2"
+            >
+              <Shield className="w-4 h-4" />
+              Back to Home
+            </Button>
           </div>
         </div>
       </header>

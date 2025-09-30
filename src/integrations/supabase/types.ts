@@ -99,6 +99,36 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_messages: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          read: boolean | null
+          receiver_wallet: string | null
+          sender_wallet: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message: string
+          read?: boolean | null
+          receiver_wallet?: string | null
+          sender_wallet: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          read?: boolean | null
+          receiver_wallet?: string | null
+          sender_wallet?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       collection_views: {
         Row: {
           collection_id: string
@@ -139,7 +169,9 @@ export type Database = {
           mint_end_date: string | null
           mint_start_date: string | null
           name: string
+          spotlight_action: string | null
           spotlight_priority: number | null
+          spotlight_url: string | null
           tags: string[] | null
           twitter_url: string | null
           updated_at: string
@@ -160,7 +192,9 @@ export type Database = {
           mint_end_date?: string | null
           mint_start_date?: string | null
           name: string
+          spotlight_action?: string | null
           spotlight_priority?: number | null
+          spotlight_url?: string | null
           tags?: string[] | null
           twitter_url?: string | null
           updated_at?: string
@@ -181,7 +215,9 @@ export type Database = {
           mint_end_date?: string | null
           mint_start_date?: string | null
           name?: string
+          spotlight_action?: string | null
           spotlight_priority?: number | null
+          spotlight_url?: string | null
           tags?: string[] | null
           twitter_url?: string | null
           updated_at?: string

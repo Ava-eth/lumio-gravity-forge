@@ -4,6 +4,7 @@ import { Spotlight } from "@/components/sections/spotlight";
 import { Explore } from "@/components/sections/explore";
 import { UpcomingProjects } from "@/components/sections/upcoming-projects";
 import { Footer } from "@/components/layout/footer";
+import { ChatBubble } from "@/components/chat/ChatBubble";
 import { useEffect } from "react";
 
 const Index = () => {
@@ -22,6 +23,7 @@ const Index = () => {
         <UpcomingProjects />
       </div>
       <Footer />
+      <ChatBubble />
     </div>
   );
 };

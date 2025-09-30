@@ -43,6 +43,8 @@ export function SpotlightManager() {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedCollection, setSelectedCollection] = useState("");
   const [priority, setPriority] = useState(100);
+  const [spotlightUrl, setSpotlightUrl] = useState("");
+  const [spotlightAction, setSpotlightAction] = useState("view_creator");
 
   // Fetch all collections
   const { data: collections = [] } = useQuery({
@@ -70,6 +72,8 @@ export function SpotlightManager() {
           description,
           featured_image,
           spotlight_priority,
+          spotlight_url,
+          spotlight_action,
           creator_id,
           users!collections_creator_id_fkey (
             display_name,
@@ -86,10 +90,25 @@ export function SpotlightManager() {
 
   // Add to spotlight
   const addMutation = useMutation({
-    mutationFn: async ({ collectionId, priority }: { collectionId: string; priority: number }) => {
+    mutationFn: async ({ 
+      collectionId, 
+      priority, 
+      url, 
+      action 
+    }: { 
+      collectionId: string; 
+      priority: number; 
+      url?: string; 
+      action: string;
+    }) => {
       const { error } = await supabase
         .from('collections')
-        .update({ is_spotlight: true, spotlight_priority: priority })
+        .update({ 
+          is_spotlight: true, 
+          spotlight_priority: priority,
+          spotlight_url: url || null,
+          spotlight_action: action
+        })
         .eq('id', collectionId);
       
       if (error) throw error;
@@ -102,6 +121,8 @@ export function SpotlightManager() {
       setIsOpen(false);
       setSelectedCollection("");
       setPriority(100);
+      setSpotlightUrl("");
+      setSpotlightAction("view_creator");
     },
     onError: () => {
       toast({ title: "Failed to add to spotlight", variant: "destructive" });
@@ -135,7 +156,12 @@ export function SpotlightManager() {
         collection_id: selectedCollection,
         priority: priority
       });
-      addMutation.mutate({ collectionId: selectedCollection, priority });
+      addMutation.mutate({ 
+        collectionId: selectedCollection, 
+        priority,
+        url: spotlightUrl,
+        action: spotlightAction
+      });
     } catch (error) {
       toast({ title: "Please select a collection and set priority", variant: "destructive" });
     }
@@ -191,6 +217,29 @@ export function SpotlightManager() {
                     className="mt-2"
                   />
                 </div>
+                <div>
+                  <Label>Action Type</Label>
+                  <select
+                    className="w-full mt-2 p-2 border rounded-md"
+                    value={spotlightAction}
+                    onChange={(e) => setSpotlightAction(e.target.value)}
+                  >
+                    <option value="view_creator">View Creator Profile</option>
+                    <option value="custom_url">Custom URL</option>
+                  </select>
+                </div>
+                {spotlightAction === 'custom_url' && (
+                  <div>
+                    <Label>Custom URL</Label>
+                    <Input
+                      type="url"
+                      placeholder="https://example.com"
+                      value={spotlightUrl}
+                      onChange={(e) => setSpotlightUrl(e.target.value)}
+                      className="mt-2"
+                    />
+                  </div>
+                )}
                 <Button onClick={handleAdd} className="w-full">
                   Add to Spotlight
                 </Button>
@@ -205,6 +254,7 @@ export function SpotlightManager() {
             <TableRow>
               <TableHead>Collection</TableHead>
               <TableHead>Creator</TableHead>
+              <TableHead>Link Type</TableHead>
               <TableHead>Priority</TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
@@ -239,6 +289,11 @@ export function SpotlightManager() {
                     <div className="text-xs text-muted-foreground">
                       {col.users?.wallet_address?.slice(0, 6)}...{col.users?.wallet_address?.slice(-4)}
                     </div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className="text-xs">
+                      {col.spotlight_url ? '🔗 Custom URL' : '👤 Creator Profile'}
+                    </Badge>
                   </TableCell>
                   <TableCell>
                     <Badge variant="secondary">
