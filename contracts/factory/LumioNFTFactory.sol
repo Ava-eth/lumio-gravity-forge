@@ -48,7 +48,7 @@ contract NFTCollectionFactory is Ownable {
         require(msg.value >= totalFee, "Insufficient deployment fee");
         require(_royaltyFee <= 10000, "Royalty > 100%");
 
-        // Deploy collection
+        // Deploy collection (no value needed in constructor)
         NFTCollection newCollection = new NFTCollection(
             _name,
             _symbol,
@@ -62,6 +62,7 @@ contract NFTCollectionFactory is Ownable {
         );
 
         deployedCollections.push(address(newCollection));
+        
         emit CollectionDeployed(
             address(newCollection),
             _name,
@@ -69,12 +70,15 @@ contract NFTCollectionFactory is Ownable {
             msg.sender
         );
 
-        // Send fees to treasury
-        payable(TREASURY).transfer(totalFee);
+        // Transfer fees to treasury after successful deployment
+        (bool success, ) = payable(TREASURY).call{value: totalFee}("");
+        require(success, "Fee transfer failed");
 
         // Refund excess
-        if (msg.value > totalFee) {
-            payable(msg.sender).transfer(msg.value - totalFee);
+        uint256 excess = msg.value - totalFee;
+        if (excess > 0) {
+            (bool refundSuccess, ) = payable(msg.sender).call{value: excess}("");
+            require(refundSuccess, "Refund failed");
         }
     }
 
