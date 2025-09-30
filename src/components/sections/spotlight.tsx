@@ -148,14 +148,14 @@ export function Spotlight() {
 
   if (isLoading) {
     return (
-      <section className="relative py-12 w-full overflow-hidden">
+      <section className="relative py-15 overflow-hidden">
         <div className="container mx-auto px-4">
           <div className="flex items-center gap-3 mb-8">
             <Sparkles className="h-8 w-8 text-primary" />
             <h2 className="text-4xl font-bold">Spotlight</h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {[1, 2, 3, 4].map(i => (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3].map(i => (
               <Card key={i} className="h-64 animate-pulse bg-muted" />
             ))}
           </div>
@@ -169,7 +169,7 @@ export function Spotlight() {
   }
 
   return (
-    <section className="relative py-16 overflow-hidden bg-gradient-to-b from-background via-primary/5 to-background">
+    <section className="relative py-16 w-full overflow-hidden bg-gradient-to-b from-background via-primary/5 to-background">
       {/* Background Effects */}
       <div className="absolute inset-0 bg-gradient-to-r from-primary/10 via-transparent to-accent/10 pointer-events-none" />
       <div className="absolute top-10 left-10 w-96 h-96 bg-primary/20 rounded-full blur-3xl pointer-events-none" />
