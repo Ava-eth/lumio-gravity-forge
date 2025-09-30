@@ -139,9 +139,9 @@ export function Spotlight() {
   };
 
   const handleProjectClick = (project: SpotlightProject) => {
-    if (project.spotlight_url) {
+    if (project.spotlight_action === 'custom_url' && project.spotlight_url) {
       window.open(project.spotlight_url, '_blank');
-    } else if (project.spotlight_action === 'view_creator') {
+    } else {
       navigate(`/profile/${project.creator_wallet}`);
     }
   };
@@ -228,7 +228,7 @@ export function Spotlight() {
                          hover:scale-[1.02]"
                 onClick={() => handleProjectClick(project)}
               >
-                {/* Large Featured Image - Increased by 25% (from h-80 to h-100) */}
+                {/* Large Featured Image */}
                 <div className="relative h-[25rem] overflow-hidden">
                   <img
                     src={project.banner_image || project.featured_image}

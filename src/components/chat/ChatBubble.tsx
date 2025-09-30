@@ -2,20 +2,20 @@ import { useState, useEffect, useRef } from 'react';
 import { MessageCircle, X, Send, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Card } from '@/components/ui/card';
 import { useWallet } from '@/hooks/useWallet';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 
 interface ChatMessage {
   id: string;
   sender_wallet: string;
   receiver_wallet: string | null;
   message: string;
-  read: boolean;
   created_at: string;
+  read: boolean;
 }
 
 export function ChatBubble() {
@@ -23,82 +23,55 @@ export function ChatBubble() {
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
-  const [sending, setSending] = useState(false);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const { isConnected, user } = useWallet();
+  const { user, isConnected } = useWallet();
   const { toast } = useToast();
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   // Fetch messages
-  const fetchMessages = async () => {
+  useEffect(() => {
     if (!isConnected || !user?.wallet_address) return;
 
-    setLoading(true);
-    try {
+    const fetchMessages = async () => {
       const { data, error } = await supabase
         .from('chat_messages')
         .select('*')
         .or(`sender_wallet.eq.${user.wallet_address},receiver_wallet.eq.${user.wallet_address},receiver_wallet.is.null`)
         .order('created_at', { ascending: true });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Error fetching messages:', error);
+        return;
+      }
+
       setMessages(data || []);
-    } catch (error) {
-      console.error('Error fetching messages:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Send message
-  const handleSendMessage = async () => {
-    if (!message.trim() || !user?.wallet_address || sending) return;
-
-    setSending(true);
-    try {
-      const { error } = await supabase
-        .from('chat_messages')
-        .insert({
-          sender_wallet: user.wallet_address,
-          receiver_wallet: null, // null means message to admin/support
-          message: message.trim(),
-        });
-
-      if (error) throw error;
-
-      setMessage('');
-      toast({
-        title: "Message sent",
-        description: "Your message has been sent to support.",
-      });
-    } catch (error) {
-      console.error('Error sending message:', error);
-      toast({
-        title: "Error",
-        description: "Failed to send message. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setSending(false);
-    }
-  };
-
-  // Set up real-time subscription
-  useEffect(() => {
-    if (!isConnected || !user?.wallet_address) return;
+    };
 
     fetchMessages();
+  }, [isConnected, user?.wallet_address]);
+
+  // Subscribe to realtime updates
+  useEffect(() => {
+    if (!isConnected || !user?.wallet_address) return;
 
     const channel = supabase
       .channel('chat-messages')
       .on(
         'postgres_changes',
         {
-          event: '*',
+          event: 'INSERT',
           schema: 'public',
           table: 'chat_messages',
         },
-        () => {
-          fetchMessages();
+        (payload) => {
+          const newMessage = payload.new as ChatMessage;
+          // Only add if it's relevant to this user
+          if (
+            newMessage.sender_wallet === user.wallet_address ||
+            newMessage.receiver_wallet === user.wallet_address ||
+            !newMessage.receiver_wallet
+          ) {
+            setMessages((prev) => [...prev, newMessage]);
+          }
         }
       )
       .subscribe();
@@ -115,39 +88,68 @@ export function ChatBubble() {
     }
   }, [messages]);
 
-  if (!isConnected) {
-    return null;
-  }
+  const handleSendMessage = async () => {
+    if (!message.trim() || !user?.wallet_address) return;
+
+    setLoading(true);
+    try {
+      const { error } = await supabase.from('chat_messages').insert({
+        sender_wallet: user.wallet_address,
+        receiver_wallet: null, // Admin messages
+        message: message.trim(),
+      });
+
+      if (error) throw error;
+
+      setMessage('');
+      toast({
+        title: 'Message sent',
+        description: 'Your message has been sent to support.',
+      });
+    } catch (error) {
+      console.error('Error sending message:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to send message. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!isConnected) return null;
 
   return (
     <>
       {/* Chat Bubble Button */}
-      <Button
-        onClick={() => setIsOpen(true)}
-        className={`fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg 
-                   bg-gradient-to-r from-primary to-accent hover:shadow-xl 
-                   transition-all duration-300 z-50 ${isOpen ? 'scale-0' : 'scale-100'}`}
-      >
-        <MessageCircle className="h-6 w-6" />
-      </Button>
+      {!isOpen && (
+        <Button
+          onClick={() => setIsOpen(true)}
+          className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg bg-gradient-to-r from-primary to-accent hover:shadow-xl hover:scale-110 transition-all z-50"
+          size="icon"
+        >
+          <MessageCircle className="h-6 w-6" />
+        </Button>
+      )}
 
       {/* Chat Window */}
       {isOpen && (
-        <Card className="fixed bottom-6 right-6 w-96 h-[32rem] shadow-2xl z-50 flex flex-col">
+        <Card className="fixed bottom-6 right-6 w-96 h-[500px] shadow-2xl z-50 flex flex-col">
           {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b bg-gradient-to-r from-primary to-accent text-primary-foreground">
+          <div className="flex items-center justify-between p-4 border-b bg-gradient-to-r from-primary/10 to-accent/10">
             <div className="flex items-center gap-2">
-              <MessageCircle className="h-5 w-5" />
+              <MessageCircle className="h-5 w-5 text-primary" />
               <div>
                 <h3 className="font-semibold">Support Chat</h3>
-                <p className="text-xs opacity-90">We're here to help</p>
+                <p className="text-xs text-muted-foreground">We typically reply in minutes</p>
               </div>
             </div>
             <Button
               variant="ghost"
               size="icon"
               onClick={() => setIsOpen(false)}
-              className="text-primary-foreground hover:bg-white/20"
+              className="h-8 w-8"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -155,59 +157,43 @@ export function ChatBubble() {
 
           {/* Messages */}
           <ScrollArea className="flex-1 p-4" ref={scrollRef}>
-            {loading ? (
-              <div className="flex items-center justify-center h-full">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-              </div>
-            ) : messages.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-full text-center">
-                <MessageCircle className="h-12 w-12 text-muted-foreground mb-2" />
-                <p className="text-sm text-muted-foreground">
-                  No messages yet. Start a conversation!
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {messages.map((msg) => {
-                  const isOwnMessage = msg.sender_wallet === user?.wallet_address;
-                  return (
-                    <div
-                      key={msg.id}
-                      className={`flex gap-2 ${isOwnMessage ? 'flex-row-reverse' : 'flex-row'}`}
-                    >
-                      <Avatar className="h-8 w-8">
-                        {isOwnMessage ? (
-                          <>
-                            <AvatarImage src={user?.avatar_url} />
-                            <AvatarFallback>{user?.display_name?.[0] || 'U'}</AvatarFallback>
-                          </>
-                        ) : (
-                          <>
-                            <AvatarImage src="" />
-                            <AvatarFallback>S</AvatarFallback>
-                          </>
-                        )}
-                      </Avatar>
+            <div className="space-y-4">
+              {messages.length === 0 && (
+                <div className="text-center text-muted-foreground text-sm py-8">
+                  <MessageCircle className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <p>No messages yet. Start a conversation!</p>
+                </div>
+              )}
+              {messages.map((msg) => {
+                const isOwnMessage = msg.sender_wallet === user?.wallet_address;
+                return (
+                  <div
+                    key={msg.id}
+                    className={`flex gap-2 ${isOwnMessage ? 'flex-row-reverse' : 'flex-row'}`}
+                  >
+                    <Avatar className="h-8 w-8">
+                      <AvatarFallback className={isOwnMessage ? 'bg-primary text-primary-foreground' : 'bg-accent text-accent-foreground'}>
+                        {isOwnMessage ? 'Y' : 'S'}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className={`flex flex-col ${isOwnMessage ? 'items-end' : 'items-start'} max-w-[70%]`}>
                       <div
-                        className={`max-w-[70%] rounded-lg px-3 py-2 ${
+                        className={`rounded-lg px-3 py-2 ${
                           isOwnMessage
                             ? 'bg-primary text-primary-foreground'
                             : 'bg-muted'
                         }`}
                       >
-                        <p className="text-sm break-words">{msg.message}</p>
-                        <p className="text-xs opacity-70 mt-1">
-                          {new Date(msg.created_at).toLocaleTimeString([], {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
-                        </p>
+                        <p className="text-sm">{msg.message}</p>
                       </div>
+                      <span className="text-xs text-muted-foreground mt-1">
+                        {new Date(msg.created_at).toLocaleTimeString()}
+                      </span>
                     </div>
-                  );
-                })}
-              </div>
-            )}
+                  </div>
+                );
+              })}
+            </div>
           </ScrollArea>
 
           {/* Input */}
@@ -217,16 +203,20 @@ export function ChatBubble() {
                 placeholder="Type your message..."
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
-                disabled={sending}
-                className="flex-1"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSendMessage();
+                  }
+                }}
+                disabled={loading}
               />
               <Button
                 onClick={handleSendMessage}
-                disabled={!message.trim() || sending}
+                disabled={!message.trim() || loading}
                 size="icon"
               >
-                {sending ? (
+                {loading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
                   <Send className="h-4 w-4" />
