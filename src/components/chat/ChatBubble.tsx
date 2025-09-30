@@ -56,7 +56,7 @@ export function ChatBubble() {
     fetchMessages();
   }, [isConnected, user?.wallet_address]);
 
-  // Subscribe to realtime updates
+  // Subscribe to realtime updatess
   useEffect(() => {
     if (!isConnected || !user?.wallet_address) return;
 
