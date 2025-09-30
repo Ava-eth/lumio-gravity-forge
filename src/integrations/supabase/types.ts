@@ -1019,6 +1019,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_platform_admin: {
+        Args: { check_wallet: string }
+        Returns: boolean
+      }
       users_are_connected: {
         Args: { user1_wallet: string; user2_wallet: string }
         Returns: boolean

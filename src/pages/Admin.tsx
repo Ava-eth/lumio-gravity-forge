@@ -3,9 +3,10 @@ import { UpcomingProjectsManager } from '@/components/admin/UpcomingProjectsMana
 import { SpotlightManager } from '@/components/admin/SpotlightManager';
 import { MessagesCenter } from '@/components/admin/MessagesCenter';
 import { ContractsManager } from '@/components/admin/ContractsManager';
+import { AdminManager } from '@/components/admin/AdminManager';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, Shield, ShieldCheck, Sparkles, Mail, FileText, Code } from 'lucide-react';
+import { Loader2, Shield, ShieldCheck, Sparkles, Mail, FileText, Code, Users } from 'lucide-react';
 
 export default function Admin() {
   const { isAdmin, isLoading } = useAdminPrivileges();
@@ -50,10 +51,10 @@ export default function Admin() {
 
       <main className="container mx-auto px-4 py-8">
         <Tabs defaultValue="projects" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4 lg:w-auto">
+          <TabsList className="grid w-full grid-cols-5 lg:w-auto">
             <TabsTrigger value="projects" className="gap-2">
               <FileText className="h-4 w-4" />
-              Upcoming Projects
+              Projects
             </TabsTrigger>
             <TabsTrigger value="spotlight" className="gap-2">
               <Sparkles className="h-4 w-4" />
@@ -66,6 +67,10 @@ export default function Admin() {
             <TabsTrigger value="contracts" className="gap-2">
               <Code className="h-4 w-4" />
               Contracts
+            </TabsTrigger>
+            <TabsTrigger value="admins" className="gap-2">
+              <Users className="h-4 w-4" />
+              Admins
             </TabsTrigger>
           </TabsList>
 
@@ -83,6 +88,10 @@ export default function Admin() {
 
           <TabsContent value="contracts">
             <ContractsManager />
+          </TabsContent>
+
+          <TabsContent value="admins">
+            <AdminManager />
           </TabsContent>
         </Tabs>
       </main>
