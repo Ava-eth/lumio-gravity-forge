@@ -65,8 +65,19 @@ export const useNFTCollectionFactory = () => {
     return null;
   }, [receipt, isSuccess]);
 
+  // Read actual deployment fee from the contract to verify
+  const { data: contractDeploymentFee } = useReadContract({
+    address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
+    abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+    functionName: 'deploymentFee',
+  });
+
   // Fixed deployment fee: 1000G (platform fee to treasury)
   const FIXED_DEPLOYMENT_FEE = parseEther("1000");
+
+  // Log the contract's deployment fee vs our fixed fee
+  console.log('Contract deployment fee:', contractDeploymentFee?.toString());
+  console.log('Our fixed deployment fee:', FIXED_DEPLOYMENT_FEE.toString());
 
   // Read deployed collections
   const { data: deployedCollections } = useReadContract({
