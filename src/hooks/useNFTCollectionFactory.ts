@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { useAccount, useWriteContract, useReadContract, useWaitForTransactionReceipt, useSwitchChain, usePublicClient } from 'wagmi';
+import { useAccount, useWriteContract, useReadContract, useWaitForTransactionReceipt, useSwitchChain } from 'wagmi';
 import { parseEther, formatEther, decodeEventLog } from 'viem';
 import { NFT_COLLECTION_FACTORY_CONFIG } from '@/config/contracts';
 import { gravityChain } from '@/config/wagmi';
@@ -20,7 +20,6 @@ export const useNFTCollectionFactory = () => {
   const { switchChain } = useSwitchChain();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
-  const publicClient = usePublicClient();
   
   // Contract write hook
   const { writeContract, data: hash, isPending, error } = useWriteContract();
@@ -78,8 +77,6 @@ export const useNFTCollectionFactory = () => {
   });
 
   const createCollection = async (params: CreateCollectionParams) => {
-    console.log('=== STARTING CONTRACT DEPLOYMENT ===');
-    
     if (!address) {
       toast({
         title: "Wallet not connected",
@@ -108,21 +105,6 @@ export const useNFTCollectionFactory = () => {
     try {
       setIsLoading(true);
       
-      // First, verify the factory contract exists
-      console.log('Checking if factory contract exists at:', NFT_COLLECTION_FACTORY_CONFIG.address);
-      
-      if (publicClient) {
-        const bytecode = await publicClient.getBytecode({
-          address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`
-        });
-        
-        if (!bytecode || bytecode === '0x') {
-          throw new Error(`Factory contract not found at ${NFT_COLLECTION_FACTORY_CONFIG.address}. Please verify the contract address.`);
-        }
-        
-        console.log('✓ Factory contract verified, bytecode length:', bytecode.length);
-      }
-      
       // Ensure we're on the correct network before proceeding
       if (chain?.id !== gravityChain.id) {
         throw new Error("Please switch to Gravity network first");
@@ -130,20 +112,6 @@ export const useNFTCollectionFactory = () => {
       
       // Fixed platform fee: 1000G to treasury
       const platformFee = FIXED_DEPLOYMENT_FEE;
-      
-      console.log('=== CONTRACT DEPLOYMENT DEBUG ===');
-      console.log('Factory address:', NFT_COLLECTION_FACTORY_CONFIG.address);
-      console.log('Chain ID:', chain?.id);
-      console.log('Platform fee (wei):', platformFee.toString());
-      console.log('Args:', {
-        name: params.name,
-        symbol: params.symbol,
-        baseURI: params.baseURI,
-        royaltyFee: params.royaltyFee,
-        royaltyReceiver: params.royaltyReceiver,
-        mintPrice: params.mintPrice,
-        maxSupply: params.maxSupply
-      });
       
       writeContract({
         address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
