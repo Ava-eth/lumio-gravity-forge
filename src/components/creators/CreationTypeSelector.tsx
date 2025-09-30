@@ -91,6 +91,7 @@ export function CreationTypeSelector() {
       await createCollection({
         name: nftForm.name,
         symbol: nftForm.symbol,
+        baseURI: nftForm.baseURI || 'ipfs://',
         royaltyFee: nftForm.royaltyFee,
         royaltyRecipient: nftForm.royaltyReceiver || address,
         mintPrice: nftForm.mintPrice,
