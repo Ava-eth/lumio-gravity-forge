@@ -44,22 +44,35 @@ contract NFTCollectionFactory is Ownable {
         uint256 _mintPrice,
         uint256 _maxSupply
     ) external payable {
+        // Validate inputs
+        require(bytes(_name).length > 0 && bytes(_name).length <= 50, "Invalid name");
+        require(bytes(_symbol).length > 0 && bytes(_symbol).length <= 10, "Invalid symbol");
+        require(_maxSupply > 0 && _maxSupply <= 1000000, "Invalid supply");
+        require(_royaltyReceiver != address(0), "Invalid receiver");
+        require(_royaltyFee <= 10000, "Royalty > 100%");
+        
         uint256 totalFee = deploymentFee + collectionFee;
         require(msg.value >= totalFee, "Insufficient deployment fee");
-        require(_royaltyFee <= 10000, "Royalty > 100%");
 
-        // Deploy collection (no value needed in constructor)
-        NFTCollection newCollection = new NFTCollection(
+        // Deploy collection with explicit gas forwarding
+        NFTCollection newCollection;
+        try new NFTCollection(
             _name,
             _symbol,
             baseURI_,
             _royaltyFee,
             _royaltyReceiver,
-            msg.sender, // deployer becomes collection owner
+            msg.sender,
             _mintPrice,
             _maxSupply,
             platformMintFee
-        );
+        ) returns (NFTCollection _newCollection) {
+            newCollection = _newCollection;
+        } catch Error(string memory reason) {
+            revert(string(abi.encodePacked("Deploy failed: ", reason)));
+        } catch {
+            revert("Deploy failed: unknown error");
+        }
 
         deployedCollections.push(address(newCollection));
         
@@ -70,7 +83,7 @@ contract NFTCollectionFactory is Ownable {
             msg.sender
         );
 
-        // Transfer fees to treasury after successful deployment
+        // Transfer fees to treasury
         (bool success, ) = payable(TREASURY).call{value: totalFee}("");
         require(success, "Fee transfer failed");
 
