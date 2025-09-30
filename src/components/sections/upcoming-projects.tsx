@@ -95,7 +95,7 @@ export function UpcomingProjects() {
     };
     fetchUpcomingProjects();
   }, []);
-  return <section className="bg-lumio-surface/30 py-0">
+  return <section className="bg-lumio-surface/30 py-[10px]">
       <div className="container mx-auto px-4">
         {/* Header */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-8">
