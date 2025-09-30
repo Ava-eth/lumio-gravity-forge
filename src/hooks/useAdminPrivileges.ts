@@ -22,16 +22,11 @@ export const useAdminPrivileges = () => {
       }
 
       try {
-        const { data, error } = await supabase
+        const { data } = await supabase
           .from('admin_wallets')
           .select('privileges')
           .eq('wallet_address', address)
-          .maybeSingle(); // Use maybeSingle to handle no results gracefully
-
-        if (error && error.code !== 'PGRST116') {
-          // PGRST116 is "no rows returned", which is expected for non-admins
-          console.error('Error checking admin privileges:', error);
-        }
+          .single();
 
         if (data?.privileges && typeof data.privileges === 'object') {
           setPrivileges(data.privileges as unknown as AdminPrivileges);

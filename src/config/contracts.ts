@@ -1,7 +1,12 @@
-// NFT Collection Factory Configuration - Updated for actual deployed contract
+// NFT Collection Factory Configuration - Updated
 export const NFT_COLLECTION_FACTORY_CONFIG = {
-  address: "0xf654Fdf75F0780F57eE03B6Ff34feE8CC83744B0",
+  address: "0x2Bf7EB0228f894785289E621cb777B3252Ea359B",
   abi: [
+    {
+      "inputs": [{"internalType": "uint256", "name": "_deploymentFee", "type": "uint256"}],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
     {
       "inputs": [
         {"internalType": "string", "name": "_name", "type": "string"},
@@ -19,13 +24,6 @@ export const NFT_COLLECTION_FACTORY_CONFIG = {
     },
     {
       "inputs": [],
-      "name": "getDeployedCollections",
-      "outputs": [{"internalType": "address[]", "name": "", "type": "address[]"}],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [],
       "name": "deploymentFee",
       "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
       "stateMutability": "view",
@@ -33,34 +31,9 @@ export const NFT_COLLECTION_FACTORY_CONFIG = {
     },
     {
       "inputs": [],
-      "name": "collectionFee",
-      "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
+      "name": "getDeployedCollections",
+      "outputs": [{"internalType": "address[]", "name": "", "type": "address[]"}],
       "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [],
-      "name": "platformMintFee",
-      "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [],
-      "name": "TREASURY",
-      "outputs": [{"internalType": "address", "name": "", "type": "address"}],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [
-        {"internalType": "uint256", "name": "_deploymentFee", "type": "uint256"},
-        {"internalType": "uint256", "name": "_collectionFee", "type": "uint256"},
-        {"internalType": "uint256", "name": "_platformMintFee", "type": "uint256"}
-      ],
-      "name": "setFees",
-      "outputs": [],
-      "stateMutability": "nonpayable",
       "type": "function"
     },
     {
@@ -84,13 +57,6 @@ export const NFT_COLLECTION_ABI = [
     "name": "mint",
     "outputs": [],
     "stateMutability": "payable",
-    "type": "function"
-  },
-  {
-    "inputs": [],
-    "name": "platformMintFee",
-    "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
-    "stateMutability": "view",
     "type": "function"
   },
   {
@@ -212,8 +178,8 @@ export const GRAVITY_CHAIN_CONFIG = {
   }
 };
 
-// G Token mint fees (platform fees)
+// G Token mint fees
 export const MINT_FEES = {
-  SINGLE_NFT: "50", // 50G tokens per NFT minted
-  COLLECTION: "500", // 500G tokens collection deployment fee
+  SINGLE_NFT: "30", // 30G tokens
+  COLLECTION: "90", // 90G tokens
 } as const;

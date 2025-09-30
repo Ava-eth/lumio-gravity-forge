@@ -91,9 +91,9 @@ export function CreationTypeSelector() {
       await createCollection({
         name: nftForm.name,
         symbol: nftForm.symbol,
-        baseURI: nftForm.baseURI || 'ipfs://',
+        baseURI: nftForm.baseURI || `https://api.lumio.dev/metadata/${nftForm.symbol.toLowerCase()}/`,
         royaltyFee: nftForm.royaltyFee,
-        royaltyRecipient: nftForm.royaltyReceiver || address,
+        royaltyReceiver: nftForm.royaltyReceiver || address,
         mintPrice: nftForm.mintPrice,
         maxSupply: nftForm.maxSupply
       });

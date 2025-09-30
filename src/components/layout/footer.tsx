@@ -1,7 +1,6 @@
 import { Twitter, MessageCircle, Github, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ContactForm } from "@/components/contact/ContactForm";
 import logo from "@/assets/logo.png";
 
 export function Footer() {
@@ -16,8 +15,7 @@ export function Footer() {
           </div>
 
           {/* Links */}
-          <div className="flex flex-wrap justify-center gap-6 text-sm items-center">
-            <ContactForm />
+          <div className="flex flex-wrap justify-center gap-6 text-sm">
             <a href="#" className="text-muted-foreground hover:text-lumio-primary transition-colors">
               Help Center
             </a>
