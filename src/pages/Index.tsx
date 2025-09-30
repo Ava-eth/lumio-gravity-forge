@@ -1,5 +1,6 @@
 import { Navbar } from "@/components/layout/navbar";
 import { Hero } from "@/components/sections/hero";
+import { Spotlight } from "@/components/sections/spotlight";
 import { Explore } from "@/components/sections/explore";
 import { UpcomingProjects } from "@/components/sections/upcoming-projects";
 import { Footer } from "@/components/layout/footer";
@@ -16,6 +17,7 @@ const Index = () => {
       <Navbar />
       <div className="flex-1">
         <Hero />
+        <Spotlight />
         <Explore />
         <UpcomingProjects />
       </div>
