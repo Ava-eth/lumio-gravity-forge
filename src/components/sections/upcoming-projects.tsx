@@ -43,6 +43,25 @@ const fallbackProjects = [{
   mintDate: "Jan 1, 2025",
   totalSupply: 8000,
   followers: 4920
+}, 
+                         
+                         
+     {
+  id: '5',
+  image: nft4,
+  title: "Cosmic Voyagers",
+  description: "Journey through space with these interstellar travelers, exploring galaxies far beyond our imagination.",
+  mintDate: "Jan 1, 2025",
+  totalSupply: 8000,
+  followers: 4920
+},  {
+  id: '6',
+  image: nft4,
+  title: "Cosmic Voyagers",
+  description: "Journey through space with these interstellar travelers, exploring galaxies far beyond our imagination.",
+  mintDate: "Jan 1, 2025",
+  totalSupply: 8000,
+  followers: 4920
 }];
 
 export function UpcomingProjects() {
