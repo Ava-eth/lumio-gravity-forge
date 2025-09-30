@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useAccount, useWriteContract, useReadContract, useWaitForTransactionReceipt, useSwitchChain } from 'wagmi';
-import { parseEther, formatEther } from 'viem';
+import { parseEther, formatEther, decodeEventLog } from 'viem';
 import { NFT_COLLECTION_FACTORY_CONFIG } from '@/config/contracts';
 import { gravityChain } from '@/config/wagmi';
 import { useToast } from '@/hooks/use-toast';
@@ -25,11 +25,45 @@ export const useNFTCollectionFactory = () => {
   const { writeContract, data: hash, isPending, error } = useWriteContract();
   
   // Wait for transaction
-  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({
+  const { isLoading: isConfirming, isSuccess, data: receipt } = useWaitForTransactionReceipt({
     hash,
   });
 
-  // Fixed deployment fee: 1000G
+  // Extract deployed contract address from transaction receipt
+  const deployedContractAddress = useMemo(() => {
+    if (!receipt?.logs || !isSuccess) return null;
+    
+    try {
+      // Look for CollectionDeployed event in the transaction logs
+      const collectionDeployedEvent = receipt.logs.find(log => {
+        try {
+          const decoded = decodeEventLog({
+            abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+            data: log.data,
+            topics: log.topics,
+          });
+          return (decoded as any).eventName === 'CollectionDeployed';
+        } catch {
+          return false;
+        }
+      });
+
+      if (collectionDeployedEvent) {
+        const decoded = decodeEventLog({
+          abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+          data: collectionDeployedEvent.data,
+          topics: collectionDeployedEvent.topics,
+        }) as any;
+        
+        // Return the collection address from the event args
+        return decoded.args?.collectionAddress as string || null;
+      }
+    } catch (error) {
+      console.error('Error extracting contract address:', error);
+    }
+    
+    return null;
+  }, [receipt, isSuccess]);
 
   // Read deployed collections
   const { data: deployedCollections } = useReadContract({
@@ -132,6 +166,9 @@ export const useNFTCollectionFactory = () => {
     isSuccess,
     isLoading: isLoading || isPending || isConfirming,
     error,
+    
+    // Deployed contract address
+    deployedContractAddress,
     
     // Factory functions
     createCollection,

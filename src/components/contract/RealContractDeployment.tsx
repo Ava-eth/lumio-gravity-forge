@@ -64,6 +64,7 @@ export function RealContractDeployment() {
     isPending: isDeploying,
     isConfirming,
     isSuccess: isConfirmed,
+    deployedContractAddress,
     error: deployError
   } = useNFTCollectionFactory();
 
@@ -177,16 +178,28 @@ export function RealContractDeployment() {
 
   // Handle successful deployment
   const handleDeploymentSuccess = async () => {
-    if (hash && isConfirmed) {
+    if (hash && isConfirmed && deployedContractAddress && !deployedContract) {
       try {
-        // TODO: Extract actual contract address from transaction receipt logs
-        // For now, we'll wait for the user to provide the actual deployed contract address
-        if (!hash) {
-          throw new Error('No transaction hash available');
+        // Store the deployed contract in the database
+        const { error: insertError } = await supabase
+          .from('user_contracts')
+          .insert({
+            user_id: address,
+            contract_address: deployedContractAddress,
+            contract_name: contractData.name,
+            contract_symbol: contractData.symbol,
+            deployment_tx_hash: hash,
+            max_supply: parseInt(contractData.maxSupply),
+            mint_price: parseFloat(contractData.mintPrice),
+            royalty_fee: parseFloat(contractData.royaltyFee)
+          });
+
+        if (insertError) {
+          throw insertError;
         }
 
-        // Contract deployed successfully - user needs to manually add the contract address
-        // from the transaction receipt logs to their database records
+        // Set the deployed contract address to show success UI
+        setDeployedContract(deployedContractAddress);
         
         // Record deployment activity
         recordActivity({
@@ -196,7 +209,7 @@ export function RealContractDeployment() {
         
         toast({
           title: "Contract deployed successfully!",
-          description: "Your NFT contract has been deployed on Gravity Chain",
+          description: `Your NFT contract is deployed at ${deployedContractAddress}. Ready to start minting!`,
         });
 
       } catch (error) {
@@ -312,7 +325,7 @@ export function RealContractDeployment() {
               Deploy Another Contract
             </Button>
             <Button 
-              onClick={() => window.location.href = '/create'}
+              onClick={() => window.location.href = `/create?contract=${deployedContract}`}
               className="flex-1"
             >
               Start Minting NFTs
