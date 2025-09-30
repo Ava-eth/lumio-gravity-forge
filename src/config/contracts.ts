@@ -24,13 +24,6 @@ export const NFT_COLLECTION_FACTORY_CONFIG = {
     },
     {
       "inputs": [],
-      "name": "deploymentFee",
-      "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
-      "stateMutability": "view",
-      "type": "function"
-    },
-    {
-      "inputs": [],
       "name": "getDeployedCollections",
       "outputs": [{"internalType": "address[]", "name": "", "type": "address[]"}],
       "stateMutability": "view",
