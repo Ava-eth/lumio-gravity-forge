@@ -176,42 +176,29 @@ export function Spotlight() {
       <div className="absolute bottom-10 right-10 w-96 h-96 bg-accent/20 rounded-full blur-3xl pointer-events-none" />
 
       <div className="container mx-auto px-4 relative z-10">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-3">
-            <Sparkles className="h-8 w-8 text-primary animate-pulse" />
-            <div>
-              <h2 className="text-4xl font-bold bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
-                Spotlight
-              </h2>
-              <p className="text-muted-foreground mt-1">Featured projects reaching new heights</p>
-            </div>
+        {/* Navigation */}
+        {spotlightProjects.length > 3 && (
+          <div className="flex justify-end gap-2 mb-8">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={handlePrevious}
+              disabled={currentIndex === 0}
+              className="rounded-full"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={handleNext}
+              disabled={currentIndex >= spotlightProjects.length - 3}
+              className="rounded-full"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </Button>
           </div>
-
-          {/* Navigation */}
-          {spotlightProjects.length > 3 && (
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={handlePrevious}
-                disabled={currentIndex === 0}
-                className="rounded-full"
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </Button>
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={handleNext}
-                disabled={currentIndex >= spotlightProjects.length - 3}
-                className="rounded-full"
-              >
-                <ChevronRight className="h-5 w-5" />
-              </Button>
-            </div>
-          )}
-        </div>
+        )}
 
         {/* Spotlight Grid */}
         <div className="relative overflow-hidden">
@@ -228,8 +215,8 @@ export function Spotlight() {
                          hover:scale-[1.02]"
                 onClick={() => handleProjectClick(project)}
               >
-                {/* Large Featured Image */}
-                <div className="relative h-[25rem] overflow-hidden">
+                {/* Large Featured Image - Increased to 35rem */}
+                <div className="relative h-[35rem] overflow-hidden">
                   <img
                     src={project.banner_image || project.featured_image}
                     alt={project.name}
@@ -239,15 +226,6 @@ export function Spotlight() {
                   
                   {/* Gradient Overlay */}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                  
-                  {/* Spotlight Badge */}
-                  <Badge 
-                    className="absolute top-4 right-4 bg-primary/90 backdrop-blur-sm 
-                             text-primary-foreground border-0"
-                  >
-                    <Sparkles className="h-3 w-3 mr-1" />
-                    Spotlight
-                  </Badge>
 
                   {/* Category Badge */}
                   <Badge 
