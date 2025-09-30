@@ -1,6 +1,7 @@
-// NFT Collection Factory Configuration - Updated for new deployment
+// NFT Collection Factory Configuration
+// TODO: Update with new factory address after deployment
 export const NFT_COLLECTION_FACTORY_CONFIG = {
-  address: "0xf654Fdf75F0780F57eE03B6Ff34feE8CC83744B0",
+  address: "", // AWAITING NEW DEPLOYMENT
   abi: [
     {
       "inputs": [],
