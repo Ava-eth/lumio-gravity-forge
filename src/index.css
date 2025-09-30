@@ -1,4 +1,3 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -149,3 +148,4 @@ All colors MUST be HSL.
   width: max-content;
   animation: marquee 30s linear infinite;
 }
+
