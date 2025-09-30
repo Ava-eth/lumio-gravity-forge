@@ -1,307 +1,220 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import "@openzeppelin/contracts/access/Ownable.sol";
-import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import "@openzeppelin/contracts/utils/Pausable.sol";
-import "./LumioNFT.sol";
+import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
+import {ERC2981} from "@openzeppelin/contracts/token/common/ERC2981.sol";
 
-/**
- * @title LumioNFTFactory
- * @dev Factory contract for deploying Lumio NFT contracts
- */
-contract LumioNFTFactory is Ownable, ReentrancyGuard, Pausable {
-    
-    // Deployment fee in wei
-    uint256 public deploymentFee = 1000 ether; // 1000 G tokens
-    
-    // Maximum values for validation
-    uint256 public constant MAX_SUPPLY_LIMIT = 1000000; // 1M NFTs max
-    uint256 public constant MAX_ROYALTY_FEE = 1000; // 10% max royalty
-    
-    // Treasury address for collecting fees
-    address public treasury;
-    
-    
-    // Deployed contracts tracking
-    mapping(address => address[]) public userContracts;
-    mapping(address => ContractInfo) public contractInfo;
-    address[] public allContracts;
-    
-    struct ContractInfo {
-        address creator;
-        string name;
-        string symbol;
-        uint256 maxSupply;
-        uint256 mintPrice;
-        uint256 royaltyFee;
-        uint256 deployedAt;
-        bool isActive;
-    }
-    
-    // Events
-    event ContractDeployed(
-        address indexed creator,
-        address indexed contractAddress,
+/// @notice Factory that deploys NFT collections
+contract NFTCollectionFactory is Ownable {
+    address public constant TREASURY = 0x4260AD9C250cba15D0A2279BC0A0Db4Ad20E03De;
+
+    // Fees (configurable by owner)
+    uint256 public deploymentFee = 1000 ether;   // fixed by default
+    uint256 public collectionFee = 500 ether;    // flat per collection
+    uint256 public platformMintFee = 50 ether;   // per NFT minted
+
+    address[] public deployedCollections;
+
+    event CollectionDeployed(
+        address indexed collectionAddress,
         string name,
         string symbol,
-        uint256 maxSupply,
-        uint256 mintPrice,
-        uint256 royaltyFee
+        address deployer
     );
-    
-    event DeploymentFeeUpdated(uint256 oldFee, uint256 newFee);
-    event TreasuryUpdated(address indexed oldTreasury, address indexed newTreasury);
-    event ContractStatusUpdated(address indexed contractAddress, bool isActive);
-    
-    constructor(address _treasury) Ownable(msg.sender) {
-        require(_treasury != address(0), "Invalid treasury address");
-        treasury = _treasury;
+
+    event FeesUpdated(uint256 deploymentFee, uint256 collectionFee, uint256 platformMintFee);
+
+    constructor() Ownable(msg.sender) {}
+
+    /// @notice Owner can update fee amounts
+    function setFees(uint256 _deploymentFee, uint256 _collectionFee, uint256 _platformMintFee) external onlyOwner {
+        deploymentFee = _deploymentFee;
+        collectionFee = _collectionFee;
+        platformMintFee = _platformMintFee;
+        emit FeesUpdated(_deploymentFee, _collectionFee, _platformMintFee);
     }
-    
-    /**
-     * @dev Deploy a new NFT contract
-     * @param _name Name of the NFT collection
-     * @param _symbol Symbol of the NFT collection
-     * @param _maxSupply Maximum number of NFTs that can be minted
-     * @param _mintPrice Price to mint each NFT (in wei)
-     * @param _royaltyFee Royalty fee in basis points (e.g., 500 = 5%)
-     * @param _royaltyRecipient Address to receive royalties
-     */
-    function deployNFTContract(
+
+    function createCollection(
         string memory _name,
         string memory _symbol,
-        uint256 _maxSupply,
+        string memory baseURI_,
+        uint96 _royaltyFee, // e.g., 500 = 5%
+        address _royaltyReceiver,
         uint256 _mintPrice,
-        uint256 _royaltyFee,
-        address _royaltyRecipient
-    ) external payable nonReentrant whenNotPaused returns (address) {
-        // Check deployment fee
-        require(msg.value >= deploymentFee, "Insufficient deployment fee");
-        require(bytes(_name).length > 0, "Name cannot be empty");
-        require(bytes(_symbol).length > 0, "Symbol cannot be empty");
-        require(_maxSupply > 0 && _maxSupply <= MAX_SUPPLY_LIMIT, "Invalid max supply");
-        require(_royaltyFee <= MAX_ROYALTY_FEE, "Royalty fee too high");
-        require(_royaltyRecipient != address(0), "Invalid royalty recipient");
-        
-        // Deploy new NFT contract
-        LumioNFT newContract = new LumioNFT(
+        uint256 _maxSupply
+    ) external payable {
+        uint256 totalFee = deploymentFee + collectionFee;
+        require(msg.value >= totalFee, "Insufficient deployment fee");
+        require(_royaltyFee <= 10000, "Royalty > 100%");
+
+        // Deploy collection
+        NFTCollection newCollection = new NFTCollection(
             _name,
             _symbol,
-            _maxSupply,
-            _mintPrice,
+            baseURI_,
             _royaltyFee,
-            _royaltyRecipient,
+            _royaltyReceiver,
+            msg.sender, // deployer becomes collection owner
+            _mintPrice,
+            _maxSupply,
+            platformMintFee
+        );
+
+        deployedCollections.push(address(newCollection));
+        emit CollectionDeployed(
+            address(newCollection),
+            _name,
+            _symbol,
             msg.sender
         );
-        
-        address contractAddress = address(newContract);
-        
-        // Store contract information
-        contractInfo[contractAddress] = ContractInfo({
-            creator: msg.sender,
-            name: _name,
-            symbol: _symbol,
-            maxSupply: _maxSupply,
-            mintPrice: _mintPrice,
-            royaltyFee: _royaltyFee,
-            deployedAt: block.timestamp,
-            isActive: true
-        });
-        
-        // Track contracts by user
-        userContracts[msg.sender].push(contractAddress);
-        allContracts.push(contractAddress);
-        
-        // Transfer deployment fee to treasury
-        if (msg.value > 0) {
-            (bool success, ) = treasury.call{value: msg.value}("");
-            require(success, "Fee transfer failed");
+
+        // Send fees to treasury
+        payable(TREASURY).transfer(totalFee);
+
+        // Refund excess
+        if (msg.value > totalFee) {
+            payable(msg.sender).transfer(msg.value - totalFee);
         }
-        
-        emit ContractDeployed(
-            msg.sender,
-            contractAddress,
-            _name,
-            _symbol,
-            _maxSupply,
-            _mintPrice,
-            _royaltyFee
-        );
-        
-        return contractAddress;
     }
-    
-    /**
-     * @dev Get contracts deployed by a user
-     * @param user Address of the user
-     */
-    function getUserContracts(address user) external view returns (address[] memory) {
-        return userContracts[user];
+
+    function getDeployedCollections() external view returns (address[] memory) {
+        return deployedCollections;
     }
-    
-    /**
-     * @dev Get total number of deployed contracts
-     */
-    function getTotalContracts() external view returns (uint256) {
-        return allContracts.length;
+}
+
+/// @notice Individual NFT Collection
+contract NFTCollection is ERC721, ERC2981, Ownable {
+    address public constant TREASURY = 0x4260AD9C250cba15D0A2279BC0A0Db4Ad20E03De;
+    uint256 public platformMintFee;
+
+    string private baseURI_;
+    uint256 public tokenCounter;
+    uint256 public mintPrice;
+    uint256 public maxSupply;
+    bool public mintEnabled;
+    bool public whitelistEnabled;
+
+    mapping(address => bool) public whitelist;
+
+    event MintStateUpdated(bool enabled);
+    event WhitelistStateUpdated(bool enabled);
+    event BaseURIUpdated(string newBaseURI);
+    event Withdrawn(address indexed to, uint256 amount);
+    event WhitelistUpdated(address indexed account, bool whitelisted);
+
+    constructor(
+        string memory _name,
+        string memory _symbol,
+        string memory baseURI,
+        uint96 _royaltyFee,
+        address _royaltyReceiver,
+        address initialOwner,
+        uint256 _mintPrice,
+        uint256 _maxSupply,
+        uint256 _platformMintFee
+    ) ERC721(_name, _symbol) Ownable(initialOwner) {
+        baseURI_ = baseURI;
+        _setDefaultRoyalty(_royaltyReceiver, _royaltyFee);
+        mintPrice = _mintPrice;
+        maxSupply = _maxSupply;
+        mintEnabled = false;
+        whitelistEnabled = false;
+        platformMintFee = _platformMintFee;
     }
-    
-    /**
-     * @dev Get contract information
-     * @param contractAddress Address of the deployed contract
-     */
-    function getContractInfo(address contractAddress) 
-        external 
-        view 
-        returns (ContractInfo memory) 
-    {
-        return contractInfo[contractAddress];
-    }
-    
-    /**
-     * @dev Get contracts deployed by user with pagination
-     * @param user Address of the user
-     * @param offset Starting index
-     * @param limit Number of contracts to return
-     */
-    function getUserContractsPaginated(
-        address user, 
-        uint256 offset, 
-        uint256 limit
-    ) external view returns (address[] memory, uint256) {
-        address[] memory contracts = userContracts[user];
-        uint256 total = contracts.length;
-        
-        if (offset >= total) {
-            return (new address[](0), total);
+
+    // -----------------
+    //   Minting Logic
+    // -----------------
+    function mint(uint256 amount) external payable {
+        require(mintEnabled, "Minting disabled");
+        require(amount > 0, "Must mint at least 1");
+        require(tokenCounter + amount <= maxSupply, "Exceeds max supply");
+
+        uint256 totalMintCost = mintPrice * amount;
+        uint256 platformFee = platformMintFee * amount;
+        require(msg.value >= totalMintCost + platformFee, "Insufficient ETH sent");
+
+        if (whitelistEnabled) {
+            require(whitelist[msg.sender], "Not whitelisted");
         }
-        
-        uint256 end = offset + limit;
-        if (end > total) {
-            end = total;
+
+        // Mint NFTs
+        for (uint256 i = 0; i < amount; i++) {
+            _safeMint(msg.sender, tokenCounter);
+            tokenCounter++;
         }
-        
-        address[] memory result = new address[](end - offset);
-        for (uint256 i = 0; i < end - offset; i++) {
-            result[i] = contracts[offset + i];
+
+        // Transfer platform fee to treasury
+        payable(TREASURY).transfer(platformFee);
+
+        // Refund excess ETH (if user overpaid)
+        uint256 expected = totalMintCost + platformFee;
+        if (msg.value > expected) {
+            payable(msg.sender).transfer(msg.value - expected);
         }
-        
-        return (result, total);
     }
-    
-    /**
-     * @dev Get all contracts with pagination
-     * @param offset Starting index
-     * @param limit Number of contracts to return
-     */
-    function getAllContractsPaginated(
-        uint256 offset, 
-        uint256 limit
-    ) external view returns (address[] memory, uint256) {
-        uint256 total = allContracts.length;
-        
-        if (offset >= total) {
-            return (new address[](0), total);
+
+    /// @notice Owner can mint without paying (giveaways, reserves, etc.)
+    function ownerMint(address to, uint256 amount) external onlyOwner {
+        require(tokenCounter + amount <= maxSupply, "Exceeds max supply");
+
+        for (uint256 i = 0; i < amount; i++) {
+            _safeMint(to, tokenCounter);
+            tokenCounter++;
         }
-        
-        uint256 end = offset + limit;
-        if (end > total) {
-            end = total;
-        }
-        
-        address[] memory result = new address[](end - offset);
-        for (uint256 i = 0; i < end - offset; i++) {
-            result[i] = allContracts[offset + i];
-        }
-        
-        return (result, total);
     }
-    
-    // ============ ADMIN FUNCTIONS ============
-    
-    /**
-     * @dev Set deployment fee
-     * @param _newFee New deployment fee in wei
-     */
-    function setDeploymentFee(uint256 _newFee) external onlyOwner {
-        uint256 oldFee = deploymentFee;
-        deploymentFee = _newFee;
-        emit DeploymentFeeUpdated(oldFee, _newFee);
+
+    // -----------------
+    //   Admin Controls
+    // -----------------
+    function setBaseURI(string memory newURI) external onlyOwner {
+        baseURI_ = newURI;
+        emit BaseURIUpdated(newURI);
     }
-    
-    /**
-     * @dev Set treasury address
-     * @param _newTreasury New treasury address
-     */
-    function setTreasury(address _newTreasury) external onlyOwner {
-        require(_newTreasury != address(0), "Invalid treasury address");
-        address oldTreasury = treasury;
-        treasury = _newTreasury;
-        emit TreasuryUpdated(oldTreasury, _newTreasury);
+
+    function toggleMinting(bool enabled) external onlyOwner {
+        mintEnabled = enabled;
+        emit MintStateUpdated(enabled);
     }
-    
-    /**
-     * @dev Pause contract deployments
-     */
-    function pause() external onlyOwner {
-        _pause();
+
+    function toggleWhitelist(bool enabled) external onlyOwner {
+        whitelistEnabled = enabled;
+        emit WhitelistStateUpdated(enabled);
     }
-    
-    /**
-     * @dev Unpause contract deployments
-     */
-    function unpause() external onlyOwner {
-        _unpause();
+
+    function updateWhitelist(address account, bool allowed) external onlyOwner {
+        whitelist[account] = allowed;
+        emit WhitelistUpdated(account, allowed);
     }
-    
-    
-    /**
-     * @dev Update contract status (for moderation)
-     * @param contractAddress Address of the contract
-     * @param isActive Whether the contract should be marked as active
-     */
-    function updateContractStatus(address contractAddress, bool isActive) external onlyOwner {
-        require(contractInfo[contractAddress].creator != address(0), "Contract not found");
-        contractInfo[contractAddress].isActive = isActive;
-        emit ContractStatusUpdated(contractAddress, isActive);
+
+    function setMintPrice(uint256 newPrice) external onlyOwner {
+        mintPrice = newPrice;
     }
-    
-    /**
-     * @dev Emergency withdraw funds
-     */
-    function emergencyWithdraw() external onlyOwner {
+
+    function withdraw(address payable to) external onlyOwner {
         uint256 balance = address(this).balance;
-        require(balance > 0, "No funds to withdraw");
-        
-        (bool success, ) = treasury.call{value: balance}("");
-        require(success, "Withdrawal failed");
+        require(balance > 0, "Nothing to withdraw");
+        to.transfer(balance);
+        emit Withdrawn(to, balance);
     }
-    
-    // ============ VIEW FUNCTIONS ============
-    
-    /**
-     * @dev Get factory statistics
-     */
-    function getFactoryStats() external view returns (
-        uint256 totalContracts,
-        uint256 currentDeploymentFee,
-        address treasuryAddress,
-        bool isPaused
-    ) {
-        return (
-            allContracts.length,
-            deploymentFee,
-            treasury,
-            paused()
-        );
+
+    // -----------------
+    //   Metadata
+    // -----------------
+    function _baseURI() internal view override returns (string memory) {
+        return baseURI_;
     }
-    
-    /**
-     * @dev Check if a contract was deployed by this factory
-     * @param contractAddress Address to check
-     */
-    function isFactoryContract(address contractAddress) external view returns (bool) {
-        return contractInfo[contractAddress].creator != address(0);
+
+    // -----------------
+    //   Royalty + ERC721
+    // -----------------
+    function supportsInterface(bytes4 interfaceId)
+        public
+        view
+        override(ERC721, ERC2981)
+        returns (bool)
+    {
+        return super.supportsInterface(interfaceId);
     }
 }
