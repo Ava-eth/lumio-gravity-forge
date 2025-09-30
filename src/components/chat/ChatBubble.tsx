@@ -23,6 +23,7 @@ export function ChatBubble() {
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const { user, isConnected } = useWallet();
   const { toast } = useToast();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -44,6 +45,12 @@ export function ChatBubble() {
       }
 
       setMessages(data || []);
+      
+      // Calculate unread messages (messages not from current user and not read)
+      const unread = (data || []).filter(
+        msg => msg.sender_wallet !== user.wallet_address && !msg.read
+      ).length;
+      setUnreadCount(unread);
     };
 
     fetchMessages();
@@ -71,6 +78,11 @@ export function ChatBubble() {
             !newMessage.receiver_wallet
           ) {
             setMessages((prev) => [...prev, newMessage]);
+            
+            // Increment unread count if message is not from current user
+            if (newMessage.sender_wallet !== user.wallet_address && !isOpen) {
+              setUnreadCount(prev => prev + 1);
+            }
           }
         }
       )
@@ -79,7 +91,7 @@ export function ChatBubble() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [isConnected, user?.wallet_address]);
+  }, [isConnected, user?.wallet_address, isOpen]);
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -87,6 +99,15 @@ export function ChatBubble() {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages]);
+
+  // Mark messages as read when chat is opened
+  useEffect(() => {
+    if (isOpen && unreadCount > 0) {
+      setUnreadCount(0);
+      // Optionally update database to mark messages as read
+      // This would require additional backend logic
+    }
+  }, [isOpen, unreadCount]);
 
   const handleSendMessage = async () => {
     if (!message.trim() || !user?.wallet_address) return;
@@ -126,10 +147,15 @@ export function ChatBubble() {
       {!isOpen && (
         <Button
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg bg-gradient-to-r from-primary to-accent hover:shadow-xl hover:scale-110 transition-all z-50"
+          className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg bg-gradient-to-r from-primary to-accent hover:shadow-xl hover:scale-110 transition-all z-50 relative"
           size="icon"
         >
           <MessageCircle className="h-6 w-6" />
+          {unreadCount > 0 && (
+            <span className="absolute -top-1 -right-1 h-6 w-6 bg-red-500 text-white text-xs font-bold rounded-full flex items-center justify-center animate-pulse">
+              {unreadCount > 9 ? '9+' : unreadCount}
+            </span>
+          )}
         </Button>
       )}
 
