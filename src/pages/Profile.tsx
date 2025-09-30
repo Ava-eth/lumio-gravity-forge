@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useWallet } from '@/hooks/useWallet';
 import { supabase } from '@/integrations/supabase/client';
-import { usePrivacyAwareProfile, usePrivacyAwareNFTs, usePrivacyAwareActivities } from '@/hooks/usePrivacyAwareProfile';
+import { useUserDataByWallet } from '@/hooks/useSecureUserData';
+import { useQuery } from '@tanstack/react-query';
 import { Navbar } from '@/components/layout/navbar';
 import { Footer } from '@/components/layout/footer';
 import { Button } from '@/components/ui/button';
@@ -46,10 +47,40 @@ export default function Profile() {
   const { data: userStats } = useUserStats(targetAddress || '');
   const { following } = useFollow();
   
-  // Use privacy-aware hooks
-  const { data: profileUser, isLoading: isLoadingProfile } = usePrivacyAwareProfile(targetAddress);
-  const { data: nfts = [], isLoading: isLoadingNFTs } = usePrivacyAwareNFTs(targetAddress);
-  const { data: activities = [], isLoading: isLoadingActivity } = usePrivacyAwareActivities(targetAddress);
+  // Use secure data hooks
+  const { data: profileUser, isLoading: isLoadingProfile } = useUserDataByWallet(targetAddress);
+  
+  // Fetch NFTs and activities using regular queries
+  const { data: nfts = [], isLoading: isLoadingNFTs } = useQuery({
+    queryKey: ['userNFTs', targetAddress],
+    queryFn: async () => {
+      if (!targetAddress || !profileUser?.id) return [];
+      const { data, error } = await supabase
+        .from('nfts')
+        .select('*')
+        .eq('owner_id', profileUser.id)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!targetAddress && !!profileUser?.id
+  });
+  
+  const { data: activities = [], isLoading: isLoadingActivity } = useQuery({
+    queryKey: ['userActivities', targetAddress],
+    queryFn: async () => {
+      if (!targetAddress || !profileUser?.id) return [];
+      const { data, error } = await supabase
+        .from('activities')
+        .select('*')
+        .eq('user_id', profileUser.id)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!targetAddress && !!profileUser?.id
+  });
 
   // Update loading state based on queries
   useEffect(() => {
