@@ -147,7 +147,7 @@ export function ChatBubble() {
 {!isOpen && (
   <Button
     onClick={() => setIsOpen(true)}
-    className="fixed bottom-6 right-6 h-16 w-16 rounded-full 
+    className="fixed bottom-6 right-6 h-12 w-12 rounded-full 
                shadow-2xl bg-gradient-to-r from-primary to-accent 
                hover:shadow-xl hover:scale-110 transition-all 
                z-[9999]" // bumped z-index to always stay on top
