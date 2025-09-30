@@ -1,206 +1,113 @@
-# Lumio Smart Contracts
+# Smart Contracts
 
-This repository contains the smart contracts for the Lumio NFT marketplace platform.
+## Active Contracts
+
+### NFTCollectionFactory (`contracts/factory/LumioNFTFactory.sol`)
+
+The main factory contract that deploys individual NFT collections.
+
+**Features:**
+- ✅ Deploy ERC721 collections with royalties (ERC2981)
+- ✅ Configurable fees (owner can update)
+- ✅ Built-in treasury system
+- ✅ Try-catch error handling
+- ✅ Input validation
+- ✅ Gas optimization
+
+**Current Deployment:**
+- **Address**: `0xf654Fdf75F0780F57eE03B6Ff34feE8CC83744B0`
+- **Network**: Gravity Chain (1625)
+- **Status**: ⚠️ Needs redeployment with latest code
+
+## Deployment
+
+See [../DEPLOYMENT_GUIDE.md](../DEPLOYMENT_GUIDE.md) for detailed instructions.
+
+Quick deploy:
+```bash
+npx hardhat run scripts/deploy-collection-factory.ts --network gravity
+```
 
 ## Contract Architecture
 
-### 📁 Directory Structure
-
 ```
-contracts/
-├── tokens/
-│   └── LumioNFT.sol           # Main NFT contract with royalty support
-├── marketplace/
-│   └── LumioMarketplace.sol   # Marketplace for buying/selling NFTs
-├── governance/
-│   └── LumioGovernance.sol    # Creator verification and governance
-├── collections/
-│   └── LumioCollection.sol    # Collection contracts with minting phases
-└── AdvancedNFTMarketplace.sol # Legacy combined contract
-```
+NFTCollectionFactory (Factory)
+├── createCollection() → Deploys NFTCollection
+├── getDeployedCollections() → Returns all collections
+└── setFees() → Owner can update fees (owner only)
 
-## Contract Overview
-
-### 🎨 LumioNFT (`contracts/tokens/LumioNFT.sol`)
-- **Purpose**: ERC721 NFT contract with royalty support
-- **Features**:
-  - Mint individual or batch NFTs
-  - Built-in royalty system (EIP-2981)
-  - Creator tracking and attribution
-  - Metadata URI management
-
-### 🏪 LumioMarketplace (`contracts/marketplace/LumioMarketplace.sol`)
-- **Purpose**: Decentralized marketplace for trading NFTs
-- **Features**:
-  - Fixed price listings with expiration
-  - Auction system with reserve prices
-  - Automatic royalty distribution
-  - Platform fee management
-  - Support for any ERC721 token
-
-### 🏛️ LumioGovernance (`contracts/governance/LumioGovernance.sol`)
-- **Purpose**: Creator verification and platform governance
-- **Features**:
-  - Creator verification system
-  - Governance proposals and voting
-  - Verification criteria management
-  - Batch operations for efficiency
-
-### 📚 LumioCollection (`contracts/collections/LumioCollection.sol`)
-- **Purpose**: Collection-specific NFT contracts
-- **Features**:
-  - Phased minting (presale, public, etc.)
-  - Whitelist functionality
-  - Per-wallet mint limits
-  - Collection metadata management
-
-## Deployment & Verification
-
-### Prerequisites
-
-```bash
-npm install
+NFTCollection (Individual Collection)
+├── mint() → Public minting (with fee)
+├── ownerMint() → Free minting for owner
+├── toggleMinting() → Enable/disable minting
+├── toggleWhitelist() → Enable/disable whitelist
+├── setBaseURI() → Update metadata URI
+└── withdraw() → Withdraw earnings to owner
 ```
 
-### Environment Setup
+## Fee Structure
 
-Create a `.env` file:
-```env
-PRIVATE_KEY=your_private_key_here
-GRAVITY_EXPLORER_API_KEY=your_api_key_here
-```
-
-### Deploy Contracts
-
-```bash
-# Deploy to local hardhat network
-npx hardhat run scripts/deploy.ts --network localhost
-
-# Deploy to Gravity mainnet
-npx hardhat run scripts/deploy.ts --network gravity
-
-# Deploy to testnet
-npx hardhat run scripts/deploy.ts --network gravityTestnet
-```
-
-### Verify Contracts
-
-1. Update contract addresses in `scripts/verify.ts`
-2. Run verification:
-
-```bash
-npx hardhat run scripts/verify.ts --network gravity
-```
-
-## Testing
-
-```bash
-# Run all tests
-npx hardhat test
-
-# Run with coverage
-npx hardhat coverage
-
-# Run specific test file
-npx hardhat test test/LumioNFT.test.ts
-```
+| Fee Type | Amount | Description |
+|----------|--------|-------------|
+| Deployment Fee | 1000 G | One-time factory fee |
+| Collection Fee | 500 G | Per collection deployed |
+| **Total** | **1500 G** | Required to deploy collection |
+| Platform Mint Fee | 50 G | Per NFT minted (paid by minter) |
 
 ## Security Features
 
-### 🔒 Access Control
-- **Ownable**: Admin functions protected
-- **ReentrancyGuard**: Protection against reentrancy attacks
-- **Pausable**: Emergency pause functionality
+- ✅ Ownable pattern (OpenZeppelin)
+- ✅ ERC2981 royalty standard
+- ✅ Safe transfer methods (`.call` vs `.transfer`)
+- ✅ Input validation (name, symbol, supply limits)
+- ✅ Try-catch error handling
+- ✅ Gas optimization
 
-### 💰 Economic Security
-- **Royalty Caps**: Maximum royalty percentages enforced
-- **Fee Limits**: Platform fees capped at reasonable levels
-- **Reserve Prices**: Auction protection for sellers
+## Testing
 
-### 🛡️ Input Validation
-- **Parameter Bounds**: All inputs validated
-- **Address Validation**: Zero address checks
-- **Timestamp Validation**: Time-based logic protected
+Currently no test files. To add tests:
 
-## Gas Optimization
+```bash
+# Create test file
+touch test/NFTCollectionFactory.test.ts
 
-- **Batch Operations**: Multiple NFTs in single transaction
-- **Efficient Storage**: Packed structs and optimized layouts
-- **View Functions**: Off-chain data fetching
-- **Event Indexing**: Efficient log filtering
-
-## Integration Guide
-
-### Frontend Integration
-
-```javascript
-// Example: Mint NFT
-const mintTx = await lumioNFT.mintNFT(
-  userAddress,
-  "ipfs://metadata-hash",
-  250 // 2.5% royalty
-);
-
-// Example: List on marketplace
-const listTx = await lumioMarketplace.listItem(
-  nftContract,
-  tokenId,
-  ethers.utils.parseEther("1.0"), // 1 ETH
-  86400 // 24 hours
-);
+# Run tests
+npx hardhat test
 ```
 
-### Backend Integration
+## Verification
 
-```javascript
-// Listen for events
-lumioNFT.on("TokenMinted", (tokenId, creator, owner, tokenURI, royaltyFee) => {
-  console.log(`New NFT minted: ${tokenId}`);
-  // Update database
-});
+After deployment, verify on Gravity Explorer:
 
-lumioMarketplace.on("ItemSold", (listingId, buyer, price) => {
-  console.log(`Item sold for ${ethers.utils.formatEther(price)} ETH`);
-  // Process sale
-});
+```bash
+npx hardhat verify --network gravity <FACTORY_ADDRESS>
 ```
 
-## Contract Addresses
+## Previous Contracts (Removed)
 
-### Mainnet (Gravity)
-- **LumioNFT**: `0x...` (Update after deployment)
-- **LumioMarketplace**: `0x...` (Update after deployment)
-- **LumioGovernance**: `0x...` (Update after deployment)
+The following contracts were removed to eliminate conflicts:
+- ❌ `contracts/LumioNFTFactory.sol` (old version)
+- ❌ `contracts/LumioNFT.sol` (old version)
+- ❌ `contracts/FactoryDeployer.sol` (outdated)
+- ❌ `contracts/AdvancedNFTMarketplace.sol` (unused)
+- ❌ `contracts/collections/LumioCollection.sol` (duplicate)
+- ❌ `contracts/governance/LumioGovernance.sol` (unused)
+- ❌ `contracts/marketplace/LumioMarketplace.sol` (unused)
+- ❌ `contracts/nft/LumioNFT.sol` (duplicate)
+- ❌ `contracts/tokens/LumioNFT.sol` (duplicate)
 
-### Testnet
-- **LumioNFT**: `0x...` (Update after deployment)
-- **LumioMarketplace**: `0x...` (Update after deployment)
-- **LumioGovernance**: `0x...` (Update after deployment)
+## Contract Structure
 
-## Upgradeability
-
-The contracts are designed to be non-upgradeable for security and decentralization. However, governance mechanisms allow for:
-
-- Platform fee adjustments (within limits)
-- Creator verification criteria updates
-- Emergency pause capabilities
-- Treasury address updates
-
-## License
-
-MIT License - See [LICENSE](../LICENSE) file for details.
-
-## Contributing
-
-1. Fork the repository
-2. Create feature branch
-3. Add comprehensive tests
-4. Ensure all tests pass
-5. Submit pull request
+```
+contracts/
+└── factory/
+    └── LumioNFTFactory.sol  ✅ ACTIVE (use this)
+```
 
 ## Support
 
-For technical support or questions:
-- Create an issue in the repository
-- Join our Discord community
-- Check the documentation at [docs.lumio.dev](https://docs.lumio.dev)
+For issues or questions:
+1. Check [../DEPLOYMENT_GUIDE.md](../DEPLOYMENT_GUIDE.md)
+2. Review transaction on Gravity Explorer
+3. Check console logs in browser
+4. See troubleshooting section in deployment guide
