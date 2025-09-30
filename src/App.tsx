@@ -6,6 +6,7 @@ import { WalletProvider } from "@/components/providers/WalletProvider";
 import Index from "./pages/Index";
 import Profile from "./pages/Profile";
 import Create from "./pages/Create";
+import { VerifiedCreatorRoute } from "./components/auth/VerifiedCreatorRoute";
 import Creators from "./pages/Creators";
 import Live from "./pages/Live";
 import Admin from "./pages/Admin";
@@ -23,7 +24,11 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/profile/:address" element={<Profile />} />
           <Route path="/profile" element={<Profile />} />
-          <Route path="/create" element={<Create />} />
+          <Route path="/create" element={
+            <VerifiedCreatorRoute>
+              <Create />
+            </VerifiedCreatorRoute>
+          } />
           <Route path="/creators" element={<Creators />} />
           <Route path="/live" element={<Live />} />
           <Route path="/collections" element={<Collections />} />
