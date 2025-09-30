@@ -169,17 +169,17 @@ export function Spotlight() {
   }
 
   return (
-  <section className="relative py-16 overflow-hidden bg-gradient-to-b from-background via-primary/5 to-background w-full">
+   <section className="relative py-16 overflow-hidden bg-gradient-to-b from-background via-primary/5 to-background w-full">
     {/* Background Effects */}
     <div className="absolute inset-0 bg-gradient-to-r from-primary/10 via-transparent to-accent/10 pointer-events-none" />
     <div className="absolute top-10 left-10 w-96 h-96 bg-primary/20 rounded-full blur-3xl pointer-events-none" />
     <div className="absolute bottom-10 right-10 w-96 h-96 bg-accent/20 rounded-full blur-3xl pointer-events-none" />
 
-    {/* Full width wrapper instead of container */}
-    <div className="px-4 sm:px-6 lg:px-8 relative z-10 w-full">
+    {/* Full-width wrapper */}
+    <div className="w-full px-4 sm:px-6 lg:px-8 relative z-10">
       {/* Navigation */}
       {spotlightProjects.length > 3 && (
-        <div className="flex justify-end gap-2 mb-8 max-w-[1600px] mx-auto">
+        <div className="flex justify-end gap-2 mb-8 w-full">
           <Button
             variant="outline"
             size="icon"
@@ -202,9 +202,9 @@ export function Spotlight() {
       )}
 
       {/* Spotlight Grid */}
-      <div className="relative overflow-hidden max-w-[1600px] mx-auto">
+      <div className="relative overflow-hidden w-full">
         <div
-          className="flex gap-6 transition-transform duration-500 ease-out"
+          className="flex gap-6 transition-transform duration-500 ease-out w-full"
           style={{ transform: `translateX(-${currentIndex * (100 / 3)}%)` }}
         >
           {spotlightProjects.map((project) => (
