@@ -13,10 +13,6 @@ import nft1 from "@/assets/nft-1.jpg";
 import nft2 from "@/assets/nft-2.jpg";
 import nft3 from "@/assets/nft-3.jpg";
 import nft4 from "@/assets/nft-4.jpg";
-import partner1 from "@/assets/partner1.png";
-import partner2 from "@/assets/partner2.png";
-import partner3 from "@/assets/partner3.png";
-import partner4 from "@/assets/partner4.png";
 
 // Fallback projects
 const fallbackProjects = [
@@ -63,7 +59,15 @@ const fallbackProjects = [
   },
 ];
 
-const partners = [partner1, partner2, partner3, partner4, partner1, partner2];
+// Replace with your logo URLs
+const partners = [
+  "https://upload.wikimedia.org/wikipedia/commons/a/a6/Logo_NIKE.svg",
+  "https://upload.wikimedia.org/wikipedia/commons/0/08/Netflix_2015_logo.svg",
+  "https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg",
+  "https://upload.wikimedia.org/wikipedia/commons/5/51/IBM_logo.svg",
+  "https://upload.wikimedia.org/wikipedia/commons/2/2f/Google_2015_logo.svg",
+  "https://upload.wikimedia.org/wikipedia/commons/f/fa/Apple_logo_black.svg",
+];
 
 export function UpcomingProjects() {
   const [upcomingProjects, setUpcomingProjects] = useState(fallbackProjects);
@@ -118,7 +122,7 @@ export function UpcomingProjects() {
         </p>
       </div>
 
-      {/* Projects Carousel - full width */}
+      {/* Projects Carousel */}
       <div className="w-full px-2 sm:px-4">
         <Carousel
           opts={{
@@ -147,13 +151,13 @@ export function UpcomingProjects() {
         </Carousel>
       </div>
 
-      {/* Partners Carousel - subtle, opposite direction */}
+      {/* Partners Carousel */}
       <div className="w-full mt-16 px-2 sm:px-4">
         <Carousel
           opts={{
             align: "end",
             loop: true,
-            direction: "rtl", // makes it move opposite
+            direction: "rtl", // opposite direction
           }}
           plugins={[
             Autoplay({
