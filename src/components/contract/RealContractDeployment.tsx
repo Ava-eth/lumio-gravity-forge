@@ -124,9 +124,6 @@ export function RealContractDeployment() {
       // Fixed platform fee for collection deployment (1000G to treasury)
       const platformFee = parseEther("1000");
       
-      // Auto-generate base URI for the collection
-      const baseURI = `https://lumio-nft-api.com/metadata/${Date.now()}/`;
-      
       // Show deployment confirmation toast
       toast({
         title: "⚙️ Contract Deployment Started",
@@ -136,9 +133,8 @@ export function RealContractDeployment() {
       console.log('Deploying collection with params:', {
         name: contractData.name,
         symbol: contractData.symbol,
-        baseURI,
         royaltyFee: parseInt(contractData.royaltyFee) * 100,
-        royaltyReceiver: address,
+        royaltyRecipient: address,
         mintPrice: contractData.mintPrice,
         maxSupply: parseInt(contractData.maxSupply),
         platformFee: platformFee.toString()
@@ -147,9 +143,8 @@ export function RealContractDeployment() {
       await createCollection({
         name: contractData.name,
         symbol: contractData.symbol,
-        baseURI: baseURI,
         royaltyFee: parseInt(contractData.royaltyFee) * 100, // Convert to basis points
-        royaltyReceiver: address,
+        royaltyRecipient: address,
         mintPrice: contractData.mintPrice,
         maxSupply: parseInt(contractData.maxSupply)
       });
