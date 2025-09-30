@@ -36,9 +36,7 @@ export function Footer() {
             <Button variant="ghost" size="sm" className="p-2 hover:bg-white/10">
               <Github className="w-4 h-4" />
             </Button>
-            <Button variant="ghost" size="sm" className="p-2 hover:bg-white/10">
-              <Globe className="w-4 h-4" />
-            </Button>
+            
           </div>
         </div>
       </div>
