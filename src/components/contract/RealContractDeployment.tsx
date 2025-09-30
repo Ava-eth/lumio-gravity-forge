@@ -494,7 +494,7 @@ export function RealContractDeployment() {
           </h4>
           <div className="space-y-1 text-sm text-muted-foreground">
             <p>• Network: Gravity Chain (Chain ID: {gravityChain.id})</p>
-            <p>• Deployment Fee: 1000G (Platform Fee)</p>
+            <p>• Platform Fee: 1000G (to treasury: 0x4260AD9C250cba15D0A2279BC0A0Db4Ad20E03De)</p>
             <p>• Current Network: {chain?.name || 'Unknown'} (ID: {chain?.id || 'N/A'})</p>
             <p>• Gas Fees: Additional G tokens (paid to Gravity network)</p>
             <p>• Contract Type: ERC-721 Collection</p>
