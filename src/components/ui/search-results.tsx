@@ -47,6 +47,8 @@ export function SearchResults({ results, onResultClick }: SearchResultsProps) {
         return 'bg-blue-500/10 text-blue-500';
       case 'user':
         return 'bg-green-500/10 text-green-500';
+      case 'creator':
+        return 'bg-purple-500/10 text-purple-500';
       case 'collection':
         return 'bg-purple-500/10 text-purple-500';
       default:
@@ -89,9 +91,9 @@ export function SearchResults({ results, onResultClick }: SearchResultsProps) {
                 </h4>
                 <Badge 
                   variant="secondary" 
-                  className={`text-xs ${getTypeColor(result.type)}`}
+                  className={`text-xs ${getTypeColor(result.type === 'user' && result.is_verified_creator ? 'creator' : result.type)}`}
                 >
-                  {result.type}
+                  {result.type === 'user' && result.is_verified_creator ? 'creator' : result.type}
                 </Badge>
               </div>
               

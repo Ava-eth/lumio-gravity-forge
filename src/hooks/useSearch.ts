@@ -11,6 +11,7 @@ export interface SearchResult {
   tags?: string[];
   likes?: number;
   wallet_address?: string;
+  is_verified_creator?: boolean;
 }
 
 export function useSearch() {
@@ -63,7 +64,8 @@ export function useSearch() {
       title: user.display_name || 'Anonymous User',
       description: user.bio,
       image: user.avatar_url,
-      wallet_address: user.wallet_address
+      wallet_address: user.wallet_address,
+      is_verified_creator: user.is_verified_creator
     })) || [];
   };
 
