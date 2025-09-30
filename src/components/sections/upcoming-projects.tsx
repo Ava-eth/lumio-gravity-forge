@@ -13,8 +13,12 @@ import nft1 from "@/assets/nft-1.jpg";
 import nft2 from "@/assets/nft-2.jpg";
 import nft3 from "@/assets/nft-3.jpg";
 import nft4 from "@/assets/nft-4.jpg";
+import partner1 from "@/assets/partner1.png";
+import partner2 from "@/assets/partner2.png";
+import partner3 from "@/assets/partner3.png";
+import partner4 from "@/assets/partner4.png";
 
-// Fallback projects in case database is empty
+// Fallback projects
 const fallbackProjects = [
   {
     id: "1",
@@ -57,27 +61,9 @@ const fallbackProjects = [
     totalSupply: 8000,
     followers: 4920,
   },
-  {
-    id: "5",
-    image: nft4,
-    title: "Cosmic Voyagers",
-    description:
-      "Journey through space with these interstellar travelers, exploring galaxies far beyond our imagination.",
-    mintDate: "Jan 1, 2025",
-    totalSupply: 8000,
-    followers: 4920,
-  },
-  {
-    id: "6",
-    image: nft4,
-    title: "Cosmic Voyagers",
-    description:
-      "Journey through space with these interstellar travelers, exploring galaxies far beyond our imagination.",
-    mintDate: "Jan 1, 2025",
-    totalSupply: 8000,
-    followers: 4920,
-  },
 ];
+
+const partners = [partner1, partner2, partner3, partner4, partner1, partner2];
 
 export function UpcomingProjects() {
   const [upcomingProjects, setUpcomingProjects] = useState(fallbackProjects);
@@ -95,7 +81,6 @@ export function UpcomingProjects() {
         if (error) throw error;
 
         if (data && data.length > 0) {
-          // Map database projects to component format
           const mappedProjects = data.map((project) => ({
             id: project.id,
             image: project.image_url || nft1,
@@ -112,7 +97,6 @@ export function UpcomingProjects() {
         }
       } catch (error) {
         console.error("Error fetching upcoming projects:", error);
-        // Keep fallback projects on error
       }
     };
 
@@ -120,25 +104,21 @@ export function UpcomingProjects() {
   }, []);
 
   return (
-    <section className="bg-lumio-surface/30 py-[10px]">
-      {/* Header stays inside container */}
-      <div className="container px-4 mb-8">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <h2 className="text-3xl font-bold mb-2">
-              Upcoming{" "}
-              <span className="bg-gradient-to-r from-lumio-secondary to-lumio-accent bg-clip-text text-transparent">
-                Projects
-              </span>
-            </h2>
-            <p className="text-muted-foreground">
-              Get ready for the next wave of NFT collections
-            </p>
-          </div>
-        </div>
+    <section className="bg-lumio-surface/30 py-12">
+      {/* Header - centered */}
+      <div className="w-full text-center mb-10 px-4">
+        <h2 className="text-3xl font-bold mb-2">
+          Upcoming{" "}
+          <span className="bg-gradient-to-r from-lumio-secondary to-lumio-accent bg-clip-text text-transparent">
+            Projects
+          </span>
+        </h2>
+        <p className="text-muted-foreground">
+          Get ready for the next wave of NFT collections
+        </p>
       </div>
 
-      {/* Carousel full width */}
+      {/* Projects Carousel - full width */}
       <div className="w-full px-2 sm:px-4">
         <Carousel
           opts={{
@@ -162,9 +142,40 @@ export function UpcomingProjects() {
               </CarouselItem>
             ))}
           </CarouselContent>
-
           <CarouselPrevious />
           <CarouselNext />
+        </Carousel>
+      </div>
+
+      {/* Partners Carousel - subtle, opposite direction */}
+      <div className="w-full mt-16 px-2 sm:px-4">
+        <Carousel
+          opts={{
+            align: "end",
+            loop: true,
+            direction: "rtl", // makes it move opposite
+          }}
+          plugins={[
+            Autoplay({
+              delay: 2000,
+            }),
+          ]}
+          className="w-full"
+        >
+          <CarouselContent className="-ml-4 items-center">
+            {partners.map((logo, index) => (
+              <CarouselItem
+                key={index}
+                className="pl-4 basis-1/3 sm:basis-1/4 md:basis-1/6 lg:basis-1/8 flex justify-center"
+              >
+                <img
+                  src={logo}
+                  alt={`Partner ${index + 1}`}
+                  className="h-12 w-auto object-contain opacity-80 hover:opacity-100 transition"
+                />
+              </CarouselItem>
+            ))}
+          </CarouselContent>
         </Carousel>
       </div>
     </section>
