@@ -125,8 +125,28 @@ export const useNFTCollectionFactory = () => {
         throw new Error("Please switch to Gravity network first");
       }
       
-      // Total fee: 1500G (1000G deployment + 500G collection)
+      // Validate factory address
+      if (!NFT_COLLECTION_FACTORY_CONFIG.address) {
+        throw new Error("Factory address not configured. Please check contracts.ts");
+      }
+      
+      // Total fee from contract readings or fallback
       const totalFee = TOTAL_DEPLOYMENT_FEE;
+      
+      console.log('Creating collection with:', {
+        factoryAddress: NFT_COLLECTION_FACTORY_CONFIG.address,
+        params: {
+          name: params.name,
+          symbol: params.symbol,
+          baseURI: params.baseURI,
+          royaltyFee: BigInt(params.royaltyFee),
+          royaltyRecipient: params.royaltyRecipient,
+          mintPrice: parseEther(params.mintPrice).toString(),
+          maxSupply: BigInt(params.maxSupply),
+        },
+        value: totalFee.toString(),
+        chainId: chain.id
+      });
       
       writeContract({
         address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
@@ -146,17 +166,26 @@ export const useNFTCollectionFactory = () => {
 
       toast({
         title: "Collection creation initiated",
-        description: "Deploying on Gravity chain with 1500G total fee (1000G + 500G) + gas",
+        description: `Deploying on Gravity chain. Fee: ${formatEther(totalFee)}G. Approve in wallet.`,
       });
     } catch (error: any) {
       console.error('Collection creation error:', error);
+      console.error('Error details:', {
+        message: error?.message,
+        code: error?.code,
+        data: error?.data,
+        cause: error?.cause
+      });
       
       // Better error handling for wallet issues
       let errorMessage = "Failed to create collection";
-      if (error?.message?.includes("User rejected")) {
+      
+      if (error?.message?.includes("simulation")) {
+        errorMessage = "Transaction simulation failed. The factory contract may not be deployed correctly at this address, or you may have insufficient funds.";
+      } else if (error?.message?.includes("User rejected")) {
         errorMessage = "Transaction was rejected by user";
       } else if (error?.message?.includes("insufficient funds")) {
-        errorMessage = "Insufficient G tokens for transaction";
+        errorMessage = `Insufficient G tokens. You need ${formatEther(TOTAL_DEPLOYMENT_FEE)}G + gas.`;
       } else if (error?.message?.includes("network")) {
         errorMessage = "Network connection issue. Please try again.";
       } else if (error?.message) {
