@@ -96,9 +96,9 @@ export function UpcomingProjects() {
     fetchUpcomingProjects();
   }, []);
   return <section className="bg-lumio-surface/30 py-[10px]">
-      <div className="container mx-auto px-4">
+      <div className="container w-full px-4">
         {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-8">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-8 w-full">
           <div>
             <h2 className="text-3xl font-bold mb-2">
               Upcoming{" "}
