@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -7,78 +8,102 @@ All colors MUST be HSL.
 */
 
 @layer base {
-:root {
-  --background: 220 20% 8%;
-  --foreground: 220 10% 95%;
+  :root {
+    --background: 220 20% 8%;
+    --foreground: 220 10% 95%;
 
-  --card: 220 15% 12%;
-  --card-foreground: 220 10% 95%;
+    --card: 220 15% 12%;
+    --card-foreground: 220 10% 95%;
 
-  --popover: 220 15% 12%;
-  --popover-foreground: 220 10% 95%;
+    --popover: 220 15% 12%;
+    --popover-foreground: 220 10% 95%;
 
-  --primary: 240 100% 70%;
-  --primary-foreground: 220 20% 8%;
+    --primary: 240 100% 70%;
+    --primary-foreground: 220 20% 8%;
 
-  /* ✅ Replaced purple with blue */
-  --secondary: 210 80% 60%;
-  --secondary-foreground: 220 10% 95%;
+    --secondary: 280 60% 60%;
+    --secondary-foreground: 220 10% 95%;
 
-  --muted: 220 15% 15%;
-  --muted-foreground: 220 10% 60%;
+    --muted: 220 15% 15%;
+    --muted-foreground: 220 10% 60%;
 
-  --accent: 200 100% 65%;
-  --accent-foreground: 220 10% 95%;
+    --accent: 260 80% 65%;
+    --accent-foreground: 220 10% 95%;
 
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 220 10% 95%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 220 10% 95%;
 
-  --border: 220 15% 18%;
-  --input: 220 15% 18%;
-  --ring: 240 100% 70%;
+    --border: 220 15% 18%;
+    --input: 220 15% 18%;
+    --ring: 240 100% 70%;
 
-  --radius: 0.75rem;
+    --radius: 0.75rem;
 
-  /* Custom LUMIO tokens */
-  --lumio-primary: 240 100% 70%;
-  --lumio-secondary: 210 80% 60%; /* blue instead of purple */
-  --lumio-accent: 200 100% 65%; /* lighter sky blue */
-  --lumio-surface: 220 15% 12%;
-  --lumio-surface-hover: 220 15% 16%;
-  
-  /* ✅ Gradients changed to blue */
-  --gradient-primary: linear-gradient(
-    135deg,
-    hsl(240 100% 70%),
-    hsl(210 80% 60%)
-  );
-  --gradient-secondary: linear-gradient(
-    135deg,
-    hsl(210 80% 60%),
-    hsl(200 100% 65%)
-  );
-  --gradient-hero: linear-gradient(
-    135deg,
-    hsl(220 20% 8%) 0%,
-    hsl(220 40% 20%) 50%,
-    hsl(210 60% 25%) 100%
-  );
+    /* Custom LUMIO tokens */
+    --lumio-primary: 240 100% 70%;
+    --lumio-secondary: 280 60% 60%;
+    --lumio-accent: 260 80% 65%;
+    --lumio-surface: 220 15% 12%;
+    --lumio-surface-hover: 220 15% 16%;
+    
+    /* Gradients */
+    --gradient-primary: linear-gradient(135deg, hsl(240 100% 70%), hsl(280 60% 60%));
+    --gradient-secondary: linear-gradient(135deg, hsl(280 60% 60%), hsl(260 80% 65%));
+    --gradient-hero: linear-gradient(135deg, hsl(220 20% 8%) 0%, hsl(240 30% 15%) 50%, hsl(280 40% 20%) 100%);
+    
+    /* Shadows */
+    --shadow-glow: 0 0 30px hsl(240 100% 70% / 0.3);
+    --shadow-card: 0 10px 30px -10px hsl(220 20% 5% / 0.5);
+    --shadow-elevated: 0 20px 50px -15px hsl(220 20% 5% / 0.7);
 
-  /* Shadows remain same */
-  --shadow-glow: 0 0 30px hsl(240 100% 70% / 0.3);
-  --shadow-card: 0 10px 30px -10px hsl(220 20% 5% / 0.5);
-  --shadow-elevated: 0 20px 50px -15px hsl(220 20% 5% / 0.7);
+    --sidebar-background: 220 15% 12%;
+    --sidebar-foreground: 220 10% 95%;
+    --sidebar-primary: 240 100% 70%;
+    --sidebar-primary-foreground: 220 20% 8%;
+    --sidebar-accent: 220 15% 15%;
+    --sidebar-accent-foreground: 220 10% 95%;
+    --sidebar-border: 220 15% 18%;
+    --sidebar-ring: 240 100% 70%;
+  }
 
-  --sidebar-background: 220 15% 12%;
-  --sidebar-foreground: 220 10% 95%;
-  --sidebar-primary: 240 100% 70%;
-  --sidebar-primary-foreground: 220 20% 8%;
-  --sidebar-accent: 220 15% 15%;
-  --sidebar-accent-foreground: 220 10% 95%;
-  --sidebar-border: 220 15% 18%;
-  --sidebar-ring: 240 100% 70%;
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 212.7 26.8% 83.9%;
+    --sidebar-background: 220 15% 12%;
+    --sidebar-foreground: 220 10% 95%;
+    --sidebar-primary: 240 100% 70%;
+    --sidebar-primary-foreground: 220 20% 8%;
+    --sidebar-accent: 220 15% 15%;
+    --sidebar-accent-foreground: 220 10% 95%;
+    --sidebar-border: 220 15% 18%;
+    --sidebar-ring: 240 100% 70%;
+  }
 }
-
 
 @layer base {
   * {
@@ -124,4 +149,3 @@ All colors MUST be HSL.
   width: max-content;
   animation: marquee 30s linear infinite;
 }
-
