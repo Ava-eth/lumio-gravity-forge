@@ -295,12 +295,22 @@ export function Navbar() {
                            <Plus className="w-4 h-4 mr-2" />
                            Create
                          </Button>
+                        )}
+                       
+                       {isAdmin && (
+                         <Button variant="ghost" className="w-full justify-start" onClick={() => {
+                     navigate('/admin');
+                     setIsMobileMenuOpen(false);
+                   }}>
+                           <ShieldCheck className="w-4 h-4 mr-2" />
+                           Admin Panel
+                         </Button>
                        )}
-                      
-                      <Button variant="ghost" className="w-full justify-start">
-                        <Activity className="w-4 h-4 mr-2" />
-                        Activity
-                      </Button>
+                       
+                       <Button variant="ghost" className="w-full justify-start">
+                         <Activity className="w-4 h-4 mr-2" />
+                         Activity
+                       </Button>
                       
                       <Button variant="ghost" className="w-full justify-start text-red-500 hover:text-red-400" onClick={() => {
                   disconnectWallet();
