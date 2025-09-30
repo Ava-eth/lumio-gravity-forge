@@ -135,9 +135,11 @@ export type Database = {
           id: string
           instagram_url: string | null
           is_live_minting: boolean | null
+          is_spotlight: boolean | null
           mint_end_date: string | null
           mint_start_date: string | null
           name: string
+          spotlight_priority: number | null
           tags: string[] | null
           twitter_url: string | null
           updated_at: string
@@ -154,9 +156,11 @@ export type Database = {
           id?: string
           instagram_url?: string | null
           is_live_minting?: boolean | null
+          is_spotlight?: boolean | null
           mint_end_date?: string | null
           mint_start_date?: string | null
           name: string
+          spotlight_priority?: number | null
           tags?: string[] | null
           twitter_url?: string | null
           updated_at?: string
@@ -173,9 +177,11 @@ export type Database = {
           id?: string
           instagram_url?: string | null
           is_live_minting?: boolean | null
+          is_spotlight?: boolean | null
           mint_end_date?: string | null
           mint_start_date?: string | null
           name?: string
+          spotlight_priority?: number | null
           tags?: string[] | null
           twitter_url?: string | null
           updated_at?: string

@@ -16,8 +16,6 @@ interface SpotlightProject {
   creator_display_name: string;
   creator_avatar_url: string;
   creator_wallet: string;
-  total_supply: number;
-  floor_price: number;
   category: string;
 }
 
@@ -36,14 +34,8 @@ export function Spotlight() {
           description,
           banner_image,
           featured_image,
-          total_supply,
-          floor_price,
           category,
-          creator:users!collections_creator_id_fkey (
-            display_name,
-            avatar_url,
-            wallet_address
-          )
+          creator_id
         `)
         .eq('is_spotlight', true)
         .order('spotlight_priority', { ascending: false })
@@ -54,19 +46,30 @@ export function Spotlight() {
         return [];
       }
 
-      return (data || []).map(item => ({
-        id: item.id,
-        name: item.name,
-        description: item.description || '',
-        banner_image: item.banner_image || item.featured_image || '',
-        featured_image: item.featured_image || '',
-        creator_display_name: item.creator?.display_name || 'Unknown',
-        creator_avatar_url: item.creator?.avatar_url || '',
-        creator_wallet: item.creator?.wallet_address || '',
-        total_supply: item.total_supply || 0,
-        floor_price: item.floor_price || 0,
-        category: item.category || 'Art',
-      }));
+      // Fetch creator details separately
+      const collectionsWithCreators = await Promise.all(
+        (data || []).map(async (collection) => {
+          const { data: creator } = await supabase
+            .from('users')
+            .select('display_name, avatar_url, wallet_address')
+            .eq('id', collection.creator_id)
+            .single();
+
+          return {
+            id: collection.id,
+            name: collection.name,
+            description: collection.description || '',
+            banner_image: collection.banner_image || collection.featured_image || '',
+            featured_image: collection.featured_image || '',
+            creator_display_name: creator?.display_name || 'Unknown',
+            creator_avatar_url: creator?.avatar_url || '',
+            creator_wallet: creator?.wallet_address || '',
+            category: collection.category || 'Art',
+          };
+        })
+      );
+
+      return collectionsWithCreators;
     }
   });
 
@@ -217,29 +220,14 @@ export function Spotlight() {
                       {project.description}
                     </p>
 
-                    <div className="flex items-center justify-between">
-                      <div className="flex gap-4">
-                        {project.floor_price > 0 && (
-                          <div>
-                            <p className="text-xs text-white/60">Floor Price</p>
-                            <p className="text-lg font-bold text-white">{project.floor_price} G</p>
-                          </div>
-                        )}
-                        {project.total_supply > 0 && (
-                          <div>
-                            <p className="text-xs text-white/60">Supply</p>
-                            <p className="text-lg font-bold text-white">{project.total_supply}</p>
-                          </div>
-                        )}
-                      </div>
-
+                    <div className="flex items-center justify-end">
                       <Button 
                         variant="secondary" 
                         size="sm"
                         className="gap-2 bg-white/20 backdrop-blur-sm hover:bg-white/30 
                                  text-white border-white/30"
                       >
-                        View <ExternalLink className="h-4 w-4" />
+                        View Project <ExternalLink className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
