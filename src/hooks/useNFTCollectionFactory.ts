@@ -128,6 +128,7 @@ export const useNFTCollectionFactory = () => {
           BigInt(params.maxSupply)
         ],
         value: totalFee,
+        gas: BigInt(5000000), // Explicit 5M gas limit
       } as any);
 
       toast({
