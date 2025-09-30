@@ -41,7 +41,7 @@ export function RealContractDeployment() {
     name: "",
     symbol: "",
     description: "",
-    baseURI: "https://qgpfqigfgnlexepgkncd.supabase.co/storage/v1/object/public/nft-images/", // Auto-generated
+    baseURI: "ipfs://", // Pinata handles IPFS metadata automatically
     maxSupply: "10000",
     mintPrice: "0.01",
     royaltyFee: "5",
@@ -237,7 +237,7 @@ export function RealContractDeployment() {
       name: "",
       symbol: "",
       description: "",
-      baseURI: "https://qgpfqigfgnlexepgkncd.supabase.co/storage/v1/object/public/nft-images/", // Auto-generated
+      baseURI: "ipfs://", // Pinata handles IPFS metadata automatically
       maxSupply: "10000",
       mintPrice: "0.01",
       royaltyFee: "5",
