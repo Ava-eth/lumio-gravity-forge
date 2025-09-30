@@ -8,6 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 export interface CreateCollectionParams {
   name: string;
   symbol: string;
+  baseURI: string;
   royaltyFee: number; // In basis points (500 = 5%)
   royaltyRecipient: string;
   mintPrice: string;
@@ -41,7 +42,7 @@ export const useNFTCollectionFactory = () => {
             data: log.data,
             topics: log.topics,
           });
-          return (decoded as any).eventName === 'ContractDeployed';
+          return (decoded as any).eventName === 'CollectionDeployed';
         } catch {
           return false;
         }
@@ -54,8 +55,8 @@ export const useNFTCollectionFactory = () => {
           topics: contractDeployedEvent.topics,
         }) as any;
         
-        // Return the contract address from the event args
-        return decoded.args?.contractAddress as string || null;
+        // Return the collection address from the event args
+        return decoded.args?.collectionAddress as string || null;
       }
     } catch (error) {
       console.error('Error extracting contract address:', error);
@@ -68,12 +69,12 @@ export const useNFTCollectionFactory = () => {
   // This matches the deploymentFee + collectionFee in the contract
   const TOTAL_DEPLOYMENT_FEE = parseEther("1500");
 
-  // Read user's deployed collections
+  // Read deployed collections
   const { data: deployedCollections } = useReadContract({
     address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
     abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-    functionName: 'getUserContracts',
-    args: address ? [address] : undefined,
+    functionName: 'getDeployedCollections',
+    args: undefined,
   });
 
   const createCollection = async (params: CreateCollectionParams) => {
@@ -116,14 +117,15 @@ export const useNFTCollectionFactory = () => {
       writeContract({
         address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
         abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-        functionName: 'deployNFTContract',
+        functionName: 'createCollection',
         args: [
           params.name,
           params.symbol,
-          BigInt(params.maxSupply),
-          parseEther(params.mintPrice),
+          params.baseURI,
           BigInt(params.royaltyFee),
-          params.royaltyRecipient as `0x${string}`
+          params.royaltyRecipient as `0x${string}`,
+          parseEther(params.mintPrice),
+          BigInt(params.maxSupply)
         ],
         value: totalFee,
       } as any);
