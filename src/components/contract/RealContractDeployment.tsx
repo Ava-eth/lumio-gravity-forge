@@ -41,7 +41,7 @@ export function RealContractDeployment() {
     name: "",
     symbol: "",
     description: "",
-    baseURI: "ipfs://",
+    baseURI: "https://qgpfqigfgnlexepgkncd.supabase.co/storage/v1/object/public/nft-images/", // Auto-generated
     maxSupply: "10000",
     mintPrice: "0.01",
     royaltyFee: "5",
@@ -237,7 +237,7 @@ export function RealContractDeployment() {
       name: "",
       symbol: "",
       description: "",
-      baseURI: "ipfs://",
+      baseURI: "https://qgpfqigfgnlexepgkncd.supabase.co/storage/v1/object/public/nft-images/", // Auto-generated
       maxSupply: "10000",
       mintPrice: "0.01",
       royaltyFee: "5",
@@ -385,17 +385,6 @@ export function RealContractDeployment() {
             rows={3}
           />
           <p className="text-xs text-muted-foreground">This will be displayed on collection pages</p>
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="baseURI">Base URI *</Label>
-          <Input
-            id="baseURI"
-            placeholder="ipfs://..."
-            value={contractData.baseURI}
-            onChange={(e) => handleInputChange('baseURI', e.target.value)}
-          />
-          <p className="text-xs text-muted-foreground">Base URI for NFT metadata (e.g., ipfs://...)</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
