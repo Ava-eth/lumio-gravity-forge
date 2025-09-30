@@ -82,8 +82,8 @@ export function Navbar() {
                  Collections
                  <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
                </Button>
-               {/* Gradient Create Text for tablets/desktop when connected and verified */}
-               {isConnected && user?.is_verified_creator && <button onClick={() => navigate(`/profile/${user?.wallet_address}`)} className="hidden md:inline bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent font-semibold hover:opacity-80 transition-opacity cursor-pointer">+Create</button>}
+              {/* Gradient Create Text for tablets/desktop when connected */}
+              {isConnected && <button onClick={() => navigate('/create')} className="hidden md:inline bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent font-semibold hover:opacity-80 transition-opacity cursor-pointer">+Create</button>}
             </div>
           </div>
 
@@ -164,9 +164,13 @@ export function Navbar() {
                          <CopyableAddress address={user?.wallet_address || ''} isVerified={user?.is_verified_creator} />
                        </div>
                      </div>
-                   <DropdownMenuItem onClick={() => navigate(`/profile/${user?.wallet_address}`)}>
+                    <DropdownMenuItem onClick={() => navigate(`/profile/${user?.wallet_address}`)}>
                       <UserIcon className="w-4 h-4 mr-2" />
                       Profile
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate('/create')}>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Create
                     </DropdownMenuItem>
                      
                      {isAdmin && <DropdownMenuItem onClick={() => navigate('/admin')}>
@@ -244,13 +248,13 @@ export function Navbar() {
               }}>
                      Collections
                    </Button>
-                   
-                   {isConnected && user?.is_verified_creator && <button onClick={() => {
-                 navigate(`/profile/${user?.wallet_address}`);
-                 setIsMobileMenuOpen(false);
-               }} className="w-full text-left bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent font-semibold hover:opacity-80 transition-opacity cursor-pointer">
-                       Create
-                     </button>}
+                  
+                  {isConnected && <button onClick={() => {
+                navigate('/create');
+                setIsMobileMenuOpen(false);
+              }} className="w-full text-left bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent font-semibold hover:opacity-80 transition-opacity cursor-pointer">
+                      Create
+                    </button>}
                 </div>
                 
                 {/* User Actions */}
@@ -280,21 +284,19 @@ export function Navbar() {
                         <UserIcon className="w-4 h-4 mr-2" />
                         Profile
                       </Button>
-                       
-                       {isAdmin && (
-                         <Button variant="ghost" className="w-full justify-start" onClick={() => {
-                     navigate('/admin');
-                     setIsMobileMenuOpen(false);
-                   }}>
-                           <ShieldCheck className="w-4 h-4 mr-2" />
-                           Admin Panel
-                         </Button>
-                       )}
-                       
-                       <Button variant="ghost" className="w-full justify-start">
-                         <Activity className="w-4 h-4 mr-2" />
-                         Activity
-                       </Button>
+                      
+                      <Button variant="ghost" className="w-full justify-start" onClick={() => {
+                  navigate('/create');
+                  setIsMobileMenuOpen(false);
+                }}>
+                        <Plus className="w-4 h-4 mr-2" />
+                        Create
+                      </Button>
+                      
+                      <Button variant="ghost" className="w-full justify-start">
+                        <Activity className="w-4 h-4 mr-2" />
+                        Activity
+                      </Button>
                       
                       <Button variant="ghost" className="w-full justify-start text-red-500 hover:text-red-400" onClick={() => {
                   disconnectWallet();
