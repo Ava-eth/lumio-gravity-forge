@@ -148,7 +148,7 @@ export function Spotlight() {
 
   if (isLoading) {
     return (
-      <section className="relative py-15 overflow-hidden">
+      <section className="relative py-12 overflow-hidden">
         <div className="container mx-auto px-4">
           <div className="flex items-center gap-3 mb-8">
             <Sparkles className="h-8 w-8 text-primary" />
@@ -169,52 +169,53 @@ export function Spotlight() {
   }
 
   return (
-    <section className="relative py-16 w-full overflow-hidden bg-gradient-to-b from-background via-primary/5 to-background">
-      {/* Background Effects */}
-      <div className="absolute inset-0 bg-gradient-to-r from-primary/10 via-transparent to-accent/10 pointer-events-none" />
-      <div className="absolute top-10 left-10 w-96 h-96 bg-primary/20 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-10 right-10 w-96 h-96 bg-accent/20 rounded-full blur-3xl pointer-events-none" />
+  <section className="relative py-16 overflow-hidden bg-gradient-to-b from-background via-primary/5 to-background w-full">
+    {/* Background Effects */}
+    <div className="absolute inset-0 bg-gradient-to-r from-primary/10 via-transparent to-accent/10 pointer-events-none" />
+    <div className="absolute top-10 left-10 w-96 h-96 bg-primary/20 rounded-full blur-3xl pointer-events-none" />
+    <div className="absolute bottom-10 right-10 w-96 h-96 bg-accent/20 rounded-full blur-3xl pointer-events-none" />
 
-      <div className="container mx-auto px-4 relative z-10">
-        {/* Navigation */}
-        {spotlightProjects.length > 3 && (
-          <div className="flex justify-end gap-2 mb-8">
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={handlePrevious}
-              disabled={currentIndex === 0}
-              className="rounded-full"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={handleNext}
-              disabled={currentIndex >= spotlightProjects.length - 3}
-              className="rounded-full"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </Button>
-          </div>
-        )}
-
-        {/* Spotlight Grid */}
-        <div className="relative overflow-hidden">
-          <div 
-            className="flex gap-6 transition-transform duration-500 ease-out"
-            style={{ transform: `translateX(-${currentIndex * (100 / 3)}%)` }}
+    {/* Full width wrapper instead of container */}
+    <div className="px-4 sm:px-6 lg:px-8 relative z-10 w-full">
+      {/* Navigation */}
+      {spotlightProjects.length > 3 && (
+        <div className="flex justify-end gap-2 mb-8 max-w-[1600px] mx-auto">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={handlePrevious}
+            disabled={currentIndex === 0}
+            className="rounded-full"
           >
-            {spotlightProjects.map((project, index) => (
-              <Card
-                key={project.id}
-                className="flex-shrink-0 w-full md:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] 
-                         group cursor-pointer overflow-hidden border-2 hover:border-primary 
-                         transition-all duration-300 hover:shadow-2xl hover:shadow-primary/20
-                         hover:scale-[1.02]"
-                onClick={() => handleProjectClick(project)}
-              >
+            <ChevronLeft className="h-5 w-5" />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={handleNext}
+            disabled={currentIndex >= spotlightProjects.length - 3}
+            className="rounded-full"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </Button>
+        </div>
+      )}
+
+      {/* Spotlight Grid */}
+      <div className="relative overflow-hidden max-w-[1600px] mx-auto">
+        <div
+          className="flex gap-6 transition-transform duration-500 ease-out"
+          style={{ transform: `translateX(-${currentIndex * (100 / 3)}%)` }}
+        >
+          {spotlightProjects.map((project) => (
+            <Card
+              key={project.id}
+              className="flex-shrink-0 w-full md:w-[calc(50%-12px)] lg:w-[calc(33.333%-16px)] 
+                       group cursor-pointer overflow-hidden border-2 hover:border-primary 
+                       transition-all duration-300 hover:shadow-2xl hover:shadow-primary/20
+                       hover:scale-[1.02]"
+              onClick={() => handleProjectClick(project)}
+            >
                 {/* Large Featured Image - Increased to 35rem */}
                 <div className="relative h-[35rem] overflow-hidden">
                   <img
