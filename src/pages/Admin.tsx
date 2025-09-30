@@ -1,7 +1,13 @@
 import { useAdminPrivileges } from '@/hooks/useAdminPrivileges';
 import { UpcomingProjectsManager } from '@/components/admin/UpcomingProjectsManager';
+import { SpotlightManager } from '@/components/admin/SpotlightManager';
+import { MessagesCenter } from '@/components/admin/MessagesCenter';
+import { ContractsManager } from '@/components/admin/ContractsManager';
+import { AdminManager } from '@/components/admin/AdminManager';
 import { Card, CardContent } from '@/components/ui/card';
-import { Loader2, Shield, ShieldCheck } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
+import { Loader2, Shield, ShieldCheck, Sparkles, Mail, FileText, Code, Users } from 'lucide-react';
 
 export default function Admin() {
   const { isAdmin, isLoading } = useAdminPrivileges();
@@ -34,18 +40,73 @@ export default function Admin() {
     <div className="min-h-screen bg-background">
       <header className="border-b">
         <div className="container mx-auto px-4 py-6">
-          <div className="flex items-center gap-3">
-            <ShieldCheck className="w-8 h-8 text-primary" />
-            <div>
-              <h1 className="text-3xl font-bold">Admin Dashboard</h1>
-              <p className="text-muted-foreground">Platform administration and management</p>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <ShieldCheck className="w-8 h-8 text-primary" />
+              <div>
+                <h1 className="text-3xl font-bold">Admin Dashboard</h1>
+                <p className="text-muted-foreground">Platform administration and management</p>
+              </div>
             </div>
+            <Button 
+              variant="outline" 
+              onClick={() => window.location.href = '/'}
+              className="gap-2"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+              </svg>
+              Back to Home
+            </Button>
           </div>
         </div>
       </header>
 
       <main className="container mx-auto px-4 py-8">
-        <UpcomingProjectsManager />
+        <Tabs defaultValue="projects" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-5 lg:w-auto">
+            <TabsTrigger value="projects" className="gap-2">
+              <FileText className="h-4 w-4" />
+              Projects
+            </TabsTrigger>
+            <TabsTrigger value="spotlight" className="gap-2">
+              <Sparkles className="h-4 w-4" />
+              Spotlight
+            </TabsTrigger>
+            <TabsTrigger value="messages" className="gap-2">
+              <Mail className="h-4 w-4" />
+              Messages
+            </TabsTrigger>
+            <TabsTrigger value="contracts" className="gap-2">
+              <Code className="h-4 w-4" />
+              Contracts
+            </TabsTrigger>
+            <TabsTrigger value="admins" className="gap-2">
+              <Users className="h-4 w-4" />
+              Admins
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="projects">
+            <UpcomingProjectsManager />
+          </TabsContent>
+
+          <TabsContent value="spotlight">
+            <SpotlightManager />
+          </TabsContent>
+
+          <TabsContent value="messages">
+            <MessagesCenter />
+          </TabsContent>
+
+          <TabsContent value="contracts">
+            <ContractsManager />
+          </TabsContent>
+
+          <TabsContent value="admins">
+            <AdminManager />
+          </TabsContent>
+        </Tabs>
       </main>
     </div>
   );

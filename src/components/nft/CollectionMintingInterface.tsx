@@ -74,7 +74,7 @@ export function CollectionMintingInterface({
   };
 
   const totalCost = (parseFloat(mintPrice) * quantity).toFixed(4);
-  const platformFee = (5 * quantity).toFixed(0); // 5G platform fee per NFT
+  const platformFee = (50 * quantity).toFixed(0); // 50G platform fee per NFT
   const totalWithPlatformFee = (parseFloat(totalCost) + parseFloat(platformFee)).toFixed(4);
   const remainingSupply = maxSupply - totalMinted;
   const mintProgress = maxSupply > 0 ? (totalMinted / maxSupply) * 100 : 0;
@@ -209,7 +209,7 @@ export function CollectionMintingInterface({
                 </div>
               </div>
               <p className="text-xs text-muted-foreground text-center">
-                {mintPrice} G per NFT + 5G platform fee each
+                {mintPrice} G per NFT + 50G platform fee each
               </p>
             </div>
           </div>

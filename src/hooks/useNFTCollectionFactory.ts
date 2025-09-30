@@ -10,7 +10,7 @@ export interface CreateCollectionParams {
   symbol: string;
   baseURI: string;
   royaltyFee: number; // In basis points (500 = 5%)
-  royaltyReceiver: string;
+  royaltyRecipient: string;
   mintPrice: string;
   maxSupply: number;
 }
@@ -34,8 +34,8 @@ export const useNFTCollectionFactory = () => {
     if (!receipt?.logs || !isSuccess) return null;
     
     try {
-      // Look for CollectionDeployed event in the transaction logs
-      const collectionDeployedEvent = receipt.logs.find(log => {
+      // Look for ContractDeployed event in the transaction logs
+      const contractDeployedEvent = receipt.logs.find(log => {
         try {
           const decoded = decodeEventLog({
             abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
@@ -48,11 +48,11 @@ export const useNFTCollectionFactory = () => {
         }
       });
 
-      if (collectionDeployedEvent) {
+      if (contractDeployedEvent) {
         const decoded = decodeEventLog({
           abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-          data: collectionDeployedEvent.data,
-          topics: collectionDeployedEvent.topics,
+          data: contractDeployedEvent.data,
+          topics: contractDeployedEvent.topics,
         }) as any;
         
         // Return the collection address from the event args
@@ -65,14 +65,16 @@ export const useNFTCollectionFactory = () => {
     return null;
   }, [receipt, isSuccess]);
 
-  // Fixed deployment fee: 1000G (platform fee to treasury)
-  const FIXED_DEPLOYMENT_FEE = parseEther("1000");
+  // Total deployment fee: 1000G deployment + 500G collection = 1500G
+  // This matches the deploymentFee + collectionFee in the contract
+  const TOTAL_DEPLOYMENT_FEE = parseEther("1500");
 
-  // Read deployed collections
+  // Read user's deployed collections
   const { data: deployedCollections } = useReadContract({
     address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
     abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
     functionName: 'getDeployedCollections',
+    args: undefined,
   });
 
   const createCollection = async (params: CreateCollectionParams) => {
@@ -109,8 +111,8 @@ export const useNFTCollectionFactory = () => {
         throw new Error("Please switch to Gravity network first");
       }
       
-      // Fixed platform fee: 1000G to treasury
-      const platformFee = FIXED_DEPLOYMENT_FEE;
+      // Total fee: 1500G (1000G deployment + 500G collection)
+      const totalFee = TOTAL_DEPLOYMENT_FEE;
       
       writeContract({
         address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
@@ -121,16 +123,16 @@ export const useNFTCollectionFactory = () => {
           params.symbol,
           params.baseURI,
           BigInt(params.royaltyFee),
-          params.royaltyReceiver as `0x${string}`,
+          params.royaltyRecipient as `0x${string}`,
           parseEther(params.mintPrice),
           BigInt(params.maxSupply)
         ],
-        value: platformFee,
+        value: totalFee,
       } as any);
 
       toast({
         title: "Collection creation initiated",
-        description: "Deploying on Gravity chain with 1000G platform fee + gas",
+        description: "Deploying on Gravity chain with 1500G total fee (1000G + 500G) + gas",
       });
     } catch (error: any) {
       console.error('Collection creation error:', error);
@@ -158,8 +160,8 @@ export const useNFTCollectionFactory = () => {
   };
 
   return {
-    // Platform deployment fee
-    deploymentFee: "1000",
+    // Total deployment fee (1000G + 500G)
+    deploymentFee: "1500",
     deployedCollections: deployedCollections as string[] || [],
     
     // Transaction state
