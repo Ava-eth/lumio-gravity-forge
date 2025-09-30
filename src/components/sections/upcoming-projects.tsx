@@ -106,11 +106,25 @@ export function UpcomingProjects() {
       }} plugins={[Autoplay({
         delay: 3000
       })]} className="w-full">
-          <CarouselContent>
-            {upcomingProjects.map(project => <CarouselItem key={project.id} className="md:basis-1/2 lg:basis-1/3">
-                <ProjectCard image={project.image} title={project.title} description={project.description} mintDate={project.mintDate} totalSupply={project.totalSupply} followers={project.followers} isLive={project.isLive} />
-              </CarouselItem>)}
-          </CarouselContent>
+         <CarouselContent>
+  {upcomingProjects.map((project) => (
+    <CarouselItem
+      key={project.id}
+      className="sm:basis-1/2 md:basis-1/3 lg:basis-1/4 xl:basis-1/5"
+    >
+      <ProjectCard
+        image={project.image}
+        title={project.title}
+        description={project.description}
+        mintDate={project.mintDate}
+        totalSupply={project.totalSupply}
+        followers={project.followers}
+        isLive={project.isLive}
+      />
+    </CarouselItem>
+  ))}
+</CarouselContent>
+
           <CarouselPrevious />
           <CarouselNext />
         </Carousel>
