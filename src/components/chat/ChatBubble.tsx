@@ -143,21 +143,28 @@ export function ChatBubble() {
 
   return (
     <>
-      {/* Chat Bubble Button */}
-      {!isOpen && (
-        <Button
-          onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-2xl bg-gradient-to-r from-primary to-accent hover:shadow-xl hover:scale-110 transition-all z-[999] relative"
-          size="icon"
-        >
-          <MessageCircle className="h-6 w-6" />
-          {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 h-6 w-6 bg-red-500 text-white text-xs font-bold rounded-full flex items-center justify-center animate-pulse">
-              {unreadCount > 9 ? '9+' : unreadCount}
-            </span>
-          )}
-        </Button>
-      )}
+     {/* Chat Bubble Button */}
+{!isOpen && (
+  <Button
+    onClick={() => setIsOpen(true)}
+    className="fixed bottom-6 right-6 h-16 w-16 rounded-full 
+               shadow-2xl bg-gradient-to-r from-primary to-accent 
+               hover:shadow-xl hover:scale-110 transition-all 
+               z-[9999]" // bumped z-index to always stay on top
+    size="icon"
+  >
+    <MessageCircle className="h-6 w-6" />
+    {unreadCount > 0 && (
+      <span
+        className="absolute -top-1 -right-1 h-6 w-6 bg-red-500 
+                   text-white text-xs font-bold rounded-full 
+                   flex items-center justify-center animate-pulse"
+      >
+        {unreadCount > 9 ? '9+' : unreadCount}
+      </span>
+    )}
+  </Button>
+)}
 
       {/* Chat Window */}
       {isOpen && (
