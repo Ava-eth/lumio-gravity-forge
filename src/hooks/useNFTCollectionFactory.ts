@@ -29,12 +29,7 @@ export const useNFTCollectionFactory = () => {
     hash,
   });
 
-  // Read deployment fee
-  const { data: deploymentFee } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-    functionName: 'deploymentFee',
-  });
+  // Fixed deployment fee: 1000G
 
   // Read deployed collections
   const { data: deployedCollections } = useReadContract({

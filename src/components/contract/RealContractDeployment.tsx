@@ -12,7 +12,7 @@ import { useWallet } from "@/hooks/useWallet";
 import { useWriteContract, useWaitForTransactionReceipt, useSwitchChain } from 'wagmi';
 import { parseEther } from 'viem';
 import { supabase } from "@/integrations/supabase/client";
-import { useAdminPrivileges } from "@/hooks/useAdminPrivileges";
+
 import { useActivity } from "@/hooks/useActivity";
 import { gravityChain } from "@/config/wagmi";
 
@@ -55,7 +55,7 @@ export function RealContractDeployment() {
   const { toast } = useToast();
   const { address, isConnected, chain } = useWallet();
   const { switchChain } = useSwitchChain();
-  const { canDeployFree } = useAdminPrivileges();
+  
   
   const { 
     createCollection,
@@ -120,8 +120,8 @@ export function RealContractDeployment() {
     }
 
     try {
-      // Platform fee for collection deployment (waived for admins)
-      const platformFee = canDeployFree ? parseEther("0") : parseEther("1000");
+      // Fixed platform fee for collection deployment (1000G)
+      const platformFee = parseEther("1000");
       
       // Auto-generate base URI for the collection
       const baseURI = `https://lumio-nft-api.com/metadata/${Date.now()}/`;
@@ -481,8 +481,8 @@ export function RealContractDeployment() {
           </h4>
           <div className="space-y-1 text-sm text-muted-foreground">
             <p>• Network: Gravity Chain (Chain ID: {gravityChain.id})</p>
+            <p>• Deployment Fee: 1000G (Platform Fee)</p>
             <p>• Current Network: {chain?.name || 'Unknown'} (ID: {chain?.id || 'N/A'})</p>
-            <p>• <strong>Platform Fee: {canDeployFree ? 'Waived (Admin)' : '1000G'}</strong></p>
             <p>• Gas Fees: Additional G tokens (paid to Gravity network)</p>
             <p>• Contract Type: ERC-721 Collection</p>
             <p>• Currency: G Tokens for all transactions</p>
@@ -559,19 +559,19 @@ export function RealContractDeployment() {
               ) : chain?.id !== gravityChain.id ? (
                 <>
                   <Rocket className="w-4 h-4 mr-2" />
-                  Switch to Gravity & Deploy ({canDeployFree ? 'Free' : '1000G'} + gas)
+                  Switch to Gravity & Deploy (1000G + gas)
                 </>
               ) : (
                 <>
                   <Rocket className="w-4 h-4 mr-2" />
-                  Deploy NFT Collection ({canDeployFree ? 'Free' : '1000G'} + gas)
+                  Deploy NFT Collection (1000G + gas)
                 </>
               )}
             </Button>
           )}
           
           <p className="text-xs text-center text-muted-foreground">
-            Platform fee: {canDeployFree ? 'Waived (Admin)' : '1000G'} • Gas fees additional • All fees paid in G tokens
+            Platform fee: 1000G • Gas fees additional • All fees paid in G tokens
           </p>
         </div>
 
