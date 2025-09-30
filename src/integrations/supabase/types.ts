@@ -197,6 +197,56 @@ export type Database = {
           },
         ]
       }
+      external_contracts: {
+        Row: {
+          added_by_admin: boolean | null
+          contract_address: string
+          contract_name: string
+          contract_type: string
+          created_at: string | null
+          description: string | null
+          id: string
+          is_verified: boolean | null
+          network: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          added_by_admin?: boolean | null
+          contract_address: string
+          contract_name: string
+          contract_type: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_verified?: boolean | null
+          network?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          added_by_admin?: boolean | null
+          contract_address?: string
+          contract_name?: string
+          contract_type?: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_verified?: boolean | null
+          network?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "external_contracts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       marketplace_bids: {
         Row: {
           bid_amount: number
@@ -628,6 +678,51 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_messages: {
+        Row: {
+          admin_notes: string | null
+          category: string | null
+          created_at: string | null
+          id: string
+          message: string
+          priority: string | null
+          status: string | null
+          subject: string
+          updated_at: string | null
+          user_email: string | null
+          user_name: string | null
+          user_wallet: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          category?: string | null
+          created_at?: string | null
+          id?: string
+          message: string
+          priority?: string | null
+          status?: string | null
+          subject: string
+          updated_at?: string | null
+          user_email?: string | null
+          user_name?: string | null
+          user_wallet: string
+        }
+        Update: {
+          admin_notes?: string | null
+          category?: string | null
+          created_at?: string | null
+          id?: string
+          message?: string
+          priority?: string | null
+          status?: string | null
+          subject?: string
+          updated_at?: string | null
+          user_email?: string | null
+          user_name?: string | null
+          user_wallet?: string
+        }
+        Relationships: []
       }
       users: {
         Row: {
