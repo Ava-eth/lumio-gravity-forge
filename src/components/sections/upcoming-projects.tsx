@@ -187,36 +187,18 @@ export function UpcomingProjects() {
         </Carousel>
       </div>
 
-      {/* Partners Carousel */}
-      <div className="w-full mt-16 px-2 sm:px-4">
-        <Carousel
-          opts={{
-            align: "end",
-            loop: true,
-            direction: "rtl", // opposite direction
-          }}
-          plugins={[
-            Autoplay({
-              delay: 2000,
-            }),
-          ]}
-          className="w-full"
-        >
-          <CarouselContent className="-ml-4 items-center">
-            {partners.map((logo, index) => (
-              <CarouselItem
-                key={index}
-                className="pl-4 basis-1/3 sm:basis-1/4 md:basis-1/6 lg:basis-1/8 flex justify-center"
-              >
-                <img
-                  src={logo}
-                  alt={`Partner ${index + 1}`}
-                  className="h-10 w-auto object-contain grayscale opacity-70 hover:opacity-100 transition"
-                />
-              </CarouselItem>
-            ))}
-          </CarouselContent>
-        </Carousel>
+      {/* Partners Continuous Marquee */}
+      <div className="w-full mt-16 overflow-hidden">
+        <div className="flex animate-marquee space-x-12">
+          {partners.concat(partners).map((logo, index) => (
+            <img
+              key={index}
+              src={logo}
+              alt={`Partner ${index + 1}`}
+              className="h-10 w-auto object-contain grayscale opacity-70 hover:opacity-100 transition"
+            />
+          ))}
+        </div>
       </div>
     </section>
   );
