@@ -43,10 +43,7 @@ const fallbackProjects = [{
   mintDate: "Jan 1, 2025",
   totalSupply: 8000,
   followers: 4920
-}, 
-                         
-                         
-     {
+}, {
   id: '5',
   image: nft4,
   title: "Cosmic Voyagers",
@@ -54,7 +51,7 @@ const fallbackProjects = [{
   mintDate: "Jan 1, 2025",
   totalSupply: 8000,
   followers: 4920
-},  {
+}, {
   id: '6',
   image: nft4,
   title: "Cosmic Voyagers",
@@ -63,22 +60,20 @@ const fallbackProjects = [{
   totalSupply: 8000,
   followers: 4920
 }];
-
 export function UpcomingProjects() {
   const [upcomingProjects, setUpcomingProjects] = useState(fallbackProjects);
-
   useEffect(() => {
     const fetchUpcomingProjects = async () => {
       try {
-        const { data, error } = await supabase
-          .from('upcoming_projects')
-          .select('*')
-          .order('featured', { ascending: false })
-          .order('created_at', { ascending: false })
-          .limit(8);
-
+        const {
+          data,
+          error
+        } = await supabase.from('upcoming_projects').select('*').order('featured', {
+          ascending: false
+        }).order('created_at', {
+          ascending: false
+        }).limit(8);
         if (error) throw error;
-        
         if (data && data.length > 0) {
           // Map database projects to component format
           const mappedProjects = data.map(project => ({
@@ -98,10 +93,9 @@ export function UpcomingProjects() {
         // Keep fallback projects on error
       }
     };
-
     fetchUpcomingProjects();
   }, []);
-  return <section className="py-16 bg-lumio-surface/30">
+  return <section className="bg-lumio-surface/30 py-0">
       <div className="container mx-auto px-4">
         {/* Header */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-8">
@@ -126,23 +120,10 @@ export function UpcomingProjects() {
         delay: 3000
       })]} className="w-full">
          <CarouselContent>
-  {upcomingProjects.map((project) => (
-    <CarouselItem
-      key={project.id}
-      className="sm:basis-1/2 md:basis-1/3 lg:basis-1/4 xl:basis-1/5"
-    >
-      <ProjectCard
-        image={project.image}
-        title={project.title}
-        description={project.description}
-        mintDate={project.mintDate}
-        totalSupply={project.totalSupply}
-        followers={project.followers}
-        isLive={project.isLive}
-      />
-    </CarouselItem>
-  ))}
-</CarouselContent>
+  {upcomingProjects.map(project => <CarouselItem key={project.id} className="sm:basis-1/2 md:basis-1/3 lg:basis-1/4 xl:basis-1/5">
+      <ProjectCard image={project.image} title={project.title} description={project.description} mintDate={project.mintDate} totalSupply={project.totalSupply} followers={project.followers} isLive={project.isLive} />
+    </CarouselItem>)}
+        </CarouselContent>
 
           <CarouselPrevious />
           <CarouselNext />
