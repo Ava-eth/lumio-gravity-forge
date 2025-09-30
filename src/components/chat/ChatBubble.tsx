@@ -147,7 +147,7 @@ export function ChatBubble() {
       {!isOpen && (
         <Button
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 h-16 w-16 rounded-full shadow-2xl bg-gradient-to-r from-primary to-accent hover:shadow-xl hover:scale-110 transition-all z-[999] relative"
+          className="fixed bottom-8 right-8 h-16 w-16 rounded-full shadow-lg bg-gradient-to-r from-primary to-accent hover:shadow-xl hover:scale-110 transition-all z-[100] relative"
           size="icon"
         >
           <MessageCircle className="h-6 w-6" />
@@ -161,7 +161,7 @@ export function ChatBubble() {
 
       {/* Chat Window */}
       {isOpen && (
-        <Card className="fixed bottom-6 right-6 w-96 h-[500px] shadow-2xl z-[999] flex flex-col">
+        <Card className="fixed bottom-8 right-8 w-96 h-[500px] shadow-2xl z-[100] flex flex-col">
           {/* Header */}
           <div className="flex items-center justify-between p-4 border-b bg-gradient-to-r from-primary/10 to-accent/10">
             <div className="flex items-center gap-2">
