@@ -1,7 +1,11 @@
 import { useAdminPrivileges } from '@/hooks/useAdminPrivileges';
 import { UpcomingProjectsManager } from '@/components/admin/UpcomingProjectsManager';
+import { SpotlightManager } from '@/components/admin/SpotlightManager';
+import { MessagesCenter } from '@/components/admin/MessagesCenter';
+import { ContractsManager } from '@/components/admin/ContractsManager';
 import { Card, CardContent } from '@/components/ui/card';
-import { Loader2, Shield, ShieldCheck } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Loader2, Shield, ShieldCheck, Sparkles, Mail, FileText, Code } from 'lucide-react';
 
 export default function Admin() {
   const { isAdmin, isLoading } = useAdminPrivileges();
@@ -45,7 +49,42 @@ export default function Admin() {
       </header>
 
       <main className="container mx-auto px-4 py-8">
-        <UpcomingProjectsManager />
+        <Tabs defaultValue="projects" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-4 lg:w-auto">
+            <TabsTrigger value="projects" className="gap-2">
+              <FileText className="h-4 w-4" />
+              Upcoming Projects
+            </TabsTrigger>
+            <TabsTrigger value="spotlight" className="gap-2">
+              <Sparkles className="h-4 w-4" />
+              Spotlight
+            </TabsTrigger>
+            <TabsTrigger value="messages" className="gap-2">
+              <Mail className="h-4 w-4" />
+              Messages
+            </TabsTrigger>
+            <TabsTrigger value="contracts" className="gap-2">
+              <Code className="h-4 w-4" />
+              Contracts
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="projects">
+            <UpcomingProjectsManager />
+          </TabsContent>
+
+          <TabsContent value="spotlight">
+            <SpotlightManager />
+          </TabsContent>
+
+          <TabsContent value="messages">
+            <MessagesCenter />
+          </TabsContent>
+
+          <TabsContent value="contracts">
+            <ContractsManager />
+          </TabsContent>
+        </Tabs>
       </main>
     </div>
   );
