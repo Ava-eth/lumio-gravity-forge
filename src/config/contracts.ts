@@ -1,6 +1,6 @@
 // NFT Collection Factory Configuration - Updated
 export const NFT_COLLECTION_FACTORY_CONFIG = {
-  address: "0x2Bf7EB0228f894785289E621cb777B3252Ea359B",
+  address: "0x679F9e3e8eb3d3cA5772e39D8A290f947e19D428",
   abi: [
     {
       "inputs": [{"internalType": "uint256", "name": "_deploymentFee", "type": "uint256"}],
