@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.19;
+pragma solidity ^0.8.20;
 
-import "./LumioNFT.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
-import "@openzeppelin/contracts/security/ReentrancyGuard.sol";
-import "@openzeppelin/contracts/security/Pausable.sol";
+import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import "@openzeppelin/contracts/utils/Pausable.sol";
+import "./LumioNFT.sol";
 
 /**
  * @title LumioNFTFactory
@@ -54,11 +54,7 @@ contract LumioNFTFactory is Ownable, ReentrancyGuard, Pausable {
     event TreasuryUpdated(address indexed oldTreasury, address indexed newTreasury);
     event ContractStatusUpdated(address indexed contractAddress, bool isActive);
     
-    /**
-     * @dev Constructor
-     * @param _treasury Address to receive deployment fees
-     */
-    constructor(address _treasury) {
+    constructor(address _treasury) Ownable(msg.sender) {
         require(_treasury != address(0), "Invalid treasury address");
         treasury = _treasury;
     }
@@ -96,7 +92,7 @@ contract LumioNFTFactory is Ownable, ReentrancyGuard, Pausable {
             _mintPrice,
             _royaltyFee,
             _royaltyRecipient,
-            msg.sender // Contract owner
+            msg.sender
         );
         
         address contractAddress = address(newContract);
