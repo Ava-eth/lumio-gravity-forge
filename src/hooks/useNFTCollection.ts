@@ -86,6 +86,14 @@ export const useNFTCollection = (collectionAddress?: string) => {
     query: { enabled }
   });
 
+  // Read NFT platform fee
+  const { data: nftFeeData } = useReadContract({
+    address: contractAddr,
+    abi: NFT_COLLECTION_ABI,
+    functionName: 'factory',
+    query: { enabled }
+  });
+
   // Public minting function
   const mint = async (params: MintParams) => {
     if (!address) {
@@ -100,8 +108,10 @@ export const useNFTCollection = (collectionAddress?: string) => {
     try {
       setIsLoading(true);
       
+      // Calculate total cost: (mintPrice * amount) + (NFT_FEE * amount)
       const price = mintPrice ? mintPrice as bigint : parseEther("0");
-      const totalCost = price * BigInt(params.amount);
+      const nftFee = BigInt(50); // 50G per NFT
+      const totalCost = (price * BigInt(params.amount)) + (nftFee * BigInt(params.amount));
       
       writeContract({
         address: params.collectionAddress as `0x${string}`,
@@ -113,7 +123,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
 
       toast({
         title: "Minting initiated",
-        description: `Minting ${params.amount} NFT${params.amount > 1 ? 's' : ''}. Please wait for confirmation.`,
+        description: `Minting ${params.amount} NFT${params.amount > 1 ? 's' : ''}. Total cost: ${formatEther(totalCost)}G`,
       });
     } catch (error: any) {
       console.error('Mint error:', error);

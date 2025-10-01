@@ -1,10 +1,10 @@
 // NFT Collection Factory Configuration
-// Deployed on Gravity Chain with ReentrancyGuard protection
+// Deployed on Gravity Chain with Treasury System
 export const NFT_COLLECTION_FACTORY_CONFIG = {
-  address: "0xaad83f3bb7cfed481edb8fe2966b788dfb2d591e",
+  address: "0x06B28189A3E1946FB5B0e41807c209BA11890ffa",
   abi: [
     {
-      "inputs": [],
+      "inputs": [{"internalType": "address", "name": "_treasury", "type": "address"}],
       "stateMutability": "nonpayable",
       "type": "constructor"
     },
@@ -12,7 +12,7 @@ export const NFT_COLLECTION_FACTORY_CONFIG = {
       "inputs": [
         {"internalType": "string", "name": "_name", "type": "string"},
         {"internalType": "string", "name": "_symbol", "type": "string"},
-        {"internalType": "string", "name": "baseURI_", "type": "string"},
+        {"internalType": "string", "name": "_baseURI", "type": "string"},
         {"internalType": "uint96", "name": "_royaltyFee", "type": "uint96"},
         {"internalType": "address", "name": "_royaltyReceiver", "type": "address"},
         {"internalType": "uint256", "name": "_mintPrice", "type": "uint256"},
@@ -32,52 +32,79 @@ export const NFT_COLLECTION_FACTORY_CONFIG = {
     },
     {
       "inputs": [],
-      "name": "deploymentFee",
+      "name": "DEPLOYMENT_FEE",
       "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
       "stateMutability": "view",
       "type": "function"
     },
     {
       "inputs": [],
-      "name": "collectionFee",
+      "name": "COLLECTION_FEE",
       "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
       "stateMutability": "view",
       "type": "function"
     },
     {
       "inputs": [],
-      "name": "platformMintFee",
+      "name": "NFT_FEE",
       "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
       "stateMutability": "view",
       "type": "function"
     },
     {
       "inputs": [],
-      "name": "TREASURY",
+      "name": "treasury",
       "outputs": [{"internalType": "address", "name": "", "type": "address"}],
       "stateMutability": "view",
       "type": "function"
     },
     {
-      "inputs": [
-        {"internalType": "uint256", "name": "_deploymentFee", "type": "uint256"},
-        {"internalType": "uint256", "name": "_collectionFee", "type": "uint256"},
-        {"internalType": "uint256", "name": "_platformMintFee", "type": "uint256"}
-      ],
-      "name": "setFees",
+      "inputs": [{"internalType": "address", "name": "_treasury", "type": "address"}],
+      "name": "setTreasury",
       "outputs": [],
       "stateMutability": "nonpayable",
       "type": "function"
     },
     {
+      "inputs": [],
+      "name": "withdrawTreasury",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "collectMintFee",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
       "anonymous": false,
       "inputs": [
-        {"indexed": true, "internalType": "address", "name": "collectionAddress", "type": "address"},
+        {"indexed": true, "internalType": "address", "name": "collection", "type": "address"},
+        {"indexed": true, "internalType": "address", "name": "deployer", "type": "address"},
         {"indexed": false, "internalType": "string", "name": "name", "type": "string"},
-        {"indexed": false, "internalType": "string", "name": "symbol", "type": "string"},
-        {"indexed": false, "internalType": "address", "name": "deployer", "type": "address"}
+        {"indexed": false, "internalType": "string", "name": "symbol", "type": "string"}
       ],
       "name": "CollectionDeployed",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {"indexed": true, "internalType": "address", "name": "newTreasury", "type": "address"}
+      ],
+      "name": "TreasuryUpdated",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {"indexed": true, "internalType": "address", "name": "treasury", "type": "address"},
+        {"indexed": false, "internalType": "uint256", "name": "amount", "type": "uint256"}
+      ],
+      "name": "TreasuryWithdrawn",
       "type": "event"
     }
   ]
@@ -90,13 +117,6 @@ export const NFT_COLLECTION_ABI = [
     "name": "mint",
     "outputs": [],
     "stateMutability": "payable",
-    "type": "function"
-  },
-  {
-    "inputs": [],
-    "name": "platformMintFee",
-    "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
-    "stateMutability": "view",
     "type": "function"
   },
   {
@@ -190,18 +210,70 @@ export const NFT_COLLECTION_ABI = [
     "type": "function"
   },
   {
-    "inputs": [{"internalType": "address payable", "name": "to", "type": "address"}],
-    "name": "withdraw",
-    "outputs": [],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  },
-  {
     "inputs": [],
     "name": "owner",
     "outputs": [{"internalType": "address", "name": "", "type": "address"}],
     "stateMutability": "view",
     "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "factory",
+    "outputs": [{"internalType": "address", "name": "", "type": "address"}],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {"indexed": false, "internalType": "bool", "name": "enabled", "type": "bool"}
+    ],
+    "name": "MintStateUpdated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {"indexed": false, "internalType": "bool", "name": "enabled", "type": "bool"}
+    ],
+    "name": "WhitelistStateUpdated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {"indexed": false, "internalType": "string", "name": "newBaseURI", "type": "string"}
+    ],
+    "name": "BaseURIUpdated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {"indexed": true, "internalType": "address", "name": "to", "type": "address"},
+      {"indexed": false, "internalType": "uint256", "name": "amount", "type": "uint256"}
+    ],
+    "name": "Withdrawn",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {"indexed": true, "internalType": "address", "name": "account", "type": "address"},
+      {"indexed": false, "internalType": "bool", "name": "whitelisted", "type": "bool"}
+    ],
+    "name": "WhitelistUpdated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {"indexed": true, "internalType": "address", "name": "minter", "type": "address"},
+      {"indexed": true, "internalType": "uint256", "name": "tokenId", "type": "uint256"},
+      {"indexed": false, "internalType": "uint256", "name": "mintPrice", "type": "uint256"}
+    ],
+    "name": "NFTMinted",
+    "type": "event"
   }
 ] as const;
 
@@ -218,8 +290,9 @@ export const GRAVITY_CHAIN_CONFIG = {
   }
 };
 
-// G Token mint fees (platform fees)
-export const MINT_FEES = {
-  SINGLE_NFT: "50", // 50G tokens per NFT minted
-  COLLECTION: "500", // 500G tokens collection deployment fee
+// G Token platform fees (constants in contract)
+export const PLATFORM_FEES = {
+  DEPLOYMENT_FEE: "1000", // 1000G deployment fee
+  COLLECTION_FEE: "500",  // 500G collection fee (paid once on first mint)
+  NFT_FEE: "50",          // 50G per NFT minted
 } as const;
