@@ -1,3 +1,5 @@
+import { supabase } from "@/integrations/supabase/client";
+
 // IPFS configuration and utilities
 const IPFS_GATEWAYS = [
   "https://ipfs.io/ipfs/",
@@ -26,8 +28,6 @@ export interface NFTMetadata {
 
 class IPFSService {
   private static readonly MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-  private static readonly PINATA_API_KEY = "14fa340010711dda06e5"; // TODO: Add Pinata API key
-  private static readonly PINATA_SECRET = "b3f04026f21cb36a0f1a6c38d20e6dd539f2cf1783d57dd11a1a8cc40458b284"; // TODO: Add Pinata secret
 
   static async uploadFile(file: File): Promise<IPFSUploadResult> {
     if (file.size > this.MAX_FILE_SIZE) {
@@ -35,7 +35,7 @@ class IPFSService {
     }
 
     try {
-      // Using Pinata for IPFS uploads
+      // Using secure edge function for IPFS uploads
       const formData = new FormData();
       formData.append('file', file);
       
@@ -49,25 +49,19 @@ class IPFSService {
       });
       formData.append('pinataMetadata', pinataMetadata);
 
-      const response = await fetch('https://api.pinata.cloud/pinning/pinFileToIPFS', {
-        method: 'POST',
-        headers: {
-          'pinata_api_key': this.PINATA_API_KEY,
-          'pinata_secret_api_key': this.PINATA_SECRET,
-        },
-        body: formData
+      const { data, error } = await supabase.functions.invoke('upload-to-ipfs', {
+        body: formData,
       });
 
-      if (!response.ok) {
-        throw new Error(`IPFS upload failed: ${response.statusText}`);
+      if (error) {
+        console.error('IPFS upload error:', error);
+        throw new Error(`IPFS upload failed: ${error.message}`);
       }
 
-      const result = await response.json();
-      
       return {
-        hash: result.IpfsHash,
-        url: `${IPFS_GATEWAYS[0]}${result.IpfsHash}`,
-        size: file.size
+        hash: data.hash,
+        url: data.url,
+        size: data.size
       };
     } catch (error) {
       console.error('IPFS upload error:', error);
@@ -92,25 +86,19 @@ class IPFSService {
       });
       formData.append('pinataMetadata', pinataMetadata);
 
-      const response = await fetch('https://api.pinata.cloud/pinning/pinFileToIPFS', {
-        method: 'POST',
-        headers: {
-          'pinata_api_key': this.PINATA_API_KEY,
-          'pinata_secret_api_key': this.PINATA_SECRET,
-        },
-        body: formData
+      const { data, error } = await supabase.functions.invoke('upload-to-ipfs', {
+        body: formData,
       });
 
-      if (!response.ok) {
-        throw new Error(`Metadata upload failed: ${response.statusText}`);
+      if (error) {
+        console.error('Metadata upload error:', error);
+        throw new Error(`Metadata upload failed: ${error.message}`);
       }
 
-      const result = await response.json();
-      
       return {
-        hash: result.IpfsHash,
-        url: `${IPFS_GATEWAYS[0]}${result.IpfsHash}`,
-        size: jsonString.length
+        hash: data.hash,
+        url: data.url,
+        size: data.size
       };
     } catch (error) {
       console.error('Metadata upload error:', error);
