@@ -9,7 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAccount, useWriteContract, useWaitForTransactionReceipt, useReadContract } from 'wagmi';
 import { parseEther, formatEther } from 'viem';
 import { Zap, ExternalLink, Coins, Rocket, Package } from 'lucide-react';
-import { NFT_COLLECTION_ABI, MINT_FEES } from '@/config/contracts';
+import { NFT_COLLECTION_ABI, PLATFORM_FEES } from '@/config/contracts';
 import { useUserContracts } from '@/hooks/useUserContracts';
 
 export function LiveMintInterface() {

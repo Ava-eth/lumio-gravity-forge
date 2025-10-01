@@ -65,23 +65,23 @@ export const useNFTCollectionFactory = () => {
     return null;
   }, [receipt, isSuccess]);
 
-  // Read actual fees from the deployed contract
+  // Read actual fees from the deployed contract (constants)
   const { data: deploymentFeeData } = useReadContract({
     address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
     abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-    functionName: 'deploymentFee',
+    functionName: 'DEPLOYMENT_FEE',
   });
 
   const { data: collectionFeeData } = useReadContract({
     address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
     abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-    functionName: 'collectionFee',
+    functionName: 'COLLECTION_FEE',
   });
 
   // Calculate total fee from contract or use default
   const TOTAL_DEPLOYMENT_FEE = (deploymentFeeData && collectionFeeData) 
     ? (deploymentFeeData as bigint) + (collectionFeeData as bigint)
-    : parseEther("1500"); // Fallback to 1500G
+    : BigInt(1500); // Fallback to 1500G
 
   // Read user's deployed collections
   const { data: deployedCollections } = useReadContract({
