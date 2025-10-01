@@ -52,7 +52,7 @@ export function RealContractDeployment() {
     enablePriceUpdates: true,
     enableWithdrawals: true
   });
-  const [deployedContract, getDeployedCollections] = useState<string | null>(null);
+  const [deployedContract, setDeployedContract] = useState<string | null>(null);
   
   const { toast } = useToast();
   const { address, isConnected, chain } = useWallet();
@@ -247,7 +247,7 @@ export function RealContractDeployment() {
       enablePriceUpdates: true,
       enableWithdrawals: true
     });
-    getDeployedCollections(null);
+    setDeployedContract(null);
   };
 
   if (deployedContract) {
