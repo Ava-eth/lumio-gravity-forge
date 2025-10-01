@@ -1,7 +1,7 @@
 // NFT Collection Factory Configuration
 // Deployed on Gravity Chain with Treasury System
 export const NFT_COLLECTION_FACTORY_CONFIG = {
-  address: "0x06B28189A3E1946FB5B0e41807c209BA11890ffa",
+  address: "0x445C9Eb92Ae7451144C6d32068274fBd8d1d6bcD",
   abi: [
     {
       "inputs": [{"internalType": "address", "name": "_treasury", "type": "address"}],
