@@ -37,7 +37,7 @@ export function Spotlight() {
           </Card>
 
           {/* Middle Card Split into 2 horizontal halves */}
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-2">
             {/* Top Half */}
             <Card className="overflow-hidden border-2 hover:border-primary transition-all hover:shadow-2xl hover:scale-[1.02] flex-1">
               <div className="relative h-[17rem]">
