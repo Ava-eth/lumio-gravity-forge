@@ -203,7 +203,7 @@ export function RealContractDeployment() {
         }
 
         // Set the deployed contract address to show success UI
-        setDeployedContract(deployedContractAddress);
+        getDeployedCollections(deployedContractAddress);
         
         // Record deployment activity
         recordActivity({
