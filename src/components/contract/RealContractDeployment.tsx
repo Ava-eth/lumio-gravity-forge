@@ -196,18 +196,29 @@ export function RealContractDeployment() {
           return;
         }
 
+        // Get user UUID from wallet address
+        const { data: userData, error: userError } = await supabase
+          .from('users')
+          .select('id')
+          .eq('wallet_address', address)
+          .single();
+
+        if (userError || !userData) {
+          throw new Error('User not found in database. Please make sure you have a profile.');
+        }
+
         // Store the deployed contract in the database
         const { error: insertError } = await supabase
           .from('user_contracts')
           .insert({
-            user_id: address,
+            user_id: userData.id,
             contract_address: deployedContractAddress,
             contract_name: contractData.name,
             contract_symbol: contractData.symbol,
             deployment_tx_hash: hash,
             max_supply: parseInt(contractData.maxSupply),
             mint_price: parseFloat(contractData.mintPrice),
-            royalty_fee: parseFloat(contractData.royaltyFee)
+            royalty_fee: parseFloat(contractData.royaltyFee) * 100
           });
 
         if (insertError) {
