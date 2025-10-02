@@ -22,7 +22,7 @@ export function ContractManagementCard({ contract, onManage }: ContractManagemen
   };
 
   const viewOnExplorer = () => {
-    window.open(`https://explorer.gravity.xyz/address/${contract.contract_address}`, '_blank');
+    window.open(`https://explorer.gravity.xyz/address/${contract.contractAddress}`, '_blank');
   };
 
   const formatDate = (dateString: string) => {
