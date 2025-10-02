@@ -65,34 +65,35 @@ export function useUserContracts() {
   });
 
   /**
-   * Fetch details for a single contract
-   */
-  const getContractDetails = async (contractAddress: string): Promise<UserContract> => {
-    const { data, error } = await supabase
-      .from('user_contracts')
-      .select('*')
-      .eq('contract_address', contractAddress)
-      .single();
+ * Fetch details for a single contract
+ */
+const getContractDetails = async (contractAddress: string): Promise<UserContract> => {
+  const { data, error } = await supabase
+    .from('user_contracts')
+    .select('*')
+    .eq('contract_address', contractAddress)
+    .single();
 
-    if (error) {
-      console.error('useUserContracts: Error fetching contract details:', error);
-      throw new Error(error.message);
-    }
+  if (error) {
+    console.error('useUserContracts: Error fetching contract details:', error);
+    throw new Error(error.message);
+  }
 
-    // ✅ Normalize to UserContract
-    return {
-      contract_id: data.id,
-      contract_address: data.contract_address,
-      contract_name: data.contract_name,
-      contract_symbol: data.contract_symbol,
-      max_supply: data.max_supply,
-      mint_price: data.mint_price,
-      total_minted: data.total_minted ?? 0,
-      total_nfts_created: data.total_nfts_created ?? 0,
-      deployed_at: data.deployed_at,
-      is_verified: data.is_verified,
-    };
+  // ✅ Normalize to UserContract, fallback total_nfts_created = 0
+  return {
+    contract_id: data.id,
+    contract_address: data.contract_address,
+    contract_name: data.contract_name,
+    contract_symbol: data.contract_symbol,
+    max_supply: data.max_supply,
+    mint_price: data.mint_price,
+    total_minted: data.total_minted ?? 0,
+    total_nfts_created: (data as any).total_nfts_created ?? 0, // <— fallback if missing
+    deployed_at: data.deployed_at,
+    is_verified: data.is_verified,
   };
+};
+
 
   /**
    * Update total minted count for a contract
