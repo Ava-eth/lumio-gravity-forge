@@ -45,51 +45,55 @@ export function useUserContracts() {
         throw error;
       }
 
-      // ✅ Normalize DB → UserContract[]
-     return (data || []).map((c: any) => ({
-  contract_id: c.contract_id ?? c.id, // map DB "id" → contract_id
-  contract_address: c.contract_address,
-  contract_name: c.contract_name,
-  contract_symbol: c.contract_symbol,
-  max_supply: c.max_supply,
-  mint_price: c.mint_price,
-  total_minted: c.total_minted ?? 0,
-  total_nfts_created: c.total_nfts_created ?? 0,
-  deployed_at: c.deployed_at,
-  is_verified: c.is_verified,
-})) as UserContract[];
+      console.log('useUserContracts: Fetched contracts:', data);
 
+      // ✅ Normalize DB → UserContract[]
+      return (data || []).map((c: any) => ({
+        contract_id: c.contract_id ?? c.id, // fallback to "id"
+        contract_address: c.contract_address,
+        contract_name: c.contract_name,
+        contract_symbol: c.contract_symbol,
+        max_supply: c.max_supply,
+        mint_price: c.mint_price,
+        total_minted: c.total_minted ?? 0,
+        total_nfts_created: c.total_nfts_created ?? 0,
+        deployed_at: c.deployed_at,
+        is_verified: c.is_verified,
+      })) as UserContract[];
+    },
+    enabled: !!address,
+    refetchOnWindowFocus: false,
+    staleTime: 60 * 1000,
+  });
 
   /**
- * Fetch details for a single contract
- */
-const getContractDetails = async (contractAddress: string): Promise<UserContract> => {
-  const { data, error } = await supabase
-    .from('user_contracts')
-    .select('*')
-    .eq('contract_address', contractAddress)
-    .single();
+   * Fetch details for a single contract
+   */
+  const getContractDetails = async (contractAddress: string) => {
+    const { data, error } = await supabase
+      .from('user_contracts')
+      .select('*')
+      .eq('contract_address', contractAddress)
+      .single();
 
-  if (error) {
-    console.error('useUserContracts: Error fetching contract details:', error);
-    throw new Error(error.message);
-  }
+    if (error) {
+      console.error('useUserContracts: Error fetching contract details:', error);
+      throw new Error(error.message);
+    }
 
-  // ✅ Normalize to UserContract, fallback total_nfts_created = 0
-  return {
-    contract_id: data.id,
-    contract_address: data.contract_address,
-    contract_name: data.contract_name,
-    contract_symbol: data.contract_symbol,
-    max_supply: data.max_supply,
-    mint_price: data.mint_price,
-    total_minted: data.total_minted ?? 0,
-    total_nfts_created: (data as any).total_nfts_created ?? 0, // <— fallback if missing
-    deployed_at: data.deployed_at,
-    is_verified: data.is_verified,
+    return {
+      contract_id: data.id,
+      contract_address: data.contract_address,
+      contract_name: data.contract_name,
+      contract_symbol: data.contract_symbol,
+      max_supply: data.max_supply,
+      mint_price: data.mint_price,
+      total_minted: data.total_minted ?? 0,
+      total_nfts_created: data.total_nfts_created ?? 0,
+      deployed_at: data.deployed_at,
+      is_verified: data.is_verified,
+    } as UserContract;
   };
-};
-
 
   /**
    * Update total minted count for a contract
@@ -113,7 +117,6 @@ const getContractDetails = async (contractAddress: string): Promise<UserContract
       }
     },
     onSuccess: (_, variables) => {
-      // invalidate just the affected contract, not all
       queryClient.invalidateQueries({
         queryKey: ['user-contracts', address],
       });
@@ -123,9 +126,9 @@ const getContractDetails = async (contractAddress: string): Promise<UserContract
     },
     onError: (error: any) => {
       toast({
-        title: "Update failed",
+        title: 'Update failed',
         description: error.message,
-        variant: "destructive",
+        variant: 'destructive',
       });
     },
   });
