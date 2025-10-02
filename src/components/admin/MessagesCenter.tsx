@@ -1,8 +1,12 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Send } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -36,6 +40,8 @@ export function MessagesCenter() {
   const [selectedMessage, setSelectedMessage] = useState<any>(null);
   const [adminNotes, setAdminNotes] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [replyMessage, setReplyMessage] = useState("");
+  const [chatMessages, setChatMessages] = useState<any[]>([]);
 
   // Fetch messages
   const { data: messages = [] } = useQuery({
@@ -82,13 +88,80 @@ export function MessagesCenter() {
     }
   });
 
-  const handleViewMessage = (message: any) => {
+  const handleViewMessage = async (message: any) => {
     setSelectedMessage(message);
     setAdminNotes(message.admin_notes || "");
     
     // Mark as read if it's unread
     if (message.status === 'unread') {
       updateStatusMutation.mutate({ id: message.id, status: 'read' });
+    }
+
+    // Fetch chat messages for this user
+    const { data } = await supabase
+      .from('chat_messages')
+      .select('*')
+      .or(`sender_wallet.eq.${message.user_wallet},receiver_wallet.eq.${message.user_wallet}`)
+      .order('created_at', { ascending: true });
+    
+    setChatMessages(data || []);
+  };
+
+  // Subscribe to chat messages updates
+  useEffect(() => {
+    if (!selectedMessage) return;
+
+    const channel = supabase
+      .channel('admin-chat')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'chat_messages',
+        },
+        (payload) => {
+          const newMsg = payload.new as any;
+          if (
+            newMsg.sender_wallet === selectedMessage.user_wallet ||
+            newMsg.receiver_wallet === selectedMessage.user_wallet
+          ) {
+            setChatMessages((prev) => [...prev, newMsg]);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [selectedMessage]);
+
+  const handleSendReply = async () => {
+    if (!replyMessage.trim() || !selectedMessage) return;
+
+    try {
+      const { error } = await supabase.from('chat_messages').insert({
+        sender_wallet: 'admin',
+        receiver_wallet: selectedMessage.user_wallet,
+        message: replyMessage.trim(),
+      });
+
+      if (error) throw error;
+
+      setReplyMessage('');
+      toast({ title: 'Reply sent successfully' });
+      
+      // Update message status to replied
+      updateStatusMutation.mutate({ 
+        id: selectedMessage.id, 
+        status: 'replied' 
+      });
+    } catch (error) {
+      toast({ 
+        title: 'Failed to send reply', 
+        variant: 'destructive' 
+      });
     }
   };
 
@@ -228,20 +301,20 @@ export function MessagesCenter() {
 
       {/* Message Details Dialog */}
       <Dialog open={!!selectedMessage} onOpenChange={() => setSelectedMessage(null)}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-3xl max-h-[80vh]">
           <DialogHeader>
-            <DialogTitle>Message Details</DialogTitle>
+            <DialogTitle>Support Conversation</DialogTitle>
           </DialogHeader>
           {selectedMessage && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-4 flex flex-col h-full">
+              <div className="grid grid-cols-2 gap-4 p-4 bg-muted/50 rounded-lg">
                 <div>
-                  <p className="text-sm font-medium">From</p>
+                  <p className="text-sm font-medium">User</p>
                   <p className="text-sm text-muted-foreground">
                     {selectedMessage.user_name || 'Anonymous'}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {selectedMessage.user_wallet}
+                    {selectedMessage.user_wallet?.slice(0, 8)}...{selectedMessage.user_wallet?.slice(-6)}
                   </p>
                   {selectedMessage.user_email && (
                     <p className="text-xs text-muted-foreground">
@@ -252,23 +325,90 @@ export function MessagesCenter() {
                 <div>
                   <p className="text-sm font-medium">Subject</p>
                   <p className="text-sm text-muted-foreground">{selectedMessage.subject}</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Category: <Badge variant="outline" className="ml-1">{selectedMessage.category}</Badge>
+                  </p>
+                </div>
+              </div>
+
+              {/* Chat Messages */}
+              <div className="flex-1 border rounded-lg">
+                <ScrollArea className="h-[300px] p-4">
+                  <div className="space-y-4">
+                    {/* Initial message */}
+                    <div className="flex gap-2">
+                      <Avatar className="h-8 w-8">
+                        <AvatarFallback className="bg-primary text-primary-foreground">U</AvatarFallback>
+                      </Avatar>
+                      <div className="flex flex-col max-w-[70%]">
+                        <span className="text-xs font-medium text-muted-foreground mb-1">User</span>
+                        <div className="rounded-lg px-3 py-2 bg-muted">
+                          <p className="text-sm whitespace-pre-wrap">{selectedMessage.message}</p>
+                        </div>
+                        <span className="text-xs text-muted-foreground mt-1">
+                          {new Date(selectedMessage.created_at).toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Chat messages */}
+                    {chatMessages.map((msg) => {
+                      const isFromUser = msg.sender_wallet === selectedMessage.user_wallet;
+                      return (
+                        <div 
+                          key={msg.id} 
+                          className={`flex gap-2 ${isFromUser ? '' : 'flex-row-reverse'}`}
+                        >
+                          <Avatar className="h-8 w-8">
+                            <AvatarFallback className={isFromUser ? 'bg-primary text-primary-foreground' : 'bg-accent text-accent-foreground'}>
+                              {isFromUser ? 'U' : 'S'}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className={`flex flex-col ${isFromUser ? '' : 'items-end'} max-w-[70%]`}>
+                            <span className="text-xs font-medium text-muted-foreground mb-1">
+                              {isFromUser ? 'User' : 'Support'}
+                            </span>
+                            <div className={`rounded-lg px-3 py-2 ${isFromUser ? 'bg-muted' : 'bg-accent text-accent-foreground'}`}>
+                              <p className="text-sm">{msg.message}</p>
+                            </div>
+                            <span className="text-xs text-muted-foreground mt-1">
+                              {new Date(msg.created_at).toLocaleTimeString()}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </ScrollArea>
+
+                {/* Reply Input */}
+                <div className="p-4 border-t">
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Type your reply as Support..."
+                      value={replyMessage}
+                      onChange={(e) => setReplyMessage(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault();
+                          handleSendReply();
+                        }
+                      }}
+                    />
+                    <Button onClick={handleSendReply} disabled={!replyMessage.trim()}>
+                      <Send className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               </div>
 
               <div>
-                <p className="text-sm font-medium mb-2">Message</p>
-                <div className="bg-muted p-4 rounded-md">
-                  <p className="text-sm whitespace-pre-wrap">{selectedMessage.message}</p>
-                </div>
-              </div>
-
-              <div>
-                <p className="text-sm font-medium mb-2">Admin Notes</p>
+                <p className="text-sm font-medium mb-2">Internal Admin Notes</p>
                 <Textarea
                   value={adminNotes}
                   onChange={(e) => setAdminNotes(e.target.value)}
-                  placeholder="Add internal notes about this message..."
-                  rows={3}
+                  placeholder="Add internal notes (not visible to user)..."
+                  rows={2}
                 />
               </div>
 
@@ -276,25 +416,29 @@ export function MessagesCenter() {
                 <Button
                   onClick={() => updateStatusMutation.mutate({
                     id: selectedMessage.id,
-                    status: 'replied',
+                    status: 'resolved',
                     notes: adminNotes
                   })}
                   variant="default"
                 >
-                  Mark as Replied
+                  Mark as Resolved
                 </Button>
                 <Button
                   onClick={() => updateStatusMutation.mutate({
                     id: selectedMessage.id,
-                    status: 'resolved',
+                    status: 'read',
                     notes: adminNotes
                   })}
                   variant="outline"
                 >
-                  Mark as Resolved
+                  Save Notes
                 </Button>
                 <Button
-                  onClick={() => setSelectedMessage(null)}
+                  onClick={() => {
+                    setSelectedMessage(null);
+                    setChatMessages([]);
+                    setReplyMessage('');
+                  }}
                   variant="ghost"
                   className="ml-auto"
                 >
