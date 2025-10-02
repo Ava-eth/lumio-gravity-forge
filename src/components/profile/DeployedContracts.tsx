@@ -16,7 +16,7 @@ export function DeployedContracts({
   const {
     contracts,
     isLoading
-  } = useUserContracts();
+  } = useUserContracts(walletAddress);
   const totalContracts = contracts.length;
   const totalMinted = contracts.reduce((sum, contract) => sum + contract.total_minted, 0);
   const totalNFTsCreated = contracts.reduce((sum, contract) => sum + contract.total_nfts_created, 0);
