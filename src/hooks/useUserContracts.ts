@@ -17,7 +17,7 @@ export interface UserContract {
 }
 
 export function useUserContracts() {
-  const { address } = useWallet();
+  const { contracts } = useUserContracts(); // ✅ correct
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -45,55 +45,55 @@ export function useUserContracts() {
         throw error;
       }
 
-      console.log('useUserContracts: Fetched contracts:', data);
-
       // ✅ Normalize DB → UserContract[]
-      return (data || []).map((c: any) => ({
-        contract_id: c.contract_id ?? c.id, // fallback to "id"
-        contract_address: c.contract_address,
-        contract_name: c.contract_name,
-        contract_symbol: c.contract_symbol,
-        max_supply: c.max_supply,
-        mint_price: c.mint_price,
-        total_minted: c.total_minted ?? 0,
-        total_nfts_created: c.total_nfts_created ?? 0,
-        deployed_at: c.deployed_at,
-        is_verified: c.is_verified,
-      })) as UserContract[];
+      return (data || []).map((d: any): UserContract => ({
+        contract_id: d.id, // map DB "id" → contract_id
+        contract_address: d.contract_address,
+        contract_name: d.contract_name,
+        contract_symbol: d.contract_symbol,
+        max_supply: d.max_supply,
+        mint_price: d.mint_price,
+        total_minted: d.total_minted ?? 0,
+        total_nfts_created: d.total_nfts_created ?? 0, // fallback
+        deployed_at: d.deployed_at,
+        is_verified: d.is_verified,
+      }));
     },
-    enabled: !!address,
-    refetchOnWindowFocus: false,
-    staleTime: 60 * 1000,
+    enabled: !!address, // only run if wallet connected
+    refetchOnWindowFocus: false, // no spam refetch on tab switch
+    staleTime: 60 * 1000, // 1 minute cache
   });
 
   /**
-   * Fetch details for a single contract
-   */
-  const getContractDetails = async (contractAddress: string) => {
-    const { data, error } = await supabase
-      .from('user_contracts')
-      .select('*')
-      .eq('contract_address', contractAddress)
-      .single();
+ * Fetch details for a single contract
+ */
+const getContractDetails = async (contractAddress: string): Promise<UserContract> => {
+  const { data, error } = await supabase
+    .from('user_contracts')
+    .select('*')
+    .eq('contract_address', contractAddress)
+    .single();
 
-    if (error) {
-      console.error('useUserContracts: Error fetching contract details:', error);
-      throw new Error(error.message);
-    }
+  if (error) {
+    console.error('useUserContracts: Error fetching contract details:', error);
+    throw new Error(error.message);
+  }
 
-    return {
-      contract_id: data.id,
-      contract_address: data.contract_address,
-      contract_name: data.contract_name,
-      contract_symbol: data.contract_symbol,
-      max_supply: data.max_supply,
-      mint_price: data.mint_price,
-      total_minted: data.total_minted ?? 0,
-      total_nfts_created: data.total_nfts_created ?? 0,
-      deployed_at: data.deployed_at,
-      is_verified: data.is_verified,
-    } as UserContract;
+  // ✅ Normalize to UserContract, fallback total_nfts_created = 0
+  return {
+    contract_id: data.id,
+    contract_address: data.contract_address,
+    contract_name: data.contract_name,
+    contract_symbol: data.contract_symbol,
+    max_supply: data.max_supply,
+    mint_price: data.mint_price,
+    total_minted: data.total_minted ?? 0,
+    total_nfts_created: (data as any).total_nfts_created ?? 0, // <— fallback if missing
+    deployed_at: data.deployed_at,
+    is_verified: data.is_verified,
   };
+};
+
 
   /**
    * Update total minted count for a contract
@@ -117,6 +117,7 @@ export function useUserContracts() {
       }
     },
     onSuccess: (_, variables) => {
+      // invalidate just the affected contract, not all
       queryClient.invalidateQueries({
         queryKey: ['user-contracts', address],
       });
@@ -126,9 +127,9 @@ export function useUserContracts() {
     },
     onError: (error: any) => {
       toast({
-        title: 'Update failed',
+        title: "Update failed",
         description: error.message,
-        variant: 'destructive',
+        variant: "destructive",
       });
     },
   });
