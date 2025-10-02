@@ -3,21 +3,19 @@ import { supabase } from '@/integrations/supabase/client';
 import { useWallet } from './useWallet';
 import { useToast } from './use-toast';
 
-export interface UserContract {
-  id: string;
-  user_id: string;
-  contract_address: string;
-  contract_name: string;
-  contract_symbol: string;
-  max_supply: number;
-  mint_price: number;
-  total_minted: number;
-  total_nfts_created: number;
-  deployed_at: string;
-  created_at: string;
-  deployment_tx_hash: string;
-  is_verified: boolean;
-}
+return (data ?? []).map((d) => ({
+  contract_id: d.id, // map Supabase "id" to your "contract_id"
+  contract_address: d.contract_address,
+  contract_name: d.contract_name,
+  contract_symbol: d.contract_symbol,
+  max_supply: d.max_supply,
+  mint_price: d.mint_price,
+  total_minted: d.total_minted,
+  total_nfts_created: d.total_nfts_created ?? 0,
+  deployed_at: d.deployed_at,
+  is_verified: d.is_verified,
+})) as UserContract[];
+
 
 
 export function useUserContracts() {
