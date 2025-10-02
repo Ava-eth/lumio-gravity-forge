@@ -22,7 +22,7 @@ export function ContractManagementCard({ contract, onManage }: ContractManagemen
   };
 
   const viewOnExplorer = () => {
-    window.open(`https://explorer.gravity.xyz/address/${contract.contractAddress}`, '_blank');
+    window.open(`https://explorer.gravity.xyz/address/${contract.contract_address}`, '_blank');
   };
 
   const formatDate = (dateString: string) => {
@@ -110,7 +110,7 @@ export function ContractManagementCard({ contract, onManage }: ContractManagemen
         <div className="pt-2 border-t">
           <div className="text-xs text-muted-foreground mb-2">Contract Address</div>
           <code className="text-xs bg-muted p-2 rounded block w-full break-all">
-            {contract.contractAddress}
+            {contract.contract_address}
           </code>
         </div>
 
