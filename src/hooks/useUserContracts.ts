@@ -44,20 +44,21 @@ export function useUserContracts(forcedAddress?: string) {
       }
 
       // ✅ Normalize DB → UserContract[]
-        return (data || []).map((c: any) => ({
-        contract_id: c.contract_id ?? c.id,
+      return (data || []).map((d: any) => ({
+        contract_id: c.contract_id ?? c.id, // map DB "id" → contract_id
         contract_address: c.contract_address,
         contract_name: c.contract_name,
         contract_symbol: c.contract_symbol,
         max_supply: c.max_supply,
         mint_price: c.mint_price,
         total_minted: c.total_minted ?? 0,
-        total_nfts_created: c.total_nfts_created ?? 0,
+        total_nfts_created: c.total_nfts_created ?? 0, // fallback
         deployed_at: c.deployed_at,
         is_verified: c.is_verified,
       })) as UserContract[];
     },
-    enabled: !!activeAddress,
+    enabled: !!activeAddress, // // no spam refetch on tab switch
+    staleTime: 60 * 1000, // 1 minute cache
   });
 
   /**
