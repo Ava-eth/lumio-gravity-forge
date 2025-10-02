@@ -110,7 +110,7 @@ export function ContractManagementCard({ contract, onManage }: ContractManagemen
         <div className="pt-2 border-t">
           <div className="text-xs text-muted-foreground mb-2">Contract Address</div>
           <code className="text-xs bg-muted p-2 rounded block w-full break-all">
-            {contract.contract_address}
+            {contract.contractAddress}
           </code>
         </div>
 
