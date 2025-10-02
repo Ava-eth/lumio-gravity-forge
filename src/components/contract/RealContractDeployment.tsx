@@ -12,6 +12,7 @@ import { useWallet } from "@/hooks/useWallet";
 import { useWriteContract, useWaitForTransactionReceipt, useSwitchChain } from 'wagmi';
 import { parseEther } from 'viem';
 import { supabase } from "@/integrations/supabase/client";
+import { useReadContract } from 'wagmi';
 
 import { useActivity } from "@/hooks/useActivity";
 import { gravityChain } from "@/config/wagmi";
@@ -71,6 +72,12 @@ export function RealContractDeployment() {
     deployedContractAddress,
     error: deployError
   } = useNFTCollectionFactory();
+
+  // Fetch all deployed collections from Factory contract
+const { data: deployedCollections, refetch } = useReadContract({
+  ...NFT_COLLECTION_FACTORY_CONFIG,
+  functionName: 'getDeployedCollections',
+});
 
   const handleInputChange = (field: keyof ContractData, value: string | boolean) => {
     setContractData(prev => ({
