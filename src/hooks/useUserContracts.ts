@@ -4,12 +4,25 @@ import { useWallet } from "./useWallet";
 import { useToast } from "./use-toast";
 
 export interface UserContract {
-  contractAddress: string; // WAS contract_address
-  name: string;            // WAS contract_name
-  symbol: string;          // WAS contract_symbol
-  totalSupply: number;     // WAS total_minted
-  maxSupply: number;       // WAS max_supply
-  mintPrice: string;       // WAS mint_price
+  // ✅ New camelCase fields (required)
+  contractAddress: string;
+  name: string;
+  symbol: string;
+  totalSupply: number;
+  maxSupply: number;
+  mintPrice: string;
+
+  // 🧩 Legacy snake_case fields (optional)
+  contract_address?: string;
+  contract_name?: string;
+  contract_symbol?: string;
+  total_minted?: number;
+  max_supply?: number;
+  mint_price?: string;
+  total_nfts_created?: number;
+  is_verified?: boolean;
+  deployed_at?: string;
+  contract_id?: string;
 }
 
 
