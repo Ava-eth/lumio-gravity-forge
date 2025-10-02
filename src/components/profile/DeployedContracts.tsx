@@ -23,7 +23,7 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
     return <div className="space-y-6">
         <div className="flex items-center justify-between">
           <h2 className="text-2xl font-bold">Deploy New Contract</h2>
-          <Button variant="outline" onClick={() => setShowDeployment(false)}>
+          <Button variant="outline" onClick={() => setShowDeployment(true)}>
             Back to Contracts
           </Button>
         </div>
