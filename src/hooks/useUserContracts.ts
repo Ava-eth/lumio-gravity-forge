@@ -16,8 +16,8 @@ export interface UserContract {
   is_verified: boolean;
 }
 
-export function useUserContracts() {
-  const { address } = useWallet();
+export function useUserContracts(forcedAddress?: string) {
+  const { address: connectedAddress } = useWallet();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -29,39 +29,35 @@ export function useUserContracts() {
     isLoading,
     error,
   } = useQuery({
-    queryKey: ['user-contracts', address],
+    queryKey: ['user-contracts', activeAddress],
     queryFn: async () => {
-      if (!address) return [];
+      if (!activeAddress) return [];
 
       console.log('useUserContracts: Fetching contracts for address:', address);
 
       const { data, error } = await supabase.rpc(
         'get_user_contracts_with_stats',
-        { user_wallet: address }
+        { user_wallet: activeAddress }
       );
 
-      if (error) {
-        console.error('useUserContracts: Error fetching contracts:', error);
-        throw error;
+      if (error) throw error;
       }
 
       // ✅ Normalize DB → UserContract[]
-      return (data || []).map((d: any): UserContract => ({
-        contract_id: d.id, // map DB "id" → contract_id
-        contract_address: d.contract_address,
-        contract_name: d.contract_name,
-        contract_symbol: d.contract_symbol,
-        max_supply: d.max_supply,
-        mint_price: d.mint_price,
-        total_minted: d.total_minted ?? 0,
-        total_nfts_created: d.total_nfts_created ?? 0, // fallback
-        deployed_at: d.deployed_at,
-        is_verified: d.is_verified,
-      }));
+        return (data || []).map((c: any) => ({
+        contract_id: c.contract_id ?? c.id,
+        contract_address: c.contract_address,
+        contract_name: c.contract_name,
+        contract_symbol: c.contract_symbol,
+        max_supply: c.max_supply,
+        mint_price: c.mint_price,
+        total_minted: c.total_minted ?? 0,
+        total_nfts_created: c.total_nfts_created ?? 0,
+        deployed_at: c.deployed_at,
+        is_verified: c.is_verified,
+      })) as UserContract[];
     },
-    enabled: !!address, // only run if wallet connected
-    refetchOnWindowFocus: false, // no spam refetch on tab switch
-    staleTime: 60 * 1000, // 1 minute cache
+    enabled: !!activeAddress,
   });
 
   /**
