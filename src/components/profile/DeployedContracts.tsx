@@ -9,17 +9,16 @@ import { ContractDeploymentInterface } from "@/components/contract/ContractDeplo
 interface DeployedContractsProps {
   walletAddress: string;
 }
-export function DeployedContracts({
-  walletAddress
-}: DeployedContractsProps) {
+export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
   const [showDeployment, setShowDeployment] = useState(false);
-  const {
-    contracts,
-    isLoading
-  } = useUserContracts(walletAddress);
+
+  // ✅ pass walletAddress into hook
+  const { contracts, isLoading } = useUserContracts(walletAddress);
+
   const totalContracts = contracts.length;
   const totalMinted = contracts.reduce((sum, contract) => sum + contract.total_minted, 0);
   const totalNFTsCreated = contracts.reduce((sum, contract) => sum + contract.total_nfts_created, 0);
+
   if (showDeployment) {
     return <div className="space-y-6">
         <div className="flex items-center justify-between">
