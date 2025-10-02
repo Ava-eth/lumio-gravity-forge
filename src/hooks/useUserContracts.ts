@@ -3,27 +3,27 @@ import { supabase } from "@/integrations/supabase/client";
 import { useWallet } from "./useWallet";
 import { useToast } from "./use-toast";
 
-export interface UserContract {
-  // ✅ New camelCase fields (required)
-  contractAddress: string;
-  name: string;
-  symbol: string;
-  totalSupply: number;
-  maxSupply: number;
-  mintPrice: string;
+const formatted: UserContract[] = data.map((c: any) => ({
+  // ✅ required camelCase fields
+  contractAddress: c.contract_address,
+  name: c.contract_name,
+  symbol: c.contract_symbol,
+  totalSupply: c.total_minted,
+  maxSupply: c.max_supply,
+  mintPrice: c.mint_price,
 
-  // 🧩 Legacy snake_case fields (optional)
-  contract_address?: string;
-  contract_name?: string;
-  contract_symbol?: string;
-  total_minted?: number;
-  max_supply?: number;
-  mint_price?: string;
-  total_nfts_created?: number;
-  is_verified?: boolean;
-  deployed_at?: string;
-  contract_id?: string;
-}
+  // 🧩 optional legacy fields (only if you've extended the interface)
+  contract_address: c.contract_address,
+  contract_name: c.contract_name,
+  contract_symbol: c.contract_symbol,
+  total_minted: c.total_minted,
+  max_supply: c.max_supply,
+  mint_price: c.mint_price,
+  total_nfts_created: c.total_nfts_created,
+  is_verified: c.is_verified,
+  deployed_at: c.deployed_at,
+  contract_id: c.contract_id,
+}));
 
 
 export function useUserContracts(walletAddress?: string) {
@@ -108,6 +108,7 @@ export function useUserContracts(walletAddress?: string) {
   });
 
   return {
+    formatted,
     contracts,
     isLoading,
     error,
