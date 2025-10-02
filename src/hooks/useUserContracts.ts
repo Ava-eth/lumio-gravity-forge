@@ -4,21 +4,17 @@ import { useWallet } from './useWallet';
 import { useToast } from './use-toast';
 
 export interface UserContract {
-  id: string;
-  user_id: string;
+  contract_id: string;       // mapped from Supabase "id"
   contract_address: string;
   contract_name: string;
   contract_symbol: string;
   max_supply: number;
   mint_price: number;
   total_minted: number;
-  total_nfts_created: number;
+  total_nfts_created: number; // fallback 0 if missing
   deployed_at: string;
-  created_at: string;
-  deployment_tx_hash: string;
   is_verified: boolean;
 }
-
 
 export function useUserContracts() {
   const { address } = useWallet();
@@ -31,8 +27,8 @@ export function useUserContracts() {
   const {
     data: contracts = [],
     isLoading,
-    error
-  } = useQuery<UserContract[]>({
+    error,
+  } = useQuery({
     queryKey: ['user-contracts', address],
     queryFn: async () => {
       if (!address) return [];
@@ -46,11 +42,22 @@ export function useUserContracts() {
 
       if (error) {
         console.error('useUserContracts: Error fetching contracts:', error);
-        throw new Error(error.message);
+        throw error;
       }
 
-      console.log('useUserContracts: Fetched contracts:', data);
-      return (data || []) as UserContract[];
+      // ✅ Normalize DB → UserContract[]
+      return (data || []).map((d: any): UserContract => ({
+        contract_id: d.id, // map DB "id" → contract_id
+        contract_address: d.contract_address,
+        contract_name: d.contract_name,
+        contract_symbol: d.contract_symbol,
+        max_supply: d.max_supply,
+        mint_price: d.mint_price,
+        total_minted: d.total_minted ?? 0,
+        total_nfts_created: d.total_nfts_created ?? 0, // fallback
+        deployed_at: d.deployed_at,
+        is_verified: d.is_verified,
+      }));
     },
     enabled: !!address, // only run if wallet connected
     refetchOnWindowFocus: false, // no spam refetch on tab switch
@@ -60,7 +67,7 @@ export function useUserContracts() {
   /**
    * Fetch details for a single contract
    */
-  const getContractDetails = async (contractAddress: string) => {
+  const getContractDetails = async (contractAddress: string): Promise<UserContract> => {
     const { data, error } = await supabase
       .from('user_contracts')
       .select('*')
@@ -71,7 +78,20 @@ export function useUserContracts() {
       console.error('useUserContracts: Error fetching contract details:', error);
       throw new Error(error.message);
     }
-    return data as UserContract;
+
+    // ✅ Normalize to UserContract
+    return {
+      contract_id: data.id,
+      contract_address: data.contract_address,
+      contract_name: data.contract_name,
+      contract_symbol: data.contract_symbol,
+      max_supply: data.max_supply,
+      mint_price: data.mint_price,
+      total_minted: data.total_minted ?? 0,
+      total_nfts_created: data.total_nfts_created ?? 0,
+      deployed_at: data.deployed_at,
+      is_verified: data.is_verified,
+    };
   };
 
   /**
