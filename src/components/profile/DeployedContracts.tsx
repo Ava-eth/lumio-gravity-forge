@@ -10,7 +10,7 @@ interface DeployedContractsProps {
   walletAddress: string;
 }
 export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
-  const [showDeployment, setShowDeployment] = useState(false);
+  const [showDeployment, setShowDeployment] = useState(true);
 
   // ✅ pass walletAddress into hook
   const { contracts, isLoading } = useUserContracts(walletAddress);
