@@ -213,6 +213,10 @@ export function RealContractDeployment() {
         if (insertError) {
           throw insertError;
         }
+
+        console.log('✅ Contract successfully deployed and saved to database!');
+        console.log('Contract Address:', deployedContractAddress);
+        console.log('Transaction Hash:', hash);
         
         // Record deployment activity
         recordActivity({

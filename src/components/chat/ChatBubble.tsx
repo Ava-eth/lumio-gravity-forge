@@ -199,6 +199,7 @@ export function ChatBubble() {
               )}
               {messages.map((msg) => {
                 const isOwnMessage = msg.sender_wallet === user?.wallet_address;
+                const senderLabel = isOwnMessage ? 'User' : 'Support';
                 return (
                   <div
                     key={msg.id}
@@ -206,10 +207,13 @@ export function ChatBubble() {
                   >
                     <Avatar className="h-8 w-8">
                       <AvatarFallback className={isOwnMessage ? 'bg-primary text-primary-foreground' : 'bg-accent text-accent-foreground'}>
-                        {isOwnMessage ? 'Y' : 'S'}
+                        {isOwnMessage ? 'U' : 'S'}
                       </AvatarFallback>
                     </Avatar>
                     <div className={`flex flex-col ${isOwnMessage ? 'items-end' : 'items-start'} max-w-[70%]`}>
+                      <span className="text-xs font-medium text-muted-foreground mb-1">
+                        {senderLabel}
+                      </span>
                       <div
                         className={`rounded-lg px-3 py-2 ${
                           isOwnMessage
