@@ -3,32 +3,31 @@ import { supabase } from "@/integrations/supabase/client";
 import { useWallet } from "./useWallet";
 import { useToast } from "./use-toast";
 
-const formatted: UserContract[] = data.map((c: any) => ({
-  // ✅ required camelCase fields
-  contractAddress: c.contract_address,
-  name: c.contract_name,
-  symbol: c.contract_symbol,
-  totalSupply: c.total_minted,
-  maxSupply: c.max_supply,
-  mintPrice: c.mint_price,
+// ✅ Unified UserContract interface
+export interface UserContract {
+  contractAddress: string;
+  name: string;
+  symbol: string;
+  totalSupply: number;
+  maxSupply: number;
+  mintPrice: string;
 
-  // 🧩 optional legacy fields (only if you've extended the interface)
-  contract_address: c.contract_address,
-  contract_name: c.contract_name,
-  contract_symbol: c.contract_symbol,
-  total_minted: c.total_minted,
-  max_supply: c.max_supply,
-  mint_price: c.mint_price,
-  total_nfts_created: c.total_nfts_created,
-  is_verified: c.is_verified,
-  deployed_at: c.deployed_at,
-  contract_id: c.contract_id,
-}));
-
+  // Optional extra fields (legacy / metadata)
+  contract_id?: any;
+  contract_address?: string;
+  contract_name?: string;
+  contract_symbol?: string;
+  total_minted?: number;
+  max_supply?: number;
+  mint_price?: string;
+  total_nfts_created?: number;
+  deployed_at?: string;
+  is_verified?: boolean;
+}
 
 export function useUserContracts(walletAddress?: string) {
   const wallet = useWallet();
-  const address = walletAddress ?? wallet.address; // ✅ fallback
+  const address = walletAddress ?? wallet.address;
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -40,7 +39,7 @@ export function useUserContracts(walletAddress?: string) {
     isLoading,
     error,
   } = useQuery<UserContract[]>({
-    queryKey: ["user-contracts", address], // ✅ typed key
+    queryKey: ["user-contracts", address],
     queryFn: async (): Promise<UserContract[]> => {
       if (!address) return [];
 
@@ -54,22 +53,30 @@ export function useUserContracts(walletAddress?: string) {
         throw error;
       }
 
-      return (data || []).map((c: any) => ({
+      return (data || []).map((c: any): UserContract => ({
+        contractAddress: c.contract_address,
+        name: c.contract_name,
+        symbol: c.contract_symbol,
+        totalSupply: c.total_minted ?? 0,
+        maxSupply: c.max_supply,
+        mintPrice: c.mint_price,
+
+        // optional / legacy fields
         contract_id: c.contract_id ?? c.id,
         contract_address: c.contract_address,
         contract_name: c.contract_name,
         contract_symbol: c.contract_symbol,
+        total_minted: c.total_minted,
         max_supply: c.max_supply,
         mint_price: c.mint_price,
-        total_minted: c.total_minted ?? 0,
         total_nfts_created: c.total_nfts_created ?? 0,
         deployed_at: c.deployed_at,
         is_verified: c.is_verified,
       }));
     },
-    enabled: !!address, // only run if we have an address
+    enabled: !!address,
     refetchOnWindowFocus: false,
-    staleTime: 60 * 1000, // 1 min cache
+    staleTime: 60 * 1000,
   });
 
   /**
@@ -91,9 +98,7 @@ export function useUserContracts(walletAddress?: string) {
       if (error) throw new Error(error.message);
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["user-contracts", address],
-      });
+      queryClient.invalidateQueries({ queryKey: ["user-contracts", address] });
       queryClient.invalidateQueries({
         queryKey: ["contract-details", variables.contractAddress],
       });
@@ -106,6 +111,18 @@ export function useUserContracts(walletAddress?: string) {
       });
     },
   });
+
+  // ✅ format data cleanly for UI if needed
+  const formatted = contracts.map((c) => ({
+    contractAddress: c.contractAddress,
+    name: c.name,
+    symbol: c.symbol,
+    totalSupply: c.totalSupply,
+    maxSupply: c.maxSupply,
+    mintPrice: c.mintPrice,
+    is_verified: c.is_verified,
+    deployed_at: c.deployed_at,
+  }));
 
   return {
     formatted,
