@@ -46,7 +46,7 @@ export function useUserContracts() {
       }
 
       // ✅ Normalize DB → UserContract[]
-    return (data || []).map((c: any) => ({
+     return (data || []).map((c: any) => ({
   contract_id: c.contract_id ?? c.id, // map DB "id" → contract_id
   contract_address: c.contract_address,
   contract_name: c.contract_name,
@@ -59,11 +59,6 @@ export function useUserContracts() {
   is_verified: c.is_verified,
 })) as UserContract[];
 
-    
-    enabled: !!address, // only run if wallet connected
-    refetchOnWindowFocus: false, // no spam refetch on tab switch
-    staleTime: 60 * 1000, // 1 minute cache
-  });
 
   /**
  * Fetch details for a single contract
