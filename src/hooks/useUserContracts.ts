@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { useWallet } from "@/hooks/useWallet";
 import { useReadContract } from "wagmi";
-import { NFT_COLLECTION_FACTORY_CONFIG } from "@/config/contracts";
+import { NFT_COLLECTION_FACTORY_CONFIG, NFT_COLLECTION_ABI } from "@/config/contracts";
 
-// shape of one deployed NFT contract
 export interface UserContract {
   contractAddress: string;
   name: string;
@@ -18,7 +17,7 @@ export function useUserContracts() {
   const [contracts, setContracts] = useState<UserContract[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Step 1: get all deployed contracts from factory
+  // Step 1: fetch deployed contracts from factory
   const { data: deployedCollections } = useReadContract({
     ...NFT_COLLECTION_FACTORY_CONFIG,
     functionName: "getDeployedCollections",
@@ -35,33 +34,50 @@ export function useUserContracts() {
       try {
         const results: UserContract[] = [];
 
-        // loop each deployed collection address
         for (const contractAddress of deployedCollections as string[]) {
-          // query each contract directly
-          // (pseudo-code: depends on your ABI setup)
+          // Read data directly from contract using viem
           const [name, symbol, totalSupply, maxSupply, mintPrice] =
             await Promise.all([
-              // read name
-              window.ethereum.request({
-                method: "eth_call",
-                params: [{ to: contractAddress, data: /* name() ABI encoded */ }],
+              window.client.readContract({
+                address: contractAddress as `0x${string}`,
+                abi: NFT_COLLECTION_ABI,
+                functionName: "name",
               }),
-              // same for symbol, totalSupply, etc.
+              window.client.readContract({
+                address: contractAddress as `0x${string}`,
+                abi: NFT_COLLECTION_ABI,
+                functionName: "symbol",
+              }),
+              window.client.readContract({
+                address: contractAddress as `0x${string}`,
+                abi: NFT_COLLECTION_ABI,
+                functionName: "totalSupply",
+              }),
+              window.client.readContract({
+                address: contractAddress as `0x${string}`,
+                abi: NFT_COLLECTION_ABI,
+                functionName: "maxSupply",
+              }),
+              window.client.readContract({
+                address: contractAddress as `0x${string}`,
+                abi: NFT_COLLECTION_ABI,
+                functionName: "mintPrice",
+              }),
             ]);
 
           results.push({
             contractAddress,
-            name,
-            symbol,
+            name: String(name),
+            symbol: String(symbol),
             totalSupply: Number(totalSupply),
             maxSupply: Number(maxSupply),
-            mintPrice,
+            mintPrice: mintPrice?.toString?.() || "0",
           });
         }
 
         setContracts(results);
       } catch (err) {
-        console.error("Error fetching contracts:", err);
+        console.error("❌ Error fetching contracts:", err);
         setContracts([]);
       } finally {
         setLoading(false);
