@@ -16,8 +16,8 @@ export interface UserContract {
   is_verified: boolean;
 }
 
-export function useUserContracts(forcedAddress?: string) {
-  const { address: connectedAddress } = useWallet();
+export function useUserContracts() {
+  const { address } = useWallet();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -29,35 +29,39 @@ export function useUserContracts(forcedAddress?: string) {
     isLoading,
     error,
   } = useQuery({
-    queryKey: ['user-contracts', activeAddress],
+    queryKey: ['user-contracts', address],
     queryFn: async () => {
-      if (!activeAddress) return [];
+      if (!address) return [];
 
       console.log('useUserContracts: Fetching contracts for address:', address);
 
       const { data, error } = await supabase.rpc(
         'get_user_contracts_with_stats',
-        { user_wallet: activeAddress }
+        { user_wallet: address }
       );
 
-      if (error) throw error;
+      if (error) {
+        console.error('useUserContracts: Error fetching contracts:', error);
+        throw error;
       }
 
       // ✅ Normalize DB → UserContract[]
-      return (data || []).map((d: any) => ({
-        contract_id: c.contract_id ?? c.id, // map DB "id" → contract_id
-        contract_address: c.contract_address,
-        contract_name: c.contract_name,
-        contract_symbol: c.contract_symbol,
-        max_supply: c.max_supply,
-        mint_price: c.mint_price,
-        total_minted: c.total_minted ?? 0,
-        total_nfts_created: c.total_nfts_created ?? 0, // fallback
-        deployed_at: c.deployed_at,
-        is_verified: c.is_verified,
-      })) as UserContract[];
-    },
-    enabled: !!activeAddress, // // no spam refetch on tab switch
+    return (data || []).map((c: any) => ({
+  contract_id: c.contract_id ?? c.id, // map DB "id" → contract_id
+  contract_address: c.contract_address,
+  contract_name: c.contract_name,
+  contract_symbol: c.contract_symbol,
+  max_supply: c.max_supply,
+  mint_price: c.mint_price,
+  total_minted: c.total_minted ?? 0,
+  total_nfts_created: c.total_nfts_created ?? 0,
+  deployed_at: c.deployed_at,
+  is_verified: c.is_verified,
+})) as UserContract[];
+
+    
+    enabled: !!address, // only run if wallet connected
+    refetchOnWindowFocus: false, // no spam refetch on tab switch
     staleTime: 60 * 1000, // 1 minute cache
   });
 
