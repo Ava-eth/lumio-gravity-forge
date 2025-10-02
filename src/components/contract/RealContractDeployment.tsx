@@ -52,7 +52,7 @@ export function RealContractDeployment() {
     enablePriceUpdates: true,
     enableWithdrawals: true
   });
-  const [deployedContract, setDeployedContract] = useState<string | null>(null);
+  
   
   const { toast } = useToast();
   const { address, isConnected, chain } = useWallet();
@@ -182,8 +182,20 @@ export function RealContractDeployment() {
 
   // Handle successful deployment
   const handleDeploymentSuccess = async () => {
-    if (hash && isConfirmed && deployedContractAddress && !deployedContract) {
+    if (hash && isConfirmed && deployedContractAddress) {
       try {
+        // Check if contract already saved to avoid duplicates
+        const { data: existing } = await supabase
+          .from('user_contracts')
+          .select('id')
+          .eq('contract_address', deployedContractAddress)
+          .maybeSingle();
+
+        if (existing) {
+          console.log('Contract already saved to database');
+          return;
+        }
+
         // Store the deployed contract in the database
         const { error: insertError } = await supabase
           .from('user_contracts')
@@ -201,9 +213,6 @@ export function RealContractDeployment() {
         if (insertError) {
           throw insertError;
         }
-
-        // Set the deployed contract address to show success UI
-        setDeployedContract(deployedContractAddress);
         
         // Record deployment activity
         recordActivity({
@@ -228,7 +237,7 @@ export function RealContractDeployment() {
   };
 
   // Call success handler when transaction is confirmed
-  if (isConfirmed && !deployedContract) {
+  if (isConfirmed && deployedContractAddress) {
     handleDeploymentSuccess();
   }
 
@@ -247,10 +256,10 @@ export function RealContractDeployment() {
       enablePriceUpdates: true,
       enableWithdrawals: true
     });
-    setDeployedContract(null);
   };
 
-  if (deployedContract) {
+  // Show success UI when contract is deployed and saved
+  if (isConfirmed && deployedContractAddress) {
     return (
       <Card className="w-full max-w-2xl mx-auto">
         <CardHeader className="text-center">
@@ -282,21 +291,21 @@ export function RealContractDeployment() {
           </div>
 
           <div className="space-y-3">
-            <div>
-              <Label className="text-sm font-medium">Contract Address</Label>
-              <div className="flex items-center gap-2 mt-1">
-                <code className="flex-1 p-2 bg-muted rounded text-sm font-mono">
-                  {deployedContract}
-                </code>
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  onClick={() => navigator.clipboard.writeText(deployedContract)}
-                >
-                  Copy
-                </Button>
+              <div>
+                <Label className="text-sm font-medium">Contract Address</Label>
+                <div className="flex items-center gap-2 mt-1">
+                  <code className="flex-1 p-2 bg-muted rounded text-sm font-mono">
+                    {deployedContractAddress}
+                  </code>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => navigator.clipboard.writeText(deployedContractAddress)}
+                  >
+                    Copy
+                  </Button>
+                </div>
               </div>
-            </div>
 
             {hash && (
               <div>
@@ -330,7 +339,7 @@ export function RealContractDeployment() {
               Deploy Another Contract
             </Button>
             <Button 
-              onClick={() => window.location.href = `/create?contract=${deployedContract}`}
+              onClick={() => window.location.href = `/create?contract=${deployedContractAddress}`}
               className="flex-1"
             >
               Start Minting NFTs
