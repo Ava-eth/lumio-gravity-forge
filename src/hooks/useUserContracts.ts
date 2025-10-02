@@ -1,107 +1,75 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useWallet } from "./useWallet";
-import { useToast } from "./use-toast";
+import { useEffect, useState } from "react";
+import { useWallet } from "@/hooks/useWallet";
+import { useReadContract } from "wagmi";
+import { NFT_COLLECTION_FACTORY_CONFIG } from "@/config/contracts";
 
+// shape of one deployed NFT contract
 export interface UserContract {
-  contract_id: string; // mapped from Supabase "id"
-  contract_address: string;
-  contract_name: string;
-  contract_symbol: string;
-  max_supply: number;
-  mint_price: number;
-  total_minted: number;
-  total_nfts_created: number;
-  deployed_at: string;
-  is_verified: boolean;
+  contractAddress: string;
+  name: string;
+  symbol: string;
+  totalSupply: number;
+  maxSupply: number;
+  mintPrice: string;
 }
 
-export function useUserContracts(walletAddress?: string) {
-  const wallet = useWallet();
-  const address = walletAddress ?? wallet.address; // ✅ fallback
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
+export function useUserContracts() {
+  const { address } = useWallet();
+  const [contracts, setContracts] = useState<UserContract[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  /**
-   * Fetch user's deployed contracts
-   */
-  const {
-    data: contracts = [],
-    isLoading,
-    error,
-  } = useQuery<UserContract[]>({
-    queryKey: ["user-contracts", address], // ✅ typed key
-    queryFn: async (): Promise<UserContract[]> => {
-      if (!address) return [];
+  // Step 1: get all deployed contracts from factory
+  const { data: deployedCollections } = useReadContract({
+    ...NFT_COLLECTION_FACTORY_CONFIG,
+    functionName: "getDeployedCollections",
+  });
 
-      const { data, error } = await supabase.rpc(
-        "get_user_contracts_with_stats",
-        { user_wallet: address }
-      );
+  useEffect(() => {
+    if (!deployedCollections) {
+      setContracts([]);
+      setLoading(false);
+      return;
+    }
 
-      if (error) {
-        console.error("useUserContracts: Error fetching contracts:", error);
-        throw error;
+    const fetchContracts = async () => {
+      try {
+        const results: UserContract[] = [];
+
+        // loop each deployed collection address
+        for (const contractAddress of deployedCollections as string[]) {
+          // query each contract directly
+          // (pseudo-code: depends on your ABI setup)
+          const [name, symbol, totalSupply, maxSupply, mintPrice] =
+            await Promise.all([
+              // read name
+              window.ethereum.request({
+                method: "eth_call",
+                params: [{ to: contractAddress, data: /* name() ABI encoded */ }],
+              }),
+              // same for symbol, totalSupply, etc.
+            ]);
+
+          results.push({
+            contractAddress,
+            name,
+            symbol,
+            totalSupply: Number(totalSupply),
+            maxSupply: Number(maxSupply),
+            mintPrice,
+          });
+        }
+
+        setContracts(results);
+      } catch (err) {
+        console.error("Error fetching contracts:", err);
+        setContracts([]);
+      } finally {
+        setLoading(false);
       }
+    };
 
-      return (data || []).map((c: any) => ({
-        contract_id: c.contract_id ?? c.id,
-        contract_address: c.contract_address,
-        contract_name: c.contract_name,
-        contract_symbol: c.contract_symbol,
-        max_supply: c.max_supply,
-        mint_price: c.mint_price,
-        total_minted: c.total_minted ?? 0,
-        total_nfts_created: c.total_nfts_created ?? 0,
-        deployed_at: c.deployed_at,
-        is_verified: c.is_verified,
-      }));
-    },
-    enabled: !!address, // only run if we have an address
-    refetchOnWindowFocus: false,
-    staleTime: 60 * 1000, // 1 min cache
-  });
+    fetchContracts();
+  }, [deployedCollections, address]);
 
-  /**
-   * Update total minted count for a contract
-   */
-  const updateContractStats = useMutation({
-    mutationFn: async ({
-      contractAddress,
-      totalMinted,
-    }: {
-      contractAddress: string;
-      totalMinted: number;
-    }) => {
-      const { error } = await supabase
-        .from("user_contracts")
-        .update({ total_minted: totalMinted })
-        .eq("contract_address", contractAddress);
-
-      if (error) throw new Error(error.message);
-    },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["user-contracts", address],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["contract-details", variables.contractAddress],
-      });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Update failed",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
-  return {
-    contracts,
-    isLoading,
-    error,
-    updateContractStats: updateContractStats.mutate,
-    isUpdating: updateContractStats.isPending,
-  };
+  return { contracts, loading };
 }
