@@ -6,7 +6,7 @@ import ReactDOM from "react-dom/client";
 import { WagmiProvider, createConfig, http } from "wagmi";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { mainnet } from "wagmi/chains";
-import App from "./App";
+
 
 // 1. Create Wagmi config
 const config = createConfig({
