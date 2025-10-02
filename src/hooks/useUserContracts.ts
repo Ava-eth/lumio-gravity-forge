@@ -4,7 +4,8 @@ import { useWallet } from './useWallet';
 import { useToast } from './use-toast';
 
 export interface UserContract {
-  contract_id: string;
+  id: string;
+  user_id: string;
   contract_address: string;
   contract_name: string;
   contract_symbol: string;
@@ -13,8 +14,11 @@ export interface UserContract {
   total_minted: number;
   total_nfts_created: number;
   deployed_at: string;
+  created_at: string;
+  deployment_tx_hash: string;
   is_verified: boolean;
 }
+
 
 export function useUserContracts() {
   const { address } = useWallet();
