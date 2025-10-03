@@ -1,11 +1,14 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Rocket, Package } from "lucide-react";
+import { Plus, Rocket, Package, RefreshCw } from "lucide-react";
 import { useUserContracts } from "@/hooks/useUserContracts";
 import { ContractManagementCard } from "@/components/contract/ContractManagementCard";
 import { ContractDeploymentInterface } from "@/components/contract/ContractDeploymentInterface";
+import { useNFTCollectionFactory } from "@/hooks/useNFTCollectionFactory";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 interface DeployedContractsProps {
   walletAddress: string;
 }
@@ -13,10 +16,93 @@ export function DeployedContracts({
   walletAddress
 }: DeployedContractsProps) {
   const [showDeployment, setShowDeployment] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const { toast } = useToast();
+  
   const {
     contracts,
     isLoading
   } = useUserContracts();
+  
+  const { deployedCollections } = useNFTCollectionFactory();
+
+  // Sync deployed contracts from blockchain to database
+  const syncContractsFromBlockchain = async () => {
+    if (!deployedCollections || deployedCollections.length === 0) {
+      toast({
+        title: "No Contracts Found",
+        description: "No deployed collections found on the blockchain",
+      });
+      return;
+    }
+
+    setIsSyncing(true);
+    try {
+      // Get user ID from wallet address
+      const { data: userData, error: userError } = await supabase
+        .from('users')
+        .select('id')
+        .eq('wallet_address', walletAddress)
+        .maybeSingle();
+
+      if (userError || !userData) {
+        throw new Error('User not found');
+      }
+
+      let syncedCount = 0;
+      
+      // Check each deployed collection and add if missing
+      for (const contractAddress of deployedCollections) {
+        const { data: existing } = await supabase
+          .from('user_contracts')
+          .select('id')
+          .eq('contract_address', contractAddress.toLowerCase())
+          .maybeSingle();
+
+        if (!existing) {
+          // Contract not in database, add it
+          const { error: insertError } = await supabase
+            .from('user_contracts')
+            .insert({
+              user_id: userData.id,
+              contract_address: contractAddress.toLowerCase(),
+              contract_name: 'Imported Collection',
+              contract_symbol: 'IMP',
+              max_supply: 10000,
+              mint_price: 0,
+              royalty_fee: 500
+            });
+
+          if (!insertError) {
+            syncedCount++;
+          }
+        }
+      }
+
+      if (syncedCount > 0) {
+        toast({
+          title: "✅ Contracts Synced",
+          description: `Added ${syncedCount} contract(s) from blockchain`,
+        });
+        // Refresh the contracts list
+        window.location.reload();
+      } else {
+        toast({
+          title: "All Synced",
+          description: "All blockchain contracts are already in your profile",
+        });
+      }
+    } catch (error: any) {
+      console.error('Sync error:', error);
+      toast({
+        title: "Sync Failed",
+        description: error.message || "Failed to sync contracts from blockchain",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSyncing(false);
+    }
+  };
   const totalContracts = contracts.length;
   const totalMinted = contracts.reduce((sum, contract) => sum + contract.total_minted, 0);
   const totalNFTsCreated = contracts.reduce((sum, contract) => sum + contract.total_nfts_created, 0);
@@ -60,6 +146,20 @@ export function DeployedContracts({
           </p>
         </div>
         
+        <div className="flex gap-2">
+          <Button 
+            variant="outline" 
+            onClick={syncContractsFromBlockchain}
+            disabled={isSyncing}
+          >
+            <RefreshCw className={`w-4 h-4 mr-2 ${isSyncing ? 'animate-spin' : ''}`} />
+            Sync from Blockchain
+          </Button>
+          <Button onClick={() => setShowDeployment(true)}>
+            <Rocket className="w-4 h-4 mr-2" />
+            Deploy New Contract
+          </Button>
+        </div>
       </div>
 
       {totalContracts > 0 && <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
