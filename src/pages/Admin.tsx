@@ -1,7 +1,7 @@
 import { useAdminPrivileges } from '@/hooks/useAdminPrivileges';
 import { UpcomingProjectsManager } from '@/components/admin/UpcomingProjectsManager';
 import { SpotlightManager } from '@/components/admin/SpotlightManager';
-import { MessagesCenter } from '@/components/admin/MessagesCenter';
+import MessagesCenter from '@/components/admin/MessagesCenter';
 import { ContractsManager } from '@/components/admin/ContractsManager';
 import { AdminManager } from '@/components/admin/AdminManager';
 import { Card, CardContent } from '@/components/ui/card';
