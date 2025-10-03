@@ -98,7 +98,10 @@ export function ContactForm() {
   };
   return <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        
+        <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-lumio-primary transition-colors">
+          <MessageSquare className="mr-2 h-4 w-4" />
+          Contact Support
+        </Button>
       </DialogTrigger>
       <DialogContent className="max-w-xl">
         <DialogHeader>
