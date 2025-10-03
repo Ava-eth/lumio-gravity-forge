@@ -187,79 +187,87 @@ const { data: deployedCollections, refetch } = useReadContract({
     }
   };
 
-  // Handle successful deployment
+  // Handle successful deployment - save to database
   const handleDeploymentSuccess = async () => {
-    if (hash && isConfirmed && deployedContractAddress) {
-      try {
-        // Check if contract already saved to avoid duplicates
-        const { data: existing } = await supabase
-          .from('user_contracts')
-          .select('id')
-          .eq('contract_address', deployedContractAddress)
-          .maybeSingle();
+    if (!hash || !isConfirmed || !deployedContractAddress) return;
 
-        if (existing) {
-          console.log('Contract already saved to database');
-          return;
-        }
+    try {
+      console.log('💾 Saving deployed contract to database...');
+      console.log('Contract Address:', deployedContractAddress);
+      console.log('Transaction Hash:', hash);
 
-        // Get user UUID from wallet address
-        const { data: userData, error: userError } = await supabase
-          .from('users')
-          .select('id')
-          .eq('wallet_address', address)
-          .single();
+      // Check if contract already saved to avoid duplicates
+      const { data: existing } = await supabase
+        .from('user_contracts')
+        .select('id')
+        .eq('contract_address', deployedContractAddress.toLowerCase())
+        .maybeSingle();
 
-        if (userError || !userData) {
-          throw new Error('User not found in database. Please make sure you have a profile.');
-        }
-
-        // Store the deployed contract in the database
-        const { error: insertError } = await supabase
-          .from('user_contracts')
-          .insert({
-            user_id: userData.id,
-            contract_address: deployedContractAddress,
-            contract_name: contractData.name,
-            contract_symbol: contractData.symbol,
-            deployment_tx_hash: hash,
-            max_supply: parseInt(contractData.maxSupply),
-            mint_price: parseFloat(contractData.mintPrice),
-            royalty_fee: parseFloat(contractData.royaltyFee) * 100
-          });
-
-        if (insertError) {
-          throw insertError;
-        }
-
-        console.log('✅ Contract successfully deployed and saved to database!');
-        console.log('Contract Address:', deployedContractAddress);
-        console.log('Transaction Hash:', hash);
-        
-        // Record deployment activity
-        recordActivity({
-          activity_type: 'deploy',
-          transaction_hash: hash
-        });
-        
-        toast({
-          title: "Contract deployed successfully!",
-          description: `Your NFT contract is deployed at ${deployedContractAddress}. Ready to start minting!`,
-        });
-
-      } catch (error) {
-        console.error('Error storing contract:', error);
-        toast({
-          title: "Contract deployed but storage failed",
-          description: "The contract was deployed but there was an error saving it to your profile",
-          variant: "destructive"
-        });
+      if (existing) {
+        console.log('✓ Contract already saved to database');
+        return;
       }
+
+      // Get user UUID from wallet address
+      const { data: userData, error: userError } = await supabase
+        .from('users')
+        .select('id')
+        .eq('wallet_address', address)
+        .maybeSingle();
+
+      if (userError || !userData) {
+        console.error('User lookup error:', userError);
+        throw new Error('User not found. Please make sure you have a profile.');
+      }
+
+      console.log('✓ User found:', userData.id);
+
+      // Store the deployed contract in the database
+      const { data: inserted, error: insertError } = await supabase
+        .from('user_contracts')
+        .insert({
+          user_id: userData.id,
+          contract_address: deployedContractAddress.toLowerCase(),
+          contract_name: contractData.name,
+          contract_symbol: contractData.symbol,
+          deployment_tx_hash: hash,
+          max_supply: parseInt(contractData.maxSupply),
+          mint_price: parseFloat(contractData.mintPrice),
+          royalty_fee: parseFloat(contractData.royaltyFee) * 100
+        })
+        .select()
+        .single();
+
+      if (insertError) {
+        console.error('Database insert error:', insertError);
+        throw insertError;
+      }
+
+      console.log('✅ Contract successfully saved to database!', inserted);
+      
+      // Record deployment activity
+      await recordActivity({
+        activity_type: 'deploy',
+        transaction_hash: hash
+      });
+      
+      toast({
+        title: "🎉 Contract Deployed Successfully!",
+        description: `Your NFT contract is live at ${deployedContractAddress.slice(0, 6)}...${deployedContractAddress.slice(-4)}`,
+      });
+
+    } catch (error: any) {
+      console.error('❌ Error saving contract:', error);
+      toast({
+        title: "Contract Deployed but Save Failed",
+        description: error.message || "The contract was deployed but couldn't be saved to your profile. Please contact support.",
+        variant: "destructive"
+      });
     }
   };
 
-  // Call success handler when transaction is confirmed
-  if (isConfirmed && deployedContractAddress) {
+  // Auto-save when deployment confirmed
+  if (isConfirmed && deployedContractAddress && hash) {
     handleDeploymentSuccess();
   }
 
