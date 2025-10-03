@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card } from '@/components/ui/card';
 import { useWallet } from '@/hooks/useWallet';
+import { useAdminPrivileges } from '@/hooks/useAdminPrivileges';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -25,6 +26,7 @@ export function ChatBubble() {
   const [loading, setLoading] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const { user, isConnected } = useWallet();
+  const { isAdmin } = useAdminPrivileges();
   const { toast } = useToast();
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -139,7 +141,8 @@ export function ChatBubble() {
     }
   };
 
-  if (!isConnected) return null;
+  // Hide chat bubble for admins - they use the admin panel instead
+  if (!isConnected || isAdmin) return null;
 
   return (
     <>
