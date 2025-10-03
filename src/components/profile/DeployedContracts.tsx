@@ -60,14 +60,15 @@ export function DeployedContracts({
           .maybeSingle();
 
         if (!existing) {
-          // Contract not in database, add it
+          // For now, add with default values - user can update later
+          // In future, we can read from blockchain using readContract hook
           const { error: insertError } = await supabase
             .from('user_contracts')
             .insert({
               user_id: userData.id,
               contract_address: contractAddress.toLowerCase(),
-              contract_name: 'Imported Collection',
-              contract_symbol: 'IMP',
+              contract_name: 'Synced Collection',
+              contract_symbol: 'SYNC',
               max_supply: 10000,
               mint_price: 0,
               royalty_fee: 500

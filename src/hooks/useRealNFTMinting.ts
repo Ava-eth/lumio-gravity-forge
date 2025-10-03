@@ -91,20 +91,26 @@ export function useRealNFTMinting() {
         description: "Please wait while we upload your NFT metadata"
       });
 
-      // Upload image to IPFS
+      // Upload image to IPFS via Pinata
+      console.log('📤 Uploading image to IPFS via Pinata...');
       const imageResult = await IPFSService.uploadFile(params.image);
+      console.log('✅ Image uploaded to IPFS:', imageResult.url);
       const imageURI = imageResult.url;
       
-      // Create metadata object
+      // Create metadata object with Pinata-specific format
       const metadata = {
         name: params.name,
         description: params.description,
         image: imageURI,
-        attributes: params.attributes
+        attributes: params.attributes,
+        external_url: '',
+        background_color: ''
       };
 
-      // Upload metadata to IPFS
+      // Upload metadata to IPFS via Pinata
+      console.log('📤 Uploading metadata to IPFS via Pinata...');
       const metadataResult = await IPFSService.uploadJSON(metadata);
+      console.log('✅ Metadata uploaded to IPFS:', metadataResult.url);
       const metadataURI = metadataResult.url;
 
       setIsUploading(false);
@@ -125,7 +131,7 @@ export function useRealNFTMinting() {
         account: address
       });
 
-      // Store NFT data in database (will be updated when transaction confirms)
+      // Store NFT data in database with IPFS metadata
       const { data: userData } = await supabase
         .from('users')
         .select('id')
@@ -133,7 +139,8 @@ export function useRealNFTMinting() {
         .single();
 
       if (userData) {
-        await supabase
+        console.log('💾 Saving NFT to database with Pinata metadata...');
+        const { data: nftData, error: dbError } = await supabase
           .from('nfts')
           .insert({
             creator_id: userData.id,
@@ -147,7 +154,15 @@ export function useRealNFTMinting() {
             price: params.mintPrice,
             is_minted: false, // Will be updated when transaction confirms
             mint_tx_hash: hash
-          });
+          })
+          .select()
+          .single();
+        
+        if (dbError) {
+          console.error('❌ Database error:', dbError);
+        } else {
+          console.log('✅ NFT saved to database:', nftData);
+        }
       }
 
     } catch (error: any) {
