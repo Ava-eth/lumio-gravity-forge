@@ -9,7 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAccount, useWriteContract, useWaitForTransactionReceipt, useReadContract } from 'wagmi';
 import { parseEther, formatEther } from 'viem';
 import { Zap, ExternalLink, Coins, Rocket, Package } from 'lucide-react';
-import { NFT_COLLECTION_ABI, PLATFORM_FEES } from '@/config/contracts';
+import { NFT_COLLECTION_ABI, NFT_COLLECTION_FACTORY_CONFIG, PLATFORM_FEES } from '@/config/contracts';
 import { useUserContracts } from '@/hooks/useUserContracts';
 
 export function LiveMintInterface() {
@@ -54,6 +54,23 @@ export function LiveMintInterface() {
     query: { enabled: !!selectedContract }
   });
 
+  // Check if user is the owner of the contract
+  const { data: contractOwner } = useReadContract({
+    address: selectedContract as `0x${string}`,
+    abi: NFT_COLLECTION_ABI,
+    functionName: 'owner',
+    query: { enabled: !!selectedContract }
+  });
+
+  // Get NFT fee from factory contract
+  const { data: nftFee } = useReadContract({
+    address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
+    abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+    functionName: 'NFT_FEE',
+  });
+
+  const isOwner = address && contractOwner && address.toLowerCase() === contractOwner.toLowerCase();
+
   const handleLiveMint = async () => {
     if (!address) {
       toast({
@@ -73,7 +90,7 @@ export function LiveMintInterface() {
       return;
     }
 
-    if (!mintEnabled) {
+    if (!mintEnabled && !isOwner) {
       toast({
         title: "Minting disabled",
         description: "Minting is currently disabled for this contract",
@@ -86,20 +103,39 @@ export function LiveMintInterface() {
       setLoading(true);
       
       const mintAmount = parseInt(amount);
-      const totalPrice = mintPrice ? BigInt(mintPrice.toString()) * BigInt(mintAmount) : BigInt(0);
-      
-      writeContract({
-        address: selectedContract as `0x${string}`,
-        abi: NFT_COLLECTION_ABI,
-        functionName: 'mint',
-        args: [BigInt(mintAmount)],
-        value: totalPrice,
-      } as any);
 
-      toast({
-        title: "Live minting initiated",
-        description: `Minting ${amount} NFT(s) from contract`,
-      });
+      if (isOwner) {
+        // Owner can mint for free
+        writeContract({
+          address: selectedContract as `0x${string}`,
+          abi: NFT_COLLECTION_ABI,
+          functionName: 'ownerMint',
+          args: [address, BigInt(mintAmount)],
+        } as any);
+
+        toast({
+          title: "Owner mint initiated",
+          description: `Minting ${amount} NFT(s) for free as contract owner`,
+        });
+      } else {
+        // Regular users pay mint price + platform fee
+        const userMintPrice = mintPrice ? BigInt(mintPrice.toString()) : BigInt(0);
+        const platformFee = nftFee ? BigInt(nftFee.toString()) : BigInt(0);
+        const totalCost = (userMintPrice + platformFee) * BigInt(mintAmount);
+        
+        writeContract({
+          address: selectedContract as `0x${string}`,
+          abi: NFT_COLLECTION_ABI,
+          functionName: 'mint',
+          args: [BigInt(mintAmount)],
+          value: totalCost,
+        } as any);
+
+        toast({
+          title: "Public mint initiated",
+          description: `Minting ${amount} NFT(s) from contract`,
+        });
+      }
     } catch (error: any) {
       console.error('Live mint error:', error);
       toast({
@@ -227,16 +263,45 @@ export function LiveMintInterface() {
               </div>
 
               {/* Total Cost */}
-              {selectedContract && mintPrice && (
-                <div className="bg-muted/50 p-4 rounded-lg">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium">Total Cost:</span>
-                    <Badge variant="outline" className="font-mono">
-                      {formatEther(BigInt(mintPrice.toString()) * BigInt(amount || 1))} G
-                    </Badge>
-                  </div>
+              {selectedContract && (
+                <div className="bg-muted/50 p-4 rounded-lg space-y-2">
+                  {isOwner ? (
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium">Owner Mint:</span>
+                      <Badge variant="default" className="font-mono">
+                        FREE
+                      </Badge>
+                    </div>
+                  ) : (
+                    <>
+                      {mintPrice && (
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium">Mint Price:</span>
+                          <Badge variant="outline" className="font-mono text-xs">
+                            {formatEther(BigInt(mintPrice.toString()) * BigInt(amount || 1))} G
+                          </Badge>
+                        </div>
+                      )}
+                      {nftFee && (
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium">Platform Fee:</span>
+                          <Badge variant="outline" className="font-mono text-xs">
+                            {formatEther(BigInt(nftFee.toString()) * BigInt(amount || 1))} G
+                          </Badge>
+                        </div>
+                      )}
+                      {mintPrice && nftFee && (
+                        <div className="flex items-center justify-between pt-2 border-t">
+                          <span className="text-sm font-medium">Total Cost:</span>
+                          <Badge variant="default" className="font-mono">
+                            {formatEther((BigInt(mintPrice.toString()) + BigInt(nftFee.toString())) * BigInt(amount || 1))} G
+                          </Badge>
+                        </div>
+                      )}
+                    </>
+                  )}
                   <p className="text-xs text-muted-foreground mt-1">
-                    Price will be paid in G tokens on Gravity Chain
+                    {isOwner ? "You're the contract owner - mint for free!" : "Price will be paid in G tokens on Gravity Chain"}
                   </p>
                 </div>
               )}
@@ -244,7 +309,7 @@ export function LiveMintInterface() {
               {/* Mint Button */}
               <Button
                 onClick={handleLiveMint}
-                disabled={isLoading || !selectedContract || !mintEnabled || !amount}
+                disabled={isLoading || !selectedContract || (!mintEnabled && !isOwner) || !amount}
                 className="w-full"
               >
                 {isLoading ? (
@@ -255,7 +320,7 @@ export function LiveMintInterface() {
                 ) : (
                   <>
                     <Zap className="w-4 h-4 mr-2" />
-                    Live Mint {amount || 1} NFT{parseInt(amount || '1') > 1 ? 's' : ''}
+                    {isOwner ? 'Owner Mint' : 'Public Mint'} {amount || 1} NFT{parseInt(amount || '1') > 1 ? 's' : ''}
                   </>
                 )}
               </Button>
