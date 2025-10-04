@@ -1,0 +1,219 @@
+import { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
+import { useUserContracts, type UserContract } from '@/hooks/useUserContracts';
+import { Settings, Trash2, Edit, ExternalLink } from 'lucide-react';
+import { useWallet } from '@/hooks/useWallet';
+
+export function ContractManagement() {
+  const { toast } = useToast();
+  const { address } = useWallet();
+  const { contracts, isLoading } = useUserContracts();
+  const [editingContract, setEditingContract] = useState<UserContract | null>(null);
+  const [editForm, setEditForm] = useState({ name: '', symbol: '' });
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  const handleEdit = (contract: UserContract) => {
+    setEditingContract(contract);
+    setEditForm({
+      name: contract.contract_name,
+      symbol: contract.contract_symbol
+    });
+    setIsDialogOpen(true);
+  };
+
+  const handleUpdate = async () => {
+    if (!editingContract || !address) return;
+
+    try {
+      const { error } = await supabase
+        .from('user_contracts')
+        .update({
+          contract_name: editForm.name,
+          contract_symbol: editForm.symbol,
+          updated_at: new Date().toISOString()
+        })
+        .eq('contract_address', editingContract.contract_address)
+        .eq('user_id', (await supabase
+          .from('users')
+          .select('id')
+          .eq('wallet_address', address)
+          .single()).data?.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Contract updated",
+        description: "Contract details have been updated successfully"
+      });
+
+      setIsDialogOpen(false);
+      setEditingContract(null);
+      window.location.reload(); // Refresh to show updates
+    } catch (error: any) {
+      toast({
+        title: "Update failed",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleDelete = async (contractAddress: string) => {
+    if (!address) return;
+    
+    const confirmed = window.confirm(
+      'Are you sure you want to remove this contract from your list? This will only remove it from the database, not from the blockchain.'
+    );
+
+    if (!confirmed) return;
+
+    try {
+      const { error } = await supabase
+        .from('user_contracts')
+        .delete()
+        .eq('contract_address', contractAddress)
+        .eq('user_id', (await supabase
+          .from('users')
+          .select('id')
+          .eq('wallet_address', address)
+          .single()).data?.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Contract removed",
+        description: "Contract has been removed from your list"
+      });
+
+      window.location.reload(); // Refresh to show updates
+    } catch (error: any) {
+      toast({
+        title: "Delete failed",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardContent className="py-8">
+          <div className="text-center text-muted-foreground">Loading contracts...</div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Settings className="w-5 h-5" />
+          Manage Contracts
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-4">
+          {contracts.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              No contracts found
+            </div>
+          ) : (
+            contracts.map((contract) => (
+              <div
+                key={contract.contract_address}
+                className="flex items-center justify-between p-4 border rounded-lg"
+              >
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <h3 className="font-semibold">{contract.contract_name}</h3>
+                    <Badge variant="secondary">{contract.contract_symbol}</Badge>
+                    {contract.is_verified && (
+                      <Badge variant="default" className="text-xs">Verified</Badge>
+                    )}
+                  </div>
+                  <div className="text-sm text-muted-foreground space-y-1">
+                    <div className="flex items-center gap-2">
+                      <code className="text-xs">{contract.contract_address}</code>
+                      <a
+                        href={`https://explorer.gravity.xyz/address/${contract.contract_address}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary hover:underline"
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
+                    <div>Minted: {contract.total_minted} / {contract.max_supply}</div>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleEdit(contract)}
+                  >
+                    <Edit className="w-4 h-4" />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleDelete(contract.contract_address)}
+                  >
+                    <Trash2 className="w-4 h-4 text-destructive" />
+                  </Button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Edit Dialog */}
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Edit Contract Details</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="contract-name">Contract Name</Label>
+                <Input
+                  id="contract-name"
+                  value={editForm.name}
+                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                  placeholder="My Collection"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="contract-symbol">Symbol</Label>
+                <Input
+                  id="contract-symbol"
+                  value={editForm.symbol}
+                  onChange={(e) => setEditForm({ ...editForm, symbol: e.target.value })}
+                  placeholder="MYC"
+                  maxLength={10}
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button onClick={handleUpdate}>
+                  Update Contract
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </CardContent>
+    </Card>
+  );
+}
