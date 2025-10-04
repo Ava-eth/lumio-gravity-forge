@@ -128,7 +128,7 @@ export function ContractManagementCard({ contract, onManage }: ContractManagemen
             variant="default"
             size="sm"
             className="flex-1"
-            onClick={() => window.location.href = `/create?contract=${contract.contract_address}`}
+            onClick={() => window.location.href = `/live?mint=${contract.contract_address}&name=${encodeURIComponent(contract.contract_name)}`}
           >
             <TrendingUp className="w-3 h-3 mr-1" />
             Mint NFTs

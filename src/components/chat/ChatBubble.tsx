@@ -116,13 +116,39 @@ export function ChatBubble() {
 
     setLoading(true);
     try {
-      const { error } = await supabase.from('chat_messages').insert({
+      // Insert chat message
+      const { error: chatError } = await supabase.from('chat_messages').insert({
         sender_wallet: user.wallet_address,
         receiver_wallet: null, // Admin messages
         message: message.trim(),
       });
 
-      if (error) throw error;
+      if (chatError) throw chatError;
+
+      // Create support ticket if this is the first message from this user
+      const { data: existingTickets } = await supabase
+        .from('user_messages')
+        .select('id')
+        .eq('user_wallet', user.wallet_address)
+        .eq('status', 'unread')
+        .maybeSingle();
+
+      if (!existingTickets) {
+        const { error: ticketError } = await supabase.from('user_messages').insert({
+          user_wallet: user.wallet_address,
+          user_name: user.display_name || `User ${user.wallet_address.slice(0, 6)}...${user.wallet_address.slice(-4)}`,
+          user_email: null,
+          subject: 'Support Request',
+          message: message.trim(),
+          category: 'general',
+          priority: 'normal',
+          status: 'unread',
+        });
+
+        if (ticketError) {
+          console.error('Failed to create ticket:', ticketError);
+        }
+      }
 
       setMessage('');
       toast({
