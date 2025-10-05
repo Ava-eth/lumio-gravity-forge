@@ -111,7 +111,7 @@ export function UpcomingProjects() {
     };
     fetchUpcomingProjects();
   }, []);
-  return <section className="bg-lumio-surface/30 py-12">
+  return <section className="bg-lumio-surface/30 my-0 py-[20px]">
       {/* Header */}
       <div className="w-full text-center mb-10 px-4">
         <h2 className="text-3xl font-bold mb-2">
