@@ -12,6 +12,7 @@ import { CopyableAddress } from "@/components/ui/copyable-address";
 import { useAdminPrivileges } from "@/hooks/useAdminPrivileges";
 import { useSearch } from "@/hooks/useSearch";
 import { SearchResults } from "@/components/ui/search-results";
+import { MobileMenu } from "@/components/layout/MobileMenu";
 import logo from "@/assets/logo.png";
 export function Navbar() {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
@@ -180,134 +181,11 @@ export function Navbar() {
                   </DropdownMenuContent>
                 </DropdownMenu>}
 
-              <Button variant="ghost" size="sm" className="md:hidden" onClick={() => setIsMobileMenuOpen(true)}>
-                <Menu className="w-4 h-4" />
-              </Button>
+              <MobileMenu />
             </div>
           </div>
         </div>
         
-        {/* Mobile Menu Overlay */}
-        {isMobileMenuOpen && <div className="fixed inset-0 z-50 md:hidden">
-            <div className="fixed inset-0 bg-black/50" onClick={() => setIsMobileMenuOpen(false)} />
-            <div className="fixed top-0 right-0 h-full w-80 bg-background border-l border-border shadow-lg">
-              <div className="flex items-center justify-between p-4 border-b border-border">
-                <h2 className="text-lg font-semibold">Menu</h2>
-                <Button variant="ghost" size="sm" onClick={() => setIsMobileMenuOpen(false)}>
-                  <X className="w-4 h-4" />
-                </Button>
-              </div>
-              
-              <div className="p-4 space-y-4">
-                {/* Search */}
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-                  <Input 
-                    placeholder="Search NFTs, creators, collections..." 
-                    className="pl-10 bg-lumio-surface border-border focus:border-lumio-primary" 
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                  />
-                </div>
-                
-                {/* Navigation Items */}
-                 <div className="space-y-2">
-                   <div>
-                     <h3 className="text-sm font-medium text-muted-foreground mb-2">Product</h3>
-                     <div className="space-y-1 ml-4">
-                        <Button variant="ghost" className="w-full justify-start text-sm">
-                          DEPLOY TOKENS
-                        </Button>
-                        <Button variant="ghost" className="w-full justify-start text-sm">
-                          AI DATASET
-                        </Button>
-                     </div>
-                   </div>
-                   
-                   <Button variant="ghost" className="w-full justify-start" onClick={() => {
-                navigate('/');
-                setIsMobileMenuOpen(false);
-              }}>
-                     Explore
-                   </Button>
-                   
-                   <Button variant="ghost" className="w-full justify-start" onClick={() => {
-                navigate('/creators');
-                setIsMobileMenuOpen(false);
-              }}>
-                     Creators
-                   </Button>
-                   
-                   <Button variant="ghost" className="w-full justify-start" onClick={() => {
-                navigate('/collections');
-                setIsMobileMenuOpen(false);
-              }}>
-                     Collections
-                   </Button>
-                   
-                   {isConnected && user?.is_verified_creator && <button onClick={() => {
-                 navigate(`/profile/${user?.wallet_address}`);
-                 setIsMobileMenuOpen(false);
-               }} className="w-full text-left bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent font-semibold hover:opacity-80 transition-opacity cursor-pointer">
-                       Create
-                     </button>}
-                </div>
-                
-                {/* User Actions */}
-                <div className="border-t border-border pt-4">
-                  {!isConnected ? <WalletSwitcher variant="outline" size="default" /> : <div className="space-y-2">
-                      <div className="flex items-center gap-3 p-2 rounded-lg bg-lumio-surface">
-                        <Avatar className="h-8 w-8 border-2 border-lumio-primary">
-                          <AvatarImage src={user?.avatar_url} />
-                          <AvatarFallback className="bg-gradient-to-r from-lumio-primary to-lumio-secondary text-background text-sm font-bold">
-                            {user?.display_name?.[0] || 'U'}
-                          </AvatarFallback>
-                        </Avatar>
-                         <div>
-                           <p className="text-sm font-medium">
-                             {user?.display_name || 'Anonymous User'}
-                           </p>
-                           <div className="mt-1">
-                             <CopyableAddress address={user?.wallet_address || ''} isVerified={user?.is_verified_creator} className="text-xs" />
-                           </div>
-                         </div>
-                      </div>
-                      
-                      <Button variant="ghost" className="w-full justify-start" onClick={() => {
-                  navigate(`/profile/${user?.wallet_address}`);
-                  setIsMobileMenuOpen(false);
-                }}>
-                        <UserIcon className="w-4 h-4 mr-2" />
-                        Profile
-                      </Button>
-                       
-                       {isAdmin && (
-                         <Button variant="ghost" className="w-full justify-start" onClick={() => {
-                     navigate('/admin');
-                     setIsMobileMenuOpen(false);
-                   }}>
-                           <ShieldCheck className="w-4 h-4 mr-2" />
-                           Admin Panel
-                         </Button>
-                       )}
-                       
-                       <Button variant="ghost" className="w-full justify-start">
-                         <Activity className="w-4 h-4 mr-2" />
-                         Activity
-                       </Button>
-                      
-                      <Button variant="ghost" className="w-full justify-start text-red-500 hover:text-red-400" onClick={() => {
-                  disconnectWallet();
-                  setIsMobileMenuOpen(false);
-                }}>
-                        <LogOut className="w-4 h-4 mr-2" />
-                        Disconnect Wallet
-                      </Button>
-                    </div>}
-                </div>
-              </div>
-            </div>
-          </div>}
       </div>
     </nav>
   );

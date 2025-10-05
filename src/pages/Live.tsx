@@ -42,13 +42,19 @@ const Live = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             {/* Public Minting Interface */}
             <div>
-              <h2 className="text-xl font-bold mb-4">Public Mint</h2>
+              <h2 className="text-xl font-bold mb-4">Quick Mint (No Metadata)</h2>
+              <p className="text-sm text-muted-foreground mb-4">
+                Mint NFTs without custom metadata. Token URIs will be set later.
+              </p>
               <LiveMintInterface />
             </div>
 
-            {/* Create NFT Interface */}
+            {/* Create NFT Interface with Metadata */}
             <div>
               <h2 className="text-xl font-bold mb-4">Create NFT with Metadata</h2>
+              <p className="text-sm text-muted-foreground mb-4">
+                Upload images and set metadata before minting.
+              </p>
               <LiveNFTMintingInterface 
                 collectionAddress={mintContract}
                 collectionName={contractName || "Collection"}
