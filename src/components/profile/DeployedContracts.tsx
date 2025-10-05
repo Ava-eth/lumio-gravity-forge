@@ -2,13 +2,16 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Rocket, Package, RefreshCw } from "lucide-react";
+import { Plus, Rocket, Package, RefreshCw, Settings } from "lucide-react";
 import { useUserContracts } from "@/hooks/useUserContracts";
 import { ContractManagementCard } from "@/components/contract/ContractManagementCard";
 import { ContractDeploymentInterface } from "@/components/contract/ContractDeploymentInterface";
+import { ContractManagement } from "@/components/profile/ContractManagement";
 import { useNFTCollectionFactory } from "@/hooks/useNFTCollectionFactory";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
 interface DeployedContractsProps {
   walletAddress: string;
 }
@@ -135,7 +138,8 @@ export function DeployedContracts({
         </CardContent>
       </Card>;
   }
-  return <div className="space-y-6">
+  return (
+    <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold flex items-center gap-2">
@@ -163,7 +167,8 @@ export function DeployedContracts({
         </div>
       </div>
 
-      {totalContracts > 0 && <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {totalContracts > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card>
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -199,9 +204,11 @@ export function DeployedContracts({
               </div>
             </CardContent>
           </Card>
-        </div>}
+        </div>
+      )}
 
-      {contracts.length === 0 ? <Card>
+      {contracts.length === 0 ? (
+        <Card>
           <CardContent className="p-8 text-center">
             <div className="flex flex-col items-center gap-4">
               <div className="p-4 rounded-full bg-muted">
@@ -219,11 +226,39 @@ export function DeployedContracts({
               </div>
             </div>
           </CardContent>
-        </Card> : <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {contracts.map(contract => <ContractManagementCard key={contract.contract_id} contract={contract} onManage={address => {
-        console.log('Manage contract:', address);
-        // TODO: Open contract management modal
-      }} />)}
-        </div>}
-    </div>;
+        </Card>
+      ) : (
+        <Tabs defaultValue="view" className="w-full">
+          <TabsList className="grid w-full grid-cols-2 max-w-md">
+            <TabsTrigger value="view">
+              <Package className="w-4 h-4 mr-2" />
+              View Contracts
+            </TabsTrigger>
+            <TabsTrigger value="manage">
+              <Settings className="w-4 h-4 mr-2" />
+              Manage Contracts
+            </TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="view" className="mt-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {contracts.map(contract => (
+                <ContractManagementCard 
+                  key={contract.contract_id} 
+                  contract={contract} 
+                  onManage={(address) => {
+                    console.log('Manage contract:', address);
+                  }} 
+                />
+              ))}
+            </div>
+          </TabsContent>
+          
+          <TabsContent value="manage" className="mt-6">
+            <ContractManagement />
+          </TabsContent>
+        </Tabs>
+      )}
+    </div>
+  );
 }

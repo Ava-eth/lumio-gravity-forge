@@ -92,12 +92,12 @@ export function AuctionCard({ auction }: AuctionCardProps) {
         <div className="space-y-2">
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">Current Bid</span>
-            <span className="font-medium">{currentPrice} ETH</span>
+            <span className="font-medium">{currentPrice} G</span>
           </div>
           
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">Reserve Price</span>
-            <span className="font-medium">{reservePrice} ETH</span>
+            <span className="font-medium">{reservePrice} G</span>
           </div>
 
           {auction.highestBidder !== "0x0000000000000000000000000000000000000000" && (
@@ -117,7 +117,7 @@ export function AuctionCard({ auction }: AuctionCardProps) {
             <div className="flex gap-2">
               <Input
                 type="number"
-                placeholder={`Min ${(parseFloat(currentPrice) + 0.01).toFixed(3)} ETH`}
+                placeholder={`Min ${(parseFloat(currentPrice) + 0.01).toFixed(3)} G`}
                 value={bidAmount}
                 onChange={(e) => setBidAmount(e.target.value)}
                 min={parseFloat(currentPrice) + 0.01}

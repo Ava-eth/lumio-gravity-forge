@@ -48,7 +48,7 @@ export function MobileMenu() {
           <Menu className="w-5 h-5" />
         </Button>
       </SheetTrigger>
-      <SheetContent side="right" className="w-[300px] sm:w-[400px]">
+      <SheetContent side="right" className="w-[300px] sm:w-[400px] bg-background border-border">
         <SheetHeader>
           <SheetTitle>Menu</SheetTitle>
         </SheetHeader>

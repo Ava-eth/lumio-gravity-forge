@@ -53,7 +53,7 @@ export function NFTMarketplaceCard({ item }: NFTMarketplaceCardProps) {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-sm text-muted-foreground">Price</span>
-            <span className="font-semibold text-lg">{price} ETH</span>
+            <span className="font-semibold text-lg">{price} G</span>
           </div>
 
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -80,7 +80,7 @@ export function NFTMarketplaceCard({ item }: NFTMarketplaceCardProps) {
             className="w-full"
           >
             <ShoppingCart className="w-4 h-4 mr-2" />
-            {isPending ? "Buying..." : `Buy for ${price} ETH`}
+            {isPending ? "Buying..." : `Buy for ${price} G`}
           </Button>
         )}
 

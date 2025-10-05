@@ -23,10 +23,27 @@ export const gravityChain = {
 export const config = createConfig({
   chains: [gravityChain],
   connectors: [
-    metaMask(),
+    metaMask({
+      dappMetadata: {
+        name: 'LUMIO NFT Marketplace',
+        url: window.location.origin,
+      },
+    }),
     walletConnect({ 
       projectId: "2f05a7cdc2674bb905d564890b415bb4",
       showQrModal: true,
+      metadata: {
+        name: 'LUMIO NFT Marketplace',
+        description: 'NFT Marketplace on Gravity Chain',
+        url: window.location.origin,
+        icons: [`${window.location.origin}/lumio-logo.png`],
+      },
+      qrModalOptions: {
+        themeMode: 'dark',
+        themeVariables: {
+          '--wcm-z-index': '9999',
+        },
+      },
     }),
     injected(),
   ],

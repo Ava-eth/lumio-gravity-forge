@@ -60,7 +60,7 @@ export function WalletSwitcher({ variant = "outline", size = "sm" }: WalletSwitc
             <ChevronDown className="w-3 h-3" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-48">
+        <DropdownMenuContent align="end" className="w-48 bg-background border-border z-[100]">
           {connectors.map((connector) => (
             <DropdownMenuItem
               key={connector.id}
@@ -89,7 +89,7 @@ export function WalletSwitcher({ variant = "outline", size = "sm" }: WalletSwitc
           <ChevronDown className="w-3 h-3" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48">
+      <DropdownMenuContent align="end" className="w-48 bg-background border-border z-[100]">
         {connectors.map((connector) => (
           <DropdownMenuItem
             key={connector.id}
