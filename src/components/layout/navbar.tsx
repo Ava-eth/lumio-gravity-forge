@@ -37,7 +37,7 @@ export function Navbar() {
   } = useSearch();
   const navigate = useNavigate();
   return (
-    <nav className="sticky top-0 w-full border-b border-border 
+    <nav className="sticky top-0 z-50 w-full border-b border-border 
              bg-[url('https://imgur.com/jswpbV0.png')] bg-cover bg-center 
              backdrop-blur-lg rounded-3xl">
       <div className="container mx-auto px-4">
@@ -84,7 +84,7 @@ export function Navbar() {
                  <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
                </Button>
                {/* Gradient Create Text for tablets/desktop when connected and verified */}
-               {isConnected && user?.is_verified_creator && <button onClick={() => navigate(`/profile/${user?.wallet_address}`)} className="hidden md:inline bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent font-semibold hover:opacity-80 transition-opacity cursor-pointer">+Create</button>}
+               {isConnected && user?.is_verified_creator && <button onClick={() => navigate(`/profile/${user?.wallet_address}`)} className="hidden md:inline bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent font-semibold hover:opacity-none transition-opacity cursor-pointer">+Create</button>}
             </div>
           </div>
 
