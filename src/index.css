@@ -42,8 +42,8 @@ All colors MUST be HSL.
     --lumio-primary: 240 100% 70%;
     --lumio-secondary: 280 60% 60%;
     --lumio-accent: 260 80% 65%;
-    --lumio-surface: 220 15% 12%;
-    --lumio-surface-hover: 220 20% 8%;
+    --lumio-surface: 200 15% 12%;
+    --lumio-surface-hover: 220 15% 16%;
     
     /* Gradients */
     --gradient-primary: linear-gradient(135deg, hsl(240 100% 70%), hsl(280 60% 60%));
