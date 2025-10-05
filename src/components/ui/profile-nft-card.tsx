@@ -46,7 +46,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
         price: parseFloat(listingForm.price),
         listing_type: listingForm.listing_type,
         seller_wallet_address: address || "", // Use current wallet address
-        currency: "ETH",
+        currency: "G",
         is_active: true,
       };
 
@@ -211,7 +211,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted-foreground">Price</span>
               <span className="font-semibold text-lg">
-                {formatPrice(nft.price)} {nft.currency || "ETH"}
+                {formatPrice(nft.price)} {nft.currency || "G"}
               </span>
             </div>
           )}
@@ -261,7 +261,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
                   
                   <div>
                     <label className="text-sm font-medium mb-2 block">
-                      {listingForm.listing_type === 'auction' ? 'Starting Price (ETH)' : 'Price (ETH)'}
+                      {listingForm.listing_type === 'auction' ? 'Starting Price (G)' : 'Price (G)'}
                     </label>
                     <Input
                       type="number"
