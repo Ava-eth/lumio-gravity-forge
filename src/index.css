@@ -8,99 +8,100 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    --background: 220 20% 8%;
-    --foreground: 220 10% 95%;
+    --background: 222 25% 11%;             /* Very Dark Blue */
+    --foreground: 220 20% 96%;             /* Light Cool Gray */
 
-    --card: 220 15% 12%;
-    --card-foreground: 220 10% 95%;
+    --card: 222 24% 14%;                   /* Dark Blue-Gray */
+    --card-foreground: 220 20% 96%;        /* Light Cool Gray */
 
-    --popover: 220 15% 12%;
-    --popover-foreground: 220 10% 95%;
+    --popover: 222 24% 14%;                /* Dark Blue-Gray */
+    --popover-foreground: 220 20% 96%;     /* Light Cool Gray */
 
-    --primary: 240 100% 70%;
-    --primary-foreground: 220 20% 8%;
+    --primary: 225 73% 55%;                /* Vibrant Navy Blue */
+    --primary-foreground: 220 20% 96%;     /* Light Cool Gray */
 
-    --secondary: 280 60% 60%;
-    --secondary-foreground: 220 10% 95%;
+    --secondary: 215 50% 48%;              /* Muted Slate Blue */
+    --secondary-foreground: 220 20% 96%;   /* Light Cool Gray */
 
-    --muted: 220 15% 15%;
-    --muted-foreground: 220 10% 60%;
+    --muted: 222 20% 18%;                  /* Medium Dark Blue */
+    --muted-foreground: 220 15% 65%;       /* Cool Gray */
 
-    --accent: 260 80% 65%;
-    --accent-foreground: 220 10% 95%;
+    --accent: 210 90% 65%;                 /* Bright Sky Blue */
+    --accent-foreground: 220 20% 8%;       /* Very Dark Blue */
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 220 10% 95%;
+    --destructive: 0 72% 51%;              /* Deep Red */
+    --destructive-foreground: 220 20% 96%; /* Light Cool Gray */
 
-    --border: 220 15% 18%;
-    --input: 220 15% 18%;
-    --ring: 240 100% 70%;
+    --border: 222 20% 22%;                 /* Dark Blue Border */
+    --input: 222 20% 22%;                  /* Dark Blue Input */
+    --ring: 225 73% 55%;                   /* Vibrant Navy Blue */
 
     --radius: 0.75rem;
 
     /* Custom LUMIO tokens */
-    --lumio-primary: 240 100% 70%;
-    --lumio-secondary: 280 60% 60%;
-    --lumio-accent: 260 80% 65%;
-    --lumio-surface: 200 15% 12%;
-    --lumio-surface-hover: 220 15% 16%;
+    --lumio-primary: 225 73% 55%;          /* Vibrant Navy Blue */
+    --lumio-secondary: 215 50% 48%;        /* Muted Slate Blue */
+    --lumio-accent: 210 90% 65%;           /* Bright Sky Blue */
+    --lumio-surface: 222 24% 14%;          /* Dark Blue-Gray */
+    --lumio-surface-hover: 222 24% 18%;    /* Medium Dark Blue */
     
     /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(240 100% 70%), hsl(280 60% 60%));
-    --gradient-secondary: linear-gradient(135deg, hsl(280 60% 60%), hsl(260 80% 65%));
-    --gradient-hero: linear-gradient(135deg, hsl(220 20% 8%) 0%, hsl(240 30% 15%) 50%, hsl(280 40% 20%) 100%);
+    --gradient-primary: linear-gradient(135deg, hsl(225 73% 55%), hsl(215 50% 48%));
+    --gradient-secondary: linear-gradient(135deg, hsl(215 50% 48%), hsl(210 90% 65%));
+    --gradient-hero: linear-gradient(135deg, hsl(222 25% 11%) 0%, hsl(225 30% 15%) 50%, hsl(215 40% 20%) 100%);
     
     /* Shadows */
-    --shadow-glow: 0 0 30px hsl(240 100% 70% / 0.3);
-    --shadow-card: 0 10px 30px -10px hsl(220 20% 5% / 0.5);
-    --shadow-elevated: 0 20px 50px -15px hsl(220 20% 5% / 0.7);
+    --shadow-glow: 0 0 30px hsl(225 73% 55% / 0.3);
+    --shadow-card: 0 10px 30px -10px hsl(222 30% 5% / 0.5);
+    --shadow-elevated: 0 20px 50px -15px hsl(222 30% 5% / 0.7);
 
-    --sidebar-background: 220 15% 12%;
-    --sidebar-foreground: 220 10% 95%;
-    --sidebar-primary: 240 100% 70%;
-    --sidebar-primary-foreground: 220 20% 8%;
-    --sidebar-accent: 220 15% 15%;
-    --sidebar-accent-foreground: 220 10% 95%;
-    --sidebar-border: 220 15% 18%;
-    --sidebar-ring: 240 100% 70%;
+    --sidebar-background: 222 24% 14%;          /* Dark Blue-Gray */
+    --sidebar-foreground: 220 20% 96%;          /* Light Cool Gray */
+    --sidebar-primary: 225 73% 55%;             /* Vibrant Navy Blue */
+    --sidebar-primary-foreground: 220 20% 96%;  /* Light Cool Gray */
+    --sidebar-accent: 222 20% 18%;              /* Medium Dark Blue */
+    --sidebar-accent-foreground: 220 20% 96%;   /* Light Cool Gray */
+    --sidebar-border: 222 20% 22%;              /* Dark Blue Border */
+    --sidebar-ring: 225 73% 55%;                /* Vibrant Navy Blue */
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+    --background: 224 71% 4%;              /* Near Black */
+    --foreground: 210 40% 98%;             /* Almost White */
 
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
+    --card: 224 71% 4%;                    /* Near Black */
+    --card-foreground: 210 40% 98%;        /* Almost White */
 
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 224 71% 4%;                 /* Near Black */
+    --popover-foreground: 210 40% 98%;     /* Almost White */
 
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    --primary: 217 91% 60%;                /* Electric Blue */
+    --primary-foreground: 222 47% 11%;     /* Very Dark Blue */
 
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 216 34% 17%;              /* Dark Slate */
+    --secondary-foreground: 210 40% 98%;   /* Almost White */
 
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --muted: 216 34% 17%;                  /* Dark Slate */
+    --muted-foreground: 215 20% 65%;       /* Gray */
 
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 216 34% 17%;                 /* Dark Slate */
+    --accent-foreground: 210 40% 98%;      /* Almost White */
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 63% 31%;              /* Dark Maroon */
+    --destructive-foreground: 210 40% 98%; /* Almost White */
 
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-    --sidebar-background: 220 15% 12%;
-    --sidebar-foreground: 220 10% 95%;
-    --sidebar-primary: 240 100% 70%;
-    --sidebar-primary-foreground: 220 20% 8%;
-    --sidebar-accent: 220 15% 15%;
-    --sidebar-accent-foreground: 220 10% 95%;
-    --sidebar-border: 220 15% 18%;
-    --sidebar-ring: 240 100% 70%;
+    --border: 216 34% 17%;                 /* Dark Slate */
+    --input: 216 34% 17%;                  /* Dark Slate */
+    --ring: 217 91% 60%;                   /* Electric Blue */
+
+    --sidebar-background: 224 71% 4%;            /* Near Black */
+    --sidebar-foreground: 210 40% 98%;          /* Almost White */
+    --sidebar-primary: 217 91% 60%;             /* Electric Blue */
+    --sidebar-primary-foreground: 222 47% 11%;  /* Very Dark Blue */
+    --sidebar-accent: 216 34% 17%;              /* Dark Slate */
+    --sidebar-accent-foreground: 210 40% 98%;   /* Almost White */
+    --sidebar-border: 216 34% 17%;              /* Dark Slate */
+    --sidebar-ring: 217 91% 60%;                /* Electric Blue */
   }
 }
 
