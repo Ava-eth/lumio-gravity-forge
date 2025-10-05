@@ -4,15 +4,17 @@ import { Badge } from "@/components/ui/badge";
 import { ExternalLink, Copy, Settings, TrendingUp } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { UserContract } from "@/hooks/useUserContracts";
-
 interface ContractManagementCardProps {
   contract: UserContract;
   onManage?: (contractAddress: string) => void;
 }
-
-export function ContractManagementCard({ contract, onManage }: ContractManagementCardProps) {
-  const { toast } = useToast();
-
+export function ContractManagementCard({
+  contract,
+  onManage
+}: ContractManagementCardProps) {
+  const {
+    toast
+  } = useToast();
   const copyAddress = () => {
     navigator.clipboard.writeText(contract.contract_address);
     toast({
@@ -20,11 +22,9 @@ export function ContractManagementCard({ contract, onManage }: ContractManagemen
       description: "Contract address copied to clipboard"
     });
   };
-
   const viewOnExplorer = () => {
     window.open(`https://explorer.gravity.xyz/address/${contract.contract_address}`, '_blank');
   };
-
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
@@ -32,43 +32,26 @@ export function ContractManagementCard({ contract, onManage }: ContractManagemen
       day: 'numeric'
     });
   };
-
-  const mintingProgress = contract.max_supply > 0 
-    ? (contract.total_minted / contract.max_supply) * 100 
-    : 0;
-
-  return (
-    <Card className="hover:shadow-lg transition-shadow">
+  const mintingProgress = contract.max_supply > 0 ? contract.total_minted / contract.max_supply * 100 : 0;
+  return <Card className="hover:shadow-lg transition-shadow">
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
           <div>
             <CardTitle className="text-lg flex items-center gap-2">
               {contract.contract_name}
-              {contract.is_verified && (
-                <Badge variant="default" className="text-xs">
+              {contract.is_verified && <Badge variant="default" className="text-xs">
                   Verified
-                </Badge>
-              )}
+                </Badge>}
             </CardTitle>
             <p className="text-sm text-muted-foreground mt-1">
               {contract.contract_symbol} • Deployed {formatDate(contract.deployed_at)}
             </p>
           </div>
           <div className="flex gap-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={copyAddress}
-              className="h-8 w-8 p-0"
-            >
+            <Button variant="ghost" size="sm" onClick={copyAddress} className="h-8 w-8 p-0">
               <Copy className="w-3 h-3" />
             </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={viewOnExplorer}
-              className="h-8 w-8 p-0"
-            >
+            <Button variant="ghost" size="sm" onClick={viewOnExplorer} className="h-8 w-8 p-0">
               <ExternalLink className="w-3 h-3" />
             </Button>
           </div>
@@ -85,10 +68,9 @@ export function ContractManagementCard({ contract, onManage }: ContractManagemen
               Minted / {contract.max_supply}
             </div>
             <div className="w-full bg-background rounded-full h-1.5 mt-2">
-              <div 
-                className="bg-primary h-1.5 rounded-full transition-all duration-300"
-                style={{ width: `${Math.min(mintingProgress, 100)}%` }}
-              />
+              <div className="bg-primary h-1.5 rounded-full transition-all duration-300" style={{
+              width: `${Math.min(mintingProgress, 100)}%`
+            }} />
             </div>
           </div>
 
@@ -115,26 +97,12 @@ export function ContractManagementCard({ contract, onManage }: ContractManagemen
         </div>
 
         <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="flex-1"
-            onClick={() => onManage?.(contract.contract_address)}
-          >
-            <Settings className="w-3 h-3 mr-1" />
-            Manage
-          </Button>
-          <Button
-            variant="default"
-            size="sm"
-            className="flex-1"
-            onClick={() => window.location.href = `/live?mint=${contract.contract_address}&name=${encodeURIComponent(contract.contract_name)}`}
-          >
+          
+          <Button variant="default" size="sm" className="flex-1" onClick={() => window.location.href = `/live?mint=${contract.contract_address}&name=${encodeURIComponent(contract.contract_name)}`}>
             <TrendingUp className="w-3 h-3 mr-1" />
             Mint NFTs
           </Button>
         </div>
       </CardContent>
-    </Card>
-  );
+    </Card>;
 }
