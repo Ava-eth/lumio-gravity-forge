@@ -50,10 +50,10 @@ export function ProfileSidebar({
     description: 'Auction management'
   }] : [])];
   return <Sidebar side="left" className="w-64 bg-sidebar border-r border-sidebar-border backdrop-blur-sm h-screen overflow-y-scroll [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-      <SidebarHeader className="p-6 border-b border-sidebar-border">
-        <div className="bg-sidebar-accent/50 rounded-xl p-4 border border-sidebar-border">
-          <h2 className="text-lg font-semibold text-sidebar-foreground mb-4">Profile Menu</h2>
-          {isOwnProfile && <div className="bg-sidebar-background/80 backdrop-blur-sm p-4 rounded-lg border border-sidebar-border shadow-sm">
+      <SidebarHeader className="p-6 border-b border-sidebar-border my-[45px]">
+        <div className="bg-sidebar-accent/50 rounded-xl p-4 border border-sidebar-border px-0 py-0">
+          <h2 className="text-lg font-semibold text-sidebar-foreground mb-4 px-[4px]">Profile Menu</h2>
+          {isOwnProfile && <div className="bg-sidebar-background/80 backdrop-blur-sm p-4 rounded-lg border border-sidebar-border shadow-sm px-[5px] py-[5px]">
               <div className="flex items-center gap-3 mb-3">
                 <div className="relative">
                   <img src={gravityLogo} alt="Gravity" className="w-8 h-8 rounded-full ring-2 ring-sidebar-primary/20" />
