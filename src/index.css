@@ -5,105 +5,105 @@
 /* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
 All colors MUST be HSL.
 */
-
 @layer base {
   :root {
-    /* Dark Yale Blue Theme */
-    --background: 210 60% 10%; /* deep dark Yale blue */
-    --foreground: 0 0% 98%;   /* soft white text */
+    /* Dark Royal Blue Theme */
+    --background: 225 65% 10%; /* dark royal blue base */
+    --foreground: 0 0% 98%;    /* near-white text */
 
-    --card: 210 60% 12%;
+    --card: 225 60% 12%;
     --card-foreground: 0 0% 98%;
 
-    --popover: 210 60% 12%;
+    --popover: 225 60% 12%;
     --popover-foreground: 0 0% 98%;
 
-    --primary: 210 85% 25%; /* main Yale blue tone */
+    --primary: 225 80% 30%; /* rich royal blue */
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 60% 35%; /* lighter Yale tint */
+    --secondary: 225 70% 40%; /* lighter royal blue for contrast */
     --secondary-foreground: 0 0% 100%;
 
-    --muted: 210 30% 18%;
-    --muted-foreground: 210 15% 75%;
+    --muted: 225 35% 18%;
+    --muted-foreground: 225 20% 75%;
 
-    --accent: 205 80% 45%; /* refined electric-blue accent */
+    --accent: 220 90% 50%; /* electric-blue edge */
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 75% 50%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 210 40% 20%;
-    --input: 210 40% 20%;
-    --ring: 210 85% 25%;
+    --border: 225 50% 20%;
+    --input: 225 50% 20%;
+    --ring: 225 80% 30%;
 
     --radius: 0.75rem;
 
     /* Custom LUMIO Tokens */
-    --lumio-primary: 210 85% 25%;
-    --lumio-secondary: 210 60% 35%;
-    --lumio-accent: 205 80% 45%;
-    --lumio-surface: 210 60% 10%;
-    --lumio-surface-hover: 210 60% 14%;
+    --lumio-primary: 225 80% 30%;
+    --lumio-secondary: 225 70% 40%;
+    --lumio-accent: 220 90% 50%;
+    --lumio-surface: 225 65% 10%;
+    --lumio-surface-hover: 225 65% 14%;
 
     /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(210 85% 25%), hsl(205 80% 45%));
-    --gradient-secondary: linear-gradient(135deg, hsl(210 60% 20%), hsl(205 80% 45%));
-    --gradient-hero: linear-gradient(135deg, hsl(210 60% 8%) 0%, hsl(210 85% 18%) 50%, hsl(205 80% 35%) 100%);
+    --gradient-primary: linear-gradient(135deg, hsl(225 80% 30%), hsl(220 90% 50%));
+    --gradient-secondary: linear-gradient(135deg, hsl(225 60% 18%), hsl(220 90% 50%));
+    --gradient-hero: linear-gradient(135deg, hsl(225 65% 8%) 0%, hsl(225 80% 22%) 50%, hsl(220 90% 35%) 100%);
 
     /* Shadows */
-    --shadow-glow: 0 0 25px hsl(210 85% 25% / 0.35);
-    --shadow-card: 0 10px 25px -10px hsl(210 50% 10% / 0.5);
-    --shadow-elevated: 0 20px 45px -15px hsl(210 50% 8% / 0.6);
+    --shadow-glow: 0 0 30px hsl(225 80% 35% / 0.35);
+    --shadow-card: 0 10px 30px -10px hsl(225 50% 10% / 0.6);
+    --shadow-elevated: 0 20px 50px -15px hsl(225 50% 8% / 0.7);
 
     /* Sidebar */
-    --sidebar-background: 210 60% 10%;
+    --sidebar-background: 225 65% 10%;
     --sidebar-foreground: 0 0% 98%;
-    --sidebar-primary: 210 85% 25%;
+    --sidebar-primary: 225 80% 30%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 210 60% 20%;
+    --sidebar-accent: 225 60% 20%;
     --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 210 40% 18%;
-    --sidebar-ring: 210 85% 25%;
+    --sidebar-border: 225 50% 18%;
+    --sidebar-ring: 225 80% 30%;
   }
 
   .dark {
-    --background: 210 65% 8%;
+    --background: 225 70% 8%;
     --foreground: 0 0% 100%;
 
-    --card: 210 65% 10%;
+    --card: 225 70% 10%;
     --card-foreground: 0 0% 100%;
 
-    --popover: 210 65% 10%;
+    --popover: 225 70% 10%;
     --popover-foreground: 0 0% 100%;
 
-    --primary: 210 85% 25%;
+    --primary: 225 85% 28%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 70% 30%;
+    --secondary: 225 75% 38%;
     --secondary-foreground: 0 0% 100%;
 
-    --muted: 210 35% 15%;
-    --muted-foreground: 210 15% 80%;
+    --muted: 225 35% 15%;
+    --muted-foreground: 225 20% 80%;
 
-    --accent: 205 85% 42%;
+    --accent: 220 95% 48%;
     --accent-foreground: 0 0% 100%;
 
-    --border: 210 40% 18%;
-    --input: 210 40% 18%;
-    --ring: 210 85% 25%;
+    --border: 225 50% 18%;
+    --input: 225 50% 18%;
+    --ring: 225 85% 28%;
 
     /* Sidebar */
-    --sidebar-background: 210 65% 8%;
+    --sidebar-background: 225 70% 8%;
     --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 210 85% 25%;
+    --sidebar-primary: 225 85% 28%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 210 70% 20%;
+    --sidebar-accent: 225 65% 18%;
     --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 210 40% 18%;
-    --sidebar-ring: 210 85% 25%;
+    --sidebar-border: 225 50% 18%;
+    --sidebar-ring: 225 85% 28%;
   }
 }
+
 
 
 
