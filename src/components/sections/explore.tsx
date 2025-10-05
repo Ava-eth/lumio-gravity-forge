@@ -157,14 +157,14 @@ export function Explore() {
               Explore{" "}
               <span className="bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">NFTs</span>
             </h2>
-            <p className="text-muted-foreground">Discover, mint and trade NFTs</p>
+            <p className="text-muted-foreground">Discover, mint and trade NFTs on Gravity</p>
           </div>
           
           {/* Filters and View Controls */}
           <div className="flex items-center gap-4 mt-4 lg:mt-0">
             <Select value={sortBy} onValueChange={handleSort}>
               <SelectTrigger className="w-40 bg-background border-border">
-                <SelectValue />
+                <SelectValue className="bg-lumio-surface/30 py-12 " />
               </SelectTrigger>
               <SelectContent className="bg-background border-border shadow-lg z-50">
                 <SelectItem value="recent">Recently Listed</SelectItem>
