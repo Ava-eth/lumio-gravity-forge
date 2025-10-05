@@ -37,9 +37,11 @@ export function Navbar() {
   } = useSearch();
   const navigate = useNavigate();
   return (
-    <nav className="sticky top-0 z-50 w-full border-b border-border 
-             bg-[url('https://imgur.com/jswpbV0.png')] bg-cover bg-center z-50
-             backdrop-blur-lg rounded-3xl">
+   
+
+<nav className="sticky top-0 z-50 w-full border-b border-border 
+               bg-cover bg-center backdrop-blur-lg rounded-3xl
+               bg-[linear-gradient(to_right,rgba(25,25,25,0.7),rgba(25,25,25,0.7)),url('https://imgur.com/jswpbV0.png')]">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
