@@ -5,7 +5,7 @@ import { ContactForm } from "@/components/contact/ContactForm";
 import logo from "@/assets/logo.png";
 export function Footer() {
   return <footer className="bg-[url('https://imgur.com/jswpbV0.png')] bg-cover bg-center backdrop-blur-lg border-t border-border rounded-3xl">
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-[10px]">
         {/* Main Content */}
         <div className="flex flex-col md:flex-row justify-between items-center gap-6">
           {/* Logo */}
