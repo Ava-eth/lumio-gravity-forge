@@ -2,10 +2,8 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ExternalLink } from "lucide-react";
-
 export function Spotlight() {
-  return (
-    <section className="relative py-16 bg-gradient-to-b from-background via-primary/5 to-background w-full">
+  return <section className="">
       {/* Background */}
       <div className="absolute inset-0 bg-gradient-to-r from-primary/10 via-transparent to-accent/10 pointer-events-none" />
       <div className="absolute top-10 left-10 w-96 h-96 bg-primary/20 rounded-full blur-3xl pointer-events-none" />
@@ -17,11 +15,7 @@ export function Spotlight() {
           {/* Left Card */}
           <Card className="overflow-hidden border-2 hover:border-primary transition-all hover:shadow-2xl hover:scale-[1.02]">
             <div className="relative h-[35rem]">
-              <img
-                src="https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?w=800&q=80"
-                alt="Cosmic Dreamscapes"
-                className="w-full h-full object-cover"
-              />
+              <img src="https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?w=800&q=80" alt="Cosmic Dreamscapes" className="w-full h-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
               <Badge className="absolute top-4 left-4">Digital Art</Badge>
               <div className="absolute bottom-0 p-6 text-white">
@@ -41,11 +35,7 @@ export function Spotlight() {
             {/* Top Half */}
             <Card className="overflow-hidden border-2 hover:border-primary transition-all hover:shadow-2xl hover:scale-[1.02] flex-1">
               <div className="relative h-[17rem]">
-                <img
-                  src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&q=80"
-                  alt="Neon Genesis"
-                  className="w-full h-full object-cover"
-                />
+                <img src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&q=80" alt="Neon Genesis" className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                 <Badge className="absolute top-4 left-4">Cyberpunk</Badge>
                 <div className="absolute bottom-0 p-4 text-white">
@@ -60,11 +50,7 @@ export function Spotlight() {
             {/* Bottom Half */}
             <Card className="overflow-hidden border-2 hover:border-primary transition-all hover:shadow-2xl hover:scale-[1.02] flex-1">
               <div className="relative h-[17rem]">
-                <img
-                  src="https://images.unsplash.com/photo-1620641788421-7a1c342ea42e?w=800&q=80"
-                  alt="Abstract Dimensions"
-                  className="w-full h-full object-cover"
-                />
+                <img src="https://images.unsplash.com/photo-1620641788421-7a1c342ea42e?w=800&q=80" alt="Abstract Dimensions" className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                 <Badge className="absolute top-4 left-4">Abstract</Badge>
                 <div className="absolute bottom-0 p-4 text-white">
@@ -80,11 +66,7 @@ export function Spotlight() {
           {/* Right Card */}
           <Card className="overflow-hidden border-2 hover:border-primary transition-all hover:shadow-2xl hover:scale-[1.02]">
             <div className="relative h-[35rem]">
-              <img
-                src="https://images.unsplash.com/photo-1635236066411-8cfe80d05667?w=800&q=80"
-                alt="Ethereal Beings"
-                className="w-full h-full object-cover"
-              />
+              <img src="https://images.unsplash.com/photo-1635236066411-8cfe80d05667?w=800&q=80" alt="Ethereal Beings" className="w-full h-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
               <Badge className="absolute top-4 left-4">Fantasy</Badge>
               <div className="absolute bottom-0 p-6 text-white">
@@ -100,6 +82,5 @@ export function Spotlight() {
           </Card>
         </div>
       </div>
-    </section>
-  );
+    </section>;
 }
