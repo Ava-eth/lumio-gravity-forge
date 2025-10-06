@@ -1,256 +1,199 @@
-# Collection Deployment & Minting Flow Guide
+# Collection Metadata & Minting Guide
 
 ## Overview
-This guide explains the relationship between NFT collections and NFTs, and how the minting process works on Lumio.
 
----
+This guide explains how to prepare, upload, and manage NFT collection metadata for your deployed contracts on the LUMIO NFT Marketplace.
 
-## 1. What is an NFT Collection?
+## Metadata Structure
 
-An **NFT Collection** is a smart contract deployed on the blockchain that:
-- Acts as a container/template for NFTs
-- Defines the rules for minting (price, supply, royalties)
-- Manages the total supply and minting permissions
-- Controls who can mint (public, whitelist, owner-only)
+### Folder Organization
 
-Think of it like a **factory** that produces individual NFTs.
+Your NFT collection metadata folder should be organized as follows:
 
-### Collection Properties:
-- **Contract Address**: Unique blockchain address (e.g., `0x445C9Eb92Ae7451144C6d32068274fBd8d1d6bcD`)
-- **Name**: Collection name (e.g., "Lumio Genesis")
-- **Symbol**: Token symbol (e.g., "LMG")
-- **Max Supply**: Maximum number of NFTs that can be minted
-- **Mint Price**: Cost to mint each NFT (in G tokens)
-- **Royalty Fee**: Creator royalty percentage (e.g., 5%)
-
----
-
-## 2. Deployment Process
-
-### Step 1: Deploy Collection Contract
-When you click "Deploy New Contract":
-1. You fill in collection details (name, symbol, supply, price, royalty)
-2. The contract is deployed to the Lumio blockchain
-3. You receive a **Contract Address** (e.g., `0x445C...`)
-4. The contract is automatically saved to the database (`user_contracts` table)
-
-```solidity
-// What happens on-chain:
-NFTCollection newCollection = new NFTCollection(
-    "Lumio Genesis",  // name
-    "LMG",            // symbol
-    10000,            // maxSupply
-    0.01 ether,       // mintPrice
-    500               // royaltyFee (5%)
-);
+```
+my-nft-collection/
+├── 0.png
+├── 0.json
+├── 1.png
+├── 1.json
+├── 2.png
+├── 2.json
+└── ...
 ```
 
-### Step 2: Contract is Recorded
-After successful deployment:
-- **Blockchain**: Contract is live at the deployed address
-- **Database**: Contract details saved in Supabase
-- **Factory**: Contract address stored in the factory's `deployedCollections` array
+### File Naming Convention
 
----
+- **Images**: `0.png`, `1.png`, `2.png`, etc.
+- **Metadata**: `0.json`, `1.json`, `2.json`, etc.
+- Token IDs start from 0 and increment sequentially
+- Files must be numbered in order (0, 1, 2, 3, ...)
 
-## 3. Minting Process
+### JSON Metadata Format
 
-### What is Minting?
-**Minting** is the process of creating individual NFTs within a deployed collection.
-
-### Three Types of Minting:
-
-#### A. Quick Mint (Bulk Minting)
-- **Location**: Profile → My Contracts → Quick Mint tab
-- **Purpose**: Mint multiple NFTs quickly without uploading images
-- **How it works**:
-  - Select your collection
-  - Choose quantity (1-10)
-  - Select category tags (1-3)
-  - Pay: (mint price × quantity) + (50G platform fee × quantity)
-  - NFTs are minted to your wallet
-
-```typescript
-// Example: Minting 5 NFTs
-Total Cost = (0.01G × 5) + (50G × 5) = 0.05G + 250G = 250.05G
-```
-
-#### B. Create NFT (Individual with Metadata)
-- **Location**: Profile → My Contracts → Create NFT tab
-- **Purpose**: Create unique NFTs with custom images and metadata
-- **Process**:
-  1. Upload image (max 5MB)
-  2. Add name, description, attributes
-  3. Select category tags
-  4. Image uploaded to IPFS via Pinata
-  5. Metadata (JSON) uploaded to IPFS
-  6. NFT minted with metadata URI
-  7. NFT saved to database with IPFS links
+Each JSON file should follow the ERC721 metadata standard:
 
 ```json
-// Metadata structure stored on IPFS:
 {
-  "name": "Lumio Genesis #1",
-  "description": "First NFT from Lumio Genesis collection",
-  "image": "ipfs://QmX...",  // IPFS hash from Pinata
+  "name": "My NFT #0",
+  "description": "Description of this NFT",
+  "image": "0.png",
   "attributes": [
-    { "trait_type": "Rarity", "value": "Legendary" },
-    { "trait_type": "Background", "value": "Galaxy" }
+    {
+      "trait_type": "Background",
+      "value": "Blue"
+    },
+    {
+      "trait_type": "Eyes",
+      "value": "Green"
+    },
+    {
+      "trait_type": "Rarity",
+      "value": "Common"
+    }
   ]
 }
 ```
 
-#### C. Public Minting (For Others)
-- **Location**: Collections page / Live Minting page
-- **Purpose**: Allow anyone to mint from your collection
-- **Requirements**:
-  - Minting must be enabled by owner
-  - User must not be on blacklist (if whitelist enabled)
-  - Supply must not be sold out
+### Supported Image Formats
 
----
+- PNG (recommended)
+- JPG/JPEG
+- GIF
+- WEBP
+- SVG
 
-## 4. The Complete Flow
+## Upload Process
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    1. DEPLOY COLLECTION                     │
-│                                                             │
-│  User → RealContractDeployment → Factory Contract          │
-│  Result: Contract Address (e.g., 0x445C...)               │
-│  Saved: user_contracts table in Supabase                   │
-└─────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│                   2. COLLECTION IS LIVE                      │
-│                                                             │
-│  • Contract deployed on blockchain                          │
-│  • Factory tracks address                                   │
-│  • Appears in "My Contracts"                                │
-│  • Ready for minting                                        │
-└─────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│                      3. MINT NFTs                           │
-│                                                             │
-│  Option A: Quick Mint (bulk, no metadata)                  │
-│  Option B: Create NFT (with image & metadata → IPFS)       │
-│  Option C: Public Mint (anyone can mint)                   │
-│                                                             │
-│  Each mint:                                                 │
-│  • Calls collection.mint(amount)                            │
-│  • Pays mint price + platform fee                          │
-│  • Increments token counter                                │
-│  • NFT assigned unique tokenId                             │
-│  • Stored in nfts table                                     │
-└─────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│                   4. NFTs ARE CREATED                        │
-│                                                             │
-│  • Each NFT has unique tokenId (0, 1, 2, ...)              │
-│  • Belongs to collection contract                          │
-│  • Owner can list on marketplace                           │
-│  • Creator earns royalties on sales                        │
-│  • Metadata stored on IPFS (permanent)                     │
-└─────────────────────────────────────────────────────────────┘
-```
+### Step 1: Deploy Your Contract
 
----
+First, deploy your NFT collection contract through the platform:
 
-## 5. Key Concepts
+1. Go to Profile → Create → Deploy Contract
+2. Set your collection details (name, symbol, max supply, etc.)
+3. Pay the deployment fee and confirm the transaction
+4. Wait for contract deployment confirmation
 
-### Collection vs NFT
+### Step 2: Prepare Your Metadata
 
-| Aspect | Collection | NFT |
-|--------|-----------|-----|
-| **Type** | Smart Contract | Individual Token |
-| **Address** | Contract Address | TokenId within contract |
-| **Uniqueness** | One per deployment | Many per collection |
-| **Minting** | Deployed once | Minted multiple times |
-| **Database** | `user_contracts` | `nfts` |
+1. Create your NFT images (recommended: 1000x1000px or higher)
+2. Generate JSON metadata files for each image
+3. Ensure file naming follows the convention (0.png, 0.json, 1.png, 1.json, etc.)
+4. Organize all files in a single folder
 
-### Example:
-```
-Collection: "Lumio Genesis" at 0x445C9Eb92Ae7451144C6d32068274fBd8d1d6bcD
-  ├── NFT #0: "Lumio Genesis #1" (tokenId: 0)
-  ├── NFT #1: "Lumio Genesis #2" (tokenId: 1)
-  ├── NFT #2: "Lumio Genesis #3" (tokenId: 2)
-  └── ... (up to maxSupply)
-```
+### Step 3: Upload to IPFS
 
----
+1. Go to Profile → Manage Contracts → Upload Metadata tab
+2. Select your deployed contract
+3. Click "Select Metadata Folder" and choose your prepared folder
+4. Review the file count and selection
+5. Click "Upload & Set Base URI"
+6. Wait for upload to complete (~30 seconds for 100 files)
 
-## 6. Syncing Deployed Contracts
+### Step 4: Set Base URI
 
-### The "Sync from Blockchain" Button
-Located in Profile → My Contracts, this button:
-1. Fetches all deployed collections from factory contract
-2. Reads collection details (name, symbol, supply, price)
-3. Saves missing contracts to database
-4. Ensures all your deployed contracts appear
+After successful upload:
 
-### When to Use:
-- After deploying from another wallet/device
-- If contract doesn't appear in "My Contracts"
-- To import existing collections
+1. The IPFS CID (Content Identifier) will be displayed
+2. Confirm the transaction in your wallet to set the base URI
+3. Wait for transaction confirmation
+4. Your collection metadata is now live!
 
----
+## Minting Process
 
-## 7. IPFS & Pinata Integration
+### Owner Minting (Free)
 
-### Why IPFS?
-- **Decentralized**: No single point of failure
-- **Permanent**: Content-addressable (hash-based)
-- **Standard**: NFT metadata standard (ERC-721)
+As the contract owner, you can mint NFTs for free:
 
-### Pinata Service:
-We use Pinata to upload to IPFS because:
-- Reliable IPFS gateway
-- Fast uploads
-- Metadata management
-- Professional infrastructure
+1. Go to Live Collections page
+2. Find your collection
+3. Click on it to open the minting interface
+4. Use "Quick Mint" to mint without paying fees
+5. Specify the amount to mint
+6. Confirm transaction
 
-### What Gets Uploaded:
-1. **Image** → IPFS hash (e.g., `QmX...`)
-2. **Metadata JSON** → IPFS hash with image reference
-3. **NFT** → Minted with metadata URI
+The minted NFTs will automatically use the metadata from IPFS:
+- Token ID 0 → `ipfs://{CID}/0.json` → displays `0.png`
+- Token ID 1 → `ipfs://{CID}/1.json` → displays `1.png`
+- And so on...
 
-```
-Image File → Pinata → ipfs://QmImageHash
-                            ↓
-Metadata JSON → Pinata → ipfs://QmMetadataHash
-                            ↓
-NFT Mint → Blockchain → tokenURI = ipfs://QmMetadataHash
-```
+### Public Minting
 
----
+To allow others to mint from your collection:
 
-## 8. Summary
+1. Go to Profile → Manage Contracts
+2. Toggle "Public Minting" on your contract
+3. Set a mint price (in G tokens)
+4. Users can now mint by paying the set price
 
-**To create and sell NFTs on Lumio:**
+## Important Notes
 
-1. ✅ **Deploy Collection**: Create your NFT collection contract
-2. ✅ **Mint NFTs**: Create individual NFTs in the collection
-3. ✅ **List on Marketplace**: Set price and list for sale
-4. ✅ **Earn Royalties**: Receive royalties on secondary sales
+### Base URI Format
 
-**Remember:**
-- Collection = Container (deployed once)
-- NFT = Individual token (minted multiple times)
-- Minting = Creating NFTs from a collection
-- Metadata = Stored on IPFS (images, attributes)
+- The base URI is automatically set as: `ipfs://{CID}/`
+- When users mint token ID 5, the contract will look for: `ipfs://{CID}/5.json`
+- The JSON file should reference: `"image": "5.png"`
 
----
+### File Limits
 
-## Need Help?
-- Use the "Contact Support" button in the footer
-- Admins see messages in the Admin Panel
-- Users chat with support via the floating chat button
+- Maximum folder size: 500MB
+- Maximum file count: 10,000 files
+- Individual file size limit: 5MB per file
 
----
+### IPFS Gateways
 
-**Happy Minting! 🚀**
+Your metadata will be accessible via multiple IPFS gateways:
+- `https://gateway.pinata.cloud/ipfs/{CID}`
+- `https://ipfs.io/ipfs/{CID}`
+- `https://cloudflare-ipfs.com/ipfs/{CID}`
+
+### Updating Metadata
+
+To update your collection's metadata:
+
+1. Prepare a new metadata folder
+2. Upload it via the same process
+3. The base URI will be updated to the new IPFS CID
+4. **Note**: Already minted NFTs will now point to the new metadata
+
+### Troubleshooting
+
+**Upload fails:**
+- Check file naming convention
+- Ensure all files are under 5MB
+- Verify you have both images and JSON files
+
+**Metadata not showing:**
+- Wait a few minutes for IPFS propagation
+- Check if base URI is set correctly on contract
+- Verify JSON format is correct
+
+**Transaction fails:**
+- Ensure you're the contract owner
+- Check you have enough G tokens for gas
+- Try again after a few minutes
+
+## Best Practices
+
+1. **Always backup your metadata folder** before uploading
+2. **Test with a small collection first** (e.g., 10 NFTs)
+3. **Use consistent image dimensions** for all NFTs
+4. **Double-check file naming** before uploading
+5. **Keep metadata immutable** once uploaded (IPFS is permanent)
+6. **Include descriptive attributes** for better marketplace display
+
+## Example Workflow
+
+1. Create 100 NFT images (0.png to 99.png)
+2. Generate 100 JSON files (0.json to 99.json)
+3. Deploy contract with max supply of 100
+4. Upload folder to IPFS via platform
+5. Set base URI on contract
+6. Enable public minting
+7. Users can now mint NFTs 0-99 with proper metadata
+
+## Support
+
+For issues or questions:
+- Check the API Documentation
+- Visit the troubleshooting guide
+- Contact support via the messaging system
