@@ -7,8 +7,10 @@ import { LiveMintInterface } from "@/components/profile/LiveMintInterface";
 import { Footer } from "@/components/layout/footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, Shield } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { ArrowLeft, Shield, Globe, Users } from "lucide-react";
 import { useWallet } from "@/hooks/useWallet";
+import { usePublicLiveContracts } from "@/hooks/usePublicLiveContracts";
 
 const Live = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -94,9 +96,116 @@ const Live = () => {
     );
   }
 
+  const { publicContracts, loading } = usePublicLiveContracts();
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
+      
+      {/* Public Live Contracts Section */}
+      <section className="py-16 bg-background">
+        <div className="container mx-auto px-4">
+          <div className="flex items-center gap-3 mb-8">
+            <Globe className="w-6 h-6 text-primary" />
+            <h2 className="text-3xl font-bold">Public Live Minting</h2>
+            <Badge variant="secondary" className="bg-primary/20">
+              {publicContracts.length} Public
+            </Badge>
+          </div>
+
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3].map((i) => (
+                <Card key={i} className="animate-pulse">
+                  <div className="aspect-square bg-muted rounded-t-lg" />
+                  <CardContent className="p-4">
+                    <div className="h-4 bg-muted rounded mb-2" />
+                    <div className="h-3 bg-muted rounded w-2/3" />
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : publicContracts.length === 0 ? (
+            <Card>
+              <CardContent className="py-12 text-center">
+                <Globe className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                <h3 className="text-lg font-semibold mb-2">No Public Contracts</h3>
+                <p className="text-muted-foreground">
+                  No contracts are currently available for public minting
+                </p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {publicContracts.map((contract) => (
+                <Card key={contract.contract_id} className="group overflow-hidden hover:shadow-lg transition-all">
+                  <div className="relative aspect-square bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
+                    <div className="text-center p-6">
+                      <h3 className="text-2xl font-bold mb-2">{contract.contract_name}</h3>
+                      <Badge variant="secondary" className="text-sm">
+                        {contract.contract_symbol}
+                      </Badge>
+                    </div>
+                    <div className="absolute top-3 left-3">
+                      <Badge className="bg-green-500 text-white">
+                        <Globe className="w-3 h-3 mr-1" />
+                        Public
+                      </Badge>
+                    </div>
+                    {contract.is_verified && (
+                      <div className="absolute top-3 right-3">
+                        <Badge variant="default">Verified</Badge>
+                      </div>
+                    )}
+                  </div>
+                  
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-2 mb-3">
+                      {contract.creator_avatar ? (
+                        <img
+                          src={contract.creator_avatar}
+                          alt={contract.creator_name}
+                          className="w-6 h-6 rounded-full"
+                        />
+                      ) : (
+                        <div className="w-6 h-6 rounded-full bg-primary/20" />
+                      )}
+                      <span className="text-sm text-muted-foreground">
+                        by {contract.creator_name || contract.creator_wallet.slice(0, 6) + '...'}
+                      </span>
+                    </div>
+                    
+                    <div className="space-y-2 mb-4">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Minted:</span>
+                        <span className="font-medium">{contract.total_minted} / {contract.max_supply}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Price:</span>
+                        <Badge variant="outline" className="font-mono">
+                          {contract.mint_price} G
+                        </Badge>
+                      </div>
+                    </div>
+                    
+                    <Button 
+                      className="w-full"
+                      onClick={() => {
+                        setSearchParams({ mint: contract.contract_address, name: contract.contract_name });
+                        setShowMinting(true);
+                      }}
+                    >
+                      <Users className="w-4 h-4 mr-2" />
+                      Mint Now
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
       <LiveCollections />
       <Footer />
     </div>

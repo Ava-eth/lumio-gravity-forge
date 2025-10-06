@@ -106,6 +106,16 @@ export function CollectionMetadataUpload({ contractAddress, contractName }: Coll
         description: `Files uploaded to IPFS: ${cid}`,
       });
 
+      // Update database with base_uri
+      const { error: dbError } = await supabase
+        .from('user_contracts')
+        .update({ base_uri: `ipfs://${cid}/` })
+        .eq('contract_address', contractAddress);
+
+      if (dbError) {
+        console.error('Failed to update base_uri:', dbError);
+      }
+
       // Call setBaseURI on the contract
       const baseURI = `ipfs://${cid}/`;
       

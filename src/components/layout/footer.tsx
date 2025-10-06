@@ -16,11 +16,11 @@ export function Footer() {
           {/* Links */}
           <div className="flex flex-wrap justify-center gap-6 text-sm items-center">
             <ContactForm />
-            <a href="#" className="text-muted-foreground hover:text-lumio-primary transition-colors">About us</a>
-            <a href="#" className="text-muted-foreground hover:text-lumio-primary transition-colors">
+            <a href="/about" className="text-muted-foreground hover:text-lumio-primary transition-colors">About us</a>
+            <a href="/terms" className="text-muted-foreground hover:text-lumio-primary transition-colors">
               Terms of Service
             </a>
-            <a href="#" className="text-muted-foreground hover:text-lumio-primary transition-colors">
+            <a href="/privacy" className="text-muted-foreground hover:text-lumio-primary transition-colors">
               Privacy Policy
             </a>
           </div>
