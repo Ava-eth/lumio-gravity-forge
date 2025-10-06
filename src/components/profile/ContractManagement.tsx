@@ -5,11 +5,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useUserContracts, type UserContract } from '@/hooks/useUserContracts';
-import { Settings, Trash2, Edit, ExternalLink } from 'lucide-react';
+import { Settings, Trash2, Edit, ExternalLink, Upload } from 'lucide-react';
 import { useWallet } from '@/hooks/useWallet';
+import { CollectionMetadataUpload } from './CollectionMetadataUpload';
 
 export function ContractManagement() {
   const { toast } = useToast();
@@ -121,60 +123,85 @@ export function ContractManagement() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
-          {contracts.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              No contracts found
-            </div>
-          ) : (
-            contracts.map((contract) => (
-              <div
-                key={contract.contract_address}
-                className="flex items-center justify-between p-4 border rounded-lg"
-              >
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <h3 className="font-semibold">{contract.contract_name}</h3>
-                    <Badge variant="secondary">{contract.contract_symbol}</Badge>
-                    {contract.is_verified && (
-                      <Badge variant="default" className="text-xs">Verified</Badge>
-                    )}
-                  </div>
-                  <div className="text-sm text-muted-foreground space-y-1">
-                    <div className="flex items-center gap-2">
-                      <code className="text-xs">{contract.contract_address}</code>
-                      <a
-                        href={`https://explorer.gravity.xyz/address/${contract.contract_address}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-primary hover:underline"
-                      >
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    </div>
-                    <div>Minted: {contract.total_minted} / {contract.max_supply}</div>
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleEdit(contract)}
-                  >
-                    <Edit className="w-4 h-4" />
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleDelete(contract.contract_address)}
-                  >
-                    <Trash2 className="w-4 h-4 text-destructive" />
-                  </Button>
-                </div>
+        <Tabs defaultValue="list" className="w-full">
+          <TabsList className="grid w-full grid-cols-2 mb-4">
+            <TabsTrigger value="list">Contract List</TabsTrigger>
+            <TabsTrigger value="upload">Upload Metadata</TabsTrigger>
+          </TabsList>
+
+          {/* Contract List Tab */}
+          <TabsContent value="list" className="space-y-4">
+            {contracts.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                No contracts found
               </div>
-            ))
-          )}
-        </div>
+            ) : (
+              contracts.map((contract) => (
+                <div
+                  key={contract.contract_address}
+                  className="flex items-center justify-between p-4 border rounded-lg"
+                >
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <h3 className="font-semibold">{contract.contract_name}</h3>
+                      <Badge variant="secondary">{contract.contract_symbol}</Badge>
+                      {contract.is_verified && (
+                        <Badge variant="default" className="text-xs">Verified</Badge>
+                      )}
+                    </div>
+                    <div className="text-sm text-muted-foreground space-y-1">
+                      <div className="flex items-center gap-2">
+                        <code className="text-xs">{contract.contract_address}</code>
+                        <a
+                          href={`https://explorer.gravity.xyz/address/${contract.contract_address}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-primary hover:underline"
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+                      <div>Minted: {contract.total_minted} / {contract.max_supply}</div>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleEdit(contract)}
+                    >
+                      <Edit className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleDelete(contract.contract_address)}
+                    >
+                      <Trash2 className="w-4 h-4 text-destructive" />
+                    </Button>
+                  </div>
+                </div>
+              ))
+            )}
+          </TabsContent>
+
+          {/* Upload Metadata Tab */}
+          <TabsContent value="upload" className="space-y-4">
+            {contracts.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                No contracts found. Deploy a contract first.
+              </div>
+            ) : (
+              contracts.map((contract) => (
+                <CollectionMetadataUpload
+                  key={contract.contract_address}
+                  contractAddress={contract.contract_address}
+                  contractName={contract.contract_name}
+                />
+              ))
+            )}
+          </TabsContent>
+        </Tabs>
 
         {/* Edit Dialog */}
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
