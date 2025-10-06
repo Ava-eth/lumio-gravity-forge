@@ -4,10 +4,11 @@ import { SpotlightManager } from '@/components/admin/SpotlightManager';
 import { MessagesCenter } from '@/components/admin/MessagesCenter';
 import { ContractsManager } from '@/components/admin/ContractsManager';
 import { AdminManager } from '@/components/admin/AdminManager';
+import { PublicContractsManager } from '@/components/admin/PublicContractsManager';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { Loader2, Shield, ShieldCheck, Sparkles, Mail, FileText, Code, Users } from 'lucide-react';
+import { Loader2, Shield, ShieldCheck, Sparkles, Mail, FileText, Code, Users, Globe } from 'lucide-react';
 
 export default function Admin() {
   const { isAdmin, isLoading } = useAdminPrivileges();
@@ -64,7 +65,7 @@ export default function Admin() {
 
       <main className="container mx-auto px-4 py-8">
         <Tabs defaultValue="projects" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5 lg:w-auto">
+          <TabsList className="grid w-full grid-cols-6 lg:w-auto">
             <TabsTrigger value="projects" className="gap-2">
               <FileText className="h-4 w-4" />
               Projects
@@ -72,6 +73,10 @@ export default function Admin() {
             <TabsTrigger value="spotlight" className="gap-2">
               <Sparkles className="h-4 w-4" />
               Spotlight
+            </TabsTrigger>
+            <TabsTrigger value="public" className="gap-2">
+              <Globe className="h-4 w-4" />
+              Public
             </TabsTrigger>
             <TabsTrigger value="messages" className="gap-2">
               <Mail className="h-4 w-4" />
@@ -93,6 +98,10 @@ export default function Admin() {
 
           <TabsContent value="spotlight">
             <SpotlightManager />
+          </TabsContent>
+
+          <TabsContent value="public">
+            <PublicContractsManager />
           </TabsContent>
 
           <TabsContent value="messages">

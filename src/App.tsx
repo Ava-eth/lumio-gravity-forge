@@ -12,6 +12,10 @@ import Live from "./pages/Live";
 import Admin from "./pages/Admin";
 import Collections from "./pages/Collections";
 import Following from "./pages/Following";
+import Contact from "./pages/Contact";
+import About from "./pages/About";
+import Terms from "./pages/Terms";
+import Privacy from "./pages/Privacy";
 import NotFound from "./pages/NotFound";
 
 const App = () => (
@@ -34,6 +38,10 @@ const App = () => (
           <Route path="/collections" element={<Collections />} />
           <Route path="/following" element={<Following />} />
           <Route path="/admin" element={<Admin />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/privacy" element={<Privacy />} />
           
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />

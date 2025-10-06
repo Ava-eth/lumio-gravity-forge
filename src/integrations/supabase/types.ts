@@ -622,6 +622,7 @@ export type Database = {
       }
       user_contracts: {
         Row: {
+          base_uri: string | null
           contract_address: string
           contract_name: string
           contract_symbol: string
@@ -629,6 +630,7 @@ export type Database = {
           deployed_at: string
           deployment_tx_hash: string | null
           id: string
+          is_public: boolean | null
           is_verified: boolean | null
           max_supply: number
           mint_price: number
@@ -638,6 +640,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          base_uri?: string | null
           contract_address: string
           contract_name: string
           contract_symbol: string
@@ -645,6 +648,7 @@ export type Database = {
           deployed_at?: string
           deployment_tx_hash?: string | null
           id?: string
+          is_public?: boolean | null
           is_verified?: boolean | null
           max_supply: number
           mint_price?: number
@@ -654,6 +658,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          base_uri?: string | null
           contract_address?: string
           contract_name?: string
           contract_symbol?: string
@@ -661,6 +666,7 @@ export type Database = {
           deployed_at?: string
           deployment_tx_hash?: string | null
           id?: string
+          is_public?: boolean | null
           is_verified?: boolean | null
           max_supply?: number
           mint_price?: number
@@ -833,6 +839,10 @@ export type Database = {
         Args: { user_row: Database["public"]["Tables"]["users"]["Row"] }
         Returns: boolean
       }
+      contract_has_metadata: {
+        Args: { contract_addr: string }
+        Returns: boolean
+      }
       get_active_marketplace_items: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -915,6 +925,24 @@ export type Database = {
           price: number
           seller_wallet: string
           token_id: number
+        }[]
+      }
+      get_public_live_contracts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          base_uri: string
+          contract_address: string
+          contract_id: string
+          contract_name: string
+          contract_symbol: string
+          creator_avatar: string
+          creator_name: string
+          creator_wallet: string
+          deployed_at: string
+          is_verified: boolean
+          max_supply: number
+          mint_price: number
+          total_minted: number
         }[]
       }
       get_safe_user_profile: {
