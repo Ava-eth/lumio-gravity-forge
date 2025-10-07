@@ -53,6 +53,7 @@ export function PublicContractsManager() {
   };
 
   const togglePublicStatus = async (contractId: string, currentStatus: boolean, hasMetadata: boolean) => {
+    // Allow contract owners to make contracts public if they have metadata
     if (!hasMetadata && !currentStatus) {
       toast({
         title: "Cannot make contract public",
