@@ -68,7 +68,7 @@ const Contact = () => {
           </p> */}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
+        <div className="min-h-screen w-full px-4 sm:px-6 lg:px-8 py-12 flex flex-col items-center justify-center">
           {/* Contact Form & FAQ */}
           <div className="lg:col-span-2">
             {/* FAQ Section */}
