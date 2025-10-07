@@ -61,7 +61,7 @@ const Contact = () => {
 
       <main className="container mx-auto px-4 py-12">
         {/* Hero Section */}
-        <div className="text-center mb-12">
+        <div className="text-left mb-12">
           <h1 className="text-4xl md:text-5xl font-bold mb-4">Lumio Support</h1>
           {/* <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
             Have questions? We're here to help. Send us a message and we'll respond as soon as possible.
@@ -109,7 +109,7 @@ const Contact = () => {
               </div>
             </div>
 
-            <ContactForm />
+           
           </div>
 
           {/* Contact Information */}
@@ -121,10 +121,7 @@ const Contact = () => {
                     <Mail className="w-6 h-6 text-primary" />
                   </div>
                   <div>
-                    <h3 className="font-semibold mb-1">Email</h3>
-                    <p className="text-sm text-muted-foreground">
-                      support@lumionft.com
-                    </p>
+                    <ContactForm />
                   </div>
                 </div>
 
