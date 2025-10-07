@@ -233,6 +233,30 @@ export type Database = {
           },
         ]
       }
+      contract_whitelist: {
+        Row: {
+          added_by_wallet: string
+          contract_address: string
+          created_at: string
+          id: string
+          wallet_address: string
+        }
+        Insert: {
+          added_by_wallet: string
+          contract_address: string
+          created_at?: string
+          id?: string
+          wallet_address: string
+        }
+        Update: {
+          added_by_wallet?: string
+          contract_address?: string
+          created_at?: string
+          id?: string
+          wallet_address?: string
+        }
+        Relationships: []
+      }
       external_contracts: {
         Row: {
           added_by_admin: boolean | null
@@ -1085,6 +1109,10 @@ export type Database = {
       }
       is_platform_admin: {
         Args: { check_wallet: string }
+        Returns: boolean
+      }
+      is_wallet_whitelisted: {
+        Args: { contract_addr: string; wallet_addr: string }
         Returns: boolean
       }
       users_are_connected: {

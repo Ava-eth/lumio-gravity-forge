@@ -9,9 +9,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useUserContracts, type UserContract } from '@/hooks/useUserContracts';
-import { Settings, Trash2, Edit, ExternalLink, Upload } from 'lucide-react';
+import { Settings, Trash2, Edit, ExternalLink, Upload, List, Shield } from 'lucide-react';
 import { useWallet } from '@/hooks/useWallet';
 import { CollectionMetadataUpload } from './CollectionMetadataUpload';
+import { ContractWhitelistManager } from './ContractWhitelistManager';
 
 export function ContractManagement() {
   const { toast } = useToast();
@@ -123,11 +124,21 @@ export function ContractManagement() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <Tabs defaultValue="list" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 mb-4">
-            <TabsTrigger value="list">Contract List</TabsTrigger>
-            <TabsTrigger value="upload">Upload Metadata</TabsTrigger>
-          </TabsList>
+      <Tabs defaultValue="list" className="w-full">
+        <TabsList className="grid w-full grid-cols-3 mb-4">
+          <TabsTrigger value="list" className="flex items-center gap-2">
+            <List className="w-4 h-4" />
+            Contract List
+          </TabsTrigger>
+          <TabsTrigger value="upload" className="flex items-center gap-2">
+            <Upload className="w-4 h-4" />
+            Upload Metadata
+          </TabsTrigger>
+          <TabsTrigger value="whitelist" className="flex items-center gap-2">
+            <Shield className="w-4 h-4" />
+            Whitelist
+          </TabsTrigger>
+        </TabsList>
 
           {/* Contract List Tab */}
           <TabsContent value="list" className="space-y-4">
@@ -200,8 +211,18 @@ export function ContractManagement() {
                 />
               ))
             )}
-          </TabsContent>
-        </Tabs>
+        </TabsContent>
+        
+        <TabsContent value="whitelist">
+          {contracts.map((contract) => (
+            <ContractWhitelistManager
+              key={contract.contract_address}
+              contractAddress={contract.contract_address}
+              contractName={contract.contract_name}
+            />
+          ))}
+        </TabsContent>
+      </Tabs>
 
         {/* Edit Dialog */}
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
