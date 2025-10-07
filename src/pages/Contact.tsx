@@ -114,16 +114,14 @@ const Contact = () => {
 
           {/* Contact Information */}
           <div className="space-y-6">
-            <Card>
-              <CardContent className="p-6 space-y-6">
-               
-                   <div>
-                    <ContactForm />
-                  </div>
-                 
-             
-              </CardContent>
-            </Card>
+           <div className="flex justify-center items-start w-full">
+  <Card className="w-full max-w-md bg-transparent border border-blue-500/40 shadow-lg">
+    <CardContent className="p-6 space-y-6">
+      <ContactForm />
+    </CardContent>
+  </Card>
+</div>
+
 
             <Card>
               <CardContent className="p-6">
