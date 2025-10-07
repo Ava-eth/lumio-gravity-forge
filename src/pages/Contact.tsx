@@ -77,9 +77,9 @@ const Contact = () => {
           </div>
         </div>
       </main>
-<div>
-                    <ContactForm />
-                  </div>
+
+      <ContactForm />
+                  
       <Footer />
     </div>;
 };
