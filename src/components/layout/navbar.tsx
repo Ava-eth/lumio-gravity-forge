@@ -51,7 +51,7 @@ export function Navbar() {
 
           {/* Navigation Links - Responsive */}
           <div className="hidden md:flex items-center justify-center flex-1 max-w-lg">
-            <div className="flex items-center space-x-6">
+            <div className="flex items-center space-x-4">
               <NavigationMenu>
                  <NavigationMenuList>
                   <NavigationMenuItem>
