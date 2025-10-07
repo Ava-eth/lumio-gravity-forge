@@ -26,6 +26,26 @@ const faqs = [
     answer:
       "Yes, Lumio integrates ERC2981 royalties by default, so creators earn automatically on secondary sales.",
   },
+   {
+    question: "Does Lumio support royalties?",
+    answer:
+      "Yes, Lumio integrates ERC2981 royalties by default, so creators earn automatically on secondary sales.",
+  },
+   {
+    question: "Does Lumio support royalties?",
+    answer:
+      "Yes, Lumio integrates ERC2981 royalties by default, so creators earn automatically on secondary sales.",
+  },
+   {
+    question: "Does Lumio support royalties?",
+    answer:
+      "Yes, Lumio integrates ERC2981 royalties by default, so creators earn automatically on secondary sales.",
+  },
+   {
+    question: "Does Lumio support royalties?",
+    answer:
+      "Yes, Lumio integrates ERC2981 royalties by default, so creators earn automatically on secondary sales.",
+  },
 ];
 
 const Contact = () => {
@@ -42,10 +62,10 @@ const Contact = () => {
       <main className="container mx-auto px-4 py-12">
         {/* Hero Section */}
         <div className="text-center mb-12">
-          <h1 className="text-4xl md:text-5xl font-bold mb-4">Contact Support</h1>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+          <h1 className="text-4xl md:text-5xl font-bold mb-4">Lumio Support</h1>
+          {/* <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
             Have questions? We're here to help. Send us a message and we'll respond as soon as possible.
-          </p>
+          </p> */}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
@@ -55,7 +75,7 @@ const Contact = () => {
             <div className="w-full flex justify-center items-center py-16 bg-transparent">
               <div className="w-full max-w-4xl px-4 sm:px-6 lg:px-8">
                 <h2 className="text-3xl md:text-4xl font-bold text-center mb-10 text-white">
-                  Frequently Asked Questions
+                  FAQ
                 </h2>
 
                 <div className="space-y-4">
