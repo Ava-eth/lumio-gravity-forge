@@ -3,13 +3,6 @@ import { Footer } from "@/components/layout/footer";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { Card, CardContent } from "@/components/ui/card";
 import { Mail, MessageSquare, Clock, MapPin } from "lucide-react";
-"use client";
-
-import * as React from "react";
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown } from "lucide-react";
-
 
 
 const faqs = [
@@ -74,27 +67,7 @@ const Contact = () => {
                 <span className="text-lg font-medium text-white">
                   {faq.question}
                 </span>
-                <motion.div
-                  animate={{ rotate: activeIndex === index ? 180 : 0 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <ChevronDown className="text-blue-400" />
-                </motion.div>
               </button>
-
-              <AnimatePresence>
-                {activeIndex === index && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.3 }}
-                    className="px-6 pb-4 text-gray-300"
-                  >
-                    {faq.answer}
-                  </motion.div>
-                )}
-              </AnimatePresence>
             </div>
           ))}
         </div>
