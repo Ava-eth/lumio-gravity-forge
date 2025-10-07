@@ -3,6 +3,13 @@ import { Footer } from "@/components/layout/footer";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { Card, CardContent } from "@/components/ui/card";
 import { Mail, MessageSquare, Clock, MapPin } from "lucide-react";
+"use client";
+
+import * as React from "react";
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ChevronDown } from "lucide-react";
+
 
 
 const faqs = [
