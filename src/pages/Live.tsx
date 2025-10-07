@@ -19,6 +19,7 @@ const Live = () => {
   const contractName = searchParams.get("name");
   const [showMinting, setShowMinting] = useState(false);
   const { user, isConnected } = useWallet();
+  const { publicContracts, loading } = usePublicLiveContracts();
 
   useEffect(() => {
     if (mintContract) {
@@ -95,8 +96,6 @@ const Live = () => {
       </div>
     );
   }
-
-  const { publicContracts, loading } = usePublicLiveContracts();
 
   return (
     <div className="min-h-screen bg-background">
