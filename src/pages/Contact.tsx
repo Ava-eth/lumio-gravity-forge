@@ -113,74 +113,8 @@ const Contact = () => {
           </div>
 
           {/* Contact Information */}
-          <div className="space-y-6">
-            <Card>
-              <CardContent className="p-6 space-y-6">
-                <div className="flex items-start gap-4">
-                  <div className="p-3 bg-primary/10 rounded-lg">
-                    <Mail className="w-6 h-6 text-primary" />
-                  </div>
-                  <div>
-                    <ContactForm />
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="p-3 bg-primary/10 rounded-lg">
-                    <MessageSquare className="w-6 h-6 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold mb-1">Live Chat</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Available for verified creators
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="p-3 bg-primary/10 rounded-lg">
-                    <Clock className="w-6 h-6 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold mb-1">Response Time</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Usually within 24 hours
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4">
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent className="p-6">
-                <h3 className="font-semibold mb-3">FAQ</h3>
-                <div className="space-y-3 text-sm">
-                  <div>
-                    <p className="font-medium">How do I become a verified creator?</p>
-                    <p className="text-muted-foreground">
-                      Complete your profile and verify via Galxe Passport
-                    </p>
-                  </div>
-                  <div>
-                    <p className="font-medium">What are the platform fees?</p>
-                    <p className="text-muted-foreground">
-                      50 G per NFT mint, 500 G collection fee, 1000 G deployment
-                    </p>
-                  </div>
-                  <div>
-                    <p className="font-medium">How long does IPFS upload take?</p>
-                    <p className="text-muted-foreground">
-                      Usually 30-60 seconds for 100 files
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
+          
+         <ContactForm />
       </main>
 
       <Footer />
