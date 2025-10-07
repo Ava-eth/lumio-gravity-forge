@@ -3,6 +3,8 @@ import { Footer } from "@/components/layout/footer";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { Card, CardContent } from "@/components/ui/card";
 import { Mail, MessageSquare, Clock, MapPin } from "lucide-react";
+import { FAQSection } from "@/components/sections/FAQSection";
+
 
 const Contact = () => {
   return (
@@ -21,6 +23,7 @@ const Contact = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
           {/* Contact Form */}
           <div className="lg:col-span-2">
+            <FAQSection />
             <ContactForm />
           </div>
 
