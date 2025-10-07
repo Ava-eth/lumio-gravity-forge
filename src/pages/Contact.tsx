@@ -150,15 +150,6 @@ const Contact = () => {
                 </div>
 
                 <div className="flex items-start gap-4">
-                  <div className="p-3 bg-primary/10 rounded-lg">
-                    <MapPin className="w-6 h-6 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold mb-1">Based In</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Gravity Chain Ecosystem
-                    </p>
-                  </div>
                 </div>
               </CardContent>
             </Card>
