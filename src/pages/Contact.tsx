@@ -1,7 +1,6 @@
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { ContactForm } from "@/components/contact/ContactForm";
-import { Card, CardContent } from "@/components/ui/card";
 import { Mail, MessageSquare, Clock, MapPin, ChevronDown } from "lucide-react";
 import { useState } from "react";
 
