@@ -43,6 +43,12 @@ export function Footer() {
                 <Github className="w-4 h-4" />
               </Button>
             </a>
+            {/* External link to Discord */}
+            <a href="https://discord.gg/yourinvitecode" target="_blank" rel="noopener noreferrer">
+              <Button variant="ghost" size="sm" className="p-2 hover:bg-white/10">
+                <FaDiscord className="w-4 h-4" />
+              </Button>
+            </a>
           </div>
         </div>
       </div>
