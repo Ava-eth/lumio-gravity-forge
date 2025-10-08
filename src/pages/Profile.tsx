@@ -16,7 +16,7 @@ import { ProfileSidebar } from '@/components/profile/ProfileSidebar';
 import { ProfileSettings } from '@/components/profile/ProfileSettings';
 import { LiveMintInterface } from '@/components/profile/LiveMintInterface';
 import { AuctionInterface } from '@/components/profile/AuctionInterface';
-import { NFTMintingInterface } from '@/components/nft/NFTMintingInterface';
+import { UnifiedNFTCreationInterface } from '@/components/nft/UnifiedNFTCreationInterface';
 import { DeployedContracts } from '@/components/profile/DeployedContracts';
 import { Edit, Plus, Globe, MessageCircle, Twitter, Instagram, DollarSign } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -270,9 +270,7 @@ export default function Profile() {
       case 'settings':
         return <ProfileSettings profileUser={profileUser} onUpdateProfile={handleUpdateProfile} />;
       case 'create':
-        return <NFTMintingInterface />;
-      case 'live-mint':
-        return <LiveMintInterface />;
+        return <UnifiedNFTCreationInterface />;
       case 'auction':
         return <AuctionInterface />;
       default:
@@ -396,7 +394,7 @@ export default function Profile() {
                     {nfts.map(nft => <ProfileNFTCard key={nft.id} nft={nft} showActions={isOwnProfile} canSell={profileUser?.is_verified_creator || false} onUpdate={fetchCollections} />)}
                   </div> : <div className="text-center py-16">
                     <p className="text-muted-foreground mb-4">No NFTs found</p>
-                    {isOwnProfile && <Button onClick={() => setActiveView('create')}>Create your first NFT</Button>}
+                    {isOwnProfile && <Button onClick={() => setActiveView('create')}>Deploy a collection to mint NFTs</Button>}
                   </div>}
               </TabsContent>
               
@@ -423,7 +421,7 @@ export default function Profile() {
                       </Card>)}
                   </div> : <div className="text-center py-16">
                     <p className="text-muted-foreground mb-4">No collections found</p>
-                    {isOwnProfile && <Button onClick={() => setActiveView('create')}>Create your first collection</Button>}
+                    {isOwnProfile && <Button onClick={() => setActiveView('create')}>Deploy your first collection</Button>}
                   </div>}
               </TabsContent>
               
@@ -432,7 +430,7 @@ export default function Profile() {
                     {nfts.filter(nft => nft.is_listed).map(nft => <ProfileNFTCard key={nft.id} nft={nft} showActions={isOwnProfile} canSell={profileUser?.is_verified_creator || false} onUpdate={fetchCollections} />)}
                   </div> : <div className="text-center py-16">
                     <p className="text-muted-foreground mb-4">No listed NFTs found</p>
-                    {isOwnProfile && <Button onClick={() => setActiveView('create')}>List your first NFT</Button>}
+                    {isOwnProfile && <Button onClick={() => setActiveView('create')}>Deploy a collection to mint NFTs</Button>}
                   </div>}
               </TabsContent>
               
@@ -472,7 +470,7 @@ export default function Profile() {
               <SidebarTrigger className="-ml-1" />
               <div className="flex items-center gap-2">
                 <h2 className="text-lg font-semibold">
-                  {activeView === 'overview' ? 'Profile' : activeView === 'settings' ? 'Settings' : activeView === 'contracts' ? 'Contracts' : activeView === 'create' ? 'Create NFT' : activeView === 'live-mint' ? 'Live Mint' : activeView === 'auction' ? 'Auction' : 'Profile'}
+                  {activeView === 'overview' ? 'Profile' : activeView === 'settings' ? 'Settings' : activeView === 'contracts' ? 'Contracts' : activeView === 'create' ? 'Create & Manage' : activeView === 'auction' ? 'Auction' : 'Profile'}
                 </h2>
               </div>
             </div>

@@ -35,14 +35,9 @@ export function ProfileSidebar({
     description: 'Account settings'
   }, {
     id: 'create',
-    title: 'Create NFT',
+    title: 'Create & Manage',
     icon: Plus,
-    description: 'Create new NFT'
-  }, {
-    id: 'live-mint',
-    title: 'Live Mint',
-    icon: Zap,
-    description: 'Mint from existing contracts'
+    description: 'Deploy collections and mint NFTs'
   }, {
     id: 'auction',
     title: 'Auction',
