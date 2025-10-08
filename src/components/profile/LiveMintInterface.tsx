@@ -11,6 +11,7 @@ import { parseEther, formatEther } from 'viem';
 import { Zap, ExternalLink, Coins, Rocket, Package } from 'lucide-react';
 import { NFT_COLLECTION_ABI, NFT_COLLECTION_FACTORY_CONFIG, PLATFORM_FEES } from '@/config/contracts';
 import { useUserContracts } from '@/hooks/useUserContracts';
+import { supabase } from '@/integrations/supabase/client';
 
 export function LiveMintInterface() {
   const { address } = useAccount();
@@ -70,6 +71,81 @@ export function LiveMintInterface() {
   });
 
   const isOwner = address && contractOwner && address.toLowerCase() === contractOwner.toLowerCase();
+
+  // Record minted NFTs in database after successful transaction
+  useEffect(() => {
+    if (isSuccess && hash && selectedContract && address) {
+      recordMintedNFTs();
+    }
+  }, [isSuccess, hash]);
+
+  const recordMintedNFTs = async () => {
+    try {
+      console.log('Recording minted NFTs to database...');
+      
+      // Get user ID from wallet address
+      const { data: userData, error: userError } = await supabase
+        .from('users')
+        .select('id')
+        .eq('wallet_address', address)
+        .single();
+
+      if (userError || !userData) {
+        console.error('User not found:', userError);
+        return;
+      }
+
+      // Get current token counter to know which tokens were minted
+      const currentCounter = tokenCounter ? Number(tokenCounter) : 0;
+      const mintedAmount = parseInt(amount || '1');
+      const startTokenId = currentCounter - mintedAmount;
+
+      console.log(`Creating ${mintedAmount} NFT records, token IDs: ${startTokenId} to ${currentCounter - 1}`);
+
+      // Create NFT records for each minted token
+      const nftRecords = [];
+      for (let i = 0; i < mintedAmount; i++) {
+        const tokenId = startTokenId + i;
+        nftRecords.push({
+          name: `${selectedContractData?.contract_name || 'NFT'} #${tokenId}`,
+          description: `Minted from ${selectedContractData?.contract_name} collection`,
+          image_url: 'https://via.placeholder.com/400', // Placeholder until metadata is set
+          token_id: tokenId,
+          contract_address: selectedContract.toLowerCase(),
+          is_minted: true,
+          owner_id: userData.id,
+          creator_id: userData.id,
+          mint_tx_hash: hash,
+        });
+      }
+
+      const { error: insertError } = await supabase
+        .from('nfts')
+        .insert(nftRecords);
+
+      if (insertError) {
+        console.error('Error inserting NFT records:', insertError);
+      } else {
+        console.log(`✅ Successfully recorded ${mintedAmount} NFTs in database`);
+        toast({
+          title: "NFTs Recorded",
+          description: `${mintedAmount} NFT(s) added to your profile`,
+        });
+      }
+
+      // Update contract total_minted count
+      const { error: updateError } = await supabase
+        .from('user_contracts')
+        .update({ total_minted: currentCounter })
+        .eq('contract_address', selectedContract.toLowerCase());
+
+      if (updateError) {
+        console.error('Error updating contract stats:', updateError);
+      }
+    } catch (error) {
+      console.error('Error recording minted NFTs:', error);
+    }
+  };
 
   const handleLiveMint = async () => {
     if (!address) {
