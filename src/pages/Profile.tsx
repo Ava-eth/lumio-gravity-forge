@@ -22,6 +22,7 @@ import { Edit, Plus, Globe, MessageCircle, Twitter, Instagram, DollarSign } from
 import { useToast } from '@/hooks/use-toast';
 import { useUserStats } from '@/hooks/useUserStats';
 import { FollowersModal } from '@/components/profile/FollowersModal';
+import { SyncMintedNFTs } from '@/components/profile/SyncMintedNFTs';
 import { useFollow } from '@/hooks/useFollow';
 export default function Profile() {
   const {
@@ -382,6 +383,11 @@ export default function Profile() {
               </TabsList>
               
               <TabsContent value="nfts" className="mt-6">
+                {isOwnProfile && (
+                  <div className="mb-6">
+                    <SyncMintedNFTs />
+                  </div>
+                )}
                 {profileUser?.profile_visibility === 'private' && !isOwnProfile ? <div className="text-center py-16">
                     <p className="text-muted-foreground">This profile is private</p>
                   </div> : profileUser?.privacy_settings?.show_nft_collection === false && !isOwnProfile ? <div className="text-center py-16">
