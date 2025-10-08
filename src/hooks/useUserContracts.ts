@@ -14,6 +14,7 @@ export interface UserContract {
   total_nfts_created: number;
   deployed_at: string;
   is_verified: boolean;
+  is_public?: boolean;
 }
 
 export function useUserContracts() {

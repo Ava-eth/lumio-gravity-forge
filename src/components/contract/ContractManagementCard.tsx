@@ -1,9 +1,13 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ExternalLink, Copy, Settings, TrendingUp } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { ExternalLink, Copy, Settings, TrendingUp, Globe } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { UserContract } from "@/hooks/useUserContracts";
+import { supabase } from "@/integrations/supabase/client";
+import { useState } from "react";
 interface ContractManagementCardProps {
   contract: UserContract;
   onManage?: (contractAddress: string) => void;
@@ -12,9 +16,9 @@ export function ContractManagementCard({
   contract,
   onManage
 }: ContractManagementCardProps) {
-  const {
-    toast
-  } = useToast();
+  const { toast } = useToast();
+  const [isPublic, setIsPublic] = useState(contract.is_public || false);
+  const [isTogglingPublic, setIsTogglingPublic] = useState(false);
   const copyAddress = () => {
     navigator.clipboard.writeText(contract.contract_address);
     toast({
@@ -33,6 +37,35 @@ export function ContractManagementCard({
     });
   };
   const mintingProgress = contract.max_supply > 0 ? contract.total_minted / contract.max_supply * 100 : 0;
+
+  const togglePublicStatus = async (checked: boolean) => {
+    setIsTogglingPublic(true);
+    try {
+      const { error } = await supabase
+        .from('user_contracts')
+        .update({ is_public: checked })
+        .eq('contract_address', contract.contract_address);
+
+      if (error) throw error;
+
+      setIsPublic(checked);
+      toast({
+        title: checked ? "Contract is now public" : "Contract is now private",
+        description: checked 
+          ? "Whitelisted users can now mint from this contract" 
+          : "Only you can mint from this contract",
+      });
+    } catch (error: any) {
+      console.error('Error toggling public status:', error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update contract status",
+        variant: "destructive"
+      });
+    } finally {
+      setIsTogglingPublic(false);
+    }
+  };
   return <Card className="hover:shadow-lg transition-shadow">
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
@@ -96,8 +129,29 @@ export function ContractManagementCard({
           </code>
         </div>
 
+        <div className="pt-2 border-t">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Globe className="w-4 h-4 text-muted-foreground" />
+              <Label htmlFor={`public-${contract.contract_id}`} className="text-sm cursor-pointer">
+                Public Minting
+              </Label>
+            </div>
+            <Switch
+              id={`public-${contract.contract_id}`}
+              checked={isPublic}
+              onCheckedChange={togglePublicStatus}
+              disabled={isTogglingPublic}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground mt-2">
+            {isPublic 
+              ? "Whitelisted users can mint from this contract" 
+              : "Only you can mint from this contract"}
+          </p>
+        </div>
+
         <div className="flex gap-2">
-          
           <Button variant="default" size="sm" className="flex-1" onClick={() => window.location.href = `/live?mint=${contract.contract_address}&name=${encodeURIComponent(contract.contract_name)}`}>
             <TrendingUp className="w-3 h-3 mr-1" />
             Mint NFTs

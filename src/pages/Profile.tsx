@@ -62,10 +62,11 @@ export default function Profile() {
     isLoading: isLoadingProfile
   } = useUserDataByWallet(targetAddress);
 
-  // Fetch NFTs and activities using regular queries
+  // Fetch NFTs and activities using regular queries with real-time updates
   const {
     data: nfts = [],
-    isLoading: isLoadingNFTs
+    isLoading: isLoadingNFTs,
+    refetch: refetchNFTs
   } = useQuery({
     queryKey: ['userNFTs', targetAddress],
     queryFn: async () => {
@@ -81,6 +82,32 @@ export default function Profile() {
     },
     enabled: !!targetAddress && !!profileUser?.id
   });
+
+  // Real-time subscription for NFTs
+  useEffect(() => {
+    if (!profileUser?.id) return;
+
+    const channel = supabase
+      .channel('nfts-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'nfts',
+          filter: `owner_id=eq.${profileUser.id}`
+        },
+        (payload) => {
+          console.log('NFT change detected:', payload);
+          refetchNFTs();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [profileUser?.id, refetchNFTs]);
   const {
     data: activities = [],
     isLoading: isLoadingActivity
