@@ -33,8 +33,10 @@ const Live = () => {
   };
 
   if (showMinting && mintContract) {
-    // Check if user is verified for metadata minting
-    const canMintWithMetadata = isConnected && user?.is_verified_creator;
+    // Find the contract details from publicContracts
+    const selectedContract = publicContracts.find(
+      c => c.contract_address.toLowerCase() === mintContract.toLowerCase()
+    );
 
     return (
       <div className="min-h-screen bg-background">
@@ -43,14 +45,70 @@ const Live = () => {
           <Button 
             variant="ghost" 
             onClick={handleBack}
-            className="mb-4"
+            className="mb-6"
           >
             <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Live Minting
+            Back to Live Collections
           </Button>
+
+          {/* Collection Info Header */}
+          {selectedContract && (
+            <Card className="mb-8 border-primary/20">
+              <CardContent className="p-6">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-2">
+                      <h1 className="text-3xl font-bold">{selectedContract.contract_name}</h1>
+                      {selectedContract.is_verified && (
+                        <Badge variant="default">Verified</Badge>
+                      )}
+                      <Badge variant="secondary" className="bg-green-500/20 text-green-600">
+                        <Globe className="w-3 h-3 mr-1" />
+                        Public Minting
+                      </Badge>
+                    </div>
+                    
+                    <div className="flex items-center gap-2 mb-4">
+                      {selectedContract.creator_avatar && (
+                        <img
+                          src={selectedContract.creator_avatar}
+                          alt={selectedContract.creator_name}
+                          className="w-6 h-6 rounded-full"
+                        />
+                      )}
+                      <span className="text-sm text-muted-foreground">
+                        by {selectedContract.creator_name || selectedContract.creator_wallet.slice(0, 6) + '...'}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-4">
+                      <div>
+                        <p className="text-sm text-muted-foreground mb-1">Mint Price</p>
+                        <p className="text-2xl font-bold text-primary">
+                          {selectedContract.mint_price} G
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground mb-1">Minted</p>
+                        <p className="text-2xl font-bold">
+                          {selectedContract.total_minted} / {selectedContract.max_supply}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground mb-1">Symbol</p>
+                        <Badge variant="outline" className="text-lg font-mono">
+                          {selectedContract.contract_symbol}
+                        </Badge>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
           
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Public Minting Interface - Available to Everyone */}
+            {/* Quick Mint Interface */}
             <div>
               <h2 className="text-xl font-bold mb-4">Quick Mint (No Metadata)</h2>
               <p className="text-sm text-muted-foreground mb-4">
@@ -59,7 +117,7 @@ const Live = () => {
               <LiveMintInterface />
             </div>
 
-            {/* Create NFT Interface with Metadata - Anyone Can Mint with Metadata */}
+            {/* Create NFT with Metadata */}
             <div>
               <h2 className="text-xl font-bold mb-4">Create NFT with Metadata</h2>
               <p className="text-sm text-muted-foreground mb-4">
@@ -67,7 +125,7 @@ const Live = () => {
               </p>
               <LiveNFTMintingInterface 
                 collectionAddress={mintContract}
-                collectionName={contractName || "Collection"}
+                collectionName={contractName || selectedContract?.contract_name || "Collection"}
               />
             </div>
           </div>
