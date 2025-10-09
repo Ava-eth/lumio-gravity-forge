@@ -24,6 +24,7 @@ import { useUserStats } from '@/hooks/useUserStats';
 import { FollowersModal } from '@/components/profile/FollowersModal';
 import { SyncMintedNFTs } from '@/components/profile/SyncMintedNFTs';
 import { useFollow } from '@/hooks/useFollow';
+import { ProfileNFTTab } from '@/components/profile/ProfileNFTTab';
 export default function Profile() {
   const {
     address
@@ -381,21 +382,25 @@ export default function Profile() {
               </TabsList>
               
               <TabsContent value="nfts" className="mt-6">
-                {isOwnProfile && (
-                  <div className="mb-6">
-                    <SyncMintedNFTs />
+                {profileUser?.profile_visibility === 'private' && !isOwnProfile ? (
+                  <div className="text-center py-16">
+                    <p className="text-muted-foreground">This profile is private</p>
+                  </div>
+                ) : profileUser?.privacy_settings?.show_nft_collection === false && !isOwnProfile ? (
+                  <div className="text-center py-16">
+                    <p className="text-muted-foreground">NFT collection hidden by user</p>
+                  </div>
+                ) : profileUser?.id ? (
+                  <ProfileNFTTab 
+                    userId={profileUser.id}
+                    userAddress={targetAddress || ''}
+                    isOwnProfile={isOwnProfile}
+                  />
+                ) : (
+                  <div className="text-center py-16">
+                    <p className="text-muted-foreground">Loading...</p>
                   </div>
                 )}
-                {profileUser?.profile_visibility === 'private' && !isOwnProfile ? <div className="text-center py-16">
-                    <p className="text-muted-foreground">This profile is private</p>
-                  </div> : profileUser?.privacy_settings?.show_nft_collection === false && !isOwnProfile ? <div className="text-center py-16">
-                    <p className="text-muted-foreground">NFT collection hidden by user</p>
-                  </div> : nfts.length > 0 ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-                    {nfts.map(nft => <ProfileNFTCard key={nft.id} nft={nft} showActions={isOwnProfile} canSell={profileUser?.is_verified_creator || false} onUpdate={fetchCollections} />)}
-                  </div> : <div className="text-center py-16">
-                    <p className="text-muted-foreground mb-4">No NFTs found</p>
-                    {isOwnProfile && <Button onClick={() => setActiveView('create')}>Deploy a collection to mint NFTs</Button>}
-                  </div>}
               </TabsContent>
               
               <TabsContent value="collections" className="mt-6">
