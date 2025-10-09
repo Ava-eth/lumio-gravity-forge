@@ -59,36 +59,16 @@ const Live = () => {
               <LiveMintInterface />
             </div>
 
-            {/* Create NFT Interface with Metadata - Verified Creators Only */}
+            {/* Create NFT Interface with Metadata - Anyone Can Mint with Metadata */}
             <div>
               <h2 className="text-xl font-bold mb-4">Create NFT with Metadata</h2>
-              {canMintWithMetadata ? (
-                <>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    Upload images and set metadata before minting.
-                  </p>
-                  <LiveNFTMintingInterface 
-                    collectionAddress={mintContract}
-                    collectionName={contractName || "Collection"}
-                  />
-                </>
-              ) : (
-                <Card>
-                  <CardContent className="p-6 text-center">
-                    <Shield className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-                    <h3 className="text-lg font-semibold mb-2">Verified Creators Only</h3>
-                    <p className="text-sm text-muted-foreground mb-4">
-                      Only verified creators can create NFTs with custom metadata and images.
-                    </p>
-                    <Button 
-                      onClick={() => navigate('/create')}
-                      variant="outline"
-                    >
-                      Become a Verified Creator
-                    </Button>
-                  </CardContent>
-                </Card>
-              )}
+              <p className="text-sm text-muted-foreground mb-4">
+                Upload images and set metadata before minting.
+              </p>
+              <LiveNFTMintingInterface 
+                collectionAddress={mintContract}
+                collectionName={contractName || "Collection"}
+              />
             </div>
           </div>
         </div>
