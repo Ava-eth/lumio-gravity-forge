@@ -2,13 +2,12 @@ import { useEffect, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { Navbar } from "@/components/layout/navbar";
 import { LiveCollections } from "@/components/sections/live-collections";
-import { LiveNFTMintingInterface } from "@/components/nft/LiveNFTMintingInterface";
-import { LiveMintInterface } from "@/components/profile/LiveMintInterface";
+import { PublicCollectionMintInterface } from "@/components/nft/PublicCollectionMintInterface";
 import { Footer } from "@/components/layout/footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Shield, Globe, Users } from "lucide-react";
+import { ArrowLeft, Globe, Users } from "lucide-react";
 import { useWallet } from "@/hooks/useWallet";
 import { usePublicLiveContracts } from "@/hooks/usePublicLiveContracts";
 
@@ -53,50 +52,53 @@ const Live = () => {
 
           {/* Collection Info Header */}
           {selectedContract && (
-            <Card className="mb-8 border-primary/20">
-              <CardContent className="p-6">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-2">
-                      <h1 className="text-3xl font-bold">{selectedContract.contract_name}</h1>
+            <Card className="mb-8 border-primary/20 bg-gradient-to-br from-primary/5 to-background">
+              <CardContent className="p-8">
+                <div className="flex flex-col md:flex-row items-start justify-between gap-6">
+                  <div className="flex-1 space-y-4">
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <h1 className="text-4xl font-bold">{selectedContract.contract_name}</h1>
                       {selectedContract.is_verified && (
-                        <Badge variant="default">Verified</Badge>
+                        <Badge variant="default" className="text-sm">✓ Verified Creator</Badge>
                       )}
-                      <Badge variant="secondary" className="bg-green-500/20 text-green-600">
+                      <Badge className="bg-green-500 text-white text-sm">
                         <Globe className="w-3 h-3 mr-1" />
-                        Public Minting
+                        Live Public Minting
                       </Badge>
                     </div>
                     
-                    <div className="flex items-center gap-2 mb-4">
+                    <div className="flex items-center gap-2">
                       {selectedContract.creator_avatar && (
                         <img
                           src={selectedContract.creator_avatar}
                           alt={selectedContract.creator_name}
-                          className="w-6 h-6 rounded-full"
+                          className="w-8 h-8 rounded-full border-2 border-primary"
                         />
                       )}
-                      <span className="text-sm text-muted-foreground">
-                        by {selectedContract.creator_name || selectedContract.creator_wallet.slice(0, 6) + '...'}
-                      </span>
+                      <div>
+                        <p className="text-xs text-muted-foreground">Created by</p>
+                        <p className="text-sm font-medium">
+                          {selectedContract.creator_name || selectedContract.creator_wallet.slice(0, 6) + '...'}
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-4">
-                      <div>
-                        <p className="text-sm text-muted-foreground mb-1">Mint Price</p>
-                        <p className="text-2xl font-bold text-primary">
+                    <div className="grid grid-cols-3 gap-6 pt-4">
+                      <div className="space-y-1">
+                        <p className="text-xs text-muted-foreground uppercase tracking-wide">Mint Price</p>
+                        <p className="text-3xl font-bold text-primary">
                           {selectedContract.mint_price} G
                         </p>
                       </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground mb-1">Minted</p>
-                        <p className="text-2xl font-bold">
-                          {selectedContract.total_minted} / {selectedContract.max_supply}
+                      <div className="space-y-1">
+                        <p className="text-xs text-muted-foreground uppercase tracking-wide">Progress</p>
+                        <p className="text-3xl font-bold">
+                          {selectedContract.total_minted}<span className="text-lg text-muted-foreground">/{selectedContract.max_supply}</span>
                         </p>
                       </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground mb-1">Symbol</p>
-                        <Badge variant="outline" className="text-lg font-mono">
+                      <div className="space-y-1">
+                        <p className="text-xs text-muted-foreground uppercase tracking-wide">Symbol</p>
+                        <Badge variant="outline" className="text-xl font-mono px-3 py-1">
                           {selectedContract.contract_symbol}
                         </Badge>
                       </div>
@@ -107,27 +109,13 @@ const Live = () => {
             </Card>
           )}
           
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Quick Mint Interface */}
-            <div>
-              <h2 className="text-xl font-bold mb-4">Quick Mint (No Metadata)</h2>
-              <p className="text-sm text-muted-foreground mb-4">
-                Mint NFTs without custom metadata. Token URIs will be set later.
-              </p>
-              <LiveMintInterface />
-            </div>
-
-            {/* Create NFT with Metadata */}
-            <div>
-              <h2 className="text-xl font-bold mb-4">Create NFT with Metadata</h2>
-              <p className="text-sm text-muted-foreground mb-4">
-                Upload images and set metadata before minting.
-              </p>
-              <LiveNFTMintingInterface 
-                collectionAddress={mintContract}
-                collectionName={contractName || selectedContract?.contract_name || "Collection"}
-              />
-            </div>
+          <div className="max-w-2xl mx-auto">
+            <PublicCollectionMintInterface 
+              collectionAddress={mintContract}
+              collectionName={contractName || selectedContract?.contract_name || "Collection"}
+              collectionSymbol={selectedContract?.contract_symbol || "NFT"}
+              description="Mint NFTs directly from this public collection. Metadata is managed by the creator."
+            />
           </div>
         </div>
         <Footer />
