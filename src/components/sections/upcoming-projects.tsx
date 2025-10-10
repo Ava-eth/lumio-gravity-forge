@@ -139,7 +139,7 @@ export function UpcomingProjects() {
       <div className="w-full text-left mb-10 px-4">
         <h2 className="text-3xl font-bold mb-2">
           Upcoming{" "}
-          <span className="bg-gradient-to-r from-lumio-secondary to-background bg-clip-text text-transparent">
+          <span className="bg-gradient-to-r from-background to-lumio-accent bg-clip-text text-transparent">
             Projects
           </span>
         </h2>
