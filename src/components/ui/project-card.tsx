@@ -56,12 +56,7 @@ export function ProjectCard({
         <h3 className="font-bold text-xl mb-2 text-foreground group-hover:text-lumio-secondary transition-colors">
           {title}
         </h3>
-
-        {/* Dropdown description */}
-        <details className="mb-4">
-          <summary className="cursor-pointer text-lumio-primary text-sm hover:underline">View Description</summary>
-          <p className="text-muted-foreground text-sm mt-2">{description}</p>
-        </details>
+        <p className="text-muted-foreground text-sm mb-4 line-clamp-2">{description}</p>
 
         <div className="flex items-center gap-4 mb-4 text-sm text-muted-foreground">
           <div className="flex items-center gap-1">
@@ -83,7 +78,7 @@ export function ProjectCard({
             variant="outline"
             size="sm"
             className="border-lumio-primary text-lumio-primary hover:bg-lumio-primary hover:text-background"
-            onClick={handleMintClick}
+            onClick={() => navigate(`/live/${contract.contract_address}`)}
             disabled={isLive && !contractAddress}
           >
             {isLive ? "Mint Now" : "Notify Me"}
