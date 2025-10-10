@@ -93,7 +93,7 @@ export function LiveCollections() {
                 </div>
                 
                 <Button className="w-full bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white border-0" onClick={() => navigate(`/live`)}>
-                  Mint Now
+                  View Collection
                 </Button>
               </CardContent>
             </Card>)}

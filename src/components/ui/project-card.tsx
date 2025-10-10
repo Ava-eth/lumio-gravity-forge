@@ -2,6 +2,7 @@ import { Calendar, Users, Zap } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useNavigate } from "react-router-dom";
 
 interface ProjectCardProps {
   image: string;
@@ -12,6 +13,7 @@ interface ProjectCardProps {
   followers: number;
   isLive?: boolean;
   className?: string;
+  contractAddress?: string;
 }
 
 export function ProjectCard({
@@ -23,7 +25,16 @@ export function ProjectCard({
   followers,
   isLive = false,
   className,
+  contractAddress,
 }: ProjectCardProps) {
+  const navigate = useNavigate();
+
+  const handleMintClick = () => {
+    if (isLive && contractAddress) {
+      navigate(`/live/${contractAddress}`);
+    }
+  };
+
   return (
     <Card className={`group overflow-hidden border-border bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-lumio-secondary/20 ${className}`}>
       <div className="relative aspect-[16/9] overflow-hidden">
@@ -63,7 +74,13 @@ export function ProjectCard({
             <p className="text-xs text-muted-foreground">Total Supply</p>
             <p className="font-semibold text-lumio-accent">{totalSupply.toLocaleString()}</p>
           </div>
-          <Button variant="outline" size="sm" className="border-lumio-primary text-lumio-primary hover:bg-lumio-primary hover:text-background">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="border-lumio-primary text-lumio-primary hover:bg-lumio-primary hover:text-background"
+            onClick={handleMintClick}
+            disabled={isLive && !contractAddress}
+          >
             {isLive ? "Mint Now" : "Notify Me"}
           </Button>
         </div>

@@ -36,6 +36,7 @@ const App = () => (
           } />
           <Route path="/creators" element={<Creators />} />
           <Route path="/live" element={<Live />} />
+          <Route path="/live/:contractAddress" element={<Live />} />
           <Route path="/collections" element={<Collections />} />
           <Route path="/following" element={<Following />} />
           <Route path="/admin" element={<Admin />} />
