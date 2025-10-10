@@ -5,7 +5,7 @@ import { ExternalLink } from "lucide-react";
 
 export function Spotlight() {
   return (
-    <section className="relative py-16 bg-gradient-to-b from-background via-primary/5 to-background w-full">
+    <section className="relative py-16 ">
       {/* Background */}
       <div className="absolute inset-0 bg-gradient-to-r from-primary/10 via-transparent to-accent/10 pointer-events-none" />
       <div className="absolute top-10 left-10 w-96 h-96 bg-primary/20 rounded-full blur-3xl pointer-events-none" />
@@ -26,9 +26,7 @@ export function Spotlight() {
               <Badge className="absolute top-4 left-4">Digital Art</Badge>
               <div className="absolute bottom-0 p-6 text-white">
                 <h3 className="text-2xl font-bold">Cosmic Dreamscapes</h3>
-                <p className="text-sm text-white/80 mb-3">
-                  Surreal digital landscapes bending reality.
-                </p>
+                <p className="text-sm text-white/80 mb-3">Surreal digital landscapes bending reality.</p>
                 <Button variant="secondary" size="sm" className="gap-2">
                   View Project <ExternalLink className="h-4 w-4" />
                 </Button>
@@ -50,9 +48,7 @@ export function Spotlight() {
                 <Badge className="absolute top-4 left-4">Cyberpunk</Badge>
                 <div className="absolute bottom-0 p-4 text-white">
                   <h3 className="text-lg font-bold">Neon Genesis</h3>
-                  <p className="text-xs text-white/80 mb-2">
-                    Cyberpunk-inspired neon vibes.
-                  </p>
+                  <p className="text-xs text-white/80 mb-2">Cyberpunk-inspired neon vibes.</p>
                 </div>
               </div>
             </Card>
@@ -69,9 +65,7 @@ export function Spotlight() {
                 <Badge className="absolute top-4 left-4">Abstract</Badge>
                 <div className="absolute bottom-0 p-4 text-white">
                   <h3 className="text-lg font-bold">Abstract Dimensions</h3>
-                  <p className="text-xs text-white/80 mb-2">
-                    Geometric patterns & infinite possibilities.
-                  </p>
+                  <p className="text-xs text-white/80 mb-2">Geometric patterns & infinite possibilities.</p>
                 </div>
               </div>
             </Card>
@@ -89,9 +83,7 @@ export function Spotlight() {
               <Badge className="absolute top-4 left-4">Fantasy</Badge>
               <div className="absolute bottom-0 p-6 text-white">
                 <h3 className="text-2xl font-bold">Ethereal Beings</h3>
-                <p className="text-sm text-white/80 mb-3">
-                  Mystical otherworldly creatures & realms.
-                </p>
+                <p className="text-sm text-white/80 mb-3">Mystical otherworldly creatures & realms.</p>
                 <Button variant="secondary" size="sm" className="gap-2">
                   View Project <ExternalLink className="h-4 w-4" />
                 </Button>
