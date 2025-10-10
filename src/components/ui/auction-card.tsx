@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Clock, Gavel, User } from "lucide-react";
-import { formatEther, parseEther } from "viem";
 import { useMarketplace, type Auction } from "@/hooks/useMarketplace";
 import { useWallet } from "@/hooks/useWallet";
 
@@ -49,7 +48,8 @@ export function AuctionCard({ auction }: AuctionCardProps) {
   }, [auction.endTime]);
 
   const handlePlaceBid = () => {
-    if (!bidAmount || parseFloat(bidAmount) <= parseFloat(formatEther(auction.highestBid))) {
+    const currentPrice = Number(auction.highestBid) / 1e18;
+    if (!bidAmount || parseFloat(bidAmount) <= currentPrice) {
       return;
     }
     placeBid(auction.auctionId, bidAmount);
@@ -66,8 +66,8 @@ export function AuctionCard({ auction }: AuctionCardProps) {
   };
 
   const isOwner = address?.toLowerCase() === auction.seller.toLowerCase();
-  const currentPrice = formatEther(auction.highestBid);
-  const reservePrice = formatEther(auction.reservePrice);
+  const currentPrice = (Number(auction.highestBid) / 1e18).toFixed(4);
+  const reservePrice = (Number(auction.reservePrice) / 1e18).toFixed(4);
 
   return (
     <Card className="overflow-hidden hover:shadow-lg transition-shadow">

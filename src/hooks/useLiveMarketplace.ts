@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useAccount, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
-import { parseEther, formatEther } from 'viem';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
@@ -141,13 +140,16 @@ export const useLiveMarketplace = () => {
         throw new Error('Marketplace item not found');
       }
 
+      // Convert price from G to wei (18 decimals)
+      const priceInWei = BigInt(Math.floor(parseFloat(params.price) * 1e18));
+
       // Execute NFT transfer on blockchain
       writeContract({
         address: params.contractAddress as `0x${string}`,
         abi: MARKETPLACE_ABI,
         functionName: 'safeTransferFrom',
         args: [item.seller_wallet_address, address, params.tokenId],
-        value: parseEther(params.price),
+        value: priceInWei,
       } as any);
 
       // Update marketplace item as sold

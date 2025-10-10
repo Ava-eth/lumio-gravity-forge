@@ -47,7 +47,7 @@ export const useMarketplaceData = () => {
     mutationFn: async ({ 
       nftId, 
       price, 
-      currency = 'ETH', 
+      currency = 'G', 
       listingType = 'fixed_price',
       tokenId,
       contractAddress 
