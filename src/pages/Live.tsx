@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import { Navbar } from "@/components/layout/navbar";
 import { LiveCollections } from "@/components/sections/live-collections";
 import { PublicCollectionMintInterface } from "@/components/nft/PublicCollectionMintInterface";
@@ -7,34 +7,22 @@ import { Footer } from "@/components/layout/footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Globe, Users } from "lucide-react";
-import { useWallet } from "@/hooks/useWallet";
+import { ArrowLeft, Globe } from "lucide-react";
 import { usePublicLiveContracts } from "@/hooks/usePublicLiveContracts";
 
 const Live = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const { contractAddress } = useParams();
   const navigate = useNavigate();
-  const mintContract = searchParams.get("mint");
-  const contractName = searchParams.get("name");
-  const [showMinting, setShowMinting] = useState(false);
-  const { user, isConnected } = useWallet();
   const { publicContracts, loading } = usePublicLiveContracts();
 
-  useEffect(() => {
-    if (mintContract) {
-      setShowMinting(true);
-    }
-  }, [mintContract]);
-
   const handleBack = () => {
-    setShowMinting(false);
-    setSearchParams({});
+    navigate('/live');
   };
 
-  if (showMinting && mintContract) {
+  if (contractAddress) {
     // Find the contract details from publicContracts
     const selectedContract = publicContracts.find(
-      c => c.contract_address.toLowerCase() === mintContract.toLowerCase()
+      c => c.contract_address.toLowerCase() === contractAddress.toLowerCase()
     );
 
     return (
@@ -111,8 +99,8 @@ const Live = () => {
           
           <div className="max-w-2xl mx-auto">
             <PublicCollectionMintInterface 
-              collectionAddress={mintContract}
-              collectionName={contractName || selectedContract?.contract_name || "Collection"}
+              collectionAddress={contractAddress}
+              collectionName={selectedContract?.contract_name || "Collection"}
               collectionSymbol={selectedContract?.contract_symbol || "NFT"}
               description="Mint NFTs directly from this public collection. Metadata is managed by the creator."
             />
@@ -215,12 +203,8 @@ const Live = () => {
                     
                     <Button 
                       className="w-full"
-                      onClick={() => {
-                        setSearchParams({ mint: contract.contract_address, name: contract.contract_name });
-                        setShowMinting(true);
-                      }}
+                      onClick={() => navigate(`/live/${contract.contract_address}`)}
                     >
-                      <Users className="w-4 h-4 mr-2" />
                       Mint Now
                     </Button>
                   </CardContent>
