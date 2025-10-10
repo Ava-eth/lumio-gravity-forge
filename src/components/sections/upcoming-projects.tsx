@@ -138,10 +138,7 @@ export function UpcomingProjects() {
       {/* Header */}
       <div className="w-full text-left mb-10 px-4">
         <h2 className="text-3xl font-bold mb-2">
-          Upcoming{" "}
-          <span className="bg-gradient-to-r from-background to-lumio-accent bg-clip-text text-transparent">
-            Projects
-          </span>
+          Upcoming <span className="bg-gradient-to-r from-lumio-secondary to-lumio-accent bg-clip-text ">Projects</span>
         </h2>
         <p className="text-muted-foreground">Get ready for the next wave of NFT collections</p>
       </div>
