@@ -147,7 +147,7 @@ export function UpcomingProjects() {
   </p>
 </div>
 
-{/* Projects Carousel */}
+// Projects Carousel 
 <div className="w-full px-2 sm:px-4">
   <Carousel
     opts={{
@@ -176,7 +176,7 @@ export function UpcomingProjects() {
   </Carousel>
 </div>
 
-{/* Partners Continuous Marquee */}
+// Partners Continuous Marquee
 <div className="w-full mt-16 overflow-hidden"></div>
 
   );
