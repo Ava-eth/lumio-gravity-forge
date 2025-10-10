@@ -17,11 +17,7 @@ export function Spotlight() {
           {/* Left Card */}
           <Card className="overflow-hidden border-2 hover:border-primary transition-all hover:shadow-2xl hover:scale-[1.02]">
             <div className="relative h-[35rem]">
-              <img
-                src="https://imgur.com/x8cNCuv.gif"
-                alt="Cosmic Dreamscapes"
-                className="w-full h-full object-cover"
-              />
+              <img src="https://imgur.com/x8cNCuv.gif" alt="Featured" className="w-full h-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
               <Badge className="absolute top-4 left-4">Featured</Badge>
               <div className="absolute bottom-0 p-6 text-white">
@@ -40,15 +36,15 @@ export function Spotlight() {
             <Card className="overflow-hidden border-2 hover:border-primary transition-all hover:shadow-2xl hover:scale-[1.02] flex-1">
               <div className="relative h-[17rem]">
                 <img
-                  src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&q=80"
-                  alt="Neon Genesis"
+                  src="https://i.imgur.com/mRFMbTG.gif"
+                  alt=".G domain NFts"
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                <Badge className="absolute top-4 left-4">Cyberpunk</Badge>
+                <Badge className="absolute top-4 left-4">Domains</Badge>
                 <div className="absolute bottom-0 p-4 text-white">
-                  <h3 className="text-lg font-bold">Neon Genesis</h3>
-                  <p className="text-xs text-white/80 mb-2">Cyberpunk-inspired neon vibes.</p>
+                  <h3 className="text-lg font-bold">.G domain NFts</h3>
+                  <p className="text-xs text-white/80 mb-2">Coming Q3 2026.</p>
                 </div>
               </div>
             </Card>
