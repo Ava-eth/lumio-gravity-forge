@@ -134,17 +134,19 @@ export function UpcomingProjects() {
     fetchUpcomingProjects();
   }, []);
   return (
-    <>
+    <section className="relative py-16 ">
+      {/* Header */}
       <div className="w-full text-left mb-10 px-4">
         <h2 className="text-3xl font-bold mb-2">
           Upcoming{" "}
-          <span className="bg-gradient-to-r from-lumio-secondary to-lumio-accent bg-clip-text text-transparent">
+          <span className="bg-gradient-to-r from-lumio-secondary to-background bg-clip-text text-transparent">
             Projects
           </span>
         </h2>
         <p className="text-muted-foreground">Get ready for the next wave of NFT collections</p>
       </div>
 
+      {/* Projects Carousel */}
       <div className="w-full px-2 sm:px-4">
         <Carousel
           opts={{
@@ -173,7 +175,8 @@ export function UpcomingProjects() {
         </Carousel>
       </div>
 
+      {/* Partners Continuous Marquee */}
       <div className="w-full mt-16 overflow-hidden"></div>
-    </>
+    </section>
   );
 }
