@@ -23,12 +23,12 @@ export function Spotlight() {
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-              <Badge className="absolute top-4 left-4">Digital Art</Badge>
+              <Badge className="absolute top-4 left-4">Featured</Badge>
               <div className="absolute bottom-0 p-6 text-white">
-                <h3 className="text-2xl font-bold">Cosmic Dreamscapes</h3>
-                <p className="text-sm text-white/80 mb-3">Surreal digital landscapes bending reality.</p>
+                <h3 className="text-2xl font-bold">Join Us</h3>
+                <p className="text-sm text-white/80 mb-3">become a creator or collector to earn rewards.</p>
                 <Button variant="secondary" size="sm" className="gap-2">
-                  View Project <ExternalLink className="h-4 w-4" />
+                  Join Now <ExternalLink className="h-4 w-4" />
                 </Button>
               </div>
             </div>
