@@ -134,50 +134,46 @@ export function UpcomingProjects() {
     fetchUpcomingProjects();
   }, []);
   return (
-   
-<div className="w-full text-left mb-10 px-4">
-  <h2 className="text-3xl font-bold mb-2">
-    Upcoming{" "}
-    <span className="bg-gradient-to-r from-lumio-secondary to-lumio-accent bg-clip-text text-transparent">
-      Projects
-    </span>
-  </h2>
-  <p className="text-muted-foreground">
-    Get ready for the next wave of NFT collections
-  </p>
-</div>
-
-// Projects Carousel 
-<div className="w-full px-2 sm:px-4">
-  <Carousel
-    opts={{
-      align: "start",
-      loop: true,
-    }}
-    plugins={[
-      Autoplay({
-        delay: 3000,
-      }),
-    ]}
-    className="w-full"
-  >
-    <CarouselContent className="-ml-4">
-      {upcomingProjects.map((project) => (
-        <CarouselItem
-          key={project.id}
-          className="pl-4 basis-full sm:basis-1/2 md:basis-1/3 lg:basis-1/4 xl:basis-1/5"
+    <>
+      <div className="w-full text-left mb-10 px-4">
+        <h2 className="text-3xl font-bold mb-2">
+          Upcoming{" "}
+          <span className="bg-gradient-to-r from-lumio-secondary to-lumio-accent bg-clip-text text-transparent">
+            Projects
+          </span>
+        </h2>
+        <p className="text-muted-foreground">Get ready for the next wave of NFT collections</p>
+      </div>
+      // Projects Carousel
+      <div className="w-full px-2 sm:px-4">
+        <Carousel
+          opts={{
+            align: "start",
+            loop: true,
+          }}
+          plugins={[
+            Autoplay({
+              delay: 3000,
+            }),
+          ]}
+          className="w-full"
         >
-          <ProjectCard {...project} />
-        </CarouselItem>
-      ))}
-    </CarouselContent>
-    <CarouselPrevious />
-    <CarouselNext />
-  </Carousel>
-</div>
-
-// Partners Continuous Marquee
-<div className="w-full mt-16 overflow-hidden"></div>
-
+          <CarouselContent className="-ml-4">
+            {upcomingProjects.map((project) => (
+              <CarouselItem
+                key={project.id}
+                className="pl-4 basis-full sm:basis-1/2 md:basis-1/3 lg:basis-1/4 xl:basis-1/5"
+              >
+                <ProjectCard {...project} />
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+          <CarouselPrevious />
+          <CarouselNext />
+        </Carousel>
+      </div>
+      // Partners Continuous Marquee
+      <div className="w-full mt-16 overflow-hidden"></div>
+    </>
   );
 }
