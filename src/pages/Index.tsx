@@ -14,12 +14,12 @@ const Index = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen flex flex-col">
       <Navbar />
       <div className="flex-1">
         <Hero />
         <Spotlight />
-         <UpcomingProjects />
+        <UpcomingProjects />
         <Explore />
       </div>
       <Footer />
