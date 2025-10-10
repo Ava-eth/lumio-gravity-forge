@@ -18,11 +18,11 @@ const Index = () => {
       className="min-h-screen flex flex-col bg-cover bg-center bg-no-repeat"
       style={{
         backgroundImage: "url('https://imgur.com/daFyY2L.png')",
+        backgroundAttachment: "fixed", // 👈 Keeps the image fixed
       }}
     >
       <Navbar />
-      <div className="flex-1 bg-black/40 backdrop-blur-sm">
-        {/* Optional overlay for readability */}
+      <div className="flex-1">
         <Hero />
         <Spotlight />
         <UpcomingProjects />
