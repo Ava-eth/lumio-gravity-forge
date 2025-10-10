@@ -148,7 +148,7 @@ export function Explore() {
         </div>
       </section>;
   }
-  return <section className="py-16 bg-background">
+  return <section className="py-16 bg-transparent">
       <div className="container mx-auto px-4">
         {/* Header */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-8">
