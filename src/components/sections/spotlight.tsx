@@ -71,17 +71,17 @@ export function Spotlight() {
           <Card className="overflow-hidden border-2 hover:border-primary transition-all hover:shadow-2xl hover:scale-[1.02]">
             <div className="relative h-[35rem]">
               <img
-                src="https://images.unsplash.com/photo-1635236066411-8cfe80d05667?w=800&q=80"
-                alt="Ethereal Beings"
+                src="https://i.imgur.com/H1yanNv.gif"
+                alt="Become a Creator"
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-              <Badge className="absolute top-4 left-4">Fantasy</Badge>
+              <Badge className="absolute top-4 left-4"> </Badge>
               <div className="absolute bottom-0 p-6 text-white">
-                <h3 className="text-2xl font-bold">Ethereal Beings</h3>
-                <p className="text-sm text-white/80 mb-3">Mystical otherworldly creatures & realms.</p>
+                <h3 className="text-2xl font-bold">Become a Creator</h3>
+                <p className="text-sm text-white/80 mb-3">Join the creators program and earn revenue.</p>
                 <Button variant="secondary" size="sm" className="gap-2">
-                  View Project <ExternalLink className="h-4 w-4" />
+                  Launch <ExternalLink className="h-4 w-4" />
                 </Button>
               </div>
             </div>
