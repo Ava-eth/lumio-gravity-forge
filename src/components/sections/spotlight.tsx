@@ -17,11 +17,7 @@ export function Spotlight() {
           {/* Left Card */}
           <Card className="overflow-hidden border-2 hover:border-primary transition-all hover:shadow-2xl hover:scale-[1.02]">
             <div className="relative h-[35rem]">
-              <img
-                src="https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?w=800&q=80"
-                alt="Cosmic Dreamscapes"
-                className="w-full h-full object-cover"
-              />
+              <img src="https://imgur.com/a/fL0WL1t" alt="Cosmic Dreamscapes" className="w-full h-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
               <Badge className="absolute top-4 left-4">Digital Art</Badge>
               <div className="absolute bottom-0 p-6 text-white">
