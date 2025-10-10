@@ -144,7 +144,7 @@ export function UpcomingProjects() {
         </h2>
         <p className="text-muted-foreground">Get ready for the next wave of NFT collections</p>
       </div>
-      // Projects Carousel
+
       <div className="w-full px-2 sm:px-4">
         <Carousel
           opts={{
@@ -172,7 +172,7 @@ export function UpcomingProjects() {
           <CarouselNext />
         </Carousel>
       </div>
-      // Partners Continuous Marquee
+
       <div className="w-full mt-16 overflow-hidden"></div>
     </>
   );
