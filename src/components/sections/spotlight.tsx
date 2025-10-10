@@ -17,7 +17,7 @@ export function Spotlight() {
           {/* Left Card */}
           <Card className="overflow-hidden border-2 hover:border-primary transition-all hover:shadow-2xl hover:scale-[1.02]">
             <div className="relative h-[35rem]">
-              <img src="https://imgur.com/8lWIraQ" alt="Featured" className="w-full h-full object-cover" />
+              <img src="https://imgur.com/8lWIraQ.gif" alt="Featured" className="w-full h-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
               <Badge className="absolute top-4 left-4">Featured</Badge>
               <div className="absolute bottom-0 p-6 text-white">
