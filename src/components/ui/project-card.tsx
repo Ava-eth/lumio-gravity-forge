@@ -36,7 +36,9 @@ export function ProjectCard({
   };
 
   return (
-    <Card className={`group overflow-hidden border-border bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-lumio-secondary/20 ${className}`}>
+    <Card
+      className={`group overflow-hidden border-border bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-lumio-secondary/20 ${className}`}
+    >
       <div className="relative aspect-[16/9] overflow-hidden">
         <img
           src={image}
@@ -54,10 +56,13 @@ export function ProjectCard({
         <h3 className="font-bold text-xl mb-2 text-foreground group-hover:text-lumio-secondary transition-colors">
           {title}
         </h3>
-        <p className="text-muted-foreground text-sm mb-4 line-clamp-2">
-          {description}
-        </p>
-        
+
+        {/* Dropdown description */}
+        <details className="mb-4">
+          <summary className="cursor-pointer text-lumio-primary text-sm hover:underline">View Description</summary>
+          <p className="text-muted-foreground text-sm mt-2">{description}</p>
+        </details>
+
         <div className="flex items-center gap-4 mb-4 text-sm text-muted-foreground">
           <div className="flex items-center gap-1">
             <Calendar className="w-4 h-4" />
@@ -68,15 +73,15 @@ export function ProjectCard({
             {followers.toLocaleString()}
           </div>
         </div>
-        
+
         <div className="flex items-center justify-between">
           <div>
             <p className="text-xs text-muted-foreground">Total Supply</p>
             <p className="font-semibold text-lumio-accent">{totalSupply.toLocaleString()}</p>
           </div>
-          <Button 
-            variant="outline" 
-            size="sm" 
+          <Button
+            variant="outline"
+            size="sm"
             className="border-lumio-primary text-lumio-primary hover:bg-lumio-primary hover:text-background"
             onClick={handleMintClick}
             disabled={isLive && !contractAddress}
