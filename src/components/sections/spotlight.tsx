@@ -7,9 +7,6 @@ export function Spotlight() {
   return (
     <section className="relative py-16 ">
       {/* Background */}
-      <div className="absolute inset-0 bg-gradient-to-r from-primary/10 via-transparent to-accent/10 pointer-events-none" />
-      <div className="absolute top-10 left-10 w-96 h-96 bg-primary/20 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-10 right-10 w-96 h-96 bg-accent/20 rounded-full blur-3xl pointer-events-none" />
 
       {/* Static 3-column grid */}
       <div className="w-full px-4 sm:px-6 lg:px-8 relative z-10">
