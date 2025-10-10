@@ -18,7 +18,7 @@ export function Spotlight() {
           <Card className="overflow-hidden border-2 hover:border-primary transition-all hover:shadow-2xl hover:scale-[1.02]">
             <div className="relative h-[35rem]">
               <img
-                src="https://imgur.com/a/fL0WL1t.gif"
+                src="https://imgur.com/5oMnlpS.gif"
                 alt="Cosmic Dreamscapes"
                 className="w-full h-full object-cover"
               />
