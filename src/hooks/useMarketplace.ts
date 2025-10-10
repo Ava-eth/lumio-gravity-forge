@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react'
 import { useWriteContract, useWaitForTransactionReceipt, useAccount } from 'wagmi'
-import { parseEther } from 'viem'
 import { gravityChain } from '@/config/wagmi'
 import { useToast } from '@/components/ui/use-toast'
 
@@ -92,12 +91,15 @@ export const useMarketplace = () => {
 
   const placeBid = async (auctionId: bigint, bidAmount: string) => {
     try {
+      // Convert bidAmount from G to wei (18 decimals)
+      const bidInWei = BigInt(Math.floor(parseFloat(bidAmount) * 1e18));
+      
       await writeContractAsync({
         abi: MARKETPLACE_ABI,
         address: MARKETPLACE_ADDRESS as `0x${string}`,
         functionName: 'placeBid',
         args: [auctionId],
-        value: parseEther(bidAmount),
+        value: bidInWei,
         chain: gravityChain,
         account: address,
       })
@@ -165,7 +167,7 @@ export const useMarketplace = () => {
   return {
     marketItems,
     activeAuctions,
-    listingFee: parseEther("0.025"),
+    listingFee: BigInt(Math.floor(0.025 * 1e18)), // 0.025 G in wei
     buyNFT,
     placeBid,
     endAuction,

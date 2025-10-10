@@ -2,7 +2,6 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ShoppingCart, User, Clock } from "lucide-react";
-import { formatEther } from "viem";
 import { useMarketplace, type MarketItem } from "@/hooks/useMarketplace";
 import { useWallet } from "@/hooks/useWallet";
 
@@ -25,7 +24,7 @@ export function NFTMarketplaceCard({ item }: NFTMarketplaceCardProps) {
   };
 
   const isOwner = address?.toLowerCase() === item.seller.toLowerCase();
-  const price = formatEther(item.price);
+  const price = (Number(item.price) / 1e18).toFixed(4);
   const expirationDate = formatExpirationTime(item.expirationTime);
   const isExpired = item.expirationTime > 0n && Date.now() > Number(item.expirationTime) * 1000;
 
