@@ -14,9 +14,15 @@ const Index = () => {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div
+      className="min-h-screen flex flex-col bg-cover bg-center bg-no-repeat"
+      style={{
+        backgroundImage: "url('https://imgur.com/daFyY2L.png')",
+      }}
+    >
       <Navbar />
-      <div className="flex-1">
+      <div className="flex-1 bg-black/40 backdrop-blur-sm">
+        {/* Optional overlay for readability */}
         <Hero />
         <Spotlight />
         <UpcomingProjects />
