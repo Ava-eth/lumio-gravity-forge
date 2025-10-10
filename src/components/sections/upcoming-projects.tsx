@@ -134,7 +134,7 @@ export function UpcomingProjects() {
     fetchUpcomingProjects();
   }, []);
   return (
-    <section className=" py-12">
+    <section className="relative py-16 ">
       {/* Header */}
       <div className="w-full text-left mb-10 px-4">
         <h2 className="text-3xl font-bold mb-2">
