@@ -56,11 +56,7 @@ export function Spotlight() {
             {/* Bottom Half */}
             <Card className="overflow-hidden border-2 hover:border-primary transition-all hover:shadow-2xl hover:scale-[1.02] flex-1">
               <div className="relative h-[17rem]">
-                <img
-                  src="https://images.unsplash.com/photo-1620641788421-7a1c342ea42e?w=800&q=80"
-                  alt="Abstract Dimensions"
-                  className="w-full h-full object-cover"
-                />
+                <img src="https://imgur.com/eu6fhdP" alt="Abstract Dimensions" className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                 <Badge className="absolute top-4 left-4">Abstract</Badge>
                 <div className="absolute bottom-0 p-4 text-white">
