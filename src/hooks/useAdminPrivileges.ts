@@ -22,21 +22,27 @@ export const useAdminPrivileges = () => {
       }
 
       try {
+        console.log('Checking admin privileges for:', address);
+        
         const { data, error } = await supabase
           .from('admin_wallets')
           .select('privileges')
           .eq('wallet_address', address)
-          .maybeSingle(); // Use maybeSingle to handle no results gracefully
+          .maybeSingle();
 
         if (error && error.code !== 'PGRST116') {
-          // PGRST116 is "no rows returned", which is expected for non-admins
           console.error('Error checking admin privileges:', error);
         }
 
+        console.log('Admin privileges data:', data);
+
         if (data?.privileges && typeof data.privileges === 'object') {
-          setPrivileges(data.privileges as unknown as AdminPrivileges);
+          const adminPrivileges = data.privileges as unknown as AdminPrivileges;
+          setPrivileges(adminPrivileges);
+          console.log('Admin privileges set:', adminPrivileges);
         } else {
           setPrivileges(null);
+          console.log('No admin privileges found');
         }
       } catch (error) {
         console.error('Error checking admin privileges:', error);
@@ -47,6 +53,28 @@ export const useAdminPrivileges = () => {
     };
 
     checkAdminPrivileges();
+    
+    // Set up real-time subscription for admin_wallets changes
+    const channel = supabase
+      .channel('admin-privileges-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'admin_wallets',
+          filter: `wallet_address=eq.${address}`
+        },
+        () => {
+          console.log('Admin privileges changed, refreshing...');
+          checkAdminPrivileges();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [address]);
 
   return {
