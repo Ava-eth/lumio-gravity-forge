@@ -78,7 +78,7 @@ export function ProjectCard({
             variant="outline"
             size="sm"
             className="border-lumio-primary text-lumio-primary hover:bg-lumio-primary hover:text-background"
-            onClick={() => navigate(`/live/${contract.contract_address}`)}
+            onClick={handleMintClick}
             disabled={isLive && !contractAddress}
           >
             {isLive ? "Mint Now" : "Notify Me"}

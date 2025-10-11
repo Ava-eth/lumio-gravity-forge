@@ -39,6 +39,7 @@ interface ProjectFormData {
   mint_price: string;
   currency: string;
   category: string;
+  contract_address: string;
   is_live: boolean;
   featured: boolean;
 }
@@ -60,8 +61,9 @@ export function UpcomingProjectsManager() {
     mint_date: '',
     total_supply: '10000',
     mint_price: '0.01',
-    currency: 'ETH',
+    currency: 'G',
     category: '',
+    contract_address: '',
     is_live: false,
     featured: false,
   });
@@ -179,8 +181,9 @@ export function UpcomingProjectsManager() {
       mint_date: '',
       total_supply: '10000',
       mint_price: '0.01',
-      currency: 'ETH',
+      currency: 'G',
       category: '',
+      contract_address: '',
       is_live: false,
       featured: false,
     });
@@ -198,6 +201,7 @@ export function UpcomingProjectsManager() {
       mint_price: project.mint_price.toString(),
       currency: project.currency,
       category: project.category || '',
+      contract_address: project.contract_address || '',
       is_live: project.is_live,
       featured: project.featured,
     });
@@ -274,6 +278,16 @@ export function UpcomingProjectsManager() {
                   type="url"
                   value={formData.image_url}
                   onChange={(e) => setFormData(prev => ({ ...prev, image_url: e.target.value }))}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="contract_address">Contract Address (for live minting)</Label>
+                <Input
+                  id="contract_address"
+                  placeholder="0x..."
+                  value={formData.contract_address}
+                  onChange={(e) => setFormData(prev => ({ ...prev, contract_address: e.target.value }))}
                 />
               </div>
 
@@ -393,6 +407,11 @@ export function UpcomingProjectsManager() {
                   <div className="text-xs text-muted-foreground">
                     {project.followers} followers • {project.mint_price} {project.currency}
                   </div>
+                  {project.contract_address && (
+                    <div className="text-xs text-muted-foreground font-mono">
+                      Contract: {project.contract_address.slice(0, 6)}...{project.contract_address.slice(-4)}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex justify-end gap-2">
