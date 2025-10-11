@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Plus, Edit, Trash2, Calendar, Users, Loader2 } from 'lucide-react';
+import { Plus, Edit, Trash2, Calendar, Users, Loader2, Search } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAdminPrivileges } from '@/hooks/useAdminPrivileges';
@@ -50,6 +50,8 @@ export function UpcomingProjectsManager() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingProject, setEditingProject] = useState<UpcomingProject | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [userContracts, setUserContracts] = useState<any[]>([]);
   const { toast } = useToast();
   const { canManageUpcoming, isAdmin } = useAdminPrivileges();
   const { address } = useWallet();
@@ -73,6 +75,26 @@ export function UpcomingProjectsManager() {
       fetchProjects();
     }
   }, [canManageUpcoming]);
+
+  const searchContracts = async (search: string) => {
+    if (search.length < 3) {
+      setUserContracts([]);
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('user_contracts')
+        .select('*, users!user_contracts_user_id_fkey(display_name, wallet_address)')
+        .or(`contract_address.ilike.%${search}%,contract_name.ilike.%${search}%`)
+        .limit(20);
+
+      if (error) throw error;
+      setUserContracts(data || []);
+    } catch (error) {
+      console.error('Error searching contracts:', error);
+    }
+  };
 
   const fetchProjects = async () => {
     try {
@@ -282,7 +304,53 @@ export function UpcomingProjectsManager() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="contract_address">Contract Address (for live minting)</Label>
+                <Label htmlFor="contract_search">Search Contract Address</Label>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="contract_search"
+                    placeholder="Search by contract address or name..."
+                    value={searchTerm}
+                    onChange={(e) => {
+                      setSearchTerm(e.target.value);
+                      searchContracts(e.target.value);
+                    }}
+                    className="pl-9"
+                  />
+                </div>
+                {searchTerm.length > 2 && userContracts.length > 0 && (
+                  <div className="max-h-60 overflow-y-auto border rounded-md mt-2">
+                    {userContracts.map((contract: any) => (
+                      <div
+                        key={contract.id}
+                        className="p-3 hover:bg-muted cursor-pointer border-b last:border-0"
+                        onClick={() => {
+                          setFormData(prev => ({
+                            ...prev,
+                            contract_address: contract.contract_address,
+                            title: contract.contract_name,
+                            total_supply: contract.max_supply.toString(),
+                            mint_price: contract.mint_price.toString(),
+                          }));
+                          setSearchTerm(contract.contract_name);
+                          setUserContracts([]);
+                        }}
+                      >
+                        <div className="font-medium">{contract.contract_name}</div>
+                        <div className="text-xs text-muted-foreground font-mono">
+                          {contract.contract_address}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          By: {contract.users?.display_name || 'Unknown'} • Supply: {contract.max_supply}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="contract_address">Contract Address (manual entry)</Label>
                 <Input
                   id="contract_address"
                   placeholder="0x..."

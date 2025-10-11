@@ -28,13 +28,16 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Trash2, Star } from "lucide-react";
+import { Plus, Trash2, Star, Search } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { z } from "zod";
 
 const spotlightSchema = z.object({
-  collection_id: z.string().uuid(),
+  collection_id: z.string().uuid().optional(),
+  contract_address: z.string().optional(),
   priority: z.number().min(0).max(1000),
+}).refine(data => data.collection_id || data.contract_address, {
+  message: "Either collection ID or contract address is required"
 });
 
 export function SpotlightManager() {
@@ -42,9 +45,31 @@ export function SpotlightManager() {
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedCollection, setSelectedCollection] = useState("");
+  const [manualContractAddress, setManualContractAddress] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
   const [priority, setPriority] = useState(100);
   const [spotlightUrl, setSpotlightUrl] = useState("");
   const [spotlightAction, setSpotlightAction] = useState("view_creator");
+
+  // Fetch all user contracts (for manual contract address search)
+  const { data: userContracts = [] } = useQuery({
+    queryKey: ['all-user-contracts', searchTerm],
+    queryFn: async () => {
+      let query = supabase
+        .from('user_contracts')
+        .select('*, users!user_contracts_user_id_fkey(display_name, wallet_address)')
+        .order('deployed_at', { ascending: false });
+      
+      if (searchTerm) {
+        query = query.or(`contract_address.ilike.%${searchTerm}%,contract_name.ilike.%${searchTerm}%`);
+      }
+      
+      const { data, error } = await query.limit(50);
+      if (error) throw error;
+      return data;
+    },
+    enabled: searchTerm.length > 2
+  });
 
   // Fetch all collections
   const { data: collections = [] } = useQuery({
@@ -153,7 +178,8 @@ export function SpotlightManager() {
   const handleAdd = () => {
     try {
       spotlightSchema.parse({
-        collection_id: selectedCollection,
+        collection_id: selectedCollection || undefined,
+        contract_address: manualContractAddress || undefined,
         priority: priority
       });
       addMutation.mutate({ 
@@ -192,7 +218,41 @@ export function SpotlightManager() {
               </DialogHeader>
               <div className="space-y-4">
                 <div>
-                  <Label>Collection</Label>
+                  <Label>Search Contract Address or Collection</Label>
+                  <div className="relative mt-2">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Search by contract address or name..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-9"
+                    />
+                  </div>
+                  {searchTerm.length > 2 && userContracts.length > 0 && (
+                    <div className="mt-2 max-h-60 overflow-y-auto border rounded-md">
+                      {userContracts.map((contract: any) => (
+                        <div
+                          key={contract.id}
+                          className="p-3 hover:bg-muted cursor-pointer border-b last:border-0"
+                          onClick={() => {
+                            setManualContractAddress(contract.contract_address);
+                            setSearchTerm(contract.contract_name);
+                          }}
+                        >
+                          <div className="font-medium">{contract.contract_name}</div>
+                          <div className="text-xs text-muted-foreground font-mono">
+                            {contract.contract_address}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            By: {contract.users?.display_name || 'Unknown'}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <Label>Or Select from Collections</Label>
                   <select
                     className="w-full mt-2 p-2 border rounded-md"
                     value={selectedCollection}
