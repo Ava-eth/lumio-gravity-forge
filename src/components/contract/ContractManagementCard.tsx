@@ -7,7 +7,7 @@ import { ExternalLink, Copy, Settings, TrendingUp, Globe, Loader2 } from "lucide
 import { useToast } from "@/hooks/use-toast";
 import { UserContract } from "@/hooks/useUserContracts";
 import { supabase } from "@/integrations/supabase/client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useNavigate } from "react-router-dom";
 interface ContractManagementCardProps {
@@ -23,7 +23,12 @@ export function ContractManagementCard({
   const [isPublic, setIsPublic] = useState(contract.is_public || false);
   const [isTogglingPublic, setIsTogglingPublic] = useState(false);
   
-  const { toggleMinting } = useNFTCollection(contract.contract_address);
+  const { toggleMinting, isPending, isConfirming, isSuccess, error } = useNFTCollection(contract.contract_address);
+
+  // Sync local state with prop changes
+  useEffect(() => {
+    setIsPublic(contract.is_public || false);
+  }, [contract.is_public]);
   const copyAddress = () => {
     navigator.clipboard.writeText(contract.contract_address);
     toast({
@@ -45,22 +50,37 @@ export function ContractManagementCard({
 
   const togglePublicStatus = async (checked: boolean) => {
     setIsTogglingPublic(true);
+    
+    // Optimistically update UI
+    setIsPublic(checked);
+    
     try {
-      // Update Supabase
+      console.log('Toggling public status to:', checked);
+      
+      // First, enable/disable minting on the blockchain
+      const result = await toggleMinting({
+        collectionAddress: contract.contract_address as `0x${string}`,
+        enabled: checked
+      });
+
+      console.log('Blockchain toggle result:', result);
+
+      // Wait a moment for blockchain confirmation
+      await new Promise(resolve => setTimeout(resolve, 2000));
+
+      // Then update Supabase
       const { error } = await supabase
         .from('user_contracts')
         .update({ is_public: checked })
         .eq('contract_address', contract.contract_address);
 
-      if (error) throw error;
+      if (error) {
+        console.error('Supabase update error:', error);
+        throw error;
+      }
 
-      // Enable/disable minting on the blockchain
-      await toggleMinting({
-        collectionAddress: contract.contract_address as `0x${string}`,
-        enabled: checked
-      });
+      console.log('Supabase updated successfully');
 
-      setIsPublic(checked);
       toast({
         title: checked ? "Public minting enabled" : "Public minting disabled",
         description: checked 
@@ -69,9 +89,13 @@ export function ContractManagementCard({
       });
     } catch (error: any) {
       console.error('Error toggling public status:', error);
+      
+      // Revert UI on error
+      setIsPublic(!checked);
+      
       toast({
         title: "Error",
-        description: error.message || "Failed to update minting status",
+        description: error.message || "Failed to update minting status. Please try again.",
         variant: "destructive"
       });
     } finally {
