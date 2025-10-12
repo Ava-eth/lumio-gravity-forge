@@ -99,13 +99,69 @@ export function SyncMintedNFTs() {
                   .maybeSingle();
 
                 if (!existing) {
+                  // Fetch metadata from tokenURI
+                  let nftName = `${contract.contract_name} #${tokenId}`;
+                  let nftDescription = `From ${contract.contract_name} collection`;
+                  let nftImage = '/lumio-logo.png'; // Default Lumio logo
+                  let attributes: any[] = [];
+
+                  try {
+                    // Get tokenURI from contract
+                    const tokenURIResponse = await fetch(`https://rpc.gravity.xyz`, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        jsonrpc: '2.0',
+                        id: 1,
+                        method: 'eth_call',
+                        params: [{
+                          to: contract.contract_address,
+                          data: '0xc87b56dd' + tokenId.toString(16).padStart(64, '0') // tokenURI(uint256)
+                        }, 'latest']
+                      })
+                    });
+
+                    const tokenURIData = await tokenURIResponse.json();
+                    if (tokenURIData.result && tokenURIData.result !== '0x') {
+                      // Decode the tokenURI (it's hex encoded string)
+                      const hexString = tokenURIData.result.slice(2);
+                      const tokenURI = hexString.match(/.{1,2}/g)
+                        ?.map(byte => String.fromCharCode(parseInt(byte, 16)))
+                        .join('')
+                        .replace(/\x00/g, '');
+
+                      if (tokenURI) {
+                        // Fetch metadata from IPFS or HTTP
+                        const metadataResponse = await fetch(tokenURI.includes('ipfs://') 
+                          ? tokenURI.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/')
+                          : tokenURI
+                        );
+                        
+                        if (metadataResponse.ok) {
+                          const metadata = await metadataResponse.json();
+                          nftName = metadata.name || nftName;
+                          nftDescription = metadata.description || nftDescription;
+                          nftImage = metadata.image 
+                            ? (metadata.image.includes('ipfs://') 
+                                ? metadata.image.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/')
+                                : metadata.image)
+                            : nftImage;
+                          attributes = metadata.attributes || [];
+                        }
+                      }
+                    }
+                  } catch (metadataError) {
+                    console.log(`No metadata found for token ${tokenId}, using defaults`);
+                  }
+
                   // Create NFT record
                   const { error: insertError } = await supabase
                     .from('nfts')
                     .insert({
-                      name: `${contract.contract_name} #${tokenId}`,
-                      description: `Synced from ${contract.contract_name} collection`,
-                      image_url: 'https://via.placeholder.com/400',
+                      name: nftName,
+                      description: nftDescription,
+                      image_url: nftImage,
+                      attributes: attributes,
                       token_id: tokenId,
                       contract_address: contract.contract_address.toLowerCase(),
                       is_minted: true,
