@@ -84,11 +84,54 @@ export function useRealNFTMinting() {
       return;
     }
 
+    let imageURI = '';
+    let metadataURI = '';
+    
     try {
       setIsUploading(true);
       toast({
-        title: "Uploading to IPFS...",
-        description: "Please wait while we upload your NFT metadata"
+        title: "Minting NFT...",
+        description: "Please confirm the transaction in your wallet"
+      });
+
+      // First, initiate the mint transaction WITHOUT metadata
+      // This prevents uploading metadata if minting fails
+      const tempMetadata = {
+        name: params.name,
+        description: params.description,
+        image: '',
+        attributes: params.attributes
+      };
+
+      writeContract({
+        address: params.contractAddress as `0x${string}`,
+        abi: ERC721_ABI,
+        functionName: 'mint',
+        args: [address, ''], // Empty tokenURI for now
+        value: parseEther(params.mintPrice.toString()),
+        chain: undefined,
+        account: address
+      });
+
+      setIsUploading(false);
+
+    } catch (error: any) {
+      console.error('Minting error:', error);
+      setIsUploading(false);
+      toast({
+        title: "Minting failed",
+        description: error.message || "Failed to mint NFT",
+        variant: "destructive"
+      });
+    }
+  };
+
+  // Upload metadata after successful mint
+  const uploadMetadataAfterMint = async (params: MintNFTParams, tokenId: number) => {
+    try {
+      toast({
+        title: "Uploading metadata to IPFS...",
+        description: "Your NFT was minted! Now uploading metadata..."
       });
 
       // Upload image to IPFS via Pinata
@@ -97,7 +140,7 @@ export function useRealNFTMinting() {
       console.log('✅ Image uploaded to IPFS:', imageResult.url);
       const imageURI = imageResult.url;
       
-      // Create metadata object with Pinata-specific format
+      // Create metadata object
       const metadata = {
         name: params.name,
         description: params.description,
@@ -113,24 +156,6 @@ export function useRealNFTMinting() {
       console.log('✅ Metadata uploaded to IPFS:', metadataResult.url);
       const metadataURI = metadataResult.url;
 
-      setIsUploading(false);
-
-      toast({
-        title: "Minting NFT...",
-        description: "Please confirm the transaction in your wallet"
-      });
-
-      // Mint NFT on blockchain
-      writeContract({
-        address: params.contractAddress as `0x${string}`,
-        abi: ERC721_ABI,
-        functionName: 'mint',
-        args: [address, metadataURI],
-        value: parseEther(params.mintPrice.toString()),
-        chain: undefined,
-        account: address
-      });
-
       // Store NFT data in database with IPFS metadata
       const { data: userData } = await supabase
         .from('users')
@@ -139,8 +164,8 @@ export function useRealNFTMinting() {
         .single();
 
       if (userData) {
-        console.log('💾 Saving NFT to database with Pinata metadata...');
-        const { data: nftData, error: dbError } = await supabase
+        console.log('💾 Saving NFT to database with metadata...');
+        const { error: dbError } = await supabase
           .from('nfts')
           .insert({
             creator_id: userData.id,
@@ -152,25 +177,26 @@ export function useRealNFTMinting() {
             contract_address: params.contractAddress,
             metadata_uri: metadataURI,
             price: params.mintPrice,
-            is_minted: false, // Will be updated when transaction confirms
+            is_minted: true,
+            token_id: tokenId,
             mint_tx_hash: hash
-          })
-          .select()
-          .single();
+          });
         
         if (dbError) {
           console.error('❌ Database error:', dbError);
         } else {
-          console.log('✅ NFT saved to database:', nftData);
+          toast({
+            title: "NFT minted successfully!",
+            description: `Token ID ${tokenId} with metadata uploaded`
+          });
         }
       }
 
     } catch (error: any) {
-      console.error('Minting error:', error);
-      setIsUploading(false);
+      console.error('Metadata upload error:', error);
       toast({
-        title: "Minting failed",
-        description: error.message || "Failed to mint NFT",
+        title: "Metadata upload failed",
+        description: "NFT was minted but metadata upload failed. You can retry later.",
         variant: "destructive"
       });
     }
@@ -239,6 +265,7 @@ export function useRealNFTMinting() {
     mintNFT,
     batchMint,
     updateNFTOnConfirmation,
+    uploadMetadataAfterMint,
     hash,
     isMintPending,
     isUploading,
