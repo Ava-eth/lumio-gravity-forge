@@ -2,16 +2,17 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { useAccount, useReadContract } from 'wagmi';
+import { useAccount } from 'wagmi';
 import { RefreshCw, CheckCircle } from 'lucide-react';
-import { NFT_COLLECTION_ABI } from '@/config/contracts';
 import { supabase } from '@/integrations/supabase/client';
 import { useUserContracts } from '@/hooks/useUserContracts';
+import { useContractSync } from '@/hooks/useContractSync';
 
 export function SyncMintedNFTs() {
   const { address } = useAccount();
   const { toast } = useToast();
   const { contracts } = useUserContracts();
+  const { syncNFTsForContract } = useContractSync();
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncedCount, setSyncedCount] = useState(0);
 
@@ -42,153 +43,16 @@ export function SyncMintedNFTs() {
 
       let totalSynced = 0;
 
-      // For each contract, check token balance and sync
+      // Sync NFTs for each contract
       for (const contract of contracts) {
-        try {
-          // Read token counter from contract
-          const response = await fetch(`https://rpc.gravity.xyz`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              jsonrpc: '2.0',
-              id: 1,
-              method: 'eth_call',
-              params: [{
-                to: contract.contract_address,
-                data: '0xa87430ba' // tokenCounter() function signature
-              }, 'latest']
-            })
-          });
-
-          const data = await response.json();
-          if (!data.result) continue;
-
-          const tokenCounter = parseInt(data.result, 16);
-          console.log(`Contract ${contract.contract_name}: ${tokenCounter} tokens minted`);
-
-          // Check which tokens are owned by the user
-          for (let tokenId = 0; tokenId < tokenCounter; tokenId++) {
-            try {
-              // Check if this token belongs to the user
-              const ownerResponse = await fetch(`https://rpc.gravity.xyz`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  jsonrpc: '2.0',
-                  id: 1,
-                  method: 'eth_call',
-                  params: [{
-                    to: contract.contract_address,
-                    data: '0x6352211e' + tokenId.toString(16).padStart(64, '0') // ownerOf(uint256)
-                  }, 'latest']
-                })
-              });
-
-              const ownerData = await ownerResponse.json();
-              if (!ownerData.result) continue;
-
-              const owner = '0x' + ownerData.result.slice(-40);
-              
-              if (owner.toLowerCase() === address.toLowerCase()) {
-                // Check if NFT already exists in database
-                const { data: existing } = await supabase
-                  .from('nfts')
-                  .select('id')
-                  .eq('contract_address', contract.contract_address.toLowerCase())
-                  .eq('token_id', tokenId)
-                  .maybeSingle();
-
-                if (!existing) {
-                  // Fetch metadata from tokenURI
-                  let nftName = `${contract.contract_name} #${tokenId}`;
-                  let nftDescription = `From ${contract.contract_name} collection`;
-                  let nftImage = '/lumio-logo.png'; // Default Lumio logo
-                  let attributes: any[] = [];
-
-                  try {
-                    // Get tokenURI from contract
-                    const tokenURIResponse = await fetch(`https://rpc.gravity.xyz`, {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({
-                        jsonrpc: '2.0',
-                        id: 1,
-                        method: 'eth_call',
-                        params: [{
-                          to: contract.contract_address,
-                          data: '0xc87b56dd' + tokenId.toString(16).padStart(64, '0') // tokenURI(uint256)
-                        }, 'latest']
-                      })
-                    });
-
-                    const tokenURIData = await tokenURIResponse.json();
-                    if (tokenURIData.result && tokenURIData.result !== '0x') {
-                      // Decode the tokenURI (it's hex encoded string)
-                      const hexString = tokenURIData.result.slice(2);
-                      const tokenURI = hexString.match(/.{1,2}/g)
-                        ?.map(byte => String.fromCharCode(parseInt(byte, 16)))
-                        .join('')
-                        .replace(/\x00/g, '');
-
-                      if (tokenURI) {
-                        // Fetch metadata from IPFS or HTTP
-                        const metadataResponse = await fetch(tokenURI.includes('ipfs://') 
-                          ? tokenURI.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/')
-                          : tokenURI
-                        );
-                        
-                        if (metadataResponse.ok) {
-                          const metadata = await metadataResponse.json();
-                          nftName = metadata.name || nftName;
-                          nftDescription = metadata.description || nftDescription;
-                          nftImage = metadata.image 
-                            ? (metadata.image.includes('ipfs://') 
-                                ? metadata.image.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/')
-                                : metadata.image)
-                            : nftImage;
-                          attributes = metadata.attributes || [];
-                        }
-                      }
-                    }
-                  } catch (metadataError) {
-                    console.log(`No metadata found for token ${tokenId}, using defaults`);
-                  }
-
-                  // Create NFT record
-                  const { error: insertError } = await supabase
-                    .from('nfts')
-                    .insert({
-                      name: nftName,
-                      description: nftDescription,
-                      image_url: nftImage,
-                      attributes: attributes,
-                      token_id: tokenId,
-                      contract_address: contract.contract_address.toLowerCase(),
-                      is_minted: true,
-                      owner_id: userData.id,
-                      creator_id: userData.id,
-                    });
-
-                  if (!insertError) {
-                    totalSynced++;
-                    setSyncedCount(totalSynced);
-                  }
-                }
-              }
-            } catch (tokenError) {
-              console.error(`Error checking token ${tokenId}:`, tokenError);
-            }
-          }
-
-          // Update contract total_minted
-          await supabase
-            .from('user_contracts')
-            .update({ total_minted: tokenCounter })
-            .eq('contract_address', contract.contract_address.toLowerCase());
-
-        } catch (contractError) {
-          console.error(`Error syncing contract ${contract.contract_name}:`, contractError);
-        }
+        const result = await syncNFTsForContract(
+          contract.contract_address,
+          userData.id,
+          contract.contract_name
+        );
+        
+        totalSynced += result.synced;
+        setSyncedCount(totalSynced);
       }
 
       if (totalSynced > 0) {
@@ -196,6 +60,9 @@ export function SyncMintedNFTs() {
           title: "✅ NFTs Synced",
           description: `Found and synced ${totalSynced} minted NFT(s) from blockchain`,
         });
+        
+        // Refresh the page to show synced NFTs
+        setTimeout(() => window.location.reload(), 1500);
       } else {
         toast({
           title: "All Synced",

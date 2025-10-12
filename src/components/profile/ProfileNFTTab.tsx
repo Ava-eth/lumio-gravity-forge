@@ -8,6 +8,8 @@ import { Loader2, RefreshCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { SyncMintedNFTs } from './SyncMintedNFTs';
 import { NFT_COLLECTION_ABI } from '@/config/contracts';
+import { useContractSync } from '@/hooks/useContractSync';
+import { useUserContracts } from '@/hooks/useUserContracts';
 
 interface NFTMetadata {
   name: string;
@@ -38,6 +40,8 @@ export function ProfileNFTTab({ userId, userAddress, isOwnProfile }: { userId: s
   const [nfts, setNfts] = useState<NFT[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const { syncAllContractsStats } = useContractSync();
+  const { contracts } = useUserContracts();
 
   // Fetch NFTs from database
   const fetchNFTs = async () => {
@@ -62,6 +66,13 @@ export function ProfileNFTTab({ userId, userAddress, isOwnProfile }: { userId: s
       setLoading(false);
     }
   };
+
+  // Auto-sync contract stats on mount
+  useEffect(() => {
+    if (isOwnProfile && contracts.length > 0) {
+      syncAllContractsStats(contracts);
+    }
+  }, [isOwnProfile, contracts.length]);
 
 
   useEffect(() => {
