@@ -69,9 +69,8 @@ export function useContractSync() {
     }
   };
 
-  const syncNFTsForContract = async (
-    contractAddress: string, 
-    userId: string,
+  const syncAllNFTsForContract = async (
+    contractAddress: string,
     contractName: string
   ) => {
     try {
@@ -81,18 +80,16 @@ export function useContractSync() {
 
       let syncedCount = 0;
 
-      // Check ownership for each token
+      // Fetch all tokens and their owners
       for (let tokenId = 0; tokenId < totalMinted; tokenId++) {
         try {
           // Check if already in database
           const { data: existing } = await supabase
             .from('nfts')
-            .select('id')
+            .select('id, owner_id')
             .eq('contract_address', contractAddress.toLowerCase())
             .eq('token_id', tokenId)
             .maybeSingle();
-
-          if (existing) continue;
 
           // Get owner from blockchain
           const ownerResponse = await fetch(`https://rpc.gravity.xyz`, {
@@ -112,19 +109,28 @@ export function useContractSync() {
           const ownerData = await ownerResponse.json();
           if (!ownerData.result || ownerData.result === '0x') continue;
 
-          const owner = '0x' + ownerData.result.slice(-40);
+          const ownerWallet = '0x' + ownerData.result.slice(-40);
 
-          // Get current user's wallet
-          const { data: userData } = await supabase
+          // Find owner in database
+          const { data: ownerUser } = await supabase
             .from('users')
-            .select('wallet_address')
-            .eq('id', userId)
-            .single();
+            .select('id')
+            .eq('wallet_address', ownerWallet)
+            .maybeSingle();
 
-          if (!userData) continue;
+          if (!ownerUser) continue; // Skip if owner not in database
 
-          // Only sync if user owns this NFT
-          if (owner.toLowerCase() !== userData.wallet_address.toLowerCase()) continue;
+          // If exists, update owner if changed
+          if (existing) {
+            if (existing.owner_id !== ownerUser.id) {
+              await supabase
+                .from('nfts')
+                .update({ owner_id: ownerUser.id })
+                .eq('id', existing.id);
+              syncedCount++;
+            }
+            continue;
+          }
 
           // Fetch metadata
           let nftName = `${contractName} #${tokenId}`;
@@ -178,6 +184,13 @@ export function useContractSync() {
             console.log(`No metadata for token ${tokenId}, using defaults`);
           }
 
+          // Get contract creator for creator_id
+          const { data: contractData } = await supabase
+            .from('user_contracts')
+            .select('user_id')
+            .eq('contract_address', contractAddress.toLowerCase())
+            .maybeSingle();
+
           // Insert NFT
           const { error: insertError } = await supabase
             .from('nfts')
@@ -189,8 +202,8 @@ export function useContractSync() {
               token_id: tokenId,
               contract_address: contractAddress.toLowerCase(),
               is_minted: true,
-              owner_id: userId,
-              creator_id: userId,
+              owner_id: ownerUser.id,
+              creator_id: contractData?.user_id || ownerUser.id,
             });
 
           if (!insertError) {
@@ -208,10 +221,47 @@ export function useContractSync() {
     }
   };
 
+  const syncNFTsForWallet = async (walletAddress: string) => {
+    try {
+      // Get user ID from wallet
+      const { data: userData } = await supabase
+        .from('users')
+        .select('id')
+        .eq('wallet_address', walletAddress)
+        .maybeSingle();
+
+      if (!userData) return { synced: 0, contracts: 0 };
+
+      // Get all contracts from factory
+      const { data: contracts } = await supabase
+        .from('user_contracts')
+        .select('contract_address, contract_name');
+
+      if (!contracts) return { synced: 0, contracts: 0 };
+
+      let totalSynced = 0;
+
+      // Sync NFTs from each contract
+      for (const contract of contracts) {
+        const result = await syncAllNFTsForContract(
+          contract.contract_address,
+          contract.contract_name
+        );
+        totalSynced += result.synced;
+      }
+
+      return { synced: totalSynced, contracts: contracts.length };
+    } catch (error) {
+      console.error('Error syncing NFTs for wallet:', error);
+      return { synced: 0, contracts: 0 };
+    }
+  };
+
   return {
     syncContractStats,
     syncAllContractsStats,
-    syncNFTsForContract,
+    syncAllNFTsForContract,
+    syncNFTsForWallet,
     isSyncing
   };
 }

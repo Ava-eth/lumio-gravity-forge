@@ -12,7 +12,7 @@ export function SyncMintedNFTs() {
   const { address } = useAccount();
   const { toast } = useToast();
   const { contracts } = useUserContracts();
-  const { syncNFTsForContract } = useContractSync();
+  const { syncNFTsForWallet } = useContractSync();
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncedCount, setSyncedCount] = useState(0);
 
@@ -30,35 +30,14 @@ export function SyncMintedNFTs() {
     setSyncedCount(0);
     
     try {
-      // Get user ID
-      const { data: userData, error: userError } = await supabase
-        .from('users')
-        .select('id')
-        .eq('wallet_address', address)
-        .single();
+      const result = await syncNFTsForWallet(address);
+      
+      setSyncedCount(result.synced);
 
-      if (userError || !userData) {
-        throw new Error('User not found');
-      }
-
-      let totalSynced = 0;
-
-      // Sync NFTs for each contract
-      for (const contract of contracts) {
-        const result = await syncNFTsForContract(
-          contract.contract_address,
-          userData.id,
-          contract.contract_name
-        );
-        
-        totalSynced += result.synced;
-        setSyncedCount(totalSynced);
-      }
-
-      if (totalSynced > 0) {
+      if (result.synced > 0) {
         toast({
           title: "✅ NFTs Synced",
-          description: `Found and synced ${totalSynced} minted NFT(s) from blockchain`,
+          description: `Found and synced ${result.synced} NFT(s) from ${result.contracts} collection(s)`,
         });
         
         // Refresh the page to show synced NFTs
@@ -92,8 +71,8 @@ export function SyncMintedNFTs() {
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-sm text-muted-foreground">
-          Sync your previously minted NFTs from the blockchain to your profile. 
-          This will check all your contracts and import any NFTs you own.
+          Sync NFTs from all deployed collections on the blockchain to your profile. 
+          This will fetch all NFTs you own across all contracts and display them here.
         </p>
         
         {syncedCount > 0 && (
@@ -107,7 +86,7 @@ export function SyncMintedNFTs() {
 
         <Button
           onClick={syncNFTsFromBlockchain}
-          disabled={isSyncing || contracts.length === 0}
+          disabled={isSyncing}
           className="w-full"
         >
           {isSyncing ? (
@@ -118,16 +97,10 @@ export function SyncMintedNFTs() {
           ) : (
             <>
               <RefreshCw className="w-4 h-4 mr-2" />
-              Sync NFTs from Blockchain
+              Sync NFTs from All Collections
             </>
           )}
         </Button>
-
-        {contracts.length === 0 && (
-          <p className="text-xs text-muted-foreground text-center">
-            You need to have deployed contracts to sync NFTs
-          </p>
-        )}
       </CardContent>
     </Card>
   );
