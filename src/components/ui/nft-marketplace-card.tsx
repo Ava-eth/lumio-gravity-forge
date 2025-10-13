@@ -1,45 +1,40 @@
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ShoppingCart, User, Clock } from "lucide-react";
-import { useMarketplace, type MarketItem } from "@/hooks/useMarketplace";
+import { ShoppingCart, User } from "lucide-react";
+import { useMarketplace } from "@/hooks/useMarketplace";
 import { useWallet } from "@/hooks/useWallet";
+import type { Listing } from "@/hooks/useMarketplaceListings";
 
 interface NFTMarketplaceCardProps {
-  item: MarketItem;
+  listing: Listing;
+  collectionAddress: string;
 }
 
-export function NFTMarketplaceCard({ item }: NFTMarketplaceCardProps) {
-  const { buyNFT, isPending } = useMarketplace();
+export function NFTMarketplaceCard({ listing, collectionAddress }: NFTMarketplaceCardProps) {
+  const { buyNFT, delistNFT, isPending } = useMarketplace();
   const { isConnected, address } = useWallet();
 
   const handleBuyNFT = () => {
-    buyNFT(item.tokenId, item.price);
+    buyNFT(collectionAddress, listing.tokenId, listing.price);
   };
 
-  const formatExpirationTime = (timestamp: bigint) => {
-    if (timestamp === 0n) return null;
-    const date = new Date(Number(timestamp) * 1000);
-    return date.toLocaleDateString();
+  const handleDelist = () => {
+    delistNFT(collectionAddress, listing.tokenId);
   };
 
-  const isOwner = address?.toLowerCase() === item.seller.toLowerCase();
-  const price = (Number(item.price) / 1e18).toFixed(4);
-  const expirationDate = formatExpirationTime(item.expirationTime);
-  const isExpired = item.expirationTime > 0n && Date.now() > Number(item.expirationTime) * 1000;
+  const isOwner = address?.toLowerCase() === listing.seller.toLowerCase();
+  const price = (Number(listing.price) / 1e18).toFixed(4);
 
   return (
     <Card className="overflow-hidden hover:shadow-lg transition-shadow">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <Badge variant="secondary">
-            NFT #{item.tokenId.toString()}
+            NFT #{listing.tokenId.toString()}
           </Badge>
-          {expirationDate && (
-            <Badge variant={isExpired ? "destructive" : "outline"} className="flex items-center gap-1">
-              <Clock className="w-3 h-3" />
-              {isExpired ? "Expired" : `Until ${expirationDate}`}
-            </Badge>
+          {listing.isPrivate && (
+            <Badge variant="outline">Private Sale</Badge>
           )}
         </div>
       </CardHeader>
@@ -58,21 +53,14 @@ export function NFTMarketplaceCard({ item }: NFTMarketplaceCardProps) {
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <User className="w-3 h-3" />
             <span>
-              Seller: {item.seller.slice(0, 6)}...{item.seller.slice(-4)}
+              Seller: {listing.seller.slice(0, 6)}...{listing.seller.slice(-4)}
             </span>
           </div>
-
-          {item.royaltyPoints > 0 && (
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Royalty</span>
-              <span>{item.royaltyPoints / 100}%</span>
-            </div>
-          )}
         </div>
       </CardContent>
 
-      <CardFooter className="pt-0">
-        {!item.sold && !isExpired && isConnected && !isOwner && (
+      <CardFooter className="pt-0 flex-col gap-2">
+        {listing.active && isConnected && !isOwner && (
           <Button 
             onClick={handleBuyNFT}
             disabled={isPending}
@@ -83,27 +71,32 @@ export function NFTMarketplaceCard({ item }: NFTMarketplaceCardProps) {
           </Button>
         )}
 
+        {isOwner && listing.active && (
+          <Button 
+            onClick={handleDelist}
+            disabled={isPending}
+            variant="outline"
+            className="w-full"
+          >
+            {isPending ? "Delisting..." : "Delist NFT"}
+          </Button>
+        )}
+
         {!isConnected && (
           <Button disabled variant="outline" className="w-full">
             Connect Wallet to Buy
           </Button>
         )}
 
-        {isOwner && (
+        {isOwner && listing.active && (
           <div className="text-center text-sm text-muted-foreground w-full">
             You own this NFT
           </div>
         )}
 
-        {item.sold && (
+        {!listing.active && (
           <Badge variant="secondary" className="w-full justify-center">
-            Sold
-          </Badge>
-        )}
-
-        {isExpired && (
-          <Badge variant="destructive" className="w-full justify-center">
-            Listing Expired
+            Not Listed
           </Badge>
         )}
       </CardFooter>
