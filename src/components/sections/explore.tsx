@@ -25,12 +25,14 @@ import { NFTCard } from "@/components/ui/nft-card";
 import { useMarketplaceListing } from "@/hooks/useMarketplaceListings";
 import { useFollowedContent } from "@/hooks/useFollowedContent";
 import { useWallet } from "@/hooks/useWallet";
+import { useMarketplaceNFTs } from "@/hooks/useMarketplaceNFTs";
 import { useState } from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 export function Explore() {
   const { address } = useWallet();
-  const { listing, collectionAddress } = useMarketplaceListing();
+  const { listing } = useMarketplaceListing();
   const { data: followedContent } = useFollowedContent();
+  const { nfts, loading } = useMarketplaceNFTs();
   const [sortBy, setSortBy] = useState("recent");
   const [viewMode, setViewMode] = useState("grid");
   const [activeTab, setActiveTab] = useState("all");
@@ -119,61 +121,24 @@ export function Explore() {
   const handleSort = (value: string) => {
     setSortBy(value);
   };
-  const baseFilteredItems = marketplaceItems.filter((item) => {
-    if (activeTab === "fixed_price") return item.listing_type === "fixed_price";
-    if (activeTab === "auction") return item.listing_type === "auction";
-    return true; // all
+  let filteredItems = [...nfts];
+  // Filtering logic for tabs (if you want to filter by activeTab)
+  if (activeTab === "fixed_price") {
+    filteredItems = filteredItems.filter((item) => item.active);
+  }
+  // Sorting logic
+  filteredItems = filteredItems.sort((a, b) => {
+    switch (sortBy) {
+      case "price-low":
+        return Number(a.price) - Number(b.price);
+      case "price-high":
+        return Number(b.price) - Number(a.price);
+      case "recent":
+      default:
+        return Number(b.tokenId) - Number(a.tokenId);
+    }
   });
-
-  // Prioritize followed creators' content if user is connected
-  let filteredItems = [...baseFilteredItems];
-  if (address && followedContent?.length) {
-    const followedCreatorWallets = new Set(followedContent.map((content) => content.creator_wallet));
-    filteredItems = filteredItems.sort((a, b) => {
-      const aIsFollowed = followedCreatorWallets.has(a.creator_wallet);
-      const bIsFollowed = followedCreatorWallets.has(b.creator_wallet);
-
-      // Followed creators first
-      if (aIsFollowed && !bIsFollowed) return -1;
-      if (!aIsFollowed && bIsFollowed) return 1;
-
-      // Then apply normal sorting
-      switch (sortBy) {
-        case "price-low":
-          return a.price - b.price;
-        case "price-high":
-          return b.price - a.price;
-        case "popular":
-          return b.highest_bid - a.highest_bid;
-        case "recent":
-        default:
-          return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-      }
-    });
-  } else {
-    filteredItems = filteredItems.sort((a, b) => {
-      switch (sortBy) {
-        case "price-low":
-          return a.price - b.price;
-        case "price-high":
-          return b.price - a.price;
-        case "popular":
-          return b.highest_bid - a.highest_bid;
-        case "recent":
-        default:
-          return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-      }
-    });
-  }
-  if (error) {
-    return (
-      <section className="py-16">
-        <div className="container mx-auto px-4 text-center">
-          <p className="text-destructive">Error loading marketplace items: {error.message}</p>
-        </div>
-      </section>
-    );
-  }
+  // Remove error block, use loading from useMarketplaceNFTs
   return (
     <section className="py-16 ">
       <div className="container mx-auto px-4">
@@ -271,11 +236,9 @@ export function Explore() {
             </span>
           </div>
 
-          {isLoading ? (
+          {loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {Array.from({
-                length: 8,
-              }).map((_, i) => (
+              {Array.from({ length: 8 }).map((_, i) => (
                 <div key={i} className="animate-pulse">
                   <div className="bg-muted h-64 rounded-lg mb-4" />
                   <div className="bg-muted h-4 rounded mb-2" />
@@ -284,11 +247,22 @@ export function Explore() {
               ))}
             </div>
           ) : filteredItems.length > 0 ? (
-            <div
-              className={`${viewMode === "grid" ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" : "flex flex-col gap-3 max-w-4xl mx-auto"}`}
-            >
+            <div className={
+              viewMode === "grid"
+                ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+                : "flex flex-col gap-3 max-w-4xl mx-auto"
+            }>
               {filteredItems.map((item) => (
-                <MarketplaceNFTCard key={item.marketplace_item_id} item={item} />
+                <NFTCard
+                  key={item.tokenId.toString()}
+                  id={item.tokenId.toString()}
+                  image={item.metadata?.image || "/api/placeholder/400/400"}
+                  name={item.metadata?.name}
+                  creator={item.owner}
+                  price={item.formattedPrice}
+                  isListed={item.active}
+                  variant={viewMode === "list" ? "horizontal" : "default"}
+                />
               ))}
             </div>
           ) : (
