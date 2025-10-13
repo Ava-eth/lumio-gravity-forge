@@ -25,6 +25,7 @@ const Index = () => {
         <Hero />
         <Spotlight />
         <UpcomingProjects />
+        <Explore />
       </div>
       <Footer />
       <ChatBubble />
