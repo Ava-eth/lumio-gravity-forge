@@ -20,7 +20,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MarketplaceNFTCard } from "@/components/ui/marketplace-nft-card";
+import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
 import { NFTCard } from "@/components/ui/nft-card";
 import { useMarketplaceData } from "@/hooks/useMarketplaceData";
 import { useFollowedContent } from "@/hooks/useFollowedContent";
