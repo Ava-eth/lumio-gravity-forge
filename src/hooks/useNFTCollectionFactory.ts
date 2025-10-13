@@ -1,9 +1,16 @@
-import { useState, useMemo } from 'react';
-import { useAccount, useWriteContract, useReadContract, useWaitForTransactionReceipt, useSwitchChain, useSimulateContract } from 'wagmi';
-import { parseEther, formatEther, decodeEventLog } from 'viem';
-import { NFT_COLLECTION_FACTORY_CONFIG } from '@/config/contracts';
-import { gravityChain } from '@/config/wagmi';
-import { useToast } from '@/hooks/use-toast';
+import { useState, useMemo } from "react";
+import {
+  useAccount,
+  useWriteContract,
+  useReadContract,
+  useWaitForTransactionReceipt,
+  useSwitchChain,
+  useSimulateContract,
+} from "wagmi";
+import { parseEther, formatEther, decodeEventLog } from "viem";
+
+import { gravityChain } from "@/config/wagmi";
+import { useToast } from "@/hooks/use-toast";
 
 export interface CreateCollectionParams {
   name: string;
@@ -20,29 +27,33 @@ export const useNFTCollectionFactory = () => {
   const { switchChain } = useSwitchChain();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
-  
+
   // Contract write hook
   const { writeContract, data: hash, isPending, error } = useWriteContract();
-  
+
   // Wait for transaction
-  const { isLoading: isConfirming, isSuccess, data: receipt } = useWaitForTransactionReceipt({
+  const {
+    isLoading: isConfirming,
+    isSuccess,
+    data: receipt,
+  } = useWaitForTransactionReceipt({
     hash,
   });
 
   // Extract deployed contract address from transaction receipt
   const deployedContractAddress = useMemo(() => {
     if (!receipt?.logs || !isSuccess) return null;
-    
+
     try {
       // Look for ContractDeployed event in the transaction logs
-      const contractDeployedEvent = receipt.logs.find(log => {
+      const contractDeployedEvent = receipt.logs.find((log) => {
         try {
           const decoded = decodeEventLog({
             abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
             data: log.data,
             topics: log.topics,
           });
-          return (decoded as any).eventName === 'CollectionDeployed';
+          return (decoded as any).eventName === "CollectionDeployed";
         } catch {
           return false;
         }
@@ -54,14 +65,14 @@ export const useNFTCollectionFactory = () => {
           data: contractDeployedEvent.data,
           topics: contractDeployedEvent.topics,
         }) as any;
-        
+
         // Return the collection address from the event args
-        return decoded.args?.collectionAddress as string || null;
+        return (decoded.args?.collectionAddress as string) || null;
       }
     } catch (error) {
-      console.error('Error extracting contract address:', error);
+      console.error("Error extracting contract address:", error);
     }
-    
+
     return null;
   }, [receipt, isSuccess]);
 
@@ -69,25 +80,26 @@ export const useNFTCollectionFactory = () => {
   const { data: deploymentFeeData } = useReadContract({
     address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
     abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-    functionName: 'DEPLOYMENT_FEE',
+    functionName: "DEPLOYMENT_FEE",
   });
 
   const { data: collectionFeeData } = useReadContract({
     address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
     abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-    functionName: 'COLLECTION_FEE',
+    functionName: "COLLECTION_FEE",
   });
 
   // Calculate total fee from contract or use default
-  const TOTAL_DEPLOYMENT_FEE = (deploymentFeeData && collectionFeeData) 
-    ? (deploymentFeeData as bigint) + (collectionFeeData as bigint)
-    : BigInt(1500); // Fallback to 1500G
+  const TOTAL_DEPLOYMENT_FEE =
+    deploymentFeeData && collectionFeeData
+      ? (deploymentFeeData as bigint) + (collectionFeeData as bigint)
+      : BigInt(1500); // Fallback to 1500G
 
   // Read user's deployed collections
   const { data: deployedCollections } = useReadContract({
     address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
     abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-    functionName: 'getDeployedCollections',
+    functionName: "getDeployedCollections",
     args: undefined,
   });
 
@@ -108,32 +120,32 @@ export const useNFTCollectionFactory = () => {
         description: "Please switch to Gravity network to deploy your collection",
         variant: "destructive",
       });
-      
+
       try {
         await switchChain({ chainId: gravityChain.id });
       } catch (error) {
-        console.error('Failed to switch network:', error);
+        console.error("Failed to switch network:", error);
         return;
       }
     }
 
     try {
       setIsLoading(true);
-      
+
       // Ensure we're on the correct network before proceeding
       if (chain?.id !== gravityChain.id) {
         throw new Error("Please switch to Gravity network first");
       }
-      
+
       // Validate factory address
       if (!NFT_COLLECTION_FACTORY_CONFIG.address) {
         throw new Error("Factory address not configured. Please check contracts.ts");
       }
-      
+
       // Total fee from contract readings or fallback
       const totalFee = TOTAL_DEPLOYMENT_FEE;
-      
-      console.log('Creating collection with:', {
+
+      console.log("Creating collection with:", {
         factoryAddress: NFT_COLLECTION_FACTORY_CONFIG.address,
         params: {
           name: params.name,
@@ -145,14 +157,14 @@ export const useNFTCollectionFactory = () => {
           maxSupply: BigInt(params.maxSupply),
         },
         value: totalFee.toString(),
-        chainId: chain.id
+        chainId: chain.id,
       });
-      
+
       // Write contract transaction
       writeContract({
         address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
         abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-        functionName: 'createCollection',
+        functionName: "createCollection",
         args: [
           params.name,
           params.symbol,
@@ -160,7 +172,7 @@ export const useNFTCollectionFactory = () => {
           BigInt(params.royaltyFee),
           params.royaltyRecipient as `0x${string}`,
           parseEther(params.mintPrice),
-          BigInt(params.maxSupply)
+          BigInt(params.maxSupply),
         ],
         value: totalFee,
       } as any);
@@ -170,19 +182,20 @@ export const useNFTCollectionFactory = () => {
         description: `Deploying on Gravity chain. Fee: ${formatEther(totalFee)}G. Approve in wallet.`,
       });
     } catch (error: any) {
-      console.error('Collection creation error:', error);
-      console.error('Error details:', {
+      console.error("Collection creation error:", error);
+      console.error("Error details:", {
         message: error?.message,
         code: error?.code,
         data: error?.data,
-        cause: error?.cause
+        cause: error?.cause,
       });
-      
+
       // Better error handling for wallet issues
       let errorMessage = "Failed to create collection";
-      
+
       if (error?.message?.includes("simulation")) {
-        errorMessage = "Transaction simulation failed. The factory contract may not be deployed correctly at this address, or you may have insufficient funds.";
+        errorMessage =
+          "Transaction simulation failed. The factory contract may not be deployed correctly at this address, or you may have insufficient funds.";
       } else if (error?.message?.includes("User rejected")) {
         errorMessage = "Transaction was rejected by user";
       } else if (error?.message?.includes("insufficient funds")) {
@@ -192,7 +205,7 @@ export const useNFTCollectionFactory = () => {
       } else if (error?.message) {
         errorMessage = error.message;
       }
-      
+
       toast({
         title: "Collection creation failed",
         description: errorMessage,
@@ -208,8 +221,8 @@ export const useNFTCollectionFactory = () => {
     deploymentFee: deploymentFeeData ? formatEther(deploymentFeeData as bigint) : "1000",
     collectionFee: collectionFeeData ? formatEther(collectionFeeData as bigint) : "500",
     totalFee: formatEther(TOTAL_DEPLOYMENT_FEE),
-    deployedCollections: deployedCollections as string[] || [],
-    
+    deployedCollections: (deployedCollections as string[]) || [],
+
     // Transaction state
     hash,
     isPending,
@@ -217,10 +230,10 @@ export const useNFTCollectionFactory = () => {
     isSuccess,
     isLoading: isLoading || isPending || isConfirming,
     error,
-    
+
     // Deployed contract address
     deployedContractAddress,
-    
+
     // Factory functions
     createCollection,
   };
