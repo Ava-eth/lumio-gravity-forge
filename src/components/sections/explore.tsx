@@ -29,7 +29,7 @@ import { useState } from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 export function Explore() {
   const { address } = useWallet();
-  const { marketplaceItems, isLoading, error } = useMarketplaceData();
+  const { marketplaceItems, isLoading, error } = useMarketplaceListing();
   const { data: followedContent } = useFollowedContent();
   const [sortBy, setSortBy] = useState("recent");
   const [viewMode, setViewMode] = useState("grid");
