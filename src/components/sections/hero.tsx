@@ -1,9 +1,7 @@
 import { TrendingUp, Zap, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { useNavigate } from "react-router-dom";
 export function Hero() {
-  const navigate = useNavigate();
   return <section className="relative overflow-hidden bg-gradient-to-br from-background via-lumio-surface/50 to-background">
       {/* Background Effects */}
       <div className="absolute inset-0 bg-gradient-to-r from-lumio-primary/5 via-transparent to-lumio-secondary/5" />
