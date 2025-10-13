@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
 import { NFTCard } from "@/components/ui/nft-card";
-import { useMarketplaceData } from "@/hooks/useMarketplaceData";
+import { useMarketplaceListing } from "@/hooks/useMarketplaceListings";
 import { useFollowedContent } from "@/hooks/useFollowedContent";
 import { useWallet } from "@/hooks/useWallet";
 import { useState } from "react";
