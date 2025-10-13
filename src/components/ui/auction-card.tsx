@@ -4,15 +4,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Clock, Gavel, User } from "lucide-react";
-import { useMarketplace, type Auction } from "@/hooks/useMarketplace";
+import { useMarketplace } from "@/hooks/useMarketplace";
 import { useWallet } from "@/hooks/useWallet";
+import type { Auction } from "@/hooks/useMarketplaceListings";
 
 interface AuctionCardProps {
   auction: Auction;
+  collectionAddress: string;
 }
 
-export function AuctionCard({ auction }: AuctionCardProps) {
-  const { placeBid, endAuction, isPending } = useMarketplace();
+export function AuctionCard({ auction, collectionAddress }: AuctionCardProps) {
+  const { placeBid, endAuction, cancelAuction, isPending } = useMarketplace();
   const { isConnected, address } = useWallet();
   const [bidAmount, setBidAmount] = useState("");
   const [timeLeft, setTimeLeft] = useState<string>("");
@@ -48,26 +50,36 @@ export function AuctionCard({ auction }: AuctionCardProps) {
   }, [auction.endTime]);
 
   const handlePlaceBid = () => {
-    const currentPrice = Number(auction.highestBid) / 1e18;
-    if (!bidAmount || parseFloat(bidAmount) <= currentPrice) {
+    const currentBid = Number(auction.highestBid) / 1e18;
+    const minBid = Number(auction.minBid) / 1e18;
+    const requiredBid = auction.highestBid > 0n ? currentBid : minBid;
+    
+    if (!bidAmount || parseFloat(bidAmount) <= requiredBid) {
       return;
     }
-    placeBid(auction.auctionId, bidAmount);
+    
+    const bidInWei = BigInt(Math.floor(parseFloat(bidAmount) * 1e18));
+    placeBid(collectionAddress, auction.tokenId, bidInWei);
     setBidAmount("");
   };
 
   const handleEndAuction = () => {
-    endAuction(auction.auctionId);
+    endAuction(collectionAddress, auction.tokenId);
+  };
+
+  const handleCancelAuction = () => {
+    cancelAuction(collectionAddress, auction.tokenId);
   };
 
   const canEndAuction = () => {
     const now = Math.floor(Date.now() / 1000);
-    return Number(auction.endTime) <= now && !auction.ended;
+    return Number(auction.endTime) <= now && auction.active;
   };
 
+  const canCancel = auction.highestBid === 0n && auction.active;
   const isOwner = address?.toLowerCase() === auction.seller.toLowerCase();
-  const currentPrice = (Number(auction.highestBid) / 1e18).toFixed(4);
-  const reservePrice = (Number(auction.reservePrice) / 1e18).toFixed(4);
+  const currentBid = (Number(auction.highestBid) / 1e18).toFixed(4);
+  const minBidAmount = (Number(auction.minBid) / 1e18).toFixed(4);
 
   return (
     <Card className="overflow-hidden hover:shadow-lg transition-shadow">
@@ -75,7 +87,7 @@ export function AuctionCard({ auction }: AuctionCardProps) {
         <div className="flex items-center justify-between">
           <Badge variant="secondary" className="flex items-center gap-1">
             <Gavel className="w-3 h-3" />
-            Auction #{auction.auctionId.toString()}
+            Token #{auction.tokenId.toString()}
           </Badge>
           <Badge variant={timeLeft === "Auction ended" ? "destructive" : "default"}>
             <Clock className="w-3 h-3 mr-1" />
@@ -91,13 +103,12 @@ export function AuctionCard({ auction }: AuctionCardProps) {
 
         <div className="space-y-2">
           <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Current Bid</span>
-            <span className="font-medium">{currentPrice} G</span>
-          </div>
-          
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Reserve Price</span>
-            <span className="font-medium">{reservePrice} G</span>
+            <span className="text-muted-foreground">
+              {auction.highestBid > 0n ? "Current Bid" : "Starting Bid"}
+            </span>
+            <span className="font-medium">
+              {auction.highestBid > 0n ? currentBid : minBidAmount} G
+            </span>
           </div>
 
           {auction.highestBidder !== "0x0000000000000000000000000000000000000000" && (
@@ -111,21 +122,20 @@ export function AuctionCard({ auction }: AuctionCardProps) {
         </div>
       </CardContent>
 
-      <CardFooter className="pt-0 space-y-3">
-        {!auction.ended && timeLeft !== "Auction ended" && isConnected && !isOwner && (
+      <CardFooter className="pt-0 flex-col gap-2">
+        {auction.active && timeLeft !== "Auction ended" && isConnected && !isOwner && (
           <div className="w-full space-y-2">
             <div className="flex gap-2">
               <Input
                 type="number"
-                placeholder={`Min ${(parseFloat(currentPrice) + 0.01).toFixed(3)} G`}
+                placeholder={`Min ${auction.highestBid > 0n ? (parseFloat(currentBid) + 0.01).toFixed(3) : minBidAmount} G`}
                 value={bidAmount}
                 onChange={(e) => setBidAmount(e.target.value)}
-                min={parseFloat(currentPrice) + 0.01}
                 step="0.01"
               />
               <Button 
                 onClick={handlePlaceBid}
-                disabled={!bidAmount || parseFloat(bidAmount) <= parseFloat(currentPrice) || isPending}
+                disabled={isPending}
                 className="shrink-0"
               >
                 {isPending ? "Bidding..." : "Bid"}
@@ -145,13 +155,24 @@ export function AuctionCard({ auction }: AuctionCardProps) {
           </Button>
         )}
 
+        {isOwner && canCancel && (
+          <Button 
+            onClick={handleCancelAuction}
+            disabled={isPending}
+            variant="destructive"
+            className="w-full"
+          >
+            {isPending ? "Cancelling..." : "Cancel Auction"}
+          </Button>
+        )}
+
         {!isConnected && (
           <Button disabled variant="outline" className="w-full">
             Connect Wallet to Bid
           </Button>
         )}
 
-        {isOwner && !auction.ended && (
+        {isOwner && auction.active && (
           <div className="text-center text-sm text-muted-foreground">
             You are the seller of this auction
           </div>
