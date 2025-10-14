@@ -12,7 +12,7 @@ const Index = () => {
     window.scrollTo(0, 0);
   }, []);
   return <div className="min-h-screen flex flex-col bg-cover bg-center bg-no-repeat" style={{
-    backgroundImage: "url('https://imgur.com/daFyY2L.png')",
+    backgroundImage: "url('https://imgur.com/uApRB0q.png')",
     backgroundAttachment: "fixed" // 👈 Keeps the image fixed
   }}>
       <Navbar />
