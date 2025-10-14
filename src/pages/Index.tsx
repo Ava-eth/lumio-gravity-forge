@@ -4,7 +4,7 @@ import { Spotlight } from "@/components/sections/spotlight";
 import { UpcomingProjects } from "@/components/sections/upcoming-projects";
 import { Footer } from "@/components/layout/footer";
 import { ChatBubble } from "@/components/chat/ChatBubble";
-import { TrendingCollectionsChart } from "@/components/sections/TrendingCollectionsChart";
+import TrendingCollectionsChart from "@/components/sections/TrendingCollectionsChart";
 import { useEffect } from "react";
 
 const Index = () => {
