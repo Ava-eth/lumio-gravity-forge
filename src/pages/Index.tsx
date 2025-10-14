@@ -5,6 +5,8 @@ import { UpcomingProjects } from "@/components/sections/upcoming-projects";
 import { Footer } from "@/components/layout/footer";
 import { ChatBubble } from "@/components/chat/ChatBubble";
 import TrendingCollectionsChart from "@/components/sections/TrendingCollectionsChart";
+
+import { NFTSortedList } from "@/components/collections/NFTSortedList";
 import { useEffect } from "react";
 const Index = () => {
   // Scroll to top when component mounts
@@ -24,6 +26,11 @@ const Index = () => {
         <Hero />
         <Spotlight />
         <UpcomingProjects />
+        <div className="space-y-6">
+          <div className="flex items-center justify-between"></div>
+          <NFTSortedList />
+        </div>
+
         <TrendingCollectionsChart />
       </div>
       <Footer />
