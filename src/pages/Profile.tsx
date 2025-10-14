@@ -1,88 +1,75 @@
-import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
-import { useWallet } from '@/hooks/useWallet';
-import { supabase } from '@/integrations/supabase/client';
-import { useUserDataByWallet } from '@/hooks/useSecureUserData';
-import { useQuery } from '@tanstack/react-query';
-import { Navbar } from '@/components/layout/navbar';
-import { Footer } from '@/components/layout/footer';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ProfileNFTCard } from '@/components/ui/profile-nft-card';
-import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
-import { ProfileSidebar } from '@/components/profile/ProfileSidebar';
-import { ProfileSettings } from '@/components/profile/ProfileSettings';
-import { LiveMintInterface } from '@/components/profile/LiveMintInterface';
-import { AuctionInterface } from '@/components/profile/AuctionInterface';
-import { UnifiedNFTCreationInterface } from '@/components/nft/UnifiedNFTCreationInterface';
-import { DeployedContracts } from '@/components/profile/DeployedContracts';
-import { Edit, Plus, Globe, MessageCircle, Twitter, Instagram, DollarSign } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import { useUserStats } from '@/hooks/useUserStats';
-import { FollowersModal } from '@/components/profile/FollowersModal';
-import { SyncMintedNFTs } from '@/components/profile/SyncMintedNFTs';
-import { useFollow } from '@/hooks/useFollow';
-import { ProfileNFTTab } from '@/components/profile/ProfileNFTTab';
+import { useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
+import { useWallet } from "@/hooks/useWallet";
+import { supabase } from "@/integrations/supabase/client";
+import { useUserDataByWallet } from "@/hooks/useSecureUserData";
+import { useQuery } from "@tanstack/react-query";
+import { Navbar } from "@/components/layout/navbar";
+import { Footer } from "@/components/layout/footer";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ProfileNFTCard } from "@/components/ui/profile-nft-card";
+import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
+import { ProfileSidebar } from "@/components/profile/ProfileSidebar";
+import { ProfileSettings } from "@/components/profile/ProfileSettings";
+import { LiveMintInterface } from "@/components/profile/LiveMintInterface";
+import { AuctionInterface } from "@/components/profile/AuctionInterface";
+import { UnifiedNFTCreationInterface } from "@/components/nft/UnifiedNFTCreationInterface";
+import { DeployedContracts } from "@/components/profile/DeployedContracts";
+import { Edit, Plus, Globe, MessageCircle, Twitter, Instagram, DollarSign } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { useUserStats } from "@/hooks/useUserStats";
+import { FollowersModal } from "@/components/profile/FollowersModal";
+import { SyncMintedNFTs } from "@/components/profile/SyncMintedNFTs";
+import { useFollow } from "@/hooks/useFollow";
+import { ProfileNFTTab } from "@/components/profile/ProfileNFTTab";
 export default function Profile() {
-  const {
-    address
-  } = useParams();
-  const {
-    user: currentUser,
-    address: currentAddress,
-    refreshUser
-  } = useWallet();
-  const {
-    toast
-  } = useToast();
+  const { address } = useParams();
+  const { user: currentUser, address: currentAddress, refreshUser } = useWallet();
+  const { toast } = useToast();
   const [collections, setCollections] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeView, setActiveView] = useState('overview');
+  const [activeView, setActiveView] = useState("overview");
   const [editForm, setEditForm] = useState({
-    display_name: '',
-    bio: '',
-    avatar_url: '',
-    banner_url: '',
-    website_url: '',
-    twitter_url: '',
-    instagram_url: ''
+    display_name: "",
+    bio: "",
+    avatar_url: "",
+    banner_url: "",
+    website_url: "",
+    twitter_url: "",
+    instagram_url: "",
   });
-  const isOwnProfile = !address || address && currentAddress && address.toLowerCase() === currentAddress.toLowerCase();
+  const isOwnProfile =
+    !address || (address && currentAddress && address.toLowerCase() === currentAddress.toLowerCase());
   const targetAddress = address || currentAddress;
-  const {
-    data: userStats
-  } = useUserStats(targetAddress || '');
-  const {
-    following
-  } = useFollow();
+  const { data: userStats } = useUserStats(targetAddress || "");
+  const { following } = useFollow();
 
   // Use secure data hooks
-  const {
-    data: profileUser,
-    isLoading: isLoadingProfile
-  } = useUserDataByWallet(targetAddress);
+  const { data: profileUser, isLoading: isLoadingProfile } = useUserDataByWallet(targetAddress);
 
   // Fetch NFTs and activities using regular queries with real-time updates
   const {
     data: nfts = [],
     isLoading: isLoadingNFTs,
-    refetch: refetchNFTs
+    refetch: refetchNFTs,
   } = useQuery({
-    queryKey: ['userNFTs', targetAddress],
+    queryKey: ["userNFTs", targetAddress],
     queryFn: async () => {
       if (!targetAddress || !profileUser?.id) return [];
-      const {
-        data,
-        error
-      } = await supabase.from('nfts').select('*').eq('owner_id', profileUser.id).order('created_at', {
-        ascending: false
-      });
+      const { data, error } = await supabase
+        .from("nfts")
+        .select("*")
+        .eq("owner_id", profileUser.id)
+        .order("created_at", {
+          ascending: false,
+        });
       if (error) throw error;
       return data || [];
     },
-    enabled: !!targetAddress && !!profileUser?.id
+    enabled: !!targetAddress && !!profileUser?.id,
   });
 
   // Real-time subscription for NFTs
@@ -90,19 +77,19 @@ export default function Profile() {
     if (!profileUser?.id) return;
 
     const channel = supabase
-      .channel('nfts-changes')
+      .channel("nfts-changes")
       .on(
-        'postgres_changes',
+        "postgres_changes",
         {
-          event: '*',
-          schema: 'public',
-          table: 'nfts',
-          filter: `owner_id=eq.${profileUser.id}`
+          event: "*",
+          schema: "public",
+          table: "nfts",
+          filter: `owner_id=eq.${profileUser.id}`,
         },
         (payload) => {
-          console.log('NFT change detected:', payload);
+          console.log("NFT change detected:", payload);
           refetchNFTs();
-        }
+        },
       )
       .subscribe();
 
@@ -110,23 +97,22 @@ export default function Profile() {
       supabase.removeChannel(channel);
     };
   }, [profileUser?.id, refetchNFTs]);
-  const {
-    data: activities = [],
-    isLoading: isLoadingActivity
-  } = useQuery({
-    queryKey: ['userActivities', targetAddress],
+  const { data: activities = [], isLoading: isLoadingActivity } = useQuery({
+    queryKey: ["userActivities", targetAddress],
     queryFn: async () => {
       if (!targetAddress || !profileUser?.id) return [];
-      const {
-        data,
-        error
-      } = await supabase.from('activities').select('*').eq('user_id', profileUser.id).order('created_at', {
-        ascending: false
-      }).limit(50);
+      const { data, error } = await supabase
+        .from("activities")
+        .select("*")
+        .eq("user_id", profileUser.id)
+        .order("created_at", {
+          ascending: false,
+        })
+        .limit(50);
       if (error) throw error;
       return data || [];
     },
-    enabled: !!targetAddress && !!profileUser?.id
+    enabled: !!targetAddress && !!profileUser?.id,
   });
 
   // Update loading state based on queries
@@ -134,29 +120,30 @@ export default function Profile() {
     setLoading(isLoadingProfile || isLoadingNFTs);
   }, [isLoadingProfile, isLoadingNFTs]);
   useEffect(() => {
-    if (targetAddress && targetAddress !== 'undefined') {
+    if (targetAddress && targetAddress !== "undefined") {
       fetchCollections();
     }
   }, [targetAddress]);
   const fetchCollections = async () => {
-    if (!targetAddress || targetAddress === 'undefined' || !profileUser?.id) {
+    if (!targetAddress || targetAddress === "undefined" || !profileUser?.id) {
       return;
     }
     try {
       // Fetch user's collections (collections are typically public)
-      const {
-        data: collectionData,
-        error: collectionError
-      } = await supabase.from('collections').select('*').eq('creator_id', profileUser.id).order('created_at', {
-        ascending: false
-      });
+      const { data: collectionData, error: collectionError } = await supabase
+        .from("collections")
+        .select("*")
+        .eq("creator_id", profileUser.id)
+        .order("created_at", {
+          ascending: false,
+        });
       if (collectionError) {
-        console.error('Error fetching collections:', collectionError);
+        console.error("Error fetching collections:", collectionError);
       } else {
         setCollections(collectionData || []);
       }
     } catch (error) {
-      console.error('Error fetching collections:', error);
+      console.error("Error fetching collections:", error);
     }
   };
 
@@ -171,28 +158,26 @@ export default function Profile() {
   useEffect(() => {
     if (profileUser && isOwnProfile) {
       setEditForm({
-        display_name: profileUser.display_name || '',
-        bio: profileUser.bio || '',
-        avatar_url: profileUser.avatar_url || '',
-        banner_url: profileUser.banner_url || '',
-        website_url: profileUser.website_url || '',
-        twitter_url: profileUser.twitter_url || '',
-        instagram_url: profileUser.instagram_url || ''
+        display_name: profileUser.display_name || "",
+        bio: profileUser.bio || "",
+        avatar_url: profileUser.avatar_url || "",
+        banner_url: profileUser.banner_url || "",
+        website_url: profileUser.website_url || "",
+        twitter_url: profileUser.twitter_url || "",
+        instagram_url: profileUser.instagram_url || "",
       });
     }
   }, [profileUser, isOwnProfile]);
   const handleUpdateProfile = async (data: any) => {
     if (!profileUser) return;
     try {
-      const {
-        error
-      } = await supabase.from('users').update(data).eq('wallet_address', currentAddress);
+      const { error } = await supabase.from("users").update(data).eq("wallet_address", currentAddress);
       if (error) {
-        console.error('Error updating profile:', error);
+        console.error("Error updating profile:", error);
         toast({
           title: "Error",
           description: "Failed to update profile",
-          variant: "destructive"
+          variant: "destructive",
         });
       } else {
         // Refresh user data in wallet context to update navbar
@@ -201,20 +186,21 @@ export default function Profile() {
         }
         toast({
           title: "Success",
-          description: "Profile updated successfully"
+          description: "Profile updated successfully",
         });
       }
     } catch (error) {
-      console.error('Error updating profile:', error);
+      console.error("Error updating profile:", error);
       toast({
         title: "Error",
         description: "Failed to update profile",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
   if (loading) {
-    return <div className="min-h-screen bg-background flex flex-col">
+    return (
+      <div className="min-h-screen bg-background flex flex-col">
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-center justify-center h-64">
@@ -224,36 +210,46 @@ export default function Profile() {
             </div>
           </div>
         </div>
-      </div>;
+      </div>
+    );
   }
-  if (!profileUser && targetAddress && targetAddress !== 'undefined') {
-    return <div className="min-h-screen bg-background">
+  if (!profileUser && targetAddress && targetAddress !== "undefined") {
+    return (
+      <div className="min-h-screen bg-background">
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center py-16">
             <h2 className="text-xl sm:text-2xl font-bold mb-4">Profile not found</h2>
-            <p className="text-sm sm:text-base text-muted-foreground mb-8 px-4">This user doesn't exist or hasn't connected their wallet yet.</p>
+            <p className="text-sm sm:text-base text-muted-foreground mb-8 px-4">
+              This user doesn't exist or hasn't connected their wallet yet.
+            </p>
             <Button onClick={() => window.history.back()}>Go Back</Button>
           </div>
         </div>
-      </div>;
+      </div>
+    );
   }
-  if (!targetAddress || targetAddress === 'undefined') {
-    return <div className="min-h-screen bg-background">
+  if (!targetAddress || targetAddress === "undefined") {
+    return (
+      <div className="min-h-screen bg-background">
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center py-16">
             <h2 className="text-xl sm:text-2xl font-bold mb-4">Connect Wallet Required</h2>
-            <p className="text-sm sm:text-base text-muted-foreground mb-8 px-4">Please connect your wallet to view your profile.</p>
-            <Button onClick={() => window.location.href = '/'}>Go Home</Button>
+            <p className="text-sm sm:text-base text-muted-foreground mb-8 px-4">
+              Please connect your wallet to view your profile.
+            </p>
+            <Button onClick={() => (window.location.href = "/")}>Go Home</Button>
           </div>
         </div>
-      </div>;
+      </div>
+    );
   }
 
   // Handle private profiles
-  if (profileUser?.profile_visibility === 'private' && !isOwnProfile) {
-    return <div className="min-h-screen bg-background">
+  if (profileUser?.profile_visibility === "private" && !isOwnProfile) {
+    return (
+      <div className="min-h-screen bg-background">
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center py-16">
@@ -262,35 +258,49 @@ export default function Profile() {
             <Button onClick={() => window.history.back()}>Go Back</Button>
           </div>
         </div>
-      </div>;
+      </div>
+    );
   }
   const renderContent = () => {
     switch (activeView) {
-      case 'contracts':
+      case "contracts":
         return <DeployedContracts walletAddress={targetAddress} />;
-      case 'settings':
+      case "settings":
         return <ProfileSettings profileUser={profileUser} onUpdateProfile={handleUpdateProfile} />;
-      case 'create':
+      case "create":
         return <UnifiedNFTCreationInterface />;
-      case 'auction':
+      case "auction":
         return <AuctionInterface />;
       default:
-        return <div className="space-y-8">
+        return (
+          <div className="space-y-8">
             {/* Profile Header */}
             <div className="relative">
               {/* Banner */}
               <div className="h-48 md:h-64 w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-lg mb-6 relative overflow-hidden">
-                {profileUser?.banner_url ? <img src={profileUser.banner_url} alt="Profile banner" className="w-full h-full object-cover object-center" /> : <div className="w-full h-full bg-gradient-to-r from-lumio-primary to-lumio-secondary" />}
+                {profileUser?.banner_url ? (
+                  <img
+                    src={profileUser.banner_url}
+                    alt="Profile banner"
+                    className="w-full h-full object-cover object-center"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-r from-lumio-primary to-lumio-secondary" />
+                )}
               </div>
-              
+
               {/* Profile Info */}
               <div className="flex flex-col sm:flex-row items-start sm:items-end gap-4 sm:gap-6 -mt-16 relative z-10 px-4 sm:px-0">
                 <div className="w-24 h-24 sm:w-32 sm:h-32 bg-lumio-surface border-4 border-background rounded-full overflow-hidden">
-                  {profileUser?.avatar_url ? <img src={profileUser.avatar_url} alt="Profile avatar" className="w-full h-full object-cover" /> : <div className="w-full h-full bg-gradient-to-br from-lumio-primary to-lumio-secondary flex items-center justify-center text-lg sm:text-2xl font-bold text-white">
-                      {profileUser?.display_name?.[0] || 'U'}
-                    </div>}
+                  {profileUser?.avatar_url ? (
+                    <img src={profileUser.avatar_url} alt="Profile avatar" className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full bg-gradient-to-br from-lumio-primary to-lumio-secondary flex items-center justify-center text-lg sm:text-2xl font-bold text-white">
+                      {profileUser?.display_name?.[0] || "U"}
+                    </div>
+                  )}
                 </div>
-                
+
                 <div className="flex-1 w-full">
                   <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
                     <div>
@@ -298,37 +308,57 @@ export default function Profile() {
                         <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">
                           {profileUser?.display_name || `User_${targetAddress?.substring(0, 8)}`}
                         </h1>
-                        {profileUser?.is_verified_creator && <img src="/src/assets/verified.png" alt="Verified Creator" className="h-5 w-5 sm:h-6 sm:w-6" />}
+                        {profileUser?.is_verified_creator && (
+                          <img
+                            src="/src/assets/verified.png"
+                            alt="Verified Creator"
+                            className="h-5 w-5 sm:h-6 sm:w-6"
+                          />
+                        )}
                       </div>
-                      {profileUser?.wallet_address && <p className="text-muted-foreground mb-2 font-mono text-sm">
+                      {profileUser?.wallet_address && (
+                        <p className="text-muted-foreground mb-2 font-mono text-sm">
                           {profileUser.wallet_address.substring(0, 6)}...{profileUser.wallet_address.substring(38)}
-                        </p>}
-                      {!profileUser?.wallet_address && !isOwnProfile && <p className="text-muted-foreground mb-2 text-sm">
-                          Wallet address hidden
-                        </p>}
+                        </p>
+                      )}
+                      {!profileUser?.wallet_address && !isOwnProfile && (
+                        <p className="text-muted-foreground mb-2 text-sm">Wallet address hidden</p>
+                      )}
                       {profileUser?.bio && <p className="text-foreground max-w-2xl">{profileUser.bio}</p>}
-                      {!profileUser?.bio && !isOwnProfile && profileUser?.privacy_settings?.show_bio === false && <p className="text-muted-foreground text-sm italic">Bio hidden by user</p>}
-                      
+                      {!profileUser?.bio && !isOwnProfile && profileUser?.privacy_settings?.show_bio === false && (
+                        <p className="text-muted-foreground text-sm italic">Bio hidden by user</p>
+                      )}
+
                       {/* Social Links */}
                       <div className="flex gap-3 mt-4">
-                        {profileUser?.privacy_settings?.show_social_links !== false && <>
-                            {profileUser?.website_url && <Button variant="ghost" size="sm" asChild>
+                        {profileUser?.privacy_settings?.show_social_links !== false && (
+                          <>
+                            {profileUser?.website_url && (
+                              <Button variant="ghost" size="sm" asChild>
                                 <a href={profileUser.website_url} target="_blank" rel="noopener noreferrer">
                                   <Globe className="w-4 h-4" />
                                 </a>
-                              </Button>}
-                            {profileUser?.twitter_url && <Button variant="ghost" size="sm" asChild>
+                              </Button>
+                            )}
+                            {profileUser?.twitter_url && (
+                              <Button variant="ghost" size="sm" asChild>
                                 <a href={profileUser.twitter_url} target="_blank" rel="noopener noreferrer">
                                   <Twitter className="w-4 h-4" />
                                 </a>
-                              </Button>}
-                            {profileUser?.instagram_url && <Button variant="ghost" size="sm" asChild>
+                              </Button>
+                            )}
+                            {profileUser?.instagram_url && (
+                              <Button variant="ghost" size="sm" asChild>
                                 <a href={profileUser.instagram_url} target="_blank" rel="noopener noreferrer">
                                   <Instagram className="w-4 h-4" />
                                 </a>
-                              </Button>}
-                          </>}
-                        {profileUser?.privacy_settings?.show_social_links === false && !isOwnProfile && <p className="text-muted-foreground text-sm italic">Social links hidden by user</p>}
+                              </Button>
+                            )}
+                          </>
+                        )}
+                        {profileUser?.privacy_settings?.show_social_links === false && !isOwnProfile && (
+                          <p className="text-muted-foreground text-sm italic">Social links hidden by user</p>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -352,11 +382,13 @@ export default function Profile() {
               </Card>
               <Card>
                 <CardContent className="p-4 text-center">
-                  <div className="text-2xl font-bold text-lumio-primary">{userStats?.totalSales || nfts.filter(nft => nft.is_listed).length}</div>
+                  <div className="text-2xl font-bold text-lumio-primary">
+                    {userStats?.totalSales || nfts.filter((nft) => nft.is_listed).length}
+                  </div>
                   <div className="text-sm text-muted-foreground">Sales</div>
                 </CardContent>
               </Card>
-              <FollowersModal userAddress={targetAddress || ''}>
+              <FollowersModal userAddress={targetAddress || ""}>
                 <Card className="cursor-pointer hover:shadow-md transition-shadow">
                   <CardContent className="p-4 text-center">
                     <div className="text-2xl font-bold text-lumio-primary">{userStats?.followers || 0}</div>
@@ -366,7 +398,9 @@ export default function Profile() {
               </FollowersModal>
               <Card>
                 <CardContent className="p-4 text-center">
-                  <div className="text-2xl font-bold text-lumio-primary">{userStats?.totalVolume?.toFixed(1) || '0'}G</div>
+                  <div className="text-2xl font-bold text-lumio-primary">
+                    {userStats?.totalVolume?.toFixed(1) || "0"}G
+                  </div>
                   <div className="text-sm text-muted-foreground">Volume</div>
                 </CardContent>
               </Card>
@@ -375,14 +409,22 @@ export default function Profile() {
             {/* Tabs */}
             <Tabs defaultValue="nfts" className="w-full">
               <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
-                <TabsTrigger value="nfts" className="text-xs sm:text-sm">NFTs ({nfts.length})</TabsTrigger>
-                <TabsTrigger value="collections" className="text-xs sm:text-sm">Collections ({collections.length})</TabsTrigger>
-                <TabsTrigger value="listed" className="text-xs sm:text-sm">Listed ({nfts.filter(nft => nft.is_listed).length})</TabsTrigger>
-                <TabsTrigger value="activity" className="text-xs sm:text-sm">Activity</TabsTrigger>
+                <TabsTrigger value="nfts" className="text-xs sm:text-sm">
+                  NFTs ({nfts.length})
+                </TabsTrigger>
+                <TabsTrigger value="collections" className="text-xs sm:text-sm">
+                  Collections ({collections.length})
+                </TabsTrigger>
+                <TabsTrigger value="listed" className="text-xs sm:text-sm">
+                  Listed ({nfts.filter((nft) => nft.is_listed).length})
+                </TabsTrigger>
+                <TabsTrigger value="activity" className="text-xs sm:text-sm">
+                  Activity
+                </TabsTrigger>
               </TabsList>
-              
+
               <TabsContent value="nfts" className="mt-6">
-                {profileUser?.profile_visibility === 'private' && !isOwnProfile ? (
+                {profileUser?.profile_visibility === "private" && !isOwnProfile ? (
                   <div className="text-center py-16">
                     <p className="text-muted-foreground">This profile is private</p>
                   </div>
@@ -391,9 +433,9 @@ export default function Profile() {
                     <p className="text-muted-foreground">NFT collection hidden by user</p>
                   </div>
                 ) : profileUser?.id ? (
-                  <ProfileNFTTab 
+                  <ProfileNFTTab
                     userId={profileUser.id}
-                    userAddress={targetAddress || ''}
+                    userAddress={targetAddress || ""}
                     isOwnProfile={isOwnProfile}
                   />
                 ) : (
@@ -402,48 +444,83 @@ export default function Profile() {
                   </div>
                 )}
               </TabsContent>
-              
+
               <TabsContent value="collections" className="mt-6">
-                {collections.length > 0 ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                    {collections.map(collection => <Card key={collection.id} className="overflow-hidden bg-lumio-surface border-border">
+                {collections.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                    {collections.map((collection) => (
+                      <Card key={collection.id} className="overflow-hidden bg-lumio-surface border-border">
                         <div className="aspect-video bg-gradient-to-br from-lumio-primary to-lumio-secondary relative">
-                          {collection.featured_image && <img src={collection.featured_image} alt={collection.name} className="w-full h-full object-cover" />}
+                          {collection.featured_image && (
+                            <img
+                              src={collection.featured_image}
+                              alt={collection.name}
+                              className="w-full h-full object-cover"
+                            />
+                          )}
                         </div>
                         <CardContent className="p-4">
                           <h3 className="font-semibold mb-2">{collection.name}</h3>
                           <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
-                            {collection.description || 'No description available'}
+                            {collection.description || "No description available"}
                           </p>
                           <div className="flex items-center justify-between">
                             <Badge variant={collection.is_live_minting ? "default" : "secondary"}>
                               {collection.is_live_minting ? "Live" : "Draft"}
                             </Badge>
                             <span className="text-sm text-muted-foreground">
-                              {collection.category || 'Uncategorized'}
+                              {collection.category || "Uncategorized"}
                             </span>
                           </div>
                         </CardContent>
-                      </Card>)}
-                  </div> : <div className="text-center py-16">
+                      </Card>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-16">
                     <p className="text-muted-foreground mb-4">No collections found</p>
-                    {isOwnProfile && <Button onClick={() => setActiveView('create')}>Deploy your first collection</Button>}
-                  </div>}
+                    {isOwnProfile && (
+                      <Button onClick={() => setActiveView("create")}>Deploy your first collection</Button>
+                    )}
+                  </div>
+                )}
               </TabsContent>
-              
+
               <TabsContent value="listed" className="mt-6">
-                {nfts.filter(nft => nft.is_listed).length > 0 ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-                    {nfts.filter(nft => nft.is_listed).map(nft => <ProfileNFTCard key={nft.id} nft={nft} showActions={isOwnProfile} canSell={profileUser?.is_verified_creator || false} onUpdate={fetchCollections} />)}
-                  </div> : <div className="text-center py-16">
+                {nfts.filter((nft) => nft.is_listed).length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+                    {nfts
+                      .filter((nft) => nft.is_listed)
+                      .map((nft) => (
+                        <ProfileNFTCard
+                          key={nft.id}
+                          nft={nft}
+                          showActions={isOwnProfile}
+                          canSell={profileUser?.is_verified_creator || false}
+                          onUpdate={fetchCollections}
+                        />
+                      ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-16">
                     <p className="text-muted-foreground mb-4">No listed NFTs found</p>
-                    {isOwnProfile && <Button onClick={() => setActiveView('create')}>Deploy a collection to mint NFTs</Button>}
-                  </div>}
+                    {isOwnProfile && (
+                      <Button onClick={() => setActiveView("create")}>Deploy a collection to mint NFTs</Button>
+                    )}
+                  </div>
+                )}
               </TabsContent>
-              
+
               <TabsContent value="activity" className="mt-6">
-                {profileUser?.privacy_settings?.show_activity === false && !isOwnProfile ? <div className="text-center py-16">
+                {profileUser?.privacy_settings?.show_activity === false && !isOwnProfile ? (
+                  <div className="text-center py-16">
                     <p className="text-muted-foreground">Activity hidden by user</p>
-                  </div> : <div className="space-y-4">
-                    {activities.length > 0 ? activities.map((activity: any) => <div key={activity.id} className="flex items-center gap-4 p-4 bg-card rounded-lg border">
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {activities.length > 0 ? (
+                      activities.map((activity: any) => (
+                        <div key={activity.id} className="flex items-center gap-4 p-4 bg-card rounded-lg border">
                           <div className="flex-1">
                             <p className="font-medium">{activity.activity_type}</p>
                             {activity.nft_name && <p className="text-sm text-muted-foreground">{activity.nft_name}</p>}
@@ -451,42 +528,62 @@ export default function Profile() {
                               {new Date(activity.created_at).toLocaleDateString()}
                             </p>
                           </div>
-                          {activity.price && <div className="text-right">
-                              <p className="font-medium">{activity.price} {activity.currency}</p>
-                            </div>}
-                        </div>) : <div className="text-center py-16">
+                          {activity.price && (
+                            <div className="text-right">
+                              <p className="font-medium">
+                                {activity.price} {activity.currency}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center py-16">
                         <p className="text-muted-foreground">No activity found</p>
-                      </div>}
-                  </div>}
+                      </div>
+                    )}
+                  </div>
+                )}
               </TabsContent>
             </Tabs>
-          </div>;
+          </div>
+        );
     }
   };
-  return <div className="min-h-screen bg-background">
+  return (
+    <div className="min-h-screen bg-background">
       <Navbar />
-      
+
       <SidebarProvider>
         <div className="flex">
           <ProfileSidebar activeView={activeView} onViewChange={setActiveView} isOwnProfile={isOwnProfile} />
-          
+
           <SidebarInset className="flex-1">
             <div className="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-2 border-b bg-background px-4">
               <SidebarTrigger className="-ml-1" />
               <div className="flex items-center gap-2">
                 <h2 className="text-lg font-semibold">
-                  {activeView === 'overview' ? 'Profile' : activeView === 'settings' ? 'Settings' : activeView === 'contracts' ? 'Contracts' : activeView === 'create' ? 'Create & Manage' : activeView === 'auction' ? 'Auction' : 'Profile'}
+                  {activeView === "overview"
+                    ? "Profile"
+                    : activeView === "settings"
+                      ? "Settings"
+                      : activeView === "contracts"
+                        ? "Contracts"
+                        : activeView === "create"
+                          ? "Create & Manage"
+                          : activeView === "auction"
+                            ? "Auction"
+                            : "Profile"}
                 </h2>
               </div>
             </div>
-            
-            <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 max-w-fit ">
-              {renderContent()}
-            </div>
+
+            <div className="w-full px-4 sm:px-6 lg:px-10 py-8">{renderContent()}</div>
           </SidebarInset>
         </div>
       </SidebarProvider>
-      
+
       <Footer />
-    </div>;
+    </div>
+  );
 }
