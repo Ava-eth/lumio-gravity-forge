@@ -102,7 +102,7 @@ export function Spotlight() {
           {cards.map((card, i) => (
             <div
               key={i}
-              className="relative flex-shrink-0 w-72 aspect-square rounded-2xl overflow-hidden group border border-transparent hover:border-blue-500 hover:shadow-2xl hover:scale-[1.02] transition-all duration-300 snap-center"
+              className="relative flex-shrink-0 w-72 aspect-square rounded-2xl overflow-hidden group border border-transparent hover:shadow-2xl hover:scale-[1.02] transition-all duration-300 snap-center"
             >
               {/* 🖼 Image */}
               <img
