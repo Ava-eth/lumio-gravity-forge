@@ -20,7 +20,7 @@ const Index = () => {
         <Hero />
         <Spotlight />
         <UpcomingProjects />
-        <TrendingCollectionsChart className="bg-transparent" />
+        <TrendingCollectionsChart className="bg-transparent px-[16px]" />
       </div>
       <Footer />
       <ChatBubble />
