@@ -129,6 +129,8 @@ export function ProfileNFTTab({ userId, userAddress, isOwnProfile }: { userId: s
               key={nft.id}
               nft={nft}
               onUpdate={fetchNFTs}
+              showActions={isOwnProfile}
+              canSell={isOwnProfile}
             />
           ))}
         </div>

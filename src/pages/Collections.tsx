@@ -30,53 +30,60 @@ const Collections = () => {
         </div>
 
         {/* Top Picks Horizontal Scroll */}
-                <HorizontalNFTGrid 
-  title={
-    <span className="flex items-center gap-2">
-      <img 
-        src="https://imgur.com/TZws6Z9.png" 
-        alt="Logo" 
-        className="w-10 h-10 object-contain" 
-      />
-      Top Pick NFTs
-    </span>
-  } 
-  metricType="most_liked" 
-/>
+        <HorizontalNFTGrid 
+          title={
+            <span className="flex items-center gap-2">
+              <img 
+                src="https://imgur.com/TZws6Z9.png" 
+                alt="Logo" 
+                className="w-10 h-10 object-contain" 
+              />
+              Top Pick NFTs
+            </span>
+          } 
+          metricType="most_liked" 
+        />
         
         {/* Trending Horizontal Scroll */}
-         <HorizontalNFTGrid 
-  title={
-    <span className="flex items-center gap-2">
-      <img 
-        src="https://imgur.com/nLKYjxu.png" 
-        alt="Logo" 
-        className="w-10 h-10 object-contain" 
-      />
-      Trending NFTs
-    </span>
-  } 
-  metricType="most_viewed" 
-/>
+        <HorizontalNFTGrid 
+          title={
+            <span className="flex items-center gap-2">
+              <img 
+                src="https://imgur.com/nLKYjxu.png" 
+                alt="Logo" 
+                className="w-10 h-10 object-contain" 
+              />
+              Trending NFTs
+            </span>
+          } 
+          metricType="most_viewed" 
+        />
         
         {/* Best Sellers Horizontal Scroll */}
-       <HorizontalNFTGrid 
-  title={
-    <span className="flex items-center gap-2">
-      <img 
-        src="https://imgur.com/kJNmSey.png" 
-        alt="Logo" 
-        className="w-10 h-10 object-contain" 
-      />
-      Best Sellers
-    </span>
-  } 
-  metricType="most_bought" 
-/>
+        <HorizontalNFTGrid 
+          title={
+            <span className="flex items-center gap-2">
+              <img 
+                src="https://imgur.com/kJNmSey.png" 
+                alt="Logo" 
+                className="w-10 h-10 object-contain" 
+              />
+              Best Sellers
+            </span>
+          } 
+          metricType="most_bought" 
+        />
 
+        {/* Explore Section - Only show when NFTs are listed */}
+        {hasListedNFTs && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl font-bold text-foreground">Explore Marketplace</h2>
+            </div>
+            <NFTSortedList />
+          </div>
+        )}
 
-        {/* All NFTs with Sorting - Only show when NFTs are listed */}
-        {hasListedNFTs && <NFTSortedList />}
       </main>
       
       <Footer />
