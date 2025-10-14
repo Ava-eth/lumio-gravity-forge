@@ -60,8 +60,8 @@ export function Navbar() {
   const navigate = useNavigate();
   return (
     <nav
-      className="sticky top-0 z-50 w-full border-b border-border border-blue-500
-             bg-[url('https://imgur.com/jswpbV0.png')] bg-cover bg-center 
+      className="sticky top-0 z-50 w-full border-b border-border border-blue-100
+             bg-[url('')] bg-cover bg-center 
              backdrop-blur-lg rounded-3xl"
     >
       <div className="container mx-auto px-4">
