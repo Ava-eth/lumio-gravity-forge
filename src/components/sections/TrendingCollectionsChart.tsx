@@ -50,9 +50,6 @@ export default function TrendingCollectionsChart() {
 
   return (
     <section className="relative py-6  px-[16px] ">
-      <div>
-        <h2 className="text-2xl font-bold mb-4">Trending Collections</h2>
-
       <div className="overflow-x-auto rounded-lg border border-blue-210">
         <table className="min-w-full text-sm">
           <thead className="bg-lumio-surface text-gray-400 uppercase text-xs">
@@ -128,8 +125,6 @@ export default function TrendingCollectionsChart() {
           </tbody>
         </table>
       </div>
-        </div>
-    
     </section>
   );
 }
