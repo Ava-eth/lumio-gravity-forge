@@ -34,6 +34,14 @@ export function Spotlight() {
       img: "https://i.imgur.com/H1yanNv.gif",
       btn: "Launch",
     },
+     {
+      title: "Become a Tester",
+      desc: "Earn platform commissions and trade fees.",
+      tag: "Rewards",
+      price: "Free",
+      img: "https://i.imgur.com/H1yanNv.gif",
+      btn: "Launch",
+    },
   ];
 
   return (
