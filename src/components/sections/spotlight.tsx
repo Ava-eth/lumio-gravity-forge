@@ -37,7 +37,7 @@ export function Spotlight() {
   ];
 
   return (
-    <section className="relative py-16 bg-[#030711]">
+    <section className="relative py-16">
       <div className="w-full px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {cards.map((card, i) => (
