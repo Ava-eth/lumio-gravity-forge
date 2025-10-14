@@ -134,4 +134,24 @@ export function Spotlight() {
                   {card.btn} →
                 </a>
               </div>
-            <
+            </div>
+          ))}
+        </div>
+
+        {/* ➡️ Right arrow */}
+        <button
+          onClick={() => scroll("right")}
+          className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full z-20"
+        >
+          <ChevronRight size={28} />
+        </button>
+      </div>
+
+      {/* Hide scrollbar */}
+      <style>{`
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+      `}</style>
+    </section>
+  );
+}
