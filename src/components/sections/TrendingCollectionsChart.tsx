@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowUp, ArrowDown } from "lucide-react";
 
-export default function TrendingCollections() {
+export default function TrendingCollectionsChart() {
   const [collections, setCollections] = useState([
     {
       name: "NodeMonkes",
