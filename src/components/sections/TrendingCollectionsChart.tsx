@@ -73,7 +73,7 @@ export default function TrendingCollectionsChart() {
 
           <tbody>
             {collections.map((col, i) => (
-              <tr key={i} className="border-b border-gray-800 hover:bg-[#16161b] transition">
+              <tr key={i} className="border-b border-blue-800 hover:lumio-surface-hover transition">
                 <td className="p-3 flex items-center gap-3">
                   <img src={col.image} alt={col.name} className="w-8 h-8 rounded-md" />
                   <span className="font-semibold">{col.name}</span>
