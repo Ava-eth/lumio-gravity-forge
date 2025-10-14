@@ -20,7 +20,7 @@ const Index = () => {
       }}
     >
       <Navbar />
-      <div className="flex-1 space-y-3">
+      <div className="flex-1 space-y-1">
         <Hero />
         <Spotlight />
         <UpcomingProjects />
