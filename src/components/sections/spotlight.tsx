@@ -73,7 +73,7 @@ export function Spotlight() {
   };
 
   return (
-    <section className="relative py-16 bg-[#030711]">
+    <section className="relative py-16">
       <div className="relative w-full px-6">
         {/* ⬅️ Left arrow */}
         <button
