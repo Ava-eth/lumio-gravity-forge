@@ -60,7 +60,7 @@ export function Navbar() {
   const navigate = useNavigate();
   return (
     <nav
-      className="sticky top-0 z-50 w-full border-b border-border border-blue-100
+      className="sticky top-0 z-50 w-full border-b px-7 py-7 border-border border-blue-100
              bg-[url('')] bg-cover bg-center 
              backdrop-blur-lg rounded-3xl"
     >
