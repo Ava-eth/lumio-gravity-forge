@@ -17,7 +17,7 @@ const Index = () => {
     <div
       className="min-h-screen flex flex-col bg-cover bg-center bg-no-repeat"
       style={{
-        backgroundImage: "url('https://imgur.com/uApRB0q.png')",
+        backgroundImage: "url('')",
         backgroundAttachment: "fixed",
       }}
     >
