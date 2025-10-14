@@ -93,7 +93,7 @@ export default function TrendingCollectionsChart() {
               <button
                 key={t}
                 onClick={() => setTimeframe(t)}
-                className={`px-2 py-1 rounded-md text-sm ${timeframe === t ? "bg-blue-400 text-white" : "text-gray-400 hover:text-white"}`}
+                className={`px-2 py-1 rounded-md text-sm ${timeframe === t ? "bg-blue-800 text-white" : "text-gray-400 hover:text-white"}`}
               >
                 {t}
               </button>
