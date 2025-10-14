@@ -1,90 +1,79 @@
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ExternalLink } from "lucide-react";
+import React from "react";
 
 export function Spotlight() {
+  const cards = [
+    {
+      title: "Join Us",
+      desc: "Become a creator or collector to earn rewards.",
+      tag: "Featured",
+      img: "https://imgur.com/8lWIraQ.gif",
+      btn: "Join Now",
+    },
+    {
+      title: ".G Domain NFTs",
+      desc: "Coming Q3 2026.",
+      tag: "Domains",
+      img: "https://i.imgur.com/mRFMbTG.gif",
+      btn: "Notify Me",
+    },
+    {
+      title: "Abstract Dimensions",
+      desc: "Geometric patterns & infinite possibilities.",
+      tag: "Abstract",
+      img: "https://imgur.com/eu6fhdP.png",
+      btn: "Explore",
+    },
+    {
+      title: "Become a Creator",
+      desc: "Earn platform commissions and trade fees.",
+      tag: "Rewards",
+      img: "https://i.imgur.com/H1yanNv.gif",
+      btn: "Launch",
+    },
+  ];
+
   return (
-    <section className="relative py-6 ">
-      {/* Background */}
-
-      {/* Static 3-column grid */}
+    <section className="relative py-16 bg-[#030711]">
       <div className="w-full px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Left Card */}
-          <Card className="overflow-hidden border-2 hover:border-primary transition-all hover:shadow-2xl hover:scale-[1.02]">
-            <div className="relative h-[35rem]">
-              <img src="https://imgur.com/8lWIraQ.gif" alt="Featured" className="w-full h-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-              <Badge className="absolute top-4 left-4">Featured</Badge>
-              <div className="absolute bottom-0 p-6 text-white">
-                <h3 className="text-2xl font-bold">Join Us</h3>
-                <p className="text-sm text-white/80 mb-3">become a creator or collector to earn rewards.</p>
-                <Button variant="secondary" size="sm" className="gap-2">
-                  Join Now <ExternalLink className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-          </Card>
-
-          {/* Middle Card Split into 2 horizontal halves */}
-          <div className="flex flex-col gap-2">
-            {/* Top Half */}
-            <Card className="overflow-hidden border-2 hover:border-primary transition-all hover:shadow-2xl hover:scale-[1.02] flex-1">
-              <div className="relative h-[17rem]">
-                <img
-                  src="https://i.imgur.com/mRFMbTG.gif"
-                  alt=".G domain NFts"
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                <Badge className="absolute top-4 left-4">Domains</Badge>
-                <div className="absolute bottom-0 p-4 text-white">
-                  <h3 className="text-lg font-bold">.G domain NFts</h3>
-                  <p className="text-xs text-white/80 mb-2">Coming Q3 2026.</p>
-                </div>
-              </div>
-            </Card>
-
-            {/* Bottom Half */}
-            <Card className="overflow-hidden border-2 hover:border-primary transition-all hover:shadow-2xl hover:scale-[1.02] flex-1">
-              <div className="relative h-[17rem]">
-                <img
-                  src="https://imgur.com/eu6fhdP.png"
-                  alt="Abstract Dimensions"
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                <Badge className="absolute top-4 left-4">Abstract</Badge>
-                <div className="absolute bottom-0 p-4 text-white">
-                  <h3 className="text-lg font-bold">Abstract Dimensions</h3>
-                  <p className="text-xs text-white/80 mb-2">Geometric patterns & infinite possibilities.</p>
-                </div>
-              </div>
-            </Card>
-          </div>
-
-          {/* Right Card */}
-          <Card className="overflow-hidden border-2 hover:border-primary transition-all hover:shadow-2xl hover:scale-[1.02]">
-            <div className="relative h-[35rem]">
+        {/* 🟦 Desktop: 4 grid | Mobile: horizontal scroll */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 overflow-x-auto lg:overflow-visible snap-x snap-mandatory scrollbar-hide">
+          {cards.map((card, i) => (
+            <div
+              key={i}
+              className="relative aspect-square flex-shrink-0 snap-center rounded-2xl overflow-hidden border-2 border-transparent hover:border-blue-500 hover:shadow-2xl hover:scale-[1.02] transition-all duration-300"
+              style={{ minWidth: "80%" }}
+            >
+              {/* 🖼 Background */}
               <img
-                src="https://i.imgur.com/H1yanNv.gif"
-                alt="Join Our Creators"
+                src={card.img}
+                alt={card.title}
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-              <Badge className="absolute top-4 left-4">Rewards</Badge>
-              <div className="absolute bottom-0 p-6 text-white">
-                <h3 className="text-2xl font-bold">Become A Creator</h3>
-                <p className="text-sm text-white/80 mb-3">Earn Platform commission and trade fees..</p>
-                <Button variant="secondary" size="sm" className="gap-2">
-                  Launch <ExternalLink className="h-4 w-4" />
-                </Button>
+
+              {/* 🏷 Tag */}
+              <span className="absolute top-3 left-3 bg-blue-600 text-white text-xs font-semibold px-3 py-1 rounded-full">
+                {card.tag}
+              </span>
+
+              {/* 📄 Content */}
+              <div className="absolute bottom-0 p-5 text-white">
+                <h3 className="text-xl font-bold">{card.title}</h3>
+                <p className="text-sm text-white/80 mb-3">{card.desc}</p>
+                <button className="bg-white/10 hover:bg-white/20 text-white text-sm px-4 py-1.5 rounded-md transition">
+                  {card.btn} →
+                </button>
               </div>
             </div>
-          </Card>
+          ))}
         </div>
       </div>
+
+      {/* hide scrollbar globally for mobile scroll */}
+      <style>{`
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+      `}</style>
     </section>
   );
 }
