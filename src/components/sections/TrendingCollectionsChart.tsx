@@ -1,10 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { ArrowUp, ArrowDown } from "lucide-react";
 import { LineChart, Line, ResponsiveContainer } from "recharts";
-import { motion, useAnimation } from "framer-motion";
 
 export default function TrendingCollectionsChart() {
-  const [collections, setCollections] = useState([
+  const [collections] = useState([
     {
       name: "NodeMonkes",
       image: "https://i.seadn.io/gae/5be7dffae31c84ad6d9bb8f83aee73e02.png?w=100&h=100",
@@ -17,7 +16,7 @@ export default function TrendingCollectionsChart() {
       sales: 13,
       listed: 1816,
       owners: 4888,
-      trend: [0.2, 0.3, 0.45, 0.5, 0.48, 0.52, 0.55, 0.58],
+      trend: [0.2, 0.3, 0.45, 0.5, 0.48, 0.52, 0.55, 0.58], // sample mini chart
     },
     {
       name: "Bitcoin Puppets",
@@ -49,24 +48,8 @@ export default function TrendingCollectionsChart() {
     },
   ]);
 
-  // simulate live "pulse" data updates
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCollections((prev) =>
-        prev.map((c) => ({
-          ...c,
-          trend: [
-            ...c.trend.slice(1),
-            c.trend[c.trend.length - 1] + (Math.random() - 0.5) * 0.05, // subtle jitter
-          ],
-        })),
-      );
-    }, 2000);
-    return () => clearInterval(interval);
-  }, []);
-
   return (
-    <section className="p-6 bg-[#0b0b0e] rounded-2xl text-white shadow-lg mt-6">
+    <section className="p-6 bg-[#0b0b0e] rounded-2xl text-white shadow-lg mt-1">
       <h2 className="text-2xl font-bold mb-4">Trending Collections</h2>
 
       <div className="overflow-x-auto rounded-lg border border-gray-800">
@@ -125,29 +108,19 @@ export default function TrendingCollectionsChart() {
                 <td className="p-3 text-right">{col.listed}</td>
                 <td className="p-3 text-right">{col.owners}</td>
 
-                {/* Sparkline Chart with Framer Motion Pulse */}
+                {/* Sparkline Chart */}
                 <td className="p-3 text-right w-[100px]">
-                  <motion.div
-                    animate={{ opacity: [0.7, 1, 0.7] }}
-                    transition={{
-                      duration: 2,
-                      repeat: Infinity,
-                      ease: "easeInOut",
-                    }}
-                  >
-                    <ResponsiveContainer width="100%" height={30}>
-                      <LineChart data={col.trend.map((v, idx) => ({ x: idx, y: v }))}>
-                        <Line
-                          type="monotone"
-                          dataKey="y"
-                          stroke={col.floorChange >= 0 ? "#00FF88" : "#FF4444"}
-                          strokeWidth={2}
-                          dot={false}
-                          isAnimationActive={false}
-                        />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </motion.div>
+                  <ResponsiveContainer width="100%" height={30}>
+                    <LineChart data={col.trend.map((v, idx) => ({ x: idx, y: v }))}>
+                      <Line
+                        type="monotone"
+                        dataKey="y"
+                        stroke={col.floorChange >= 0 ? "#00FF88" : "#FF4444"}
+                        strokeWidth={2}
+                        dot={false}
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
                 </td>
               </tr>
             ))}
