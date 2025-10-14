@@ -6,6 +6,7 @@ export function Spotlight() {
       title: "Join Us",
       desc: "Become a creator or collector to earn rewards.",
       tag: "Featured",
+      price: "Free",
       img: "https://imgur.com/8lWIraQ.gif",
       btn: "Join Now",
     },
@@ -13,6 +14,7 @@ export function Spotlight() {
       title: ".G Domain NFTs",
       desc: "Coming Q3 2026.",
       tag: "Domains",
+      price: "—",
       img: "https://i.imgur.com/mRFMbTG.gif",
       btn: "Notify Me",
     },
@@ -20,6 +22,7 @@ export function Spotlight() {
       title: "Abstract Dimensions",
       desc: "Geometric patterns & infinite possibilities.",
       tag: "Abstract",
+      price: "0.005 ETH",
       img: "https://imgur.com/eu6fhdP.png",
       btn: "Explore",
     },
@@ -27,6 +30,7 @@ export function Spotlight() {
       title: "Become a Creator",
       desc: "Earn platform commissions and trade fees.",
       tag: "Rewards",
+      price: "Free",
       img: "https://i.imgur.com/H1yanNv.gif",
       btn: "Launch",
     },
@@ -34,29 +38,35 @@ export function Spotlight() {
 
   return (
     <section className="relative py-16 bg-[#030711]">
-      <div className="w-full px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 overflow-x-auto lg:overflow-visible snap-x snap-mandatory scrollbar-hide">
+      <div className="w-full px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {cards.map((card, i) => (
             <div
               key={i}
-              className="relative aspect-square flex-shrink-0 snap-center rounded-2xl overflow-hidden group border border-transparent hover:border-blue-500 hover:shadow-xl hover:scale-[1.02] transition-all duration-300"
-              style={{ minWidth: "80%" }}
+              className="relative aspect-square rounded-2xl overflow-hidden group border border-transparent hover:border-blue-500 hover:shadow-2xl hover:scale-[1.02] transition-all duration-300"
             >
-              {/* Background image */}
+              {/* 🖼 Image */}
               <img
                 src={card.img}
                 alt={card.title}
                 className="w-full h-full object-cover"
               />
 
-              {/* Dark overlay on hover */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+              {/* 🏷 Tag */}
+              <span className="absolute top-3 left-3 bg-yellow-500 text-black text-xs font-semibold px-3 py-1 rounded-full">
+                {card.tag}
+              </span>
 
-              {/* Content (hidden until hover) */}
-              <div className="absolute inset-0 flex flex-col justify-end p-5 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-                <h3 className="text-xl font-bold mb-2">{card.title}</h3>
-                <p className="text-sm text-white/80 mb-4">{card.desc}</p>
-                <button className="bg-blue-600 hover:bg-blue-700 text-white text-sm px-4 py-2 rounded-md w-fit">
+              {/* 💰 Title + Price (default view) */}
+              <div className="absolute bottom-0 left-0 right-0 p-4 text-white bg-gradient-to-t from-black/80 via-black/20 to-transparent">
+                <h3 className="text-lg font-bold">{card.title}</h3>
+                <p className="text-sm text-gray-300">{card.price}</p>
+              </div>
+
+              {/* 🧊 Hover overlay with description + button */}
+              <div className="absolute inset-0 flex flex-col justify-center items-center text-center bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+                <p className="text-white/80 text-sm mb-4 px-4">{card.desc}</p>
+                <button className="bg-blue-600 hover:bg-blue-700 text-white text-sm px-5 py-2 rounded-md transition">
                   {card.btn} →
                 </button>
               </div>
@@ -64,11 +74,6 @@ export function Spotlight() {
           ))}
         </div>
       </div>
-
-      <style>{`
-        .scrollbar-hide::-webkit-scrollbar { display: none; }
-        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
-      `}</style>
     </section>
   );
 }
