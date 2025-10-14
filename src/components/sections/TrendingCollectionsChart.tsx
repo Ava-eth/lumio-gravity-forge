@@ -49,10 +49,10 @@ export default function TrendingCollectionsChart() {
   ]);
 
   return (
-    <section className="py-5">
+    <section className="py-6 ">
       <h2 className="text-2xl font-bold mb-4">Trending Collections</h2>
 
-      <div className="overflow-x-auto rounded-lg border border-gray-800">
+      <div className="overflow-x-auto rounded-lg border border-blue-800">
         <table className="min-w-full text-sm">
           <thead className="bg-lumio-surface text-gray-400 uppercase text-xs">
             <tr>
