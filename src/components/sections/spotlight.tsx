@@ -123,7 +123,7 @@ export function Spotlight() {
               </div>
 
               {/* 🌌 Full overlay */}
-              <div className="absolute bottom-[-100%] left-0 w-full h-full bg-black/85 backdrop-blur-md p-8 flex flex-col justify-end text-center text-white transition-all duration-500 ease-out group-hover:bottom-0">
+              <div className="absolute bottom-[-100%] left-0 w-full h-full overflow-visible bg-black/85 backdrop-blur-md p-8 flex flex-col justify-end text-center text-white transition-all duration-500 ease-out group-hover:bottom-0">
                 <p className="text-white/80 text-base mb-6 leading-relaxed">
                   {card.desc}
                 </p>
