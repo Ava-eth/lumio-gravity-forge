@@ -53,26 +53,34 @@ export function Spotlight() {
     },
   ];
 
-  // 🔁 Auto-scroll logic (restored from your original code)
+  // ✅ KEY FIX 1: Duplicate the cards to create a seamless loop
+  const duplicatedCards = [...cards, ...cards];
+
+  // 🔁 Auto-scroll logic
   useEffect(() => {
     if (paused || !scrollRef.current) return;
-
     const interval = setInterval(() => {
-      // If we're near the end, loop back to the start
-      if (
-        scrollRef.current.scrollLeft + scrollRef.current.clientWidth >=
-        scrollRef.current.scrollWidth - 1 // -1 for precision
-      ) {
-        scrollRef.current.scrollTo({ left: 0, behavior: "smooth" });
-      } else {
+      if (scrollRef.current) {
         scrollRef.current.scrollBy({ left: 400, behavior: "smooth" });
       }
     }, 4000);
-
     return () => clearInterval(interval);
   }, [paused]);
 
-  // ⬅️➡️ Manual scroll function (restored)
+  // 🔄 Handle the "infinite" loop reset
+  const handleScroll = () => {
+    const el = scrollRef.current;
+    if (el) {
+      // When the scroll position passes the end of the first set of cards...
+      const halfwayPoint = el.scrollWidth / 2;
+      if (el.scrollLeft >= halfwayPoint) {
+        // ...silently jump back to the beginning.
+        el.scrollLeft -= halfwayPoint;
+      }
+    }
+  };
+
+  // ⬅️➡️ Manual scroll function
   const scroll = (dir: "left" | "right") => {
     if (scrollRef.current) {
       scrollRef.current.scrollBy({
@@ -88,8 +96,9 @@ export function Spotlight() {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      <div className="relative w-full">
-        {/* ⬅️ Left arrow */}
+      {/* ✅ KEY FIX 2: A static wrapper now holds the horizontal padding */}
+      <div className="relative w-full px-8">
+        {/* Left arrow */}
         <button
           onClick={() => scroll("left")}
           className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full z-30"
@@ -97,13 +106,13 @@ export function Spotlight() {
           <ChevronLeft size={28} />
         </button>
 
-        {/* 🧭 Scrollable row with internal padding */}
+        {/* Scrollable row NO LONGER has horizontal padding */}
         <div
           ref={scrollRef}
-          className="flex space-x-8 overflow-x-auto snap-x snap-mandatory scrollbar-hide scroll-smooth relative
-                     px-8 py-12" // ✅ KEY FIX: Padding gives cards room to scale without being clipped
+          onScroll={handleScroll} // The loop logic is now tied to the scroll event
+          className="flex space-x-8 overflow-x-auto snap-x snap-mandatory scrollbar-hide scroll-smooth relative py-12"
         >
-          {cards.map((card, i) => (
+          {duplicatedCards.map((card, i) => (
             <div
               key={i}
               className="relative flex-shrink-0 w-[27rem] aspect-[1/1.1] rounded-3xl overflow-hidden group border border-transparent hover:border-blue-500 hover:shadow-2xl hover:shadow-blue-900/30 hover:scale-110 transition-all duration-500 snap-center z-20"
@@ -136,7 +145,7 @@ export function Spotlight() {
           ))}
         </div>
 
-        {/* ➡️ Right arrow */}
+        {/* Right arrow */}
         <button
           onClick={() => scroll("right")}
           className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full z-30"
@@ -145,7 +154,6 @@ export function Spotlight() {
         </button>
       </div>
 
-      {/* Hide scrollbar */}
       <style>{`
         .scrollbar-hide::-webkit-scrollbar { display: none; }
         .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
