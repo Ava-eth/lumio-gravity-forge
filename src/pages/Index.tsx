@@ -16,7 +16,7 @@ const Index = () => {
     backgroundAttachment: "fixed"
   }}>
       <Navbar />
-      <div className="flex-1">
+      <div className="flex-1 space-y-3">
         <Hero />
         <Spotlight />
         <UpcomingProjects />
