@@ -65,9 +65,7 @@ const Collections = () => {
         {/* Explore Section - Only show when NFTs are listed */}
 
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold text-foreground">Explore Marketplace</h2>
-          </div>
+          <div className="flex items-center justify-between"></div>
           <NFTSortedList />
         </div>
       </main>
