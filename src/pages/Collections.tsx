@@ -3,12 +3,18 @@ import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { HorizontalNFTGrid } from "@/components/collections/HorizontalNFTGrid";
 import { NFTSortedList } from "@/components/collections/NFTSortedList";
+import { useMarketplaceNFTs } from "@/hooks/useMarketplaceNFTs";
 
 const Collections = () => {
+  const { nfts, loading } = useMarketplaceNFTs();
+  
   // Scroll to top when component mounts
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+  
+  // Check if there are any listed NFTs
+  const hasListedNFTs = !loading && nfts.length > 0 && nfts.some(nft => nft.active);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -69,8 +75,8 @@ const Collections = () => {
 />
 
 
-        {/* All NFTs with Sorting */}
-        <NFTSortedList />
+        {/* All NFTs with Sorting - Only show when NFTs are listed */}
+        {hasListedNFTs && <NFTSortedList />}
       </main>
       
       <Footer />
