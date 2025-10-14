@@ -86,7 +86,7 @@ export function Spotlight() {
         {/* 🧭 Scrollable row */}
         <div
           ref={scrollRef}
-          className="flex space-x-8 overflow-x-auto snap-x snap-mandatory scrollbar-hide scroll-smooth"
+          className="flex space-x-5 px-4 overflow-x-auto snap-x snap-mandatory scrollbar-hide scroll-smooth"
         >
           {cards.map((card, i) => (
             <div
@@ -101,22 +101,22 @@ export function Spotlight() {
               />
 
               {/* 🏷 Tag */}
-              <span className="absolute top-3 left-3 bg-yellow-500 text-black text-xs font-semibold px-3 py-1 rounded-full">
+              <span className="absolute top-3 left-3 bg-yellow-500 text-black text-xs font-semibold px-3 py-1 rounded-full transition-all duration-300 group-hover:opacity-0">
                 {card.tag}
               </span>
 
               {/* 💰 Title + Price */}
-              <div className="absolute bottom-0 left-0 right-0 p-4 text-white bg-gradient-to-t from-black/80 via-black/20 to-transparent z-10">
+              <div className="absolute bottom-0 left-0 right-0 p-4 text-white bg-gradient-to-t from-black/80 via-black/20 to-transparent z-10 transition-all duration-300 group-hover:opacity-0">
                 <h3 className="text-lg font-bold">{card.title}</h3>
                 <p className="text-sm text-gray-300">{card.price}</p>
               </div>
 
-              {/* 🌌 Hover container — slides up smoothly */}
-              <div className="absolute bottom-[-100%] left-0 w-full bg-black/80 backdrop-blur-sm p-5 flex flex-col justify-between text-center text-white transition-all duration-500 ease-out group-hover:bottom-0">
-                <p className="text-white/80 text-sm mb-4 leading-relaxed">
+              {/* 🌌 Full overlay (slides from bottom, covers entire image) */}
+              <div className="absolute bottom-[-100%] left-0 w-full h-full bg-black/80 backdrop-blur-sm p-6 flex flex-col justify-end text-center text-white transition-all duration-500 ease-out group-hover:bottom-0">
+                <p className="text-white/80 text-sm mb-5 leading-relaxed">
                   {card.desc}
                 </p>
-                <button className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-2 rounded-lg transition">
+                <button className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-3 rounded-lg transition">
                   {card.btn} →
                 </button>
               </div>
