@@ -77,10 +77,10 @@ export default function TrendingCollectionsChart() {
         <div className="flex items-center gap-3">
           <div className="relative flex items-center">
             <span className="font-semibold text-white bg-blue-700 px-3 py-1 rounded-full flex items-center gap-2">
-              Top <PulseDot />
+             <PulseDot />
             </span>
           </div>
-          {["Runes", "Rare Sats", "Curated Art"].map((tab) => (
+          {["Rare Sats"].map((tab) => (
             <button key={tab} className="text-gray-400 hover:text-white text-sm transition">
               {tab}
             </button>
