@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
-import { useReadContract } from 'wagmi'
+import { useReadContract, usePublicClient } from 'wagmi'
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/wagmi'
 import { supabase } from '@/integrations/supabase/client'
+import { encodeFunctionData, decodeFunctionResult } from 'viem'
 
 export interface NFTWithListing {
   collection: string
@@ -22,8 +23,9 @@ export interface NFTWithListing {
 export const useMarketplaceNFTs = () => {
   const [nfts, setNfts] = useState<NFTWithListing[]>([])
   const [loading, setLoading] = useState(true)
+  const publicClient = usePublicClient()
 
-  // Get all collections from factory
+  // Get all collections from factory via marketplace contract
   const { data: collections } = useReadContract({
     address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
     abi: MARKETPLACE_ABI,
@@ -32,7 +34,7 @@ export const useMarketplaceNFTs = () => {
 
   useEffect(() => {
     const fetchAllNFTs = async () => {
-      if (!collections || !(collections as string[]).length) {
+      if (!collections || !(collections as string[]).length || !publicClient) {
         setLoading(false)
         return
       }
@@ -48,38 +50,53 @@ export const useMarketplaceNFTs = () => {
             .select('*')
             .eq('contract_address', collection.toLowerCase())
 
-          if (dbNFTs) {
+          if (dbNFTs && dbNFTs.length > 0) {
             for (const nft of dbNFTs) {
-              // Get listing details from contract
-              const response = await fetch('https://rpc.gravity.xyz', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  jsonrpc: '2.0',
-                  id: 1,
-                  method: 'eth_call',
-                  params: [{
-                    to: MARKETPLACE_CONTRACT_ADDRESS,
-                    data: '0x...' // getNFTDetails selector + params
-                  }, 'latest']
-                })
-              })
+              try {
+                // Use the marketplace contract's getNFTDetails function
+                const result = (await publicClient.readContract({
+                  address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+                  abi: MARKETPLACE_ABI,
+                  functionName: 'getNFTDetails',
+                  args: [collection as `0x${string}`, BigInt(nft.token_id || 0)]
+                } as any)) as readonly [string, bigint, boolean, string, string]
 
-              allNFTs.push({
-                collection,
-                tokenId: BigInt(nft.token_id || 0),
-                owner: nft.owner_id || '',
-                price: BigInt(0),
-                active: false,
-                metadataURI: nft.metadata_uri || '',
-                formattedPrice: '0 G',
-                metadata: {
-                  name: nft.name,
-                  description: nft.description || '',
-                  image: nft.image_url,
-                  attributes: Array.isArray(nft.attributes) ? nft.attributes : []
-                }
-              })
+                const [owner, price, active, metadataURI, formattedPrice] = result
+
+                allNFTs.push({
+                  collection,
+                  tokenId: BigInt(nft.token_id || 0),
+                  owner,
+                  price,
+                  active,
+                  metadataURI: metadataURI || nft.metadata_uri || '',
+                  formattedPrice: formattedPrice || '0 ETH',
+                  metadata: {
+                    name: nft.name,
+                    description: nft.description || '',
+                    image: nft.image_url,
+                    attributes: Array.isArray(nft.attributes) ? nft.attributes : []
+                  }
+                })
+              } catch (err) {
+                console.error(`Error fetching details for NFT ${nft.token_id}:`, err)
+                // Fallback to database data if contract call fails
+                allNFTs.push({
+                  collection,
+                  tokenId: BigInt(nft.token_id || 0),
+                  owner: nft.owner_id || '',
+                  price: BigInt(0),
+                  active: false,
+                  metadataURI: nft.metadata_uri || '',
+                  formattedPrice: '0 ETH',
+                  metadata: {
+                    name: nft.name,
+                    description: nft.description || '',
+                    image: nft.image_url,
+                    attributes: Array.isArray(nft.attributes) ? nft.attributes : []
+                  }
+                })
+              }
             }
           }
         }
@@ -93,7 +110,7 @@ export const useMarketplaceNFTs = () => {
     }
 
     fetchAllNFTs()
-  }, [collections])
+  }, [collections, publicClient])
 
   return {
     nfts,
