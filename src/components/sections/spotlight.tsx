@@ -1,8 +1,9 @@
-import React, { useRef, useEffect } from "react";
+import React, { useRef, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export function Spotlight() {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [paused, setPaused] = useState(false);
 
   const cards = [
     {
@@ -12,6 +13,7 @@ export function Spotlight() {
       price: "Free",
       img: "https://imgur.com/8lWIraQ.gif",
       btn: "Join Now",
+      link: "#",
     },
     {
       title: ".G Domain NFTs",
@@ -20,6 +22,7 @@ export function Spotlight() {
       price: "—",
       img: "https://i.imgur.com/mRFMbTG.gif",
       btn: "Notify Me",
+      link: "#",
     },
     {
       title: "Abstract Dimensions",
@@ -28,6 +31,7 @@ export function Spotlight() {
       price: "0.005 ETH",
       img: "https://imgur.com/eu6fhdP.png",
       btn: "Explore",
+      link: "#",
     },
     {
       title: "Become a Creator",
@@ -36,6 +40,7 @@ export function Spotlight() {
       price: "Free",
       img: "https://i.imgur.com/H1yanNv.gif",
       btn: "Launch",
+      link: "#",
     },
     {
       title: "Become a Tester",
@@ -44,11 +49,13 @@ export function Spotlight() {
       price: "Free",
       img: "https://i.imgur.com/H1yanNv.gif",
       btn: "Apply",
+      link: "#",
     },
   ];
 
-  // 🔁 Auto-scroll every few seconds
+  // 🔁 Auto-scroll every few seconds (pauses when hovered)
   useEffect(() => {
+    if (paused) return;
     const interval = setInterval(() => {
       if (scrollRef.current) {
         scrollRef.current.scrollBy({ left: 300, behavior: "smooth" });
@@ -61,7 +68,7 @@ export function Spotlight() {
       }
     }, 4000);
     return () => clearInterval(interval);
-  }, []);
+  }, [paused]);
 
   const scroll = (dir: "left" | "right") => {
     if (scrollRef.current) {
@@ -73,7 +80,11 @@ export function Spotlight() {
   };
 
   return (
-    <section className="relative py-16">
+    <section
+      className="relative py-16"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
       <div className="relative w-full px-6">
         {/* ⬅️ Left arrow */}
         <button
@@ -111,14 +122,17 @@ export function Spotlight() {
                 <p className="text-sm text-gray-300">{card.price}</p>
               </div>
 
-              {/* 🌌 Full overlay (slides from bottom, covers entire image) */}
+              {/* 🌌 Full overlay */}
               <div className="absolute bottom-[-100%] left-0 w-full h-full bg-black/80 backdrop-blur-sm p-6 flex flex-col justify-end text-center text-white transition-all duration-500 ease-out group-hover:bottom-0">
                 <p className="text-white/80 text-sm mb-5 leading-relaxed">
                   {card.desc}
                 </p>
-                <button className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-3 rounded-lg transition">
+                <a
+                  href={card.link}
+                  className="block w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-3 rounded-lg transition"
+                >
                   {card.btn} →
-                </button>
+                </a>
               </div>
             </div>
           ))}
