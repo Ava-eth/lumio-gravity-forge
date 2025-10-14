@@ -81,15 +81,15 @@ export function Spotlight() {
 
   return (
     <section
-      className="relative py-20"
+      className="relative py-20 overflow-visible" // ✅ allows hover pop to show fully
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      <div className="relative w-full px-8">
+      <div className="relative w-full px-8 overflow-visible"> {/* ✅ no clipping */}
         {/* ⬅️ Left arrow */}
         <button
           onClick={() => scroll("left")}
-          className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full z-20"
+          className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full z-30"
         >
           <ChevronLeft size={28} />
         </button>
@@ -97,12 +97,12 @@ export function Spotlight() {
         {/* 🧭 Scrollable row */}
         <div
           ref={scrollRef}
-          className="flex space-x-8 px-6 overflow-x-auto snap-x snap-mandatory scrollbar-hide scroll-smooth"
+          className="flex space-x-8 px-6 overflow-x-auto overflow-visible snap-x snap-mandatory scrollbar-hide scroll-smooth relative z-10"
         >
           {cards.map((card, i) => (
             <div
               key={i}
-              className="relative flex-shrink-0 w-[27rem] aspect-[1/1.1] rounded-3xl overflow-hidden group border border-transparent hover:border-blue-500 hover:shadow-2xl hover:shadow-blue-900/30 hover:scale-110 transition-all duration-500 snap-center"
+              className="relative flex-shrink-0 w-[27rem] aspect-[1/1.1] rounded-3xl overflow-hidden group border border-transparent hover:border-blue-500 hover:shadow-2xl hover:shadow-blue-900/30 hover:scale-110 transition-all duration-500 snap-center z-20"
             >
               {/* 🖼 Image */}
               <img
@@ -141,7 +141,7 @@ export function Spotlight() {
         {/* ➡️ Right arrow */}
         <button
           onClick={() => scroll("right")}
-          className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full z-20"
+          className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full z-30"
         >
           <ChevronRight size={28} />
         </button>
