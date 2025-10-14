@@ -5,10 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { ShoppingCart, DollarSign, Gavel, Edit, Timer, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useWallet } from "@/hooks/useWallet";
-import { supabase } from "@/integrations/supabase/client";
+import { useMarketplace } from "@/hooks/useMarketplace";
+import { parseEther } from "viem";
 
 interface ProfileNFTCardProps {
   nft: any;
@@ -20,11 +23,14 @@ interface ProfileNFTCardProps {
 export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUpdate }: ProfileNFTCardProps) {
   const { toast } = useToast();
   const { address } = useWallet();
+  const marketplace = useMarketplace();
   const [isListingOpen, setIsListingOpen] = useState(false);
   const [listingForm, setListingForm] = useState({
     price: "",
     listing_type: "fixed_price",
     auction_duration: "24",
+    isPrivate: false,
+    allowedAddress: "",
   });
   const [isUpdating, setIsUpdating] = useState(false);
 
@@ -38,72 +44,62 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
       return;
     }
 
+    if (!nft.contract_address || nft.token_id === null) {
+      toast({
+        title: "Error",
+        description: "NFT must be minted on-chain first",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsUpdating(true);
     try {
-      // First, create marketplace item
-      const marketplaceData: any = {
-        nft_id: nft.id,
-        price: parseFloat(listingForm.price),
-        listing_type: listingForm.listing_type,
-        seller_wallet_address: address || "", // Use current wallet address
-        currency: "G",
-        is_active: true,
-      };
+      const price = parseEther(listingForm.price);
+      const tokenId = BigInt(nft.token_id);
+      const collectionAddress = nft.contract_address;
 
       if (listingForm.listing_type === "auction") {
-        const auctionEndTime = new Date();
-        auctionEndTime.setHours(auctionEndTime.getHours() + parseInt(listingForm.auction_duration));
-        marketplaceData.auction_end_time = auctionEndTime.toISOString();
-        marketplaceData.start_price = parseFloat(listingForm.price);
-        marketplaceData.highest_bid = 0;
-      }
-
-      const { error: marketplaceError } = await supabase
-        .from('marketplace_items')
-        .insert([marketplaceData]);
-
-      if (marketplaceError) {
-        console.error('Error creating marketplace item:', marketplaceError);
-        toast({
-          title: "Error",
-          description: "Failed to list NFT for sale",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      // Update NFT as listed
-      const { error: nftError } = await supabase
-        .from('nfts')
-        .update({ 
-          is_listed: true,
-          price: parseFloat(listingForm.price)
-        })
-        .eq('id', nft.id);
-
-      if (nftError) {
-        console.error('Error updating NFT:', nftError);
-        toast({
-          title: "Error",
-          description: "Failed to update NFT status",
-          variant: "destructive",
-        });
-        return;
+        // Create auction on marketplace contract
+        const duration = BigInt(parseInt(listingForm.auction_duration) * 3600); // Convert hours to seconds
+        await marketplace.createAuction(
+          collectionAddress,
+          tokenId,
+          price,
+          duration,
+          listingForm.isPrivate,
+          listingForm.allowedAddress || "0x0000000000000000000000000000000000000000"
+        );
+      } else {
+        // List NFT on marketplace contract
+        await marketplace.listNFT(
+          collectionAddress,
+          tokenId,
+          price,
+          listingForm.isPrivate,
+          listingForm.allowedAddress || "0x0000000000000000000000000000000000000000"
+        );
       }
 
       toast({
         title: "Success",
-        description: `NFT listed for ${listingForm.listing_type === 'auction' ? 'auction' : 'sale'}`,
+        description: `NFT listed on marketplace for ${listingForm.listing_type === 'auction' ? 'auction' : 'sale'}`,
       });
 
       setIsListingOpen(false);
-      setListingForm({ price: "", listing_type: "fixed_price", auction_duration: "24" });
+      setListingForm({ 
+        price: "", 
+        listing_type: "fixed_price", 
+        auction_duration: "24",
+        isPrivate: false,
+        allowedAddress: ""
+      });
       onUpdate?.();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error listing NFT:', error);
       toast({
         title: "Error",
-        description: "Failed to list NFT",
+        description: error?.message || "Failed to list NFT on marketplace",
         variant: "destructive",
       });
     } finally {
@@ -112,51 +108,30 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
   };
 
   const handleRemoveListing = async () => {
+    if (!nft.contract_address || nft.token_id === null) {
+      toast({
+        title: "Error",
+        description: "Invalid NFT data",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsUpdating(true);
     try {
-      // Remove from marketplace
-      const { error: marketplaceError } = await supabase
-        .from('marketplace_items')
-        .update({ is_active: false })
-        .eq('nft_id', nft.id);
-
-      if (marketplaceError) {
-        console.error('Error removing marketplace item:', marketplaceError);
-        toast({
-          title: "Error",
-          description: "Failed to remove listing",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      // Update NFT as not listed
-      const { error: nftError } = await supabase
-        .from('nfts')
-        .update({ is_listed: false })
-        .eq('id', nft.id);
-
-      if (nftError) {
-        console.error('Error updating NFT:', nftError);
-        toast({
-          title: "Error",
-          description: "Failed to update NFT status",
-          variant: "destructive",
-        });
-        return;
-      }
+      await marketplace.delistNFT(nft.contract_address, BigInt(nft.token_id));
 
       toast({
         title: "Success",
-        description: "Listing removed successfully",
+        description: "Listing removed from marketplace",
       });
 
       onUpdate?.();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error removing listing:', error);
       toast({
         title: "Error",
-        description: "Failed to remove listing",
+        description: error?.message || "Failed to remove listing from marketplace",
         variant: "destructive",
       });
     } finally {
@@ -291,6 +266,31 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
                           <SelectItem value="168">7 days</SelectItem>
                         </SelectContent>
                       </Select>
+                    </div>
+                  )}
+
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      id="private-sale"
+                      checked={listingForm.isPrivate}
+                      onCheckedChange={(checked) => 
+                        setListingForm({...listingForm, isPrivate: checked})
+                      }
+                    />
+                    <Label htmlFor="private-sale">Private Sale</Label>
+                  </div>
+
+                  {listingForm.isPrivate && (
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">
+                        Allowed {listingForm.listing_type === 'auction' ? 'Bidder' : 'Buyer'} Address
+                      </label>
+                      <Input
+                        type="text"
+                        value={listingForm.allowedAddress}
+                        onChange={(e) => setListingForm({...listingForm, allowedAddress: e.target.value})}
+                        placeholder="0x..."
+                      />
                     </div>
                   )}
 
