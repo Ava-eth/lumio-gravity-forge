@@ -67,7 +67,7 @@ export default function TrendingCollectionsChart() {
 
       {/* 🔹 Collections Table */}
       <div className="overflow-x-auto rounded-lg border border-blue-800">
-         <div className="flex justify-between items-center bg-[#050b17] py-[3px] px-[3px]">
+         <div className="flex justify-between items-center bg-[#050b17] px-[5px] py-[6px]">
         <div className="flex items-center gap-3">
           <div className="relative flex items-center">
             
