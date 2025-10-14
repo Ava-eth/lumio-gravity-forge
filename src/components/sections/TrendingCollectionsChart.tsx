@@ -114,6 +114,44 @@ export default function TrendingCollectionsChart() {
 
       {/* 🔹 Collections Table */}
       <div className="overflow-x-auto rounded-lg border border-blue-800">
+         <div className="flex justify-between items-center bg-[#050b17] rounded-lg px-4 py-2 border border-blue-800">
+        <div className="flex items-center gap-3">
+          <div className="relative flex items-center">
+            <span className="font-semibold text-white bg-blue-700 px-3 py-1 rounded-full flex items-center gap-2">
+             <PulseDot />
+            </span>
+          </div>
+          {["Rare Sats"].map((tab) => (
+            <button key={tab} className="text-gray-400 hover:text-white text-sm transition">
+              {tab}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-3">
+          <label className="flex items-center gap-1 text-sm text-gray-400">
+            USD
+            <input
+              type="checkbox"
+              checked={usdMode}
+              onChange={() => setUsdMode(!usdMode)}
+              className="accent-blue-600"
+            />
+          </label>
+          {["10m", "1h", "6h", "1d", "7d", "30d"].map((t) => (
+            <button
+              key={t}
+              onClick={() => setTimeframe(t)}
+              className={`px-2 py-1 rounded-md text-sm ${
+                timeframe === t ? "bg-pink-600 text-white" : "text-gray-400 hover:text-white"
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+          <CustomButton>See all →</CustomButton>
+        </div>
+      </div>
         <table className="min-w-full text-sm">
           <thead className="bg-[#050b17] text-gray-400 uppercase text-xs">
             <tr>
