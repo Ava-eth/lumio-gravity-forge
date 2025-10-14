@@ -11,19 +11,24 @@ const Index = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
-  return <div className="min-h-screen flex flex-col bg-cover bg-center bg-no-repeat" style={{
-    backgroundImage: "url('https://imgur.com/uApRB0q.png')",
-    backgroundAttachment: "fixed"
-  }}>
+  return (
+    <div
+      className="min-h-screen flex flex-col bg-cover bg-center bg-no-repeat"
+      style={{
+        backgroundImage: "url('https://imgur.com/uApRB0q.png')",
+        backgroundAttachment: "fixed",
+      }}
+    >
       <Navbar />
       <div className="flex-1 space-y-1">
         <Hero />
-        <Spotlight className="py-[8px]" />
+        <Spotlight />
         <UpcomingProjects />
         <TrendingCollectionsChart />
       </div>
       <Footer />
       <ChatBubble />
-    </div>;
+    </div>
+  );
 };
 export default Index;
