@@ -58,7 +58,7 @@ export function Spotlight() {
     if (paused) return;
     const interval = setInterval(() => {
       if (scrollRef.current) {
-        scrollRef.current.scrollBy({ left: 300, behavior: "smooth" });
+        scrollRef.current.scrollBy({ left: 400, behavior: "smooth" });
         if (
           scrollRef.current.scrollLeft + scrollRef.current.clientWidth >=
           scrollRef.current.scrollWidth
@@ -73,7 +73,7 @@ export function Spotlight() {
   const scroll = (dir: "left" | "right") => {
     if (scrollRef.current) {
       scrollRef.current.scrollBy({
-        left: dir === "left" ? -300 : 300,
+        left: dir === "left" ? -400 : 400,
         behavior: "smooth",
       });
     }
@@ -81,28 +81,28 @@ export function Spotlight() {
 
   return (
     <section
-      className="relative py-16"
+      className="relative py-20"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      <div className="relative w-full px-6">
+      <div className="relative w-full px-8">
         {/* ⬅️ Left arrow */}
         <button
           onClick={() => scroll("left")}
-          className="absolute left-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full z-20"
+          className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full z-20"
         >
-          <ChevronLeft size={24} />
+          <ChevronLeft size={28} />
         </button>
 
         {/* 🧭 Scrollable row */}
         <div
           ref={scrollRef}
-          className="flex space-x-5 px-4 overflow-x-auto snap-x snap-mandatory scrollbar-hide scroll-smooth"
+          className="flex space-x-8 px-6 overflow-x-auto snap-x snap-mandatory scrollbar-hide scroll-smooth"
         >
           {cards.map((card, i) => (
             <div
               key={i}
-              className="relative flex-shrink-0 w-72 aspect-square rounded-2xl overflow-hidden group border border-transparent hover:shadow-2xl hover:scale-[1.02] transition-all duration-300 snap-center"
+              className="relative flex-shrink-0 w-[27rem] aspect-[1/1.1] rounded-3xl overflow-hidden group border border-transparent hover:border-blue-500 hover:shadow-2xl hover:shadow-blue-900/30 hover:scale-110 transition-all duration-500 snap-center"
             >
               {/* 🖼 Image */}
               <img
@@ -112,46 +112,26 @@ export function Spotlight() {
               />
 
               {/* 🏷 Tag */}
-              <span className="absolute top-3 left-3 bg-yellow-500 text-black text-xs font-semibold px-3 py-1 rounded-full transition-all duration-300 group-hover:opacity-0">
+              <span className="absolute top-4 left-4 bg-yellow-500 text-black text-xs font-semibold px-3 py-1 rounded-full transition-all duration-300 group-hover:opacity-0">
                 {card.tag}
               </span>
 
               {/* 💰 Title + Price */}
-              <div className="absolute bottom-0 left-0 right-0 p-4 text-white bg-gradient-to-t from-black/80 via-black/20 to-transparent z-10 transition-all duration-300 group-hover:opacity-0">
-                <h3 className="text-lg font-bold">{card.title}</h3>
+              <div className="absolute bottom-0 left-0 right-0 p-5 text-white bg-gradient-to-t from-black/80 via-black/20 to-transparent z-10 transition-all duration-300 group-hover:opacity-0">
+                <h3 className="text-xl font-bold">{card.title}</h3>
                 <p className="text-sm text-gray-300">{card.price}</p>
               </div>
 
               {/* 🌌 Full overlay */}
-              <div className="absolute bottom-[-100%] left-0 w-full h-full bg-black/80 backdrop-blur-sm p-6 flex flex-col justify-end text-center text-white transition-all duration-500 ease-out group-hover:bottom-0">
-                <p className="text-white/80 text-sm mb-5 leading-relaxed">
+              <div className="absolute bottom-[-100%] left-0 w-full h-full bg-black/85 backdrop-blur-md p-8 flex flex-col justify-end text-center text-white transition-all duration-500 ease-out group-hover:bottom-0">
+                <p className="text-white/80 text-base mb-6 leading-relaxed">
                   {card.desc}
                 </p>
                 <a
                   href={card.link}
-                  className="block w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-3 rounded-lg transition"
+                  className="block w-full bg-blue-600 hover:bg-blue-700 text-white text-base font-medium px-6 py-3 rounded-lg transition"
                 >
                   {card.btn} →
                 </a>
               </div>
-            </div>
-          ))}
-        </div>
-
-        {/* ➡️ Right arrow */}
-        <button
-          onClick={() => scroll("right")}
-          className="absolute right-2 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full z-20"
-        >
-          <ChevronRight size={24} />
-        </button>
-      </div>
-
-      {/* Hide scrollbar */}
-      <style>{`
-        .scrollbar-hide::-webkit-scrollbar { display: none; }
-        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
-      `}</style>
-    </section>
-  );
-}
+            <
