@@ -18,7 +18,7 @@ const Index = () => {
       <Navbar />
       <div className="flex-1 space-y-1">
         <Hero />
-        <Spotlight className="py-[16px]" />
+        <Spotlight className="py-[8px]" />
         <UpcomingProjects />
         <TrendingCollectionsChart />
       </div>
