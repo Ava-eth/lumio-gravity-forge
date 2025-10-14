@@ -2,8 +2,8 @@ import React, { useRef, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export function Spotlight() {
-  const scrollRef = useRef<HTMLDivElement>(null);
   const [paused, setPaused] = useState(false);
+  const [currentIndex, setCurrentIndex] = useState(0);
 
   const cards = [
     {
@@ -53,105 +53,84 @@ export function Spotlight() {
     },
   ];
 
-  // 🔁 Auto-scroll every few seconds (pauses when hovered)
+  // Auto-slide to the next card (loops)
   useEffect(() => {
     if (paused) return;
     const interval = setInterval(() => {
-      if (scrollRef.current) {
-        scrollRef.current.scrollBy({ left: 400, behavior: "smooth" });
-        if (
-          scrollRef.current.scrollLeft + scrollRef.current.clientWidth >=
-          scrollRef.current.scrollWidth
-        ) {
-          scrollRef.current.scrollTo({ left: 0, behavior: "smooth" });
-        }
-      }
+      setCurrentIndex((prevIndex) => (prevIndex + 1) % cards.length);
     }, 4000);
     return () => clearInterval(interval);
-  }, [paused]);
+  }, [paused, cards.length]);
 
-  const scroll = (dir: "left" | "right") => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollBy({
-        left: dir === "left" ? -400 : 400,
-        behavior: "smooth",
-      });
+  // Navigate to the previous or next card
+  const navigate = (dir: "left" | "right") => {
+    if (dir === "left") {
+      setCurrentIndex((prevIndex) =>
+        prevIndex === 0 ? cards.length - 1 : prevIndex - 1
+      );
+    } else {
+      setCurrentIndex((prevIndex) => (prevIndex + 1) % cards.length);
     }
   };
+  
+  // Calculate the offset to center the current card
+  // This assumes a container with some padding, adjust as needed.
+  const cardWidthAndGap = 27 + 2; // 27rem card width + 2rem gap
+  const offset = `calc(50% - ${currentIndex * cardWidthAndGap}rem - ${cardWidthAndGap / 2}rem)`;
+
 
   return (
     <section
-      className="relative py-20 overflow-visible" // ✅ allows hover pop to show fully
+      className="relative w-full py-20 overflow-hidden" // overflow-hidden is key here
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      <div className="relative w-full px-8 overflow-visible"> {/* ✅ no clipping */}
+      <div className="relative">
         {/* ⬅️ Left arrow */}
         <button
-          onClick={() => scroll("left")}
+          onClick={() => navigate("left")}
           className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full z-30"
         >
           <ChevronLeft size={28} />
         </button>
 
-        {/* 🧭 Scrollable row */}
+        {/* ➡️ Right arrow */}
+        <button
+          onClick={() => navigate("right")}
+          className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full z-30"
+        >
+          <ChevronRight size={28} />
+        </button>
+
+        {/* 🚀 The moving track of cards */}
         <div
-          ref={scrollRef}
-          className="flex space-x-8 px-6 overflow-x-auto overflow-visible snap-x snap-mandatory scrollbar-hide scroll-smooth relative z-10"
+          className="flex space-x-8 transition-transform duration-700 ease-in-out"
+          style={{ transform: `translateX(${offset})` }}
         >
           {cards.map((card, i) => (
             <div
               key={i}
-              className="relative flex-shrink-0 w-[27rem] aspect-[1/1.1] rounded-3xl overflow-hidden group border border-transparent hover:border-blue-500 hover:shadow-2xl hover:shadow-blue-900/30 hover:scale-110 transition-all duration-500 snap-center z-20"
+              className="relative flex-shrink-0 w-[27rem] aspect-[1/1.1] rounded-3xl overflow-hidden group border border-transparent hover:border-blue-500 hover:shadow-2xl hover:shadow-blue-900/30 hover:scale-110 transition-all duration-500 z-20"
             >
-              {/* 🖼 Image */}
-              <img
-                src={card.img}
-                alt={card.title}
-                className="w-full h-full object-cover"
-              />
-
-              {/* 🏷 Tag */}
+              {/* Card content remains the same... */}
+              <img src={card.img} alt={card.title} className="w-full h-full object-cover" />
               <span className="absolute top-4 left-4 bg-yellow-500 text-black text-xs font-semibold px-3 py-1 rounded-full transition-all duration-300 group-hover:opacity-0">
                 {card.tag}
               </span>
-
-              {/* 💰 Title + Price */}
               <div className="absolute bottom-0 left-0 right-0 p-5 text-white bg-gradient-to-t from-black/80 via-black/20 to-transparent z-10 transition-all duration-300 group-hover:opacity-0">
                 <h3 className="text-xl font-bold">{card.title}</h3>
                 <p className="text-sm text-gray-300">{card.price}</p>
               </div>
-
-              {/* 🌌 Full overlay */}
-              <div className="absolute bottom-[-100%] left-0 w-full h-full overflow-visible bg-black/85 backdrop-blur-md p-8 flex flex-col justify-end text-center text-white transition-all duration-500 ease-out group-hover:bottom-0">
-                <p className="text-white/80 text-base mb-6 leading-relaxed">
-                  {card.desc}
-                </p>
-                <a
-                  href={card.link}
-                  className="block w-full bg-blue-600 hover:bg-blue-700 text-white text-base font-medium px-6 py-3 rounded-lg transition"
-                >
+              <div className="absolute bottom-[-100%] left-0 w-full h-full bg-black/85 backdrop-blur-md p-8 flex flex-col justify-end text-center text-white transition-all duration-500 ease-out group-hover:bottom-0">
+                <p className="text-white/80 text-base mb-6 leading-relaxed">{card.desc}</p>
+                <a href={card.link} className="block w-full bg-blue-600 hover:bg-blue-700 text-white text-base font-medium px-6 py-3 rounded-lg transition">
                   {card.btn} →
                 </a>
               </div>
             </div>
           ))}
         </div>
-
-        {/* ➡️ Right arrow */}
-        <button
-          onClick={() => scroll("right")}
-          className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full z-30"
-        >
-          <ChevronRight size={28} />
-        </button>
       </div>
-
-      {/* Hide scrollbar */}
-      <style>{`
-        .scrollbar-hide::-webkit-scrollbar { display: none; }
-        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
-      `}</style>
     </section>
   );
 }
