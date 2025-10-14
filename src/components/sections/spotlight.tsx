@@ -5,7 +5,7 @@ import { ExternalLink } from "lucide-react";
 
 export function Spotlight() {
   return (
-    <section className="relative py-16 ">
+    <section className="relative py-6 ">
       {/* Background */}
 
       {/* Static 3-column grid */}
