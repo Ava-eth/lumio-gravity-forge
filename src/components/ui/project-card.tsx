@@ -1,7 +1,9 @@
+import React, { useState } from "react";
 import { Calendar, Users, Zap } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useNavigate } from "react-router-dom";
 
 interface ProjectCardProps {
@@ -29,9 +31,21 @@ export function ProjectCard({
 }: ProjectCardProps) {
   const navigate = useNavigate();
 
+  // State for the notification button
+  const [isNotified, setIsNotified] = useState(false);
+  const [followerCount, setFollowerCount] = useState(followers);
+
   const handleMintClick = () => {
     if (isLive && contractAddress) {
       navigate(`/live/${contractAddress}`);
+    }
+  };
+
+  // Handler for the "Notify Me" button
+  const handleNotifyClick = () => {
+    if (!isNotified) {
+      setFollowerCount(followerCount + 1);
+      setIsNotified(true);
     }
   };
 
@@ -56,7 +70,16 @@ export function ProjectCard({
         <h3 className="font-bold text-xl mb-2 text-foreground group-hover:text-lumio-secondary transition-colors">
           {title}
         </h3>
-        <p className="text-muted-foreground text-sm mb-4 line-clamp-2">{description}</p>
+
+        {/* ✅ Description is now an Accordion */}
+        <Accordion type="single" collapsible className="w-full mb-4">
+          <AccordionItem value="item-1" className="border-b-0">
+            <AccordionTrigger className="p-0 text-sm hover:no-underline text-muted-foreground justify-start gap-1">
+              Show Description
+            </AccordionTrigger>
+            <AccordionContent className="pt-2 text-sm text-muted-foreground">{description}</AccordionContent>
+          </AccordionItem>
+        </Accordion>
 
         <div className="flex items-center gap-4 mb-4 text-sm text-muted-foreground">
           <div className="flex items-center gap-1">
@@ -65,7 +88,8 @@ export function ProjectCard({
           </div>
           <div className="flex items-center gap-1">
             <Users className="w-4 h-4" />
-            {followers.toLocaleString()}
+            {/* ✅ Follower count now uses state */}
+            {followerCount.toLocaleString()}
           </div>
         </div>
 
@@ -78,8 +102,9 @@ export function ProjectCard({
             variant="outline"
             size="sm"
             className="border-lumio-primary text-lumio-primary hover:bg-lumio-primary hover:text-background"
-            onClick={handleMintClick}
-            disabled={isLive && !contractAddress}
+            // ✅ onClick and disabled state are now dynamic
+            onClick={isLive ? handleMintClick : handleNotifyClick}
+            disabled={(isLive && !contractAddress) || isNotified}
           >
             {isLive ? "Mint Now" : "Notify Me"}
           </Button>
