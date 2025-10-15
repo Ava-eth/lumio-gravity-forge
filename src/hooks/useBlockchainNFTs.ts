@@ -1,45 +1,40 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
 
-export interface BlockchainNFT {
-  contract_address: string;
-  token_id: string;
-  name: string;
-  description: string;
-  image_url: string;
-  attributes: Array<{ trait_type: string; value: string }>;
-}
-
-export function useBlockchainNFTs(walletAddress?: string | null, contractAddresses?: string[]) {
-  const { toast } = useToast();
-
-  return useQuery({
-    queryKey: ["blockchainNFTs", walletAddress, contractAddresses],
-    queryFn: async () => {
-      if (!walletAddress) return [];
-
-      console.log("Fetching blockchain NFTs for wallet:", walletAddress);
-
-      const { data, error } = await supabase.functions.invoke("get-wallet-nfts", {
-        body: { walletAddress, contractAddresses },
+export function useBlockchainNFTs(walletAddress: string, contractAddresses: string[]) {
+  return useQuery(
+    ["blockchainNFTs", walletAddress, contractAddresses],
+    async () => {
+      console.log("🔗 Calling get-wallet-nfts function...");
+      const res = await fetch(`/api/get-wallet-nfts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ walletAddress, contractAddresses }),
       });
 
-      if (error || !data?.success) {
-        console.error("Error fetching blockchain NFTs:", error || data?.error);
-        toast({
-          title: "Blockchain Sync Failed",
-          description: "Couldn't fetch on-chain NFTs right now.",
-          variant: "default",
-        });
+      const data = await res.json();
+      console.log("🧩 NFT API response:", data);
+
+      if (!data.success) {
+        console.error("⚠️ NFT API error:", data.error);
         return [];
       }
 
-      console.log(`Fetched ${data.count} NFTs`);
-      return data.nfts as BlockchainNFT[];
+      return (
+        data.nfts?.map((n: any) => ({
+          contract_address: n.contractAddress,
+          token_id: n.tokenId,
+          name: n.metadata?.name || `NFT #${n.tokenId}`,
+          description: n.metadata?.description || "No description",
+          image_url: n.metadata?.image?.replace("ipfs://", "https://ipfs.io/ipfs/") || "",
+          attributes: n.metadata?.attributes || [],
+          source: "blockchain",
+        })) || []
+      );
     },
-    enabled: !!walletAddress,
-    staleTime: 60_000,
-    retry: 1,
-  });
+    {
+      enabled: !!walletAddress && contractAddresses?.length > 0,
+      staleTime: 60000,
+      retry: 1,
+    },
+  );
 }
