@@ -25,6 +25,8 @@ import { FollowersModal } from "@/components/profile/FollowersModal";
 import { SyncMintedNFTs } from "@/components/profile/SyncMintedNFTs";
 import { useFollow } from "@/hooks/useFollow";
 import { ProfileNFTTab } from "@/components/profile/ProfileNFTTab";
+import { useBlockchainNFTs } from "@/hooks/useBlockchainNFTs";
+
 export default function Profile() {
   const {
     address
@@ -63,6 +65,12 @@ export default function Profile() {
     data: profileUser,
     isLoading: isLoadingProfile
   } = useUserDataByWallet(targetAddress);
+
+  // Fetch blockchain NFTs via Infura
+  const {
+    data: blockchainNFTs = [],
+    isLoading: isLoadingBlockchain
+  } = useBlockchainNFTs(targetAddress);
 
   // Fetch NFTs and activities using regular queries with real-time updates
   const {
@@ -122,8 +130,8 @@ export default function Profile() {
 
   // Update loading state based on queries
   useEffect(() => {
-    setLoading(isLoadingProfile || isLoadingNFTs);
-  }, [isLoadingProfile, isLoadingNFTs]);
+    setLoading(isLoadingProfile || isLoadingNFTs || isLoadingBlockchain);
+  }, [isLoadingProfile, isLoadingNFTs, isLoadingBlockchain]);
   useEffect(() => {
     if (targetAddress && targetAddress !== "undefined") {
       fetchCollections();
@@ -333,7 +341,9 @@ export default function Profile() {
             <div className="grid grid-cols-3 md:grid-cols-5 gap-4">
               <Card>
                 <CardContent className="p-4 text-center">
-                  <div className="text-2xl font-bold text-lumio-primary">{userStats?.totalNFTs || nfts.length}</div>
+                  <div className="text-2xl font-bold text-lumio-primary">
+                    {blockchainNFTs.length || userStats?.totalNFTs || nfts.length}
+                  </div>
                   <div className="text-sm text-muted-foreground">NFTs</div>
                 </CardContent>
               </Card>
@@ -387,11 +397,54 @@ export default function Profile() {
               </TabsList>
 
               <TabsContent value="nfts" className="mt-6">
-                {profileUser?.profile_visibility === "private" && !isOwnProfile ? <div className="text-center py-16">
+                {isLoadingBlockchain ? (
+                  <div className="text-center py-16">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+                    <p className="text-muted-foreground">Loading NFTs from blockchain...</p>
+                  </div>
+                ) : profileUser?.profile_visibility === "private" && !isOwnProfile ? <div className="text-center py-16">
                     <p className="text-muted-foreground">This profile is private</p>
                   </div> : profileUser?.privacy_settings?.show_nft_collection === false && !isOwnProfile ? <div className="text-center py-16">
                     <p className="text-muted-foreground">NFT collection hidden by user</p>
-                  </div> : profileUser?.id ? <ProfileNFTTab userId={profileUser.id} userAddress={targetAddress || ""} isOwnProfile={isOwnProfile} /> : <div className="text-center py-16">
+                  </div> : blockchainNFTs.length > 0 ? (
+                    <div className="space-y-4">
+                      <p className="text-sm text-muted-foreground">
+                        Showing {blockchainNFTs.length} NFTs from blockchain
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+                        {blockchainNFTs.map((nft, index) => (
+                          <Card key={`${nft.contract_address}-${nft.token_id}`} className="overflow-hidden">
+                            <div className="aspect-square bg-muted relative">
+                              {nft.image_url ? (
+                                <img 
+                                  src={nft.image_url} 
+                                  alt={nft.name}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-lumio-primary to-lumio-secondary">
+                                  <span className="text-white text-2xl font-bold">
+                                    {nft.name.charAt(0)}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                            <CardContent className="p-4">
+                              <h3 className="font-semibold truncate">{nft.name}</h3>
+                              <p className="text-xs text-muted-foreground truncate">
+                                Token #{nft.token_id}
+                              </p>
+                              {nft.description && (
+                                <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
+                                  {nft.description}
+                                </p>
+                              )}
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </div>
+                    </div>
+                  ) : profileUser?.id ? <ProfileNFTTab userId={profileUser.id} userAddress={targetAddress || ""} isOwnProfile={isOwnProfile} /> : <div className="text-center py-16">
                     <p className="text-muted-foreground">Loading...</p>
                   </div>}
               </TabsContent>

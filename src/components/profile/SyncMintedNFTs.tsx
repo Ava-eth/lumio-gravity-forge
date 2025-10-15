@@ -61,5 +61,42 @@ export function SyncMintedNFTs() {
       setIsSyncing(false);
     }
   };
-  return;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <RefreshCw className="w-5 h-5" />
+          Sync NFTs from Blockchain
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p className="text-sm text-muted-foreground mb-4">
+          Fetch and sync your minted NFTs from your deployed contracts
+        </p>
+        <Button 
+          onClick={syncNFTsFromBlockchain} 
+          disabled={isSyncing || !contracts?.length}
+          className="w-full"
+        >
+          {isSyncing ? (
+            <>
+              <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+              Syncing...
+            </>
+          ) : (
+            <>
+              <CheckCircle className="w-4 h-4 mr-2" />
+              Sync NFTs
+            </>
+          )}
+        </Button>
+        {syncedCount > 0 && (
+          <p className="text-sm text-green-600 mt-2">
+            ✅ Synced {syncedCount} NFT(s)
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
 }
