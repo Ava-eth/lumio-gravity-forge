@@ -26,6 +26,7 @@ import { SyncMintedNFTs } from "@/components/profile/SyncMintedNFTs";
 import { useFollow } from "@/hooks/useFollow";
 import { ProfileNFTTab } from "@/components/profile/ProfileNFTTab";
 import { useBlockchainNFTs } from "@/hooks/useBlockchainNFTs";
+import { useUserContracts } from "@/hooks/useUserContracts";
 
 export default function Profile() {
   const {
@@ -66,11 +67,15 @@ export default function Profile() {
     isLoading: isLoadingProfile
   } = useUserDataByWallet(targetAddress);
 
+  // Get user's deployed contracts for blockchain NFT fetching
+  const { contracts } = useUserContracts();
+  const contractAddresses = contracts?.map(c => c.contract_address) || [];
+
   // Fetch blockchain NFTs via Infura
   const {
     data: blockchainNFTs = [],
     isLoading: isLoadingBlockchain
-  } = useBlockchainNFTs(targetAddress);
+  } = useBlockchainNFTs(targetAddress, contractAddresses);
 
   // Fetch NFTs and activities using regular queries with real-time updates
   const {

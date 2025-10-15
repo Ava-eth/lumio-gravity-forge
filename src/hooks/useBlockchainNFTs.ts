@@ -9,16 +9,17 @@ interface BlockchainNFT {
   description: string;
   image_url: string;
   attributes: Array<{ trait_type: string; value: string }>;
-  type: string;
-  supply: string;
   source: "blockchain";
 }
 
-export function useBlockchainNFTs(walletAddress: string | null | undefined) {
+export function useBlockchainNFTs(
+  walletAddress: string | null | undefined,
+  contractAddresses?: string[]
+) {
   const { toast } = useToast();
 
   return useQuery({
-    queryKey: ["blockchainNFTs", walletAddress],
+    queryKey: ["blockchainNFTs", walletAddress, contractAddresses],
     queryFn: async () => {
       if (!walletAddress) {
         return [];
@@ -27,15 +28,18 @@ export function useBlockchainNFTs(walletAddress: string | null | undefined) {
       console.log("Fetching blockchain NFTs for wallet:", walletAddress);
 
       const { data, error } = await supabase.functions.invoke("get-wallet-nfts", {
-        body: { walletAddress, chainId: "8866" }, // Lumio testnet
+        body: { 
+          walletAddress,
+          contractAddresses: contractAddresses || []
+        },
       });
 
       if (error) {
         console.error("Error fetching blockchain NFTs:", error);
         toast({
-          title: "Blockchain Fetch Error",
-          description: "Could not fetch NFTs from blockchain. Using database only.",
-          variant: "destructive",
+          title: "Blockchain Fetch Warning",
+          description: "Using database NFTs only. Blockchain sync temporarily unavailable.",
+          variant: "default",
         });
         return [];
       }
@@ -49,7 +53,7 @@ export function useBlockchainNFTs(walletAddress: string | null | undefined) {
       return data.nfts as BlockchainNFT[];
     },
     enabled: !!walletAddress,
-    staleTime: 30000, // 30 seconds
+    staleTime: 60000, // 1 minute
     retry: 1,
   });
 }
