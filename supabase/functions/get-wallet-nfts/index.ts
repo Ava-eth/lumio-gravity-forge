@@ -1,3 +1,4 @@
+// supabase/functions/get-wallet-nfts/index.ts
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
@@ -13,110 +14,117 @@ interface NFTMetadata {
 }
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
     const { walletAddress, contractAddresses } = await req.json();
-    
     if (!walletAddress) {
-      return new Response(
-        JSON.stringify({ error: "Wallet address is required" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return new Response(JSON.stringify({ error: "Wallet address is required" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const INFURA_API_KEY = Deno.env.get("INFURA_API_KEY");
-
     if (!INFURA_API_KEY) {
-      return new Response(
-        JSON.stringify({ error: "Infura API key not configured" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return new Response(JSON.stringify({ error: "INFURA_API_KEY not configured" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
-    console.log(`Fetching NFTs for wallet: ${walletAddress}`);
-    
-    // Use Infura's Ethereum mainnet endpoint as fallback
     const INFURA_RPC = `https://mainnet.infura.io/v3/${INFURA_API_KEY}`;
-    
     const nfts: any[] = [];
 
-    // If contract addresses provided, query those specific contracts
-    if (contractAddresses && Array.isArray(contractAddresses)) {
-      for (const contractAddr of contractAddresses) {
-        try {
-          console.log(`Checking NFT balance for contract: ${contractAddr}`);
-          
-          // ERC721 balanceOf method signature
-          const balanceOfData = `0x70a08231${walletAddress.slice(2).padStart(64, '0')}`;
-          
-          const balanceResponse = await fetch(INFURA_RPC, {
+    for (const contractAddr of contractAddresses || []) {
+      try {
+        // ERC721 balanceOf(wallet)
+        const balanceOfData = `0x70a08231${walletAddress.slice(2).padStart(64, "0")}`;
+
+        const balanceResponse = await fetch(INFURA_RPC, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: 1,
+            method: "eth_call",
+            params: [{ to: contractAddr, data: balanceOfData }, "latest"],
+          }),
+        });
+
+        const balanceResult = await balanceResponse.json();
+        const balance = parseInt(balanceResult.result || "0x0", 16);
+        if (!balance) continue;
+
+        // Try to read tokenURI(0), tokenURI(1) etc.
+        for (let i = 0; i < Math.min(balance, 10); i++) {
+          const tokenIdHex = "0x" + i.toString(16).padStart(64, "0");
+          const tokenURIData = `0xc87b56dd${tokenIdHex}`; // tokenURI(uint256)
+
+          const uriResponse = await fetch(INFURA_RPC, {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               jsonrpc: "2.0",
-              id: 1,
+              id: 2,
               method: "eth_call",
-              params: [
-                {
-                  to: contractAddr,
-                  data: balanceOfData,
-                },
-                "latest",
-              ],
+              params: [{ to: contractAddr, data: tokenURIData }, "latest"],
             }),
           });
 
-          const balanceResult = await balanceResponse.json();
-          
-          if (balanceResult.result && balanceResult.result !== "0x0000000000000000000000000000000000000000000000000000000000000000") {
-            const balance = parseInt(balanceResult.result, 16);
-            console.log(`Found ${balance} NFTs in contract ${contractAddr}`);
-            
-            // Get token IDs owned by this wallet (simplified - would need events in production)
-            for (let i = 0; i < Math.min(balance, 10); i++) {
-              nfts.push({
-                contract_address: contractAddr,
-                token_id: i.toString(),
-                name: `NFT #${i}`,
-                description: `NFT from contract ${contractAddr}`,
-                image_url: "",
-                attributes: [],
-                source: "blockchain",
-              });
+          const uriResult = await uriResponse.json();
+          let tokenURI = uriResult.result ? decodeURIFromHex(uriResult.result) : null;
+          let metadata: NFTMetadata | null = null;
+
+          if (tokenURI && tokenURI.startsWith("ipfs://")) {
+            const ipfsLink = tokenURI.replace("ipfs://", "https://ipfs.io/ipfs/");
+            try {
+              const metaResponse = await fetch(ipfsLink);
+              metadata = await metaResponse.json();
+            } catch {
+              metadata = { name: `NFT #${i}`, description: "", image: "" };
             }
           }
-        } catch (error) {
-          console.error(`Error fetching from contract ${contractAddr}:`, error);
+
+          nfts.push({
+            contract_address: contractAddr,
+            token_id: i.toString(),
+            name: metadata?.name || `NFT #${i}`,
+            description: metadata?.description || "",
+            image_url: metadata?.image
+              ? metadata.image.startsWith("ipfs://")
+                ? metadata.image.replace("ipfs://", "https://ipfs.io/ipfs/")
+                : metadata.image
+              : "",
+            attributes: metadata?.attributes || [],
+          });
         }
+      } catch (err) {
+        console.error(`Error fetching from contract ${contractAddr}:`, err);
       }
     }
 
-    console.log(`Found ${nfts.length} NFTs total`);
-
-    return new Response(
-      JSON.stringify({ 
-        success: true,
-        count: nfts.length,
-        nfts: nfts 
-      }),
-      { 
-        status: 200, 
-        headers: { ...corsHeaders, "Content-Type": "application/json" } 
-      }
-    );
-
+    return new Response(JSON.stringify({ success: true, count: nfts.length, nfts }), {
+      status: 200,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   } catch (error) {
     console.error("Error in get-wallet-nfts:", error);
-    return new Response(
-      JSON.stringify({ 
-        error: error instanceof Error ? error.message : "Unknown error occurred" 
-      }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return new Response(JSON.stringify({ error: error.message || "Unknown error" }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
 });
+
+// helper: decode hex to readable string
+function decodeURIFromHex(hex: string): string {
+  try {
+    const str = Buffer.from(hex.replace(/^0x/, ""), "hex")
+      .toString("utf8")
+      .replace(/\u0000/g, "");
+    return str.split("https").length > 1 ? "https" + str.split("https")[1] : str;
+  } catch {
+    return "";
+  }
+}
