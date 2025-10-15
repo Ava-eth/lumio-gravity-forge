@@ -76,7 +76,9 @@ export default function TrendingCollectionsChart() {
         <div className="flex justify-between items-center bg-[#050b17] px-[5px] py-[6px]">
           <div className="flex items-center gap-3">
             <div className="relative flex items-center"></div>
-            {["Rare Sats"].map((tab) => {})}
+            {["Rare Sats"].map((tab) => (
+              <span key={tab} className="text-sm text-gray-400">{tab}</span>
+            ))}
           </div>
 
           <div className="flex items-center gap-3">
