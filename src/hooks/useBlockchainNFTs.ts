@@ -2,58 +2,44 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
-interface BlockchainNFT {
+export interface BlockchainNFT {
   contract_address: string;
   token_id: string;
   name: string;
   description: string;
   image_url: string;
   attributes: Array<{ trait_type: string; value: string }>;
-  source: "blockchain";
 }
 
-export function useBlockchainNFTs(
-  walletAddress: string | null | undefined,
-  contractAddresses?: string[]
-) {
+export function useBlockchainNFTs(walletAddress?: string | null, contractAddresses?: string[]) {
   const { toast } = useToast();
 
   return useQuery({
     queryKey: ["blockchainNFTs", walletAddress, contractAddresses],
     queryFn: async () => {
-      if (!walletAddress) {
-        return [];
-      }
+      if (!walletAddress) return [];
 
       console.log("Fetching blockchain NFTs for wallet:", walletAddress);
 
       const { data, error } = await supabase.functions.invoke("get-wallet-nfts", {
-        body: { 
-          walletAddress,
-          contractAddresses: contractAddresses || []
-        },
+        body: { walletAddress, contractAddresses },
       });
 
-      if (error) {
-        console.error("Error fetching blockchain NFTs:", error);
+      if (error || !data?.success) {
+        console.error("Error fetching blockchain NFTs:", error || data?.error);
         toast({
-          title: "Blockchain Fetch Warning",
-          description: "Using database NFTs only. Blockchain sync temporarily unavailable.",
+          title: "Blockchain Sync Failed",
+          description: "Couldn't fetch on-chain NFTs right now.",
           variant: "default",
         });
         return [];
       }
 
-      if (!data?.success) {
-        console.error("Failed to fetch blockchain NFTs:", data?.error);
-        return [];
-      }
-
-      console.log(`Fetched ${data.count} NFTs from blockchain`);
+      console.log(`Fetched ${data.count} NFTs`);
       return data.nfts as BlockchainNFT[];
     },
     enabled: !!walletAddress,
-    staleTime: 60000, // 1 minute
+    staleTime: 60_000,
     retry: 1,
   });
 }
