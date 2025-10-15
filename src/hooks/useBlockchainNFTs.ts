@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 
 export function useBlockchainNFTs(walletAddress: string, contractAddresses: string[]) {
-  return useQuery(
-    ["blockchainNFTs", walletAddress, contractAddresses],
-    async () => {
+  return useQuery({
+    queryKey: ["blockchainNFTs", walletAddress, contractAddresses],
+    queryFn: async () => {
       console.log("🔗 Calling get-wallet-nfts function...");
       const res = await fetch(`/api/get-wallet-nfts`, {
         method: "POST",
@@ -31,10 +31,8 @@ export function useBlockchainNFTs(walletAddress: string, contractAddresses: stri
         })) || []
       );
     },
-    {
-      enabled: !!walletAddress && contractAddresses?.length > 0,
-      staleTime: 60000,
-      retry: 1,
-    },
-  );
+    enabled: !!walletAddress && contractAddresses?.length > 0,
+    staleTime: 60000,
+    retry: 1,
+  });
 }
