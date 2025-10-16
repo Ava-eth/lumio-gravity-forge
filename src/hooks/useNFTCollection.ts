@@ -110,7 +110,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
       
       // Calculate total cost: (mintPrice * amount) + (NFT_FEE * amount)
       const price = mintPrice ? mintPrice as bigint : parseEther("0");
-      const nftFee = parseEther("0.00005"); // 0.00005 G per NFT (50 wei = 0.00005 ETH in standard units)
+      const nftFee = parseEther("50"); // 50 G per NFT
       const totalCost = (price * BigInt(params.amount)) + (nftFee * BigInt(params.amount));
       
       writeContract({
