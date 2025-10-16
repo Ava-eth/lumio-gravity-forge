@@ -54,7 +54,7 @@ export function PublicCollectionMintInterface({
   };
 
   const mintPriceNum = parseFloat(mintPrice);
-  const platformFeePerNFT = 0.000000000000000050; // 50 wei in G
+  const platformFeePerNFT = 0.00005; // 0.00005 G per NFT
   const totalMintCost = (mintPriceNum * quantity);
   const totalPlatformFee = (platformFeePerNFT * quantity);
   const totalCost = totalMintCost + totalPlatformFee;
@@ -147,7 +147,7 @@ export function PublicCollectionMintInterface({
             </div>
             <div className="flex justify-between items-center text-base">
               <span className="text-foreground">Platform Fee</span>
-              <span className="font-semibold">{(totalPlatformFee * 1e18).toFixed(0)} G</span>
+              <span className="font-semibold">{totalPlatformFee.toFixed(5)} G</span>
             </div>
             <div className="border-t border-border pt-4">
               <div className="flex justify-between items-center">
@@ -155,7 +155,7 @@ export function PublicCollectionMintInterface({
                 <div className="text-right">
                   <div className="font-bold text-3xl text-primary">{totalCost.toFixed(4)} G</div>
                   <div className="text-xs text-muted-foreground mt-1">
-                    {mintPriceNum.toFixed(4)} G × {quantity} + {(totalPlatformFee * 1e18).toFixed(0)} G fee
+                    {mintPriceNum.toFixed(4)} G × {quantity} + {totalPlatformFee.toFixed(5)} G fee
                   </div>
                 </div>
               </div>

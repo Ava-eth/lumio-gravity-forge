@@ -25,7 +25,7 @@ import { FollowersModal } from "@/components/profile/FollowersModal";
 import { SyncMintedNFTs } from "@/components/profile/SyncMintedNFTs";
 import { useFollow } from "@/hooks/useFollow";
 import { ProfileNFTTab } from "@/components/profile/ProfileNFTTab";
-import { useBlockchainNFTs } from "@/hooks/useBlockchainNFTs";
+import { useWalletNFTs } from "@/hooks/useWalletNFTs";
 import { useUserContracts } from "@/hooks/useUserContracts";
 export default function Profile() {
   const { address } = useParams();
@@ -52,20 +52,14 @@ export default function Profile() {
   // Use secure data hooks
   const { data: profileUser, isLoading: isLoadingProfile } = useUserDataByWallet(targetAddress);
 
-  // Get user's deployed contracts for blockchain NFT fetching
+  // Fetch wallet NFTs from blockchain (read directly from user's wallet)
   const { contracts } = useUserContracts();
-  const contractAddresses = contracts?.map((c) => c.contract_address) || [];
-
-  // Fetch blockchain NFTs via Infura
-  const { data: blockchainNFTs = [], isLoading: isLoadingBlockchain } = useBlockchainNFTs(
-    targetAddress,
-    contractAddresses,
-  );
+  const { nfts: walletNFTs, loading: isLoadingWalletNFTs } = useWalletNFTs(targetAddress);
 
   useEffect(() => {
-    console.log("🌐 blockchainNFTs:", blockchainNFTs);
-    console.log("⏳ isLoadingBlockchain:", isLoadingBlockchain);
-  }, [blockchainNFTs, isLoadingBlockchain]);
+    console.log("🌐 walletNFTs:", walletNFTs);
+    console.log("⏳ isLoadingWalletNFTs:", isLoadingWalletNFTs);
+  }, [walletNFTs, isLoadingWalletNFTs]);
 
   // Fetch NFTs and activities using regular queries with real-time updates
   const {
@@ -132,8 +126,8 @@ export default function Profile() {
 
   // Update loading state based on queries
   useEffect(() => {
-    setLoading(isLoadingProfile || isLoadingNFTs || isLoadingBlockchain);
-  }, [isLoadingProfile, isLoadingNFTs, isLoadingBlockchain]);
+    setLoading(isLoadingProfile || isLoadingNFTs || isLoadingWalletNFTs);
+  }, [isLoadingProfile, isLoadingNFTs, isLoadingWalletNFTs]);
   useEffect(() => {
     if (targetAddress && targetAddress !== "undefined") {
       fetchCollections();
@@ -386,7 +380,7 @@ export default function Profile() {
               <Card>
                 <CardContent className="p-4 text-center">
                   <div className="text-2xl font-bold text-lumio-primary">
-                    {blockchainNFTs.length || userStats?.totalNFTs || nfts.length}
+                    {walletNFTs.length || userStats?.totalNFTs || nfts.length}
                   </div>
                   <div className="text-sm text-muted-foreground">NFTs</div>
                 </CardContent>
@@ -441,7 +435,7 @@ export default function Profile() {
               </TabsList>
 
               <TabsContent value="nfts" className="mt-6">
-                {isLoadingBlockchain ? (
+                {isLoadingWalletNFTs ? (
                   <div className="text-center py-16">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
                     <p className="text-muted-foreground">Loading NFTs from blockchain...</p>
@@ -454,13 +448,13 @@ export default function Profile() {
                   <div className="text-center py-16">
                     <p className="text-muted-foreground">NFT collection hidden by user</p>
                   </div>
-                ) : blockchainNFTs.length > 0 ? (
+                ) : walletNFTs.length > 0 ? (
                   <div className="space-y-4">
                     <p className="text-sm text-muted-foreground">
-                      Showing {blockchainNFTs.length} NFTs from blockchain
+                      Showing {walletNFTs.length} NFTs from wallet
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-                      {blockchainNFTs.map((nft, index) => (
+                      {walletNFTs.map((nft, index) => (
                         <Card key={`${nft.contract_address}-${nft.token_id}`} className="overflow-hidden">
                           <div className="aspect-square bg-muted relative">
                             {nft.image_url ? (
