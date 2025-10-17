@@ -10,6 +10,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useState, useEffect } from "react";
 import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useNavigate } from "react-router-dom";
+import { useReadContract } from "wagmi";
+import { NFT_COLLECTION_ABI } from "@/config/contracts";
 interface ContractManagementCardProps {
   contract: UserContract;
   onManage?: (contractAddress: string) => void;
@@ -25,7 +27,23 @@ export function ContractManagementCard({
   
   const { toggleMinting, isPending, isConfirming, isSuccess, error } = useNFTCollection(contract.contract_address);
 
-  // Sync local state with prop changes
+  // Read paused state from blockchain
+  const { data: paused, refetch: refetchPaused } = useReadContract({
+    address: contract.contract_address as `0x${string}`,
+    abi: NFT_COLLECTION_ABI,
+    functionName: 'paused',
+  });
+
+  // Sync local state with blockchain paused state
+  useEffect(() => {
+    if (paused !== undefined) {
+      // If paused is true, minting is disabled (isPublic should be false)
+      // If paused is false, minting is enabled (isPublic should be true)
+      setIsPublic(!paused);
+    }
+  }, [paused]);
+
+  // Also sync with prop changes
   useEffect(() => {
     setIsPublic(contract.is_public || false);
   }, [contract.is_public]);
@@ -80,6 +98,9 @@ export function ContractManagementCard({
       }
 
       console.log('Supabase updated successfully');
+
+      // Refetch paused state to sync UI
+      await refetchPaused();
 
       toast({
         title: checked ? "Public minting enabled" : "Public minting disabled",

@@ -48,12 +48,14 @@ export function LiveMintInterface() {
     query: { enabled: !!selectedContract }
   });
 
-  const { data: mintEnabled } = useReadContract({
+  const { data: paused } = useReadContract({
     address: selectedContract as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
-    functionName: 'mintEnabled',
+    functionName: 'paused',
     query: { enabled: !!selectedContract }
   });
+
+  const mintEnabled = !paused;
 
   // Check if user is the owner of the contract
   const { data: contractOwner } = useReadContract({
