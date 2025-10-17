@@ -12,7 +12,7 @@ const ERC721_ABI = [
   },
   {
     inputs: [],
-    name: '_baseURI',
+    name: 'baseURI',
     outputs: [{ name: '', type: 'string' }],
     stateMutability: 'view',
     type: 'function',
@@ -67,18 +67,19 @@ export const useWalletNFTs = (walletAddress?: string) => {
           try {
             console.log(`📡 Checking contract ${contract.contract_address} for ${targetAddress}`);
             
-            // Get baseURI from blockchain using _baseURI function
+            // Get baseURI from blockchain using baseURI function
             let baseURI = '';
             try {
               baseURI = await publicClient.readContract({
                 address: contract.contract_address as `0x${string}`,
                 abi: ERC721_ABI,
-                functionName: '_baseURI',
+                functionName: 'baseURI',
               } as any) as string;
-              console.log(`📂 BaseURI from contract (_baseURI): ${baseURI}`);
+              console.log(`📂 BaseURI from contract (baseURI): ${baseURI}`);
             } catch (baseURIError) {
-              console.log(`⚠️ Could not read _baseURI from contract, using database value`);
+              console.log(`⚠️ Could not read baseURI from contract, trying database value`);
               baseURI = contract.base_uri || '';
+              console.log(`📂 BaseURI from database: ${baseURI}`);
             }
 
             // Skip if no metadata
@@ -118,20 +119,42 @@ export const useWalletNFTs = (walletAddress?: string) => {
                   foundCount++;
 
                   // Construct metadata URL from baseURI
-                  const metadataUrl = baseURI.endsWith('/') 
+                  // Handle both folder-based (ipfs://hash/) and file-based URIs
+                  let metadataUrl = baseURI.endsWith('/') 
                     ? `${baseURI}${tokenId}`
                     : `${baseURI}/${tokenId}`;
                   
                   // Fetch metadata
                   let metadata: any = null;
                   try {
-                    const httpUrl = metadataUrl.replace('ipfs://', 'https://ipfs.io/ipfs/');
-                    console.log(`📄 Fetching metadata from: ${httpUrl}`);
-                    const response = await fetch(httpUrl);
-                    metadata = await response.json();
-                    console.log(`✅ Metadata loaded for token ${tokenId}:`, metadata);
+                    // Convert IPFS URI to HTTP gateway URL
+                    let httpUrl = metadataUrl.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
+                    
+                    // Try with .json extension first
+                    console.log(`📄 Fetching metadata from: ${httpUrl}.json`);
+                    let response = await fetch(`${httpUrl}.json`);
+                    
+                    // If .json fails, try without extension
+                    if (!response.ok) {
+                      console.log(`⚠️ Failed with .json, trying without extension: ${httpUrl}`);
+                      response = await fetch(httpUrl);
+                    }
+                    
+                    if (response.ok) {
+                      metadata = await response.json();
+                      console.log(`✅ Metadata loaded for token ${tokenId}:`, metadata);
+                    } else {
+                      console.error(`❌ Failed to fetch metadata (HTTP ${response.status})`);
+                    }
                   } catch (metaError) {
                     console.error(`❌ Failed to fetch metadata for token ${tokenId}:`, metaError);
+                  }
+
+                  // Process image URL
+                  let imageUrl = '';
+                  if (metadata?.image) {
+                    // Convert IPFS image to HTTP gateway
+                    imageUrl = metadata.image.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
                   }
 
                   // Add to NFT list
@@ -140,7 +163,7 @@ export const useWalletNFTs = (walletAddress?: string) => {
                     token_id: tokenId.toString(),
                     name: metadata?.name || `${contract.contract_name} #${tokenId}`,
                     description: metadata?.description || 'No description',
-                    image_url: metadata?.image?.replace('ipfs://', 'https://ipfs.io/ipfs/') || '',
+                    image_url: imageUrl,
                     attributes: metadata?.attributes || [],
                     metadata_uri: metadataUrl,
                   });
