@@ -11,7 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useUserContracts, type UserContract } from '@/hooks/useUserContracts';
 import { Settings, Trash2, Edit, ExternalLink, Upload, List, Shield } from 'lucide-react';
 import { useWallet } from '@/hooks/useWallet';
-import { CollectionMetadataUpload } from './CollectionMetadataUpload';
+import { ContractMetadataManager } from './ContractMetadataManager';
 import { ContractWhitelistManager } from './ContractWhitelistManager';
 
 export function ContractManagement() {
@@ -204,7 +204,7 @@ export function ContractManagement() {
               </div>
             ) : (
               contracts.map((contract) => (
-                <CollectionMetadataUpload
+                <ContractMetadataManager
                   key={contract.contract_address}
                   contractAddress={contract.contract_address}
                   contractName={contract.contract_name}
