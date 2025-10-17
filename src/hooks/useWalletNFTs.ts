@@ -11,16 +11,16 @@ const ERC721_ABI = [
     type: 'function',
   },
   {
-    inputs: [{ name: 'owner', type: 'address' }, { name: 'index', type: 'uint256' }],
-    name: 'tokenOfOwnerByIndex',
-    outputs: [{ name: '', type: 'uint256' }],
+    inputs: [],
+    name: 'baseURI',
+    outputs: [{ name: '', type: 'string' }],
     stateMutability: 'view',
     type: 'function',
   },
   {
     inputs: [{ name: 'tokenId', type: 'uint256' }],
-    name: 'tokenURI',
-    outputs: [{ name: '', type: 'string' }],
+    name: 'ownerOf',
+    outputs: [{ name: '', type: 'address' }],
     stateMutability: 'view',
     type: 'function',
   },
@@ -55,10 +55,30 @@ export const useWalletNFTs = (walletAddress?: string) => {
       const allNFTs: WalletNFT[] = [];
 
       try {
-        // For each contract, check balance and fetch NFTs
+        // For each contract with metadata (base_uri), check balance and fetch NFTs
         for (const contract of contracts) {
           try {
             console.log(`📡 Checking contract ${contract.contract_address} for ${targetAddress}`);
+            
+            // Get baseURI from blockchain
+            let baseURI = '';
+            try {
+              baseURI = await publicClient.readContract({
+                address: contract.contract_address as `0x${string}`,
+                abi: ERC721_ABI,
+                functionName: 'baseURI',
+              } as any) as string;
+              console.log(`📂 BaseURI from contract: ${baseURI}`);
+            } catch (baseURIError) {
+              console.log(`⚠️ Could not read baseURI from contract, using database value`);
+              baseURI = contract.base_uri || '';
+            }
+
+            // Skip if no metadata
+            if (!baseURI || baseURI === '') {
+              console.log(`⏭️ Skipping contract ${contract.contract_address} - no baseURI`);
+              continue;
+            }
             
             // Get balance
             const balance = await publicClient.readContract({
@@ -72,53 +92,54 @@ export const useWalletNFTs = (walletAddress?: string) => {
 
             if (!balance || balance === 0n) continue;
 
-            // Fetch each NFT owned by this address
             const balanceNum = Number(balance);
-            for (let i = 0; i < Math.min(balanceNum, 20); i++) {
+            
+            // Try to find owned tokens by checking sequential token IDs
+            let foundCount = 0;
+            for (let tokenId = 0; tokenId < 100 && foundCount < balanceNum; tokenId++) {
               try {
-                // Get token ID at index
-                const tokenId = await publicClient.readContract({
+                // Check if user owns this token
+                const owner = await publicClient.readContract({
                   address: contract.contract_address as `0x${string}`,
                   abi: ERC721_ABI,
-                  functionName: 'tokenOfOwnerByIndex',
-                  args: [targetAddress as `0x${string}`, BigInt(i)],
-                } as any);
+                  functionName: 'ownerOf',
+                  args: [BigInt(tokenId)],
+                } as any) as string;
 
-                console.log(`🎨 Found token ID: ${tokenId}`);
+                if (owner.toLowerCase() === targetAddress.toLowerCase()) {
+                  console.log(`🎨 Found owned token ID: ${tokenId}`);
+                  foundCount++;
 
-                // Get token URI
-                const tokenURI = await publicClient.readContract({
-                  address: contract.contract_address as `0x${string}`,
-                  abi: ERC721_ABI,
-                  functionName: 'tokenURI',
-                  args: [tokenId],
-                } as any);
+                  // Construct metadata URL from baseURI
+                  const metadataUrl = baseURI.endsWith('/') 
+                    ? `${baseURI}${tokenId}`
+                    : `${baseURI}/${tokenId}`;
+                  
+                  // Fetch metadata
+                  let metadata: any = null;
+                  try {
+                    const httpUrl = metadataUrl.replace('ipfs://', 'https://ipfs.io/ipfs/');
+                    console.log(`📄 Fetching metadata from: ${httpUrl}`);
+                    const response = await fetch(httpUrl);
+                    metadata = await response.json();
+                    console.log(`✅ Metadata loaded for token ${tokenId}:`, metadata);
+                  } catch (metaError) {
+                    console.error(`❌ Failed to fetch metadata for token ${tokenId}:`, metaError);
+                  }
 
-                console.log(`📄 Token URI: ${tokenURI}`);
-
-                // Fetch metadata from IPFS
-                let metadata: any = null;
-                try {
-                  const httpUrl = (tokenURI as string).replace('ipfs://', 'https://ipfs.io/ipfs/');
-                  const response = await fetch(httpUrl);
-                  metadata = await response.json();
-                  console.log(`✅ Metadata loaded for token ${tokenId}`);
-                } catch (metaError) {
-                  console.error(`❌ Failed to fetch metadata for token ${tokenId}:`, metaError);
+                  // Add to NFT list
+                  allNFTs.push({
+                    contract_address: contract.contract_address,
+                    token_id: tokenId.toString(),
+                    name: metadata?.name || `${contract.contract_name} #${tokenId}`,
+                    description: metadata?.description || 'No description',
+                    image_url: metadata?.image?.replace('ipfs://', 'https://ipfs.io/ipfs/') || '',
+                    attributes: metadata?.attributes || [],
+                    metadata_uri: metadataUrl,
+                  });
                 }
-
-                // Add to NFT list
-                allNFTs.push({
-                  contract_address: contract.contract_address,
-                  token_id: tokenId.toString(),
-                  name: metadata?.name || `${contract.contract_name} #${tokenId}`,
-                  description: metadata?.description || 'No description',
-                  image_url: metadata?.image?.replace('ipfs://', 'https://ipfs.io/ipfs/') || '',
-                  attributes: metadata?.attributes || [],
-                  metadata_uri: tokenURI as string,
-                });
-              } catch (tokenError) {
-                console.error(`❌ Error fetching token at index ${i}:`, tokenError);
+              } catch (ownerError) {
+                // Token doesn't exist or other error, continue
               }
             }
           } catch (contractError) {

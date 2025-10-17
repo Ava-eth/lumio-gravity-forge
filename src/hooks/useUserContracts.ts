@@ -15,6 +15,7 @@ export interface UserContract {
   deployed_at: string;
   is_verified: boolean;
   is_public?: boolean;
+  base_uri?: string;
 }
 
 export function useUserContracts() {
