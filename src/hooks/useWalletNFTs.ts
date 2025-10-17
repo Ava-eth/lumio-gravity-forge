@@ -12,7 +12,7 @@ const ERC721_ABI = [
   },
   {
     inputs: [],
-    name: 'baseURI',
+    name: '_baseURI',
     outputs: [{ name: '', type: 'string' }],
     stateMutability: 'view',
     type: 'function',
@@ -21,6 +21,13 @@ const ERC721_ABI = [
     inputs: [{ name: 'tokenId', type: 'uint256' }],
     name: 'ownerOf',
     outputs: [{ name: '', type: 'address' }],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [{ name: 'tokenId', type: 'uint256' }],
+    name: 'tokenURI',
+    outputs: [{ name: '', type: 'string' }],
     stateMutability: 'view',
     type: 'function',
   },
@@ -60,17 +67,17 @@ export const useWalletNFTs = (walletAddress?: string) => {
           try {
             console.log(`📡 Checking contract ${contract.contract_address} for ${targetAddress}`);
             
-            // Get baseURI from blockchain
+            // Get baseURI from blockchain using _baseURI function
             let baseURI = '';
             try {
               baseURI = await publicClient.readContract({
                 address: contract.contract_address as `0x${string}`,
                 abi: ERC721_ABI,
-                functionName: 'baseURI',
+                functionName: '_baseURI',
               } as any) as string;
-              console.log(`📂 BaseURI from contract: ${baseURI}`);
+              console.log(`📂 BaseURI from contract (_baseURI): ${baseURI}`);
             } catch (baseURIError) {
-              console.log(`⚠️ Could not read baseURI from contract, using database value`);
+              console.log(`⚠️ Could not read _baseURI from contract, using database value`);
               baseURI = contract.base_uri || '';
             }
 
