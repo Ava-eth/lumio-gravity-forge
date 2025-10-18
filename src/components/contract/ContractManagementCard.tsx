@@ -86,11 +86,11 @@ export function ContractManagementCard({
       // Wait a moment for blockchain confirmation
       await new Promise(resolve => setTimeout(resolve, 2000));
 
-      // Then update Supabase
+      // Then update Supabase (normalize address to lowercase)
       const { error } = await supabase
         .from('user_contracts')
         .update({ is_public: checked })
-        .eq('contract_address', contract.contract_address);
+        .eq('contract_address', contract.contract_address.toLowerCase());
 
       if (error) {
         console.error('Supabase update error:', error);

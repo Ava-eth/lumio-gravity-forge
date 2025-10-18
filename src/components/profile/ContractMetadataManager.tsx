@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -18,6 +19,7 @@ interface ContractMetadataManagerProps {
 export function ContractMetadataManager({ contractAddress, contractName }: ContractMetadataManagerProps) {
   const { toast } = useToast();
   const { address } = useWallet();
+  const queryClient = useQueryClient();
   const [imageFiles, setImageFiles] = useState<FileList | null>(null);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [imagesIpfsCID, setImagesIpfsCID] = useState<string>('');
@@ -57,11 +59,12 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
         formData.append('files', imageFiles[i]);
       }
 
+      // Normalize contract address to lowercase
       const pinataMetadata = JSON.stringify({
         name: `${contractName} Images`,
         keyvalues: {
           uploadedAt: new Date().toISOString(),
-          contractAddress: contractAddress,
+          contractAddress: contractAddress.toLowerCase(),
           creatorWallet: address,
           fileCount: imageFiles.length.toString()
         }
@@ -122,17 +125,9 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
     setSettingBaseURI(true);
 
     try {
-      // Update database with base_uri
-      const { error: dbError } = await supabase
-        .from('user_contracts')
-        .update({ base_uri: metadataURI })
-        .eq('contract_address', contractAddress);
-
-      if (dbError) {
-        console.error('Failed to update base_uri:', dbError);
-      }
-
-      // Call setBaseURI on the contract
+      console.log('Setting base URI:', metadataURI);
+      
+      // Call setBaseURI on the contract FIRST (verify ownership on-chain)
       writeContract({
         address: contractAddress as `0x${string}`,
         abi: NFT_COLLECTION_ABI,
@@ -151,14 +146,47 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
     }
   };
 
-  // Update when transaction is confirmed
-  if (isConfirmed && hash && settingBaseURI) {
-    setSettingBaseURI(false);
-    toast({
-      title: "Base URI set successfully",
-      description: "Your NFT metadata is now linked to your collection",
-    });
-  }
+  // Update when transaction is confirmed - Update DB AFTER on-chain success
+  useEffect(() => {
+    const updateDatabase = async () => {
+      if (isConfirmed && hash && metadataURI && settingBaseURI) {
+        setSettingBaseURI(false);
+        
+        try {
+          // Now update Supabase AFTER blockchain confirmation (normalize address)
+          const { error: dbError } = await supabase
+            .from('user_contracts')
+            .update({ base_uri: metadataURI })
+            .eq('contract_address', contractAddress.toLowerCase());
+
+          if (dbError) {
+            console.error('Database update error:', dbError);
+            toast({
+              title: "Warning",
+              description: "Blockchain updated but database sync failed. Please refresh.",
+              variant: "destructive"
+            });
+            return;
+          }
+
+          console.log('✅ Database synced with blockchain');
+          
+          // Invalidate queries to refresh UI
+          queryClient.invalidateQueries({ queryKey: ['user-contracts'] });
+          queryClient.invalidateQueries({ queryKey: ['wallet-nfts'] });
+          
+          toast({
+            title: "Base URI updated",
+            description: "Your metadata URI has been set successfully",
+          });
+        } catch (error) {
+          console.error('Error updating database:', error);
+        }
+      }
+    };
+    
+    updateDatabase();
+  }, [isConfirmed, hash, metadataURI, contractAddress, settingBaseURI, toast, queryClient]);
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
