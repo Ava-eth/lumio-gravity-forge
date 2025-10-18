@@ -49,13 +49,13 @@ export function useUserContracts() {
     enabled: !!address
   });
 
-  // Get contract details by address
+  // Get contract details by address (normalize to lowercase)
   const getContractDetails = async (contractAddress: string) => {
     const { data, error } = await supabase
       .from('user_contracts')
       .select('*')
-      .eq('contract_address', contractAddress)
-      .single();
+      .eq('contract_address', contractAddress.toLowerCase())
+      .maybeSingle();
     
     if (error) throw error;
     return data;
@@ -70,12 +70,13 @@ export function useUserContracts() {
       const { error } = await supabase
         .from('user_contracts')
         .update({ total_minted: totalMinted })
-        .eq('contract_address', contractAddress);
+        .eq('contract_address', contractAddress.toLowerCase());
       
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user-contracts'] });
+      queryClient.invalidateQueries({ queryKey: ['wallet-nfts'] });
     },
     onError: (error: any) => {
       toast({

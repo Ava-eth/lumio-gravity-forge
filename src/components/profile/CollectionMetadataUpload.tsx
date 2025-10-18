@@ -70,12 +70,12 @@ export function CollectionMetadataUpload({ contractAddress, contractName }: Coll
         formData.append('files', files[i], files[i].webkitRelativePath || files[i].name);
       }
 
-      // Add metadata
+      // Add metadata (normalize contract address to lowercase)
       const pinataMetadata = JSON.stringify({
         name: `${contractName} Metadata Collection`,
         keyvalues: {
           uploadedAt: new Date().toISOString(),
-          contractAddress: contractAddress,
+          contractAddress: contractAddress.toLowerCase(),
           creatorWallet: address,
           fileCount: files.length.toString()
         }
@@ -106,17 +106,7 @@ export function CollectionMetadataUpload({ contractAddress, contractName }: Coll
         description: `Files uploaded to IPFS: ${cid}`,
       });
 
-      // Update database with base_uri
-      const { error: dbError } = await supabase
-        .from('user_contracts')
-        .update({ base_uri: `ipfs://${cid}/` })
-        .eq('contract_address', contractAddress);
-
-      if (dbError) {
-        console.error('Failed to update base_uri:', dbError);
-      }
-
-      // Call setBaseURI on the contract
+      // Call setBaseURI on the contract FIRST (verify ownership)
       const baseURI = `ipfs://${cid}/`;
       
       writeContract({
@@ -141,13 +131,34 @@ export function CollectionMetadataUpload({ contractAddress, contractName }: Coll
     }
   };
 
-  // Update when transaction is confirmed
-  if (isConfirmed && hash && !txHash) {
+  // Update when transaction is confirmed - Update DB AFTER on-chain success
+  if (isConfirmed && hash && !txHash && ipfsCID) {
     setTxHash(hash);
-    toast({
-      title: "Base URI set successfully",
-      description: "Your NFT metadata is now linked to your collection",
-    });
+    
+    // Update database AFTER blockchain confirmation
+    const updateDB = async () => {
+      const { error: dbError } = await supabase
+        .from('user_contracts')
+        .update({ base_uri: `ipfs://${ipfsCID}/` })
+        .eq('contract_address', contractAddress.toLowerCase());
+
+      if (dbError) {
+        console.error('Failed to update base_uri:', dbError);
+        toast({
+          title: "Warning",
+          description: "Blockchain updated but database sync failed",
+          variant: "destructive"
+        });
+      } else {
+        console.log('✅ Database synced with blockchain');
+        toast({
+          title: "Base URI set successfully",
+          description: "Your NFT metadata is now linked to your collection",
+        });
+      }
+    };
+    
+    updateDB();
   }
 
   return (
