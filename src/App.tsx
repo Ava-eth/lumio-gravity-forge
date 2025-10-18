@@ -21,8 +21,7 @@ import MintedNFTs from "./pages/MintedNFTs";
 import NotFound from "./pages/NotFound";
 
 // Set to true to enable maintenance mode
-const MAINTENANCE_MODE = true;
-
+const MAINTENANCE_MODE = false;
 
 const App = () => {
   // If maintenance mode is enabled, show maintenance page for all routes
@@ -40,11 +39,14 @@ const App = () => {
             <Route path="/" element={<Index />} />
             <Route path="/profile/:address" element={<Profile />} />
             <Route path="/profile" element={<Profile />} />
-            <Route path="/create" element={
-              <VerifiedCreatorRoute>
-                <Create />
-              </VerifiedCreatorRoute>
-            } />
+            <Route
+              path="/create"
+              element={
+                <VerifiedCreatorRoute>
+                  <Create />
+                </VerifiedCreatorRoute>
+              }
+            />
             <Route path="/creators" element={<Creators />} />
             <Route path="/live" element={<Live />} />
             <Route path="/live/:contractAddress" element={<Live />} />
@@ -56,7 +58,7 @@ const App = () => {
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/minted-nfts" element={<MintedNFTs />} />
-            
+
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
