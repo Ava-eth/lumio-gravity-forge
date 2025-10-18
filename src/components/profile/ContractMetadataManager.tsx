@@ -1,15 +1,15 @@
-import { useState, useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { useToast } from '@/hooks/use-toast';
-import { Loader2, Upload, ExternalLink, Image, FileJson, Copy, CheckCircle2 } from 'lucide-react';
-import { useWallet } from '@/hooks/useWallet';
-import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
-import { NFT_COLLECTION_ABI } from '@/config/contracts';
-import { supabase } from '@/integrations/supabase/client';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { useState, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { Loader2, Upload, ExternalLink, Image, FileJson, Copy, CheckCircle2 } from "lucide-react";
+import { useWallet } from "@/hooks/useWallet";
+import { useWriteContract, useWaitForTransactionReceipt } from "wagmi";
+import { NFT_COLLECTION_ABI } from "@/config/contracts";
+import { supabase } from "@/integrations/supabase/client";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 interface ContractMetadataManagerProps {
   contractAddress: string;
@@ -22,8 +22,8 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
   const queryClient = useQueryClient();
   const [imageFiles, setImageFiles] = useState<FileList | null>(null);
   const [uploadingImages, setUploadingImages] = useState(false);
-  const [imagesIpfsCID, setImagesIpfsCID] = useState<string>('');
-  const [metadataURI, setMetadataURI] = useState<string>('');
+  const [imagesIpfsCID, setImagesIpfsCID] = useState<string>("");
+  const [metadataURI, setMetadataURI] = useState<string>("");
   const [settingBaseURI, setSettingBaseURI] = useState(false);
 
   const { writeContract, data: hash, isPending: isContractPending } = useWriteContract();
@@ -36,7 +36,7 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
       toast({
         title: "No images selected",
         description: "Please select images to upload",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
@@ -45,7 +45,7 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
       toast({
         title: "Wallet not connected",
         description: "Please connect your wallet to continue",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
@@ -54,9 +54,9 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
 
     try {
       const formData = new FormData();
-      
+
       for (let i = 0; i < imageFiles.length; i++) {
-        formData.append('files', imageFiles[i]);
+        formData.append("files", imageFiles[i]);
       }
 
       // Normalize contract address to lowercase
@@ -66,12 +66,12 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
           uploadedAt: new Date().toISOString(),
           contractAddress: contractAddress.toLowerCase(),
           creatorWallet: address,
-          fileCount: imageFiles.length.toString()
-        }
+          fileCount: imageFiles.length.toString(),
+        },
       });
-      formData.append('pinataMetadata', pinataMetadata);
+      formData.append("pinataMetadata", pinataMetadata);
 
-      const { data, error } = await supabase.functions.invoke('upload-folder-to-ipfs', {
+      const { data, error } = await supabase.functions.invoke("upload-folder-to-ipfs", {
         body: formData,
       });
 
@@ -80,7 +80,7 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
       }
 
       if (!data?.IpfsHash) {
-        throw new Error('No IPFS hash returned from upload');
+        throw new Error("No IPFS hash returned from upload");
       }
 
       const cid = data.IpfsHash;
@@ -90,13 +90,12 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
         title: "Images uploaded successfully",
         description: `IPFS CID: ${cid}`,
       });
-
     } catch (error: any) {
-      console.error('Upload error:', error);
+      console.error("Upload error:", error);
       toast({
         title: "Upload failed",
         description: error.message || "Failed to upload images to IPFS",
-        variant: "destructive"
+        variant: "destructive",
       });
     } finally {
       setUploadingImages(false);
@@ -104,11 +103,11 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
   };
 
   const handleSetBaseURI = async () => {
-    if (!metadataURI || metadataURI.trim() === '') {
+    if (!metadataURI || metadataURI.trim() === "") {
       toast({
         title: "No metadata URI provided",
         description: "Please enter a metadata URI",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
@@ -117,7 +116,7 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
       toast({
         title: "Wallet not connected",
         description: "Please connect your wallet to continue",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
@@ -125,22 +124,21 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
     setSettingBaseURI(true);
 
     try {
-      console.log('Setting base URI:', metadataURI);
-      
+      console.log("Setting base URI:", metadataURI);
+
       // Call setBaseURI on the contract FIRST (verify ownership on-chain)
       writeContract({
         address: contractAddress as `0x${string}`,
         abi: NFT_COLLECTION_ABI,
-        functionName: 'setBaseURI',
+        functionName: "setBaseURI",
         args: [metadataURI],
       } as any);
-
     } catch (error: any) {
-      console.error('Set base URI error:', error);
+      console.error("Set base URI error:", error);
       toast({
         title: "Failed to set base URI",
         description: error.message || "Failed to set base URI on contract",
-        variant: "destructive"
+        variant: "destructive",
       });
       setSettingBaseURI(false);
     }
@@ -151,40 +149,40 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
     const updateDatabase = async () => {
       if (isConfirmed && hash && metadataURI && settingBaseURI) {
         setSettingBaseURI(false);
-        
+
         try {
           // Now update Supabase AFTER blockchain confirmation (normalize address)
           const { error: dbError } = await supabase
-            .from('user_contracts')
+            .from("user_contracts")
             .update({ base_uri: metadataURI })
-            .eq('contract_address', contractAddress.toLowerCase());
+            .eq("contract_address", contractAddress.toLowerCase());
 
           if (dbError) {
-            console.error('Database update error:', dbError);
+            console.error("Database update error:", dbError);
             toast({
               title: "Warning",
               description: "Blockchain updated but database sync failed. Please refresh.",
-              variant: "destructive"
+              variant: "destructive",
             });
             return;
           }
 
-          console.log('✅ Database synced with blockchain');
-          
+          console.log("✅ Database synced with blockchain");
+
           // Invalidate queries to refresh UI
-          queryClient.invalidateQueries({ queryKey: ['user-contracts'] });
-          queryClient.invalidateQueries({ queryKey: ['wallet-nfts'] });
-          
+          queryClient.invalidateQueries({ queryKey: ["user-contracts"] });
+          queryClient.invalidateQueries({ queryKey: ["wallet-nfts"] });
+
           toast({
             title: "Base URI updated",
             description: "Your metadata URI has been set successfully",
           });
         } catch (error) {
-          console.error('Error updating database:', error);
+          console.error("Error updating database:", error);
         }
       }
     };
-    
+
     updateDatabase();
   }, [isConfirmed, hash, metadataURI, contractAddress, settingBaseURI, toast, queryClient]);
 
@@ -203,9 +201,7 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
           <Upload className="w-5 h-5" />
           Manage Collection Metadata
         </CardTitle>
-        <CardDescription>
-          Upload images to IPFS and set metadata URI for your NFT collection
-        </CardDescription>
+        <CardDescription>Upload images to IPFS and set metadata URI for your NFT collection</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         {/* Contract Info */}
@@ -222,66 +218,65 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
             </div>
             <div>
               <h3 className="font-semibold flex items-center gap-2">
-                <Image className="w-4 h-4" />
-                Upload Images to IPFS
+                <Folder className="w-4 h-4" />
+                Upload Folder to IPFS
               </h3>
-              <p className="text-xs text-muted-foreground">Upload your NFT images and get the IPFS link</p>
+              <p className="text-xs text-muted-foreground">
+                Upload a folder containing your NFT files and metadata to IPFS
+              </p>
             </div>
           </div>
 
+          {/* Folder upload input */}
           <div className="space-y-2">
             <Input
               type="file"
-              accept="image/*"
+              // 👇 This is the key part
+              webkitdirectory="true"
+              directory="true"
               multiple
-              onChange={(e) => setImageFiles(e.target.files)}
-              disabled={uploadingImages}
+              onChange={(e) => setFolderFiles(e.target.files)}
+              disabled={uploadingFolder}
             />
-            {imageFiles && (
-              <div className="text-sm text-muted-foreground">
-                {imageFiles.length} file(s) selected
-              </div>
+            {folderFiles && (
+              <div className="text-sm text-muted-foreground">{folderFiles.length} file(s) in folder selected</div>
             )}
           </div>
 
-          <Button
-            onClick={handleImageUpload}
-            disabled={!imageFiles || uploadingImages}
-            className="w-full"
-          >
-            {uploadingImages ? (
+          <Button onClick={handleFolderUpload} disabled={!folderFiles || uploadingFolder} className="w-full">
+            {uploadingFolder ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Uploading...
+                Uploading Folder...
               </>
             ) : (
               <>
                 <Upload className="w-4 h-4 mr-2" />
-                Upload Images to IPFS
+                Upload Folder to IPFS
               </>
             )}
           </Button>
 
-          {imagesIpfsCID && (
+          {folderIpfsCID && (
             <div className="p-3 bg-green-500/10 border border-green-500/20 rounded-lg space-y-2">
               <div className="text-sm font-medium text-green-600 dark:text-green-400 flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4" />
-                Images Uploaded Successfully
+                Folder Uploaded Successfully
               </div>
               <div className="flex items-center gap-2">
                 <div className="flex-1 text-xs font-mono break-all bg-background p-2 rounded">
-                  https://gateway.pinata.cloud/ipfs/{imagesIpfsCID}/
+                  https://gateway.pinata.cloud/ipfs/{folderIpfsCID}/
                 </div>
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => copyToClipboard(`https://gateway.pinata.cloud/ipfs/${imagesIpfsCID}/`)}
+                  onClick={() => copyToClipboard(`https://gateway.pinata.cloud/ipfs/${folderIpfsCID}/`)}
                 >
                   <Copy className="w-3 h-3" />
                 </Button>
               </div>
               <a
-                href={`https://gateway.pinata.cloud/ipfs/${imagesIpfsCID}`}
+                href={`https://gateway.pinata.cloud/ipfs/${folderIpfsCID}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-xs text-primary hover:underline flex items-center gap-1"
@@ -334,7 +329,7 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
                 ) : (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    {isContractPending ? 'Awaiting wallet confirmation...' : 'Confirming transaction...'}
+                    {isContractPending ? "Awaiting wallet confirmation..." : "Confirming transaction..."}
                   </>
                 )}
               </div>
@@ -359,7 +354,7 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
             {isContractPending || isConfirming ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                {isContractPending ? 'Confirm in Wallet' : 'Confirming...'}
+                {isContractPending ? "Confirm in Wallet" : "Confirming..."}
               </>
             ) : isConfirmed ? (
               <>
