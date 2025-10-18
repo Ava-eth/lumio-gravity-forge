@@ -1,32 +1,32 @@
-import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useToast } from '@/hooks/use-toast';
-import { supabase } from '@/integrations/supabase/client';
-import { useUserContracts, type UserContract } from '@/hooks/useUserContracts';
-import { Settings, Trash2, Edit, ExternalLink, Upload, List, Shield } from 'lucide-react';
-import { useWallet } from '@/hooks/useWallet';
-import { ContractMetadataManager } from './ContractMetadataManager';
-import { ContractWhitelistManager } from './ContractWhitelistManager';
+import { useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { useUserContracts, type UserContract } from "@/hooks/useUserContracts";
+import { Settings, Trash2, Edit, ExternalLink, Upload, List, Shield } from "lucide-react";
+import { useWallet } from "@/hooks/useWallet";
+import { ContractMetadataManager } from "./ContractMetadataManager";
+import { ContractWhitelistManager } from "./ContractWhitelistManager";
 
 export function ContractManagement() {
   const { toast } = useToast();
   const { address } = useWallet();
   const { contracts, isLoading } = useUserContracts();
   const [editingContract, setEditingContract] = useState<UserContract | null>(null);
-  const [editForm, setEditForm] = useState({ name: '', symbol: '' });
+  const [editForm, setEditForm] = useState({ name: "", symbol: "" });
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const handleEdit = (contract: UserContract) => {
     setEditingContract(contract);
     setEditForm({
       name: contract.contract_name,
-      symbol: contract.contract_symbol
+      symbol: contract.contract_symbol,
     });
     setIsDialogOpen(true);
   };
@@ -36,24 +36,20 @@ export function ContractManagement() {
 
     try {
       const { error } = await supabase
-        .from('user_contracts')
+        .from("user_contracts")
         .update({
           contract_name: editForm.name,
           contract_symbol: editForm.symbol,
-          updated_at: new Date().toISOString()
+          updated_at: new Date().toISOString(),
         })
-        .eq('contract_address', editingContract.contract_address)
-        .eq('user_id', (await supabase
-          .from('users')
-          .select('id')
-          .eq('wallet_address', address)
-          .single()).data?.id);
+        .eq("contract_address", editingContract.contract_address)
+        .eq("user_id", (await supabase.from("users").select("id").eq("wallet_address", address).single()).data?.id);
 
       if (error) throw error;
 
       toast({
         title: "Contract updated",
-        description: "Contract details have been updated successfully"
+        description: "Contract details have been updated successfully",
       });
 
       setIsDialogOpen(false);
@@ -63,36 +59,32 @@ export function ContractManagement() {
       toast({
         title: "Update failed",
         description: error.message,
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
 
   const handleDelete = async (contractAddress: string) => {
     if (!address) return;
-    
+
     const confirmed = window.confirm(
-      'Are you sure you want to remove this contract from your list? This will only remove it from the database, not from the blockchain.'
+      "Are you sure you want to remove this contract from your list? This will only remove it from the database, not from the blockchain.",
     );
 
     if (!confirmed) return;
 
     try {
       const { error } = await supabase
-        .from('user_contracts')
+        .from("user_contracts")
         .delete()
-        .eq('contract_address', contractAddress)
-        .eq('user_id', (await supabase
-          .from('users')
-          .select('id')
-          .eq('wallet_address', address)
-          .single()).data?.id);
+        .eq("contract_address", contractAddress)
+        .eq("user_id", (await supabase.from("users").select("id").eq("wallet_address", address).single()).data?.id);
 
       if (error) throw error;
 
       toast({
         title: "Contract removed",
-        description: "Contract has been removed from your list"
+        description: "Contract has been removed from your list",
       });
 
       window.location.reload(); // Refresh to show updates
@@ -100,7 +92,7 @@ export function ContractManagement() {
       toast({
         title: "Delete failed",
         description: error.message,
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
@@ -124,28 +116,26 @@ export function ContractManagement() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-      <Tabs defaultValue="list" className="w-full">
-        <TabsList className="grid w-full grid-cols-3 mb-4">
-          <TabsTrigger value="list" className="flex items-center gap-2">
-            <List className="w-4 h-4" />
-            Contract List
-          </TabsTrigger>
-          <TabsTrigger value="upload" className="flex items-center gap-2">
-            <Upload className="w-4 h-4" />
-            Upload Metadata
-          </TabsTrigger>
-          <TabsTrigger value="whitelist" className="flex items-center gap-2">
-            <Shield className="w-4 h-4" />
-            Whitelist
-          </TabsTrigger>
-        </TabsList>
+        <Tabs defaultValue="list" className="w-full">
+          <TabsList className="grid w-full grid-cols-3 mb-4">
+            <TabsTrigger value="list" className="flex items-center gap-2">
+              <List className="w-4 h-4" />
+              Contract List
+            </TabsTrigger>
+            <TabsTrigger value="upload" className="flex items-center gap-2">
+              <Upload className="w-4 h-4" />
+              Upload Metadata
+            </TabsTrigger>
+            <TabsTrigger value="whitelist" className="flex items-center gap-2">
+              <Shield className="w-4 h-4" />
+              Whitelist
+            </TabsTrigger>
+          </TabsList>
 
           {/* Contract List Tab */}
           <TabsContent value="list" className="space-y-4">
             {contracts.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
-                No contracts found
-              </div>
+              <div className="text-center py-8 text-muted-foreground">No contracts found</div>
             ) : (
               contracts.map((contract) => (
                 <div
@@ -157,14 +147,16 @@ export function ContractManagement() {
                       <h3 className="font-semibold">{contract.contract_name}</h3>
                       <Badge variant="secondary">{contract.contract_symbol}</Badge>
                       {contract.is_verified && (
-                        <Badge variant="default" className="text-xs">Verified</Badge>
+                        <Badge variant="default" className="text-xs">
+                          Verified
+                        </Badge>
                       )}
                     </div>
                     <div className="text-sm text-muted-foreground space-y-1">
                       <div className="flex items-center gap-2">
                         <code className="text-xs">{contract.contract_address}</code>
                         <a
-                          href={`https://explorer.gravity.xyz/address/${contract.contract_address}`}
+                          href={`https://explorer.gravity.xyz/address/${contract.contract_address}$?tab`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-primary hover:underline"
@@ -172,22 +164,16 @@ export function ContractManagement() {
                           <ExternalLink className="w-3 h-3" />
                         </a>
                       </div>
-                      <div>Minted: {contract.total_minted} / {contract.max_supply}</div>
+                      <div>
+                        Minted: {contract.total_minted} / {contract.max_supply}
+                      </div>
                     </div>
                   </div>
                   <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleEdit(contract)}
-                    >
+                    <Button variant="outline" size="sm" onClick={() => handleEdit(contract)}>
                       <Edit className="w-4 h-4" />
                     </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleDelete(contract.contract_address)}
-                    >
+                    <Button variant="outline" size="sm" onClick={() => handleDelete(contract.contract_address)}>
                       <Trash2 className="w-4 h-4 text-destructive" />
                     </Button>
                   </div>
@@ -199,9 +185,7 @@ export function ContractManagement() {
           {/* Upload Metadata Tab */}
           <TabsContent value="upload" className="space-y-4">
             {contracts.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
-                No contracts found. Deploy a contract first.
-              </div>
+              <div className="text-center py-8 text-muted-foreground">No contracts found. Deploy a contract first.</div>
             ) : (
               contracts.map((contract) => (
                 <ContractMetadataManager
@@ -211,18 +195,18 @@ export function ContractManagement() {
                 />
               ))
             )}
-        </TabsContent>
-        
-        <TabsContent value="whitelist">
-          {contracts.map((contract) => (
-            <ContractWhitelistManager
-              key={contract.contract_address}
-              contractAddress={contract.contract_address}
-              contractName={contract.contract_name}
-            />
-          ))}
-        </TabsContent>
-      </Tabs>
+          </TabsContent>
+
+          <TabsContent value="whitelist">
+            {contracts.map((contract) => (
+              <ContractWhitelistManager
+                key={contract.contract_address}
+                contractAddress={contract.contract_address}
+                contractName={contract.contract_name}
+              />
+            ))}
+          </TabsContent>
+        </Tabs>
 
         {/* Edit Dialog */}
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -254,9 +238,7 @@ export function ContractManagement() {
                 <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button onClick={handleUpdate}>
-                  Update Contract
-                </Button>
+                <Button onClick={handleUpdate}>Update Contract</Button>
               </div>
             </div>
           </DialogContent>
