@@ -1026,6 +1026,7 @@ export type Database = {
       get_user_contracts_with_stats: {
         Args: { user_wallet: string }
         Returns: {
+          base_uri: string
           contract_address: string
           contract_id: string
           contract_name: string
