@@ -486,31 +486,49 @@ export default function Profile() {
               </TabsContent>
 
               <TabsContent value="collections" className="mt-6">
-                {collections.length > 0 ? (
+                {contracts.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                    {collections.map((collection) => (
-                      <Card key={collection.id} className="overflow-hidden bg-lumio-surface border-border">
-                        <div className="aspect-video bg-gradient-to-br from-lumio-primary to-lumio-secondary relative">
-                          {collection.featured_image && (
-                            <img
-                              src={collection.featured_image}
-                              alt={collection.name}
-                              className="w-full h-full object-cover"
-                            />
-                          )}
+                    {contracts.map((contract) => (
+                      <Card key={contract.contract_id} className="overflow-hidden bg-lumio-surface border-border">
+                        <div className="aspect-video bg-gradient-to-br from-lumio-primary to-lumio-secondary relative flex items-center justify-center">
+                          <div className="text-center text-white p-4">
+                            <h4 className="text-2xl font-bold">{contract.contract_symbol}</h4>
+                          </div>
                         </div>
                         <CardContent className="p-4">
-                          <h3 className="font-semibold mb-2">{collection.name}</h3>
-                          <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
-                            {collection.description || "No description available"}
+                          <div className="flex items-start justify-between mb-2">
+                            <h3 className="font-semibold">{contract.contract_name}</h3>
+                            {contract.is_verified && (
+                              <Badge variant="default" className="text-xs">Verified</Badge>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground mb-3">
+                            {contract.contract_address.slice(0, 6)}...{contract.contract_address.slice(-4)}
                           </p>
+                          <div className="grid grid-cols-2 gap-2 text-sm mb-3">
+                            <div>
+                              <p className="text-muted-foreground text-xs">Minted</p>
+                              <p className="font-semibold">{contract.total_minted}/{contract.max_supply}</p>
+                            </div>
+                            <div>
+                              <p className="text-muted-foreground text-xs">Price</p>
+                              <p className="font-semibold">{contract.mint_price} G</p>
+                            </div>
+                          </div>
                           <div className="flex items-center justify-between">
-                            <Badge variant={collection.is_live_minting ? "default" : "secondary"}>
-                              {collection.is_live_minting ? "Live" : "Draft"}
+                            <Badge variant={contract.is_public ? "default" : "secondary"} className="text-xs">
+                              {contract.is_public ? "Public" : "Private"}
                             </Badge>
-                            <span className="text-sm text-muted-foreground">
-                              {collection.category || "Uncategorized"}
-                            </span>
+                            {isOwnProfile && (
+                              <a 
+                                href={`https://explorer.gravity.xyz/address/${contract.contract_address}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs text-primary hover:underline"
+                              >
+                                View →
+                              </a>
+                            )}
                           </div>
                         </CardContent>
                       </Card>
