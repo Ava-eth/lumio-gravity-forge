@@ -421,7 +421,7 @@ export default function Profile() {
             <Tabs defaultValue="nfts" className="w-full">
               <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
                 <TabsTrigger value="nfts" className="text-xs sm:text-sm">
-                  NFTs ({nfts.length})
+                  NFTs ({walletNFTs.length})
                 </TabsTrigger>
                 <TabsTrigger value="collections" className="text-xs sm:text-sm">
                   Collections ({collections.length})
@@ -454,37 +454,33 @@ export default function Profile() {
                       Showing {walletNFTs.length} NFTs from wallet
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-                      {walletNFTs.map((nft, index) => (
-                        <Card key={`${nft.contract_address}-${nft.token_id}`} className="overflow-hidden">
-                          <div className="aspect-square bg-muted relative">
-                            {nft.image_url ? (
-                              <img src={nft.image_url} alt={nft.name} className="w-full h-full object-cover" />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-lumio-primary to-lumio-secondary">
-                                <span className="text-white text-2xl font-bold">{nft.name.charAt(0)}</span>
-                              </div>
-                            )}
-                          </div>
-                          <CardContent className="p-4">
-                            <h3 className="font-semibold truncate">{nft.name}</h3>
-                            <p className="text-xs text-muted-foreground truncate">Token #{nft.token_id}</p>
-                            {nft.description && (
-                              <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{nft.description}</p>
-                            )}
-                          </CardContent>
-                        </Card>
+                      {walletNFTs.map((walletNft) => (
+                        <ProfileNFTCard
+                          key={`${walletNft.contract_address}-${walletNft.token_id}`}
+                          nft={{
+                            id: `${walletNft.contract_address}-${walletNft.token_id}`,
+                            name: walletNft.name,
+                            description: walletNft.description,
+                            image_url: walletNft.image_url,
+                            token_id: parseInt(walletNft.token_id),
+                            contract_address: walletNft.contract_address,
+                            owner_id: profileUser?.id || '',
+                            creator_id: profileUser?.id || '',
+                            attributes: walletNft.attributes,
+                            price: null,
+                            is_listed: false,
+                            created_at: new Date().toISOString()
+                          }}
+                          showActions={isOwnProfile}
+                          canSell={isOwnProfile}
+                          onUpdate={() => {}}
+                        />
                       ))}
                     </div>
                   </div>
-                ) : profileUser?.id ? (
-                  <ProfileNFTTab
-                    userId={profileUser.id}
-                    userAddress={targetAddress || ""}
-                    isOwnProfile={isOwnProfile}
-                  />
                 ) : (
                   <div className="text-center py-16">
-                    <p className="text-muted-foreground">Loading...</p>
+                    <p className="text-muted-foreground">No NFTs found in wallet</p>
                   </div>
                 )}
               </TabsContent>
