@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useAccount, usePublicClient } from 'wagmi';
-import { useUserContracts } from './useUserContracts';
 
 const ERC721_ABI = [
   {
@@ -47,14 +46,48 @@ export const useWalletNFTs = (walletAddress?: string) => {
   const { address: connectedAddress } = useAccount();
   const publicClient = usePublicClient();
   const targetAddress = walletAddress || connectedAddress;
-  const { contracts } = useUserContracts();
+  
+  // Get contracts from Supabase for the target wallet
+  const [contracts, setContracts] = useState<any[]>([]);
   const [nfts, setNfts] = useState<WalletNFT[]>([]);
   const [loading, setLoading] = useState(false);
+
+  // Fetch contracts for the target wallet
+  useEffect(() => {
+    const fetchContracts = async () => {
+      if (!targetAddress) return;
+      
+      try {
+        const { supabase } = await import('@/integrations/supabase/client');
+        const { data: userData } = await supabase
+          .from('users')
+          .select('id')
+          .eq('wallet_address', targetAddress)
+          .maybeSingle();
+
+        if (!userData) {
+          setContracts([]);
+          return;
+        }
+
+        const { data } = await supabase
+          .rpc('get_user_contracts_with_stats', { user_wallet: targetAddress });
+        
+        setContracts(data || []);
+      } catch (error) {
+        console.error('Error fetching contracts:', error);
+        setContracts([]);
+      }
+    };
+
+    fetchContracts();
+  }, [targetAddress]);
 
   useEffect(() => {
     const fetchNFTs = async () => {
       if (!targetAddress || !contracts || contracts.length === 0 || !publicClient) {
         setNfts([]);
+        setLoading(false);
         return;
       }
 
