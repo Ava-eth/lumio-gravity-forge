@@ -338,3 +338,145 @@ export const PLATFORM_FEES = {
   COLLECTION_FEE: "500",  // 500G collection fee (paid once on first mint)
   NFT_FEE: "50",          // 50G per NFT minted
 } as const;
+
+// Marketplace Contract Configuration
+export const MARKETPLACE_CONTRACT_ADDRESS = '0xAa5528414ce0088f401B8E6553f94c64D36522a9' as const;
+
+export const MARKETPLACE_ABI = [
+  {
+    inputs: [{ name: 'collection', type: 'address' }, { name: 'tokenId', type: 'uint256' }],
+    name: 'approveNFTForMarketplace',
+    outputs: [],
+    stateMutability: 'nonpayable',
+    type: 'function',
+  },
+  {
+    inputs: [
+      { name: 'collection', type: 'address' },
+      { name: 'tokenId', type: 'uint256' },
+      { name: 'price', type: 'uint256' },
+      { name: 'isPrivate', type: 'bool' },
+      { name: 'allowedBuyer', type: 'address' },
+    ],
+    name: 'listNFT',
+    outputs: [],
+    stateMutability: 'nonpayable',
+    type: 'function',
+  },
+  {
+    inputs: [{ name: 'collection', type: 'address' }, { name: 'tokenId', type: 'uint256' }],
+    name: 'delistNFT',
+    outputs: [],
+    stateMutability: 'nonpayable',
+    type: 'function',
+  },
+  {
+    inputs: [{ name: 'collection', type: 'address' }, { name: 'tokenId', type: 'uint256' }],
+    name: 'buyNFT',
+    outputs: [],
+    stateMutability: 'payable',
+    type: 'function',
+  },
+  {
+    inputs: [
+      { name: 'collection', type: 'address' },
+      { name: 'tokenId', type: 'uint256' },
+      { name: 'minBid', type: 'uint256' },
+      { name: 'duration', type: 'uint256' },
+      { name: 'isPrivate', type: 'bool' },
+      { name: 'allowedBidder', type: 'address' },
+    ],
+    name: 'createAuction',
+    outputs: [],
+    stateMutability: 'nonpayable',
+    type: 'function',
+  },
+  {
+    inputs: [{ name: 'collection', type: 'address' }, { name: 'tokenId', type: 'uint256' }],
+    name: 'placeBid',
+    outputs: [],
+    stateMutability: 'payable',
+    type: 'function',
+  },
+  {
+    inputs: [{ name: 'collection', type: 'address' }, { name: 'tokenId', type: 'uint256' }],
+    name: 'endAuction',
+    outputs: [],
+    stateMutability: 'nonpayable',
+    type: 'function',
+  },
+  {
+    inputs: [{ name: 'collection', type: 'address' }, { name: 'tokenId', type: 'uint256' }],
+    name: 'cancelAuction',
+    outputs: [],
+    stateMutability: 'nonpayable',
+    type: 'function',
+  },
+  {
+    inputs: [],
+    name: 'withdrawPending',
+    outputs: [],
+    stateMutability: 'nonpayable',
+    type: 'function',
+  },
+  {
+    inputs: [{ name: '', type: 'address' }],
+    name: 'pendingWithdrawals',
+    outputs: [{ name: '', type: 'uint256' }],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [{ name: '', type: 'address' }, { name: '', type: 'uint256' }],
+    name: 'listings',
+    outputs: [
+      { name: 'collection', type: 'address' },
+      { name: 'tokenId', type: 'uint256' },
+      { name: 'seller', type: 'address' },
+      { name: 'price', type: 'uint256' },
+      { name: 'active', type: 'bool' },
+      { name: 'isPrivate', type: 'bool' },
+      { name: 'allowedBuyer', type: 'address' },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [{ name: '', type: 'address' }, { name: '', type: 'uint256' }],
+    name: 'auctions',
+    outputs: [
+      { name: 'collection', type: 'address' },
+      { name: 'tokenId', type: 'uint256' },
+      { name: 'seller', type: 'address' },
+      { name: 'minBid', type: 'uint256' },
+      { name: 'highestBid', type: 'uint256' },
+      { name: 'highestBidder', type: 'address' },
+      { name: 'endTime', type: 'uint256' },
+      { name: 'active', type: 'bool' },
+      { name: 'isPrivate', type: 'bool' },
+      { name: 'allowedBidder', type: 'address' },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [{ name: 'collection', type: 'address' }, { name: 'tokenId', type: 'uint256' }],
+    name: 'getNFTDetails',
+    outputs: [
+      { name: 'owner', type: 'address' },
+      { name: 'price', type: 'uint256' },
+      { name: 'active', type: 'bool' },
+      { name: 'metadataURI', type: 'string' },
+      { name: 'formattedPrice', type: 'string' },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [],
+    name: 'getFactoryCollections',
+    outputs: [{ name: '', type: 'address[]' }],
+    stateMutability: 'view',
+    type: 'function',
+  },
+] as const;

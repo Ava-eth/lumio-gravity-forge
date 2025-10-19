@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useWriteContract, useWaitForTransactionReceipt, useAccount, useReadContract } from 'wagmi'
 import { gravityChain } from '@/config/wagmi'
 import { useToast } from '@/components/ui/use-toast'
-import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/wagmi'
+import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts'
 
 const ERC721_ABI = [
   {
