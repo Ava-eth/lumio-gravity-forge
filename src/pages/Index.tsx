@@ -5,7 +5,7 @@ import { UpcomingProjects } from "@/components/sections/upcoming-projects";
 import { Footer } from "@/components/layout/footer";
 import { ChatBubble } from "@/components/chat/ChatBubble";
 import TrendingCollectionsChart from "@/components/sections/TrendingCollectionsChart";
-
+import { StakingSection } from "@/components/sections/StakingSection";
 import { NFTSortedList } from "@/components/collections/NFTSortedList";
 import { useEffect } from "react";
 const Index = () => {
@@ -31,6 +31,7 @@ const Index = () => {
           <NFTSortedList />
         </div>
 
+        <StakingSection />
         <TrendingCollectionsChart />
       </div>
       <Footer />
