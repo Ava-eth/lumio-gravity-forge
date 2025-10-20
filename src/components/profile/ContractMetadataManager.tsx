@@ -125,14 +125,21 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
     setSettingBaseURI(true);
 
     try {
-      console.log('Setting base URI:', metadataURI);
+      // Normalize URI: ensure it ends with "/" for folder-based metadata
+      let normalizedURI = metadataURI.trim();
+      if (!normalizedURI.endsWith('/')) {
+        normalizedURI = `${normalizedURI}/`;
+        console.log(`✅ Normalized URI: ${normalizedURI}`);
+      }
+      
+      console.log('Setting base URI:', normalizedURI);
       
       // Call setBaseURI on the contract FIRST (verify ownership on-chain)
       writeContract({
         address: contractAddress as `0x${string}`,
         abi: NFT_COLLECTION_ABI,
         functionName: 'setBaseURI',
-        args: [metadataURI],
+        args: [normalizedURI],
       } as any);
 
     } catch (error: any) {
@@ -153,10 +160,16 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
         setSettingBaseURI(false);
         
         try {
+          // Normalize URI before storing in DB
+          let normalizedURI = metadataURI.trim();
+          if (!normalizedURI.endsWith('/')) {
+            normalizedURI = `${normalizedURI}/`;
+          }
+          
           // Now update Supabase AFTER blockchain confirmation (normalize address)
           const { error: dbError } = await supabase
             .from('user_contracts')
-            .update({ base_uri: metadataURI })
+            .update({ base_uri: normalizedURI })
             .eq('contract_address', contractAddress.toLowerCase());
 
           if (dbError) {
@@ -177,7 +190,7 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
           
           toast({
             title: "Base URI updated",
-            description: "Your metadata URI has been set successfully",
+            description: `Metadata URI set to: ${normalizedURI}`,
           });
         } catch (error) {
           console.error('Error updating database:', error);

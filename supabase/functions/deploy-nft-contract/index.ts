@@ -46,7 +46,8 @@ contract {{CONTRACT_NAME}} is ERC721, ERC721URIStorage, Ownable, IERC2981 {
         uint256 newTokenId = _tokenIds.current();
         
         _safeMint(to, newTokenId);
-        _setTokenURI(newTokenId, tokenURI);
+        // Store only filename with .json extension so tokenURI() = baseURI + "1.json"
+        _setTokenURI(newTokenId, string(abi.encodePacked(Strings.toString(newTokenId), ".json")));
         
         emit NFTMinted(to, newTokenId, tokenURI);
         return newTokenId;
@@ -67,7 +68,8 @@ contract {{CONTRACT_NAME}} is ERC721, ERC721URIStorage, Ownable, IERC2981 {
             tokenIds[i] = newTokenId;
             
             _safeMint(to, newTokenId);
-            _setTokenURI(newTokenId, string(abi.encodePacked(baseURI, "/", Strings.toString(newTokenId))));
+            // Store only the filename (e.g., "1.json") so tokenURI() becomes baseURI + "1.json"
+            _setTokenURI(newTokenId, string(abi.encodePacked(Strings.toString(newTokenId), ".json")));
         }
         
         emit BatchMinted(to, startTokenId, amount);
