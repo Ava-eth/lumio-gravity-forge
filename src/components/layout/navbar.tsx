@@ -88,11 +88,19 @@ export function Navbar() {
                     <NavigationMenuContent>
                       <div className="w-56 p-2 bg-background border border-border shadow-lg z-[60]">
                         <div className="grid gap-1">
-                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
-                            DEPLOY TOKENS
+                          <Button 
+                            variant="ghost" 
+                            className="justify-start text-sm hover:bg-lumio-surface"
+                            onClick={() => navigate('/token-deployer')}
+                          >
+                            Token Deployer
                           </Button>
-                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface">
-                            AI DATASET
+                          <Button 
+                            variant="ghost" 
+                            className="justify-start text-sm hover:bg-lumio-surface"
+                            onClick={() => navigate('/staking')}
+                          >
+                            NFT Staking
                           </Button>
                         </div>
                       </div>

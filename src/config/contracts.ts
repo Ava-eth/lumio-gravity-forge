@@ -480,3 +480,119 @@ export const MARKETPLACE_ABI = [
     type: 'function',
   },
 ] as const;
+
+// ERC20 Token Factory Configuration
+export const ERC20_FACTORY_CONFIG = {
+  address: "0x03d6d90635454adc650ebbf2e7f3cc6cbe3ce5c0",
+  abi: [
+    {
+      inputs: [],
+      name: "DEPLOYMENT_FEE",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function"
+    },
+    {
+      inputs: [
+        { internalType: "string", name: "_name", type: "string" },
+        { internalType: "string", name: "_symbol", type: "string" },
+        { internalType: "uint8", name: "_decimals", type: "uint8" },
+        { internalType: "uint256", name: "_initialSupply", type: "uint256" },
+        { internalType: "bool", name: "_mintable", type: "bool" },
+        { internalType: "bool", name: "_burnable", type: "bool" },
+        { internalType: "bool", name: "_pausable", type: "bool" },
+        { internalType: "uint256", name: "_maxSupply", type: "uint256" }
+      ],
+      name: "createToken",
+      outputs: [],
+      stateMutability: "payable",
+      type: "function"
+    },
+    {
+      inputs: [],
+      name: "getDeployedTokens",
+      outputs: [{ internalType: "address[]", name: "", type: "address[]" }],
+      stateMutability: "view",
+      type: "function"
+    },
+    {
+      inputs: [{ internalType: "address", name: "to", type: "address" }],
+      name: "withdrawTreasury",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function"
+    }
+  ]
+} as const;
+
+// NFT Staking Configuration
+export const NFT_STAKING_CONFIG = {
+  address: "0xa88e9323c6a29f885cab088177be94a2bae46240",
+  abi: [
+    {
+      inputs: [],
+      name: "AUTO_UNLOCK_FEE",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function"
+    },
+    {
+      inputs: [
+        { internalType: "address", name: "collection", type: "address" },
+        { internalType: "uint256", name: "tokenId", type: "uint256" },
+        { internalType: "uint256", name: "lockPeriod", type: "uint256" },
+        { internalType: "bool", name: "enableAutoUnlock", type: "bool" }
+      ],
+      name: "stake",
+      outputs: [],
+      stateMutability: "payable",
+      type: "function"
+    },
+    {
+      inputs: [
+        { internalType: "address", name: "collection", type: "address" },
+        { internalType: "uint256", name: "tokenId", type: "uint256" }
+      ],
+      name: "unstake",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function"
+    },
+    {
+      inputs: [
+        { internalType: "address", name: "", type: "address" },
+        { internalType: "address", name: "", type: "address" },
+        { internalType: "uint256", name: "", type: "uint256" }
+      ],
+      name: "stakes",
+      outputs: [
+        { internalType: "address", name: "collection", type: "address" },
+        { internalType: "uint256", name: "tokenId", type: "uint256" },
+        { internalType: "address", name: "staker", type: "address" },
+        { internalType: "uint256", name: "startTime", type: "uint256" },
+        { internalType: "uint256", name: "unlockTime", type: "uint256" },
+        { internalType: "bool", name: "autoUnlock", type: "bool" },
+        { internalType: "bool", name: "active", type: "bool" }
+      ],
+      stateMutability: "view",
+      type: "function"
+    },
+    {
+      inputs: [{ internalType: "address", name: "", type: "address" }],
+      name: "userStakeCount",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function"
+    },
+    {
+      inputs: [
+        { internalType: "address", name: "collection", type: "address" },
+        { internalType: "bool", name: "status", type: "bool" }
+      ],
+      name: "verifyCollection",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function"
+    }
+  ]
+} as const;
