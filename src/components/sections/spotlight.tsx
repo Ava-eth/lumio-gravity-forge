@@ -18,7 +18,7 @@ export function Spotlight() {
       desc: "Your on-chain identity. Claim your .G domain NFT and secure your digital presence.",
       tag: "Domains",
       price: "—",
-      img: "https://imgur.com/a/b02eeaZ",
+      img: "https://i.imgur.com/mRFMbTG.png",
       btn: "Notify Me",
       link: "#",
     },
