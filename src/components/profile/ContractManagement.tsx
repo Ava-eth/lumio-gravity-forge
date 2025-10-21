@@ -13,6 +13,7 @@ import { Settings, Trash2, Edit, ExternalLink, Upload, List, Shield } from "luci
 import { useWallet } from "@/hooks/useWallet";
 import { ContractMetadataManager } from "./ContractMetadataManager";
 import { ContractWhitelistManager } from "./ContractWhitelistManager";
+import { MetadataFolderUpload } from "./MetadataFolderUpload";
 
 export function ContractManagement() {
   const { toast } = useToast();
@@ -188,11 +189,16 @@ export function ContractManagement() {
               <div className="text-center py-8 text-muted-foreground">No contracts found. Deploy a contract first.</div>
             ) : (
               contracts.map((contract) => (
-                <ContractMetadataManager
-                  key={contract.contract_address}
-                  contractAddress={contract.contract_address}
-                  contractName={contract.contract_name}
-                />
+                <div key={contract.contract_address} className="space-y-4">
+                  <MetadataFolderUpload
+                    contractAddress={contract.contract_address}
+                    contractName={contract.contract_name}
+                  />
+                  <ContractMetadataManager
+                    contractAddress={contract.contract_address}
+                    contractName={contract.contract_name}
+                  />
+                </div>
               ))
             )}
           </TabsContent>

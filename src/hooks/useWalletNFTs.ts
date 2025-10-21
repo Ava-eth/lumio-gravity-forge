@@ -115,6 +115,12 @@ export const useWalletNFTs = (walletAddress?: string) => {
               console.log(`📂 BaseURI from database: ${baseURI}`);
             }
 
+            // Normalize baseURI to ensure trailing slash for folder-based metadata
+            if (baseURI && !baseURI.endsWith('/')) {
+              baseURI = `${baseURI}/`;
+              console.log(`✅ Normalized baseURI: ${baseURI}`);
+            }
+
             // Skip if no metadata
             if (!baseURI || baseURI === '') {
               console.log(`⏭️ Skipping contract ${contract.contract_address} - no baseURI`);
@@ -151,27 +157,18 @@ export const useWalletNFTs = (walletAddress?: string) => {
                   console.log(`🎨 Found owned token ID: ${tokenId}`);
                   foundCount++;
 
-                  // Construct metadata URL from baseURI
-                  // Handle both folder-based (ipfs://hash/) and file-based URIs
-                  let metadataUrl = baseURI.endsWith('/') 
-                    ? `${baseURI}${tokenId}`
-                    : `${baseURI}/${tokenId}`;
+                  // Construct metadata URL from baseURI (baseURI already has trailing /)
+                  // Format: baseURI + tokenId + .json (e.g., ipfs://CID/0.json)
+                  const metadataUrl = `${baseURI}${tokenId}.json`;
                   
                   // Fetch metadata
                   let metadata: any = null;
                   try {
                     // Convert IPFS URI to HTTP gateway URL
-                    let httpUrl = metadataUrl.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
+                    const httpUrl = metadataUrl.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
                     
-                    // Try with .json extension first
-                    console.log(`📄 Fetching metadata from: ${httpUrl}.json`);
-                    let response = await fetch(`${httpUrl}.json`);
-                    
-                    // If .json fails, try without extension
-                    if (!response.ok) {
-                      console.log(`⚠️ Failed with .json, trying without extension: ${httpUrl}`);
-                      response = await fetch(httpUrl);
-                    }
+                    console.log(`📄 Fetching metadata from: ${httpUrl}`);
+                    const response = await fetch(httpUrl);
                     
                     if (response.ok) {
                       metadata = await response.json();
