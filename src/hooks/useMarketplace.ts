@@ -4,8 +4,6 @@ import { gravityChain } from '@/config/wagmi'
 import { useToast } from '@/components/ui/use-toast'
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts'
 
-// const ERC721_ABI = [ ... ] // No longer needed, as MARKETPLACE_ABI contains the function
-
 export const useMarketplace = () => {
   const { toast } = useToast()
   const { address } = useAccount()
@@ -31,12 +29,10 @@ export const useMarketplace = () => {
   const approveNFT = async (collectionAddress: string, tokenId: bigint) => {
     try {
       await writeContractAsync({
-        // --- FIX ---
-        abi: MARKETPLACE_ABI, // Use the Marketplace ABI
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`, // Call the Marketplace
-        functionName: 'approveNFTForMarketplace', // Call your custom function
-        args: [collectionAddress as `0x${string}`, tokenId], // Pass the correct args
-        // --- END FIX ---
+        abi: MARKETPLACE_ABI,
+        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        functionName: 'approveNFTForMarketplace',
+        args: [collectionAddress as `0x${string}`, tokenId],
         chain: gravityChain,
         account: address,
       })
@@ -92,188 +88,4 @@ export const useMarketplace = () => {
         functionName: 'delistNFT',
         args: [collectionAddress as `0x${string}`, tokenId],
         chain: gravityChain,
-        account: address,
-      })
-      toast({
-        title: "NFT Delisted",
-        description: "Your NFT has been removed from the marketplace",
-      })
-    } catch (error: any) {
-      console.error('Delist error:', error)
-      toast({
-        title: "Delisting Failed",
-        description: error.message || "Failed to delist NFT",
-        variant: "destructive",
-      })
-    }
-  }
-
-  const buyNFT = async (collectionAddress: string, tokenId: bigint, price: bigint) => {
-    try {
-      await writeContractAsync({
-        abi: MARKETPLACE_ABI,
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-        functionName: 'buyNFT',
-        args: [collectionAddress as `0x${string}`, tokenId],
-        value: price,
-        chain: gravityChain,
-        account: address,
-      })
-      toast({
-        title: "Purchase Successful",
-        description: "NFT purchased successfully!",
-      })
-    } catch (error: any) {
-      console.error('Buy NFT error:', error)
-      toast({
-        title: "Purchase Failed",
-        description: error.message || "Failed to buy NFT",
-        variant: "destructive",
-      })
-    }
-  }
-
-  const createAuction = async (
-    collectionAddress: string,
-    tokenId: bigint,
-    minBid: bigint,
-    duration: bigint,
-    isPrivate: boolean = false,
-    allowedBidder: string = '0x0000000000000000000000000000000000000000'
-  ) => {
-    try {
-      await writeContractAsync({
-        abi: MARKETPLACE_ABI,
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-        functionName: 'createAuction',
-        args: [collectionAddress as `0x${string}`, tokenId, minBid, duration, isPrivate, allowedBidder as `0x${string}`],
-        chain: gravityChain,
-        account: address,
-      })
-      toast({
-        title: "Auction Created",
-        description: "Your auction has been created successfully",
-      })
-    } catch (error: any) {
-      console.error('Create auction error:', error)
-      toast({
-        title: "Auction Creation Failed",
-        description: error.message || "Failed to create auction",
-        variant: "destructive",
-      })
-    }
-  }
-
-  const placeBid = async (collectionAddress: string, tokenId: bigint, bidAmount: bigint) => {
-    try {
-      await writeContractAsync({
-        abi: MARKETPLACE_ABI,
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-        functionName: 'placeBid',
-        args: [collectionAddress as `0x${string}`, tokenId],
-        value: bidAmount,
-        chain: gravityChain,
-        account: address,
-      })
-      toast({
-        title: "Bid Placed",
-        description: "Your bid has been placed successfully",
-      })
-    } catch (error: any) {
-      console.error('Place bid error:', error)
-      toast({
-        title: "Bid Failed",
-        description: error.message || "Failed to place bid",
-        variant: "destructive",
-      })
-    }
-  }
-
-  const endAuction = async (collectionAddress: string, tokenId: bigint) => {
-    try {
-      await writeContractAsync({
-        abi: MARKETPLACE_ABI,
-      .address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-        functionName: 'endAuction',
-        args: [collectionAddress as `0x${string}`, tokenId],
-        chain: gravityChain,
-        account: address,
-      })
-      toast({
-        title: "Auction Ended",
-        description: "Auction has been finalized",
-      })
-    } catch (error: any) {
-      console.error('End auction error:', error)
-      toast({
-        title: "Failed to End Auction",
-        description: error.message || "Failed to end auction",
-        variant: "destructive",
-      })
-    }
-  }
-
-  const cancelAuction = async (collectionAddress: string, tokenId: bigint) => {
-    try {
-      await writeContractAsync({
-        abi: MARKETPLACE_ABI,
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-        functionName: 'cancelAuction',
-        args: [collectionAddress as `0x${string}`, tokenId],
-        chain: gravityChain,
-        account: address,
-      })
-      toast({
-        title: "Auction Cancelled",
-        description: "Your auction has been cancelled",
-      })
-    } catch (error: any) {
-      console.error('Cancel auction error:', error)
-      toast({
-        title: "Cancellation Failed",
-        description: error.message || "Failed to cancel auction",
-        variant: "destructive",
-      })
-    }
-  }
-
-  const withdrawPending = async () => {
-    try {
-      await writeContractAsync({
-        abi: MARKETPLACE_ABI,
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-        functionName: 'withdrawPending',
-        chain: gravityChain,
-        account: address,
-      })
-      toast({
-        title: "Withdrawal Successful",
-        description: "Funds withdrawn successfully",
-      })
-    } catch (error: any) {
-      console.error('Withdraw error:', error)
-      toast({
-        title: "Withdrawal Failed",
-        description: error.message || "Failed to withdraw funds",
-        variant: "destructive",
-      })
-    }
-  }
-
-  return {
-    approveNFT,
-    listNFT,
-    delistNFT,
-    buyNFT,
-    createAuction,
-    placeBid,
-    endAuction,
-    cancelAuction,
-    withdrawPending,
-    pendingWithdrawal,
-s: 'Added for clarity, ensuring all returned values are listed.',
-    isPending,
-    isConfirming,
-    isConfirmed,
-  }
-}
+        account:
