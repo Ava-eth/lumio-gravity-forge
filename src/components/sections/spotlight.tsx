@@ -41,15 +41,16 @@ export function Spotlight() {
       link: "#",
     },
     {
-     title: "Fugly's Collection",
+      title: "Fugly's Collection",
       desc: "Ugly Is The New Beautiful.",
       tag: "Featured",
       price: "3000 G",
       img: "https://imgur.com/dyvSIVl.png",
       btn: "Explore",
       link: "#",
-    },{
-     title: "Fugly's Collection",
+    },
+    {
+      title: "Fugly's Collection",
       desc: "Ugly Is The New Beautiful.",
       tag: "Featured",
       price: "3000 G",
@@ -65,7 +66,7 @@ export function Spotlight() {
       img: "https://i.imgur.com/H1yanNv.gif",
       btn: "Launch",
       link: "#",
-    // },
+    },
     // {
     //   title: "Become a Tester",
     //   desc: "Get early access to features and earn special rewards for feedback.",
@@ -75,7 +76,7 @@ export function Spotlight() {
     //   btn: "Apply",
     //   link: "#",
     // },
-  ,];
+  ];
 
   // ✅ KEY FIX 1: Duplicate the cards to create a seamless loop
   const duplicatedCards = [...cards, ...cards];
