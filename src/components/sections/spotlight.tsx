@@ -91,11 +91,7 @@ export function Spotlight() {
     }
   };
   return (
-    <section
-      className="relative w-full py-10"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-    >
+    <section className="relative" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       {/* ✅ KEY FIX 2: A static wrapper now holds the horizontal padding */}
       <div className="relative w-full px-[7px]">
         {/* Left arrow */}
