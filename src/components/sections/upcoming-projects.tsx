@@ -140,7 +140,6 @@ export function UpcomingProjects() {
         <h2 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent mb-4">
           Coming To Lumio
         </h2>
-        <p className="text-muted-foreground text-lg max-w-2xl mx-auto">Join in the latest mints and share rewards. </p>
       </div>
 
       {/* Projects Carousel */}
