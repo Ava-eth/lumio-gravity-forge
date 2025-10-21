@@ -71,7 +71,7 @@ const About = () => {
         <div className="flex-1 space-y-12 animate-fadeIn">
           {/* INTRO */}
           {activeSection === "intro" && (
-            <section className="text-left space-y-6">
+            <section className="text-center space-y-6">
               <h2 className="text-4xl font-bold">Introduction</h2>
               <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
                 Lumio emerges as the inaugural decentralized marketplace on the Gravity Layer-1 blockchain, purpose-built to advance the frontiers of non-fungible token (NFT) innovation. Creative ownership has too often been diluted or undervalued, Lumio restores agency to artists, collectors, and innovators by embedding royalties, rewards, and equitable distribution mechanisms at the protocol level.
@@ -82,9 +82,9 @@ const About = () => {
           {/* MISSION */}
           {activeSection === "mission" && (
             <section className="space-y-6">
-              <div className="flex items-left gap-3 mb-4">
+              <div className="flex items-center gap-3 mb-4">
                 <Target className="w-8 h-8 text-primary" />
-                <h2 className="text-3xl font-bold">Vision</h2>
+                <h2 className="text-3xl font-bold">Our Mission</h2>
               </div>
               <p className="text-lg text-muted-foreground leading-relaxed">
                 Lumio empowers creators and collectors by embedding royalties and fair rewards directly into the
@@ -111,23 +111,6 @@ const About = () => {
                     <li>Showcase your collection publicly</li>
                   </ul>
                 </div>
-
-                              <p className="text-lg text-muted-foreground leading-relaxed">
-                Lumio empowers creators and collectors by embedding royalties and fair rewards directly into the
-                blockchain. It’s not just an NFT marketplace — it’s a creative economy where everyone wins.
-              </p>
-              <div className="grid gap-8">
-                <div>
-                  <h3 className="text-xl font-semibold mb-3">For Creators</h3>
-                  <ul className="list-disc list-inside text-muted-foreground space-y-1">
-                    <li>Deploy your NFT contracts easily</li>
-                    <li>Upload assets to IPFS</li>
-                    <li>Set royalties and mint prices</li>
-                    <li>Host whitelist and public mints</li>
-                    <li>Track sales performance</li>
-                  </ul>
-                </div>
-
               </div>
             </section>
           )}
@@ -135,7 +118,7 @@ const About = () => {
           {/* VALUES */}
           {activeSection === "values" && (
             <section className="space-y-10">
-              <h2 className="text-3xl font-bold text-left">Built With Purpose</h2>
+              <h2 className="text-3xl font-bold text-center">Built With Purpose</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {[
                   {
@@ -186,7 +169,7 @@ const About = () => {
           {/* FEATURES */}
           {activeSection === "features" && (
             <section className="space-y-10">
-              <h2 className="text-3xl font-bold text-left">What We Offer</h2>
+              <h2 className="text-3xl font-bold text-center">What We Offer</h2>
               <div className="grid gap-8">
                 <div>
                   <h3 className="text-xl font-semibold mb-3">For Creators</h3>
@@ -214,7 +197,7 @@ const About = () => {
 
           {/* COMMUNITY */}
           {activeSection === "community" && (
-            <section className="text-left space-y-6">
+            <section className="text-center space-y-6">
               <h2 className="text-3xl font-bold">Join Our Community</h2>
               <p className="text-lg text-muted-foreground max-w-xl mx-auto">
                 Whether you’re minting your first NFT or hunting the next big drop, Lumio is your creative hub on
@@ -226,7 +209,7 @@ const About = () => {
           {/* DEVELOPERS */}
           {activeSection === "developers" && (
             <section className="space-y-8">
-              <div className="flex items-left gap-3">
+              <div className="flex items-center gap-3">
                 <Code className="w-8 h-8 text-primary" />
                 <h2 className="text-3xl font-bold">Developers & API</h2>
               </div>
@@ -254,7 +237,7 @@ const About = () => {
           {/* REWARDS */}
           {activeSection === "rewards" && (
             <section className="space-y-8">
-              <div className="flex items-Left gap-3">
+              <div className="flex items-center gap-3">
                 <Coins className="w-8 h-8 text-primary" />
                 <h2 className="text-3xl font-bold">Rewards & Commission</h2>
               </div>
@@ -275,7 +258,7 @@ const About = () => {
           {/* FAQ */}
           {activeSection === "faq" && (
             <section className="space-y-8">
-              <h2 className="text-3xl font-bold text-left">Frequently Asked Questions</h2>
+              <h2 className="text-3xl font-bold text-center">Frequently Asked Questions</h2>
               <Accordion type="single" collapsible className="w-full max-w-2xl mx-auto">
                 <AccordionItem value="item-1">
                   <AccordionTrigger>What makes Lumio different?</AccordionTrigger>
