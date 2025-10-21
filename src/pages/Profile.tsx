@@ -208,7 +208,7 @@ export default function Profile() {
   };
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex flex-row">
+      <div className="w-full bg-background ">
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-center justify-center h-64">
@@ -223,7 +223,7 @@ export default function Profile() {
   }
   if (!profileUser && targetAddress && targetAddress !== "undefined") {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="w-full bg-background">
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center py-16">
@@ -239,7 +239,7 @@ export default function Profile() {
   }
   if (!targetAddress || targetAddress === "undefined") {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="w-full bg-background">
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center py-16">
@@ -281,11 +281,11 @@ export default function Profile() {
         return <AuctionInterface />;
       default:
         return (
-          <div className="space-y-8 w-full">
+          <div className=" w-full">
             {/* Profile Header */}
-            <div className="relative">
+            <div className="relative w-full">
               {/* Banner */}
-              <div className="h-48 md:h-64 w-[500] bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-lg mb-6 relative overflow-hidden">
+              <div className="h-48  bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-lg mb-6 relative w-full">
                 {profileUser?.banner_url ? (
                   <img
                     src={profileUser.banner_url}
