@@ -85,19 +85,6 @@ const fallbackProjects = [
   },
 ];
 
-// Black & white partner logos
-const partners = [
-  "https://upload.wikimedia.org/wikipedia/commons/a/a6/Logo_NIKE.svg",
-  "https://upload.wikimedia.org/wikipedia/commons/0/08/Netflix_2015_logo.svg",
-  "https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg",
-  "https://upload.wikimedia.org/wikipedia/commons/5/51/IBM_logo.svg",
-  "https://upload.wikimedia.org/wikipedia/commons/2/2f/Google_2015_logo.svg",
-  "https://upload.wikimedia.org/wikipedia/commons/f/fa/Apple_logo_black.svg",
-  "https://upload.wikimedia.org/wikipedia/commons/4/4f/Tesla_logo.png",
-  "https://upload.wikimedia.org/wikipedia/commons/7/7e/Spotify_logo_with_text.svg",
-  "https://upload.wikimedia.org/wikipedia/commons/5/53/PayPal_2014_logo.png",
-  "https://upload.wikimedia.org/wikipedia/commons/1/19/Shopify_logo_2022.svg",
-];
 export function UpcomingProjects() {
   const [upcomingProjects, setUpcomingProjects] = useState(fallbackProjects);
   useEffect(() => {
@@ -134,7 +121,7 @@ export function UpcomingProjects() {
     fetchUpcomingProjects();
   }, []);
   return (
-    <section className="relative py-6 ">
+    <section className="relative py-12 px-[16px]">
       {/* Header */}
       <div className="text-Left mb-12">
         <h2 className="text-2xl font-bold text-foreground">Coming to Lumio</h2>
