@@ -14,7 +14,7 @@ export function StakingSection() {
   ];
 
   return (
-    <section className="relative py-12 px-[16px]">
+    <section className="relative px-[16px]">
       <div className="text-Left mb-12">
         <h2 className="text-2xl font-bold text-foreground">Stake</h2>
       </div>
