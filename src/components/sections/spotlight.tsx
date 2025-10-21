@@ -67,6 +67,15 @@ export function Spotlight() {
       btn: "Launch",
       link: "#",
     },
+    {
+      title: "Fugly's Collection",
+      desc: "Ugly Is The New Beautiful.",
+      tag: "Featured",
+      price: "3000 G",
+      img: "https://imgur.com/KmmwY0j.gif",
+      btn: "Explore",
+      link: "#",
+    },
     // {
     //   title: "Become a Tester",
     //   desc: "Get early access to features and earn special rewards for feedback.",
