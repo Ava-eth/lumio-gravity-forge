@@ -285,7 +285,7 @@ export default function Profile() {
             {/* Profile Header */}
             <div className="relative">
               {/* Banner */}
-              <div className="h-48 md:h-64 w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-lg mb-6 relative overflow-hidden">
+              <div className="h-48 md:h-64 w-[full] bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-lg mb-6 relative overflow-hidden">
                 {profileUser?.banner_url ? (
                   <img
                     src={profileUser.banner_url}
@@ -484,7 +484,7 @@ export default function Profile() {
 
               <TabsContent value="collections" className="mt-6">
                 {contracts.length > 0 ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                  <div className="grid grid-cols-1  sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                     {contracts.map((contract) => (
                       <Card key={contract.contract_id} className="overflow-hidden bg-lumio-surface border-border">
                         <div className="aspect-video bg-gradient-to-br from-lumio-primary to-lumio-secondary relative flex items-center justify-center">
