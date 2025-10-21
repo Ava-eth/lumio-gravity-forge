@@ -17,19 +17,14 @@ export function StakingSection() {
     <section className="relative py-12 px-[16px]">
       <div className="container mx-auto max-w-6xl">
         {/* Header */}
-        <div className="text-center mb-12">
-          <h2 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent mb-4">
-            NFT Staking
-          </h2>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-            Stake your NFTs to earn rewards. Non-custodial, secure, and flexible staking options.
-          </p>
+        <div className="text-Left mb-12">
+          <h2 className="text-2xl font-bold text-foreground">Stake</h2>
         </div>
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           {stats.map((stat, index) => (
-            <Card 
+            <Card
               key={index}
               className="p-6 bg-lumio-surface border-blue-220 hover:border-lumio-primary transition-all duration-300 hover:shadow-lg hover:shadow-lumio-primary/20"
             >
@@ -51,7 +46,7 @@ export function StakingSection() {
         {/* CTA */}
         <div className="text-center">
           <Button
-            onClick={() => navigate('/staking')}
+            onClick={() => navigate("/staking")}
             className="bg-gradient-to-r from-lumio-primary to-lumio-secondary text-white px-8 py-6 text-lg font-semibold hover:shadow-lg hover:shadow-lumio-primary/50 transition-all duration-300"
           >
             Start Staking Now
