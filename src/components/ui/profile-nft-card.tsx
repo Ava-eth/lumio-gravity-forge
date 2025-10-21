@@ -135,8 +135,8 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
     }
   };
 
-  return (<div className="relative group w-[512px] h-[512px] rounded-2xl overflow-hidden border border-border shadow-md hover:shadow-xl transition-all duration-300">
-
+  return (
+    <div className="relative group w-[50px] h-[50px] rounded-2xl overflow-hidden border border-border shadow-md hover:shadow-xl transition-all duration-300">
       {/* NFT Image */}
       <img
         src={nft.image_url}
