@@ -257,7 +257,7 @@ export const useMarketplace = () => {
   }
 
   return {
-    approveNFT,
+    approveNFTForMarketplace,
     listNFT,
     delistNFT,
     buyNFT,
