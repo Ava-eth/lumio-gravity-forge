@@ -69,10 +69,8 @@ export default function TrendingCollectionsChart() {
   }, []);
   return (
     <section className="relative py-6 px-[16px] space-y-4">
-      <div className="text-center mb-8">
-        <h2 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
-          Trending Collections
-        </h2>
+      <div className="text-Left mb-12">
+        <h2 className="text-2xl font-bold text-foreground">Market Statistics</h2>
       </div>
 
       {/* 🔹 Collections Table */}
@@ -80,7 +78,9 @@ export default function TrendingCollectionsChart() {
         <div className="flex justify-between items-center bg-lumio-surface/80 px-4 py-3 border-b border-blue-220">
           <div className="flex items-center gap-3">
             {["Live Stats"].map((tab) => (
-              <span key={tab} className="text-sm font-medium text-foreground">{tab}</span>
+              <span key={tab} className="text-sm font-medium text-foreground">
+                {tab}
+              </span>
             ))}
           </div>
 
@@ -99,8 +99,8 @@ export default function TrendingCollectionsChart() {
                 key={t}
                 onClick={() => setTimeframe(t)}
                 className={`px-3 py-1 rounded-md text-sm font-medium transition-all duration-200 ${
-                  timeframe === t 
-                    ? "bg-gradient-to-r from-lumio-primary to-lumio-secondary text-white shadow-lg shadow-lumio-primary/30" 
+                  timeframe === t
+                    ? "bg-gradient-to-r from-lumio-primary to-lumio-secondary text-white shadow-lg shadow-lumio-primary/30"
                     : "text-muted-foreground hover:text-foreground hover:bg-lumio-surface"
                 }`}
               >
@@ -128,7 +128,10 @@ export default function TrendingCollectionsChart() {
           </thead>
           <tbody className="bg-background/50">
             {collections.map((col, i) => (
-              <tr key={i} className="border-b border-blue-220 hover:bg-lumio-surface/60 transition-all duration-200 cursor-pointer">
+              <tr
+                key={i}
+                className="border-b border-blue-220 hover:bg-lumio-surface/60 transition-all duration-200 cursor-pointer"
+              >
                 <td className="p-4 flex items-center gap-3">
                   <div className="relative">
                     <img src={col.image} alt={col.name} className="w-10 h-10 rounded-lg border border-blue-220" />
