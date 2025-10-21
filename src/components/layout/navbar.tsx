@@ -60,7 +60,7 @@ export function Navbar() {
   const navigate = useNavigate();
   return (
     <nav
-      className="sticky top-4 z-50 w-full border-border border-b border-t border-blue-220
+      className="sticky top-4 z-50 w-full px-[12px] border-border border-b border-t border-blue-220
              bg-[url('')] bg-cover bg-center 
              backdrop-blur-lg rounded-3xl"
     >
@@ -88,17 +88,17 @@ export function Navbar() {
                     <NavigationMenuContent>
                       <div className="w-56 p-2 bg-background border border-border shadow-lg z-[60]">
                         <div className="grid gap-1">
-                          <Button 
-                            variant="ghost" 
+                          <Button
+                            variant="ghost"
                             className="justify-start text-sm hover:bg-lumio-surface"
-                            onClick={() => navigate('/token-deployer')}
+                            onClick={() => navigate("/token-deployer")}
                           >
                             Token Deployer
                           </Button>
-                          <Button 
-                            variant="ghost" 
+                          <Button
+                            variant="ghost"
                             className="justify-start text-sm hover:bg-lumio-surface"
-                            onClick={() => navigate('/staking')}
+                            onClick={() => navigate("/staking")}
                           >
                             NFT Staking
                           </Button>
