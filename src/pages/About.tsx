@@ -26,7 +26,10 @@ const About = () => {
       {/* Banner */}
       <div className="relative w-full h-72 md:h-96 overflow-hidden">
         <img src="https://imgur.com/DBGHm1e.png" alt="Lumio banner" className="w-full h-full object-cover" />
-          </div>
+        <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+          <h1 className="text-5xl md:text-6xl font-bold text-white text-center"></h1>
+        </div>
+      </div>
 
       <main className="flex flex-1 container mx-auto px-4 sm:px-6 py-12 gap-10 flex-col md:flex-row">
         {/* Sidebar for desktop */}
@@ -72,9 +75,10 @@ const About = () => {
           {/* INTRO */}
           {activeSection === "intro" && (
             <section className="text-center space-y-6">
-              <h2 className="text-4xl font-bold">Introduction</h2>
+              <h2 className="text-4xl font-bold">About LUMIO</h2>
               <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-                Lumio emerges as the inaugural decentralized marketplace on the Gravity Layer-1 blockchain, purpose-built to advance the frontiers of non-fungible token (NFT) innovation. Creative ownership has too often been diluted or undervalued, Lumio restores agency to artists, collectors, and innovators by embedding royalties, rewards, and equitable distribution mechanisms at the protocol level.
+                Lumio is the NFT marketplace built for the Gravity Layer-1 blockchain — where creators, collectors, and
+                innovators unite to redefine digital ownership with speed, fairness, and creativity.
               </p>
             </section>
           )}
@@ -90,28 +94,6 @@ const About = () => {
                 Lumio empowers creators and collectors by embedding royalties and fair rewards directly into the
                 blockchain. It’s not just an NFT marketplace — it’s a creative economy where everyone wins.
               </p>
-              <div className="grid gap-8">
-                <div>
-                  <h3 className="text-xl font-semibold mb-3">For Creators</h3>
-                  <ul className="list-disc list-inside text-muted-foreground space-y-1">
-                    <li>Deploy your NFT contracts easily</li>
-                    <li>Upload assets to IPFS</li>
-                    <li>Set royalties and mint prices</li>
-                    <li>Host whitelist and public mints</li>
-                    <li>Track sales performance</li>
-                  </ul>
-                </div>
-
-                <div>
-                  <h3 className="text-xl font-semibold mb-3">For Collectors</h3>
-                  <ul className="list-disc list-inside text-muted-foreground space-y-1">
-                    <li>Discover verified creators and top drops</li>
-                    <li>Trade NFTs with ultra-low fees</li>
-                    <li>Join live mints and limited collections</li>
-                    <li>Showcase your collection publicly</li>
-                  </ul>
-                </div>
-              </div>
             </section>
           )}
 
