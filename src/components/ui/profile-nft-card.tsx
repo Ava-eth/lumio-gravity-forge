@@ -171,7 +171,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
       <img
         src={nft.image_url}
         alt={nft.name}
-        className="w-full h-[512px] object-cover object-center transition-transform duration-500 group-hover:scale-105"
+        className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
       />
 
       {/* Hover Overlay */}
