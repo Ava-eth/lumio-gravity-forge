@@ -136,8 +136,13 @@ export function UpcomingProjects() {
   return (
     <section className="relative py-6 ">
       {/* Header */}
+      <div className="text-center mb-12">
+        <h2 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent mb-4">
+          Coming To Lumio
+        </h2>
+        <p className="text-muted-foreground text-lg max-w-2xl mx-auto">Join in the latest mints and share rewards. </p>
+      </div>
 
-      <span>Upcoming Mints</span>
       {/* Projects Carousel */}
       <div className="w-full px-2 sm:px-4">
         <Carousel
