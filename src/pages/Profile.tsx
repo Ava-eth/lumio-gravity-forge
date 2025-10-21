@@ -285,7 +285,7 @@ export default function Profile() {
             {/* Profile Header */}
             <div className="relative">
               {/* Banner */}
-              <div className="h-48 md:h-64 w-[full] bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-lg mb-6 relative overflow-hidden">
+              <div className="h-48 md:h-64 w-[500] bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-lg mb-6 relative overflow-hidden">
                 {profileUser?.banner_url ? (
                   <img
                     src={profileUser.banner_url}
