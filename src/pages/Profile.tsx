@@ -208,7 +208,7 @@ export default function Profile() {
   };
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex flex-row">
+      <div className="min-h-screen bg-background flex flex-col">
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-center justify-center h-64">
