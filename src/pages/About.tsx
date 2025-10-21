@@ -25,13 +25,9 @@ const About = () => {
 
       {/* Banner */}
       <div className="relative w-full h-72 md:h-96 overflow-hidden">
-        <img
-          src="https://images.unsplash.com/photo-1671726203449-68c2b5b37b64?auto=format&fit=crop&w=1600&q=80"
-          alt="Lumio banner"
-          className="w-full h-full object-cover"
-        />
+        <img src="https://imgur.com/DBGHm1e.png" alt="Lumio banner" className="w-full h-full object-cover" />
         <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-          <h1 className="text-5xl md:text-6xl font-bold text-white text-center">Discover the Future of NFTs</h1>
+          <h1 className="text-5xl md:text-6xl font-bold text-white text-center"></h1>
         </div>
       </div>
 
