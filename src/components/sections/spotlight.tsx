@@ -3,47 +3,53 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 export function Spotlight() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [paused, setPaused] = useState(false);
-  const cards = [{
-    title: "Join Us",
-    desc: "Become a creator or collector to earn rewards and unlock new NFT experiences.",
-    tag: "Featured",
-    price: "Free",
-    img: "https://imgur.com/8lWIraQ.gif",
-    btn: "Join Now",
-    link: "#"
-  }, {
-    title: ".G Domain NFTs",
-    desc: "Your on-chain identity. Claim your .G domain NFT and secure your digital presence.",
-    tag: "Domains",
-    price: "—",
-    img: "https://i.imgur.com/mRFMbTG.gif",
-    btn: "Notify Me",
-    link: "#"
-  }, {
-    title: "Abstract Dimensions",
-    desc: "Dive into geometric patterns, surreal shapes, and infinite creative expressions.",
-    tag: "Abstract",
-    price: "0.005 ETH",
-    img: "https://imgur.com/eu6fhdP.png",
-    btn: "Explore",
-    link: "#"
-  }, {
-    title: "Become a Creator",
-    desc: "Create and sell NFTs while earning platform commissions and trading rewards.",
-    tag: "Rewards",
-    price: "Free",
-    img: "https://i.imgur.com/H1yanNv.gif",
-    btn: "Launch",
-    link: "#"
-  }, {
-    title: "Become a Tester",
-    desc: "Get early access to features and earn special rewards for feedback.",
-    tag: "Beta",
-    price: "Free",
-    img: "https://i.imgur.com/H1yanNv.gif",
-    btn: "Apply",
-    link: "#"
-  }];
+  const cards = [
+    {
+      title: "Join Us",
+      desc: "Become a creator or collector to earn rewards and unlock new NFT experiences.",
+      tag: "Featured",
+      price: "Free",
+      img: "https://imgur.com/8lWIraQ.gif",
+      btn: "Join Now",
+      link: "#",
+    },
+    {
+      title: ".G Domain NFTs",
+      desc: "Your on-chain identity. Claim your .G domain NFT and secure your digital presence.",
+      tag: "Domains",
+      price: "—",
+      img: "https://i.imgur.com/mRFMbTG.gif",
+      btn: "Notify Me",
+      link: "#",
+    },
+    {
+      title: "Abstract Dimensions",
+      desc: "Dive into geometric patterns, surreal shapes, and infinite creative expressions.",
+      tag: "Abstract",
+      price: "0.005 ETH",
+      img: "https://imgur.com/eu6fhdP.png",
+      btn: "Explore",
+      link: "#",
+    },
+    {
+      title: "Become a Creator",
+      desc: "Create and sell NFTs while earning platform commissions and trading rewards.",
+      tag: "Rewards",
+      price: "Free",
+      img: "https://i.imgur.com/H1yanNv.gif",
+      btn: "Launch",
+      link: "#",
+    },
+    {
+      title: "Become a Tester",
+      desc: "Get early access to features and earn special rewards for feedback.",
+      tag: "Beta",
+      price: "Free",
+      img: "https://i.imgur.com/H1yanNv.gif",
+      btn: "Apply",
+      link: "#",
+    },
+  ];
 
   // ✅ KEY FIX 1: Duplicate the cards to create a seamless loop
   const duplicatedCards = [...cards, ...cards];
@@ -55,7 +61,7 @@ export function Spotlight() {
       if (scrollRef.current) {
         scrollRef.current.scrollBy({
           left: 400,
-          behavior: "smooth"
+          behavior: "smooth",
         });
       }
     }, 4000);
@@ -80,22 +86,37 @@ export function Spotlight() {
     if (scrollRef.current) {
       scrollRef.current.scrollBy({
         left: dir === "left" ? -400 : 400,
-        behavior: "smooth"
+        behavior: "smooth",
       });
     }
   };
-  return <section className="relative w-full py-20" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+  return (
+    <section
+      className="relative w-full py-10"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
       {/* ✅ KEY FIX 2: A static wrapper now holds the horizontal padding */}
       <div className="relative w-full px-[7px]">
         {/* Left arrow */}
-        <button onClick={() => scroll("left")} className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full z-30">
+        <button
+          onClick={() => scroll("left")}
+          className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full z-30"
+        >
           <ChevronLeft size={28} />
         </button>
 
         {/* Scrollable row NO LONGER has horizontal padding */}
-        <div ref={scrollRef} onScroll={handleScroll} // The loop logic is now tied to the scroll event
-      className="flex space-x-8 overflow-x-auto snap-x snap-mandatory scrollbar-hide scroll-smooth relative py-12">
-          {duplicatedCards.map((card, i) => <div key={i} className="relative flex-shrink-0 w-[27rem] aspect-[1/1.1] rounded-3xl overflow-hidden group border border-transparent hover:border-blue-500 hover:shadow-2xl hover:shadow-blue-900/30 hover:scale-110 transition-all duration-500 snap-center z-20">
+        <div
+          ref={scrollRef}
+          onScroll={handleScroll} // The loop logic is now tied to the scroll event
+          className="flex space-x-8 overflow-x-auto snap-x snap-mandatory scrollbar-hide scroll-smooth relative py-12"
+        >
+          {duplicatedCards.map((card, i) => (
+            <div
+              key={i}
+              className="relative flex-shrink-0 w-[27rem] aspect-[1/1.1] rounded-3xl overflow-hidden group border border-transparent hover:border-blue-500 hover:shadow-2xl hover:shadow-blue-900/30 hover:scale-110 transition-all duration-500 snap-center z-20"
+            >
               {/* Card content remains the same... */}
               <img src={card.img} alt={card.title} className="w-full h-full object-cover" />
               <span className="absolute top-4 left-4 bg-yellow-500 text-black text-xs font-semibold px-3 py-1 rounded-full transition-all duration-300 group-hover:opacity-0">
@@ -106,18 +127,23 @@ export function Spotlight() {
                 <p className="text-sm text-gray-300">{card.price}</p>
               </div>
               <div className="absolute bottom-[-100%] left-0 w-full h-full bg-black/85 backdrop-blur-md p-8 flex flex-col justify-end text-center text-white transition-all duration-500 ease-out group-hover:bottom-0">
-                <p className="text-white/80 text-base mb-6 leading-relaxed">
-                  {card.desc}
-                </p>
-                <a href={card.link} className="block w-full bg-blue-600 hover:bg-blue-700 text-white text-base font-medium px-6 py-3 rounded-lg transition">
+                <p className="text-white/80 text-base mb-6 leading-relaxed">{card.desc}</p>
+                <a
+                  href={card.link}
+                  className="block w-full bg-blue-600 hover:bg-blue-700 text-white text-base font-medium px-6 py-3 rounded-lg transition"
+                >
                   {card.btn} →
                 </a>
               </div>
-            </div>)}
+            </div>
+          ))}
         </div>
 
         {/* Right arrow */}
-        <button onClick={() => scroll("right")} className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full z-30">
+        <button
+          onClick={() => scroll("right")}
+          className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full z-30"
+        >
           <ChevronRight size={28} />
         </button>
       </div>
@@ -126,5 +152,6 @@ export function Spotlight() {
         .scrollbar-hide::-webkit-scrollbar { display: none; }
         .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
       `}</style>
-    </section>;
+    </section>
+  );
 }
