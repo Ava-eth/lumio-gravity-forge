@@ -15,11 +15,11 @@ export function StakingSection() {
 
   return (
     <section className="relative py-12 px-[16px]">
+      <div className="text-Left mb-12">
+        <h2 className="text-2xl font-bold text-foreground">Stake</h2>
+      </div>
       <div className="container mx-auto max-w-6xl">
         {/* Header */}
-        <div className="text-Left mb-12">
-          <h2 className="text-2xl font-bold text-foreground">Stake</h2>
-        </div>
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
