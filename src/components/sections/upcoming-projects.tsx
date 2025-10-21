@@ -136,7 +136,7 @@ export function UpcomingProjects() {
   return (
     <section className="relative py-6 ">
       {/* Header */}
-      <div className="text-center mb-12">
+      <div className="text-Left mb-12">
         <h2 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent mb-4">
           Coming To Lumio
         </h2>
