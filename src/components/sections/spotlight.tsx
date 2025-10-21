@@ -75,7 +75,7 @@ export function Spotlight() {
     //   btn: "Apply",
     //   link: "#",
     // },
-  ];
+  ,];
 
   // ✅ KEY FIX 1: Duplicate the cards to create a seamless loop
   const duplicatedCards = [...cards, ...cards];
