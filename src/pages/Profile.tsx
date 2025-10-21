@@ -259,7 +259,7 @@ export default function Profile() {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
           <div className="text-center py-16">
             <h2 className="text-xl sm:text-2xl font-bold mb-4">Private Profile</h2>
             <p className="text-sm sm:text-base text-muted-foreground mb-8 px-4">This profile is set to private.</p>
@@ -281,7 +281,7 @@ export default function Profile() {
         return <AuctionInterface />;
       default:
         return (
-          <div className="space-y-8">
+          <div className="space-y-8 w-full">
             {/* Profile Header */}
             <div className="relative">
               {/* Banner */}
@@ -450,35 +450,28 @@ export default function Profile() {
                 ) : walletNFTs.length > 0 ? (
                   <div className="space-y-4">
                     <p className="text-sm text-muted-foreground">Showing {walletNFTs.length} NFTs from wallet</p>
-
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
                       {walletNFTs.map((walletNft) => (
-                        <div
+                        <ProfileNFTCard
                           key={`${walletNft.contract_address}-${walletNft.token_id}`}
-                          className="flex justify-center"
-                        >
-                          <div className="w-[512px] h-[512px]">
-                            <ProfileNFTCard
-                              nft={{
-                                id: `${walletNft.contract_address}-${walletNft.token_id}`,
-                                name: walletNft.name,
-                                description: walletNft.description,
-                                image_url: walletNft.image_url ? `${walletNft.image_url}?width=512&height=512` : "",
-                                token_id: parseInt(walletNft.token_id),
-                                contract_address: walletNft.contract_address,
-                                owner_id: profileUser?.id || "",
-                                creator_id: profileUser?.id || "",
-                                attributes: walletNft.attributes,
-                                price: null,
-                                is_listed: false,
-                                created_at: new Date().toISOString(),
-                              }}
-                              showActions={isOwnProfile}
-                              canSell={isOwnProfile}
-                              onUpdate={() => {}}
-                            />
-                          </div>
-                        </div>
+                          nft={{
+                            id: `${walletNft.contract_address}-${walletNft.token_id}`,
+                            name: walletNft.name,
+                            description: walletNft.description,
+                            image_url: walletNft.image_url,
+                            token_id: parseInt(walletNft.token_id),
+                            contract_address: walletNft.contract_address,
+                            owner_id: profileUser?.id || "",
+                            creator_id: profileUser?.id || "",
+                            attributes: walletNft.attributes,
+                            price: null,
+                            is_listed: false,
+                            created_at: new Date().toISOString(),
+                          }}
+                          showActions={isOwnProfile}
+                          canSell={isOwnProfile}
+                          onUpdate={() => {}}
+                        />
                       ))}
                     </div>
                   </div>
