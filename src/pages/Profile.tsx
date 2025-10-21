@@ -24,7 +24,6 @@ import { useUserStats } from "@/hooks/useUserStats";
 import { FollowersModal } from "@/components/profile/FollowersModal";
 import { SyncMintedNFTs } from "@/components/profile/SyncMintedNFTs";
 import { useFollow } from "@/hooks/useFollow";
-import { ProfileNFTTab } from "@/components/profile/ProfileNFTTab";
 import { useWalletNFTs } from "@/hooks/useWalletNFTs";
 import { useUserContracts } from "@/hooks/useUserContracts";
 export default function Profile() {

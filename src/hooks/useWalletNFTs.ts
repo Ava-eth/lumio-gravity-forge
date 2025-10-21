@@ -47,40 +47,33 @@ export const useWalletNFTs = (walletAddress?: string) => {
   const publicClient = usePublicClient();
   const targetAddress = walletAddress || connectedAddress;
   
-  // Get contracts from Supabase for the target wallet
   const [contracts, setContracts] = useState<any[]>([]);
   const [nfts, setNfts] = useState<WalletNFT[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // Fetch contracts for the target wallet
+  // Fetch ALL factory contracts (not just user's deployed contracts)
   useEffect(() => {
-    const fetchContracts = async () => {
+    const fetchAllFactoryContracts = async () => {
       if (!targetAddress) return;
       
       try {
         const { supabase } = await import('@/integrations/supabase/client');
-        const { data: userData } = await supabase
-          .from('users')
-          .select('id')
-          .eq('wallet_address', targetAddress)
-          .maybeSingle();
-
-        if (!userData) {
-          setContracts([]);
-          return;
-        }
-
-        const { data } = await supabase
-          .rpc('get_user_contracts_with_stats', { user_wallet: targetAddress });
         
-        setContracts(data || []);
+        // Get ALL contracts from the database (any user's contracts)
+        const { data: allContracts } = await supabase
+          .from('user_contracts')
+          .select('contract_address, contract_name, contract_symbol, base_uri')
+          .order('deployed_at', { ascending: false });
+        
+        console.log(`📋 Found ${allContracts?.length || 0} total factory contracts to scan`);
+        setContracts(allContracts || []);
       } catch (error) {
-        console.error('Error fetching contracts:', error);
+        console.error('Error fetching factory contracts:', error);
         setContracts([]);
       }
     };
 
-    fetchContracts();
+    fetchAllFactoryContracts();
   }, [targetAddress]);
 
   useEffect(() => {
