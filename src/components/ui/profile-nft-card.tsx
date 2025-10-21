@@ -19,12 +19,7 @@ interface ProfileNFTCardProps {
   onUpdate?: () => void;
 }
 
-export function ProfileNFTCard({
-  nft,
-  showActions = false,
-  canSell = false,
-  onUpdate,
-}: ProfileNFTCardProps) {
+export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUpdate }: ProfileNFTCardProps) {
   const { toast } = useToast();
   const { address } = useWallet();
   const marketplace = useMarketplace();
@@ -72,8 +67,7 @@ export function ProfileNFTCard({
           price,
           duration,
           listingForm.isPrivate,
-          listingForm.allowedAddress ||
-            "0x0000000000000000000000000000000000000000"
+          listingForm.allowedAddress || "0x0000000000000000000000000000000000000000",
         );
       } else {
         await marketplace.listNFT(
@@ -81,16 +75,13 @@ export function ProfileNFTCard({
           tokenId,
           price,
           listingForm.isPrivate,
-          listingForm.allowedAddress ||
-            "0x0000000000000000000000000000000000000000"
+          listingForm.allowedAddress || "0x0000000000000000000000000000000000000000",
         );
       }
 
       toast({
         title: "Success",
-        description: `NFT listed for ${
-          listingForm.listing_type === "auction" ? "auction" : "sale"
-        }`,
+        description: `NFT listed for ${listingForm.listing_type === "auction" ? "auction" : "sale"}`,
       });
 
       setIsListingOpen(false);
@@ -145,29 +136,13 @@ export function ProfileNFTCard({
   };
 
   return (
-    // <div className="relative group rounded-xl overflow-hidden border border-border shadow-sm hover:shadow-lg transition-all duration-300">
-    //   {/* NFT Image */}
-    //   <img
-    //     src={nft.image_url}
-    //     alt={nft.name}
-    //     className="w-full h-[512px] object-cover object-center transition-transform duration-500 group-hover:scale-105"
-    //   />
-    <div className="w-[512px] h-[512px] bg-muted rounded-lg overflow-hidden mx-auto">
-  {nft.image_url ? (
-    <img
-      src={nft.image_url}
-      alt={nft.name}
-      className="w-full h-full object-cover"
-      width={512}
-      height={512}
-    />
-  ) : (
-    <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-      NFT Preview (512×512)
-    </div>
-  )}
-</div>
-
+    <div className="relative group rounded-xl overflow-hidden border border-border shadow-sm hover:shadow-lg transition-all duration-300">
+      {/* NFT Image */}
+      <img
+        src={nft.image_url}
+        alt={nft.name}
+        className="w-full h-[512px] object-cover object-center transition-transform duration-500 group-hover:scale-105"
+      />
 
       {/* Hover Overlay */}
       <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4 text-white">
@@ -200,14 +175,10 @@ export function ProfileNFTCard({
                   </DialogHeader>
                   <div className="space-y-4">
                     <div>
-                      <label className="text-sm font-medium mb-2 block">
-                        Listing Type
-                      </label>
+                      <label className="text-sm font-medium mb-2 block">Listing Type</label>
                       <Select
                         value={listingForm.listing_type}
-                        onValueChange={(value) =>
-                          setListingForm({ ...listingForm, listing_type: value })
-                        }
+                        onValueChange={(value) => setListingForm({ ...listingForm, listing_type: value })}
                       >
                         <SelectTrigger>
                           <SelectValue />
@@ -221,9 +192,7 @@ export function ProfileNFTCard({
 
                     <div>
                       <label className="text-sm font-medium mb-2 block">
-                        {listingForm.listing_type === "auction"
-                          ? "Starting Price (G)"
-                          : "Price (G)"}
+                        {listingForm.listing_type === "auction" ? "Starting Price (G)" : "Price (G)"}
                       </label>
                       <Input
                         type="number"
@@ -242,9 +211,7 @@ export function ProfileNFTCard({
 
                     {listingForm.listing_type === "auction" && (
                       <div>
-                        <label className="text-sm font-medium mb-2 block">
-                          Auction Duration (hours)
-                        </label>
+                        <label className="text-sm font-medium mb-2 block">Auction Duration (hours)</label>
                         <Select
                           value={listingForm.auction_duration}
                           onValueChange={(value) =>
@@ -284,9 +251,7 @@ export function ProfileNFTCard({
 
                     {listingForm.isPrivate && (
                       <div>
-                        <label className="text-sm font-medium mb-2 block">
-                          Allowed Address
-                        </label>
+                        <label className="text-sm font-medium mb-2 block">Allowed Address</label>
                         <Input
                           type="text"
                           value={listingForm.allowedAddress}
@@ -301,18 +266,10 @@ export function ProfileNFTCard({
                       </div>
                     )}
 
-                    <Button
-                      onClick={handleListNFT}
-                      disabled={isUpdating}
-                      className="w-full"
-                    >
+                    <Button onClick={handleListNFT} disabled={isUpdating} className="w-full">
                       {isUpdating
                         ? "Listing..."
-                        : `List for ${
-                            listingForm.listing_type === "auction"
-                              ? "Auction"
-                              : "Sale"
-                          }`}
+                        : `List for ${listingForm.listing_type === "auction" ? "Auction" : "Sale"}`}
                     </Button>
                   </div>
                 </DialogContent>
@@ -332,11 +289,7 @@ export function ProfileNFTCard({
               </Button>
             )}
 
-            {!canSell && (
-              <div className="text-center text-sm text-gray-400 mt-2">
-                Verification required to sell
-              </div>
-            )}
+            {!canSell && <div className="text-center text-sm text-gray-400 mt-2">Verification required to sell</div>}
           </div>
         )}
       </div>
