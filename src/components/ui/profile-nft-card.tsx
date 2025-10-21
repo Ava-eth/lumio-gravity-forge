@@ -7,11 +7,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { DollarSign, Trash2 } from "lucide-react";
+import { ShoppingCart, DollarSign, Gavel, Edit, Timer, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useAccount, useWriteContract, useChainId, useSwitchChain } from "wagmi";
+import { useWallet } from "@/hooks/useWallet";
+import { useMarketplace } from "@/hooks/useMarketplace";
 import { parseEther } from "viem";
-import { MARKETPLACE_ABI, MARKETPLACE_CONTRACT_ADDRESS, GRAVITY_CHAIN_CONFIG } from "@/config/contracts";
 
 interface ProfileNFTCardProps {
   nft: any;
@@ -22,13 +22,9 @@ interface ProfileNFTCardProps {
 
 export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUpdate }: ProfileNFTCardProps) {
   const { toast } = useToast();
-  const { address: account } = useAccount();
-  const chainId = useChainId();
-  const { switchChainAsync } = useSwitchChain();
-  const { writeContractAsync } = useWriteContract();
-
+  const { address } = useWallet();
+  const marketplace = useMarketplace();
   const [isListingOpen, setIsListingOpen] = useState(false);
-  const [isUpdating, setIsUpdating] = useState(false);
   const [listingForm, setListingForm] = useState({
     price: "",
     listing_type: "fixed_price",
@@ -36,43 +32,8 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
     isPrivate: false,
     allowedAddress: "",
   });
+  const [isUpdating, setIsUpdating] = useState(false);
 
-  // 🔹 Step 1 — Approve NFT for Marketplace
-  const handleApproveNFT = async () => {
-    try {
-      if (chainId !== GRAVITY_CHAIN_CONFIG.id) {
-        await switchChainAsync({ chainId: GRAVITY_CHAIN_CONFIG.id });
-      }
-
-      toast({ title: "Approval in progress...", description: "Confirm in wallet" });
-
-      const tx = await writeContractAsync({
-        address: MARKETPLACE_CONTRACT_ADDRESS,
-        abi: MARKETPLACE_ABI,
-        functionName: "approveNFTForMarketplace",
-        args: [nft.contract_address, BigInt(nft.token_id)],
-        chain: GRAVITY_CHAIN_CONFIG,
-        account,
-      });
-
-      toast({
-        title: "NFT Approved ✅",
-        description: `NFT #${nft.token_id} approved for marketplace.`,
-      });
-
-      return tx;
-    } catch (err: any) {
-      console.error("Approval failed:", err);
-      toast({
-        title: "Error",
-        description: err?.message || "Failed to approve NFT.",
-        variant: "destructive",
-      });
-      throw err;
-    }
-  };
-
-  // 🔹 Step 2 — List NFT
   const handleListNFT = async () => {
     if (!listingForm.price || parseFloat(listingForm.price) <= 0) {
       toast({
@@ -83,10 +44,10 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
       return;
     }
 
-    if (!nft.contract_address || nft.token_id == null) {
+    if (!nft.contract_address || nft.token_id === null) {
       toast({
         title: "Error",
-        description: "NFT must be minted first.",
+        description: "NFT must be minted on-chain first",
         variant: "destructive",
       });
       return;
@@ -94,61 +55,51 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
 
     setIsUpdating(true);
     try {
-      // Ensure correct chain
-      if (chainId !== GRAVITY_CHAIN_CONFIG.id) {
-        await switchChainAsync({ chainId: GRAVITY_CHAIN_CONFIG.id });
-      }
-
-      // ✅ Approve before listing
-      await handleApproveNFT();
-
       const price = parseEther(listingForm.price);
       const tokenId = BigInt(nft.token_id);
       const collectionAddress = nft.contract_address;
-      const allowed = listingForm.allowedAddress || "0x0000000000000000000000000000000000000000";
-
-      toast({ title: "Listing in progress...", description: "Confirm in wallet" });
 
       if (listingForm.listing_type === "auction") {
-        const duration = BigInt(parseInt(listingForm.auction_duration) * 3600);
-        await writeContractAsync({
-          address: MARKETPLACE_CONTRACT_ADDRESS,
-          abi: MARKETPLACE_ABI,
-          functionName: "createAuction",
-          args: [collectionAddress, tokenId, price, duration, listingForm.isPrivate, allowed],
-          chain: GRAVITY_CHAIN_CONFIG,
-          account,
-        });
+        // Create auction on marketplace contract
+        const duration = BigInt(parseInt(listingForm.auction_duration) * 3600); // Convert hours to seconds
+        await marketplace.createAuction(
+          collectionAddress,
+          tokenId,
+          price,
+          duration,
+          listingForm.isPrivate,
+          listingForm.allowedAddress || "0x0000000000000000000000000000000000000000"
+        );
       } else {
-        await writeContractAsync({
-          address: MARKETPLACE_CONTRACT_ADDRESS,
-          abi: MARKETPLACE_ABI,
-          functionName: "listNFT",
-          args: [collectionAddress, tokenId, price, listingForm.isPrivate, allowed],
-          chain: GRAVITY_CHAIN_CONFIG,
-          account,
-        });
+        // List NFT on marketplace contract
+        await marketplace.listNFT(
+          collectionAddress,
+          tokenId,
+          price,
+          listingForm.isPrivate,
+          listingForm.allowedAddress || "0x0000000000000000000000000000000000000000"
+        );
       }
 
       toast({
-        title: "Success ✅",
-        description: `NFT listed for ${listingForm.listing_type === "auction" ? "auction" : "sale"}`,
+        title: "Success",
+        description: `NFT listed on marketplace for ${listingForm.listing_type === 'auction' ? 'auction' : 'sale'}`,
       });
 
       setIsListingOpen(false);
-      setListingForm({
-        price: "",
-        listing_type: "fixed_price",
+      setListingForm({ 
+        price: "", 
+        listing_type: "fixed_price", 
         auction_duration: "24",
         isPrivate: false,
-        allowedAddress: "",
+        allowedAddress: ""
       });
       onUpdate?.();
     } catch (error: any) {
-      console.error("Listing error:", error);
+      console.error('Error listing NFT:', error);
       toast({
         title: "Error",
-        description: error?.message || "Listing failed",
+        description: error?.message || "Failed to list NFT on marketplace",
         variant: "destructive",
       });
     } finally {
@@ -157,7 +108,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
   };
 
   const handleRemoveListing = async () => {
-    if (!nft.contract_address || nft.token_id == null) {
+    if (!nft.contract_address || nft.token_id === null) {
       toast({
         title: "Error",
         description: "Invalid NFT data",
@@ -168,26 +119,19 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
 
     setIsUpdating(true);
     try {
-      await writeContractAsync({
-        address: MARKETPLACE_CONTRACT_ADDRESS,
-        abi: MARKETPLACE_ABI,
-        functionName: "delistNFT",
-        args: [nft.contract_address, BigInt(nft.token_id)],
-        chain: GRAVITY_CHAIN_CONFIG,
-        account,
-      });
+      await marketplace.delistNFT(nft.contract_address, BigInt(nft.token_id));
 
       toast({
-        title: "Removed",
-        description: "Listing removed successfully.",
+        title: "Success",
+        description: "Listing removed from marketplace",
       });
 
       onUpdate?.();
-    } catch (err: any) {
-      console.error("Delist failed:", err);
+    } catch (error: any) {
+      console.error('Error removing listing:', error);
       toast({
         title: "Error",
-        description: err?.message || "Failed to remove listing.",
+        description: error?.message || "Failed to remove listing from marketplace",
         variant: "destructive",
       });
     } finally {
@@ -195,14 +139,21 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
     }
   };
 
+  const formatPrice = (price: number) => {
+    return price.toFixed(4);
+  };
+
   return (
     <Card className="overflow-hidden hover:shadow-lg transition-shadow">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
-          <Badge variant="secondary">{nft.name}</Badge>
+          <Badge variant="secondary">
+            {nft.name}
+          </Badge>
           {nft.is_listed && (
             <Badge variant="default" className="flex items-center gap-1">
-              <DollarSign className="w-3 h-3" /> Listed
+              <DollarSign className="w-3 h-3" />
+              Listed
             </Badge>
           )}
         </div>
@@ -211,15 +162,44 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
       <CardContent className="space-y-4">
         <div className="aspect-square bg-muted rounded-lg overflow-hidden">
           {nft.image_url ? (
-            <img src={nft.image_url} alt={nft.name} className="w-full h-full object-cover" />
+            <img 
+              src={nft.image_url} 
+              alt={nft.name}
+              className="w-full h-full object-cover"
+            />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-muted-foreground">NFT Preview</div>
+            <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+              NFT Preview
+            </div>
           )}
         </div>
 
         <div className="space-y-2">
           <h3 className="font-semibold text-lg line-clamp-1">{nft.name}</h3>
-          {nft.description && <p className="text-sm text-muted-foreground line-clamp-2">{nft.description}</p>}
+          {nft.description && (
+            <p className="text-sm text-muted-foreground line-clamp-2">
+              {nft.description}
+            </p>
+          )}
+
+          {nft.price && (
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">Price</span>
+              <span className="font-semibold text-lg">
+                {formatPrice(nft.price)} {nft.currency || "G"}
+              </span>
+            </div>
+          )}
+
+          {nft.attributes && nft.attributes.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {nft.attributes.slice(0, 3).map((attr: any, index: number) => (
+                <Badge key={index} variant="outline" className="text-xs">
+                  {attr.trait_type}: {attr.value}
+                </Badge>
+              ))}
+            </div>
+          )}
         </div>
       </CardContent>
 
@@ -240,9 +220,9 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
                 <div className="space-y-4">
                   <div>
                     <label className="text-sm font-medium mb-2 block">Listing Type</label>
-                    <Select
-                      value={listingForm.listing_type}
-                      onValueChange={(value) => setListingForm({ ...listingForm, listing_type: value })}
+                    <Select 
+                      value={listingForm.listing_type} 
+                      onValueChange={(value) => setListingForm({...listingForm, listing_type: value})}
                     >
                       <SelectTrigger>
                         <SelectValue />
@@ -253,27 +233,27 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
                       </SelectContent>
                     </Select>
                   </div>
-
+                  
                   <div>
                     <label className="text-sm font-medium mb-2 block">
-                      {listingForm.listing_type === "auction" ? "Starting Price (G)" : "Price (G)"}
+                      {listingForm.listing_type === 'auction' ? 'Starting Price (G)' : 'Price (G)'}
                     </label>
                     <Input
                       type="number"
                       value={listingForm.price}
-                      onChange={(e) => setListingForm({ ...listingForm, price: e.target.value })}
+                      onChange={(e) => setListingForm({...listingForm, price: e.target.value})}
                       placeholder="0.001"
                       step="0.001"
                       min="0"
                     />
                   </div>
 
-                  {listingForm.listing_type === "auction" && (
+                  {listingForm.listing_type === 'auction' && (
                     <div>
                       <label className="text-sm font-medium mb-2 block">Auction Duration (hours)</label>
-                      <Select
-                        value={listingForm.auction_duration}
-                        onValueChange={(value) => setListingForm({ ...listingForm, auction_duration: value })}
+                      <Select 
+                        value={listingForm.auction_duration} 
+                        onValueChange={(value) => setListingForm({...listingForm, auction_duration: value})}
                       >
                         <SelectTrigger>
                           <SelectValue />
@@ -293,7 +273,9 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
                     <Switch
                       id="private-sale"
                       checked={listingForm.isPrivate}
-                      onCheckedChange={(checked) => setListingForm({ ...listingForm, isPrivate: checked })}
+                      onCheckedChange={(checked) => 
+                        setListingForm({...listingForm, isPrivate: checked})
+                      }
                     />
                     <Label htmlFor="private-sale">Private Sale</Label>
                   </div>
@@ -301,21 +283,19 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
                   {listingForm.isPrivate && (
                     <div>
                       <label className="text-sm font-medium mb-2 block">
-                        Allowed {listingForm.listing_type === "auction" ? "Bidder" : "Buyer"} Address
+                        Allowed {listingForm.listing_type === 'auction' ? 'Bidder' : 'Buyer'} Address
                       </label>
                       <Input
                         type="text"
                         value={listingForm.allowedAddress}
-                        onChange={(e) => setListingForm({ ...listingForm, allowedAddress: e.target.value })}
+                        onChange={(e) => setListingForm({...listingForm, allowedAddress: e.target.value})}
                         placeholder="0x..."
                       />
                     </div>
                   )}
 
                   <Button onClick={handleListNFT} disabled={isUpdating} className="w-full">
-                    {isUpdating
-                      ? "Listing..."
-                      : `List for ${listingForm.listing_type === "auction" ? "Auction" : "Sale"}`}
+                    {isUpdating ? "Listing..." : `List for ${listingForm.listing_type === 'auction' ? 'Auction' : 'Sale'}`}
                   </Button>
                 </div>
               </DialogContent>
@@ -323,14 +303,21 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
           )}
 
           {nft.is_listed && (
-            <Button onClick={handleRemoveListing} disabled={isUpdating} variant="outline" className="w-full">
+            <Button 
+              onClick={handleRemoveListing} 
+              disabled={isUpdating}
+              variant="outline" 
+              className="w-full"
+            >
               <Trash2 className="w-4 h-4 mr-2" />
               {isUpdating ? "Removing..." : "Remove Listing"}
             </Button>
           )}
 
           {!canSell && (
-            <div className="text-center text-sm text-muted-foreground w-full">Verification required to sell</div>
+            <div className="text-center text-sm text-muted-foreground w-full">
+              Verification required to sell
+            </div>
           )}
         </CardFooter>
       )}
