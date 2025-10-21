@@ -11,8 +11,7 @@ import { DollarSign, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAccount, useWriteContract, useChainId, useSwitchChain } from "wagmi";
 import { parseEther } from "viem";
-import { MARKETPLACE_ABI, MARKETPLACE_CONTRACT_ADDRESS } from "@/config/contracts";
-import { GRAVITY_CHAIN_CONFIG } from "@/config/chains";
+import { MARKETPLACE_ABI, MARKETPLACE_CONTRACT_ADDRESS, GRAVITY_CHAIN_CONFIG } from "@/config/contracts";
 
 interface ProfileNFTCardProps {
   nft: any;
