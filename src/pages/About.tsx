@@ -2,19 +2,15 @@ import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Rocket, Users, Shield, Zap, Target, Heart } from "lucide-react";
-
 const About = () => {
-  return (
-    <div className="min-h-screen bg-background">
+  return <div className="min-h-screen bg-background">
       <Navbar />
       
       <main className="container mx-auto px-4 py-12">
         {/* Hero Section */}
         <div className="text-center mb-16">
           <h1 className="text-4xl md:text-6xl font-bold mb-6">About LUMIO</h1>
-          <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
-            The premier NFT marketplace built on Gravity Chain, empowering creators and collectors in the Web3 ecosystem.
-          </p>
+          <p className="text-xl text-muted-foreground max-w-3xl mx-auto">The NFT marketplace for the Gravity Ecosystem</p>
         </div>
 
         {/* Mission Section */}
@@ -25,13 +21,7 @@ const About = () => {
                 <Target className="w-8 h-8 text-primary" />
                 <h2 className="text-3xl font-bold">Our Mission</h2>
               </div>
-              <p className="text-lg text-muted-foreground leading-relaxed">
-                LUMIO is dedicated to democratizing NFT creation and trading on the Gravity Chain. 
-                We believe in empowering verified creators with professional-grade tools while making 
-                NFT collecting accessible to everyone. Our platform combines cutting-edge blockchain 
-                technology with an intuitive user experience, fostering a vibrant community of artists, 
-                collectors, and innovators.
-              </p>
+              <p className="text-lg text-muted-foreground leading-relaxed">Lumio is the first decentralized NFT marketplace on the Gravity Layer-1 blockchain — built to make creating, collecting, and trading NFTs smarter and fairer. It gives power back to artists and collectors with built-in royalties, rewards, and fair earnings — so creativity truly pays off.</p>
             </CardContent>
           </Card>
         </div>
@@ -45,10 +35,8 @@ const About = () => {
                 <div className="p-3 bg-primary/10 rounded-lg w-fit mb-4">
                   <Shield className="w-6 h-6 text-primary" />
                 </div>
-                <h3 className="text-xl font-semibold mb-2">Security First</h3>
-                <p className="text-muted-foreground">
-                  Built on Gravity Chain with robust smart contracts and secure IPFS storage for your digital assets.
-                </p>
+                <h3 className="text-xl font-semibold mb-2">Security</h3>
+                <p className="text-muted-foreground">Auditted by Galxe, pushing for further Audit with Slowmist and 0xguard</p>
               </CardContent>
             </Card>
 
@@ -166,8 +154,6 @@ const About = () => {
       </main>
 
       <Footer />
-    </div>
-  );
+    </div>;
 };
-
 export default About;
