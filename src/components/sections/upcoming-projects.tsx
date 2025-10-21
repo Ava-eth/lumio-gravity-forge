@@ -121,7 +121,7 @@ export function UpcomingProjects() {
     fetchUpcomingProjects();
   }, []);
   return (
-    <section className="relative px-[16px]">
+    <section className="relative py-16 px-[16px]">
       {/* Header */}
       <div className="text-Left mb-12">
         <h2 className="text-2xl font-bold text-foreground">Coming to Lumio</h2>
