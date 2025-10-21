@@ -14,7 +14,7 @@ export function StakingSection() {
   ];
 
   return (
-    <section className="relative pb-60 px-[16px]">
+    <section className="relative pb-30 px-[16px]">
       <div className="text-Left mb-12">
         <h2 className="text-2xl font-bold text-foreground">Stake</h2>
       </div>
