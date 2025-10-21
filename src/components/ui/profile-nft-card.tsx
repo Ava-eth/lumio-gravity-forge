@@ -12,6 +12,14 @@ import { useWallet } from "@/hooks/useWallet";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { parseEther } from "viem";
 
+// --- ADDED IMPORTS ---
+import {
+  MARKETPLACE_CONTRACT_ADDRESS,
+  NFT_COLLECTION_ABI,
+} from "@/config/contracts";
+import { usePublicClient, useWalletClient } from "wagmi";
+// --- END ADDED IMPORTS ---
+
 interface ProfileNFTCardProps {
   nft: any;
   showActions?: boolean;
@@ -23,6 +31,11 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
   const { toast } = useToast();
   const { address } = useWallet();
   const marketplace = useMarketplace();
+
+  // --- ADDED HOOKS ---
+  const publicClient = usePublicClient();
+  const { data: walletClient } = useWalletClient();
+  // --- END ADDED HOOKS ---
 
   const [isListingOpen, setIsListingOpen] = useState(false);
   const [listingForm, setListingForm] = useState({
@@ -53,11 +66,99 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
       return;
     }
 
+    // --- ADDED WALLET CHECK ---
+    if (!walletClient || !address || !publicClient) {
+      toast({
+        title: "Error",
+        description: "Wallet not connected properly",
+        variant: "destructive",
+      });
+      return;
+    }
+    // --- END WALLET CHECK ---
+
     setIsUpdating(true);
     try {
       const price = parseEther(listingForm.price);
       const tokenId = BigInt(nft.token_id);
-      const collectionAddress = nft.contract_address;
+      const collectionAddress = nft.contract_address as `0x${string}`; // Type assertion for viem
+
+      // --- ADDED APPROVAL LOGIC ---
+      toast({ title: "Step 1: Checking approval...", description: "Verifying permissions..." });
+
+      let isApproved = false;
+      try {
+        // Check for collection-wide approval first
+        isApproved = await publicClient.readContract({
+          address: collectionAddress,
+          abi: NFT_COLLECTION_ABI, // Assumes this ABI has 'isApprovedForAll'
+          functionName: 'isApprovedForAll',
+          args: [address, MARKETPLACE_CONTRACT_ADDRESS],
+        });
+      } catch (readError) {
+        console.warn("Could not read 'isApprovedForAll', falling back to single approval check...", readError);
+        // Fallback to per-token approval check
+        try {
+          const approvedAddress = await publicClient.readContract({
+            address: collectionAddress,
+            abi: NFT_COLLECTION_ABI, // Assumes this ABI has 'getApproved'
+            functionName: 'getApproved',
+            args: [tokenId],
+          });
+          isApproved = approvedAddress.toLowerCase() === MARKETPLACE_CONTRACT_ADDRESS.toLowerCase();
+        } catch (e) {
+          console.error("Failed to check any approval", e);
+          throw new Error("Failed to check NFT approval. The collection contract might not support standard approvals.");
+        }
+      }
+
+      if (!isApproved) {
+        toast({
+          title: "Step 2: Approve Marketplace",
+          description: "Please approve the transaction to allow the marketplace to manage your NFT.",
+        });
+
+        try {
+          // Try to set collection-wide approval
+          const { hash } = await walletClient.writeContract({
+            address: collectionAddress,
+            abi: NFT_COLLECTION_ABI, // Assumes this ABI has 'setApprovalForAll'
+            functionName: 'setApprovalForAll',
+            args: [MARKETPLACE_CONTRACT_ADDRESS, true],
+            account: address,
+          });
+
+          toast({ title: "Processing approval...", description: "Waiting for transaction confirmation..." });
+          await publicClient.waitForTransactionReceipt({ hash });
+        } catch (approvalError) {
+          console.warn("setApprovalForAll failed, trying single 'approve'...", approvalError);
+          // Fallback to single per-token approval
+          try {
+            const { hash } = await walletClient.writeContract({
+              address: collectionAddress,
+              abi: NFT_COLLECTION_ABI, // Assumes this ABI has 'approve'
+              functionName: 'approve',
+              args: [MARKETPLACE_CONTRACT_ADDRESS, tokenId],
+              account: address,
+            });
+
+            toast({ title: "Processing approval...", description: "Waiting for transaction confirmation..." });
+            await publicClient.waitForTransactionReceipt({ hash });
+          } catch (singleApprovalError) {
+            console.error("All approval methods failed", singleApprovalError);
+            throw new Error("Failed to approve NFT. Please try again.");
+          }
+        }
+
+        toast({ title: "Approval successful!", description: "Now proceeding with listing." });
+      }
+      // --- END APPROVAL LOGIC ---
+
+      // 3. LIST NFT (existing logic)
+      toast({
+        title: "Step 3: Listing NFT",
+        description: "Please confirm the listing transaction in your wallet.",
+      });
 
       if (listingForm.listing_type === "auction") {
         const duration = BigInt(parseInt(listingForm.auction_duration) * 3600);
