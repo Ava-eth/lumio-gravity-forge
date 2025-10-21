@@ -5,11 +5,11 @@ export function Spotlight() {
   const [paused, setPaused] = useState(false);
   const cards = [
     {
-      title: "Join Us",
-      desc: "Become a creator or collector to earn rewards and unlock new NFT experiences.",
+      title: "Fugly's Collection",
+      desc: "Ugly Is The New Beautiful.",
       tag: "Featured",
-      price: "Free",
-      img: "https://imgur.com/8lWIraQ.gif",
+      price: "3000G",
+      img: "https://imgur.com/y7dp22r.png",
       btn: "Join Now",
       link: "#",
     },
@@ -18,7 +18,7 @@ export function Spotlight() {
       desc: "Your on-chain identity. Claim your .G domain NFT and secure your digital presence.",
       tag: "Domains",
       price: "—",
-      img: "https://imgur.com/hoCLZdw.png",
+      img: "https://imgur.com/6Kvo824.png",
       btn: "Notify Me",
       link: "#",
     },
