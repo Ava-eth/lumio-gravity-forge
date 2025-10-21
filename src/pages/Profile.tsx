@@ -637,8 +637,7 @@ export default function Profile() {
                 </h2>
               </div>
             </div>
-
-            <div className="w-full flex-1 px-4 lg:px-[8px] mx-0 sm:px-0 py-0">{renderContent()}</div>
+            <div className="w-full flex-1 p-4">{renderContent()}</div>
           </SidebarInset>
         </div>
       </SidebarProvider>
