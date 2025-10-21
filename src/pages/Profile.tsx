@@ -449,9 +449,7 @@ export default function Profile() {
                   </div>
                 ) : walletNFTs.length > 0 ? (
                   <div className="space-y-4">
-                    <p className="text-sm text-muted-foreground">
-                      Showing {walletNFTs.length} NFTs from wallet
-                    </p>
+                    <p className="text-sm text-muted-foreground">Showing {walletNFTs.length} NFTs from wallet</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
                       {walletNFTs.map((walletNft) => (
                         <ProfileNFTCard
@@ -463,12 +461,12 @@ export default function Profile() {
                             image_url: walletNft.image_url,
                             token_id: parseInt(walletNft.token_id),
                             contract_address: walletNft.contract_address,
-                            owner_id: profileUser?.id || '',
-                            creator_id: profileUser?.id || '',
+                            owner_id: profileUser?.id || "",
+                            creator_id: profileUser?.id || "",
                             attributes: walletNft.attributes,
                             price: null,
                             is_listed: false,
-                            created_at: new Date().toISOString()
+                            created_at: new Date().toISOString(),
                           }}
                           showActions={isOwnProfile}
                           canSell={isOwnProfile}
@@ -498,7 +496,9 @@ export default function Profile() {
                           <div className="flex items-start justify-between mb-2">
                             <h3 className="font-semibold">{contract.contract_name}</h3>
                             {contract.is_verified && (
-                              <Badge variant="default" className="text-xs">Verified</Badge>
+                              <Badge variant="default" className="text-xs">
+                                Verified
+                              </Badge>
                             )}
                           </div>
                           <p className="text-xs text-muted-foreground mb-3">
@@ -507,7 +507,9 @@ export default function Profile() {
                           <div className="grid grid-cols-2 gap-2 text-sm mb-3">
                             <div>
                               <p className="text-muted-foreground text-xs">Minted</p>
-                              <p className="font-semibold">{contract.total_minted}/{contract.max_supply}</p>
+                              <p className="font-semibold">
+                                {contract.total_minted}/{contract.max_supply}
+                              </p>
                             </div>
                             <div>
                               <p className="text-muted-foreground text-xs">Price</p>
@@ -519,7 +521,7 @@ export default function Profile() {
                               {contract.is_public ? "Public" : "Private"}
                             </Badge>
                             {isOwnProfile && (
-                              <a 
+                              <a
                                 href={`https://explorer.gravity.xyz/address/${contract.contract_address}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
