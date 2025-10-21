@@ -145,13 +145,29 @@ export function ProfileNFTCard({
   };
 
   return (
-    <div className="relative group rounded-xl overflow-hidden border border-border shadow-sm hover:shadow-lg transition-all duration-300">
-      {/* NFT Image */}
-      <img
-        src={nft.image_url}
-        alt={nft.name}
-        className="w-full h-[512px] object-cover object-center transition-transform duration-500 group-hover:scale-105"
-      />
+    // <div className="relative group rounded-xl overflow-hidden border border-border shadow-sm hover:shadow-lg transition-all duration-300">
+    //   {/* NFT Image */}
+    //   <img
+    //     src={nft.image_url}
+    //     alt={nft.name}
+    //     className="w-full h-[512px] object-cover object-center transition-transform duration-500 group-hover:scale-105"
+    //   />
+    <div className="w-[512px] h-[512px] bg-muted rounded-lg overflow-hidden mx-auto">
+  {nft.image_url ? (
+    <img
+      src={nft.image_url}
+      alt={nft.name}
+      className="w-full h-full object-cover"
+      width={512}
+      height={512}
+    />
+  ) : (
+    <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+      NFT Preview (512×512)
+    </div>
+  )}
+</div>
+
 
       {/* Hover Overlay */}
       <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4 text-white">
