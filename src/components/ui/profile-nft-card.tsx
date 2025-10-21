@@ -80,7 +80,8 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
         description: "Please approve the transaction to allow the marketplace to list your NFT.",
       });
 
-      await marketplace.approveNFTForMarketplace(collectionAddress, tokenId);
+      // --- THIS IS THE FIX ---
+await marketplace.approveNFT(collectionAddress, tokenId);
 
       toast({
         title: "Approval Successful",
