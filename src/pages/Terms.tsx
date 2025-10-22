@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { useAccount } from "wagmi";
-import { ethers } from "ethers";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const GALXE_CONTRACT = "0xE84050261CB0A35982Ea0f6F3D9DFF4b8ED3C012";
-const BNB_RPC_URL = "https://bsc-dataseed.binance.org"; // Public BNB RPC
+const BNB_CHAIN_ID = 56;
+const API_KEY = "YourApiKeyToken"; // <-- Replace with any Etherscan-like API key (ok for testing)
 
 const Terms = () => {
   const { address } = useAccount();
@@ -15,7 +15,7 @@ const Terms = () => {
   );
 
   useEffect(() => {
-    const verifyContractOwnership = async () => {
+    const verifyContractViaAPI = async () => {
       if (!address) {
         setVerificationStatus("not_connected");
         return;
@@ -24,52 +24,27 @@ const Terms = () => {
       try {
         setVerificationStatus("checking");
 
-        // 1️⃣ Connect to the BNB Smart Chain
-        const provider = new ethers.JsonRpcProvider(BNB_RPC_URL);
-
-        // 2️⃣ Check if contract exists on BNB
-        const code = await provider.getCode(GALXE_CONTRACT);
-        if (code === "0x") {
-          console.warn("Contract not found on BNB chain.");
-          setVerificationStatus("failed");
-          return;
-        }
-
-        // 3️⃣ Try to read owner() function
-        const abi = ["function owner() view returns (address)"];
-        const contract = new ethers.Contract(GALXE_CONTRACT, abi, provider);
-
-        try {
-          const owner = await contract.owner();
-          if (owner.toLowerCase() === address.toLowerCase()) {
-            setVerificationStatus("success");
-            return;
-          }
-        } catch {
-          // If no owner() method, continue to next check
-        }
-
-        // 4️⃣ Fallback: check if wallet ever interacted with the contract
-        const logs = await provider.getLogs({
-          address: GALXE_CONTRACT,
-          fromBlock: 0n,
-          toBlock: "latest",
-        });
-
-        const interacted = logs.some(
-          (log: any) =>
-            log.topics.some((t: string) => t.toLowerCase().includes(address.toLowerCase().slice(2))) ||
-            log.data.toLowerCase().includes(address.toLowerCase().slice(2)),
+        // 👇 Etherscan V2 API call (using your provided example)
+        const response = await fetch(
+          `https://api.etherscan.io/v2/api?chainid=${BNB_CHAIN_ID}&module=account&action=tokennfttx&address=${address}&contractaddress=${GALXE_CONTRACT}&page=1&offset=1&sort=desc&apikey=${API_KEY}`,
         );
 
-        setVerificationStatus(interacted ? "success" : "failed");
+        const data = await response.json();
+
+        if (data.status === "1" && data.result && data.result.length > 0) {
+          // ✅ Wallet has interacted with the contract
+          setVerificationStatus("success");
+        } else {
+          // ❌ No transaction found with contract
+          setVerificationStatus("failed");
+        }
       } catch (error) {
         console.error("Verification error:", error);
         setVerificationStatus("failed");
       }
     };
 
-    verifyContractOwnership();
+    verifyContractViaAPI();
   }, [address]);
 
   return (
