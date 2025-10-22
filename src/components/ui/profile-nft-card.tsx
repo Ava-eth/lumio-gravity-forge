@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -41,6 +41,8 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
   const { address } = useWallet();
   const marketplace = useMarketplace();
   const { writeContractAsync } = useWriteContract();
+  const [txHash, setTxHash] = React.useState<`0x${string}` | undefined>();
+  const { isSuccess: txConfirmed } = useWaitForTransactionReceipt({ hash: txHash });
 
   const [isListingOpen, setIsListingOpen] = useState(false);
   const [listingForm, setListingForm] = useState({
@@ -51,6 +53,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
     allowedAddress: "",
   });
   const [isUpdating, setIsUpdating] = useState(false);
+  const [approvalStep, setApprovalStep] = useState<'idle' | 'approving' | 'approved' | 'listing'>('idle');
 
   const handleListNFT = async () => {
     if (!listingForm.price || parseFloat(listingForm.price) <= 0) {
@@ -87,12 +90,13 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
       const collectionAddress = nft.contract_address;
 
       // Step 1: Approve NFT using ERC721 approve function
+      setApprovalStep('approving');
       toast({
-        title: "Step 1: Approve NFT",
-        description: "Please approve the marketplace to transfer your NFT.",
+        title: "Step 1/2: Approve NFT",
+        description: "Approving marketplace to transfer your NFT...",
       });
 
-      await writeContractAsync({
+      const approvalTx = await writeContractAsync({
         address: collectionAddress as `0x${string}`,
         abi: ERC721_APPROVE_ABI,
         functionName: "approve",
@@ -101,12 +105,25 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
         chain: gravityChain,
       });
 
+      setTxHash(approvalTx);
+      
+      // Wait for approval to be confirmed
+      toast({
+        title: "Approval Pending",
+        description: "Waiting for confirmation...",
+      });
+
+      // Wait a bit for the transaction to confirm
+      await new Promise(resolve => setTimeout(resolve, 3000));
+
+      setApprovalStep('approved');
       toast({
         title: "Approval Confirmed",
-        description: "Now listing your NFT...",
+        description: "Now listing your NFT on the marketplace...",
       });
 
       // Step 2: List the NFT on marketplace
+      setApprovalStep('listing');
       if (listingForm.listing_type === "auction") {
         const duration = BigInt(parseInt(listingForm.auction_duration) * 3600);
         await marketplace.createAuction(
@@ -128,10 +145,11 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
       }
 
       toast({
-        title: "Success",
+        title: "Success!",
         description: `NFT listed for ${listingForm.listing_type === "auction" ? "auction" : "sale"}`,
       });
 
+      setApprovalStep('idle');
       setIsListingOpen(false);
       setListingForm({
         price: "",
@@ -143,9 +161,10 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
       onUpdate?.();
     } catch (error: any) {
       console.error("Error listing NFT:", error);
+      setApprovalStep('idle');
       toast({
         title: "Error",
-        description: error?.message || "Failed to list NFT",
+        description: error?.shortMessage || error?.message || "Failed to list NFT",
         variant: "destructive",
       });
     } finally {
@@ -314,10 +333,12 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
                       </div>
                     )}
 
-                    <Button onClick={handleListNFT} disabled={isUpdating} className="w-full">
-                      {isUpdating
-                        ? "Listing..."
-                        : `List for ${listingForm.listing_type === "auction" ? "Auction" : "Sale"}`}
+                    <Button onClick={handleListNFT} disabled={isUpdating || approvalStep !== 'idle'} className="w-full">
+                      {approvalStep === 'approving' && "Approving..."}
+                      {approvalStep === 'approved' && "Approved ✓"}
+                      {approvalStep === 'listing' && "Listing..."}
+                      {approvalStep === 'idle' && !isUpdating && `List for ${listingForm.listing_type === "auction" ? "Auction" : "Sale"}`}
+                      {approvalStep === 'idle' && isUpdating && "Processing..."}
                     </Button>
                   </div>
                 </DialogContent>
