@@ -70,7 +70,7 @@ export default function Creators() {
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-4 bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-blue-500">
-              <br>Creators</br>
+              <br></br> Creators
             </h1>
             <p className="text-base lg:text-lg max-w-2xl mx-auto text-yellow-400 px-4">
               <br></br>
