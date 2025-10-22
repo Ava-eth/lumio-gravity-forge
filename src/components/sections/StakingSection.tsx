@@ -76,7 +76,7 @@ export function StakingSection() {
                   variant="ghost"
                   size="sm"
                   onClick={() => setShowStakingPanel(false)}
-                  className="text-muted-foreground hover:text-foreground"
+                  className="text-muted-foreground hover:text-muted-foreground"
                 >
                   x
                 </Button>
