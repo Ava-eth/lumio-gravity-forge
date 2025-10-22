@@ -106,27 +106,26 @@ export function UpcomingProjects() {
             <CarouselItem
               key={project.id}
               className="
-                px-3 
-                basis-[95%] 
-                sm:basis-[65%] 
-                md:basis-[48%] 
-                lg:basis-[33%]
+                px-3
+                basis-full       /* Mobile: 1 banner */
+                md:basis-1/2     /* Tablet: 2 banners */
+                lg:basis-1/3     /* PC: 3 banners */
               "
             >
               <div
                 className="
-                  relative 
-                  aspect-[2.5/1]     /* was 3.5/1 — now taller and more cinematic */
-                  rounded-2xl 
-                  overflow-hidden 
-                  group 
-                  bg-blue/5 
-                  backdrop-blur-md 
-                  border 
-                  border-blue/220 
-                  transition-all 
-                  duration-500 
-                  shadow-md 
+                  relative
+                  aspect-[2.5/1]
+                  rounded-lg        /* FIX: Reduced border radius */
+                  overflow-hidden
+                  group
+                  bg-blue/5
+                  backdrop-blur-md
+                  border
+                  border-blue/220
+                  transition-all
+                  duration-500
+                  shadow-md
                   hover:shadow-2xl
                 "
               >
@@ -146,7 +145,15 @@ export function UpcomingProjects() {
                 </div>
 
                 {/* Hover Info */}
-                <div className="absolute bottom-[-70%] left-0 w-full bg-black/70 backdrop-blur-md text-white p-5 rounded-t-2xl transition-all duration-500 ease-out group-hover:bottom-0">
+                <div
+                  className="
+                    absolute bottom-[-100%] left-0 w-full  /* FIX: Changed from -70% to -100% to hide */
+                    bg-black/70 backdrop-blur-md text-white p-5 
+                    rounded-t-lg                            /* FIX: Reduced border radius */
+                    transition-all duration-500 ease-out 
+                    group-hover:bottom-0
+                  "
+                >
                   <p className="text-sm mb-3 line-clamp-2">{project.description}</p>
                   <div className="flex flex-wrap gap-4 text-xs text-gray-300 mb-4">
                     <span>Mint: {project.mintDate}</span>
