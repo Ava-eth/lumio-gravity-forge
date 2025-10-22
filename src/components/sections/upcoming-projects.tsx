@@ -59,7 +59,9 @@ export function UpcomingProjects() {
           .order("featured", { ascending: false })
           .order("created_at", { ascending: false })
           .limit(8);
+
         if (error) throw error;
+
         if (data?.length) {
           setUpcomingProjects(
             data.map((p) => ({
@@ -88,12 +90,49 @@ export function UpcomingProjects() {
         <p className="text-muted-foreground mt-2">Discover the next generation of NFT drops</p>
       </div>
 
-      {/* Banners Carousel */}
-      <Carousel opts={{ align: "start", loop: true }} plugins={[Autoplay({ delay: 5000 })]} className="w-full">
-        <CarouselContent>
+      {/* Responsive Carousel */}
+      <Carousel
+        opts={{
+          align: "start",
+          loop: true,
+        }}
+        plugins={[
+          Autoplay({
+            delay: 7000, // slower auto-scroll
+            stopOnInteraction: false,
+          }),
+        ]}
+        className="w-full"
+      >
+        <CarouselContent className="-ml-3">
           {upcomingProjects.map((project) => (
-            <CarouselItem key={project.id} className="basis-full sm:basis-1/2 md:basis-1/2 lg:basis-1/3 px-2">
-              <div className="relative h-[220px] sm:h-[260px] md:h-[300px] rounded-2xl overflow-hidden group bg-white/5 backdrop-blur-md border border-white/10 transition-all duration-500 shadow-md hover:shadow-2xl">
+            <CarouselItem
+              key={project.id}
+              className="
+                px-3 
+                basis-[95%] 
+                sm:basis-[60%] 
+                md:basis-[45%] 
+                lg:basis-[32%]
+              "
+            >
+              <div
+                className="
+                  relative 
+                  aspect-[3.5/1] 
+                  rounded-2xl 
+                  overflow-hidden 
+                  group 
+                  bg-white/5 
+                  backdrop-blur-md 
+                  border 
+                  border-white/10 
+                  transition-all 
+                  duration-500 
+                  shadow-md 
+                  hover:shadow-2xl
+                "
+              >
                 {/* Background Image */}
                 <img
                   src={project.image}
@@ -101,18 +140,18 @@ export function UpcomingProjects() {
                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
 
-                {/* Subtle gradient overlay */}
+                {/* Overlay */}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
 
-                {/* Title always visible */}
+                {/* Title */}
                 <div className="absolute bottom-5 left-6 text-white">
-                  <h3 className="text-xl font-semibold drop-shadow-lg">{project.title}</h3>
+                  <h3 className="text-lg sm:text-xl font-semibold drop-shadow-lg">{project.title}</h3>
                 </div>
 
-                {/* Hover reveal info panel */}
-                <div className="absolute bottom-[-60%] left-0 w-full bg-black/60 backdrop-blur-md text-white p-5 rounded-t-2xl transition-all duration-500 ease-out group-hover:bottom-0">
-                  <p className="text-sm mb-3">{project.description}</p>
-                  <div className="flex flex-wrap gap-5 text-xs text-gray-300 mb-4">
+                {/* Hover Info */}
+                <div className="absolute bottom-[-70%] left-0 w-full bg-black/60 backdrop-blur-md text-white p-5 rounded-t-2xl transition-all duration-500 ease-out group-hover:bottom-0">
+                  <p className="text-sm mb-3 line-clamp-2">{project.description}</p>
+                  <div className="flex flex-wrap gap-4 text-xs text-gray-300 mb-4">
                     <span>Mint: {project.mintDate}</span>
                     <span>Supply: {project.totalSupply?.toLocaleString()}</span>
                     <span>Followers: {project.followers?.toLocaleString()}</span>
@@ -124,7 +163,7 @@ export function UpcomingProjects() {
           ))}
         </CarouselContent>
 
-        {/* Navigation Buttons */}
+        {/* Navigation */}
         <CarouselPrevious className="left-2 md:left-4 bg-white/10 hover:bg-white/20 text-white" />
         <CarouselNext className="right-2 md:right-4 bg-white/10 hover:bg-white/20 text-white" />
       </Carousel>
