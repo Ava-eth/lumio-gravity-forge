@@ -24,14 +24,18 @@ export function StakingSection() {
 
   return (
     <section className="relative px-[16px] py-20">
-      <div className="container mx-auto max-w-6xl perspective-1000">
+      {/* Added [perspective:1000px] here
+       */}
+      <div className="container mx-auto max-w-6xl [perspective:1000px]">
         <div
-          className={`relative transition-transform duration-700 transform-style-preserve-3d ${
+          className={`relative transition-transform duration-700 [transform-style:preserve-3d] ${
             showStakingPanel ? "rotate-y-180" : ""
           }`}
         >
-          {/* Front Side - Stats View */}
-          <div className="absolute inset-0 backface-hidden">
+          {/* FIX: Removed "absolute inset-0" from the front side.
+            This allows the front content to set the height of the parent flipper.
+          */}
+          <div className="backface-hidden">
             <div className="text-left mb-12">
               <h2 className="text-2xl font-bold text-foreground">Stake</h2>
             </div>
@@ -69,7 +73,9 @@ export function StakingSection() {
             </div>
           </div>
 
-          {/* Back Side - Staking Panel */}
+          {/* Back Side - Staking Panel
+            This side remains "absolute inset-0" to fill the space defined by the front.
+          */}
           <div className="absolute inset-0 rotate-y-180 backface-hidden bg-lumio-surface/80 backdrop-blur-lg rounded-xl p-8 shadow-lg border border-white/10">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold text-foreground">Stake NFTs</h2>
@@ -113,21 +119,9 @@ export function StakingSection() {
         </div>
       </div>
 
-      {/* Flip Animation Styles */}
-      <style>{`
-        .perspective-1000 {
-          perspective: 1000px;
-        }
-        .transform-style-preserve-3d {
-          transform-style: preserve-3d;
-        }
-        .backface-hidden {
-          backface-visibility: hidden;
-        }
-        .rotate-y-180 {
-          transform: rotateY(180deg);
-        }
-      `}</style>
+      {/* FIX: Removed the inline <style> tag.
+        The styles are now part of Tailwind classes above.
+      */}
     </section>
   );
 }
