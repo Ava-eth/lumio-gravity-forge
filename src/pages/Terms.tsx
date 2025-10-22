@@ -52,7 +52,7 @@ const Terms = () => {
       <Navbar />
 
       {/* ✅ Verification Banner */}
-      <div className="w-full bg-gradient-to-r from-blue-600 to-indigo-700 py-4 text-white text-center font-semibold shadow-md">
+      <div className="w-full bg-gradient-to-r from-blue-600 to-indigo-700 py-24 text-white text-center font-semibold shadow-md">
         {verificationStatus === "not_connected" && <p>🔌 Connect your wallet to verify your Galxe Passport.</p>}
         {verificationStatus === "checking" && <p>⏳ Verifying wallet on BNB Smart Chain...</p>}
         {verificationStatus === "success" && (
