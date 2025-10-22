@@ -69,7 +69,7 @@ export function StakingSection() {
             </div>
 
             {/* Back Side - Staking Panel */}
-            <div className="absolute inset-0 rotate-y-180 backface-hidden bg-lumio-surface/80 backdrop-blur-lg rounded-xl p-8 shadow-lg border border-white/10 overflow-y-auto">
+            <div className="absolute inset-0 rotate-y-180 backface-hidden  backdrop-blur-lg rounded-xl p-8 shadow-lg  overflow-y-auto">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-2xl font-bold text-foreground">Stake NFTs</h2>
                 <Button
