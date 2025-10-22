@@ -65,7 +65,7 @@ const Terms = () => {
 
       // 🔹 Uses Gravity Chain's NFT API (replace with your actual API endpoint)
       const response = await fetch(
-        `https://api.gravitychain.io/v2/account/${walletAddress}/nfts?contract=${GRAVITY_DOMAIN_CONTRACT}&chainid=${GRAVITY_CHAIN_ID}`,
+        `https://api.etherscan.io/v2/api?chainid=${GRAVITY_CHAIN_ID_CHAIN_ID}&module=account&action=tokennfttx&address=${walletAddress}&contractaddress=${GRAVITY_DOMAIN_CONTRACT_CONTRACT}&page=1&offset=1&sort=desc&apikey=${API_KEY}`,,
       );
       const data = await response.json();
 
