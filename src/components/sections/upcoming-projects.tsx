@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
+import Autoplay from "embla-carousel-autoplay";
 import { supabase } from "@/integrations/supabase/client";
 import nft1 from "@/assets/nft-1.jpg";
 import nft2 from "@/assets/nft-2.jpg";
@@ -88,42 +90,49 @@ export function UpcomingProjects() {
         <p className="text-muted-foreground mt-2">Discover the next generation of NFT drops</p>
       </div>
 
-      {/* Project Banners */}
-      <div className="flex flex-col space-y-6">
-        {upcomingProjects.map((project) => (
-          <div
-            key={project.id}
-            className="relative h-[300px] sm:h-[400px] lg:h-[512px] rounded-2xl overflow-hidden group border border-white/10 backdrop-blur-md bg-white/5 shadow-lg hover:shadow-xl transition-all duration-500"
-          >
-            {/* Banner Image */}
-            <img
-              src={project.image}
-              alt={project.title}
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-            />
+      {/* Carousel */}
+      <div className="w-full relative">
+        <Carousel opts={{ align: "start", loop: true }} plugins={[Autoplay({ delay: 4000 })]} className="w-full">
+          <CarouselContent className="-ml-3">
+            {upcomingProjects.map((project) => (
+              <CarouselItem key={project.id} className="pl-3 basis-full sm:basis-1/2 md:basis-1/3 lg:basis-1/4">
+                <div className="relative h-[250px] rounded-xl overflow-hidden group border border-white/10 backdrop-blur-md bg-white/5 shadow-lg hover:shadow-2xl transition-all duration-500">
+                  {/* Image */}
+                  <img
+                    src={project.image}
+                    alt={project.title}
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
 
-            {/* Overlay gradient */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                  {/* Gradient overlay */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
 
-            {/* Always-visible title */}
-            <div className="absolute bottom-5 left-6 text-white">
-              <h3 className="text-2xl font-semibold">{project.title}</h3>
-            </div>
+                  {/* Always-visible title */}
+                  <div className="absolute bottom-4 left-4 text-white">
+                    <h3 className="text-lg font-semibold">{project.title}</h3>
+                  </div>
 
-            {/* Hidden content that appears on hover */}
-            <div className="absolute bottom-[-40%] left-0 w-full bg-black/70 backdrop-blur-md text-white p-6 rounded-t-2xl transition-all duration-500 ease-out group-hover:bottom-0">
-              <p className="text-sm mb-3">{project.description}</p>
-              <div className="flex flex-wrap gap-6 text-xs sm:text-sm text-gray-300 mb-4">
-                <span>Mint: {project.mintDate}</span>
-                <span>Supply: {project.totalSupply?.toLocaleString()}</span>
-                <span>Followers: {project.followers?.toLocaleString()}</span>
-              </div>
-              <Button variant="secondary" className="bg-white/20 hover:bg-white/30 text-white">
-                View Project
-              </Button>
-            </div>
-          </div>
-        ))}
+                  {/* Hover overlay */}
+                  <div className="absolute bottom-[-50%] left-0 w-full bg-black/70 backdrop-blur-md text-white p-4 rounded-t-xl transition-all duration-500 ease-out group-hover:bottom-0">
+                    <p className="text-xs mb-2">{project.description}</p>
+                    <div className="flex flex-wrap gap-3 text-[11px] sm:text-xs text-gray-300 mb-3">
+                      <span>Mint: {project.mintDate}</span>
+                      <span>Supply: {project.totalSupply?.toLocaleString()}</span>
+                      <span>Followers: {project.followers?.toLocaleString()}</span>
+                    </div>
+                    <Button variant="secondary" className="bg-white/20 hover:bg-white/30 text-white text-xs px-3 py-1">
+                      View Project
+                    </Button>
+                  </div>
+                </div>
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+
+          {/* Carousel Controls */}
+          <CarouselPrevious className="left-2 md:left-4 bg-white/10 hover:bg-white/20 text-white" />
+          <CarouselNext className="right-2 md:right-4 bg-white/10 hover:bg-white/20 text-white" />
+        </Carousel>
       </div>
     </section>
   );
