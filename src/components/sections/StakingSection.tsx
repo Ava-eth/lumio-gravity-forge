@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Lock, Trophy, Coins, TrendingUp, ArrowLeft } from "lucide-react";
+import { Lock, Trophy, Coins, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import nft1 from "@/assets/nft-1.jpg";
@@ -31,12 +31,13 @@ export function StakingSection() {
               showStakingPanel ? "rotate-y-180" : ""
             }`}
           >
-            {/* Front Side */}
+            {/* === FRONT SIDE === */}
             <div className="absolute inset-0 backface-hidden flex flex-col justify-center">
               <div className="text-left mb-12">
                 <h2 className="text-2xl font-bold text-foreground">Stake</h2>
               </div>
 
+              {/* Stats Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
                 {stats.map((stat, index) => (
                   <Card
@@ -68,8 +69,8 @@ export function StakingSection() {
               </div>
             </div>
 
-            {/* Back Side - Staking Panel */}
-            <div className="absolute inset-0 rotate-y-180 backface-hidden  backdrop-blur-lg rounded-xl p-8 shadow-lg  overflow-y-auto">
+            {/* === BACK SIDE (Staking Panel) === */}
+            <div className="absolute inset-0 rotate-y-180 backface-hidden backdrop-blur-lg rounded-xl p-8 shadow-lg overflow-y-auto">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-2xl font-bold text-foreground">Stake NFTs</h2>
                 <Button
@@ -78,7 +79,7 @@ export function StakingSection() {
                   onClick={() => setShowStakingPanel(false)}
                   className="text-muted-foreground"
                 >
-                  x
+                  ✕
                 </Button>
               </div>
 
@@ -86,19 +87,38 @@ export function StakingSection() {
                 Select NFTs you wish to stake. Rewards, duration, and APY are TBD.
               </p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                {nfts.map((nft) => (
-                  <Card
-                    key={nft.id}
-                    className="p-4 bg-white/5 border-white/10 hover:bg-white/10 transition-all duration-300"
-                  >
-                    <img src={nft.image} alt={nft.name} className="w-full h-40 object-cover rounded-lg mb-3" />
-                    <h3 className="text-foreground font-semibold mb-2">{nft.name}</h3>
-                    <Button className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary text-white text-sm">
-                      Stake This NFT
-                    </Button>
-                  </Card>
-                ))}
+              {/* NFT Grid — scrollable on mobile */}
+              <div className="block lg:grid lg:grid-cols-3 gap-6 mb-8 overflow-hidden">
+                <div className="flex lg:hidden overflow-x-auto space-x-4 pb-4 -mx-2 px-2 snap-x snap-mandatory">
+                  {nfts.map((nft) => (
+                    <Card
+                      key={nft.id}
+                      className="min-w-[240px] snap-center flex-shrink-0 p-4 bg-white/5 border-white/10 hover:bg-white/10 transition-all duration-300"
+                    >
+                      <img src={nft.image} alt={nft.name} className="w-full h-40 object-cover rounded-lg mb-3" />
+                      <h3 className="text-foreground font-semibold mb-2">{nft.name}</h3>
+                      <Button className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary text-white text-sm">
+                        Stake This NFT
+                      </Button>
+                    </Card>
+                  ))}
+                </div>
+
+                {/* Desktop grid */}
+                <div className="hidden lg:grid lg:grid-cols-3 gap-6">
+                  {nfts.map((nft) => (
+                    <Card
+                      key={nft.id}
+                      className="p-4 bg-white/5 border-white/10 hover:bg-white/10 transition-all duration-300"
+                    >
+                      <img src={nft.image} alt={nft.name} className="w-full h-40 object-cover rounded-lg mb-3" />
+                      <h3 className="text-foreground font-semibold mb-2">{nft.name}</h3>
+                      <Button className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary text-white text-sm">
+                        Stake This NFT
+                      </Button>
+                    </Card>
+                  ))}
+                </div>
               </div>
 
               <div className="text-center">
