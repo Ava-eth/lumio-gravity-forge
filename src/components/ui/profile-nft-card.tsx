@@ -11,10 +11,23 @@ import { useToast } from "@/hooks/use-toast";
 import { useWallet } from "@/hooks/useWallet";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { parseEther } from "viem";
+import { useWriteContract, useWaitForTransactionReceipt } from "wagmi";
+import { MARKETPLACE_CONTRACT_ADDRESS } from "@/config/contracts";
+import { gravityChain } from "@/config/wagmi";
 
-// --- ADDED IMPORT AS REQUESTED ---
-// Note: This might be redundant if your useMarketplace hook already has the full ABI
-import { MARKETPLACE_ABI } from "@/config/contracts";
+// Standard ERC721 ABI for approval
+const ERC721_APPROVE_ABI = [
+  {
+    inputs: [
+      { name: "to", type: "address" },
+      { name: "tokenId", type: "uint256" }
+    ],
+    name: "approve",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+] as const;
 
 interface ProfileNFTCardProps {
   nft: any;
@@ -27,6 +40,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
   const { toast } = useToast();
   const { address } = useWallet();
   const marketplace = useMarketplace();
+  const { writeContractAsync } = useWriteContract();
 
   const [isListingOpen, setIsListingOpen] = useState(false);
   const [listingForm, setListingForm] = useState({
@@ -57,7 +71,6 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
       return;
     }
 
-    // --- ADDED WALLET/HOOK CHECK ---
     if (!marketplace || !address) {
       toast({
         title: "Error",
@@ -66,7 +79,6 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
       });
       return;
     }
-    // --- END CHECK ---
 
     setIsUpdating(true);
     try {
@@ -74,22 +86,27 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
       const tokenId = BigInt(nft.token_id);
       const collectionAddress = nft.contract_address;
 
-      // --- ADDED CUSTOM APPROVAL STEP ---
+      // Step 1: Approve NFT using ERC721 approve function
       toast({
-        title: "Step 1: Approve Marketplace",
-        description: "Please approve the transaction to allow the marketplace to list your NFT.",
+        title: "Step 1: Approve NFT",
+        description: "Please approve the marketplace to transfer your NFT.",
       });
 
-      // --- THIS IS THE FIX ---
-await marketplace.approveNFT(collectionAddress, tokenId);
+      await writeContractAsync({
+        address: collectionAddress as `0x${string}`,
+        abi: ERC721_APPROVE_ABI,
+        functionName: "approve",
+        args: [MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`, tokenId],
+        account: address as `0x${string}`,
+        chain: gravityChain,
+      });
 
       toast({
-        title: "Approval Successful",
+        title: "Approval Confirmed",
         description: "Now listing your NFT...",
       });
-      // --- END CUSTOM APPROVAL STEP ---
 
-      // --- Step 2: List the NFT (Existing Logic) ---
+      // Step 2: List the NFT on marketplace
       if (listingForm.listing_type === "auction") {
         const duration = BigInt(parseInt(listingForm.auction_duration) * 3600);
         await marketplace.createAuction(
