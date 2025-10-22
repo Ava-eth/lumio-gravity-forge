@@ -11,19 +11,21 @@ const GALXE_CONTRACT = "0xE84050261CB0A35982Ea0f6F3D9DFF4b8ED3C012"; // Galxe Pa
 const GRAVITY_DOMAIN_CONTRACT = "0xF8D9d86A4594ffc975CA9C760c5887BD9A3b6232"; // .g Domain contract
 const GRAVITY_CHAIN_ID = 1625;
 const BNB_CHAIN_ID = 56;
-const API_KEY = "TCF66SG1F89A2P82H5YHE1IVY12HTKFBG9"; // your Etherscan-style API key
+const API_KEY = "TCF66SG1F89A2P82H5YHE1IVY12HTKFBG9"; // your API key
 
 const Terms = () => {
   const { address } = useAccount();
 
   // ✅ State variables
   const [externalAddress, setExternalAddress] = useState("");
+  const [domainAddress, setDomainAddress] = useState("");
 
   const [galxeStatus, setGalxeStatus] = useState<"not_connected" | "checking" | "success" | "failed">("not_connected");
 
-  const [domainStatus, setDomainStatus] = useState<"not_connected" | "checking" | "has_domain" | "no_domain">(
-    "not_connected",
-  );
+  const [domainStatus, setDomainStatus] = useState<
+    "not_connected" | "checking" | "has_domain" | "expired" | "no_domain"
+  >("not_connected");
+  const [domainInfo, setDomainInfo] = useState<{ name?: string; expiration?: string } | null>(null);
 
   // =========================================================
   // 🪪 1. GALXE PASSPORT VERIFICATION (BNB CHAIN)
@@ -59,22 +61,47 @@ const Terms = () => {
 
     try {
       setDomainStatus("checking");
+      setDomainInfo(null);
 
-      // 🔹 Uses Gravity Chain's API endpoint (replace with your own API URL)
+      // 🔹 Uses Gravity Chain's NFT API (replace with your actual API endpoint)
       const response = await fetch(
         `https://api.gravitychain.io/v2/account/${walletAddress}/nfts?contract=${GRAVITY_DOMAIN_CONTRACT}&chainid=${GRAVITY_CHAIN_ID}`,
       );
-
       const data = await response.json();
 
-      // ✅ Check for actual ownership of a .g domain
-      const ownsDomain =
+      // ✅ Check if the user currently owns a .g domain
+      const ownedDomain =
         data &&
         Array.isArray(data.result) &&
-        data.result.some((item: any) => item.owner?.toLowerCase() === walletAddress.toLowerCase());
+        data.result.find(
+          (item: any) =>
+            item.owner?.toLowerCase() === walletAddress.toLowerCase() &&
+            item.metadata &&
+            item.metadata.name?.endsWith(".g"),
+        );
 
-      if (ownsDomain) {
-        setDomainStatus("has_domain");
+      if (ownedDomain) {
+        // 🕒 Attempt to fetch expiration date if metadata contains it
+        const expirationDate =
+          ownedDomain.metadata?.attributes?.find(
+            (attr: any) =>
+              attr.trait_type?.toLowerCase() === "expiration" || attr.trait_type?.toLowerCase() === "expiry",
+          )?.value || null;
+
+        // 🧠 If expiration exists and is in the past, mark as expired
+        if (expirationDate && new Date(expirationDate).getTime() < Date.now()) {
+          setDomainStatus("expired");
+          setDomainInfo({
+            name: ownedDomain.metadata.name,
+            expiration: expirationDate,
+          });
+        } else {
+          setDomainStatus("has_domain");
+          setDomainInfo({
+            name: ownedDomain.metadata.name,
+            expiration: expirationDate || "Unknown",
+          });
+        }
       } else {
         setDomainStatus("no_domain");
       }
@@ -118,22 +145,19 @@ const Terms = () => {
             <p className="text-red-200">⚠️ No Galxe Passport found. Please get verified on Galxe.</p>
           )}
 
-          {/* 🔹 External Wallet Input */}
+          {/* 🔹 External Wallet Input for Galxe */}
           <div className="flex flex-col sm:flex-row gap-3 justify-center items-center mt-6">
             <Input
-              placeholder="Enter wallet address to verify"
+              placeholder="Enter wallet address to verify Galxe"
               value={externalAddress}
               onChange={(e) => setExternalAddress(e.target.value)}
               className="max-w-md bg-white text-black placeholder-gray-500"
             />
             <Button
-              onClick={() => {
-                verifyGalxePassport(externalAddress);
-                verifyGDomainOwnership(externalAddress);
-              }}
+              onClick={() => verifyGalxePassport(externalAddress)}
               className="bg-gradient-to-r from-lumio-primary to-lumio-secondary text-white px-6 py-2"
             >
-              Verify Wallet
+              Verify Galxe
             </Button>
           </div>
         </div>
@@ -149,11 +173,39 @@ const Terms = () => {
           {domainStatus === "not_connected" && <p>🔌 Connect your wallet to check for .g domain ownership.</p>}
           {domainStatus === "checking" && <p>⏳ Scanning the Gravity network for your .g domain...</p>}
           {domainStatus === "has_domain" && (
-            <p className="text-green-200">🌐 Congrats! You own a .g domain on Gravity Chain.</p>
+            <div>
+              <p className="text-green-200">🌐 Congrats! You own a .g domain on Gravity Chain.</p>
+              {domainInfo && (
+                <p className="text-sm text-blue-200 mt-2">
+                  Domain: <strong>{domainInfo.name}</strong> — Expires: <strong>{domainInfo.expiration}</strong>
+                </p>
+              )}
+            </div>
+          )}
+          {domainStatus === "expired" && (
+            <p className="text-yellow-200">
+              ⚠️ Your .g domain <strong>{domainInfo?.name}</strong> has expired on {domainInfo?.expiration}.
+            </p>
           )}
           {domainStatus === "no_domain" && (
             <p className="text-red-200">🚫 No .g domain found. Consider registering one to unlock features.</p>
           )}
+
+          {/* 🔹 External Wallet Input for .G Domain */}
+          <div className="flex flex-col sm:flex-row gap-3 justify-center items-center mt-6">
+            <Input
+              placeholder="Enter wallet address to verify .g domain"
+              value={domainAddress}
+              onChange={(e) => setDomainAddress(e.target.value)}
+              className="max-w-md bg-white text-black placeholder-gray-500"
+            />
+            <Button
+              onClick={() => verifyGDomainOwnership(domainAddress)}
+              className="bg-gradient-to-r from-pink-500 to-purple-500 text-white px-6 py-2"
+            >
+              Check .G Domain
+            </Button>
+          </div>
         </div>
       </section>
 
