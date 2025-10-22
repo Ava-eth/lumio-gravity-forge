@@ -1,21 +1,3 @@
-You're right, the desktop UI for the flipped panel was broken.
-
-The issue was a redundant nested grid. The code was creating a `lg:grid` and then *inside* that, another `lg:grid`, which was also duplicating your NFT mapping logic.
-
-I've fixed this by:
-
-1.  Using a **single `map` function** for the NFTs.
-2.  Applying responsive classes to the container and items directly, so it's a **horizontal scrolling `flex` on mobile** and a **`grid` on desktop**.
-
-This cleans up the code, removes the duplication, and fixes the broken desktop layout.
-
------
-
-### Corrected `StakingSection.tsx`
-
-Here is the full file with the fix applied.
-
-```tsx
 import { useState } from "react";
 import { Lock, Trophy, Coins, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -151,4 +133,3 @@ export function StakingSection() {
     </section>
   );
 }
-```
