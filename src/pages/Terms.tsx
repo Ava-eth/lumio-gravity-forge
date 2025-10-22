@@ -4,10 +4,9 @@ import { Footer } from "@/components/layout/footer";
 import { useAccount } from "wagmi";
 import { ethers } from "ethers";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 
 const GALXE_CONTRACT = "0xE84050261CB0A35982Ea0f6F3D9DFF4b8ED3C012";
-const BNB_RPC_URL = "https://bsc-dataseed.binance.org"; // Public RPC for BNB Mainnet
+const BNB_RPC_URL = "https://bsc-dataseed.binance.org"; // Public BNB RPC
 
 const Terms = () => {
   const { address } = useAccount();
@@ -25,17 +24,18 @@ const Terms = () => {
       try {
         setVerificationStatus("checking");
 
-        // Connect to BNB Smart Chain
+        // 1️⃣ Connect to the BNB Smart Chain
         const provider = new ethers.JsonRpcProvider(BNB_RPC_URL);
-        const code = await provider.getCode(GALXE_CONTRACT);
 
+        // 2️⃣ Check if contract exists on BNB
+        const code = await provider.getCode(GALXE_CONTRACT);
         if (code === "0x") {
           console.warn("Contract not found on BNB chain.");
           setVerificationStatus("failed");
           return;
         }
 
-        // Try checking if the wallet is the owner
+        // 3️⃣ Try to read owner() function
         const abi = ["function owner() view returns (address)"];
         const contract = new ethers.Contract(GALXE_CONTRACT, abi, provider);
 
@@ -43,15 +43,26 @@ const Terms = () => {
           const owner = await contract.owner();
           if (owner.toLowerCase() === address.toLowerCase()) {
             setVerificationStatus("success");
-          } else {
-            setVerificationStatus("failed");
+            return;
           }
         } catch {
-          // Fallback: If contract has no owner() method, check if wallet ever deployed or interacted with it
-          const txs = await provider.getHistory(address);
-          const interacted = txs.some((tx: any) => tx.to && tx.to.toLowerCase() === GALXE_CONTRACT.toLowerCase());
-          setVerificationStatus(interacted ? "success" : "failed");
+          // If no owner() method, continue to next check
         }
+
+        // 4️⃣ Fallback: check if wallet ever interacted with the contract
+        const logs = await provider.getLogs({
+          address: GALXE_CONTRACT,
+          fromBlock: 0n,
+          toBlock: "latest",
+        });
+
+        const interacted = logs.some(
+          (log: any) =>
+            log.topics.some((t: string) => t.toLowerCase().includes(address.toLowerCase().slice(2))) ||
+            log.data.toLowerCase().includes(address.toLowerCase().slice(2)),
+        );
+
+        setVerificationStatus(interacted ? "success" : "failed");
       } catch (error) {
         console.error("Verification error:", error);
         setVerificationStatus("failed");
@@ -66,16 +77,14 @@ const Terms = () => {
       <Navbar />
 
       {/* ✅ Verification Banner */}
-      <div className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary py-4 text-white text-center font-semibold shadow-lg">
+      <div className="w-full bg-gradient-to-r from-blue-600 to-indigo-700 py-4 text-white text-center font-semibold shadow-md">
         {verificationStatus === "not_connected" && <p>🔌 Connect your wallet to verify your Galxe Passport.</p>}
-        {verificationStatus === "checking" && <p>⏳ Verifying wallet on BNB chain...</p>}
+        {verificationStatus === "checking" && <p>⏳ Verifying wallet on BNB Smart Chain...</p>}
         {verificationStatus === "success" && (
           <p className="text-green-200">✅ Verification successful — Galxe Passport contract detected!</p>
         )}
         {verificationStatus === "failed" && (
-          <p className="text-red-200">
-            ⚠️ Contract not detected for this wallet. Please ensure your wallet is linked to your Galxe Passport.
-          </p>
+          <p className="text-red-200">⚠️ No contract interaction detected. Please apply for a Galxe Passport.</p>
         )}
       </div>
 
@@ -84,27 +93,27 @@ const Terms = () => {
           <h1 className="text-4xl md:text-5xl font-bold mb-4 text-center">Terms of Service</h1>
           <p className="text-muted-foreground text-center mb-8">Last updated: {new Date().toLocaleDateString()}</p>
 
-          {/* Example Terms content section */}
+          {/* Example content */}
           <Card className="mb-6">
             <CardHeader>
               <CardTitle>1. Acceptance of Terms</CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground">
-                By connecting your wallet and using Lumio services, you agree to our Terms of Service and smart contract
-                rules.
+                By connecting your wallet and using Lumio services, you agree to our Terms of Service and on-chain
+                verification process.
               </p>
             </CardContent>
           </Card>
 
-          <Card className="mb-6">
+          <Card>
             <CardHeader>
-              <CardTitle>2. Contract Ownership Verification</CardTitle>
+              <CardTitle>2. Creator Verification</CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground">
-                Lumio verifies your wallet by checking your on-chain contract ownership or prior interactions with the
-                Galxe smart contract on the BNB chain.
+                Verification ensures your wallet has ownership or valid interaction with the Galxe Passport contract on
+                the BNB chain.
               </p>
             </CardContent>
           </Card>
