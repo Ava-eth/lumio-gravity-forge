@@ -1,3 +1,21 @@
+You're right, the desktop UI for the flipped panel was broken.
+
+The issue was a redundant nested grid. The code was creating a `lg:grid` and then *inside* that, another `lg:grid`, which was also duplicating your NFT mapping logic.
+
+I've fixed this by:
+
+1.  Using a **single `map` function** for the NFTs.
+2.  Applying responsive classes to the container and items directly, so it's a **horizontal scrolling `flex` on mobile** and a **`grid` on desktop**.
+
+This cleans up the code, removes the duplication, and fixes the broken desktop layout.
+
+-----
+
+### Corrected `StakingSection.tsx`
+
+Here is the full file with the fix applied.
+
+```tsx
 import { useState } from "react";
 import { Lock, Trophy, Coins, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -87,39 +105,23 @@ export function StakingSection() {
                 Select NFTs you wish to stake. Rewards, duration, and APY are TBD.
               </p>
 
-              {/* NFT Grid — scrollable on mobile */}
-              <div className="block lg:grid lg:grid-cols-3 gap-6 mb-8 overflow-hidden">
-                <div className="flex lg:hidden overflow-x-auto space-x-4 pb-4 -mx-2 px-2 snap-x snap-mandatory">
-                  {nfts.map((nft) => (
-                    <Card
-                      key={nft.id}
-                      className="min-w-[240px] snap-center flex-shrink-0 p-4 bg-white/5 border-white/10 hover:bg-white/10 transition-all duration-300"
-                    >
-                      <img src={nft.image} alt={nft.name} className="w-full h-40 object-cover rounded-lg mb-3" />
-                      <h3 className="text-foreground font-semibold mb-2">{nft.name}</h3>
-                      <Button className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary text-white text-sm">
-                        Stake This NFT
-                      </Button>
-                    </Card>
-                  ))}
-                </div>
-
-                {/* Desktop grid */}
-                <div className="hidden lg:grid lg:grid-cols-3 gap-6">
-                  {nfts.map((nft) => (
-                    <Card
-                      key={nft.id}
-                      className="p-4 bg-white/5 border-white/10 hover:bg-white/10 transition-all duration-300"
-                    >
-                      <img src={nft.image} alt={nft.name} className="w-full h-40 object-cover rounded-lg mb-3" />
-                      <h3 className="text-foreground font-semibold mb-2">{nft.name}</h3>
-                      <Button className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary text-white text-sm">
-                        Stake This NFT
-                      </Button>
-                    </Card>
-                  ))}
-                </div>
+              {/* --- THIS IS THE FIX --- */}
+              {/* Single responsive grid: flex-scroll on mobile, grid on desktop */}
+              <div className="flex lg:grid lg:grid-cols-3 gap-6 mb-8 overflow-x-auto lg:overflow-x-visible space-x-4 lg:space-x-0 pb-4 lg:pb-0 -mx-2 lg:mx-0 px-2 lg:px-0 snap-x snap-mandatory lg:snap-none">
+                {nfts.map((nft) => (
+                  <Card
+                    key={nft.id}
+                    className="min-w-[240px] lg:min-w-0 snap-center lg:snap-align-none flex-shrink-0 lg:flex-shrink p-4 bg-white/5 border-white/10 hover:bg-white/10 transition-all duration-300"
+                  >
+                    <img src={nft.image} alt={nft.name} className="w-full h-40 object-cover rounded-lg mb-3" />
+                    <h3 className="text-foreground font-semibold mb-2">{nft.name}</h3>
+                    <Button className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary text-white text-sm">
+                      Stake This NFT
+                    </Button>
+                  </Card>
+                ))}
               </div>
+              {/* --- END FIX --- */}
 
               <div className="text-center">
                 <Button variant="secondary" className="bg-white/20 hover:bg-white/30 text-white text-sm px-8 py-3">
@@ -149,3 +151,4 @@ export function StakingSection() {
     </section>
   );
 }
+```
