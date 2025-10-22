@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const GALXE_CONTRACT = "0xE84050261CB0A35982Ea0f6F3D9DFF4b8ED3C012";
 const BNB_CHAIN_ID = 56;
-const API_KEY = "YourApiKeyToken"; // <-- Replace with any Etherscan-like API key (ok for testing)
+const API_KEY = "TCF66SG1F89A2P82H5YHE1IVY12HTKFBG9"; // <-- Replace with any Etherscan-like API key (ok for testing)
 
 const Terms = () => {
   const { address } = useAccount();
