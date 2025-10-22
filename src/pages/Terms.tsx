@@ -7,11 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 // ✅ Contract + Chain Configuration
-const GALXE_CONTRACT = "0xE84050261CB0A35982Ea0f6F3D9DFF4b8ED3C012"; // Galxe Passport
+const GALXE_CONTRACT = "0xE84050261CB0A35982Ea0f6F3D9DFF4b8ED3C012"; // Galxe Passport (BNB)
 const GRAVITY_DOMAIN_CONTRACT = "0xF8D9d86A4594ffc975CA9C760c5887BD9A3b6232"; // .g Domain contract
-const GRAVITY_CHAIN_ID = 1625;
-const BNB_CHAIN_ID = 56;
-const API_KEY = "TCF66SG1F89A2P82H5YHE1IVY12HTKFBG9"; // your API key
+const GRAVITY_CHAIN_ID = 1625; // Gravity Chain
+const BNB_CHAIN_ID = 56; // BNB Smart Chain
+const API_KEY = "TCF66SG1F89A2P82H5YHE1IVY12HTKFBG9"; // Your API key
 
 const Terms = () => {
   const { address } = useAccount();
@@ -25,6 +25,7 @@ const Terms = () => {
   const [domainStatus, setDomainStatus] = useState<
     "not_connected" | "checking" | "has_domain" | "expired" | "no_domain"
   >("not_connected");
+
   const [domainInfo, setDomainInfo] = useState<{ name?: string; expiration?: string } | null>(null);
 
   // =========================================================
@@ -32,18 +33,19 @@ const Terms = () => {
   // =========================================================
   const verifyGalxePassport = async (walletAddress: string) => {
     if (!walletAddress) return;
+    setGalxeStatus("checking");
 
     try {
-      setGalxeStatus("checking");
-
       const response = await fetch(
         `https://api.etherscan.io/v2/api?chainid=${BNB_CHAIN_ID}&module=account&action=tokennfttx&address=${walletAddress}&contractaddress=${GALXE_CONTRACT}&page=1&offset=1&sort=desc&apikey=${API_KEY}`,
       );
-
       const data = await response.json();
 
       if (data.status === "1" && data.result && data.result.length > 0) {
-        setGalxeStatus("success");
+        const latestTx = data.result[0];
+        const owns = latestTx.to?.toLowerCase() === walletAddress.toLowerCase();
+        if (owns) setGalxeStatus("success");
+        else setGalxeStatus("failed");
       } else {
         setGalxeStatus("failed");
       }
@@ -54,57 +56,57 @@ const Terms = () => {
   };
 
   // =========================================================
-  // 🌐 2. .G DOMAIN VERIFICATION (GRAVITY CHAIN)
+  // 🌐 2. .G DOMAIN VERIFICATION (ETH v2 API on Gravity Chain)
   // =========================================================
   const verifyGDomainOwnership = async (walletAddress: string) => {
     if (!walletAddress) return;
+    setDomainStatus("checking");
+    setDomainInfo(null);
 
     try {
-      setDomainStatus("checking");
-      setDomainInfo(null);
-
-      // 🔹 Uses Gravity Chain's NFT API (replace with your actual API endpoint)
+      // ✅ Fetch NFT transfer history via ETH v2 API
       const response = await fetch(
-        `https://api.etherscan.io/v2/api?chainid=${GRAVITY_CHAIN_ID_CHAIN_ID}&module=account&action=tokennfttx&address=${walletAddress}&contractaddress=${GRAVITY_DOMAIN_CONTRACT_CONTRACT}&page=1&offset=1&sort=desc&apikey=${API_KEY}`,,
+        `https://api.etherscan.io/v2/api?chainid=${GRAVITY_CHAIN_ID}&module=account&action=tokennfttx&address=${walletAddress}&contractaddress=${GRAVITY_DOMAIN_CONTRACT}&page=1&offset=10&sort=desc&apikey=${API_KEY}`,
       );
       const data = await response.json();
 
-      // ✅ Check if the user currently owns a .g domain
-      const ownedDomain =
-        data &&
-        Array.isArray(data.result) &&
-        data.result.find(
-          (item: any) =>
-            item.owner?.toLowerCase() === walletAddress.toLowerCase() &&
-            item.metadata &&
-            item.metadata.name?.endsWith(".g"),
-        );
-
-      if (ownedDomain) {
-        // 🕒 Attempt to fetch expiration date if metadata contains it
-        const expirationDate =
-          ownedDomain.metadata?.attributes?.find(
-            (attr: any) =>
-              attr.trait_type?.toLowerCase() === "expiration" || attr.trait_type?.toLowerCase() === "expiry",
-          )?.value || null;
-
-        // 🧠 If expiration exists and is in the past, mark as expired
-        if (expirationDate && new Date(expirationDate).getTime() < Date.now()) {
-          setDomainStatus("expired");
-          setDomainInfo({
-            name: ownedDomain.metadata.name,
-            expiration: expirationDate,
-          });
-        } else {
-          setDomainStatus("has_domain");
-          setDomainInfo({
-            name: ownedDomain.metadata.name,
-            expiration: expirationDate || "Unknown",
-          });
-        }
-      } else {
+      if (data.status !== "1" || !data.result || data.result.length === 0) {
         setDomainStatus("no_domain");
+        return;
       }
+
+      // ✅ Find the most recent transfer related to .g domain ownership
+      const latestTx = data.result.find((tx: any) => tx.to?.toLowerCase() === walletAddress.toLowerCase());
+
+      if (!latestTx) {
+        setDomainStatus("no_domain");
+        return;
+      }
+
+      // ✅ Fetch metadata to extract domain name and expiration date
+      const metadataRes = await fetch(
+        `https://api.etherscan.io/v2/api?chainid=${GRAVITY_CHAIN_ID}&module=token&action=tokenmetadata&contractaddress=${GRAVITY_DOMAIN_CONTRACT}&tokenid=${latestTx.tokenID}&apikey=${API_KEY}`,
+      );
+      const metadata = await metadataRes.json();
+
+      const name = metadata?.result?.name || metadata?.result?.metadata?.name || `Domain #${latestTx.tokenID}`;
+
+      const expiration =
+        metadata?.result?.attributes?.find(
+          (attr: any) => attr.trait_type?.toLowerCase() === "expiration" || attr.trait_type?.toLowerCase() === "expiry",
+        )?.value || null;
+
+      // ✅ Check expiration validity
+      if (expiration && new Date(expiration).getTime() < Date.now()) {
+        setDomainStatus("expired");
+      } else {
+        setDomainStatus("has_domain");
+      }
+
+      setDomainInfo({
+        name,
+        expiration: expiration || "Unknown",
+      });
     } catch (error) {
       console.error(".g domain verification error:", error);
       setDomainStatus("no_domain");
@@ -132,7 +134,7 @@ const Terms = () => {
       <Navbar />
 
       {/* ===================================================== */}
-      {/* 🪪 GALXE PASSPORT VERIFICATION SECTION */}
+      {/* 🪪 GALXE PASSPORT VERIFICATION */}
       {/* ===================================================== */}
       <section className="w-full bg-gradient-to-r from-blue-600 to-indigo-700 py-16 px-6 text-white text-center font-semibold shadow-md">
         <div className="max-w-2xl mx-auto space-y-6">
@@ -145,7 +147,7 @@ const Terms = () => {
             <p className="text-red-200">⚠️ No Galxe Passport found. Please get verified on Galxe.</p>
           )}
 
-          {/* 🔹 External Wallet Input for Galxe */}
+          {/* External wallet input for Galxe check */}
           <div className="flex flex-col sm:flex-row gap-3 justify-center items-center mt-6">
             <Input
               placeholder="Enter wallet address to verify Galxe"
@@ -164,7 +166,7 @@ const Terms = () => {
       </section>
 
       {/* ===================================================== */}
-      {/* 🌐 .G DOMAIN VERIFICATION SECTION */}
+      {/* 🌐 .G DOMAIN VERIFICATION */}
       {/* ===================================================== */}
       <section className="w-full bg-gradient-to-r from-purple-600 to-pink-700 py-16 px-6 text-white text-center font-semibold shadow-md">
         <div className="max-w-2xl mx-auto space-y-6">
@@ -191,7 +193,7 @@ const Terms = () => {
             <p className="text-red-200">🚫 No .g domain found. Consider registering one to unlock features.</p>
           )}
 
-          {/* 🔹 External Wallet Input for .G Domain */}
+          {/* External wallet input for .g domain check */}
           <div className="flex flex-col sm:flex-row gap-3 justify-center items-center mt-6">
             <Input
               placeholder="Enter wallet address to verify .g domain"
