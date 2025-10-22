@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { Lock, Trophy, Coins, TrendingUp, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -8,6 +8,12 @@ import nft3 from "@/assets/nft-3.jpg";
 
 export function StakingSection() {
   const [showStakingPanel, setShowStakingPanel] = useState(false);
+  // State to hold the dynamic height of the active panel
+  const [panelHeight, setPanelHeight] = useState(0);
+
+  // Refs for measuring the height of the front and back panels
+  const frontRef = useRef<HTMLDivElement>(null);
+  const backRef = useRef<HTMLDivElement>(null);
 
   const stats = [
     { icon: Lock, label: "Total Staked", value: "TBD", suffix: "NFTs" },
@@ -16,29 +22,63 @@ export function StakingSection() {
     { icon: TrendingUp, label: "APY", value: "TBD", suffix: "%" },
   ];
 
-  const nfts = [
-    { id: 1, name: "NFT #001", image: nft1 },
-    { id: 2, name: "NFT #002", image: nft2 },
-    { id: 3, name: "NFT #003", image: nft3 },
-  ];
+  const nfts = useMemo(
+    () => [
+      { id: 1, name: "NFT #001", image: nft1 },
+      { id: 2, name: "NFT #002", image: nft2 },
+      { id: 3, name: "NFT #003", image: nft3 },
+    ],
+    [],
+  );
+
+  // Effect to measure and set the container height
+  useEffect(() => {
+    // We need to run this *after* the flip state changes (and the DOM updates)
+    const updateHeight = () => {
+      let height = 0;
+      if (showStakingPanel && backRef.current) {
+        // Measure back panel if visible
+        height = backRef.current.offsetHeight;
+      } else if (!showStakingPanel && frontRef.current) {
+        // Measure front panel if visible
+        height = frontRef.current.offsetHeight;
+      }
+
+      // Add padding/margin space to ensure flip doesn't clip
+      setPanelHeight(height > 0 ? height + 10 : 0);
+    };
+
+    // Use a small delay to ensure rendering is complete before measuring
+    const timeout = setTimeout(updateHeight, 50);
+
+    // Also run on window resize
+    window.addEventListener("resize", updateHeight);
+
+    // Initial measurement
+    updateHeight();
+
+    return () => {
+      clearTimeout(timeout);
+      window.removeEventListener("resize", updateHeight);
+    };
+  }, [showStakingPanel, nfts.length]); // Dependency on flip state and content length
 
   return (
     <section className="relative px-[16px] py-20">
-      {/* FIX 1: Added "perspective-1000" class to the container.
-        This class is defined in the <style> tag below.
-      */}
       <div className="container mx-auto max-w-6xl perspective-1000">
         <div
+          // Apply dynamic height to the flipper container
+          style={{ height: panelHeight > 0 ? `${panelHeight}px` : "auto" }}
           className={`
             relative transition-transform duration-700 transform-style-preserve-3d
             ${showStakingPanel ? "rotate-y-180" : ""}
           `}
         >
-          {/* Front Side - Stats View
-            FIX 2: This side MUST NOT be "absolute". It needs to have
-            natural height so the container isn't 0px tall.
-          */}
-          <div className="backface-hidden">
+          {/* Front Side - Stats View */}
+          <div
+            ref={frontRef} // Attach ref for height measurement
+            className={`backface-hidden ${showStakingPanel ? "absolute w-full invisible" : "relative"}`}
+          >
             <div className="text-left mb-12">
               <h2 className="text-2xl font-bold text-foreground">Stake</h2>
             </div>
@@ -76,11 +116,18 @@ export function StakingSection() {
             </div>
           </div>
 
-          {/* Back Side - Staking Panel
-            FIX 3: This side MUST be "absolute" to fill the parent.
-            FIX 4: Removed "bg-lumio-surface/80" and "backdrop-blur-lg" as requested.
-          */}
-          <div className="absolute inset-0 rotate-y-180 backface-hidden rounded-xl p-8 shadow-lg border border-white/10">
+          {/* Back Side - Staking Panel */}
+          <div
+            ref={backRef} // Attach ref for height measurement
+            // Use absolute inset-0 to position over the front side.
+            className={`absolute inset-0 rotate-y-180 backface-hidden rounded-xl p-8 shadow-lg border border-white/10`}
+            // We use 'opacity-0 pointer-events-none' when it's hidden to ensure it doesn't affect layout
+            style={{
+              opacity: showStakingPanel ? 1 : 0,
+              pointerEvents: showStakingPanel ? "auto" : "none",
+              transform: showStakingPanel ? "rotateY(180deg)" : "rotateY(180deg)",
+            }}
+          >
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold text-foreground">Stake NFTs</h2>
               <Button
@@ -123,10 +170,8 @@ export function StakingSection() {
         </div>
       </div>
 
-      {/* FIX 5: Re-added the <style> tag to ensure 3D transforms work
-        even if Tailwind JIT isn't configured for them.
-      */}
       <style>{`
+        /* Essential 3D styles */
         .perspective-1000 {
           perspective: 1000px;
         }
