@@ -17,7 +17,6 @@ const fallbackProjects = [
     mintDate: "Dec 15, 2024",
     totalSupply: 10000,
     followers: 8420,
-    isLive: true,
   },
   {
     id: "2",
@@ -42,7 +41,7 @@ const fallbackProjects = [
     image: nft4,
     title: "Cosmic Voyagers",
     description: "Interstellar travelers exploring distant galaxies.",
-    mintDate: "Jan 1, 2025",
+    mintDate: "Jan 1, 2026",
     totalSupply: 8000,
     followers: 4920,
   },
@@ -71,7 +70,6 @@ export function UpcomingProjects() {
               mintDate: p.mint_date ? new Date(p.mint_date).toLocaleDateString() : "TBA",
               totalSupply: p.total_supply,
               followers: p.followers,
-              isLive: p.is_live,
             })),
           );
         }
@@ -83,57 +81,53 @@ export function UpcomingProjects() {
   }, []);
 
   return (
-    <section className="relative py-20 px-4 sm:px-8">
+    <section className="relative py-16 px-4 sm:px-8">
       {/* Header */}
       <div className="text-left mb-10">
         <h2 className="text-3xl font-bold text-foreground tracking-tight">Coming to Lumio</h2>
         <p className="text-muted-foreground mt-2">Discover the next generation of NFT drops</p>
       </div>
 
-      {/* Carousel */}
-      <div className="w-full relative">
-        <Carousel opts={{ align: "start", loop: true }} plugins={[Autoplay({ delay: 4000 })]} className="w-full">
-          <CarouselContent className="-ml-3">
-            {upcomingProjects.map((project) => (
-              <CarouselItem key={project.id} className="pl-3 basis-full sm:basis-1/2 md:basis-1/3 lg:basis-1/4">
-                <div className="relative h-[250px] rounded-xl overflow-hidden group border border-white/10 backdrop-blur-md bg-white/5 shadow-lg hover:shadow-2xl transition-all duration-500">
-                  {/* Image */}
-                  <img
-                    src={project.image}
-                    alt={project.title}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  />
+      {/* Banners Carousel */}
+      <Carousel opts={{ align: "start", loop: true }} plugins={[Autoplay({ delay: 5000 })]} className="w-full">
+        <CarouselContent>
+          {upcomingProjects.map((project) => (
+            <CarouselItem key={project.id} className="basis-full sm:basis-1/2 md:basis-1/2 lg:basis-1/3 px-2">
+              <div className="relative h-[220px] sm:h-[260px] md:h-[300px] rounded-2xl overflow-hidden group bg-white/5 backdrop-blur-md border border-white/10 transition-all duration-500 shadow-md hover:shadow-2xl">
+                {/* Background Image */}
+                <img
+                  src={project.image}
+                  alt={project.title}
+                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                />
 
-                  {/* Gradient overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                {/* Subtle gradient overlay */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
 
-                  {/* Always-visible title */}
-                  <div className="absolute bottom-4 left-4 text-white">
-                    <h3 className="text-lg font-semibold">{project.title}</h3>
-                  </div>
-
-                  {/* Hover overlay */}
-                  <div className="absolute bottom-[-50%] left-0 w-full bg-black/70 backdrop-blur-md text-white p-4 rounded-t-xl transition-all duration-500 ease-out group-hover:bottom-0">
-                    <p className="text-xs mb-2">{project.description}</p>
-                    <div className="flex flex-wrap gap-3 text-[11px] sm:text-xs text-gray-300 mb-3">
-                      <span>Mint: {project.mintDate}</span>
-                      <span>Supply: {project.totalSupply?.toLocaleString()}</span>
-                      <span>Followers: {project.followers?.toLocaleString()}</span>
-                    </div>
-                    <Button variant="secondary" className="bg-white/20 hover:bg-white/30 text-white text-xs px-3 py-1">
-                      View Project
-                    </Button>
-                  </div>
+                {/* Title always visible */}
+                <div className="absolute bottom-5 left-6 text-white">
+                  <h3 className="text-xl font-semibold drop-shadow-lg">{project.title}</h3>
                 </div>
-              </CarouselItem>
-            ))}
-          </CarouselContent>
 
-          {/* Carousel Controls */}
-          <CarouselPrevious className="left-2 md:left-4 bg-white/10 hover:bg-white/20 text-white" />
-          <CarouselNext className="right-2 md:right-4 bg-white/10 hover:bg-white/20 text-white" />
-        </Carousel>
-      </div>
+                {/* Hover reveal info panel */}
+                <div className="absolute bottom-[-60%] left-0 w-full bg-black/60 backdrop-blur-md text-white p-5 rounded-t-2xl transition-all duration-500 ease-out group-hover:bottom-0">
+                  <p className="text-sm mb-3">{project.description}</p>
+                  <div className="flex flex-wrap gap-5 text-xs text-gray-300 mb-4">
+                    <span>Mint: {project.mintDate}</span>
+                    <span>Supply: {project.totalSupply?.toLocaleString()}</span>
+                    <span>Followers: {project.followers?.toLocaleString()}</span>
+                  </div>
+                  <Button className="bg-white/20 hover:bg-white/30 text-white text-xs px-4 py-1">View Project</Button>
+                </div>
+              </div>
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+
+        {/* Navigation Buttons */}
+        <CarouselPrevious className="left-2 md:left-4 bg-white/10 hover:bg-white/20 text-white" />
+        <CarouselNext className="right-2 md:right-4 bg-white/10 hover:bg-white/20 text-white" />
+      </Carousel>
     </section>
   );
 }
