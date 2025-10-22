@@ -83,7 +83,7 @@ export function UpcomingProjects() {
   }, []);
 
   return (
-    <section className="relative py-12 px-4 sm:px-8">
+    <section className="relative  ">
       {/* Header */}
       <div className="text-left mb-10">
         <h2 className="text-3xl font-bold text-foreground tracking-tight">Coming to Lumio</h2>
