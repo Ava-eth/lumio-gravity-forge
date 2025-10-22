@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 const GALXE_CONTRACT = "0xE84050261CB0A35982Ea0f6F3D9DFF4b8ED3C012";
-const GRAVITY_CONTRACT = "0xf8d9d86a4594ffc975ca9c760c5887bd9a3b6232";
+const GRAVITY_CONTRACT = "0xF8D9d86A4594ffc975CA9C760c5887BD9A3b6232";
 
 const BNB_CHAIN_ID = 56;
 const GRAVITY_CHAIN_ID = 1625;
