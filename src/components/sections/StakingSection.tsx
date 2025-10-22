@@ -25,7 +25,7 @@ export function StakingSection() {
   return (
     <section className="relative px-[16px] py-20">
       <div className="container mx-auto max-w-6xl">
-        <div className="relative w-full min-h-[650px] perspective-1000 overflow-hidden">
+        <div className="relative w-full min-h-[650px] perspective-1000">
           <div
             className={`absolute inset-0 transition-transform duration-700 transform-style-preserve-3d ${
               showStakingPanel ? "rotate-y-180" : ""
