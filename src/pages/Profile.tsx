@@ -611,15 +611,15 @@ export default function Profile() {
     }
   };
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background w-full">
       <Navbar />
 
       <SidebarProvider>
-        <div className="flex">
+        <div className="flex w-full">
           <ProfileSidebar activeView={activeView} onViewChange={setActiveView} isOwnProfile={isOwnProfile} />
 
-          <SidebarInset className="flex-1">
-            <div className="sticky top-0 z-40 flex h-16  items-center gap-2 border-b bg-background px-4">
+          <SidebarInset className="flex-1 w-full">
+            <div className="sticky top-0 z-40 flex h-16 items-center gap-2 border-b bg-background px-4">
               <SidebarTrigger className="-ml-1" />
               <div className="flex items-center gap-2">
                 <h2 className="text-lg font-semibold">
@@ -637,7 +637,7 @@ export default function Profile() {
                 </h2>
               </div>
             </div>
-            <div className="w-full flex-1 p-4">{renderContent()}</div>
+            <div className="w-full flex-1 p-4 sm:p-6 lg:p-8">{renderContent()}</div>
           </SidebarInset>
         </div>
       </SidebarProvider>

@@ -26,29 +26,6 @@ export const useMarketplace = () => {
     }
   }, [pendingAmount])
 
-  const approveNFT = async (collectionAddress: string, tokenId: bigint) => {
-    try {
-      await writeContractAsync({
-        abi: MARKETPLACE_ABI,
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-        functionName: 'approveNFTForMarketplace',
-        args: [collectionAddress as `0x${string}`, tokenId],
-        chain: gravityChain,
-        account: address,
-      })
-      toast({
-        title: "Approval Successful",
-        description: "NFT approved for marketplace listing",
-      })
-    } catch (error: any) {
-      console.error('Approve error:', error)
-      toast({
-        title: "Approval Failed",
-        description: error.message || "Failed to approve NFT",
-        variant: "destructive",
-      })
-    }
-  }
 
   const listNFT = async (
     collectionAddress: string,
@@ -257,7 +234,6 @@ export const useMarketplace = () => {
   }
 
   return {
-    approveNFT,
     listNFT,
     delistNFT,
     buyNFT,
