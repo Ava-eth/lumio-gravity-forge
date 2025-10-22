@@ -35,37 +35,38 @@ export default function Creators() {
     const fetchCreators = async () => {
       try {
         // Fetch verified creators using secure function
-        const { data: users, error } = await supabase.rpc('get_verified_creators');
+        const { data: users, error } = await supabase.rpc("get_verified_creators");
         if (error) throw error;
 
         // Transform data without dummy stats - stats will be fetched per creator
-        const creatorsWithStats = (users || []).map(user => ({
+        const creatorsWithStats = (users || []).map((user) => ({
           id: user.id,
           wallet_address: user.wallet_address,
-          display_name: user.display_name || 'Anonymous Creator',
-          bio: user.bio || 'Verified creator on LUMIO',
-          avatar_url: user.avatar_url || '',
+          display_name: user.display_name || "Anonymous Creator",
+          bio: user.bio || "Verified creator on LUMIO",
+          avatar_url: user.avatar_url || "",
           banner_url: user.banner_url,
           is_verified_creator: user.is_verified_creator,
           stats: {
-            totalSales: '0',
+            totalSales: "0",
             totalNFTs: 0,
-            followers: '0'
-          }
+            followers: "0",
+          },
         }));
         setCreators(creatorsWithStats);
       } catch (error) {
-        console.error('Error fetching creators:', error);
+        console.error("Error fetching creators:", error);
       } finally {
         setIsLoading(false);
       }
     };
     fetchCreators();
   }, []);
-  return <div className="min-h-screen bg-background flex flex-col">
+  return (
+    <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
       {/* Header */}
-      <div className="bg-[url('https://imgur.com/em5LHKy.png')] bg-cover bg-center py-12 sm:py-16">
+      <div className="bg-[url('https://imgur.com/N9xkSYa.png')] bg-cover bg-center py-12 sm:py-16">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-4 bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-blue-500">
@@ -80,14 +81,23 @@ export default function Creators() {
 
       {/* Creators Grid */}
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 flex-1">
-        {isLoading ? <div className="flex justify-center items-center py-12">
+        {isLoading ? (
+          <div className="flex justify-center items-center py-12">
             <Loader2 className="w-8 h-8 animate-spin text-lumio-primary" />
-          </div> : creators.length === 0 ? <div className="text-center py-12">
+          </div>
+        ) : creators.length === 0 ? (
+          <div className="text-center py-12">
             <p className="text-muted-foreground">No verified creators found.</p>
-          </div> : <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4 lg:gap-6">
-            {creators.map(creator => <CreatorCard key={creator.id} creator={creator} />)}
-          </div>}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4 lg:gap-6">
+            {creators.map((creator) => (
+              <CreatorCard key={creator.id} creator={creator} />
+            ))}
+          </div>
+        )}
       </div>
       <Footer />
-    </div>;
+    </div>
+  );
 }
