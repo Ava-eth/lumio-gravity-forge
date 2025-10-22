@@ -123,7 +123,7 @@ export function UpcomingProjects() {
                   bg-white/5 
                   backdrop-blur-md 
                   border 
-                  border-white/10 
+                  border-blue/220 
                   transition-all 
                   duration-500 
                   shadow-md 
