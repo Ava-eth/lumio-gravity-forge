@@ -8,12 +8,10 @@ import { Input } from "@/components/ui/input";
 
 // ✅ Contract + Chain Configuration
 const GALXE_CONTRACT = "0xE84050261CB0A35982Ea0f6F3D9DFF4b8ED3C012"; // Galxe Passport (BNB)
-const GRAVITY_DOMAIN_CONTRACT = "0xF8D9d86A4594ffc975CA9C760c5887BD9A3b6232"; // .g Domain contract
-const GRAVITY_CHAIN = "0x659"; // Gravity Chain (hex for chainId 1625)
+// const GRAVITY_DOMAIN_CONTRACT = "0xF8D9d86A4594ffc975CA9C760c5887BD9A3b6232"; // No longer needed for this API
+const GRAVITY_CHAIN_ID_DEC = 1625; // Gravity Chain decimal ID
 const BNB_CHAIN_ID = 56;
 const ETHERSCAN_API_KEY = "TCF66SG1F89A2P82H5YHE1IVY12HTKFBG9";
-const MORALIS_API_KEY =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJub25jZSI6ImZkMGNkN2M1LWIxNWYtNDY5OC04YmJhLWRhZDllNDQwNDdhYiIsIm9yZ0lkIjoiNDc3MjEwIiwidXNlcklkIjoiNDkwOTY5IiwidHlwZUlkIjoiOGRjOGZlNmItMjk2MC00OGE1LTkxYTctNTQxYmUwNjgxNTYwIiwidHlwZSI6IlBST0pFQ1QiLCJpYXQiOjE3NjExMjgyODIsImV4cCI6NDkxNjg4ODI4Mn0.HyU0kG-lvQ9Av_XOAxHo4v4lPFRV3OpDYWOnQV9yBpc"; // <-- Replace this
 
 const Terms = () => {
   const { address } = useAccount();
@@ -22,8 +20,12 @@ const Terms = () => {
   const [externalAddress, setExternalAddress] = useState("");
   const [domainAddress, setDomainAddress] = useState("");
 
-  const [galxeStatus, setGalxeStatus] = useState("not_connected");
-  const [domainStatus, setDomainStatus] = useState("not_connected");
+  // Corrected state types to match logic
+  const [galxeStatus, setGalxeStatus] = useState<"not_connected" | "checking" | "success" | "failed">("not_connected");
+
+  const [domainStatus, setDomainStatus] = useState<
+    "not_connected" | "checking" | "has_domain" | "expired" | "no_domain"
+  >("not_connected");
   const [domainInfo, setDomainInfo] = useState<{ name?: string; expiration?: string } | null>(null);
 
   // =========================================================
@@ -40,6 +42,7 @@ const Terms = () => {
       const data = await response.json();
 
       if (data.status === "1" && data.result && data.result.length > 0) {
+        // Check if the *last transaction* was 'to' this wallet
         const latestTx = data.result[0];
         const owns = latestTx.to?.toLowerCase() === walletAddress.toLowerCase();
         if (owns) setGalxeStatus("success");
@@ -54,7 +57,7 @@ const Terms = () => {
   };
 
   // =========================================================
-  // 🌐 2. .G DOMAIN VERIFICATION (using Moralis)
+  // 🌐 2. .G DOMAIN VERIFICATION (FIXED: using SPACE ID API)
   // =========================================================
   const verifyGDomainOwnership = async (walletAddress: string) => {
     if (!walletAddress) return;
@@ -62,52 +65,32 @@ const Terms = () => {
     setDomainInfo(null);
 
     try {
-      // ✅ Moralis API — Fetch all NFTs owned by wallet on Gravity Chain
+      // ✅ Use the SPACE ID API, the official provider for .g domains
+      // This API performs a reverse-resolution lookup for the address.
       const res = await fetch(
-        `https://deep-index.moralis.io/api/v2/${walletAddress}/nft?chain=${GRAVITY_CHAIN}&format=decimal`,
-        {
-          headers: { "X-API-Key": MORALIS_API_KEY },
-        },
+        `https://nameapi.space.id/getName?chainid=${GRAVITY_CHAIN_ID_DEC}&address=${walletAddress}`,
       );
+
+      if (!res.ok) {
+        throw new Error("Failed to fetch from SPACE ID API");
+      }
 
       const data = await res.json();
 
-      if (!data.result || data.result.length === 0) {
-        setDomainStatus("no_domain");
-        return;
-      }
-
-      // ✅ Filter for .g Domain Contract NFTs
-      const domainNFTs = data.result.filter(
-        (nft: any) => nft.token_address?.toLowerCase() === GRAVITY_DOMAIN_CONTRACT.toLowerCase(),
-      );
-
-      if (domainNFTs.length === 0) {
-        setDomainStatus("no_domain");
-        return;
-      }
-
-      // ✅ Take first .g domain NFT (assume one per wallet)
-      const nft = domainNFTs[0];
-      const metadata = nft.metadata ? JSON.parse(nft.metadata) : {};
-
-      const domainName = metadata?.name || `Domain #${nft.token_id}`;
-      const expiration =
-        metadata?.attributes?.find(
-          (a: any) => a.trait_type?.toLowerCase() === "expiration" || a.trait_type?.toLowerCase() === "expiry",
-        )?.value || "Unknown";
-
-      // ✅ Expiration validation
-      if (expiration !== "Unknown" && new Date(expiration).getTime() < Date.now()) {
-        setDomainStatus("expired");
-      } else {
+      // ✅ Check if the API found a name (code: 0) and if it's a .g domain
+      if (data.code === 0 && data.data?.name && data.data.name.endsWith(".g")) {
         setDomainStatus("has_domain");
+        setDomainInfo({
+          name: data.data.name,
+          expiration: "N/A", // Note: This simple API confirms ownership but not expiration
+        });
+      } else {
+        // API returned successfully but found no name (e.g., code: 1)
+        setDomainStatus("no_domain");
       }
-
-      setDomainInfo({ name: domainName, expiration });
     } catch (error) {
       console.error(".g domain verification error:", error);
-      setDomainStatus("no_domain");
+      setDomainStatus("no_domain"); // Set to no_domain on any API failure
     }
   };
 
@@ -169,7 +152,14 @@ const Terms = () => {
               <p className="text-green-200">🌐 You own a .g domain on Gravity Chain.</p>
               {domainInfo && (
                 <p className="text-sm text-blue-200 mt-2">
-                  Domain: <strong>{domainInfo.name}</strong> — Expires: <strong>{domainInfo.expiration}</strong>
+                  Domain: <strong>{domainInfo.name}</strong>
+                  {/* Show expiration only if it's not 'N/A' */}
+                  {domainInfo.expiration !== "N/A" && (
+                    <>
+                      {" "}
+                      — Expires: <strong>{domainInfo.expiration}</strong>
+                    </>
+                  )}
                 </p>
               )}
             </div>
