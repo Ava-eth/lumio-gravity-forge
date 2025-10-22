@@ -90,15 +90,12 @@ export function UpcomingProjects() {
         <p className="text-muted-foreground mt-2">Discover the next generation of NFT drops</p>
       </div>
 
-      {/* Responsive Carousel */}
+      {/* Carousel */}
       <Carousel
-        opts={{
-          align: "start",
-          loop: true,
-        }}
+        opts={{ align: "start", loop: true }}
         plugins={[
           Autoplay({
-            delay: 7000, // slower auto-scroll
+            delay: 7000,
             stopOnInteraction: false,
           }),
         ]}
@@ -111,15 +108,15 @@ export function UpcomingProjects() {
               className="
                 px-3 
                 basis-[95%] 
-                sm:basis-[60%] 
-                md:basis-[45%] 
-                lg:basis-[32%]
+                sm:basis-[65%] 
+                md:basis-[48%] 
+                lg:basis-[33%]
               "
             >
               <div
                 className="
                   relative 
-                  aspect-[3.5/1] 
+                  aspect-[2.5/1]     /* was 3.5/1 — now taller and more cinematic */
                   rounded-2xl 
                   overflow-hidden 
                   group 
@@ -140,16 +137,16 @@ export function UpcomingProjects() {
                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 />
 
-                {/* Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                {/* Gradient Overlay */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
 
                 {/* Title */}
-                <div className="absolute bottom-5 left-6 text-white">
+                <div className="absolute bottom-6 left-6 text-white">
                   <h3 className="text-lg sm:text-xl font-semibold drop-shadow-lg">{project.title}</h3>
                 </div>
 
                 {/* Hover Info */}
-                <div className="absolute bottom-[-70%] left-0 w-full bg-black/60 backdrop-blur-md text-white p-5 rounded-t-2xl transition-all duration-500 ease-out group-hover:bottom-0">
+                <div className="absolute bottom-[-70%] left-0 w-full bg-black/70 backdrop-blur-md text-white p-5 rounded-t-2xl transition-all duration-500 ease-out group-hover:bottom-0">
                   <p className="text-sm mb-3 line-clamp-2">{project.description}</p>
                   <div className="flex flex-wrap gap-4 text-xs text-gray-300 mb-4">
                     <span>Mint: {project.mintDate}</span>
