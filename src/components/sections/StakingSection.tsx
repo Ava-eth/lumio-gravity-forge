@@ -78,7 +78,7 @@ export function StakingSection() {
                   onClick={() => setShowStakingPanel(false)}
                   className="text-muted-foreground hover:text-foreground"
                 >
-                  <ArrwLeft className="w-4 h-4 mr-2" />X
+                  x
                 </Button>
               </div>
 
