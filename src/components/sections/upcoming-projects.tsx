@@ -1,14 +1,11 @@
 import { useState, useEffect } from "react";
-import { ProjectCard } from "@/components/ui/project-card";
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
-import Autoplay from "embla-carousel-autoplay";
+import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import nft1 from "@/assets/nft-1.jpg";
 import nft2 from "@/assets/nft-2.jpg";
 import nft3 from "@/assets/nft-3.jpg";
 import nft4 from "@/assets/nft-4.jpg";
 
-// Richer fallback projects
 const fallbackProjects = [
   {
     id: "1",
@@ -47,117 +44,87 @@ const fallbackProjects = [
     totalSupply: 8000,
     followers: 4920,
   },
-  {
-    id: "5",
-    image: nft1,
-    title: "Pixel Realms",
-    description: "8-bit inspired fantasy warriors & landscapes.",
-    mintDate: "Jan 5, 2025",
-    totalSupply: 6000,
-    followers: 3120,
-  },
-  {
-    id: "6",
-    image: nft2,
-    title: "NeoTokyo Streets",
-    description: "A gritty neon-lit NFT experience.",
-    mintDate: "Jan 12, 2025",
-    totalSupply: 9000,
-    followers: 7050,
-  },
-  {
-    id: "7",
-    image: nft3,
-    title: "DreamWeavers",
-    description: "Surreal dream-inspired generative art NFTs.",
-    mintDate: "Jan 20, 2025",
-    totalSupply: 4500,
-    followers: 2890,
-  },
-  {
-    id: "8",
-    image: nft4,
-    title: "Lunar Colony",
-    description: "Life on the Moon, in collectible NFT format.",
-    mintDate: "Feb 1, 2025",
-    totalSupply: 10000,
-    followers: 6300,
-  },
 ];
 
 export function UpcomingProjects() {
   const [upcomingProjects, setUpcomingProjects] = useState(fallbackProjects);
+
   useEffect(() => {
-    const fetchUpcomingProjects = async () => {
+    const fetchProjects = async () => {
       try {
         const { data, error } = await supabase
           .from("upcoming_projects")
           .select("*")
-          .order("featured", {
-            ascending: false,
-          })
-          .order("created_at", {
-            ascending: false,
-          })
+          .order("featured", { ascending: false })
+          .order("created_at", { ascending: false })
           .limit(8);
         if (error) throw error;
-        if (data && data.length > 0) {
-          const mappedProjects = data.map((project) => ({
-            id: project.id,
-            image: project.image_url || nft1,
-            title: project.title,
-            description: project.description || "",
-            mintDate: project.mint_date ? new Date(project.mint_date).toLocaleDateString() : "TBA",
-            totalSupply: project.total_supply,
-            followers: project.followers,
-            isLive: project.is_live,
-          }));
-          setUpcomingProjects(mappedProjects);
+        if (data?.length) {
+          setUpcomingProjects(
+            data.map((p) => ({
+              id: p.id,
+              image: p.image_url || nft1,
+              title: p.title,
+              description: p.description || "",
+              mintDate: p.mint_date ? new Date(p.mint_date).toLocaleDateString() : "TBA",
+              totalSupply: p.total_supply,
+              followers: p.followers,
+              isLive: p.is_live,
+            })),
+          );
         }
-      } catch (error) {
-        console.error("Error fetching upcoming projects:", error);
+      } catch (err) {
+        console.error("Error fetching projects:", err);
       }
     };
-    fetchUpcomingProjects();
+    fetchProjects();
   }, []);
+
   return (
-    <section className="relative py-16 px-[16px]">
+    <section className="relative py-20 px-4 sm:px-8">
       {/* Header */}
-      <div className="text-Left mb-12">
-        <h2 className="text-2xl font-bold text-foreground">Coming to Lumio</h2>
+      <div className="text-left mb-10">
+        <h2 className="text-3xl font-bold text-foreground tracking-tight">Coming to Lumio</h2>
+        <p className="text-muted-foreground mt-2">Discover the next generation of NFT drops</p>
       </div>
 
-      {/* Projects Carousel */}
-      <div className="w-full px-2 sm:px-4">
-        <Carousel
-          opts={{
-            align: "start",
-            loop: true,
-          }}
-          plugins={[
-            Autoplay({
-              delay: 3000,
-            }),
-          ]}
-          className="w-full"
-        >
-          <CarouselContent className="-ml-4">
-            {upcomingProjects.map((project) => (
-              <CarouselItem
-                key={project.id}
-                className="pl-4 basis-full sm:basis-1/2 md:basis-1/3 lg:basis-1/4 xl:basis-1/5"
-              >
-                <ProjectCard {...project} />
-              </CarouselItem>
-            ))}
-          </CarouselContent>
-          <CarouselPrevious />
-          <CarouselNext />
-        </Carousel>
-      </div>
+      {/* Project Banners */}
+      <div className="flex flex-col space-y-6">
+        {upcomingProjects.map((project) => (
+          <div
+            key={project.id}
+            className="relative h-[300px] sm:h-[400px] lg:h-[512px] rounded-2xl overflow-hidden group border border-white/10 backdrop-blur-md bg-white/5 shadow-lg hover:shadow-xl transition-all duration-500"
+          >
+            {/* Banner Image */}
+            <img
+              src={project.image}
+              alt={project.title}
+              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+            />
 
-      {/* Partners Continuous Marquee */}
-      <div className="w-full mt-16 overflow-hidden"></div>
+            {/* Overlay gradient */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+
+            {/* Always-visible title */}
+            <div className="absolute bottom-5 left-6 text-white">
+              <h3 className="text-2xl font-semibold">{project.title}</h3>
+            </div>
+
+            {/* Hidden content that appears on hover */}
+            <div className="absolute bottom-[-40%] left-0 w-full bg-black/70 backdrop-blur-md text-white p-6 rounded-t-2xl transition-all duration-500 ease-out group-hover:bottom-0">
+              <p className="text-sm mb-3">{project.description}</p>
+              <div className="flex flex-wrap gap-6 text-xs sm:text-sm text-gray-300 mb-4">
+                <span>Mint: {project.mintDate}</span>
+                <span>Supply: {project.totalSupply?.toLocaleString()}</span>
+                <span>Followers: {project.followers?.toLocaleString()}</span>
+              </div>
+              <Button variant="secondary" className="bg-white/20 hover:bg-white/30 text-white">
+                View Project
+              </Button>
+            </div>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
