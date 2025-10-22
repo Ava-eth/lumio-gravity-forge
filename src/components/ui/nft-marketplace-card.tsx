@@ -9,9 +9,15 @@ import type { Listing } from "@/hooks/useMarketplaceListings";
 interface NFTMarketplaceCardProps {
   listing: Listing;
   collectionAddress: string;
+  metadata?: {
+    name: string;
+    description: string;
+    image: string;
+    attributes: any[];
+  };
 }
 
-export function NFTMarketplaceCard({ listing, collectionAddress }: NFTMarketplaceCardProps) {
+export function NFTMarketplaceCard({ listing, collectionAddress, metadata }: NFTMarketplaceCardProps) {
   const { buyNFT, delistNFT, isPending } = useMarketplace();
   const { isConnected, address } = useWallet();
 
@@ -30,19 +36,30 @@ export function NFTMarketplaceCard({ listing, collectionAddress }: NFTMarketplac
     <Card className="overflow-hidden hover:shadow-lg transition-shadow">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
-          <Badge variant="secondary">
-            NFT #{listing.tokenId.toString()}
-          </Badge>
+          {metadata?.name ? (
+            <h3 className="font-semibold text-lg truncate">{metadata.name}</h3>
+          ) : (
+            <Badge variant="secondary">
+              NFT #{listing.tokenId.toString()}
+            </Badge>
+          )}
           {listing.isPrivate && (
-            <Badge variant="outline">Private Sale</Badge>
+            <Badge variant="outline">Private</Badge>
           )}
         </div>
+        {metadata?.description && (
+          <p className="text-sm text-muted-foreground line-clamp-2 mt-2">{metadata.description}</p>
+        )}
       </CardHeader>
 
       <CardContent className="space-y-4">
-        <div className="aspect-square bg-muted rounded-lg flex items-center justify-center">
-          <span className="text-muted-foreground">NFT Preview</span>
-        </div>
+        {metadata?.image ? (
+          <img src={metadata.image} alt={metadata.name || `NFT #${listing.tokenId}`} className="w-full h-64 object-cover rounded-lg" />
+        ) : (
+          <div className="aspect-square bg-muted rounded-lg flex items-center justify-center">
+            <span className="text-muted-foreground">NFT #{listing.tokenId.toString()}</span>
+          </div>
+        )}
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">

@@ -6,15 +6,15 @@ import { AuctionCard } from "@/components/ui/auction-card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Grid, List, ShoppingCart, Gavel } from "lucide-react";
-import { useMarketplaceNFTs } from "@/hooks/useMarketplaceNFTs";
-import { useMarketplaceListing } from "@/hooks/useMarketplaceListings";
+import { useActiveListings } from "@/hooks/useActiveListings";
+import { formatEther } from "viem";
 
 export default function Marketplace() {
   const [sortBy, setSortBy] = useState("recent");
   const [viewMode, setViewMode] = useState("grid");
   const [activeTab, setActiveTab] = useState<"all" | "listings" | "auctions">("all");
   
-  const { nfts, loading } = useMarketplaceNFTs();
+  const { listings, auctions, loading } = useActiveListings();
 
   const handleSort = (value: string) => {
     setSortBy(value);
@@ -108,38 +108,56 @@ export default function Marketplace() {
               </div>
             ))}
           </div>
-        ) : nfts.length > 0 ? (
+        ) : (listings.length > 0 || auctions.length > 0) ? (
           <div className={viewMode === "grid" 
             ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" 
             : "flex flex-col gap-3 max-w-4xl mx-auto"
           }>
-            {nfts.map((nft, idx) => {
-              const { listing, auction } = useMarketplaceListing(nft.collection, nft.tokenId);
-              
-              if (activeTab === "listings" && !listing?.active) return null;
-              if (activeTab === "auctions" && !auction?.active) return null;
+            {/* Show listings */}
+            {(activeTab === "all" || activeTab === "listings") && listings.map((listing) => (
+              <NFTMarketplaceCard 
+                key={`${listing.collection}-${listing.tokenId}`}
+                listing={{
+                  collection: listing.collection,
+                  tokenId: listing.tokenId,
+                  seller: listing.seller,
+                  price: listing.price,
+                  active: true,
+                  isPrivate: listing.isPrivate,
+                  allowedBuyer: listing.allowedBuyer,
+                }}
+                collectionAddress={listing.collection}
+                metadata={listing.metadata}
+              />
+            ))}
 
-              return listing?.active ? (
-                <NFTMarketplaceCard 
-                  key={`${nft.collection}-${nft.tokenId}`}
-                  listing={listing}
-                  collectionAddress={nft.collection}
-                />
-              ) : auction?.active ? (
-                <AuctionCard
-                  key={`${nft.collection}-${nft.tokenId}`}
-                  auction={auction}
-                  collectionAddress={nft.collection}
-                />
-              ) : null;
-            })}
+            {/* Show auctions */}
+            {(activeTab === "all" || activeTab === "auctions") && auctions.map((auction) => (
+              <div key={`${auction.collection}-${auction.tokenId}`} className="p-4 border rounded-lg">
+                <h3 className="font-semibold">{auction.metadata?.name || `NFT #${auction.tokenId}`}</h3>
+                {auction.metadata?.image && (
+                  <img src={auction.metadata.image} alt={auction.metadata.name} className="w-full h-48 object-cover rounded-lg my-2" />
+                )}
+                <p className="text-sm text-muted-foreground">{auction.metadata?.description}</p>
+                <div className="mt-2">
+                  <p>Min Bid: {(Number(auction.minBid) / 1e18).toFixed(4)} G</p>
+                  {auction.highestBid > 0n && (
+                    <p>Current Bid: {(Number(auction.highestBid) / 1e18).toFixed(4)} G</p>
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
         ) : (
           <div className="text-center py-12">
             <ShoppingCart className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-            <h3 className="text-lg font-semibold mb-2">No NFTs Available</h3>
+            <h3 className="text-lg font-semibold mb-2">No Active {activeTab === "listings" ? "Listings" : activeTab === "auctions" ? "Auctions" : "Items"}</h3>
             <p className="text-muted-foreground">
-              Check back later for new listings and auctions!
+              {activeTab === "all" 
+                ? "No NFTs are currently listed or in auction. Be the first to list one!"
+                : activeTab === "listings"
+                ? "No NFTs are listed for direct sale right now."
+                : "No active auctions at the moment."}
             </p>
           </div>
         )}
