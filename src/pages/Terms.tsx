@@ -6,112 +6,119 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-const GALXE_CONTRACT = "0xE84050261CB0A35982Ea0f6F3D9DFF4b8ED3C012";
-const GRAVITY_CONTRACT = "0xF8D9d86A4594ffc975CA9C760c5887BD9A3b6232";
-
-const BNB_CHAIN_ID = 56;
+// ✅ Contract + Chain Configuration
+const GALXE_CONTRACT = "0xE84050261CB0A35982Ea0f6F3D9DFF4b8ED3C012"; // Galxe Passport
+const GRAVITY_DOMAIN_CONTRACT = "0xF8D9d86A4594ffc975CA9C760c5887BD9A3b6232"; // .g Domain contract
 const GRAVITY_CHAIN_ID = 1625;
-const API_KEY = "TCF66SG1F89A2P82H5YHE1IVY12HTKFBG9"; // replace with your API key
+const BNB_CHAIN_ID = 56;
+const API_KEY = "TCF66SG1F89A2P82H5YHE1IVY12HTKFBG9"; // your Etherscan-style API key
 
 const Terms = () => {
   const { address } = useAccount();
-  const [verificationStatus, setVerificationStatus] = useState<"not_connected" | "checking" | "success" | "failed">(
-    "not_connected",
-  );
-  const [domainStatus, setDomainStatus] = useState<"unknown" | "checking" | "has_domain" | "no_domain">("unknown");
+
+  // ✅ State variables
   const [externalAddress, setExternalAddress] = useState("");
 
-  // --- Emit simple success/failure events for integrations
-  const emitEvent = (eventName: string, detail: any) => {
-    window.dispatchEvent(new CustomEvent(eventName, { detail }));
-  };
+  const [galxeStatus, setGalxeStatus] = useState<"not_connected" | "checking" | "success" | "failed">("not_connected");
 
-  const verifyAddress = async (walletAddress: string) => {
+  const [domainStatus, setDomainStatus] = useState<"not_connected" | "checking" | "has_domain" | "no_domain">(
+    "not_connected",
+  );
+
+  // =========================================================
+  // 🪪 1. GALXE PASSPORT VERIFICATION (BNB CHAIN)
+  // =========================================================
+  const verifyGalxePassport = async (walletAddress: string) => {
     if (!walletAddress) return;
 
     try {
-      setVerificationStatus("checking");
-      setDomainStatus("checking");
+      setGalxeStatus("checking");
 
-      // --- Step 1: Check Galxe Passport (BNB Chain)
-      const galxeResponse = await fetch(
+      const response = await fetch(
         `https://api.etherscan.io/v2/api?chainid=${BNB_CHAIN_ID}&module=account&action=tokennfttx&address=${walletAddress}&contractaddress=${GALXE_CONTRACT}&page=1&offset=1&sort=desc&apikey=${API_KEY}`,
       );
-      const galxeData = await galxeResponse.json();
 
-      // --- Step 2: Check .g domain on Gravity Chain
-      const gravityResponse = await fetch(
-        `https://api.etherscan.io/v2/api?chainid=${GRAVITY_CHAIN_ID}&module=account&action=tokennfttx&address=${walletAddress}&contractaddress=${GRAVITY_CONTRACT}&page=1&offset=1&sort=desc&apikey=${API_KEY}`,
-      );
-      const gravityData = await gravityResponse.json();
+      const data = await response.json();
 
-      const galxeValid = galxeData.status === "1" && galxeData.result?.length > 0;
-      const gravityValid = gravityData.status === "1" && gravityData.result?.length > 0;
-
-      // --- Update Galxe verification
-      if (galxeValid) {
-        setVerificationStatus("success");
-        emitEvent("galxeVerificationSuccess", { walletAddress });
+      if (data.status === "1" && data.result && data.result.length > 0) {
+        setGalxeStatus("success");
       } else {
-        setVerificationStatus("failed");
-        emitEvent("galxeVerificationFailed", { walletAddress });
-      }
-
-      // --- Update .g Domain verification
-      if (gravityValid) {
-        setDomainStatus("has_domain");
-        emitEvent("domainVerificationSuccess", { walletAddress });
-      } else {
-        setDomainStatus("no_domain");
-        emitEvent("domainVerificationFailed", { walletAddress });
+        setGalxeStatus("failed");
       }
     } catch (error) {
-      console.error("Verification error:", error);
-      setVerificationStatus("failed");
-      setDomainStatus("no_domain");
-      emitEvent("verificationError", { walletAddress, error });
+      console.error("Galxe verification error:", error);
+      setGalxeStatus("failed");
     }
   };
 
-  // --- Auto verify connected wallet
+  // =========================================================
+  // 🌐 2. .G DOMAIN VERIFICATION (GRAVITY CHAIN)
+  // =========================================================
+  const verifyGDomainOwnership = async (walletAddress: string) => {
+    if (!walletAddress) return;
+
+    try {
+      setDomainStatus("checking");
+
+      // 🔹 Uses Gravity Chain's API endpoint (replace with your own API URL)
+      const response = await fetch(
+        `https://api.gravitychain.io/v2/account/${walletAddress}/nfts?contract=${GRAVITY_DOMAIN_CONTRACT}&chainid=${GRAVITY_CHAIN_ID}`,
+      );
+
+      const data = await response.json();
+
+      // ✅ Check for actual ownership of a .g domain
+      const ownsDomain =
+        data &&
+        Array.isArray(data.result) &&
+        data.result.some((item: any) => item.owner?.toLowerCase() === walletAddress.toLowerCase());
+
+      if (ownsDomain) {
+        setDomainStatus("has_domain");
+      } else {
+        setDomainStatus("no_domain");
+      }
+    } catch (error) {
+      console.error(".g domain verification error:", error);
+      setDomainStatus("no_domain");
+    }
+  };
+
+  // =========================================================
+  // 🔄 EFFECT — Auto-verify when wallet connects
+  // =========================================================
   useEffect(() => {
     if (address) {
-      verifyAddress(address);
+      verifyGalxePassport(address);
+      verifyGDomainOwnership(address);
     } else {
-      setVerificationStatus("not_connected");
-      setDomainStatus("unknown");
+      setGalxeStatus("not_connected");
+      setDomainStatus("not_connected");
     }
   }, [address]);
 
+  // =========================================================
+  // 🧱 UI STRUCTURE
+  // =========================================================
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      {/* ✅ Verification Panel */}
+      {/* ===================================================== */}
+      {/* 🪪 GALXE PASSPORT VERIFICATION SECTION */}
+      {/* ===================================================== */}
       <section className="w-full bg-gradient-to-r from-blue-600 to-indigo-700 py-16 px-6 text-white text-center font-semibold shadow-md">
         <div className="max-w-2xl mx-auto space-y-6">
-          <h2 className="text-2xl font-bold">Verification Dashboard</h2>
+          <h2 className="text-2xl font-bold">Galxe Passport Verification</h2>
 
-          {/* Galxe Verification Messages */}
-          {verificationStatus === "not_connected" && <p>🔌 Connect your wallet to verify your Galxe Passport.</p>}
-          {verificationStatus === "checking" && <p>⏳ Checking Galxe Passport on BNB Smart Chain...</p>}
-          {verificationStatus === "success" && (
-            <p className="text-green-200">✅ Galxe Passport verified successfully!</p>
-          )}
-          {verificationStatus === "failed" && (
-            <p className="text-red-200">⚠️ No Galxe Passport detected. Please apply for one.</p>
+          {galxeStatus === "not_connected" && <p>🔌 Connect your wallet to verify your Galxe Passport.</p>}
+          {galxeStatus === "checking" && <p>⏳ Checking wallet on BNB Smart Chain...</p>}
+          {galxeStatus === "success" && <p className="text-green-200">✅ Verified! Galxe Passport found.</p>}
+          {galxeStatus === "failed" && (
+            <p className="text-red-200">⚠️ No Galxe Passport found. Please get verified on Galxe.</p>
           )}
 
-          {/* .G Domain Verification Messages */}
-          {domainStatus === "checking" && <p>⏳ Checking your .g domain on Gravity Chain...</p>}
-          {domainStatus === "has_domain" && (
-            <p className="text-green-300">🌐 You own or have interacted with the .g domain contract.</p>
-          )}
-          {domainStatus === "no_domain" && (
-            <p className="text-yellow-200">⚠️ You do not have a .g domain. Consider getting one on Gravity Chain.</p>
-          )}
-
-          {/* External Address Verification */}
+          {/* 🔹 External Wallet Input */}
           <div className="flex flex-col sm:flex-row gap-3 justify-center items-center mt-6">
             <Input
               placeholder="Enter wallet address to verify"
@@ -120,7 +127,10 @@ const Terms = () => {
               className="max-w-md bg-white text-black placeholder-gray-500"
             />
             <Button
-              onClick={() => verifyAddress(externalAddress)}
+              onClick={() => {
+                verifyGalxePassport(externalAddress);
+                verifyGDomainOwnership(externalAddress);
+              }}
               className="bg-gradient-to-r from-lumio-primary to-lumio-secondary text-white px-6 py-2"
             >
               Verify Wallet
@@ -129,7 +139,27 @@ const Terms = () => {
         </div>
       </section>
 
-      {/* Terms Content */}
+      {/* ===================================================== */}
+      {/* 🌐 .G DOMAIN VERIFICATION SECTION */}
+      {/* ===================================================== */}
+      <section className="w-full bg-gradient-to-r from-purple-600 to-pink-700 py-16 px-6 text-white text-center font-semibold shadow-md">
+        <div className="max-w-2xl mx-auto space-y-6">
+          <h2 className="text-2xl font-bold">.G Domain Verification</h2>
+
+          {domainStatus === "not_connected" && <p>🔌 Connect your wallet to check for .g domain ownership.</p>}
+          {domainStatus === "checking" && <p>⏳ Scanning the Gravity network for your .g domain...</p>}
+          {domainStatus === "has_domain" && (
+            <p className="text-green-200">🌐 Congrats! You own a .g domain on Gravity Chain.</p>
+          )}
+          {domainStatus === "no_domain" && (
+            <p className="text-red-200">🚫 No .g domain found. Consider registering one to unlock features.</p>
+          )}
+        </div>
+      </section>
+
+      {/* ===================================================== */}
+      {/* 📜 TERMS SECTION */}
+      {/* ===================================================== */}
       <main className="container mx-auto px-4 py-12">
         <div className="max-w-4xl mx-auto">
           <h1 className="text-4xl md:text-5xl font-bold mb-4 text-center">Terms of Service</h1>
@@ -153,8 +183,8 @@ const Terms = () => {
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground">
-                Verification ensures your wallet has ownership or valid interaction with the Galxe Passport contract on
-                the BNB chain and the .g domain on Gravity Chain.
+                Verification ensures your wallet has ownership or valid interaction with the Galxe Passport and .g
+                Domain contracts on supported chains.
               </p>
             </CardContent>
           </Card>
