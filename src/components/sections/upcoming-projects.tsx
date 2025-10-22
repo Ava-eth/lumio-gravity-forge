@@ -95,7 +95,7 @@ export function UpcomingProjects() {
         opts={{ align: "start", loop: true }}
         plugins={[
           Autoplay({
-            delay: 7000,
+            delay: 3000,
             stopOnInteraction: false,
           }),
         ]}
@@ -120,7 +120,7 @@ export function UpcomingProjects() {
                   rounded-2xl 
                   overflow-hidden 
                   group 
-                  bg-white/5 
+                  bg-blue/5 
                   backdrop-blur-md 
                   border 
                   border-blue/220 
