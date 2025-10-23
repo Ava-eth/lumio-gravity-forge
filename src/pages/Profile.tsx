@@ -663,7 +663,7 @@ export default function Profile() {
               </Card>
               <Card>
                 <CardContent className="p-4 text-center">
-                  <div className="text-2xl font-bold text-lumio-primary">{collections.length}</div>
+                  <div className="text-2xl font-bold text-lumio-primary">{contracts.length}</div>
                   <div className="text-sm text-muted-foreground">Collections</div>
                 </CardContent>
               </Card>
