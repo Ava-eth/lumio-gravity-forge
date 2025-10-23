@@ -1,383 +1,299 @@
-import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { useToast } from '@/hooks/use-toast';
-import { Loader2, Upload, ExternalLink, FileJson, Copy, CheckCircle2, FolderOpen } from 'lucide-react';
-import { useWallet } from '@/hooks/useWallet';
-import { supabase } from '@/integrations/supabase/client';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import React, { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Upload, FileJson, ExternalLink } from "lucide-react";
+import { useWallet } from "@/hooks/useWallet";
+import { useWalletClient } from "wagmi";
+import { NFT_COLLECTION_ABI } from "@/config/contracts";
+import { Loader2 } from "lucide-react";
 
-interface MetadataFolderUploadProps {
+/**
+ * MetadataFolderUpload
+ *
+ * - Uploads a folder of metadata JSON files to the upload-folder-to-ipfs Supabase Edge Function (Pinata).
+ * - The folder should contain JSON files named exactly by token id: e.g. 1.json, 2.json, ...
+ * - After upload, attempts to call setBaseURI(contractAddress, `ipfs://<CID>/`) using the connected wallet.
+ *   This must be called by the contract owner (onlyOwner). If successful, the contract's tokenURI(tokenId) will return ipfs://<CID>/<tokenId>.json.
+ *
+ * Usage: include in Manage Collection UI. Provide contractAddress and (optionally) contractName.
+ */
+
+interface Props {
   contractAddress: string;
-  contractName: string;
-  onMetadataUploaded?: (cid: string) => void;
+  contractName?: string;
 }
 
-export function MetadataFolderUpload({ contractAddress, contractName, onMetadataUploaded }: MetadataFolderUploadProps) {
+export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
   const { toast } = useToast();
   const { address } = useWallet();
+  const walletClient = useWalletClient();
   const [imageFiles, setImageFiles] = useState<FileList | null>(null);
   const [metadataFiles, setMetadataFiles] = useState<FileList | null>(null);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [uploadingMetadata, setUploadingMetadata] = useState(false);
-  const [imagesIpfsCID, setImagesIpfsCID] = useState<string>('');
-  const [metadataIpfsCID, setMetadataIpfsCID] = useState<string>('');
+  const [imagesIpfsCID, setImagesIpfsCID] = useState<string | null>(null);
+  const [metadataIpfsCID, setMetadataIpfsCID] = useState<string | null>(null);
+  const [isSettingBaseURI, setIsSettingBaseURI] = useState(false);
 
-  const handleImageUpload = async () => {
+  // Helper to build FormData and invoke supabase function upload-folder-to-ipfs
+  const uploadFilesToPin = async (files: FileList | null, type: "images" | "metadata") => {
+    if (!files || files.length === 0) {
+      throw new Error("No files selected");
+    }
+
+    const formData = new FormData();
+    for (let i = 0; i < files.length; i++) {
+      // Preserve relative path if available (webkitRelativePath) so folder structure remains.
+      formData.append("files", files[i], (files[i] as any).webkitRelativePath || files[i].name);
+    }
+
+    const pinataMetadata = JSON.stringify({
+      name: `${contractName || "Collection"} ${type} upload`,
+      keyvalues: {
+        uploadedAt: new Date().toISOString(),
+        contractAddress: contractAddress.toLowerCase(),
+        creatorWallet: address,
+        fileCount: files.length.toString(),
+        type,
+      },
+    });
+    formData.append("pinataMetadata", pinataMetadata);
+
+    const { data, error } = await supabase.functions.invoke("upload-folder-to-ipfs", {
+      body: formData as any,
+    } as any);
+
+    if (error) {
+      throw new Error(error.message || "Pinata upload error");
+    }
+    if (!data?.IpfsHash) {
+      throw new Error("No IpfsHash returned from upload");
+    }
+    return data.IpfsHash as string;
+  };
+
+  // Upload images (Step 1)
+  const handleImagesUpload = async () => {
     if (!imageFiles || imageFiles.length === 0) {
       toast({
         title: "No images selected",
-        description: "Please select image files to upload",
-        variant: "destructive"
+        description: "Please select images to upload",
+        variant: "destructive",
       });
       return;
     }
-
     if (!address) {
       toast({
         title: "Wallet not connected",
         description: "Please connect your wallet to continue",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
 
     setUploadingImages(true);
-
     try {
-      const formData = new FormData();
-      
-      for (let i = 0; i < imageFiles.length; i++) {
-        formData.append('files', imageFiles[i]);
-      }
-
-      const pinataMetadata = JSON.stringify({
-        name: `${contractName} Images`,
-        keyvalues: {
-          uploadedAt: new Date().toISOString(),
-          contractAddress: contractAddress.toLowerCase(),
-          creatorWallet: address,
-          fileCount: imageFiles.length.toString(),
-          type: 'images'
-        }
-      });
-      formData.append('pinataMetadata', pinataMetadata);
-
-      const { data, error } = await supabase.functions.invoke('upload-folder-to-ipfs', {
-        body: formData,
-      });
-
-      if (error) {
-        throw new Error(`Upload failed: ${error.message}`);
-      }
-
-      if (!data?.IpfsHash) {
-        throw new Error('No IPFS hash returned from upload');
-      }
-
-      const cid = data.IpfsHash;
+      const cid = await uploadFilesToPin(imageFiles, "images");
       setImagesIpfsCID(cid);
-
       toast({
-        title: "Images uploaded successfully",
+        title: "Images uploaded",
         description: `IPFS CID: ${cid}`,
       });
-
-    } catch (error: any) {
-      console.error('Upload error:', error);
+    } catch (err: any) {
+      console.error("Images upload failed:", err);
       toast({
         title: "Upload failed",
-        description: error.message || "Failed to upload images to IPFS",
-        variant: "destructive"
+        description: err.message || "Failed to upload images to IPFS",
+        variant: "destructive",
       });
     } finally {
       setUploadingImages(false);
     }
   };
 
-  const handleMetadataUpload = async () => {
+  // Upload metadata folder (Step 2) and attempt to set baseURI on-chain
+  const handleMetadataUploadAndSetBaseURI = async () => {
     if (!metadataFiles || metadataFiles.length === 0) {
       toast({
         title: "No metadata files selected",
         description: "Please select JSON metadata files to upload",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
-
     if (!address) {
       toast({
         title: "Wallet not connected",
         description: "Please connect your wallet to continue",
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
 
     setUploadingMetadata(true);
-
     try {
-      const formData = new FormData();
-      
-      for (let i = 0; i < metadataFiles.length; i++) {
-        formData.append('files', metadataFiles[i]);
-      }
-
-      const pinataMetadata = JSON.stringify({
-        name: `${contractName} Metadata`,
-        keyvalues: {
-          uploadedAt: new Date().toISOString(),
-          contractAddress: contractAddress.toLowerCase(),
-          creatorWallet: address,
-          fileCount: metadataFiles.length.toString(),
-          type: 'metadata'
-        }
-      });
-      formData.append('pinataMetadata', pinataMetadata);
-
-      const { data, error } = await supabase.functions.invoke('upload-folder-to-ipfs', {
-        body: formData,
-      });
-
-      if (error) {
-        throw new Error(`Upload failed: ${error.message}`);
-      }
-
-      if (!data?.IpfsHash) {
-        throw new Error('No IPFS hash returned from upload');
-      }
-
-      const cid = data.IpfsHash;
+      // Upload metadata folder to Pinata via edge function
+      const cid = await uploadFilesToPin(metadataFiles, "metadata");
       setMetadataIpfsCID(cid);
 
-      // Notify parent component
-      if (onMetadataUploaded) {
-        onMetadataUploaded(cid);
-      }
-
+      const baseUri = cid.endsWith("/") ? `ipfs://${cid}` : `ipfs://${cid}/`;
       toast({
-        title: "Metadata uploaded successfully",
-        description: `IPFS CID: ${cid}`,
+        title: "Metadata uploaded",
+        description: `IPFS CID: ${cid}. Attempting to set base URI on-chain...`,
       });
 
-    } catch (error: any) {
-      console.error('Upload error:', error);
+      // Try to call setBaseURI on-chain using connected walletClient
+      setIsSettingBaseURI(true);
+      try {
+        // walletClient.writeContract will use connected wallet to send tx (owner only)
+        // Note: writeContract may throw if caller is not owner; we catch and surface message.
+        await walletClient.writeContract({
+          address: contractAddress as `0x${string}`,
+          abi: NFT_COLLECTION_ABI,
+          functionName: "setBaseURI",
+          args: [baseUri],
+        } as any);
+
+        toast({
+          title: "Base URI set on-chain",
+          description: `Contract base URI set to ${baseUri}`,
+        });
+      } catch (err: any) {
+        console.warn("setBaseURI on-chain failed:", err?.message || err);
+        toast({
+          title: "setBaseURI failed",
+          description:
+            err?.message ||
+            "Failed to set base URI on-chain (you may not be the contract owner). You can set it from the collection owner account via Manage Collection → Metadata.",
+          variant: "destructive",
+        });
+      } finally {
+        setIsSettingBaseURI(false);
+      }
+
+      // Optionally update DB records for convenience (not required for on-chain resolution)
+      try {
+        // Build a representative metadata_uri for token 1 (if you uploaded per-token files)
+        // This is optional and only for developer/debug convenience
+        const exampleUri = `ipfs://${cid}/1.json`;
+        await supabase
+          .from("nfts")
+          .update({ metadata_uri: exampleUri, updated_at: new Date().toISOString() })
+          .match({ contract_address: contractAddress.toLowerCase() });
+      } catch (dbErr) {
+        console.warn("DB update after metadata upload failed:", dbErr);
+      }
+    } catch (err: any) {
+      console.error("Metadata upload failed:", err);
       toast({
         title: "Upload failed",
-        description: error.message || "Failed to upload metadata to IPFS",
-        variant: "destructive"
+        description: err.message || "Failed to upload metadata to IPFS",
+        variant: "destructive",
       });
     } finally {
       setUploadingMetadata(false);
     }
   };
 
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    toast({
-      title: "Copied to clipboard",
-      description: "IPFS link copied successfully",
-    });
-  };
-
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <FolderOpen className="w-5 h-5" />
-          Upload Metadata to IPFS
-        </CardTitle>
-        <CardDescription>
-          Upload both images and metadata JSON files to IPFS
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {/* Contract Info */}
-        <div className="p-3 bg-muted rounded-lg space-y-1">
-          <div className="text-sm font-medium">{contractName}</div>
-          <div className="text-xs text-muted-foreground font-mono">{contractAddress}</div>
+    <div className="space-y-6">
+      <div className="p-4 border rounded-lg">
+        <div className="flex items-center gap-3 mb-2">
+          <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
+            1
+          </div>
+          <h3 className="font-semibold">Upload Images</h3>
         </div>
-
-        {/* Instructions Alert */}
-        <Alert>
-          <FileJson className="h-4 w-4" />
-          <AlertDescription className="text-xs">
-            <strong>Important:</strong> Name your files sequentially (0.png, 1.png... and 0.json, 1.json...)
-            <br />
-            Each JSON file should reference the corresponding image using the IPFS URL from the image upload.
-          </AlertDescription>
-        </Alert>
-
-        {/* Step 1: Upload Images */}
-        <div className="space-y-3 p-4 border rounded-lg">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">
-              1
-            </div>
-            <div>
-              <h3 className="font-semibold flex items-center gap-2">
-                <Upload className="w-4 h-4" />
-                Upload Image Folder
-              </h3>
-              <p className="text-xs text-muted-foreground">Upload NFT images (0.png, 1.png, 2.png...)</p>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="image-files">Image Files</Label>
-            <Input
-              id="image-files"
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={(e) => setImageFiles(e.target.files)}
-              disabled={uploadingImages}
-            />
-            {imageFiles && (
-              <div className="text-sm text-muted-foreground">
-                {imageFiles.length} file(s) selected
-              </div>
-            )}
-          </div>
-
-          <Button
-            onClick={handleImageUpload}
-            disabled={!imageFiles || uploadingImages}
-            className="w-full"
-          >
+        <p className="text-sm text-muted-foreground mb-2">Upload the images for your metadata folder.</p>
+        <Label>Images folder</Label>
+        <Input type="file" multiple webkitdirectory="true" onChange={(e) => setImageFiles(e.target.files)} />
+        <div className="mt-3">
+          <Button onClick={handleImagesUpload} disabled={uploadingImages || !imageFiles}>
             {uploadingImages ? (
               <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Uploading Images...
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Uploading...
               </>
             ) : (
               <>
-                <Upload className="w-4 h-4 mr-2" />
-                Upload Image Folder
+                <Upload className="w-4 h-4 mr-2" /> Upload Images
               </>
             )}
           </Button>
-
-          {imagesIpfsCID && (
-            <div className="p-3 bg-green-500/10 border border-green-500/20 rounded-lg space-y-2">
-              <div className="text-sm font-medium text-green-600 dark:text-green-400 flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4" />
-                Images Uploaded Successfully
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="flex-1 text-xs font-mono break-all bg-background p-2 rounded">
-                  ipfs://{imagesIpfsCID}/
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => copyToClipboard(`ipfs://${imagesIpfsCID}/`)}
-                >
-                  <Copy className="w-3 h-3" />
-                </Button>
-              </div>
-              <a
-                href={`https://gateway.pinata.cloud/ipfs/${imagesIpfsCID}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs text-primary hover:underline flex items-center gap-1"
-              >
-                View on IPFS Gateway <ExternalLink className="w-3 h-3" />
-              </a>
-            </div>
-          )}
         </div>
-
-        {/* Step 2: Upload Metadata */}
-        <div className="space-y-3 p-4 border rounded-lg">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">
-              2
-            </div>
-            <div>
-              <h3 className="font-semibold flex items-center gap-2">
-                <FileJson className="w-4 h-4" />
-                Upload Metadata Folder
-              </h3>
-              <p className="text-xs text-muted-foreground">Upload JSON metadata files (0.json, 1.json, 2.json...)</p>
-            </div>
+        {imagesIpfsCID && (
+          <div className="mt-2 text-sm">
+            Uploaded:{" "}
+            <a
+              href={`https://gateway.pinata.cloud/ipfs/${imagesIpfsCID}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-primary hover:underline"
+            >
+              View images on IPFS <ExternalLink className="inline-block ml-1" />
+            </a>
           </div>
+        )}
+      </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="metadata-files">Metadata JSON Files</Label>
-            <Input
-              id="metadata-files"
-              type="file"
-              accept=".json"
-              multiple
-              onChange={(e) => setMetadataFiles(e.target.files)}
-              disabled={uploadingMetadata || !imagesIpfsCID}
-            />
-            {metadataFiles && (
-              <div className="text-sm text-muted-foreground">
-                {metadataFiles.length} file(s) selected
-              </div>
-            )}
-            {!imagesIpfsCID && (
-              <p className="text-xs text-amber-600 dark:text-amber-400">
-                Upload images first to get the IPFS URL for your metadata files
-              </p>
-            )}
+      <div className="p-4 border rounded-lg">
+        <div className="flex items-center gap-3 mb-2">
+          <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
+            2
           </div>
-
+          <h3 className="font-semibold">Upload Metadata Folder and Set Base URI</h3>
+        </div>
+        <p className="text-sm text-muted-foreground mb-2">
+          Metadata files must be named by token id (e.g., 1.json, 2.json, ...).
+        </p>
+        <Label>Metadata folder</Label>
+        <Input type="file" multiple webkitdirectory="true" onChange={(e) => setMetadataFiles(e.target.files)} />
+        <div className="mt-3 flex gap-2">
           <Button
-            onClick={handleMetadataUpload}
-            disabled={!metadataFiles || uploadingMetadata || !imagesIpfsCID}
-            className="w-full"
+            onClick={handleMetadataUploadAndSetBaseURI}
+            disabled={uploadingMetadata || !metadataFiles || isSettingBaseURI}
           >
-            {uploadingMetadata ? (
+            {uploadingMetadata || isSettingBaseURI ? (
               <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Uploading Metadata...
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing...
               </>
             ) : (
               <>
-                <Upload className="w-4 h-4 mr-2" />
-                Upload Metadata Folder
+                <FileJson className="w-4 h-4 mr-2" /> Upload & Set Base URI
               </>
             )}
           </Button>
-
-          {metadataIpfsCID && (
-            <div className="p-3 bg-green-500/10 border border-green-500/20 rounded-lg space-y-2">
-              <div className="text-sm font-medium text-green-600 dark:text-green-400 flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4" />
-                Metadata Uploaded Successfully
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="flex-1 text-xs font-mono break-all bg-background p-2 rounded">
-                  ipfs://{metadataIpfsCID}/
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => copyToClipboard(`ipfs://${metadataIpfsCID}/`)}
-                >
-                  <Copy className="w-3 h-3" />
-                </Button>
-              </div>
-              <a
-                href={`https://gateway.pinata.cloud/ipfs/${metadataIpfsCID}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs text-primary hover:underline flex items-center gap-1"
-              >
-                View on IPFS Gateway <ExternalLink className="w-3 h-3" />
-              </a>
-              <div className="text-xs text-muted-foreground pt-2 border-t">
-                <strong>Next step:</strong> Copy this metadata URI and set it as your collection's base URI using the contract manager.
-              </div>
-            </div>
-          )}
+          <Button
+            variant="outline"
+            onClick={() => {
+              // Helpful hint / manual fallback: open Contract Metadata Manager
+              toast({
+                title: "Tip",
+                description:
+                  "If you're not the contract owner, ask the owner to run 'Set Collection Base URI' with the IPFS CID you just uploaded.",
+              });
+            }}
+          >
+            How to set base URI
+          </Button>
         </div>
-      </CardContent>
-    </Card>
+
+        {metadataIpfsCID && (
+          <div className="mt-2 text-sm">
+            Metadata CID:{" "}
+            <a
+              href={`https://gateway.pinata.cloud/ipfs/${metadataIpfsCID}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-primary hover:underline"
+            >
+              View on IPFS <ExternalLink className="inline-block ml-1" />
+            </a>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
