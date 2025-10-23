@@ -21,7 +21,7 @@ import MintedNFTs from "./pages/MintedNFTs";
 import NotFound from "./pages/NotFound";
 
 // Set to true to enable maintenance mode
-const MAINTENANCE_MODE = true;
+const MAINTENANCE_MODE = false;
 
 const App = () => {
   // If maintenance mode is enabled, show maintenance page for all routes
