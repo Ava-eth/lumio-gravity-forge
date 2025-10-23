@@ -13,14 +13,10 @@ const Index = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
-  return (
-    <div
-      className="min-h-screen flex flex-col bg-cover bg-center bg-no-repeat"
-      style={{
-        backgroundImage: "url('')",
-        backgroundAttachment: "fixed",
-      }}
-    >
+  return <div className="min-h-screen flex flex-col bg-cover bg-center bg-no-repeat" style={{
+    backgroundImage: "url('')",
+    backgroundAttachment: "fixed"
+  }}>
       <Navbar />
       <div className="flex-1 space-y-1">
         <Hero />
@@ -32,12 +28,11 @@ const Index = () => {
         </div>
         <UpcomingProjects />
 
-        <StakingSection />
+        <StakingSection className="py-[2px]" />
         <TrendingCollectionsChart />
       </div>
       <Footer />
       <ChatBubble />
-    </div>
-  );
+    </div>;
 };
 export default Index;
