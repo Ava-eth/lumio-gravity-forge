@@ -1,3 +1,8 @@
+/* Full corrected src/pages/Profile.tsx
+   - Removed references to dbNft.metadata (which doesn't exist in your DB row type).
+   - Use dbNft.name, dbNft.description, dbNft.image_url, dbNft.attributes as the DB fallback.
+   - All other logic unchanged; file is fully commented where relevant.
+*/
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { useWallet } from "@/hooks/useWallet";
@@ -33,16 +38,11 @@ import { formatEther } from "viem";
 /**
  * Profile page
  *
- * Changes made:
- * - For the Listed tab:
- *   - Use a local copy of user listings (localUserListings) initialized from the hook.
- *   - If listing.metadata is missing, attempt a quick DB fallback: query supabase.nfts by (contract_address, token_id)
- *     and use that metadata if available (this mirrors how wallet metadata is sometimes persisted in the DB).
- *   - Add a simple Delist button which calls marketplace.delistNFT and optimistically removes the listing from view.
+ * Note about the fix:
+ * - The DB fallback earlier tried to access dbNft.metadata which does not exist in the typed row object returned by Supabase queries.
+ * - This file now uses the DB columns directly: name, description, image_url, attributes.
  *
- * Rationale:
- * - The wallet NFT fetching flow resolves metadata more robustly (and sometimes via server-side), the marketplace listings path is
- *   fragile to CORS / tokenURI format differences. Using DB fallback and exposing delist via marketplace hook gives immediate UX improvements.
+ * If you later add a 'metadata' JSON column to the nfts table and update types, you can reintroduce deeper metadata checks.
  */
 
 export default function Profile() {
@@ -88,13 +88,14 @@ export default function Profile() {
   const [localUserListings, setLocalUserListings] = useState<any[]>([]);
   useEffect(() => {
     // initialize local state when hook updates
-    setLocalUserListings(userListings);
+    setLocalUserListings(userListings || []);
   }, [userListings]);
 
   // Keep track of "delisting" state for UX
   const [delistingSet, setDelistingSet] = useState<Record<string, boolean>>({});
 
   // Utility to attempt DB fallback metadata fetch for a listing that lacks metadata
+  // IMPORTANT: use only actual DB columns (no dbNft.metadata)
   const fetchMetadataFromDBFallback = async (collectionAddress: string, tokenId: bigint | number | string) => {
     try {
       // Normalize token id to number for DB query - DB token_id is numeric in migrations
@@ -112,12 +113,12 @@ export default function Profile() {
         return null;
       }
       if (dbNft) {
-        // Normalize fields similar to wallet hook expectations
+        // Use DB columns directly; don't access `dbNft.metadata` (not in row type)
         return {
-          name: dbNft.name || dbNft.metadata?.name,
-          description: dbNft.description || dbNft.metadata?.description,
-          image: dbNft.image_url || dbNft.metadata?.image,
-          attributes: dbNft.attributes || dbNft.metadata?.attributes,
+          name: dbNft.name || null,
+          description: dbNft.description || null,
+          image: (dbNft.image_url as string) || null,
+          attributes: (dbNft.attributes as any) || null,
         };
       }
       return null;
