@@ -8,15 +8,11 @@ export default function VerificationPanel() {
   const requirements = [
     { title: "A username", met: false },
     { title: "Add a profile picture and banner image", met: false },
-    { title: "Verify your email address", met: false },
+    { title: "Verify your Galxe Passport", met: false },
     {
       title: "Own a high volume collection",
       met: false,
-      sub: [
-        "Own at least one collection with at minimum 25 ETH (or equivalent) of secondary volume sold",
-        "A username",
-        "A banner image and logo",
-      ],
+      sub: ["Own at least one collection with at minimum 50,000 G (or equivalent) of secondary volume sold", ,],
     },
   ];
 
@@ -74,13 +70,7 @@ export default function VerificationPanel() {
           </div>
 
           <div className="flex gap-3 pt-3">
-            <Button onClick={() => (window.location.href = "/apply-verification")}>Apply for Verification</Button>
-            <Button
-              variant="outline"
-              onClick={() => navigator.clipboard?.writeText("Verification instructions copied")}
-            >
-              Copy Instructions
-            </Button>
+            <Button onClick={() => (window.location.href = "/apply-verification")}>Check</Button>
           </div>
         </CardContent>
       </Card>
