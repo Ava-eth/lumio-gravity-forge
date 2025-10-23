@@ -16,45 +16,43 @@ const Live = () => {
   const { publicContracts, loading } = usePublicLiveContracts();
 
   const handleBack = () => {
-    navigate('/live');
+    navigate("/live");
   };
 
   if (contractAddress) {
     // Find the contract details from publicContracts
     const selectedContract = publicContracts.find(
-      c => c.contract_address.toLowerCase() === contractAddress.toLowerCase()
+      (c) => c.contract_address.toLowerCase() === contractAddress.toLowerCase(),
     );
 
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
         <div className="container mx-auto px-4 py-8">
-          <Button 
-            variant="ghost" 
-            onClick={handleBack}
-            className="mb-6"
-          >
+          <Button variant="ghost" onClick={handleBack} className="mb-6">
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back to Live Collections
           </Button>
 
           {/* Collection Info Header */}
           {selectedContract && (
-            <Card className="mb-8 border-primary/20 bg-gradient-to-br from-primary/5 to-background">
+            <Card className="mb-8 border-primary/20 bg-gradient-to-br from-primary/5 to-background transform scale-95">
               <CardContent className="p-8">
                 <div className="flex flex-col md:flex-row items-start justify-between gap-6">
                   <div className="flex-1 space-y-4">
                     <div className="flex items-center gap-3 flex-wrap">
                       <h1 className="text-4xl font-bold">{selectedContract.contract_name}</h1>
                       {selectedContract.is_verified && (
-                        <Badge variant="default" className="text-sm">✓ Verified Creator</Badge>
+                        <Badge variant="default" className="text-sm">
+                          ✓ Verified Creator
+                        </Badge>
                       )}
                       <Badge className="bg-green-500 text-white text-sm">
                         <Globe className="w-3 h-3 mr-1" />
-                        Live Public Minting
+                        Public Minting
                       </Badge>
                     </div>
-                    
+
                     <div className="flex items-center gap-2">
                       {selectedContract.creator_avatar && (
                         <img
@@ -66,7 +64,7 @@ const Live = () => {
                       <div>
                         <p className="text-xs text-muted-foreground">Created by</p>
                         <p className="text-sm font-medium">
-                          {selectedContract.creator_name || selectedContract.creator_wallet.slice(0, 6) + '...'}
+                          {selectedContract.creator_name || selectedContract.creator_wallet.slice(0, 6) + "..."}
                         </p>
                       </div>
                     </div>
@@ -74,14 +72,13 @@ const Live = () => {
                     <div className="grid grid-cols-3 gap-6 pt-4">
                       <div className="space-y-1">
                         <p className="text-xs text-muted-foreground uppercase tracking-wide">Mint Price</p>
-                        <p className="text-3xl font-bold text-primary">
-                          {selectedContract.mint_price} G
-                        </p>
+                        <p className="text-3xl font-bold text-primary">{selectedContract.mint_price} G</p>
                       </div>
                       <div className="space-y-1">
                         <p className="text-xs text-muted-foreground uppercase tracking-wide">Progress</p>
                         <p className="text-3xl font-bold">
-                          {selectedContract.total_minted}<span className="text-lg text-muted-foreground">/{selectedContract.max_supply}</span>
+                          {selectedContract.total_minted}
+                          <span className="text-lg text-muted-foreground">/{selectedContract.max_supply}</span>
                         </p>
                       </div>
                       <div className="space-y-1">
@@ -96,9 +93,9 @@ const Live = () => {
               </CardContent>
             </Card>
           )}
-          
+
           <div className="max-w-2xl mx-auto">
-            <PublicCollectionMintInterface 
+            <PublicCollectionMintInterface
               collectionAddress={contractAddress}
               collectionName={selectedContract?.contract_name || "Collection"}
               collectionSymbol={selectedContract?.contract_symbol || "NFT"}
@@ -114,7 +111,7 @@ const Live = () => {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      
+
       {/* Public Live Contracts Section */}
       <section className="py-16 bg-background">
         <div className="container mx-auto px-4">
@@ -143,9 +140,7 @@ const Live = () => {
               <CardContent className="py-12 text-center">
                 <Globe className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
                 <h3 className="text-lg font-semibold mb-2">No Public Contracts</h3>
-                <p className="text-muted-foreground">
-                  No contracts are currently available for public minting
-                </p>
+                <p className="text-muted-foreground">No contracts are currently available for public minting</p>
               </CardContent>
             </Card>
           ) : (
@@ -171,7 +166,7 @@ const Live = () => {
                       </div>
                     )}
                   </div>
-                  
+
                   <CardContent className="p-4">
                     <div className="flex items-center gap-2 mb-3">
                       {contract.creator_avatar ? (
@@ -184,14 +179,16 @@ const Live = () => {
                         <div className="w-6 h-6 rounded-full bg-primary/20" />
                       )}
                       <span className="text-sm text-muted-foreground">
-                        by {contract.creator_name || contract.creator_wallet.slice(0, 6) + '...'}
+                        by {contract.creator_name || contract.creator_wallet.slice(0, 6) + "..."}
                       </span>
                     </div>
-                    
+
                     <div className="space-y-2 mb-4">
                       <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">Minted:</span>
-                        <span className="font-medium">{contract.total_minted} / {contract.max_supply}</span>
+                        <span className="font-medium">
+                          {contract.total_minted} / {contract.max_supply}
+                        </span>
                       </div>
                       <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">Price:</span>
@@ -200,11 +197,8 @@ const Live = () => {
                         </Badge>
                       </div>
                     </div>
-                    
-                    <Button 
-                      className="w-full"
-                      onClick={() => navigate(`/live/${contract.contract_address}`)}
-                    >
+
+                    <Button className="w-full" onClick={() => navigate(`/live/${contract.contract_address}`)}>
                       Mint Now
                     </Button>
                   </CardContent>
