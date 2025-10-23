@@ -700,7 +700,7 @@ export default function Profile() {
                   NFTs ({walletNFTs.length})
                 </TabsTrigger>
                 <TabsTrigger value="collections" className="text-xs sm:text-sm">
-                  Collections ({collections.length})
+                  Collections ({contracts.length})
                 </TabsTrigger>
                 <TabsTrigger value="listed" className="text-xs sm:text-sm">
                   Listed ({(localUserListings?.length || 0) + userAuctions.length})
