@@ -72,14 +72,24 @@ export const useActiveListings = () => {
               functionName: 'tokenCounter',
             })
             tokenCounter = result as bigint
+            console.log(`📊 Collection ${collection} has ${tokenCounter} tokens`)
           } catch (err) {
-            console.log(`No tokens minted in collection ${collection}`)
+            console.log(`❌ No tokens minted in collection ${collection}`)
             continue
           }
 
           // Check each token for active listings/auctions
           for (let tokenId = 0n; tokenId < tokenCounter; tokenId++) {
             try {
+              // Verify NFT owner - should be marketplace if listed
+              // @ts-ignore
+              const nftOwner = await publicClient.readContract({
+                address: collection as `0x${string}`,
+                abi: NFT_COLLECTION_ABI,
+                functionName: 'ownerOf',
+                args: [tokenId],
+              }) as string
+
               // Check for listing
               // @ts-ignore - wagmi type issue with readContract
               const listingData = await publicClient.readContract({
@@ -89,9 +99,12 @@ export const useActiveListings = () => {
                 args: [collection as `0x${string}`, tokenId],
               })
 
-              const [, , seller, price, active, isPrivate, allowedBuyer] = listingData as readonly [string, bigint, string, bigint, boolean, boolean, string]
+              const [listingCollection, listingTokenId, seller, price, active, isPrivate, allowedBuyer] = listingData as readonly [string, bigint, string, bigint, boolean, boolean, string]
 
-              if (active) {
+              // NFT must be in marketplace contract AND listing must be active
+              if (active && nftOwner.toLowerCase() === MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()) {
+                console.log(`✅ Active listing found: ${collection} #${tokenId}`)
+                
                 // Fetch metadata
                 try {
                   // @ts-ignore - wagmi type issue with readContract
@@ -101,10 +114,20 @@ export const useActiveListings = () => {
                     functionName: 'tokenURI',
                     args: [tokenId],
                   })
-                  const tokenURI = tokenURIResult as string
+                  let tokenURI = tokenURIResult as string
+                  
+                  // Handle IPFS URLs
+                  if (tokenURI.startsWith('ipfs://')) {
+                    tokenURI = tokenURI.replace('ipfs://', 'https://ipfs.io/ipfs/')
+                  }
 
                   const response = await fetch(tokenURI)
                   const metadata = await response.json()
+
+                  // Handle IPFS image URLs in metadata
+                  if (metadata.image?.startsWith('ipfs://')) {
+                    metadata.image = metadata.image.replace('ipfs://', 'https://ipfs.io/ipfs/')
+                  }
 
                   allListings.push({
                     collection,
@@ -116,7 +139,7 @@ export const useActiveListings = () => {
                     metadata,
                   })
                 } catch (metaErr) {
-                  console.error(`Error fetching metadata for ${collection} #${tokenId}:`, metaErr)
+                  console.error(`⚠️ Error fetching metadata for ${collection} #${tokenId}:`, metaErr)
                   allListings.push({
                     collection,
                     tokenId,
@@ -139,7 +162,10 @@ export const useActiveListings = () => {
 
               const [, , auctionSeller, minBid, highestBid, highestBidder, endTime, auctionActive, auctionIsPrivate, allowedBidder] = auctionData as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean, boolean, string]
 
-              if (auctionActive) {
+              // NFT must be in marketplace contract AND auction must be active
+              if (auctionActive && nftOwner.toLowerCase() === MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()) {
+                console.log(`🔨 Active auction found: ${collection} #${tokenId}`)
+                
                 // Fetch metadata
                 try {
                   // @ts-ignore - wagmi type issue with readContract
@@ -149,10 +175,20 @@ export const useActiveListings = () => {
                     functionName: 'tokenURI',
                     args: [tokenId],
                   })
-                  const tokenURI = tokenURIResult as string
+                  let tokenURI = tokenURIResult as string
+                  
+                  // Handle IPFS URLs
+                  if (tokenURI.startsWith('ipfs://')) {
+                    tokenURI = tokenURI.replace('ipfs://', 'https://ipfs.io/ipfs/')
+                  }
 
                   const response = await fetch(tokenURI)
                   const metadata = await response.json()
+
+                  // Handle IPFS image URLs in metadata
+                  if (metadata.image?.startsWith('ipfs://')) {
+                    metadata.image = metadata.image.replace('ipfs://', 'https://ipfs.io/ipfs/')
+                  }
 
                   allAuctions.push({
                     collection,
@@ -167,7 +203,7 @@ export const useActiveListings = () => {
                     metadata,
                   })
                 } catch (metaErr) {
-                  console.error(`Error fetching auction metadata for ${collection} #${tokenId}:`, metaErr)
+                  console.error(`⚠️ Error fetching auction metadata for ${collection} #${tokenId}:`, metaErr)
                   allAuctions.push({
                     collection,
                     tokenId,
@@ -182,18 +218,18 @@ export const useActiveListings = () => {
                 }
               }
             } catch (err) {
-              // Token might not be listed or auction
+              // Token might not exist or have issues - skip silently
               continue
             }
           }
         }
 
-        console.log('📋 Active listings:', allListings)
-        console.log('🔨 Active auctions:', allAuctions)
+        console.log(`📋 Found ${allListings.length} active listings`)
+        console.log(`🔨 Found ${allAuctions.length} active auctions`)
         setListings(allListings)
         setAuctions(allAuctions)
       } catch (error) {
-        console.error('Error fetching active listings:', error)
+        console.error('❌ Error fetching active listings:', error)
       } finally {
         setLoading(false)
       }
