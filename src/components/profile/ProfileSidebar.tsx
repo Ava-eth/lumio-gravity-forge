@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useWallet } from '@/hooks/useWallet';
 import { useWalletBalance } from '@/hooks/useWalletBalance';
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader } from '@/components/ui/sidebar';
-import { Settings, Gavel, Zap, Plus, User, Package } from 'lucide-react';
+import { Settings, Gavel, Zap, Plus, User, Package, BadgeCheck } from 'lucide-react';
 import gravityLogo from '@/assets/gravity-logo.png';
 interface ProfileSidebarProps {
   activeView: string;
@@ -43,6 +43,11 @@ export function ProfileSidebar({
     title: 'Auction',
     icon: Gavel,
     description: 'Auction management'
+  }, {
+    id: 'verification',
+    title: 'Verification',
+    icon: BadgeCheck,
+    description: 'Join our Creators'
   }] : [])];
   return <Sidebar side="left" className="w-64 bg-sidebar border-r border-sidebar-border backdrop-blur-sm h-screen overflow-y-scroll [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
       <SidebarHeader className="p-6 border-b border-sidebar-border my-[45px]">
