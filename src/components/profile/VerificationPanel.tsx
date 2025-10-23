@@ -113,9 +113,7 @@ export default function VerificationPanel() {
                 </> : "Recheck Verification"}
             </Button>
 
-            <Button variant="outline" onClick={() => window.location.href = "/apply-verification"}>
-              Apply for Verification
-            </Button>
+            
           </div>
         </CardContent>
       </Card>
