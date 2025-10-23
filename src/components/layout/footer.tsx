@@ -30,7 +30,7 @@ export function Footer() {
 
           {/* Social Media */}
           <div className="flex items-center gap-2">
-            <a href="https://twitter.com/your-profile" target="_blank" rel="noopener noreferrer">
+            <a href="https://x.com/LumioMarket" target="_blank" rel="noopener noreferrer">
               <Button variant="ghost" size="sm" className="p-2 hover:bg-white/10">
                 <Twitter className="w-4 h-4" />
               </Button>
