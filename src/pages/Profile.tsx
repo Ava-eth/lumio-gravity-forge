@@ -37,7 +37,7 @@ import { useUserContracts } from "@/hooks/useUserContracts";
 import { useUserMarketplaceListings } from "@/hooks/useUserMarketplaceListings";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { formatEther } from "viem";
-import VerificationPanel from "@/components/profile/VerificationPanel";
+import { VerificationPanel } from "@/components/profile/VerificationPanel";
 import { usePublicClient } from "wagmi";
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
 
@@ -151,7 +151,11 @@ export default function Profile() {
   };
 
   // Resolve tokenURI -> metadata JSON (handles ipfs://, http(s), data:application/json;base64,)
-  const resolveTokenURIToMetadata = async (rawTokenURI: string | null | undefined, collectionAddress?: string, tokenId?: bigint | number | string) => {
+  const resolveTokenURIToMetadata = async (
+    rawTokenURI: string | null | undefined,
+    collectionAddress?: string,
+    tokenId?: bigint | number | string,
+  ) => {
     if (!rawTokenURI) return null;
     let tokenURI = String(rawTokenURI);
 
@@ -261,7 +265,9 @@ export default function Profile() {
         }
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [localUserListings?.length, publicClient]);
 
@@ -790,7 +796,7 @@ export default function Profile() {
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
                     <p className="text-muted-foreground">Loading marketplace listings...</p>
                   </div>
-                ) : (localUserListings.length > 0 || userAuctions.length > 0) ? (
+                ) : localUserListings.length > 0 || userAuctions.length > 0 ? (
                   <div className="space-y-6">
                     {/* Active Listings */}
                     {localUserListings.length > 0 && (
@@ -799,7 +805,10 @@ export default function Profile() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
                           {localUserListings.map((listing, idx) => {
                             const key = `${listing.collection}-${String(listing.tokenId)}`;
-                            const isOwner = currentAddress && listing.seller && currentAddress.toLowerCase() === listing.seller.toLowerCase();
+                            const isOwner =
+                              currentAddress &&
+                              listing.seller &&
+                              currentAddress.toLowerCase() === listing.seller.toLowerCase();
                             const priceG = listing.price ? (Number(listing.price) / 1e18).toFixed(4) : "0.0000";
                             const meta = listing.metadata || {};
                             // Compose nft object similar to wallet flow so UI matches
@@ -808,7 +817,8 @@ export default function Profile() {
                               name: meta.name || `NFT #${String(listing.tokenId)}`,
                               description: meta.description || null,
                               image_url: meta.image || null,
-                              token_id: typeof listing.tokenId === "bigint" ? Number(listing.tokenId) : Number(listing.tokenId),
+                              token_id:
+                                typeof listing.tokenId === "bigint" ? Number(listing.tokenId) : Number(listing.tokenId),
                               contract_address: listing.collection,
                               owner_id: profileUser?.id || "",
                               creator_id: profileUser?.id || "",
@@ -818,7 +828,10 @@ export default function Profile() {
                               created_at: listing.createdAt || new Date().toISOString(),
                             };
                             return (
-                              <div key={key} className="bg-lumio-surface border border-border rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
+                              <div
+                                key={key}
+                                className="bg-lumio-surface border border-border rounded-lg overflow-hidden hover:shadow-lg transition-shadow"
+                              >
                                 <div className="p-4">
                                   <ProfileNFTCard
                                     nft={nftForCard}
@@ -848,23 +861,39 @@ export default function Profile() {
                                   {/* If metadata missing show a hint and refresh action */}
                                   {!listing.metadata && (
                                     <div className="flex items-center justify-between mt-2">
-                                      <p className="text-xs text-muted-foreground italic">Metadata unavailable — attempting DB & on-chain fallback</p>
-                                      <Button size="sm" variant="ghost" onClick={() => {
-                                        // refresh this listing's metadata
-                                        (async () => {
-                                          const m = await fetchMetadataForListing(listing.collection, listing.tokenId);
-                                          if (m) {
-                                            setLocalUserListings((prev) => {
-                                              const copy = [...prev];
-                                              if (copy[idx]) copy[idx] = { ...copy[idx], metadata: m };
-                                              return copy;
-                                            });
-                                            toast({ title: "Metadata refreshed", description: "Listing metadata updated from DB/on-chain" });
-                                          } else {
-                                            toast({ title: "No metadata found", description: "DB and on-chain tokenURI returned nothing", variant: "destructive" });
-                                          }
-                                        })();
-                                      }}>
+                                      <p className="text-xs text-muted-foreground italic">
+                                        Metadata unavailable — attempting DB & on-chain fallback
+                                      </p>
+                                      <Button
+                                        size="sm"
+                                        variant="ghost"
+                                        onClick={() => {
+                                          // refresh this listing's metadata
+                                          (async () => {
+                                            const m = await fetchMetadataForListing(
+                                              listing.collection,
+                                              listing.tokenId,
+                                            );
+                                            if (m) {
+                                              setLocalUserListings((prev) => {
+                                                const copy = [...prev];
+                                                if (copy[idx]) copy[idx] = { ...copy[idx], metadata: m };
+                                                return copy;
+                                              });
+                                              toast({
+                                                title: "Metadata refreshed",
+                                                description: "Listing metadata updated from DB/on-chain",
+                                              });
+                                            } else {
+                                              toast({
+                                                title: "No metadata found",
+                                                description: "DB and on-chain tokenURI returned nothing",
+                                                variant: "destructive",
+                                              });
+                                            }
+                                          })();
+                                        }}
+                                      >
                                         Refresh
                                       </Button>
                                     </div>
@@ -887,11 +916,18 @@ export default function Profile() {
                             const minBidG = (Number(auction.minBid) / 1e18).toFixed(4);
                             const meta = auction.metadata || {};
                             return (
-                              <div key={key} className="bg-lumio-surface border border-border rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
+                              <div
+                                key={key}
+                                className="bg-lumio-surface border border-border rounded-lg overflow-hidden hover:shadow-lg transition-shadow"
+                              >
                                 <div className="p-4">
-                                  <h4 className="font-semibold mb-2">{meta.name || `NFT #${String(auction.tokenId)}`}</h4>
+                                  <h4 className="font-semibold mb-2">
+                                    {meta.name || `NFT #${String(auction.tokenId)}`}
+                                  </h4>
                                   {meta.description && (
-                                    <p className="text-sm text-muted-foreground mb-3 line-clamp-2">{meta.description}</p>
+                                    <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
+                                      {meta.description}
+                                    </p>
                                   )}
                                   <div className="space-y-2">
                                     <div className="flex items-center justify-between">
@@ -901,7 +937,9 @@ export default function Profile() {
                                     {auction.highestBid > 0n && (
                                       <div className="flex items-center justify-between">
                                         <span className="text-sm text-muted-foreground">Current Bid</span>
-                                        <span className="font-semibold text-lumio-primary">{(Number(auction.highestBid) / 1e18).toFixed(4)} G</span>
+                                        <span className="font-semibold text-lumio-primary">
+                                          {(Number(auction.highestBid) / 1e18).toFixed(4)} G
+                                        </span>
                                       </div>
                                     )}
                                   </div>
@@ -917,7 +955,9 @@ export default function Profile() {
                   <div className="text-center py-16">
                     <p className="text-muted-foreground mb-4">No active marketplace listings</p>
                     {isOwnProfile && (
-                      <p className="text-sm text-muted-foreground">List your NFTs on the marketplace to see them here</p>
+                      <p className="text-sm text-muted-foreground">
+                        List your NFTs on the marketplace to see them here
+                      </p>
                     )}
                   </div>
                 )}
