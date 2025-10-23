@@ -198,7 +198,7 @@ export function DeployedContracts({
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">NFTs Created</p>
-                  <p className="text-2xl font-bold text-primary">{totalNFTsCreated}</p>
+                  <p className="text-2xl font-bold text-primary">{walletNFTs.length}</p>
                 </div>
                 <Plus className="w-8 h-8 text-muted-foreground" />
               </div>
