@@ -51,7 +51,12 @@ export const useActiveListings = () => {
 
   useEffect(() => {
     const fetchActiveListings = async () => {
+      console.log('🔍 Starting marketplace listings fetch...')
+      console.log('📦 Collections from factory:', collections)
+      console.log('🌐 Public client ready:', !!publicClient)
+      
       if (!collections || !(collections as string[]).length || !publicClient) {
+        console.log('❌ Missing requirements - collections or client')
         setLoading(false)
         return
       }
@@ -62,6 +67,8 @@ export const useActiveListings = () => {
 
       try {
         for (const collection of collections as string[]) {
+          console.log(`🔎 Scanning collection: ${collection}`)
+          
           // Get token counter to know how many NFTs exist
           let tokenCounter = 0n
           try {
@@ -81,6 +88,8 @@ export const useActiveListings = () => {
           // Check each token for active listings/auctions
           for (let tokenId = 0n; tokenId < tokenCounter; tokenId++) {
             try {
+              console.log(`🔍 Checking token #${tokenId} in ${collection}`)
+              
               // Verify NFT owner - should be marketplace if listed
               // @ts-ignore
               const nftOwner = await publicClient.readContract({
@@ -89,6 +98,10 @@ export const useActiveListings = () => {
                 functionName: 'ownerOf',
                 args: [tokenId],
               }) as string
+
+              console.log(`👤 Token #${tokenId} owner: ${nftOwner}`)
+              console.log(`🏪 Marketplace address: ${MARKETPLACE_CONTRACT_ADDRESS}`)
+              console.log(`✅ Is in escrow: ${nftOwner.toLowerCase() === MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()}`)
 
               // Check for listing
               // @ts-ignore - wagmi type issue with readContract
@@ -100,6 +113,14 @@ export const useActiveListings = () => {
               })
 
               const [listingCollection, listingTokenId, seller, price, active, isPrivate, allowedBuyer] = listingData as readonly [string, bigint, string, bigint, boolean, boolean, string]
+
+              console.log(`📋 Listing data for token #${tokenId}:`, {
+                seller,
+                price: price.toString(),
+                active,
+                isPrivate,
+                inEscrow: nftOwner.toLowerCase() === MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()
+              })
 
               // NFT must be in marketplace contract AND listing must be active
               if (active && nftOwner.toLowerCase() === MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()) {
