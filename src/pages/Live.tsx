@@ -36,7 +36,7 @@ const Live = () => {
 
           {/* Collection Info Header */}
           {selectedContract && (
-            <Card className="mb-6 p-3 text-sm border-primary/20 bg-gradient-to-br from-primary/5 to-background rounded-xl">
+            <Card className="mb-6 p-9 text-sm border-primary/20 bg-gradient-to-br from-primary/5 to-background rounded-xl">
               <CardContent className="p-8">
                 <div className="flex flex-col md:flex-row items-start justify-between gap-6">
                   <div className="flex-1 space-y-4">
