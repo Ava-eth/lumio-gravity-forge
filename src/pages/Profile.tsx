@@ -26,6 +26,7 @@ import { SyncMintedNFTs } from "@/components/profile/SyncMintedNFTs";
 import { useFollow } from "@/hooks/useFollow";
 import { useWalletNFTs } from "@/hooks/useWalletNFTs";
 import { useUserContracts } from "@/hooks/useUserContracts";
+import { useUserMarketplaceListings } from "@/hooks/useUserMarketplaceListings";
 export default function Profile() {
   const { address } = useParams();
   const { user: currentUser, address: currentAddress, refreshUser } = useWallet();
@@ -54,6 +55,9 @@ export default function Profile() {
   // Fetch wallet NFTs from blockchain (read directly from user's wallet)
   const { contracts } = useUserContracts();
   const { nfts: walletNFTs, loading: isLoadingWalletNFTs } = useWalletNFTs(targetAddress);
+  
+  // Fetch user's marketplace listings and auctions
+  const { listings: userListings, auctions: userAuctions, loading: isLoadingMarketplace } = useUserMarketplaceListings(targetAddress);
 
   useEffect(() => {
     console.log("🌐 walletNFTs:", walletNFTs);
@@ -426,7 +430,7 @@ export default function Profile() {
                   Collections ({collections.length})
                 </TabsTrigger>
                 <TabsTrigger value="listed" className="text-xs sm:text-sm">
-                  Listed ({nfts.filter((nft) => nft.is_listed).length})
+                  Listed ({userListings.length + userAuctions.length})
                 </TabsTrigger>
                 <TabsTrigger value="activity" className="text-xs sm:text-sm">
                   Activity
@@ -547,25 +551,96 @@ export default function Profile() {
               </TabsContent>
 
               <TabsContent value="listed" className="mt-6">
-                {nfts.filter((nft) => nft.is_listed).length > 0 ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-                    {nfts
-                      .filter((nft) => nft.is_listed)
-                      .map((nft) => (
-                        <ProfileNFTCard
-                          key={nft.id}
-                          nft={nft}
-                          showActions={isOwnProfile}
-                          canSell={profileUser?.is_verified_creator || false}
-                          onUpdate={fetchCollections}
-                        />
-                      ))}
+                {isLoadingMarketplace ? (
+                  <div className="text-center py-16">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+                    <p className="text-muted-foreground">Loading marketplace listings...</p>
+                  </div>
+                ) : (userListings.length > 0 || userAuctions.length > 0) ? (
+                  <div className="space-y-6">
+                    {/* Active Listings */}
+                    {userListings.length > 0 && (
+                      <div className="space-y-4">
+                        <h3 className="text-lg font-semibold">Buy Now Listings ({userListings.length})</h3>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+                          {userListings.map((listing) => (
+                            <div key={`${listing.collection}-${listing.tokenId}`} className="bg-lumio-surface border border-border rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
+                              {listing.metadata?.image && (
+                                <img 
+                                  src={listing.metadata.image} 
+                                  alt={listing.metadata.name || `NFT #${listing.tokenId}`} 
+                                  className="w-full h-64 object-cover" 
+                                />
+                              )}
+                              <div className="p-4">
+                                <h4 className="font-semibold mb-2">{listing.metadata?.name || `NFT #${listing.tokenId}`}</h4>
+                                {listing.metadata?.description && (
+                                  <p className="text-sm text-muted-foreground mb-3 line-clamp-2">{listing.metadata.description}</p>
+                                )}
+                                <div className="flex items-center justify-between">
+                                  <span className="text-sm text-muted-foreground">Price</span>
+                                  <span className="font-semibold">{(Number(listing.price) / 1e18).toFixed(4)} G</span>
+                                </div>
+                                {listing.isPrivate && (
+                                  <div className="mt-2">
+                                    <Badge variant="outline" className="text-xs">Private Sale</Badge>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Active Auctions */}
+                    {userAuctions.length > 0 && (
+                      <div className="space-y-4">
+                        <h3 className="text-lg font-semibold">Auctions ({userAuctions.length})</h3>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+                          {userAuctions.map((auction) => (
+                            <div key={`${auction.collection}-${auction.tokenId}`} className="bg-lumio-surface border border-border rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
+                              {auction.metadata?.image && (
+                                <img 
+                                  src={auction.metadata.image} 
+                                  alt={auction.metadata.name || `NFT #${auction.tokenId}`} 
+                                  className="w-full h-64 object-cover" 
+                                />
+                              )}
+                              <div className="p-4">
+                                <h4 className="font-semibold mb-2">{auction.metadata?.name || `NFT #${auction.tokenId}`}</h4>
+                                {auction.metadata?.description && (
+                                  <p className="text-sm text-muted-foreground mb-3 line-clamp-2">{auction.metadata.description}</p>
+                                )}
+                                <div className="space-y-2">
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-sm text-muted-foreground">Min Bid</span>
+                                    <span className="font-semibold">{(Number(auction.minBid) / 1e18).toFixed(4)} G</span>
+                                  </div>
+                                  {auction.highestBid > 0n && (
+                                    <div className="flex items-center justify-between">
+                                      <span className="text-sm text-muted-foreground">Current Bid</span>
+                                      <span className="font-semibold text-lumio-primary">{(Number(auction.highestBid) / 1e18).toFixed(4)} G</span>
+                                    </div>
+                                  )}
+                                </div>
+                                {auction.isPrivate && (
+                                  <div className="mt-2">
+                                    <Badge variant="outline" className="text-xs">Private Auction</Badge>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="text-center py-16">
-                    <p className="text-muted-foreground mb-4">No listed NFTs found</p>
+                    <p className="text-muted-foreground mb-4">No active marketplace listings</p>
                     {isOwnProfile && (
-                      <Button onClick={() => setActiveView("create")}>Deploy a collection to mint NFTs</Button>
+                      <p className="text-sm text-muted-foreground">List your NFTs on the marketplace to see them here</p>
                     )}
                   </div>
                 )}
