@@ -1,12 +1,11 @@
-import React, { useState } from "react";
+import React, { ChangeEvent, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Upload, FileJson, ExternalLink } from "lucide-react";
 import { useWallet } from "@/hooks/useWallet";
-import { useWalletClient } from "wagmi";
+import { useWriteContract } from "wagmi";
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
 import { Loader2 } from "lucide-react";
 
@@ -29,7 +28,8 @@ interface Props {
 export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
   const { toast } = useToast();
   const { address } = useWallet();
-  const walletClient = useWalletClient();
+  const { writeContractAsync } = useWriteContract();
+
   const [imageFiles, setImageFiles] = useState<FileList | null>(null);
   const [metadataFiles, setMetadataFiles] = useState<FileList | null>(null);
   const [uploadingImages, setUploadingImages] = useState(false);
@@ -145,12 +145,10 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
         description: `IPFS CID: ${cid}. Attempting to set base URI on-chain...`,
       });
 
-      // Try to call setBaseURI on-chain using connected walletClient
+      // Try to call setBaseURI on-chain using connected wallet (owner-only)
       setIsSettingBaseURI(true);
       try {
-        // walletClient.writeContract will use connected wallet to send tx (owner only)
-        // Note: writeContract may throw if caller is not owner; we catch and surface message.
-        await walletClient.writeContract({
+        await writeContractAsync({
           address: contractAddress as `0x${string}`,
           abi: NFT_COLLECTION_ABI,
           functionName: "setBaseURI",
@@ -177,7 +175,6 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
       // Optionally update DB records for convenience (not required for on-chain resolution)
       try {
         // Build a representative metadata_uri for token 1 (if you uploaded per-token files)
-        // This is optional and only for developer/debug convenience
         const exampleUri = `ipfs://${cid}/1.json`;
         await supabase
           .from("nfts")
@@ -198,6 +195,14 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
     }
   };
 
+  // Safe native input change handlers
+  const onImageFilesChange = (e: ChangeEvent<HTMLInputElement>) => {
+    setImageFiles(e.target.files);
+  };
+  const onMetadataFilesChange = (e: ChangeEvent<HTMLInputElement>) => {
+    setMetadataFiles(e.target.files);
+  };
+
   return (
     <div className="space-y-6">
       <div className="p-4 border rounded-lg">
@@ -209,7 +214,17 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
         </div>
         <p className="text-sm text-muted-foreground mb-2">Upload the images for your metadata folder.</p>
         <Label>Images folder</Label>
-        <Input type="file" multiple webkitdirectory="true" onChange={(e) => setImageFiles(e.target.files)} />
+
+        {/* Use native input element for directory selection (webkitdirectory is non-standard) */}
+        <input
+          type="file"
+          multiple
+          onChange={onImageFilesChange}
+          // use any-cast to allow non-standard attribute; browsers that support will accept it
+          {...({ webkitdirectory: true } as any)}
+          className="block w-full mt-2"
+        />
+
         <div className="mt-3">
           <Button onClick={handleImagesUpload} disabled={uploadingImages || !imageFiles}>
             {uploadingImages ? (
@@ -249,7 +264,16 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
           Metadata files must be named by token id (e.g., 1.json, 2.json, ...).
         </p>
         <Label>Metadata folder</Label>
-        <Input type="file" multiple webkitdirectory="true" onChange={(e) => setMetadataFiles(e.target.files)} />
+
+        {/* Native input for metadata folder */}
+        <input
+          type="file"
+          multiple
+          onChange={onMetadataFilesChange}
+          {...({ webkitdirectory: true } as any)}
+          className="block w-full mt-2"
+        />
+
         <div className="mt-3 flex gap-2">
           <Button
             onClick={handleMetadataUploadAndSetBaseURI}
@@ -268,7 +292,6 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
           <Button
             variant="outline"
             onClick={() => {
-              // Helpful hint / manual fallback: open Contract Metadata Manager
               toast({
                 title: "Tip",
                 description:
