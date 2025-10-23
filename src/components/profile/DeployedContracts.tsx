@@ -9,6 +9,7 @@ import { ContractDeploymentInterface } from "@/components/contract/ContractDeplo
 import { ContractManagement } from "@/components/profile/ContractManagement";
 import { useNFTCollectionFactory } from "@/hooks/useNFTCollectionFactory";
 import { supabase } from "@/integrations/supabase/client";
+import { useWalletNFTs } from "@/hooks/useWalletNFTs";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -198,7 +199,7 @@ export function DeployedContracts({
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">NFTs Created</p>
-                  <p className="text-2xl font-bold text-primary">{walletNFTs.length}</p>
+                  <p className="text-2xl font-bold text-primary">{useWalletNFTs.length}</p>
                 </div>
                 <Plus className="w-8 h-8 text-muted-foreground" />
               </div>
