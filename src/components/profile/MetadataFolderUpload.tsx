@@ -81,11 +81,7 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
       return;
     }
     if (!address) {
-      toast({
-        title: "Wallet not connected",
-        description: "Please connect your wallet to continue",
-        variant: "destructive",
-      });
+      toast({ title: "Wallet not connected", description: "Please connect your wallet to continue", variant: "destructive" });
       return;
     }
 
@@ -96,11 +92,7 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
       toast({ title: "Images uploaded", description: `IPFS CID: ${cid}` });
     } catch (err: any) {
       console.error("Images upload failed:", err);
-      toast({
-        title: "Upload failed",
-        description: err?.message || "Failed to upload images to IPFS",
-        variant: "destructive",
-      });
+      toast({ title: "Upload failed", description: err?.message || "Failed to upload images to IPFS", variant: "destructive" });
     } finally {
       setUploadingImages(false);
     }
@@ -160,19 +152,11 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
   // Upload metadata folder (Step 2) and attempt to set baseURI on-chain; then validate
   const handleMetadataUploadAndSetBaseURI = async () => {
     if (!metadataFiles || metadataFiles.length === 0) {
-      toast({
-        title: "No metadata files selected",
-        description: "Please select JSON metadata files to upload",
-        variant: "destructive",
-      });
+      toast({ title: "No metadata files selected", description: "Please select JSON metadata files to upload", variant: "destructive" });
       return;
     }
     if (!address) {
-      toast({
-        title: "Wallet not connected",
-        description: "Please connect your wallet to continue",
-        variant: "destructive",
-      });
+      toast({ title: "Wallet not connected", description: "Please connect your wallet to continue", variant: "destructive" });
       return;
     }
 
@@ -189,17 +173,22 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
       setIsSettingBaseURI(true);
       let txHash: string | null = null;
       try {
+        // Normalize contract address to 0x-prefixed form to satisfy template literal typing
+        const normalizedAddress = (contractAddress.startsWith("0x") ? contractAddress : `0x${contractAddress}`) as `0x${string}`;
+
         const tx = await writeContractAsync({
-          address: contractAddress as `0x${string}`,
+          address: normalizedAddress,
           abi: NFT_COLLECTION_ABI,
           functionName: "setBaseURI",
           args: [baseUri],
         } as any);
-        // writeContractAsync typically returns tx hash string
-        txHash = String(tx);
+        // writeContractAsync typically returns a transaction hash or object depending on wagmi version
+        txHash = typeof tx === "string" ? tx : String((tx as any).hash || tx);
         toast({ title: "setBaseURI tx submitted", description: `Tx: ${txHash}` });
-        // Wait for confirmation
-        await publicClient.waitForTransactionReceipt({ hash: txHash });
+        // Wait for confirmation (publicClient.waitForTransactionReceipt expects a hash)
+        if (txHash && typeof publicClient.waitForTransactionReceipt === "function") {
+          await publicClient.waitForTransactionReceipt({ hash: txHash as `0x${string}` } as any);
+        }
         toast({ title: "Base URI set on-chain", description: `Contract base URI set to ${baseUri}` });
       } catch (err: any) {
         console.warn("setBaseURI on-chain failed:", err?.message || err);
@@ -316,11 +305,7 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
       }
     } catch (err: any) {
       console.error("Metadata upload failed:", err);
-      toast({
-        title: "Upload failed",
-        description: err?.message || "Failed to upload metadata to IPFS",
-        variant: "destructive",
-      });
+      toast({ title: "Upload failed", description: err?.message || "Failed to upload metadata to IPFS", variant: "destructive" });
     } finally {
       setUploadingMetadata(false);
     }
@@ -334,21 +319,13 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
     <div className="space-y-6">
       <div className="p-4 border rounded-lg">
         <div className="flex items-center gap-3 mb-2">
-          <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
-            1
-          </div>
+          <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center">1</div>
           <h3 className="font-semibold">Upload Images</h3>
         </div>
         <p className="text-sm text-muted-foreground mb-2">Upload the images for your metadata folder.</p>
         <Label>Images folder</Label>
 
-        <input
-          type="file"
-          multiple
-          onChange={onImageFilesChange}
-          {...({ webkitdirectory: true } as any)}
-          className="block w-full mt-2"
-        />
+        <input type="file" multiple onChange={onImageFilesChange} {...({ webkitdirectory: true } as any)} className="block w-full mt-2" />
 
         <div className="mt-3">
           <Button onClick={handleImagesUpload} disabled={uploadingImages || !imageFiles}>
@@ -366,12 +343,7 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
         {imagesIpfsCID && (
           <div className="mt-2 text-sm">
             Uploaded:{" "}
-            <a
-              href={`https://gateway.pinata.cloud/ipfs/${imagesIpfsCID}`}
-              target="_blank"
-              rel="noreferrer"
-              className="text-primary hover:underline"
-            >
+            <a href={`https://gateway.pinata.cloud/ipfs/${imagesIpfsCID}`} target="_blank" rel="noreferrer" className="text-primary hover:underline">
               View images on IPFS <ExternalLink className="inline-block ml-1" />
             </a>
           </div>
@@ -380,29 +352,16 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
 
       <div className="p-4 border rounded-lg">
         <div className="flex items-center gap-3 mb-2">
-          <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
-            2
-          </div>
+          <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center">2</div>
           <h3 className="font-semibold">Upload Metadata Folder and Set Base URI</h3>
         </div>
-        <p className="text-sm text-muted-foreground mb-2">
-          Metadata files must be named by token id (e.g., 1.json, 2.json, ...).
-        </p>
+        <p className="text-sm text-muted-foreground mb-2">Metadata files must be named by token id (e.g., 1.json, 2.json, ...).</p>
         <Label>Metadata folder</Label>
 
-        <input
-          type="file"
-          multiple
-          onChange={onMetadataFilesChange}
-          {...({ webkitdirectory: true } as any)}
-          className="block w-full mt-2"
-        />
+        <input type="file" multiple onChange={onMetadataFilesChange} {...({ webkitdirectory: true } as any)} className="block w-full mt-2" />
 
         <div className="mt-3 flex gap-2">
-          <Button
-            onClick={handleMetadataUploadAndSetBaseURI}
-            disabled={uploadingMetadata || !metadataFiles || isSettingBaseURI}
-          >
+          <Button onClick={handleMetadataUploadAndSetBaseURI} disabled={uploadingMetadata || !metadataFiles || isSettingBaseURI}>
             {uploadingMetadata || isSettingBaseURI ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing...
@@ -418,8 +377,7 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
             onClick={() =>
               toast({
                 title: "Tip",
-                description:
-                  "If you're not the contract owner, ask the owner to run 'Set Collection Base URI' with the IPFS CID you just uploaded.",
+                description: "If you're not the contract owner, ask the owner to run 'Set Collection Base URI' with the IPFS CID you just uploaded.",
               })
             }
           >
@@ -430,12 +388,7 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
         {metadataIpfsCID && (
           <div className="mt-2 text-sm">
             Metadata CID:{" "}
-            <a
-              href={`https://gateway.pinata.cloud/ipfs/${metadataIpfsCID}`}
-              target="_blank"
-              rel="noreferrer"
-              className="text-primary hover:underline"
-            >
+            <a href={`https://gateway.pinata.cloud/ipfs/${metadataIpfsCID}`} target="_blank" rel="noreferrer" className="text-primary hover:underline">
               View on IPFS <ExternalLink className="inline-block ml-1" />
             </a>
           </div>
