@@ -51,7 +51,10 @@ export const useUserMarketplaceListings = (userAddress?: string) => {
 
   useEffect(() => {
     const fetchUserListings = async () => {
+      console.log(`👤 Fetching marketplace listings for user: ${userAddress}`)
+      
       if (!collections || !(collections as string[]).length || !publicClient || !userAddress) {
+        console.log('❌ Missing requirements for user listings')
         setLoading(false)
         return
       }
