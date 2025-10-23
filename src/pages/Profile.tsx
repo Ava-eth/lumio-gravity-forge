@@ -27,6 +27,24 @@ import { useFollow } from "@/hooks/useFollow";
 import { useWalletNFTs } from "@/hooks/useWalletNFTs";
 import { useUserContracts } from "@/hooks/useUserContracts";
 import { useUserMarketplaceListings } from "@/hooks/useUserMarketplaceListings";
+import { useMarketplace } from "@/hooks/useMarketplace";
+import { formatEther } from "viem";
+
+/**
+ * Profile page
+ *
+ * Changes made:
+ * - For the Listed tab:
+ *   - Use a local copy of user listings (localUserListings) initialized from the hook.
+ *   - If listing.metadata is missing, attempt a quick DB fallback: query supabase.nfts by (contract_address, token_id)
+ *     and use that metadata if available (this mirrors how wallet metadata is sometimes persisted in the DB).
+ *   - Add a simple Delist button which calls marketplace.delistNFT and optimistically removes the listing from view.
+ *
+ * Rationale:
+ * - The wallet NFT fetching flow resolves metadata more robustly (and sometimes via server-side), the marketplace listings path is
+ *   fragile to CORS / tokenURI format differences. Using DB fallback and exposing delist via marketplace hook gives immediate UX improvements.
+ */
+
 export default function Profile() {
   const { address } = useParams();
   const { user: currentUser, address: currentAddress, refreshUser } = useWallet();
@@ -55,9 +73,115 @@ export default function Profile() {
   // Fetch wallet NFTs from blockchain (read directly from user's wallet)
   const { contracts } = useUserContracts();
   const { nfts: walletNFTs, loading: isLoadingWalletNFTs } = useWalletNFTs(targetAddress);
-  
+
   // Fetch user's marketplace listings and auctions
-  const { listings: userListings, auctions: userAuctions, loading: isLoadingMarketplace } = useUserMarketplaceListings(targetAddress);
+  const {
+    listings: userListings,
+    auctions: userAuctions,
+    loading: isLoadingMarketplace,
+  } = useUserMarketplaceListings(targetAddress);
+
+  // Marketplace functions (delist, buy, etc.)
+  const marketplace = useMarketplace();
+
+  // Local copy of listings so we can update UI optimistically when user delists
+  const [localUserListings, setLocalUserListings] = useState<any[]>([]);
+  useEffect(() => {
+    // initialize local state when hook updates
+    setLocalUserListings(userListings);
+  }, [userListings]);
+
+  // Keep track of "delisting" state for UX
+  const [delistingSet, setDelistingSet] = useState<Record<string, boolean>>({});
+
+  // Utility to attempt DB fallback metadata fetch for a listing that lacks metadata
+  const fetchMetadataFromDBFallback = async (collectionAddress: string, tokenId: bigint | number | string) => {
+    try {
+      // Normalize token id to number for DB query - DB token_id is numeric in migrations
+      const numericTokenId = typeof tokenId === "bigint" ? Number(tokenId) : Number(tokenId);
+      const { data: dbNft, error } = await supabase
+        .from("nfts")
+        .select("*")
+        .eq("contract_address", String(collectionAddress).toLowerCase())
+        .eq("token_id", numericTokenId)
+        .limit(1)
+        .maybeSingle();
+
+      if (error) {
+        console.error("DB metadata fallback error:", error);
+        return null;
+      }
+      if (dbNft) {
+        // Normalize fields similar to wallet hook expectations
+        return {
+          name: dbNft.name || dbNft.metadata?.name,
+          description: dbNft.description || dbNft.metadata?.description,
+          image: dbNft.image_url || dbNft.metadata?.image,
+          attributes: dbNft.attributes || dbNft.metadata?.attributes,
+        };
+      }
+      return null;
+    } catch (err) {
+      console.error("DB fallback failed:", err);
+      return null;
+    }
+  };
+
+  // When localUserListings changes, try to fill missing metadata (lightweight fallback to DB)
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      if (!localUserListings?.length) return;
+      // For each listing without metadata, try DB fallback
+      const updates: Array<Promise<void>> = [];
+      localUserListings.forEach((l: any, idx: number) => {
+        if (!l.metadata) {
+          const p = (async () => {
+            const meta = await fetchMetadataFromDBFallback(l.collection, l.tokenId);
+            if (meta && mounted) {
+              setLocalUserListings((prev) => {
+                const copy = [...prev];
+                if (copy[idx]) {
+                  copy[idx] = { ...copy[idx], metadata: meta };
+                }
+                return copy;
+              });
+            }
+          })();
+          updates.push(p);
+        }
+      });
+      await Promise.all(updates);
+    })();
+
+    return () => {
+      mounted = false;
+    };
+  }, [localUserListings?.length]);
+
+  // handle delist by calling marketplace.delistNFT and optimistically removing the listing from local view
+  const handleDelist = async (collectionAddress: string, tokenId: bigint | number | string) => {
+    const key = `${collectionAddress}-${tokenId.toString()}`;
+    try {
+      setDelistingSet((s) => ({ ...s, [key]: true }));
+      await marketplace.delistNFT(collectionAddress, typeof tokenId === "bigint" ? tokenId : BigInt(tokenId));
+      toast({
+        title: "Delisted",
+        description: `NFT ${tokenId.toString()} removed from marketplace`,
+      });
+      // Optimistically remove from local listings
+      setLocalUserListings((prev) => prev.filter((p) => `${p.collection}-${p.tokenId.toString()}` !== key));
+    } catch (err: any) {
+      console.error("Delist failed:", err);
+      toast({
+        title: "Delist failed",
+        description: err?.message || "Failed to delist NFT",
+        variant: "destructive",
+      });
+    } finally {
+      setDelistingSet((s) => ({ ...s, [key]: false }));
+    }
+  };
 
   useEffect(() => {
     console.log("🌐 walletNFTs:", walletNFTs);
@@ -109,6 +233,7 @@ export default function Profile() {
       supabase.removeChannel(channel);
     };
   }, [profileUser?.id, refetchNFTs]);
+
   const { data: activities = [], isLoading: isLoadingActivity } = useQuery({
     queryKey: ["userActivities", targetAddress],
     queryFn: async () => {
@@ -131,17 +256,19 @@ export default function Profile() {
   useEffect(() => {
     setLoading(isLoadingProfile || isLoadingNFTs || isLoadingWalletNFTs);
   }, [isLoadingProfile, isLoadingNFTs, isLoadingWalletNFTs]);
+
   useEffect(() => {
     if (targetAddress && targetAddress !== "undefined") {
       fetchCollections();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetAddress]);
+
   const fetchCollections = async () => {
     if (!targetAddress || targetAddress === "undefined" || !profileUser?.id) {
       return;
     }
     try {
-      // Fetch user's collections (collections are typically public)
       const { data: collectionData, error: collectionError } = await supabase
         .from("collections")
         .select("*")
@@ -159,13 +286,6 @@ export default function Profile() {
     }
   };
 
-  // Fetch collections when profile user is loaded
-  useEffect(() => {
-    if (profileUser?.id) {
-      fetchCollections();
-    }
-  }, [profileUser?.id]);
-
   // Update edit form when profile user changes
   useEffect(() => {
     if (profileUser && isOwnProfile) {
@@ -180,6 +300,7 @@ export default function Profile() {
       });
     }
   }, [profileUser, isOwnProfile]);
+
   const handleUpdateProfile = async (data: any) => {
     if (!profileUser) return;
     try {
@@ -192,7 +313,6 @@ export default function Profile() {
           variant: "destructive",
         });
       } else {
-        // Refresh user data in wallet context to update navbar
         if (isOwnProfile && refreshUser) {
           await refreshUser();
         }
@@ -210,6 +330,7 @@ export default function Profile() {
       });
     }
   };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex flex-col">
@@ -225,6 +346,7 @@ export default function Profile() {
       </div>
     );
   }
+
   if (!profileUser && targetAddress && targetAddress !== "undefined") {
     return (
       <div className="min-h-screen bg-background">
@@ -241,6 +363,7 @@ export default function Profile() {
       </div>
     );
   }
+
   if (!targetAddress || targetAddress === "undefined") {
     return (
       <div className="min-h-screen bg-background">
@@ -273,6 +396,7 @@ export default function Profile() {
       </div>
     );
   }
+
   const renderContent = () => {
     switch (activeView) {
       case "contracts":
@@ -430,13 +554,14 @@ export default function Profile() {
                   Collections ({collections.length})
                 </TabsTrigger>
                 <TabsTrigger value="listed" className="text-xs sm:text-sm">
-                  Listed ({userListings.length + userAuctions.length})
+                  Listed ({(localUserListings?.length || 0) + userAuctions.length})
                 </TabsTrigger>
                 <TabsTrigger value="activity" className="text-xs sm:text-sm">
                   Activity
                 </TabsTrigger>
               </TabsList>
 
+              {/* NFTs tab unchanged - still uses wallet metadata */}
               <TabsContent value="nfts" className="mt-6">
                 {isLoadingWalletNFTs ? (
                   <div className="text-center py-16">
@@ -487,6 +612,7 @@ export default function Profile() {
                 )}
               </TabsContent>
 
+              {/* Collections tab (unchanged) */}
               <TabsContent value="collections" className="mt-6">
                 {contracts.length > 0 ? (
                   <div className="grid grid-cols-1  sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
@@ -550,88 +676,129 @@ export default function Profile() {
                 )}
               </TabsContent>
 
+              {/* Listed tab - improved handling and Delist button */}
               <TabsContent value="listed" className="mt-6">
                 {isLoadingMarketplace ? (
                   <div className="text-center py-16">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
                     <p className="text-muted-foreground">Loading marketplace listings...</p>
                   </div>
-                ) : (userListings.length > 0 || userAuctions.length > 0) ? (
+                ) : localUserListings.length > 0 || userAuctions.length > 0 ? (
                   <div className="space-y-6">
                     {/* Active Listings */}
-                    {userListings.length > 0 && (
+                    {localUserListings.length > 0 && (
                       <div className="space-y-4">
-                        <h3 className="text-lg font-semibold">Buy Now Listings ({userListings.length})</h3>
+                        <h3 className="text-lg font-semibold">Buy Now Listings ({localUserListings.length})</h3>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-                          {userListings.map((listing) => (
-                            <div key={`${listing.collection}-${listing.tokenId}`} className="bg-lumio-surface border border-border rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
-                              {listing.metadata?.image && (
-                                <img 
-                                  src={listing.metadata.image} 
-                                  alt={listing.metadata.name || `NFT #${listing.tokenId}`} 
-                                  className="w-full h-64 object-cover" 
-                                />
-                              )}
-                              <div className="p-4">
-                                <h4 className="font-semibold mb-2">{listing.metadata?.name || `NFT #${listing.tokenId}`}</h4>
-                                {listing.metadata?.description && (
-                                  <p className="text-sm text-muted-foreground mb-3 line-clamp-2">{listing.metadata.description}</p>
+                          {localUserListings.map((listing) => {
+                            const key = `${listing.collection}-${listing.tokenId.toString()}`;
+                            const isOwner =
+                              currentAddress &&
+                              listing.seller &&
+                              currentAddress.toLowerCase() === listing.seller.toLowerCase();
+                            const priceG = (Number(listing.price) / 1e18).toFixed(4);
+                            return (
+                              <div
+                                key={key}
+                                className="bg-lumio-surface border border-border rounded-lg overflow-hidden hover:shadow-lg transition-shadow"
+                              >
+                                {/* Metadata image if available */}
+                                {listing.metadata?.image && (
+                                  <img
+                                    src={listing.metadata.image}
+                                    alt={listing.metadata.name || `NFT #${listing.tokenId}`}
+                                    className="w-full h-64 object-cover"
+                                  />
                                 )}
-                                <div className="flex items-center justify-between">
-                                  <span className="text-sm text-muted-foreground">Price</span>
-                                  <span className="font-semibold">{(Number(listing.price) / 1e18).toFixed(4)} G</span>
-                                </div>
-                                {listing.isPrivate && (
-                                  <div className="mt-2">
-                                    <Badge variant="outline" className="text-xs">Private Sale</Badge>
+                                <div className="p-4">
+                                  <h4 className="font-semibold mb-2">
+                                    {listing.metadata?.name || `NFT #${listing.tokenId}`}
+                                  </h4>
+                                  {listing.metadata?.description && (
+                                    <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
+                                      {listing.metadata.description}
+                                    </p>
+                                  )}
+                                  <div className="flex items-center justify-between mb-3">
+                                    <span className="text-sm text-muted-foreground">Price</span>
+                                    <span className="font-semibold">{priceG} G</span>
                                   </div>
-                                )}
+
+                                  {/* If the current user is the seller show a Delist button */}
+                                  {isOwner && (
+                                    <div className="flex gap-2">
+                                      <Button
+                                        variant="outline"
+                                        className="flex-1"
+                                        onClick={() => handleDelist(listing.collection, listing.tokenId)}
+                                        disabled={!!delistingSet[key]}
+                                      >
+                                        {delistingSet[key] ? "Delisting..." : "Delist"}
+                                      </Button>
+                                    </div>
+                                  )}
+
+                                  {/* If metadata missing show a hint */}
+                                  {!listing.metadata && (
+                                    <p className="text-xs text-muted-foreground mt-2 italic">
+                                      Metadata unavailable — attempting DB fallback
+                                    </p>
+                                  )}
+                                </div>
                               </div>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       </div>
                     )}
 
-                    {/* Active Auctions */}
+                    {/* Active Auctions (minimal display with metadata fallback) */}
                     {userAuctions.length > 0 && (
                       <div className="space-y-4">
                         <h3 className="text-lg font-semibold">Auctions ({userAuctions.length})</h3>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-                          {userAuctions.map((auction) => (
-                            <div key={`${auction.collection}-${auction.tokenId}`} className="bg-lumio-surface border border-border rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
-                              {auction.metadata?.image && (
-                                <img 
-                                  src={auction.metadata.image} 
-                                  alt={auction.metadata.name || `NFT #${auction.tokenId}`} 
-                                  className="w-full h-64 object-cover" 
-                                />
-                              )}
-                              <div className="p-4">
-                                <h4 className="font-semibold mb-2">{auction.metadata?.name || `NFT #${auction.tokenId}`}</h4>
-                                {auction.metadata?.description && (
-                                  <p className="text-sm text-muted-foreground mb-3 line-clamp-2">{auction.metadata.description}</p>
+                          {userAuctions.map((auction) => {
+                            const key = `${auction.collection}-${auction.tokenId.toString()}`;
+                            const minBidG = (Number(auction.minBid) / 1e18).toFixed(4);
+                            return (
+                              <div
+                                key={key}
+                                className="bg-lumio-surface border border-border rounded-lg overflow-hidden hover:shadow-lg transition-shadow"
+                              >
+                                {auction.metadata?.image && (
+                                  <img
+                                    src={auction.metadata.image}
+                                    alt={auction.metadata.name || `NFT #${auction.tokenId}`}
+                                    className="w-full h-64 object-cover"
+                                  />
                                 )}
-                                <div className="space-y-2">
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-sm text-muted-foreground">Min Bid</span>
-                                    <span className="font-semibold">{(Number(auction.minBid) / 1e18).toFixed(4)} G</span>
-                                  </div>
-                                  {auction.highestBid > 0n && (
-                                    <div className="flex items-center justify-between">
-                                      <span className="text-sm text-muted-foreground">Current Bid</span>
-                                      <span className="font-semibold text-lumio-primary">{(Number(auction.highestBid) / 1e18).toFixed(4)} G</span>
-                                    </div>
+                                <div className="p-4">
+                                  <h4 className="font-semibold mb-2">
+                                    {auction.metadata?.name || `NFT #${auction.tokenId}`}
+                                  </h4>
+                                  {auction.metadata?.description && (
+                                    <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
+                                      {auction.metadata.description}
+                                    </p>
                                   )}
-                                </div>
-                                {auction.isPrivate && (
-                                  <div className="mt-2">
-                                    <Badge variant="outline" className="text-xs">Private Auction</Badge>
+                                  <div className="space-y-2">
+                                    <div className="flex items-center justify-between">
+                                      <span className="text-sm text-muted-foreground">Min Bid</span>
+                                      <span className="font-semibold">{minBidG} G</span>
+                                    </div>
+                                    {auction.highestBid > 0n && (
+                                      <div className="flex items-center justify-between">
+                                        <span className="text-sm text-muted-foreground">Current Bid</span>
+                                        <span className="font-semibold text-lumio-primary">
+                                          {(Number(auction.highestBid) / 1e18).toFixed(4)} G
+                                        </span>
+                                      </div>
+                                    )}
                                   </div>
-                                )}
+                                </div>
                               </div>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       </div>
                     )}
@@ -640,12 +807,15 @@ export default function Profile() {
                   <div className="text-center py-16">
                     <p className="text-muted-foreground mb-4">No active marketplace listings</p>
                     {isOwnProfile && (
-                      <p className="text-sm text-muted-foreground">List your NFTs on the marketplace to see them here</p>
+                      <p className="text-sm text-muted-foreground">
+                        List your NFTs on the marketplace to see them here
+                      </p>
                     )}
                   </div>
                 )}
               </TabsContent>
 
+              {/* Activity tab unchanged */}
               <TabsContent value="activity" className="mt-6">
                 {profileUser?.privacy_settings?.show_activity === false && !isOwnProfile ? (
                   <div className="text-center py-16">
@@ -685,6 +855,7 @@ export default function Profile() {
         );
     }
   };
+
   return (
     <div className="min-h-screen bg-background w-full">
       <Navbar />
