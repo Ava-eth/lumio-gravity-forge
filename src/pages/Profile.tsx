@@ -1,8 +1,11 @@
 /* Full corrected src/pages/Profile.tsx
-   - Converts bigint values to strings before rendering in JSX to avoid TS2322.
-   - Keeps the on-chain & DB metadata fallback and delist UX from previous changes.
-   - Fully commented where relevant.
+   - Uses DB fallback and on-chain tokenURI resolution for listed NFTs so metadata displays reliably.
+   - Uses contracts.length for Collections count.
+   - Adds Verification panel and sidebar entry.
+   - Converts bigint to strings when rendering to avoid TS ReactNode errors.
+   - Keeps optimistic UX for delisting and minimal structural changes to the original layout.
 */
+
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { useWallet } from "@/hooks/useWallet";
@@ -34,11 +37,18 @@ import { useUserContracts } from "@/hooks/useUserContracts";
 import { useUserMarketplaceListings } from "@/hooks/useUserMarketplaceListings";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { formatEther } from "viem";
-
-// Wagmi public client to read contracts on-chain (same as useWalletNFTs)
+import VerificationPanel from "@/components/profile/VerificationPanel";
 import { usePublicClient } from "wagmi";
-// NFT_COLLECTION_ABI is defined in src/config/contracts.ts and used across hooks
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
+
+/**
+ * Profile page
+ *
+ * Notes:
+ * - This file intentionally uses a DB fallback for listed NFTs (reads supabase.nfts) because many listings
+ *   arrive without metadata. It also attempts on-chain tokenURI resolution when DB fallback is absent.
+ * - After metadata upload via MetadataFolderUpload and setBaseURI on-chain, you can remove the DB fallback.
+ */
 
 export default function Profile() {
   const { address } = useParams();
@@ -85,209 +95,158 @@ export default function Profile() {
   // Local copy of listings so we can update UI optimistically and enrich metadata
   const [localUserListings, setLocalUserListings] = useState<any[]>([]);
   useEffect(() => {
-    // initialize local state when hook updates (defensive copy)
+    // defensive copy of listings
     setLocalUserListings(userListings ? [...userListings] : []);
   }, [userListings]);
 
   // Keep track of "delisting" state for UX
   const [delistingSet, setDelistingSet] = useState<Record<string, boolean>>({});
 
-  // ---------------------------
-  // Helpers: IPFS & metadata fetch
-  // ---------------------------
-  const ipfsGateways = [
-    (cidOrPath: string) => `https://dweb.link/ipfs/${cidOrPath}`,
-    (cidOrPath: string) => `https://cloudflare-ipfs.com/ipfs/${cidOrPath}`,
-    (cidOrPath: string) => `https://ipfs.io/ipfs/${cidOrPath}`,
-  ];
-
+  // Helpers
   const normalizeMetadataImage = (metadata: any) => {
     if (!metadata) return metadata;
     let img = metadata.image || metadata.image_url || metadata.imageURI || null;
     if (!img) return metadata;
-
     if (typeof img === "object") {
       img = img.uri || img.url || img.image || JSON.stringify(img);
     }
-
     if (typeof img === "string") {
       if (img.startsWith("ipfs://")) img = img.replace(/^ipfs:\/\//, "https://dweb.link/ipfs/");
       if (img.startsWith("/ipfs/")) img = `https://dweb.link${img}`;
       metadata.image = img;
     }
-
     return metadata;
   };
 
-  const fetchJson = async (url: string) => {
-    const res = await fetch(url, { headers: { Accept: "application/json" } });
-    if (!res.ok) throw new Error(`HTTP ${res.status} when fetching ${url}`);
-    return await res.json();
-  };
+  // DB fallback metadata fetch
+  const fetchMetadataFromDBFallback = async (collectionAddress: string, tokenId: bigint | number | string) => {
+    try {
+      const numericTokenId = typeof tokenId === "bigint" ? Number(tokenId) : Number(tokenId);
+      const { data: dbNft, error } = await supabase
+        .from("nfts")
+        .select("name, description, image_url, metadata_uri, attributes")
+        .eq("contract_address", String(collectionAddress).toLowerCase())
+        .eq("token_id", numericTokenId)
+        .limit(1)
+        .maybeSingle();
 
-  const resolveTokenURIToMetadata = async (
-    rawTokenURI: string | null | undefined,
-    collectionAddress?: string,
-    tokenId?: bigint | number | string,
-  ) => {
-    if (!rawTokenURI) {
-      if (collectionAddress && tokenId !== undefined) {
-        try {
-          const { data: contractRow } = await supabase
-            .from("user_contracts")
-            .select("base_uri")
-            .eq("contract_address", String(collectionAddress).toLowerCase())
-            .limit(1)
-            .maybeSingle();
-          if (contractRow?.base_uri) {
-            const baseUri = contractRow.base_uri;
-            const normalized = baseUri.endsWith("/") ? baseUri : `${baseUri}/`;
-            const numericTokenId = typeof tokenId === "bigint" ? Number(tokenId) : Number(tokenId);
-            const tokenUriCandidate = `${normalized}${numericTokenId}.json`;
-            return await fetchJson(tokenUriCandidate);
-          }
-        } catch (err) {
-          // fallthrough to null
-        }
+      if (error) {
+        console.error("DB metadata fallback error:", error);
+        return null;
+      }
+      if (dbNft) {
+        return {
+          name: dbNft.name || null,
+          description: dbNft.description || null,
+          image: dbNft.image_url || null,
+          metadata_uri: dbNft.metadata_uri || null,
+          attributes: dbNft.attributes || null,
+        };
       }
       return null;
+    } catch (err) {
+      console.error("DB fallback failed:", err);
+      return null;
     }
+  };
 
+  // Resolve tokenURI -> metadata JSON (handles ipfs://, http(s), data:application/json;base64,)
+  const resolveTokenURIToMetadata = async (rawTokenURI: string | null | undefined, collectionAddress?: string, tokenId?: bigint | number | string) => {
+    if (!rawTokenURI) return null;
     let tokenURI = String(rawTokenURI);
 
+    // JSON inline
     if (tokenURI.trim().startsWith("{")) {
       try {
         return JSON.parse(tokenURI);
-      } catch (err) {
+      } catch {
         // fallthrough
       }
     }
-
+    // data:application/json;base64
     if (tokenURI.startsWith("data:application/json;base64,")) {
       try {
         const b64 = tokenURI.split(",")[1];
         const jsonStr = typeof atob === "function" ? atob(b64) : Buffer.from(b64, "base64").toString("utf8");
         return JSON.parse(jsonStr);
       } catch (err) {
-        throw new Error("Failed to parse data:application/json;base64 tokenURI");
+        console.error("Failed to parse base64 tokenURI:", err);
+        return null;
       }
     }
-
+    // ipfs://
     if (tokenURI.startsWith("ipfs://")) {
-      let path = tokenURI.replace(/^ipfs:\/\//, "");
-      path = path.replace(/^ipfs\//, "");
-      let lastErr: any;
-      for (const g of ipfsGateways) {
+      const path = tokenURI.replace(/^ipfs:\/\//, "");
+      const gateways = [
+        (p: string) => `https://dweb.link/ipfs/${p}`,
+        (p: string) => `https://cloudflare-ipfs.com/ipfs/${p}`,
+        (p: string) => `https://ipfs.io/ipfs/${p}`,
+      ];
+      let lastErr: any = null;
+      for (const g of gateways) {
         try {
-          return await fetchJson(g(path));
+          const res = await fetch(g(path), { headers: { Accept: "application/json" } });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.json();
         } catch (err) {
           lastErr = err;
         }
       }
-      throw lastErr || new Error("IPFS fetch failed for tokenURI");
+      console.error("IPFS fetch failed for tokenURI:", lastErr);
+      return null;
     }
-
-    if (tokenURI.startsWith("/ipfs/")) {
-      const cidPath = tokenURI.replace(/^\/ipfs\//, "");
-      let lastErr: any;
-      for (const g of ipfsGateways) {
-        try {
-          return await fetchJson(g(cidPath));
-        } catch (err) {
-          lastErr = err;
-        }
-      }
-      throw lastErr || new Error("IPFS fetch failed for /ipfs/ path");
-    }
-
+    // http(s)
     if (tokenURI.startsWith("http://") || tokenURI.startsWith("https://")) {
-      return await fetchJson(tokenURI);
+      try {
+        const res = await fetch(tokenURI, { headers: { Accept: "application/json" } });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } catch (err) {
+        console.error("HTTP fetch failed for tokenURI:", err);
+        return null;
+      }
     }
 
     return null;
   };
 
+  // Try DB first then on-chain tokenURI to fetch metadata for a given listing
   const fetchMetadataForListing = async (collectionAddress: string, tokenId: bigint | number | string) => {
     // DB fallback
-    try {
-      const numericTokenId = typeof tokenId === "bigint" ? Number(tokenId) : Number(tokenId);
-      const { data: dbNft } = await supabase
-        .from("nfts")
-        .select("*")
-        .eq("contract_address", String(collectionAddress).toLowerCase())
-        .eq("token_id", numericTokenId)
-        .limit(1)
-        .maybeSingle();
-
-      if (dbNft) {
-        return {
-          name: dbNft.name || null,
-          description: dbNft.description || null,
-          image: (dbNft.image_url as string) || null,
-          attributes: (dbNft.attributes as any) || null,
-        };
-      }
-    } catch (err) {
-      console.error("DB fallback error while fetching listing metadata:", err);
-    }
+    const db = await fetchMetadataFromDBFallback(collectionAddress, tokenId);
+    if (db) return db;
 
     // On-chain tokenURI
+    if (!publicClient) return null;
     try {
-      if (!publicClient) {
-        return null;
-      }
-
       const tokenIdBig = typeof tokenId === "bigint" ? tokenId : BigInt(Number(tokenId));
-      // @ts-ignore
-      const tokenURIResult = await publicClient.readContract({
+      const tokenURIRes = await publicClient.readContract({
         address: collectionAddress as `0x${string}`,
         abi: NFT_COLLECTION_ABI,
         functionName: "tokenURI",
         args: [tokenIdBig],
-      });
-
-      let tokenURI = tokenURIResult as unknown as string | null | undefined;
-
-      if (!tokenURI) {
-        try {
-          const { data: contractRow } = await supabase
-            .from("user_contracts")
-            .select("base_uri")
-            .eq("contract_address", String(collectionAddress).toLowerCase())
-            .limit(1)
-            .maybeSingle();
-          if (contractRow?.base_uri) {
-            const normalized = contractRow.base_uri.endsWith("/") ? contractRow.base_uri : `${contractRow.base_uri}/`;
-            tokenURI = `${normalized}${Number(tokenId)}.json`;
-          }
-        } catch (err) {
-          // ignore and continue
-        }
-      }
-
+      } as any);
+      const tokenURI = tokenURIRes as unknown as string | null | undefined;
       if (!tokenURI) return null;
-
-      const metadata = await resolveTokenURIToMetadata(tokenURI, collectionAddress, tokenIdBig);
-      if (!metadata) return null;
-      return normalizeMetadataImage(metadata);
+      const meta = await resolveTokenURIToMetadata(tokenURI, collectionAddress, tokenIdBig);
+      if (!meta) return null;
+      return normalizeMetadataImage(meta);
     } catch (err) {
-      console.error("On-chain metadata fetch failed for", collectionAddress, tokenId, err);
+      console.warn("On-chain metadata fetch failed:", err);
       return null;
     }
   };
 
-  // Enrich listings with metadata (DB first, then on-chain)
+  // When localUserListings changes, try to fill missing metadata (DB and on-chain)
   useEffect(() => {
     let cancelled = false;
     (async () => {
       if (!localUserListings?.length) return;
-
       for (let i = 0; i < localUserListings.length; i++) {
         if (cancelled) return;
         const listing = localUserListings[i];
         if (!listing) continue;
         if (listing.metadata) continue;
-
         try {
           const meta = await fetchMetadataForListing(listing.collection, listing.tokenId);
           if (meta && !cancelled) {
@@ -302,10 +261,7 @@ export default function Profile() {
         }
       }
     })();
-
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [localUserListings?.length, publicClient]);
 
@@ -317,7 +273,7 @@ export default function Profile() {
       await marketplace.delistNFT(collectionAddress, typeof tokenId === "bigint" ? tokenId : BigInt(tokenId));
       toast({
         title: "Delisted",
-        description: `NFT ${tokenId.toString()} removed from marketplace`,
+        description: `NFT ${String(tokenId)} removed from marketplace`,
       });
       setLocalUserListings((prev) => prev.filter((p) => `${p.collection}-${p.tokenId.toString()}` !== key));
     } catch (err: any) {
@@ -556,6 +512,8 @@ export default function Profile() {
         return <UnifiedNFTCreationInterface />;
       case "auction":
         return <AuctionInterface />;
+      case "verification":
+        return <VerificationPanel />;
       default:
         return (
           <div className="space-y-8 w-full">
@@ -761,7 +719,7 @@ export default function Profile() {
                 )}
               </TabsContent>
 
-              {/* Collections tab */}
+              {/* Collections tab (unchanged) */}
               <TabsContent value="collections" className="mt-6">
                 {contracts.length > 0 ? (
                   <div className="grid grid-cols-1  sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
@@ -832,55 +790,50 @@ export default function Profile() {
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
                     <p className="text-muted-foreground">Loading marketplace listings...</p>
                   </div>
-                ) : localUserListings.length > 0 || userAuctions.length > 0 ? (
+                ) : (localUserListings.length > 0 || userAuctions.length > 0) ? (
                   <div className="space-y-6">
                     {/* Active Listings */}
                     {localUserListings.length > 0 && (
                       <div className="space-y-4">
                         <h3 className="text-lg font-semibold">Buy Now Listings ({localUserListings.length})</h3>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-                          {localUserListings.map((listing) => {
-                            const key = `${listing.collection}-${listing.tokenId.toString()}`;
-                            const isOwner =
-                              currentAddress &&
-                              listing.seller &&
-                              currentAddress.toLowerCase() === listing.seller.toLowerCase();
-                            const priceG = (Number(listing.price) / 1e18).toFixed(4);
+                          {localUserListings.map((listing, idx) => {
+                            const key = `${listing.collection}-${String(listing.tokenId)}`;
+                            const isOwner = currentAddress && listing.seller && currentAddress.toLowerCase() === listing.seller.toLowerCase();
+                            const priceG = listing.price ? (Number(listing.price) / 1e18).toFixed(4) : "0.0000";
+                            const meta = listing.metadata || {};
+                            // Compose nft object similar to wallet flow so UI matches
+                            const nftForCard = {
+                              id: `${listing.collection}-${String(listing.tokenId)}`,
+                              name: meta.name || `NFT #${String(listing.tokenId)}`,
+                              description: meta.description || null,
+                              image_url: meta.image || null,
+                              token_id: typeof listing.tokenId === "bigint" ? Number(listing.tokenId) : Number(listing.tokenId),
+                              contract_address: listing.collection,
+                              owner_id: profileUser?.id || "",
+                              creator_id: profileUser?.id || "",
+                              attributes: meta.attributes || null,
+                              price: priceG,
+                              is_listed: true,
+                              created_at: listing.createdAt || new Date().toISOString(),
+                            };
                             return (
-                              <div
-                                key={key}
-                                className="bg-lumio-surface border border-border rounded-lg overflow-hidden hover:shadow-lg transition-shadow"
-                              >
-                                {/* Metadata image if available */}
-                                {listing.metadata?.image ? (
-                                  <img
-                                    src={listing.metadata.image}
-                                    alt={listing.metadata.name || `NFT #${String(listing.tokenId)}`}
-                                    className="w-full h-64 object-cover"
-                                  />
-                                ) : (
-                                  <div className="w-full h-64 bg-muted/40 flex items-center justify-center">
-                                    <span className="text-muted-foreground">NFT #{String(listing.tokenId)}</span>
-                                  </div>
-                                )}
-
+                              <div key={key} className="bg-lumio-surface border border-border rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
                                 <div className="p-4">
-                                  <h4 className="font-semibold mb-2">
-                                    {listing.metadata?.name || `NFT #${String(listing.tokenId)}`}
-                                  </h4>
-                                  {listing.metadata?.description && (
-                                    <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
-                                      {listing.metadata.description}
-                                    </p>
-                                  )}
-                                  <div className="flex items-center justify-between mb-3">
-                                    <span className="text-sm text-muted-foreground">Price</span>
-                                    <span className="font-semibold">{priceG} G</span>
+                                  <ProfileNFTCard
+                                    nft={nftForCard}
+                                    showActions={isOwner}
+                                    canSell={isOwner}
+                                    onUpdate={() => {}}
+                                  />
+                                  <div className="flex items-center justify-between mt-3">
+                                    <div className="text-sm text-muted-foreground">Price</div>
+                                    <div className="font-semibold">{priceG} G</div>
                                   </div>
 
-                                  {/* If the current user is the seller show a Delist button */}
+                                  {/* Owner actions */}
                                   {isOwner && (
-                                    <div className="flex gap-2">
+                                    <div className="flex gap-2 mt-3">
                                       <Button
                                         variant="outline"
                                         className="flex-1"
@@ -892,11 +845,29 @@ export default function Profile() {
                                     </div>
                                   )}
 
-                                  {/* If metadata missing show a hint */}
+                                  {/* If metadata missing show a hint and refresh action */}
                                   {!listing.metadata && (
-                                    <p className="text-xs text-muted-foreground mt-2 italic">
-                                      Metadata unavailable — attempting on-chain & DB fallback
-                                    </p>
+                                    <div className="flex items-center justify-between mt-2">
+                                      <p className="text-xs text-muted-foreground italic">Metadata unavailable — attempting DB & on-chain fallback</p>
+                                      <Button size="sm" variant="ghost" onClick={() => {
+                                        // refresh this listing's metadata
+                                        (async () => {
+                                          const m = await fetchMetadataForListing(listing.collection, listing.tokenId);
+                                          if (m) {
+                                            setLocalUserListings((prev) => {
+                                              const copy = [...prev];
+                                              if (copy[idx]) copy[idx] = { ...copy[idx], metadata: m };
+                                              return copy;
+                                            });
+                                            toast({ title: "Metadata refreshed", description: "Listing metadata updated from DB/on-chain" });
+                                          } else {
+                                            toast({ title: "No metadata found", description: "DB and on-chain tokenURI returned nothing", variant: "destructive" });
+                                          }
+                                        })();
+                                      }}>
+                                        Refresh
+                                      </Button>
+                                    </div>
                                   )}
                                 </div>
                               </div>
@@ -912,32 +883,15 @@ export default function Profile() {
                         <h3 className="text-lg font-semibold">Auctions ({userAuctions.length})</h3>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
                           {userAuctions.map((auction) => {
-                            const key = `${auction.collection}-${auction.tokenId.toString()}`;
+                            const key = `${auction.collection}-${String(auction.tokenId)}`;
                             const minBidG = (Number(auction.minBid) / 1e18).toFixed(4);
+                            const meta = auction.metadata || {};
                             return (
-                              <div
-                                key={key}
-                                className="bg-lumio-surface border border-border rounded-lg overflow-hidden hover:shadow-lg transition-shadow"
-                              >
-                                {auction.metadata?.image ? (
-                                  <img
-                                    src={auction.metadata.image}
-                                    alt={auction.metadata.name || `NFT #${String(auction.tokenId)}`}
-                                    className="w-full h-64 object-cover"
-                                  />
-                                ) : (
-                                  <div className="w-full h-64 bg-muted/40 flex items-center justify-center">
-                                    <span className="text-muted-foreground">NFT #{String(auction.tokenId)}</span>
-                                  </div>
-                                )}
+                              <div key={key} className="bg-lumio-surface border border-border rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
                                 <div className="p-4">
-                                  <h4 className="font-semibold mb-2">
-                                    {auction.metadata?.name || `NFT #${String(auction.tokenId)}`}
-                                  </h4>
-                                  {auction.metadata?.description && (
-                                    <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
-                                      {auction.metadata.description}
-                                    </p>
+                                  <h4 className="font-semibold mb-2">{meta.name || `NFT #${String(auction.tokenId)}`}</h4>
+                                  {meta.description && (
+                                    <p className="text-sm text-muted-foreground mb-3 line-clamp-2">{meta.description}</p>
                                   )}
                                   <div className="space-y-2">
                                     <div className="flex items-center justify-between">
@@ -947,10 +901,7 @@ export default function Profile() {
                                     {auction.highestBid > 0n && (
                                       <div className="flex items-center justify-between">
                                         <span className="text-sm text-muted-foreground">Current Bid</span>
-                                        {/* Format highestBid to string for display */}
-                                        <span className="font-semibold text-lumio-primary">
-                                          {(Number(auction.highestBid) / 1e18).toFixed(4)} G
-                                        </span>
+                                        <span className="font-semibold text-lumio-primary">{(Number(auction.highestBid) / 1e18).toFixed(4)} G</span>
                                       </div>
                                     )}
                                   </div>
@@ -966,9 +917,7 @@ export default function Profile() {
                   <div className="text-center py-16">
                     <p className="text-muted-foreground mb-4">No active marketplace listings</p>
                     {isOwnProfile && (
-                      <p className="text-sm text-muted-foreground">
-                        List your NFTs on the marketplace to see them here
-                      </p>
+                      <p className="text-sm text-muted-foreground">List your NFTs on the marketplace to see them here</p>
                     )}
                   </div>
                 )}
@@ -1038,7 +987,9 @@ export default function Profile() {
                           ? "Create & Manage"
                           : activeView === "auction"
                             ? "Auction"
-                            : "Profile"}
+                            : activeView === "verification"
+                              ? "Verification"
+                              : "Profile"}
                 </h2>
               </div>
             </div>
