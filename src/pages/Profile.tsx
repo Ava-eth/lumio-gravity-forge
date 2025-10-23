@@ -37,6 +37,7 @@ import { useUserContracts } from "@/hooks/useUserContracts";
 import { useUserMarketplaceListings } from "@/hooks/useUserMarketplaceListings";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { formatEther } from "viem";
+import VerificationPanel from "@/components/profile/VerificationPanel";
 import { usePublicClient } from "wagmi";
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
 
