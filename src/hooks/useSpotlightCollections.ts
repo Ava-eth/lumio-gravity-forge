@@ -3,13 +3,13 @@ import { supabase } from '@/integrations/supabase/client';
 
 export interface SpotlightCollection {
   id: string;
-  name: string;
-  description: string;
-  featured_image: string | null;
-  spotlight_priority: number;
-  spotlight_url: string | null;
-  spotlight_action: string;
-  creator_id: string;
+  contract_address: string;
+  contract_name: string;
+  display_image: string | null;
+  base_uri: string | null;
+  total_minted: number;
+  max_supply: number;
+  user_id: string;
   users?: {
     display_name: string | null;
     wallet_address: string;
@@ -18,30 +18,31 @@ export interface SpotlightCollection {
 
 export function useSpotlightCollections() {
   return useQuery({
-    queryKey: ['spotlight-projects'],
+    queryKey: ['spotlight-collections'],
     queryFn: async (): Promise<SpotlightCollection[]> => {
       const { data, error } = await supabase
-        .from('collections')
+        .from('user_contracts')
         .select(`
           id,
-          name,
-          description,
-          featured_image,
-          spotlight_priority,
-          spotlight_url,
-          spotlight_action,
-          creator_id,
-          users!collections_creator_id_fkey (
+          contract_address,
+          contract_name,
+          display_image,
+          base_uri,
+          total_minted,
+          max_supply,
+          user_id,
+          users!user_contracts_user_id_fkey (
             display_name,
             wallet_address
           )
         `)
-        .eq('is_spotlight', true)
-        .order('spotlight_priority', { ascending: false });
+        .eq('is_public', true)
+        .order('total_minted', { ascending: false })
+        .limit(10);
       
       if (error) throw error;
       return data || [];
     },
-    refetchInterval: 30000, // Refetch every 30 seconds
+    refetchInterval: 30000,
   });
 }

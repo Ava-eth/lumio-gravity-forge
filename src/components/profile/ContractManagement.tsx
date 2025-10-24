@@ -22,7 +22,7 @@ export function ContractManagement() {
   const { contracts, isLoading } = useUserContracts();
   const { syncMetadata, isSyncing } = useSyncMetadata();
   const [editingContract, setEditingContract] = useState<UserContract | null>(null);
-  const [editForm, setEditForm] = useState({ name: "", symbol: "" });
+  const [editForm, setEditForm] = useState({ name: "", symbol: "", display_image: "" });
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const handleEdit = (contract: UserContract) => {
@@ -30,6 +30,7 @@ export function ContractManagement() {
     setEditForm({
       name: contract.contract_name,
       symbol: contract.contract_symbol,
+      display_image: contract.display_image || "",
     });
     setIsDialogOpen(true);
   };
@@ -43,6 +44,7 @@ export function ContractManagement() {
         .update({
           contract_name: editForm.name,
           contract_symbol: editForm.symbol,
+          display_image: editForm.display_image || null,
           updated_at: new Date().toISOString(),
         })
         .eq("contract_address", editingContract.contract_address)
@@ -264,6 +266,18 @@ export function ContractManagement() {
                   placeholder="MYC"
                   maxLength={10}
                 />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="display-image">Display Image URL</Label>
+                <Input
+                  id="display-image"
+                  value={editForm.display_image}
+                  onChange={(e) => setEditForm({ ...editForm, display_image: e.target.value })}
+                  placeholder="https://example.com/image.jpg"
+                />
+                <p className="text-xs text-muted-foreground">
+                  This image will appear on Live page, Deployed Contracts, and as Spotlight fallback
+                </p>
               </div>
               <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
