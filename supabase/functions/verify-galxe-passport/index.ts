@@ -60,12 +60,22 @@ serve(async (req) => {
       );
     }
 
-    // Update Galxe passport verification status
+    // Check actual deployed collections count
+    const { data: contractsData, error: contractsError } = await supabase
+      .from('user_contracts')
+      .select('id', { count: 'exact' })
+      .eq('user_id', userData.id);
+
+    const collectionsDeployed = contractsData?.length || 0;
+    console.log('Collections deployed count:', collectionsDeployed);
+
+    // Update Galxe passport verification status AND collections_deployed
     const { error: updateError } = await supabase
       .from('users')
       .update({ 
         galxe_passport_verified: hasPassport,
-        galxe_passport_id: hasPassport ? GALXE_CONTRACT : null
+        galxe_passport_id: hasPassport ? GALXE_CONTRACT : null,
+        collections_deployed: collectionsDeployed
       })
       .eq('wallet_address', walletAddress);
 
