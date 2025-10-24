@@ -16,6 +16,7 @@ export interface UserContract {
   is_verified: boolean;
   is_public?: boolean;
   base_uri?: string;
+  display_image?: string | null;
 }
 
 export function useUserContracts() {

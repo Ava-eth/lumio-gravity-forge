@@ -11,16 +11,15 @@ export function Spotlight() {
 
   // Transform data into card format
   const cards = spotlightCollections.map((collection) => ({
-    title: collection.name,
-    desc: collection.description || "Featured Collection",
-    tag: "Spotlight",
-    price: `Priority ${collection.spotlight_priority}`,
-    img: collection.featured_image || "https://i.imgur.com/H1yanNv.gif",
-    btn: collection.spotlight_action === 'custom_url' ? "Visit" : "View Creator",
-    link: collection.spotlight_action === 'custom_url' 
-      ? collection.spotlight_url || "#"
-      : `/profile/${collection.users?.wallet_address || "#"}`,
+    title: collection.contract_name,
+    desc: `${collection.total_minted} / ${collection.max_supply} minted`,
+    tag: "Featured",
+    price: collection.users?.display_name || "Creator",
+    img: collection.display_image || "https://i.imgur.com/H1yanNv.gif",
+    btn: "View Creator",
+    link: `/profile/${collection.users?.wallet_address || "#"}`,
     collection_id: collection.id,
+    contract_address: collection.contract_address,
   }));
 
   // ✅ Duplicate the cards to create a seamless loop

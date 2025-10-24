@@ -56,8 +56,12 @@ export function LiveCollections() {
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {liveCollections.map(collection => <Card key={collection.id} className="group overflow-hidden border-red-500/30 bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-red-500/20">
-              <div className="relative aspect-square overflow-hidden">
-                <img src={collection.featured_image || '/placeholder.svg'} alt={collection.name} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+      <div className="relative aspect-square overflow-hidden">
+                <img 
+                  src={collection.featured_image || '/placeholder.svg'} 
+                  alt={collection.name} 
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" 
+                />
                 <div className="absolute top-3 left-3">
                   <Badge className="bg-red-500 text-white border-0 font-bold animate-pulse">
                     <Flame className="w-3 h-3 mr-1" />

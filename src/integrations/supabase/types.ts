@@ -764,6 +764,7 @@ export type Database = {
           created_at: string
           deployed_at: string
           deployment_tx_hash: string | null
+          display_image: string | null
           id: string
           is_public: boolean | null
           is_verified: boolean | null
@@ -782,6 +783,7 @@ export type Database = {
           created_at?: string
           deployed_at?: string
           deployment_tx_hash?: string | null
+          display_image?: string | null
           id?: string
           is_public?: boolean | null
           is_verified?: boolean | null
@@ -800,6 +802,7 @@ export type Database = {
           created_at?: string
           deployed_at?: string
           deployment_tx_hash?: string | null
+          display_image?: string | null
           id?: string
           is_public?: boolean | null
           is_verified?: boolean | null

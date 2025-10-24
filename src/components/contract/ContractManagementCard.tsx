@@ -127,7 +127,16 @@ export function ContractManagementCard({
   return <Card className="hover:shadow-lg transition-shadow">
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
-          <div>
+          <div className="flex-1">
+            {contract.display_image && (
+              <div className="mb-3">
+                <img 
+                  src={contract.display_image} 
+                  alt={contract.contract_name}
+                  className="w-full h-32 object-cover rounded-lg"
+                />
+              </div>
+            )}
             <CardTitle className="text-lg flex items-center gap-2">
               {contract.contract_name}
               {contract.is_verified && <Badge variant="default" className="text-xs">
