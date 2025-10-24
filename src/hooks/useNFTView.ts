@@ -9,6 +9,21 @@ export function useNFTView(collectionAddress: string, tokenId: string, ownerAddr
     // Record view on mount - only writes to DB
     const recordView = async () => {
       try {
+        // Ensure owner exists in users table
+        if (ownerAddress) {
+          const { data: ownerUser } = await supabase
+            .from('users')
+            .select('id')
+            .eq('wallet_address', ownerAddress.toLowerCase())
+            .single();
+          
+          if (!ownerUser) {
+            await supabase
+              .from('users')
+              .insert({ wallet_address: ownerAddress.toLowerCase() });
+          }
+        }
+
         // Get user ID if wallet is connected
         let userId = null;
         if (address) {

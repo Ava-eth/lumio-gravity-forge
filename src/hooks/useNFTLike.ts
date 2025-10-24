@@ -13,6 +13,21 @@ export function useNFTLike(collectionAddress: string, tokenId: string, ownerAddr
     mutationFn: async () => {
       if (!address) throw new Error('Please connect your wallet');
 
+      // Ensure owner exists in users table
+      if (ownerAddress) {
+        const { data: ownerUser } = await supabase
+          .from('users')
+          .select('id')
+          .eq('wallet_address', ownerAddress.toLowerCase())
+          .single();
+        
+        if (!ownerUser) {
+          await supabase
+            .from('users')
+            .insert({ wallet_address: ownerAddress.toLowerCase() });
+        }
+      }
+
       // Ensure user exists in database
       const { data: existingUser } = await supabase
         .from('users')
