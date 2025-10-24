@@ -23,7 +23,10 @@ import { useMarketplaceListing } from '@/hooks/useMarketplaceListings';
 import { useToast } from '@/hooks/use-toast';
 import { useLike } from '@/hooks/useLike';
 import { useActivity } from '@/hooks/useActivity';
+import { useNFTView } from '@/hooks/useNFTView';
+import { LikeButton } from '@/components/ui/like-button';
 import { formatEther } from 'viem';
+import { supabase } from '@/integrations/supabase/client';
 
 const NFT_COLLECTION_ABI = [
   {
@@ -49,12 +52,13 @@ export default function NFTProfile() {
   const publicClient = usePublicClient();
   const { isConnected, address } = useWallet();
   const { buyNFT, isPending } = useMarketplace();
-  const { likeNFT, unlikeNFT, isLiked } = useLike();
   const { globalActivities } = useActivity();
+  const { recordView, viewCount } = useNFTView(collectionAddress, tokenId);
 
   const [metadata, setMetadata] = useState<any>(null);
   const [owner, setOwner] = useState<string>('');
-  const [views, setViews] = useState(0);
+  const [nftId, setNftId] = useState<string>('');
+  const [likeCount, setLikeCount] = useState(0);
 
   // Get listing/auction data
   const { listing, auction, isListed, isAuction } = useMarketplaceListing(
@@ -62,7 +66,7 @@ export default function NFTProfile() {
     tokenId ? BigInt(tokenId) : undefined
   );
 
-  // Fetch NFT metadata
+  // Fetch NFT metadata and record view
   useEffect(() => {
     if (!collectionAddress || !tokenId || !publicClient) return;
 
@@ -85,6 +89,29 @@ export default function NFTProfile() {
         } as any) as string;
 
         setOwner(nftOwner);
+
+        // Get or create NFT in database
+        const { data: nft } = await supabase
+          .from('nfts')
+          .select('id')
+          .eq('contract_address', collectionAddress.toLowerCase())
+          .eq('token_id', parseInt(tokenId))
+          .single();
+
+        if (nft) {
+          setNftId(nft.id);
+          
+          // Record view (only once per user)
+          recordView.mutate({ nftId: nft.id });
+
+          // Get like count
+          const { count } = await supabase
+            .from('nft_likes')
+            .select('*', { count: 'exact', head: true })
+            .eq('nft_id', nft.id);
+          
+          setLikeCount(count || 0);
+        }
 
         // Fetch metadata
         let httpUrl = tokenURI.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
@@ -113,7 +140,7 @@ export default function NFTProfile() {
     };
 
     fetchNFTData();
-  }, [collectionAddress, tokenId, publicClient]);
+  }, [collectionAddress, tokenId, publicClient, recordView]);
 
   // Update page metadata for social sharing
   useEffect(() => {
@@ -152,13 +179,6 @@ export default function NFTProfile() {
     await buyNFT(collectionAddress as `0x${string}`, BigInt(tokenId!), listing.price);
   };
 
-  const handleLike = async () => {
-    // TODO: Implement like with NFT ID from database
-    toast({
-      title: 'Like feature',
-      description: 'Coming soon!',
-    });
-  };
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -240,14 +260,14 @@ export default function NFTProfile() {
               <Card className="bg-lumio-surface border-border">
                 <CardContent className="p-4 text-center">
                   <Eye className="w-5 h-5 mx-auto mb-2 text-muted-foreground" />
-                  <div className="text-2xl font-bold">{views}</div>
+                  <div className="text-2xl font-bold">{viewCount}</div>
                   <div className="text-xs text-muted-foreground">Views</div>
                 </CardContent>
               </Card>
               <Card className="bg-lumio-surface border-border">
                 <CardContent className="p-4 text-center">
                   <Heart className="w-5 h-5 mx-auto mb-2 text-muted-foreground" />
-                  <div className="text-2xl font-bold">0</div>
+                  <div className="text-2xl font-bold">{likeCount}</div>
                   <div className="text-xs text-muted-foreground">Likes</div>
                 </CardContent>
               </Card>
@@ -271,9 +291,7 @@ export default function NFTProfile() {
                   <p className="text-muted-foreground">{metadata.description}</p>
                 </div>
                 <div className="flex gap-2">
-                  <Button variant="outline" size="icon" onClick={handleLike}>
-                    <Heart className={`w-4 h-4 ${isLiked ? 'fill-red-500 text-red-500' : ''}`} />
-                  </Button>
+                  {nftId && <LikeButton nftId={nftId} variant="outline" size="default" />}
                   <Button variant="outline" size="icon" onClick={handleShare}>
                     <Share2 className="w-4 h-4" />
                   </Button>
