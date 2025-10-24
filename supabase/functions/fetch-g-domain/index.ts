@@ -50,6 +50,7 @@ Deno.serve(async (req) => {
         .from('users')
         .update({ 
           display_name: domainName,
+          has_g_domain: true,
           updated_at: new Date().toISOString()
         })
         .eq('wallet_address', walletAddress)
