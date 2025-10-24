@@ -25,19 +25,27 @@ export function OwnerAuctionCard({
   return (
     <div className="border rounded-lg p-4">
       <div className="flex gap-4">
-        {auction.metadata?.image && (
+        {auction.metadata?.image ? (
           <img 
             src={auction.metadata.image} 
-            alt={auction.metadata.name}
+            alt={auction.metadata.name || `NFT #${auction.tokenId}`}
             className="w-24 h-24 object-cover rounded"
+            onError={(e) => {
+              e.currentTarget.src = '/placeholder.svg';
+              e.currentTarget.onerror = null;
+            }}
           />
+        ) : (
+          <div className="w-24 h-24 bg-muted rounded flex items-center justify-center">
+            <Gavel className="w-8 h-8 text-muted-foreground" />
+          </div>
         )}
         <div className="flex-1">
           <h3 className="font-semibold">
             {auction.metadata?.name || `Token #${auction.tokenId}`}
           </h3>
           <p className="text-sm text-muted-foreground mb-2">
-            {auction.metadata?.description}
+            {auction.metadata?.description || 'No description available'}
           </p>
           <div className="flex flex-wrap gap-4 text-sm">
             <div>
