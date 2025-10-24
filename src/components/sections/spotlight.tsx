@@ -29,7 +29,7 @@ export function Spotlight() {
   });
 
   // ✅ Duplicate the cards to create a seamless loop
-  const duplicatedCards = cards.length > 0 ? [...cards, ...cards] : [];
+  const duplicatedCards = cards.length >= 3 ? [...cards, ...cards] : cards;
 
   // 🔁 Auto-scroll logic
   useEffect(() => {
@@ -71,11 +71,22 @@ export function Spotlight() {
   const handleCardClick = (e: React.MouseEvent, link: string, collection_id?: string) => {
     e.preventDefault();
     e.stopPropagation();
-    
-    if (link.startsWith('http')) {
-      window.open(link, '_blank', 'noopener,noreferrer');
+
+    let target = (link || '').trim();
+    if (!target) return;
+
+    const isAbsolute = /^https?:\/\//i.test(target);
+    const isInternal = target.startsWith('/');
+
+    // Normalize bare domains (e.g., lumio.markets/abc)
+    if (!isAbsolute && !isInternal) {
+      target = `https://${target}`;
+    }
+
+    if (/^https?:\/\//i.test(target)) {
+      window.open(target, '_blank', 'noopener,noreferrer');
     } else {
-      navigate(link);
+      navigate(target);
     }
   };
 
@@ -114,6 +125,9 @@ export function Spotlight() {
           {duplicatedCards.map((card, i) => (
             <div
               key={i}
+              role="button"
+              tabIndex={0}
+              onClick={(e) => handleCardClick(e, card.link, card.collection_id)}
               className="relative flex-shrink-0 w-[27rem] aspect-[1/1.1] rounded-2xl overflow-hidden group border border-transparent hover:border-blue-500 hover:shadow-2xl hover:shadow-blue-900/30 hover:scale-110 transition-all duration-500 snap-center z-20"
             >
               {/* Card content remains the same... */}
