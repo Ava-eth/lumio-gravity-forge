@@ -13,18 +13,31 @@ export function useNFTLike(collectionAddress: string, tokenId: string, ownerAddr
     mutationFn: async () => {
       if (!address) throw new Error('Please connect your wallet');
 
-      // Get user ID
-      const { data: user } = await supabase
+      // Ensure user exists in database
+      const { data: existingUser } = await supabase
         .from('users')
         .select('id')
         .eq('wallet_address', address.toLowerCase())
         .single();
 
-      if (!user) throw new Error('User not found');
+      let userId;
+      if (!existingUser) {
+        // Create user if doesn't exist
+        const { data: newUser, error: createError } = await supabase
+          .from('users')
+          .insert({ wallet_address: address.toLowerCase() })
+          .select('id')
+          .single();
+        
+        if (createError) throw createError;
+        userId = newUser.id;
+      } else {
+        userId = existingUser.id;
+      }
 
       // Insert like
       const insertData: any = {
-        user_id: user.id,
+        user_id: userId,
         collection_address: collectionAddress.toLowerCase(),
         token_id: parseInt(tokenId),
         nft_id: null
@@ -61,7 +74,7 @@ export function useNFTLike(collectionAddress: string, tokenId: string, ownerAddr
         .eq('wallet_address', address.toLowerCase())
         .single();
 
-      if (!user) throw new Error('User not found');
+      if (!user) return; // If user doesn't exist, nothing to unlike
 
       // Delete using filter
       const deleteQuery: any = supabase
