@@ -2,7 +2,6 @@ import { Heart, Eye, ShoppingCart } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { useWallet } from "@/hooks/useWallet";
@@ -70,18 +69,17 @@ export function NFTCard({
     isLiked,
     toggleLike,
     isLoading: isLikeLoading,
-  } = useNFTLike(collectionAddress || "", tokenId || "", actualOwner);
+  } = useNFTLike(collectionAddress || "", tokenId?.toString() || "", seller || "");
 
   // Use database stats if available, otherwise fall back to props
-  const [isLiked, setIsLiked] = useState(false);
   const displayLikes = collectionAddress && tokenId !== undefined ? dbLikes : likes;
   const displayViews = collectionAddress && tokenId !== undefined ? dbViews : views;
-  const [currentLikes, setCurrentLikes] = useState(displayLikes);
 
   const handleLike = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setIsLiked(!isLiked);
-    setCurrentLikes((prev) => (isLiked ? prev - 1 : prev + 1));
+    if (collectionAddress && tokenId) {
+      toggleLike();
+    }
   };
 
   const handleBuyNFT = (e: React.MouseEvent) => {
@@ -129,23 +127,7 @@ export function NFTCard({
                     <Eye className="w-3 h-3 mr-1" />
                     {displayViews}
                   </Badge>
-                  <div className="flex gap-2">
-                    {isConnected && (
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        onClick={toggleLike}
-                        disabled={isLikeLoading}
-                        className={isLiked ? "text-red-500 hover:text-red-600" : ""}
-                      >
-                        <Heart className={`w-4 h-4 ${isLiked ? "fill-current" : ""}`} />
-                      </Button>
-                    )}
-                    <Button variant="outline" size="icon" onClick={handleShare}>
-                      <Share2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                  <Button variant="ghost" size="sm" onClick={handleLike} className="p-1 rounded-full">
+                  <Button variant="ghost" size="sm" onClick={handleLike} className="p-1 rounded-full" disabled={isLikeLoading}>
                     <Heart className={`w-3 h-3 mr-1 ${isLiked ? "fill-red-500 text-red-500" : "text-foreground"}`} />
                     {displayLikes}
                   </Button>
