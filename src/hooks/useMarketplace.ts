@@ -106,6 +106,14 @@ export const useMarketplace = () => {
     try {
       await ensureGravityChain()
       
+      const priceInG = Number(price) / 1e18
+      const platformFeeAmount = priceInG * 0.025
+
+      toast({
+        title: "Confirm Purchase",
+        description: `You're paying ${priceInG.toFixed(4)} G. Platform fee: ${platformFeeAmount.toFixed(4)} G (2.5%). Additional collection royalty may apply.`,
+      })
+      
       await writeContractAsync({
         abi: MARKETPLACE_ABI,
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
@@ -165,6 +173,14 @@ export const useMarketplace = () => {
   const placeBid = async (collectionAddress: string, tokenId: bigint, bidAmount: bigint) => {
     try {
       await ensureGravityChain()
+      
+      const bidInG = Number(bidAmount) / 1e18
+      const platformFeeAmount = bidInG * 0.025
+
+      toast({
+        title: "Placing Bid",
+        description: `Bidding ${bidInG.toFixed(4)} G. If you win: Platform fee: ${platformFeeAmount.toFixed(4)} G (2.5%) + collection royalty will be deducted.`,
+      })
       
       await writeContractAsync({
         abi: MARKETPLACE_ABI,

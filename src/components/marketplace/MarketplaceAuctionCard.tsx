@@ -6,6 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Clock, Gavel } from "lucide-react";
 import { formatEther } from "viem";
 import { useAuctionTimer } from "@/hooks/useAuctionTimer";
+import { useReadContract } from "wagmi";
+import { NFT_COLLECTION_ABI } from "@/config/contracts";
 
 interface MarketplaceAuctionCardProps {
   auction: any;
@@ -34,6 +36,19 @@ export function MarketplaceAuctionCard({
 }: MarketplaceAuctionCardProps) {
   const timeLeft = useAuctionTimer(auction.endTime);
   const isEnded = timeLeft === "Ended";
+
+  // Fetch royalty info
+  const { data: royaltyData } = useReadContract({
+    address: auction.collection as `0x${string}`,
+    abi: NFT_COLLECTION_ABI,
+    functionName: 'royaltyInfo',
+    args: auction.highestBid > 0n ? [auction.tokenId, auction.highestBid] : [auction.tokenId, auction.minBid],
+  });
+
+  // Calculate royalty percentage
+  const royaltyAmount = royaltyData ? Number(royaltyData[1]) : 0;
+  const bidValue = auction.highestBid > 0n ? Number(auction.highestBid) : Number(auction.minBid);
+  const royaltyPercentage = bidValue > 0 ? ((royaltyAmount / bidValue) * 100).toFixed(2) : "0";
 
   return (
     <Card key={`auction-${auction.collection}-${auction.tokenId}`} className="overflow-hidden">
@@ -137,6 +152,35 @@ export function MarketplaceAuctionCard({
                   onChange={(e) => setBidAmount(e.target.value)}
                 />
               </div>
+              
+              {bidAmount && parseFloat(bidAmount) > 0 && (
+                <div className="rounded-lg bg-muted p-4 space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Your bid</span>
+                    <span className="font-medium">{parseFloat(bidAmount).toFixed(4)} G</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Platform fee (2.5%)</span>
+                    <span className="font-medium">{(parseFloat(bidAmount) * 0.025).toFixed(4)} G</span>
+                  </div>
+                  {parseFloat(royaltyPercentage) > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Collection royalty ({royaltyPercentage}%)</span>
+                      <span className="font-medium">{(parseFloat(bidAmount) * (parseFloat(royaltyPercentage) / 100)).toFixed(4)} G</span>
+                    </div>
+                  )}
+                  <div className="border-t pt-2 flex justify-between">
+                    <span className="font-medium">Seller receives</span>
+                    <span className="font-bold">
+                      {(parseFloat(bidAmount) * (1 - 0.025 - (parseFloat(royaltyPercentage) / 100))).toFixed(4)} G
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    If you win, the fees will be deducted from your bid and sent to platform & royalty receiver.
+                  </p>
+                </div>
+              )}
+
               <Button 
                 onClick={handlePlaceBid} 
                 className="w-full"
