@@ -61,13 +61,10 @@ export function useNFTMetadata(collectionAddress?: string, ownerAddress?: string
 }
 
 export function useSyncMetadata() {
-  const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const syncMutation = useMutation({
     mutationFn: async (collectionAddress: string) => {
-      console.log('Triggering metadata sync for:', collectionAddress);
-      
       const { data, error } = await supabase.functions.invoke('sync-nft-metadata', {
         body: { collectionAddress }
       });
@@ -75,19 +72,13 @@ export function useSyncMetadata() {
       if (error) throw error;
       return data;
     },
-    onSuccess: (data) => {
-      toast({
-        title: "Sync Complete",
-        description: `Synced ${data.synced} NFTs from blockchain${data.failed > 0 ? ` (${data.failed} failed)` : ''}`,
-      });
+    onSuccess: () => {
+      // Silent sync - no toast notifications
       queryClient.invalidateQueries({ queryKey: ['nft-metadata'] });
     },
     onError: (error: any) => {
-      toast({
-        title: "Sync Failed",
-        description: error.message,
-        variant: "destructive"
-      });
+      // Silent sync - just log errors
+      console.error('Silent sync failed:', error);
     }
   });
 

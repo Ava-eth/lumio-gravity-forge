@@ -40,6 +40,7 @@ import { AuctionInterface } from "@/components/profile/AuctionInterface";
 import { SyncMetadataButton } from "@/components/contract/SyncMetadataButton";
 import { usePublicClient } from "wagmi";
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
+import { useSilentAutoSync } from "@/hooks/useSilentAutoSync";
 
 /* Types */
 interface NFTMetadata {
@@ -135,6 +136,9 @@ export default function Profile() {
   } = useMarketplaceListingsOptimized(targetAddress);
   const marketplace = useMarketplace();
   const publicClient = usePublicClient();
+  
+  // Enable silent auto-sync for own profile
+  useSilentAutoSync(isOwnProfile);
 
   // local listings state so we can enrich/optimistically update
   const [localUserListings, setLocalUserListings] = useState<any[]>([]);
@@ -624,9 +628,6 @@ export default function Profile() {
               <TabsContent value="nfts" className="mt-6">
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="text-lg font-semibold">Wallet NFTs</h3>
-                  {isOwnProfile && <Button onClick={refreshWalletNFTs} disabled={isRefreshingWallet} variant="outline" size="sm">
-                      {isRefreshingWallet ? "Syncing..." : "Sync from Blockchain"}
-                    </Button>}
                 </div>
                 {isLoadingWalletNFTs ? <div className="text-center py-16">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
@@ -722,9 +723,6 @@ export default function Profile() {
               <TabsContent value="listed" className="mt-6">
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="text-lg font-semibold">Listed NFTs</h3>
-                  {isOwnProfile && <Button onClick={refreshListings} disabled={isRefreshingListings} variant="outline" size="sm">
-                      {isRefreshingListings ? "Syncing..." : "Sync from Blockchain"}
-                    </Button>}
                 </div>
                 {isLoadingMarketplace ? <div className="text-center py-16">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
