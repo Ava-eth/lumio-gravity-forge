@@ -6,7 +6,7 @@ import { AuctionCard } from "@/components/ui/auction-card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Grid, List, ShoppingCart, Gavel } from "lucide-react";
-import { useAllMarketplaceListings } from "@/hooks/useAllMarketplaceListings";
+import { useAllMarketplaceListingsOptimized } from "@/hooks/useAllMarketplaceListingsOptimized";
 import { formatEther } from "viem";
 import { Card } from "@/components/ui/card";
 
@@ -15,7 +15,7 @@ export default function Marketplace() {
   const [viewMode, setViewMode] = useState("grid");
   const [activeTab, setActiveTab] = useState<"all" | "listings">("all");
   
-  const { listings, loading } = useAllMarketplaceListings();
+  const { listings, loading, isRefreshing, refresh } = useAllMarketplaceListingsOptimized();
 
   const handleSort = (value: string) => {
     setSortBy(value);
@@ -42,6 +42,13 @@ export default function Marketplace() {
 
           {/* Filters */}
           <div className="flex items-center gap-4 mt-4 lg:mt-0">
+            <Button
+              onClick={refresh}
+              disabled={isRefreshing}
+              variant="outline"
+            >
+              {isRefreshing ? "Syncing..." : "Sync from Blockchain"}
+            </Button>
             <Select value={sortBy} onValueChange={handleSort}>
               <SelectTrigger className="w-40">
                 <SelectValue />
