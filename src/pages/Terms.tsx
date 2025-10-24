@@ -8,10 +8,8 @@ import { Input } from "@/components/ui/input";
 
 // ✅ Contract + Chain Configuration
 const GALXE_CONTRACT = "0xE84050261CB0A35982Ea0f6F3D9DFF4b8ED3C012"; // Galxe Passport (BNB)
-// const GRAVITY_DOMAIN_CONTRACT = "0xF8D9d86A4594ffc975CA9C760c5887BD9A3b6232"; // No longer needed for this API
 const GRAVITY_CHAIN_ID_DEC = 1625; // Gravity Chain decimal ID
 const BNB_CHAIN_ID = 56;
-const ETHERSCAN_API_KEY = "TCF66SG1F89A2P82H5YHE1IVY12HTKFBG9";
 
 const Terms = () => {
   const { address } = useAccount();
