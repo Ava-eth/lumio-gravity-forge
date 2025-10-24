@@ -95,6 +95,7 @@ export const useWalletNFTsOptimized = (walletAddress?: string) => {
       }
 
       let syncedCount = 0;
+      let scannedTokens = 0;
 
       for (const contract of contracts) {
         try {
@@ -111,9 +112,11 @@ export const useWalletNFTsOptimized = (walletAddress?: string) => {
           // Scan for owned tokens
           let foundCount = 0;
           const balanceNum = Number(balance);
+          console.log(`📊 Wallet owns ${balanceNum} NFTs from ${contract.contract_name}`);
 
           for (let tokenId = 0; tokenId < 100 && foundCount < balanceNum; tokenId++) {
             try {
+              scannedTokens++;
               const owner = await publicClient.readContract({
                 address: contract.contract_address as `0x${string}`,
                 abi: ERC721_ABI,
@@ -123,6 +126,7 @@ export const useWalletNFTsOptimized = (walletAddress?: string) => {
 
               if (owner.toLowerCase() === targetAddress) {
                 foundCount++;
+                console.log(`✅ Found owned token #${tokenId}`);
 
                 // Get metadata
                 let tokenURI = '';
@@ -192,7 +196,7 @@ export const useWalletNFTsOptimized = (walletAddress?: string) => {
 
       // Note: Cleanup of transferred NFTs is handled by ownership verification on next sync
 
-      console.log(`✅ Synced ${syncedCount} NFTs from blockchain`);
+      console.log(`✅ Synced ${syncedCount} owned NFTs (scanned ${scannedTokens} total tokens)`);
       toast.success(`Synced ${syncedCount} NFTs from blockchain`);
       await refetch();
     } catch (error) {
