@@ -43,11 +43,11 @@ function WalletMonitor({ children }: { children: ReactNode }) {
             if (data.code === 0 && data.data?.name && data.data.name.endsWith(".g")) {
               const gDomain = data.data.name;
               
-              // Update user's display name with .g domain
+              // Only update has_g_domain flag, NOT display_name
+              // This allows users to set their own custom display name
               const { error } = await supabase
                 .from('users')
                 .update({ 
-                  display_name: gDomain,
                   has_g_domain: true 
                 })
                 .eq('wallet_address', address);
@@ -55,7 +55,7 @@ function WalletMonitor({ children }: { children: ReactNode }) {
               if (!error) {
                 toast({
                   title: "✅ .g Domain Found",
-                  description: `Your display name has been set to: ${gDomain}`,
+                  description: `Your .g domain: ${gDomain}`,
                 });
               }
             }
