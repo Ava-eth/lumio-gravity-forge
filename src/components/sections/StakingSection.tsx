@@ -2,10 +2,16 @@ import { useState } from "react";
 import { Lock, Trophy, Coins, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import nft1 from "@/assets/nft-1.jpg";
 import nft2 from "@/assets/nft-2.jpg";
 import nft3 from "@/assets/nft-3.jpg";
-export function StakingSection() {
+
+interface StakingSectionProps {
+  className?: string;
+}
+
+export function StakingSection({ className }: StakingSectionProps) {
   const [showStakingPanel, setShowStakingPanel] = useState(false);
   const stats = [{
     icon: Lock,
@@ -41,7 +47,7 @@ export function StakingSection() {
     name: "NFT #003",
     image: nft3
   }];
-  return <section className="relative px-[16px] py-20">
+  return <section className={cn("relative px-[16px] py-20", className)}>
       <div className="container mx-auto max-w-6xl">
         <div className="relative w-full min-h-[650px] perspective-1000">
           <div className={`absolute inset-0 transition-transform duration-700 transform-style-preserve-3d ${showStakingPanel ? "rotate-y-180" : ""}`}>

@@ -321,7 +321,9 @@ export default function Profile() {
         () => refetchNFTs(),
       )
       .subscribe();
-    return () => supabase.removeChannel(channel);
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [profileUser?.id, refetchNFTs]);
 
   const { data: activities = [], isLoading: isLoadingActivity } = useQuery({
