@@ -549,21 +549,27 @@ export type Database = {
       }
       nft_likes: {
         Row: {
+          collection_address: string | null
           created_at: string
           id: string
           nft_id: string
+          token_id: number | null
           user_id: string
         }
         Insert: {
+          collection_address?: string | null
           created_at?: string
           id?: string
           nft_id: string
+          token_id?: number | null
           user_id: string
         }
         Update: {
+          collection_address?: string | null
           created_at?: string
           id?: string
           nft_id?: string
+          token_id?: number | null
           user_id?: string
         }
         Relationships: []
@@ -663,24 +669,30 @@ export type Database = {
       }
       nft_views: {
         Row: {
+          collection_address: string | null
           created_at: string
           id: string
           ip_address: string | null
           nft_id: string
+          token_id: number | null
           user_id: string | null
         }
         Insert: {
+          collection_address?: string | null
           created_at?: string
           id?: string
           ip_address?: string | null
           nft_id: string
+          token_id?: number | null
           user_id?: string | null
         }
         Update: {
+          collection_address?: string | null
           created_at?: string
           id?: string
           ip_address?: string | null
           nft_id?: string
+          token_id?: number | null
           user_id?: string | null
         }
         Relationships: []
