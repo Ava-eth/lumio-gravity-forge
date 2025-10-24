@@ -108,14 +108,6 @@ export function AuctionCardWithTimer({
                   <Clock className="w-4 h-4" />
                   Time left: <span className="font-semibold">{timeLeft}</span>
                 </p>
-                <div className="pt-2 border-t border-border">
-                  <p className="text-xs text-muted-foreground">
-                    Platform fee: <span className="font-semibold">2.5%</span>
-                  </p>
-                  <p className="text-xs text-muted-foreground italic mt-1">
-                    Fee is deducted when auction ends
-                  </p>
-                </div>
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">Your Bid (G)</label>
@@ -126,22 +118,6 @@ export function AuctionCardWithTimer({
                   value={bidAmount}
                   onChange={(e) => setBidAmount(e.target.value)}
                 />
-                {bidAmount && (
-                  <div className="bg-muted p-3 rounded-lg space-y-1">
-                    <p className="text-xs text-muted-foreground">
-                      Your bid: <span className="font-semibold">{bidAmount} G</span>
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Platform fee (2.5%): <span className="font-semibold">{(parseFloat(bidAmount) * 0.025).toFixed(4)} G</span>
-                    </p>
-                    <p className="text-xs text-muted-foreground border-t border-border pt-1 mt-1">
-                      You pay: <span className="font-semibold text-primary">{bidAmount} G</span>
-                    </p>
-                    <p className="text-xs text-muted-foreground italic">
-                      (Fee deducted if you win)
-                    </p>
-                  </div>
-                )}
               </div>
               <Button 
                 onClick={handlePlaceBid} 
