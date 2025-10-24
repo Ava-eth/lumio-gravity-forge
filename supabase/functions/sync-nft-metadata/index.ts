@@ -126,9 +126,20 @@ Deno.serve(async (req) => {
         let metadata: any = {};
         if (tokenURI) {
           try {
-            const response = await fetch(tokenURI, { signal: AbortSignal.timeout(10000) });
+            // Try fetching as-is first
+            let response = await fetch(tokenURI, { signal: AbortSignal.timeout(10000) });
+            
+            // If 404, try with .json extension
+            if (!response.ok && response.status === 404) {
+              console.log(`Trying ${tokenURI}.json`);
+              response = await fetch(`${tokenURI}.json`, { signal: AbortSignal.timeout(10000) });
+            }
+            
             if (response.ok) {
               metadata = await response.json();
+              console.log(`Metadata fetched for token ${tokenId}:`, metadata);
+            } else {
+              console.warn(`Failed to fetch metadata for token ${tokenId}, status: ${response.status}`);
             }
           } catch (error) {
             console.warn(`Failed to fetch metadata for token ${tokenId}:`, error.message);

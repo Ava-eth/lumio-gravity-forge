@@ -54,10 +54,31 @@ export function NFTMarketplaceCard({ listing, collectionAddress, metadata }: NFT
 
       <CardContent className="space-y-4">
         {metadata?.image ? (
-          <img src={metadata.image} alt={metadata.name || `NFT #${listing.tokenId}`} className="w-full h-64 object-cover rounded-lg" />
+          <div className="relative w-full h-64 bg-gradient-to-br from-primary/20 to-primary/5 rounded-lg overflow-hidden">
+            <img 
+              src={metadata.image} 
+              alt={metadata.name || `NFT #${listing.tokenId}`} 
+              className="w-full h-full object-cover"
+              onError={(e) => {
+                console.error('Failed to load marketplace NFT image:', metadata.image);
+                e.currentTarget.style.display = 'none';
+                const fallback = e.currentTarget.nextElementSibling as HTMLElement;
+                if (fallback) fallback.style.display = 'flex';
+              }}
+            />
+            <div className="absolute inset-0 hidden items-center justify-center">
+              <div className="text-center">
+                <div className="text-2xl font-bold mb-1">{metadata.name || `NFT #${listing.tokenId}`}</div>
+                <div className="text-sm text-muted-foreground">Image unavailable</div>
+              </div>
+            </div>
+          </div>
         ) : (
-          <div className="aspect-square bg-muted rounded-lg flex items-center justify-center">
-            <span className="text-muted-foreground">NFT #{listing.tokenId.toString()}</span>
+          <div className="w-full h-64 bg-gradient-to-br from-primary/20 to-primary/5 rounded-lg flex items-center justify-center">
+            <div className="text-center">
+              <div className="text-2xl font-bold mb-1">NFT #{listing.tokenId.toString()}</div>
+              <div className="text-sm text-muted-foreground">Metadata loading...</div>
+            </div>
           </div>
         )}
 
