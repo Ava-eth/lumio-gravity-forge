@@ -29,13 +29,14 @@ export function NFTSortedList() {
   const [sortBy, setSortBy] = useState<SortOption>('recent');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const { data: nfts, isLoading: topNFTsLoading } = useTopNFTs(sortBy, 50);
-  const { listings, loading: listingsLoading } = useAllMarketplaceListings();
+  const { listings, auctions, loading: listingsLoading } = useAllMarketplaceListings();
   
   const isLoading = topNFTsLoading || listingsLoading;
   
   // Combine top NFTs and marketplace listings
   const displayNFTs = nfts?.length ? nfts : [];
   const hasListedNFTs = listings.length > 0;
+  const hasAuctions = auctions.length > 0;
   if (isLoading) {
     return <div className="space-y-6">
         <div className="flex items-center justify-between">
@@ -78,7 +79,7 @@ export function NFTSortedList() {
         </div>
       </div>
 
-      {!displayNFTs?.length && !hasListedNFTs ? (
+      {!displayNFTs?.length && !hasListedNFTs && !hasAuctions ? (
         <div className="text-center py-12">
           <p className="text-muted-foreground">No NFTs found</p>
         </div>
@@ -109,15 +110,16 @@ export function NFTSortedList() {
             </div>
           )}
 
-          {/* Marketplace Listings (fallback when no top NFTs) */}
-          {!displayNFTs?.length && hasListedNFTs && (
+          {/* Marketplace Listings (when no top NFTs) */}
+          {!displayNFTs?.length && (hasListedNFTs || hasAuctions) && (
             <div className={viewMode === 'grid' 
               ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" 
               : "space-y-4"
             }>
+              {/* Buy Now Listings */}
               {listings.map((listing) => (
                 <NFTCard
-                  key={`${listing.collection}-${listing.tokenId.toString()}`}
+                  key={`listing-${listing.collection}-${listing.tokenId.toString()}`}
                   image={listing.metadata?.image || ''}
                   name={listing.metadata?.name || `NFT #${listing.tokenId.toString()}`}
                   creator={`${listing.seller.slice(0, 6)}...${listing.seller.slice(-4)}`}
@@ -129,6 +131,45 @@ export function NFTSortedList() {
                   seller={listing.seller}
                   isMarketplaceListing={true}
                 />
+              ))}
+              
+              {/* Auctions */}
+              {auctions.map((auction) => (
+                <div 
+                  key={`auction-${auction.collection}-${auction.tokenId.toString()}`}
+                  className={`border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card ${viewMode === 'list' ? 'flex gap-4' : ''}`}
+                >
+                  <div className={`relative ${viewMode === 'list' ? 'w-48' : ''}`}>
+                    <img 
+                      src={auction.metadata?.image || '/placeholder.svg'} 
+                      alt={auction.metadata?.name || `NFT #${auction.tokenId.toString()}`} 
+                      className={viewMode === 'list' ? 'w-full h-full object-cover' : 'w-full h-56 object-cover'}
+                    />
+                    <div className="absolute top-2 right-2">
+                      <span className="bg-primary text-primary-foreground px-2 py-1 rounded-md text-xs font-medium">
+                        Auction
+                      </span>
+                    </div>
+                  </div>
+                  <div className="p-4 space-y-2 flex-1">
+                    <h3 className="font-bold text-lg truncate">
+                      {auction.metadata?.name || `NFT #${auction.tokenId.toString()}`}
+                    </h3>
+                    <p className="text-sm text-muted-foreground truncate">
+                      {auction.metadata?.description || 'No description'}
+                    </p>
+                    <div className="space-y-1">
+                      <p className="text-xs text-muted-foreground">
+                        Min: <span className="font-semibold">{formatEther(auction.minBid)} G</span>
+                      </p>
+                      {auction.highestBid > 0n && (
+                        <p className="text-xs text-primary font-semibold">
+                          Current: {formatEther(auction.highestBid)} G
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
               ))}
             </div>
           )}
