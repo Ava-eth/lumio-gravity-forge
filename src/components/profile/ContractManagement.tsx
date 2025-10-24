@@ -9,16 +9,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserContracts, type UserContract } from "@/hooks/useUserContracts";
-import { Settings, Trash2, Edit, ExternalLink, Upload, List, Shield } from "lucide-react";
+import { Settings, Trash2, Edit, ExternalLink, Upload, List, Shield, Database, Loader2 } from "lucide-react";
 import { useWallet } from "@/hooks/useWallet";
 import { ContractMetadataManager } from "./ContractMetadataManager";
 import { ContractWhitelistManager } from "./ContractWhitelistManager";
 import { MetadataFolderUpload } from "./MetadataFolderUpload";
+import { useSyncMetadata } from "@/hooks/useNFTMetadata";
 
 export function ContractManagement() {
   const { toast } = useToast();
   const { address } = useWallet();
   const { contracts, isLoading } = useUserContracts();
+  const { syncMetadata, isSyncing } = useSyncMetadata();
   const [editingContract, setEditingContract] = useState<UserContract | null>(null);
   const [editForm, setEditForm] = useState({ name: "", symbol: "" });
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -111,10 +113,33 @@ export function ContractManagement() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Settings className="w-5 h-5" />
-          Manage Contracts
-        </CardTitle>
+        <div className="flex items-center justify-between">
+          <CardTitle className="flex items-center gap-2">
+            <Settings className="w-5 h-5" />
+            Manage Contracts
+          </CardTitle>
+          <Button 
+            onClick={() => {
+              contracts.forEach(contract => {
+                syncMetadata(contract.contract_address);
+              });
+            }}
+            disabled={isSyncing || contracts.length === 0}
+            size="sm"
+          >
+            {isSyncing ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Syncing...
+              </>
+            ) : (
+              <>
+                <Database className="h-4 w-4 mr-2" />
+                Sync All Metadata
+              </>
+            )}
+          </Button>
+        </div>
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="list" className="w-full">

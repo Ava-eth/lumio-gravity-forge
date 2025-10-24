@@ -472,6 +472,99 @@ export type Database = {
         }
         Relationships: []
       }
+      nft_metadata: {
+        Row: {
+          attributes: Json | null
+          chain_id: number | null
+          collection_address: string
+          created_at: string | null
+          description: string | null
+          id: string
+          image_url: string | null
+          is_listed: boolean | null
+          last_synced_at: string | null
+          metadata_uri: string | null
+          name: string | null
+          owner_address: string
+          price: number | null
+          token_id: number
+          updated_at: string | null
+        }
+        Insert: {
+          attributes?: Json | null
+          chain_id?: number | null
+          collection_address: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          is_listed?: boolean | null
+          last_synced_at?: string | null
+          metadata_uri?: string | null
+          name?: string | null
+          owner_address: string
+          price?: number | null
+          token_id: number
+          updated_at?: string | null
+        }
+        Update: {
+          attributes?: Json | null
+          chain_id?: number | null
+          collection_address?: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          is_listed?: boolean | null
+          last_synced_at?: string | null
+          metadata_uri?: string | null
+          name?: string | null
+          owner_address?: string
+          price?: number | null
+          token_id?: number
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      nft_sync_status: {
+        Row: {
+          collection_address: string
+          created_at: string | null
+          id: string
+          last_error: string | null
+          status: string | null
+          sync_completed_at: string | null
+          sync_started_at: string | null
+          tokens_failed: number | null
+          tokens_synced: number | null
+          total_tokens: number | null
+        }
+        Insert: {
+          collection_address: string
+          created_at?: string | null
+          id?: string
+          last_error?: string | null
+          status?: string | null
+          sync_completed_at?: string | null
+          sync_started_at?: string | null
+          tokens_failed?: number | null
+          tokens_synced?: number | null
+          total_tokens?: number | null
+        }
+        Update: {
+          collection_address?: string
+          created_at?: string | null
+          id?: string
+          last_error?: string | null
+          status?: string | null
+          sync_completed_at?: string | null
+          sync_started_at?: string | null
+          tokens_failed?: number | null
+          tokens_synced?: number | null
+          total_tokens?: number | null
+        }
+        Relationships: []
+      }
       nft_views: {
         Row: {
           created_at: string
@@ -868,7 +961,7 @@ export type Database = {
         Returns: boolean
       }
       get_active_marketplace_items: {
-        Args: Record<PropertyKey, never>
+        Args: never
         Returns: {
           auction_end_time: string
           contract_address: string
@@ -892,6 +985,16 @@ export type Database = {
           total_bids: number
         }[]
       }
+      get_collection_stats: {
+        Args: { collection_addr: string }
+        Returns: {
+          floor_price: number
+          listed_count: number
+          total_nfts: number
+          total_owners: number
+          total_volume: number
+        }[]
+      }
       get_followed_creators_content: {
         Args: { user_wallet: string }
         Returns: {
@@ -909,7 +1012,7 @@ export type Database = {
         }[]
       }
       get_global_activities: {
-        Args: Record<PropertyKey, never>
+        Args: never
         Returns: {
           activity_type: string
           collection_id: string
@@ -929,7 +1032,7 @@ export type Database = {
         }[]
       }
       get_marketplace_items_with_nft_details: {
-        Args: Record<PropertyKey, never>
+        Args: never
         Returns: {
           auction_end_time: string
           contract_address: string
@@ -952,7 +1055,7 @@ export type Database = {
         }[]
       }
       get_public_live_contracts: {
-        Args: Record<PropertyKey, never>
+        Args: never
         Returns: {
           base_uri: string
           contract_address: string
@@ -1090,7 +1193,7 @@ export type Database = {
         Returns: Json
       }
       get_verified_creators: {
-        Args: Record<PropertyKey, never>
+        Args: never
         Returns: {
           avatar_url: string
           banner_url: string
@@ -1108,10 +1211,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_platform_admin: {
-        Args: { check_wallet: string }
-        Returns: boolean
-      }
+      is_platform_admin: { Args: { check_wallet: string }; Returns: boolean }
       is_wallet_whitelisted: {
         Args: { contract_addr: string; wallet_addr: string }
         Returns: boolean

@@ -1,0 +1,213 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.4';
+import { ethers } from 'https://esm.sh/ethers@6.15.0';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+const MARKETPLACE_ADDRESS = '0xAa5528414ce0088f401B8E6553f94c64D36522a9';
+const RPC_URL = 'https://rpc.ankr.com/gravity';
+
+const ERC721_ABI = [
+  'function totalSupply() view returns (uint256)',
+  'function ownerOf(uint256 tokenId) view returns (address)',
+  'function tokenURI(uint256 tokenId) view returns (string)',
+  'function balanceOf(address owner) view returns (uint256)',
+];
+
+const MARKETPLACE_ABI = [
+  'function listings(address collection, uint256 tokenId) view returns (address collection, uint256 tokenId, address seller, uint256 price, bool active, bool isPrivate, address allowedBuyer)',
+];
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+
+    const { collectionAddress } = await req.json();
+
+    if (!collectionAddress) {
+      return new Response(
+        JSON.stringify({ error: 'Collection address is required' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    console.log(`Starting metadata sync for collection: ${collectionAddress}`);
+
+    // Create sync status record
+    const { data: syncStatus, error: syncError } = await supabase
+      .from('nft_sync_status')
+      .insert({
+        collection_address: collectionAddress.toLowerCase(),
+        status: 'running',
+        sync_started_at: new Date().toISOString(),
+      })
+      .select()
+      .single();
+
+    if (syncError) {
+      console.error('Error creating sync status:', syncError);
+      throw syncError;
+    }
+
+    // Connect to blockchain
+    const provider = new ethers.JsonRpcProvider(RPC_URL);
+    const collectionContract = new ethers.Contract(collectionAddress, ERC721_ABI, provider);
+    const marketplaceContract = new ethers.Contract(MARKETPLACE_ADDRESS, MARKETPLACE_ABI, provider);
+
+    // Get total supply
+    let totalSupply: number;
+    try {
+      const supply = await collectionContract.totalSupply();
+      totalSupply = Number(supply);
+      console.log(`Total supply: ${totalSupply}`);
+    } catch (error) {
+      console.error('Error fetching total supply:', error);
+      await supabase
+        .from('nft_sync_status')
+        .update({
+          status: 'failed',
+          last_error: `Failed to fetch total supply: ${error.message}`,
+          sync_completed_at: new Date().toISOString(),
+        })
+        .eq('id', syncStatus.id);
+      
+      return new Response(
+        JSON.stringify({ error: 'Failed to fetch total supply', details: error.message }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    let synced = 0;
+    let failed = 0;
+    const errors: string[] = [];
+
+    // Sync each token
+    for (let tokenId = 0; tokenId < totalSupply; tokenId++) {
+      try {
+        console.log(`Syncing token ${tokenId}/${totalSupply - 1}`);
+
+        // Fetch owner
+        const owner = await collectionContract.ownerOf(tokenId);
+
+        // Fetch metadata URI
+        let tokenURI: string;
+        try {
+          tokenURI = await collectionContract.tokenURI(tokenId);
+          
+          // Convert IPFS to HTTP gateway
+          if (tokenURI.startsWith('ipfs://')) {
+            tokenURI = tokenURI.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
+          }
+        } catch (error) {
+          console.warn(`No tokenURI for token ${tokenId}, skipping metadata fetch`);
+          tokenURI = '';
+        }
+
+        // Fetch metadata JSON
+        let metadata: any = {};
+        if (tokenURI) {
+          try {
+            const response = await fetch(tokenURI, { signal: AbortSignal.timeout(10000) });
+            if (response.ok) {
+              metadata = await response.json();
+            }
+          } catch (error) {
+            console.warn(`Failed to fetch metadata for token ${tokenId}:`, error.message);
+          }
+        }
+
+        // Check marketplace listing
+        let isListed = false;
+        let price = 0;
+        try {
+          const listing = await marketplaceContract.listings(collectionAddress, tokenId);
+          isListed = listing.active;
+          if (isListed) {
+            price = Number(ethers.formatEther(listing.price));
+          }
+        } catch (error) {
+          console.warn(`Failed to fetch listing for token ${tokenId}:`, error.message);
+        }
+
+        // Convert image URL if IPFS
+        let imageUrl = metadata.image || '';
+        if (imageUrl.startsWith('ipfs://')) {
+          imageUrl = imageUrl.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
+        }
+
+        // Upsert metadata
+        const { error: upsertError } = await supabase
+          .from('nft_metadata')
+          .upsert({
+            collection_address: collectionAddress.toLowerCase(),
+            token_id: tokenId,
+            owner_address: owner.toLowerCase(),
+            name: metadata.name || `Token #${tokenId}`,
+            description: metadata.description || '',
+            image_url: imageUrl,
+            price: price,
+            metadata_uri: tokenURI,
+            attributes: metadata.attributes || [],
+            is_listed: isListed,
+            last_synced_at: new Date().toISOString(),
+            chain_id: 1625,
+          }, {
+            onConflict: 'collection_address,token_id'
+          });
+
+        if (upsertError) {
+          console.error(`Error upserting token ${tokenId}:`, upsertError);
+          failed++;
+          errors.push(`Token ${tokenId}: ${upsertError.message}`);
+        } else {
+          synced++;
+        }
+      } catch (error) {
+        console.error(`Error syncing token ${tokenId}:`, error);
+        failed++;
+        errors.push(`Token ${tokenId}: ${error.message}`);
+      }
+    }
+
+    // Update sync status
+    await supabase
+      .from('nft_sync_status')
+      .update({
+        status: failed > 0 ? 'completed_with_errors' : 'completed',
+        sync_completed_at: new Date().toISOString(),
+        tokens_synced: synced,
+        tokens_failed: failed,
+        total_tokens: totalSupply,
+        last_error: errors.length > 0 ? errors.slice(0, 5).join('; ') : null,
+      })
+      .eq('id', syncStatus.id);
+
+    console.log(`Sync completed: ${synced} synced, ${failed} failed`);
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        synced,
+        failed,
+        total: totalSupply,
+        errors: errors.slice(0, 10), // Return first 10 errors
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error('Sync error:', error);
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+});

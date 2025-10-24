@@ -12,6 +12,7 @@ import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useNavigate } from "react-router-dom";
 import { useReadContract } from "wagmi";
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
+import { SyncMetadataButton } from "./SyncMetadataButton";
 interface ContractManagementCardProps {
   contract: UserContract;
   onManage?: (contractAddress: string) => void;
@@ -209,6 +210,7 @@ export function ContractManagementCard({
         </div>
 
         <div className="flex gap-2">
+          <SyncMetadataButton contractAddress={contract.contract_address} size="sm" />
           <Button 
             variant="default" 
             size="sm" 
