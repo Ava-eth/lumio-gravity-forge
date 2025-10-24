@@ -4,15 +4,9 @@ import { useEffect } from 'react';
 
 export interface UserStats {
   totalSales: number;
-  totalPurchases: number;
   totalNFTs: number;
   followers: number;
   totalVolume: number;
-  salesVolume: number;
-  purchaseVolume: number;
-  averageSalePrice: number;
-  collectionsDeployed: number;
-  isVerifiedCreator: boolean;
 }
 
 export function useUserStats(walletAddress: string) {
@@ -20,56 +14,30 @@ export function useUserStats(walletAddress: string) {
     queryKey: ['user-stats', walletAddress],
     queryFn: async (): Promise<UserStats> => {
       if (!walletAddress) {
-        return { 
-          totalSales: 0, 
-          totalPurchases: 0,
-          totalNFTs: 0, 
-          followers: 0, 
-          totalVolume: 0,
-          salesVolume: 0,
-          purchaseVolume: 0,
-          averageSalePrice: 0,
-          collectionsDeployed: 0,
-          isVerifiedCreator: false
-        };
+        return { totalSales: 0, totalNFTs: 0, followers: 0, totalVolume: 0 };
       }
 
       // Get user profile first
       const { data: user } = await supabase
         .from('users')
         .select('id')
-        .eq('wallet_address', walletAddress.toLowerCase())
+        .eq('wallet_address', walletAddress)
         .single();
 
       if (!user) {
-        return { 
-          totalSales: 0, 
-          totalPurchases: 0,
-          totalNFTs: 0, 
-          followers: 0, 
-          totalVolume: 0,
-          salesVolume: 0,
-          purchaseVolume: 0,
-          averageSalePrice: 0,
-          collectionsDeployed: 0,
-          isVerifiedCreator: false
-        };
+        return { totalSales: 0, totalNFTs: 0, followers: 0, totalVolume: 0 };
       }
 
-      // Get comprehensive stats from the new function
-      const { data: stats, error } = await supabase
-        .rpc('get_user_stats', { user_wallet: walletAddress.toLowerCase() })
-        .single();
-
-      if (error) {
-        console.error('Error fetching user stats:', error);
-      }
-
-      // Get NFT count from nft_metadata
+      // Get NFT count
       const { count: nftCount } = await supabase
-        .from('nft_metadata')
+        .from('nfts')
         .select('id', { count: 'exact' })
-        .eq('owner_address', walletAddress.toLowerCase());
+        .eq('creator_id', user.id);
+
+      // Get marketplace stats
+      const { data: marketplaceStats } = await supabase
+        .rpc('get_user_marketplace_stats', { user_wallet: walletAddress })
+        .single();
 
       // Get real followers count
       const { count: followersCount } = await supabase
@@ -78,16 +46,10 @@ export function useUserStats(walletAddress: string) {
         .eq('following_id', user.id);
 
       return {
-        totalSales: Number(stats?.total_sales_count || 0),
-        totalPurchases: Number(stats?.total_purchases_count || 0),
+        totalSales: marketplaceStats?.items_sold || 0,
         totalNFTs: nftCount || 0,
         followers: followersCount || 0,
-        totalVolume: Number(stats?.total_volume || 0),
-        salesVolume: Number(stats?.total_sales_volume || 0),
-        purchaseVolume: Number(stats?.total_purchase_volume || 0),
-        averageSalePrice: Number(stats?.average_sale_price || 0),
-        collectionsDeployed: Number(stats?.collections_deployed || 0),
-        isVerifiedCreator: stats?.is_verified_creator || false
+        totalVolume: marketplaceStats?.total_sales_value || 0
       };
     },
     enabled: !!walletAddress
