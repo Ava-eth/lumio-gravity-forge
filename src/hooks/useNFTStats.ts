@@ -10,31 +10,19 @@ export function useNFTStats(collectionAddress: string, tokenId: string | number 
     const fetchStats = async () => {
       try {
         const tokenIdNum = typeof tokenId === 'bigint' ? Number(tokenId) : parseInt(String(tokenId));
-        const lowerAddress = collectionAddress.toLowerCase();
         
-        // Fetch likes count using RPC or simple count
-        supabase
-          .from('nft_likes')
-          .select('id')
-          .eq('collection_address', lowerAddress)
-          .eq('token_id', tokenIdNum)
-          .then((result) => {
-            if (result.data) {
-              setLikes(result.data.length);
-            }
-          });
+        // Use RPC function to avoid TypeScript depth issues
+        const { data, error } = await supabase.rpc('get_nft_stats', {
+          p_collection_address: collectionAddress,
+          p_token_id: tokenIdNum
+        });
 
-        // Fetch views count  
-        supabase
-          .from('nft_views')
-          .select('id')
-          .eq('collection_address', lowerAddress)
-          .eq('token_id', tokenIdNum)
-          .then((result) => {
-            if (result.data) {
-              setViews(result.data.length);
-            }
-          });
+        if (error) {
+          console.error('Error fetching NFT stats:', error);
+        } else if (data && data.length > 0) {
+          setLikes(Number(data[0].likes_count) || 0);
+          setViews(Number(data[0].views_count) || 0);
+        }
       } catch (error) {
         console.error('Error fetching NFT stats:', error);
       } finally {
