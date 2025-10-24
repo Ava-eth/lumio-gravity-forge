@@ -893,6 +893,7 @@ export type Database = {
           display_name: string | null
           galxe_passport_id: string | null
           galxe_passport_verified: boolean | null
+          has_g_domain: boolean | null
           id: string
           instagram_url: string | null
           is_verified_creator: boolean | null
@@ -915,6 +916,7 @@ export type Database = {
           display_name?: string | null
           galxe_passport_id?: string | null
           galxe_passport_verified?: boolean | null
+          has_g_domain?: boolean | null
           id?: string
           instagram_url?: string | null
           is_verified_creator?: boolean | null
@@ -937,6 +939,7 @@ export type Database = {
           display_name?: string | null
           galxe_passport_id?: string | null
           galxe_passport_verified?: boolean | null
+          has_g_domain?: boolean | null
           id?: string
           instagram_url?: string | null
           is_verified_creator?: boolean | null
