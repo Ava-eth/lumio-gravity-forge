@@ -64,6 +64,20 @@ export const useMarketplace = () => {
         chain: gravityChain,
         account: address,
       })
+      
+      // Sync ownership to database after successful listing
+      const { supabase } = await import('@/integrations/supabase/client')
+      await supabase
+        .from('nft_metadata')
+        .update({ 
+          owner_address: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(),
+          is_listed: true,
+          price: Number(price) / 1e18,
+          last_synced_at: new Date().toISOString(),
+        })
+        .eq('collection_address', collectionAddress.toLowerCase())
+        .eq('token_id', Number(tokenId))
+      
       toast({
         title: "NFT Listed",
         description: "Your NFT has been listed on the marketplace",
@@ -80,6 +94,8 @@ export const useMarketplace = () => {
 
   const delistNFT = async (collectionAddress: string, tokenId: bigint) => {
     try {
+      const userAddress = address // Save current user address before async operations
+      
       await writeContractAsync({
         abi: MARKETPLACE_ABI,
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
@@ -88,6 +104,22 @@ export const useMarketplace = () => {
         chain: gravityChain,
         account: address,
       })
+      
+      // Sync ownership back to user after successful delisting
+      if (userAddress) {
+        const { supabase } = await import('@/integrations/supabase/client')
+        await supabase
+          .from('nft_metadata')
+          .update({ 
+            owner_address: userAddress.toLowerCase(),
+            is_listed: false,
+            price: null,
+            last_synced_at: new Date().toISOString(),
+          })
+          .eq('collection_address', collectionAddress.toLowerCase())
+          .eq('token_id', Number(tokenId))
+      }
+      
       toast({
         title: "NFT Delisted",
         description: "Your NFT has been removed from the marketplace",
