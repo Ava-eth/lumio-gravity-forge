@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.upload-to-ipfs]
 verify_jwt = false
+
+[functions.sync-nft-metadata]
+verify_jwt = false

@@ -888,6 +888,7 @@ export type Database = {
           avatar_url: string | null
           banner_url: string | null
           bio: string | null
+          collections_deployed: number | null
           created_at: string
           display_name: string | null
           galxe_passport_id: string | null
@@ -895,6 +896,8 @@ export type Database = {
           id: string
           instagram_url: string | null
           is_verified_creator: boolean | null
+          nfts_bought: number | null
+          nfts_sold: number | null
           privacy_settings: Json | null
           profile_completed: boolean | null
           twitter_url: string | null
@@ -907,6 +910,7 @@ export type Database = {
           avatar_url?: string | null
           banner_url?: string | null
           bio?: string | null
+          collections_deployed?: number | null
           created_at?: string
           display_name?: string | null
           galxe_passport_id?: string | null
@@ -914,6 +918,8 @@ export type Database = {
           id?: string
           instagram_url?: string | null
           is_verified_creator?: boolean | null
+          nfts_bought?: number | null
+          nfts_sold?: number | null
           privacy_settings?: Json | null
           profile_completed?: boolean | null
           twitter_url?: string | null
@@ -926,6 +932,7 @@ export type Database = {
           avatar_url?: string | null
           banner_url?: string | null
           bio?: string | null
+          collections_deployed?: number | null
           created_at?: string
           display_name?: string | null
           galxe_passport_id?: string | null
@@ -933,6 +940,8 @@ export type Database = {
           id?: string
           instagram_url?: string | null
           is_verified_creator?: boolean | null
+          nfts_bought?: number | null
+          nfts_sold?: number | null
           privacy_settings?: Json | null
           profile_completed?: boolean | null
           twitter_url?: string | null
@@ -1204,6 +1213,14 @@ export type Database = {
           is_verified_creator: boolean
           wallet_address: string
         }[]
+      }
+      increment_user_collections: {
+        Args: { user_wallet: string }
+        Returns: undefined
+      }
+      increment_user_nft_transactions: {
+        Args: { transaction_type: string; user_wallet: string }
+        Returns: undefined
       }
       is_collection_live: {
         Args: {
