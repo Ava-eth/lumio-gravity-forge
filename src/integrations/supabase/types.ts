@@ -17,40 +17,58 @@ export type Database = {
       activities: {
         Row: {
           activity_type: string
+          buyer_address: string | null
+          collection_address: string | null
           collection_id: string | null
           created_at: string | null
           currency: string | null
           from_address: string | null
           id: string
           nft_id: string | null
+          nft_image_url: string | null
+          nft_name: string | null
           price: number | null
+          seller_address: string | null
           to_address: string | null
+          token_id: number | null
           transaction_hash: string | null
           user_id: string | null
         }
         Insert: {
           activity_type: string
+          buyer_address?: string | null
+          collection_address?: string | null
           collection_id?: string | null
           created_at?: string | null
           currency?: string | null
           from_address?: string | null
           id?: string
           nft_id?: string | null
+          nft_image_url?: string | null
+          nft_name?: string | null
           price?: number | null
+          seller_address?: string | null
           to_address?: string | null
+          token_id?: number | null
           transaction_hash?: string | null
           user_id?: string | null
         }
         Update: {
           activity_type?: string
+          buyer_address?: string | null
+          collection_address?: string | null
           collection_id?: string | null
           created_at?: string | null
           currency?: string | null
           from_address?: string | null
           id?: string
           nft_id?: string | null
+          nft_image_url?: string | null
+          nft_name?: string | null
           price?: number | null
+          seller_address?: string | null
           to_address?: string | null
+          token_id?: number | null
           transaction_hash?: string | null
           user_id?: string | null
         }
