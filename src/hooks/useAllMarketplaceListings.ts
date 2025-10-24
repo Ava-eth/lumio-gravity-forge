@@ -1,0 +1,179 @@
+import { useState, useEffect } from 'react'
+import { usePublicClient, useReadContract } from 'wagmi'
+import { MARKETPLACE_CONTRACT_ADDRESS, NFT_COLLECTION_FACTORY_CONFIG, NFT_COLLECTION_ABI } from '@/config/contracts'
+
+export interface MarketplaceListing {
+  collection: string
+  tokenId: bigint
+  seller: string
+  price: bigint
+  isPrivate: boolean
+  allowedBuyer: string
+  metadata?: {
+    name: string
+    description: string
+    image: string
+    attributes: any[]
+  }
+}
+
+/**
+ * Hook to fetch ALL marketplace listings across all collections
+ * This is for the global marketplace/explore view
+ */
+export const useAllMarketplaceListings = () => {
+  const [listings, setListings] = useState<MarketplaceListing[]>([])
+  const [loading, setLoading] = useState(true)
+  const publicClient = usePublicClient()
+
+  // Get all collections from factory
+  const { data: collections } = useReadContract({
+    address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
+    abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+    functionName: 'getDeployedCollections',
+  })
+
+  useEffect(() => {
+    const fetchAllListings = async () => {
+      console.log('🌍 Fetching ALL marketplace listings across collections')
+      
+      if (!collections || !(collections as string[]).length || !publicClient) {
+        console.log('❌ Missing requirements for marketplace listings')
+        setLoading(false)
+        return
+      }
+
+      setLoading(true)
+      const allListings: MarketplaceListing[] = []
+
+      try {
+        for (const collection of collections as string[]) {
+          // Get token counter
+          let tokenCounter = 0n
+          try {
+            // @ts-ignore
+            const result = await publicClient.readContract({
+              address: collection as `0x${string}`,
+              abi: NFT_COLLECTION_ABI,
+              functionName: 'tokenCounter',
+            })
+            tokenCounter = result as bigint
+          } catch (err) {
+            continue
+          }
+
+          // Check each token for active listing
+          for (let tokenId = 0n; tokenId < tokenCounter; tokenId++) {
+            try {
+              // Verify NFT is in marketplace escrow
+              // @ts-ignore
+              const nftOwner = await publicClient.readContract({
+                address: collection as `0x${string}`,
+                abi: NFT_COLLECTION_ABI,
+                functionName: 'ownerOf',
+                args: [tokenId],
+              }) as string
+
+              if (nftOwner.toLowerCase() !== MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()) {
+                continue
+              }
+
+              // Check listing on marketplace contract
+              // @ts-ignore
+              const listingData = await publicClient.readContract({
+                address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+                abi: [
+                  {
+                    inputs: [
+                      { name: "", type: "address" },
+                      { name: "", type: "uint256" }
+                    ],
+                    name: "listings",
+                    outputs: [
+                      { name: "collection", type: "address" },
+                      { name: "tokenId", type: "uint256" },
+                      { name: "seller", type: "address" },
+                      { name: "price", type: "uint256" },
+                      { name: "active", type: "bool" },
+                      { name: "isPrivate", type: "bool" },
+                      { name: "allowedBuyer", type: "address" }
+                    ],
+                    stateMutability: "view",
+                    type: "function"
+                  }
+                ],
+                functionName: 'listings',
+                args: [collection as `0x${string}`, tokenId],
+              })
+
+              const [, , seller, price, active, isPrivate, allowedBuyer] = listingData as readonly [string, bigint, string, bigint, boolean, boolean, string]
+
+              if (!active) continue
+
+              // Fetch metadata
+              try {
+                // @ts-ignore
+                const tokenURIResult = await publicClient.readContract({
+                  address: collection as `0x${string}`,
+                  abi: NFT_COLLECTION_ABI,
+                  functionName: 'tokenURI',
+                  args: [tokenId],
+                })
+                let tokenURI = tokenURIResult as string
+                
+                if (tokenURI.startsWith('ipfs://')) {
+                  tokenURI = tokenURI.replace('ipfs://', 'https://ipfs.io/ipfs/')
+                }
+
+                const response = await fetch(tokenURI)
+                const metadata = await response.json()
+
+                if (metadata.image?.startsWith('ipfs://')) {
+                  metadata.image = metadata.image.replace('ipfs://', 'https://ipfs.io/ipfs/')
+                }
+
+                allListings.push({
+                  collection,
+                  tokenId,
+                  seller,
+                  price,
+                  isPrivate,
+                  allowedBuyer,
+                  metadata,
+                })
+              } catch (metaErr) {
+                // Add without metadata
+                allListings.push({
+                  collection,
+                  tokenId,
+                  seller,
+                  price,
+                  isPrivate,
+                  allowedBuyer,
+                })
+              }
+            } catch (err) {
+              console.error(`Error checking token ${tokenId} in ${collection}:`, err)
+              continue
+            }
+          }
+        }
+
+        console.log(`✅ Found ${allListings.length} total marketplace listings`)
+        setListings(allListings)
+      } catch (error) {
+        console.error('❌ Error fetching marketplace listings:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchAllListings()
+  }, [collections, publicClient])
+
+  return {
+    listings,
+    loading,
+    totalListings: listings.length,
+  }
+}

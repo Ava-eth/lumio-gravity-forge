@@ -6,15 +6,16 @@ import { AuctionCard } from "@/components/ui/auction-card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Grid, List, ShoppingCart, Gavel } from "lucide-react";
-import { useActiveListings } from "@/hooks/useActiveListings";
+import { useAllMarketplaceListings } from "@/hooks/useAllMarketplaceListings";
 import { formatEther } from "viem";
+import { Card } from "@/components/ui/card";
 
 export default function Marketplace() {
   const [sortBy, setSortBy] = useState("recent");
   const [viewMode, setViewMode] = useState("grid");
-  const [activeTab, setActiveTab] = useState<"all" | "listings" | "auctions">("all");
+  const [activeTab, setActiveTab] = useState<"all" | "listings">("all");
   
-  const { listings, auctions, loading } = useActiveListings();
+  const { listings, loading } = useAllMarketplaceListings();
 
   const handleSort = (value: string) => {
     setSortBy(value);
@@ -88,13 +89,6 @@ export default function Marketplace() {
             <ShoppingCart className="w-4 h-4 mr-2" />
             Buy Now
           </Button>
-          <Button
-            variant={activeTab === "auctions" ? "default" : "outline"}
-            onClick={() => setActiveTab("auctions")}
-          >
-            <Gavel className="w-4 h-4 mr-2" />
-            Auctions
-          </Button>
         </div>
 
         {/* Content */}
@@ -108,7 +102,7 @@ export default function Marketplace() {
               </div>
             ))}
           </div>
-        ) : (listings.length > 0 || auctions.length > 0) ? (
+        ) : listings.length > 0 ? (
           <div className={viewMode === "grid" 
             ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" 
             : "flex flex-col gap-3 max-w-4xl mx-auto"
@@ -130,34 +124,13 @@ export default function Marketplace() {
                 metadata={listing.metadata}
               />
             ))}
-
-            {/* Show auctions */}
-            {(activeTab === "all" || activeTab === "auctions") && auctions.map((auction) => (
-              <div key={`${auction.collection}-${auction.tokenId}`} className="p-4 border rounded-lg">
-                <h3 className="font-semibold">{auction.metadata?.name || `NFT #${auction.tokenId}`}</h3>
-                {auction.metadata?.image && (
-                  <img src={auction.metadata.image} alt={auction.metadata.name} className="w-full h-48 object-cover rounded-lg my-2" />
-                )}
-                <p className="text-sm text-muted-foreground">{auction.metadata?.description}</p>
-                <div className="mt-2">
-                  <p>Min Bid: {(Number(auction.minBid) / 1e18).toFixed(4)} G</p>
-                  {auction.highestBid > 0n && (
-                    <p>Current Bid: {(Number(auction.highestBid) / 1e18).toFixed(4)} G</p>
-                  )}
-                </div>
-              </div>
-            ))}
           </div>
         ) : (
           <div className="text-center py-12">
             <ShoppingCart className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-            <h3 className="text-lg font-semibold mb-2">No Active {activeTab === "listings" ? "Listings" : activeTab === "auctions" ? "Auctions" : "Items"}</h3>
+            <h3 className="text-lg font-semibold mb-2">No Active Listings</h3>
             <p className="text-muted-foreground">
-              {activeTab === "all" 
-                ? "No NFTs are currently listed or in auction. Be the first to list one!"
-                : activeTab === "listings"
-                ? "No NFTs are listed for direct sale right now."
-                : "No active auctions at the moment."}
+              No NFTs are currently listed for sale. Be the first to list one!
             </p>
           </div>
         )}

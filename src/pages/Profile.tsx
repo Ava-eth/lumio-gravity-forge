@@ -77,7 +77,9 @@ export default function Profile() {
   const { data: profileUser, isLoading: isLoadingProfile } = useUserDataByWallet(targetAddress);
 
   // Wallet NFTs & Contracts & Marketplace
+  // Only fetch contracts for own profile
   const { contracts } = useUserContracts();
+  const displayedContracts = isOwnProfile ? contracts : [];
   const { nfts: walletNFTs, loading: isLoadingWalletNFTs } = useWalletNFTs(targetAddress);
   const {
     listings: userListings,
@@ -640,9 +642,9 @@ export default function Profile() {
 
               {/* Collections tab */}
               <TabsContent value="collections" className="mt-6">
-                {contracts.length > 0 ? (
+                {displayedContracts.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                    {contracts.map((contract: any) => (
+                    {displayedContracts.map((contract: any) => (
                       <Card key={contract.contract_id} className="overflow-hidden bg-lumio-surface border-border">
                         <div className="aspect-video bg-gradient-to-br from-lumio-primary to-lumio-secondary relative flex items-center justify-center">
                           <div className="text-center text-white p-4">
