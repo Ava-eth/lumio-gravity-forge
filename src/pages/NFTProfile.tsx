@@ -24,7 +24,6 @@ import { useToast } from '@/hooks/use-toast';
 import { useLike } from '@/hooks/useLike';
 import { useActivity } from '@/hooks/useActivity';
 import { useNFTView } from '@/hooks/useNFTView';
-import { LikeButton } from '@/components/ui/like-button';
 import { formatEther } from 'viem';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -54,11 +53,10 @@ export default function NFTProfile() {
   const { buyNFT, isPending } = useMarketplace();
   const { globalActivities } = useActivity();
   const { recordView, viewCount } = useNFTView(collectionAddress, tokenId);
+  const { isLiked, likeCount, likeNFT, unlikeNFT, isLiking, isUnliking } = useLike(collectionAddress, tokenId);
 
   const [metadata, setMetadata] = useState<any>(null);
   const [owner, setOwner] = useState<string>('');
-  const [nftId, setNftId] = useState<string>('');
-  const [likeCount, setLikeCount] = useState(0);
   const [isLoadingNFT, setIsLoadingNFT] = useState(true);
 
   // Get listing/auction data
@@ -96,29 +94,13 @@ export default function NFTProfile() {
         if (!isMounted) return;
         setOwner(nftOwner);
 
-        // Get or create NFT in database
-        const { data: nft, error: nftError } = await supabase
-          .from('nfts')
-          .select('id')
-          .eq('contract_address', collectionAddress.toLowerCase())
-          .eq('token_id', parseInt(tokenId))
-          .maybeSingle();
-
-        if (!nftError && nft && isMounted) {
-          setNftId(nft.id);
-          
-          // Record view (only once per user)
-          recordView.mutate({ nftId: nft.id });
-
-          // Get like count
-          const { count } = await supabase
-            .from('nft_likes')
-            .select('*', { count: 'exact', head: true })
-            .eq('nft_id', nft.id);
-          
-          if (isMounted) {
-            setLikeCount(count || 0);
-          }
+        // Record view using collection_address and token_id
+        if (collectionAddress && tokenId) {
+          recordView.mutate({ 
+            collectionAddress, 
+            tokenId,
+            ownerAddress: nftOwner
+          });
         }
 
         // Fetch metadata
@@ -309,7 +291,14 @@ export default function NFTProfile() {
                   <p className="text-muted-foreground">{metadata.description}</p>
                 </div>
                 <div className="flex gap-2">
-                  {nftId && <LikeButton nftId={nftId} variant="outline" size="default" />}
+                  <Button 
+                    variant="outline" 
+                    size="icon" 
+                    onClick={() => isLiked ? unlikeNFT.mutate() : likeNFT.mutate({ ownerAddress: owner })}
+                    disabled={isLiking || isUnliking || !address}
+                  >
+                    <Heart className={`w-4 h-4 ${isLiked ? 'fill-red-500 text-red-500' : ''}`} />
+                  </Button>
                   <Button variant="outline" size="icon" onClick={handleShare}>
                     <Share2 className="w-4 h-4" />
                   </Button>
