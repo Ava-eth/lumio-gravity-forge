@@ -112,55 +112,49 @@ export function UpcomingProjects() {
                 lg:basis-1/3     /* PC: 3 banners */
               "
             >
-              <div
-                className="
-                  relative
-                  aspect-[2.5/1]
-                  rounded-lg        /* FIX: Reduced border radius */
-                  overflow-hidden
-                  group
-                  bg-blue/5
-                  backdrop-blur-md
-                  border
-                  border-blue/220
-                  transition-all
-                  duration-500
-                  shadow-md
-                  hover:shadow-2xl
-                "
-              >
+              <div className="relative aspect-[3/1] rounded-xl overflow-hidden group bg-card border border-border hover:border-primary/50 transition-all duration-500 shadow-lg hover:shadow-2xl hover:shadow-primary/20">
                 {/* Background Image */}
                 <img
                   src={project.image}
                   alt={project.title}
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                 />
 
                 {/* Gradient Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/50 to-transparent" />
 
-                {/* Title */}
-                <div className="absolute bottom-6 left-6 text-white">
-                  <h3 className="text-lg sm:text-xl font-semibold drop-shadow-lg">{project.title}</h3>
-                </div>
-
-                {/* Hover Info */}
-                <div
-                  className="
-                    absolute bottom-[-100%] left-0 w-full  /* FIX: Changed from -70% to -100% to hide */
-                    bg-black/70 backdrop-blur-md text-white p-5 
-                    rounded-t-lg                            /* FIX: Reduced border radius */
-                    transition-all duration-500 ease-out 
-                    group-hover:bottom-0
-                  "
-                >
-                  <p className="text-sm mb-3 line-clamp-2">{project.description}</p>
-                  <div className="flex flex-wrap gap-4 text-xs text-gray-300 mb-4">
-                    <span>Mint: {project.mintDate}</span>
-                    <span>Supply: {project.totalSupply?.toLocaleString()}</span>
-                    <span>Followers: {project.followers?.toLocaleString()}</span>
+                {/* Content - Always Visible */}
+                <div className="absolute inset-0 p-6 flex flex-col justify-between">
+                  <div className="flex items-start justify-between">
+                    <div className="space-y-2">
+                      <h3 className="text-2xl font-bold text-white drop-shadow-lg">{project.title}</h3>
+                      <p className="text-sm text-white/80 max-w-md line-clamp-2">{project.description}</p>
+                    </div>
                   </div>
-                  <Button className="bg-white/20 hover:bg-white/30 text-white text-xs px-4 py-1">View Project</Button>
+                  
+                  <div className="flex items-end justify-between">
+                    <div className="flex gap-6 text-sm text-white/90">
+                      <div className="flex flex-col">
+                        <span className="text-xs text-white/60">Mint Date</span>
+                        <span className="font-semibold">{project.mintDate}</span>
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="text-xs text-white/60">Supply</span>
+                        <span className="font-semibold">{project.totalSupply?.toLocaleString()}</span>
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="text-xs text-white/60">Followers</span>
+                        <span className="font-semibold">{project.followers?.toLocaleString()}</span>
+                      </div>
+                    </div>
+                    
+                    <Button 
+                      size="sm"
+                      className="bg-primary hover:bg-primary/90 text-primary-foreground opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                    >
+                      View Project
+                    </Button>
+                  </div>
                 </div>
               </div>
             </CarouselItem>
