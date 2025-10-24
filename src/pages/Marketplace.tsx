@@ -13,6 +13,7 @@ import { useMarketplace } from "@/hooks/useMarketplace";
 import { formatEther, parseEther } from "viem";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
+import { MarketplaceAuctionCard } from "@/components/marketplace/MarketplaceAuctionCard";
 
 export default function Marketplace() {
   const [sortBy, setSortBy] = useState("recent");
@@ -200,112 +201,22 @@ export default function Marketplace() {
             
             {/* Show auctions */}
             {(activeTab === "all" || activeTab === "auctions") && auctions.map((auction) => (
-              <Card key={`auction-${auction.collection}-${auction.tokenId}`} className="overflow-hidden">
-                <div className="aspect-square relative">
-                  {auction.metadata.image ? (
-                    <img 
-                      src={auction.metadata.image} 
-                      alt={auction.metadata.name}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-muted flex items-center justify-center">
-                      <Gavel className="w-12 h-12 text-muted-foreground" />
-                    </div>
-                  )}
-                  <div className="absolute top-2 right-2 flex gap-2">
-                    <span className="bg-primary text-primary-foreground px-2 py-1 rounded-md text-xs font-medium">
-                      Auction
-                    </span>
-                    {auction.isPrivate && (
-                      <span className="bg-yellow-500 text-yellow-950 px-2 py-1 rounded-md text-xs font-medium">
-                        Private
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="p-4">
-                  <h3 className="font-semibold mb-1">
-                    {auction.metadata.name || `Token #${auction.tokenId}`}
-                  </h3>
-                  <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
-                    {auction.metadata.description}
-                  </p>
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Min Bid:</span>
-                      <span className="font-medium">{formatEther(auction.minBid)} G</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Current:</span>
-                      <span className="font-medium text-primary">
-                        {auction.highestBid > 0n ? formatEther(auction.highestBid) : '0'} G
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Ends:</span>
-                      <span className="font-medium">
-                        {new Date(Number(auction.endTime) * 1000).toLocaleDateString()}
-                      </span>
-                    </div>
-                  </div>
-                  <Dialog open={bidDialogOpen && selectedAuction?.tokenId === auction.tokenId} onOpenChange={(open) => {
-                    setBidDialogOpen(open);
-                    if (!open) {
-                      setSelectedAuction(null);
-                      setBidAmount("");
-                    }
-                  }}>
-                    <DialogTrigger asChild>
-                      <Button 
-                        className="w-full mt-4" 
-                        size="sm"
-                        onClick={() => {
-                          setSelectedAuction(auction);
-                          setBidDialogOpen(true);
-                        }}
-                      >
-                        <Gavel className="w-4 h-4 mr-2" />
-                        Place Bid
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle>Place Bid</DialogTitle>
-                      </DialogHeader>
-                      <div className="space-y-4 py-4">
-                        <div className="space-y-2">
-                          <p className="text-sm text-muted-foreground">
-                            Minimum bid: <span className="font-semibold">{formatEther(auction.minBid)} G</span>
-                          </p>
-                          {auction.highestBid > 0n && (
-                            <p className="text-sm text-muted-foreground">
-                              Current bid: <span className="font-semibold text-primary">{formatEther(auction.highestBid)} G</span>
-                            </p>
-                          )}
-                        </div>
-                        <div className="space-y-2">
-                          <label className="text-sm font-medium">Your Bid (G)</label>
-                          <Input
-                            type="number"
-                            step="0.0001"
-                            placeholder="Enter bid amount"
-                            value={bidAmount}
-                            onChange={(e) => setBidAmount(e.target.value)}
-                          />
-                        </div>
-                        <Button 
-                          onClick={handlePlaceBid} 
-                          className="w-full"
-                          disabled={marketplace.isPending || !bidAmount}
-                        >
-                          {marketplace.isPending ? "Placing Bid..." : "Confirm Bid"}
-                        </Button>
-                      </div>
-                    </DialogContent>
-                  </Dialog>
-                </div>
-              </Card>
+              <MarketplaceAuctionCard
+                key={`auction-${auction.collection}-${auction.tokenId}`}
+                auction={auction}
+                onBidClick={(auction) => {
+                  setSelectedAuction(auction);
+                  setBidDialogOpen(true);
+                }}
+                bidDialogOpen={bidDialogOpen}
+                selectedAuction={selectedAuction}
+                setBidDialogOpen={setBidDialogOpen}
+                setSelectedAuction={setSelectedAuction}
+                bidAmount={bidAmount}
+                setBidAmount={setBidAmount}
+                handlePlaceBid={handlePlaceBid}
+                isPending={marketplace.isPending}
+              />
             ))}
           </div>
         ) : (

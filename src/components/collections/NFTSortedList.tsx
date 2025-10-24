@@ -7,6 +7,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { Grid, List } from "lucide-react";
 import { formatEther } from "viem";
+import { Clock } from "lucide-react";
+import { useAuctionTimer } from "@/hooks/useAuctionTimer";
+import { AuctionListItem } from "./AuctionListItem";
 type SortOption = 'most_liked' | 'most_viewed' | 'most_bought' | 'recent';
 type ViewMode = 'grid' | 'list';
 const sortOptions: {
@@ -135,41 +138,10 @@ export function NFTSortedList() {
               
               {/* Auctions */}
               {auctions.map((auction) => (
-                <div 
+                <AuctionListItem
                   key={`auction-${auction.collection}-${auction.tokenId.toString()}`}
-                  className={`border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card ${viewMode === 'list' ? 'flex gap-4' : ''}`}
-                >
-                  <div className={`relative ${viewMode === 'list' ? 'w-48' : ''}`}>
-                    <img 
-                      src={auction.metadata?.image || '/placeholder.svg'} 
-                      alt={auction.metadata?.name || `NFT #${auction.tokenId.toString()}`} 
-                      className={viewMode === 'list' ? 'w-full h-full object-cover' : 'w-full h-56 object-cover'}
-                    />
-                    <div className="absolute top-2 right-2">
-                      <span className="bg-primary text-primary-foreground px-2 py-1 rounded-md text-xs font-medium">
-                        Auction
-                      </span>
-                    </div>
-                  </div>
-                  <div className="p-4 space-y-2 flex-1">
-                    <h3 className="font-bold text-lg truncate">
-                      {auction.metadata?.name || `NFT #${auction.tokenId.toString()}`}
-                    </h3>
-                    <p className="text-sm text-muted-foreground truncate">
-                      {auction.metadata?.description || 'No description'}
-                    </p>
-                    <div className="space-y-1">
-                      <p className="text-xs text-muted-foreground">
-                        Min: <span className="font-semibold">{formatEther(auction.minBid)} G</span>
-                      </p>
-                      {auction.highestBid > 0n && (
-                        <p className="text-xs text-primary font-semibold">
-                          Current: {formatEther(auction.highestBid)} G
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
+                  auction={auction}
+                />
               ))}
             </div>
           )}
