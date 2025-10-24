@@ -1,14 +1,49 @@
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Gavel, Clock, TrendingUp } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Gavel, Clock, TrendingUp, X } from 'lucide-react';
 import { useUserMarketplaceListings } from '@/hooks/useUserMarketplaceListings';
+import { useMarketplace } from '@/hooks/useMarketplace';
 import { useWallet } from '@/hooks/useWallet';
-import { formatEther } from 'viem';
+import { formatEther, parseEther } from 'viem';
+import { toast } from 'sonner';
 
 export function AuctionInterface() {
   const { address } = useWallet();
   const { auctions, loading } = useUserMarketplaceListings(address);
+  const marketplace = useMarketplace();
+  
+  const [cancellingAuction, setCancellingAuction] = useState<string | null>(null);
+  const [endingAuction, setEndingAuction] = useState<string | null>(null);
+
+  const handleCancelAuction = async (collection: string, tokenId: bigint) => {
+    const key = `${collection}-${tokenId}`;
+    setCancellingAuction(key);
+    try {
+      await marketplace.cancelAuction(collection, tokenId);
+      toast.success("Auction cancelled successfully");
+    } catch (error) {
+      console.error("Cancel auction error:", error);
+    } finally {
+      setCancellingAuction(null);
+    }
+  };
+
+  const handleEndAuction = async (collection: string, tokenId: bigint) => {
+    const key = `${collection}-${tokenId}`;
+    setEndingAuction(key);
+    try {
+      await marketplace.endAuction(collection, tokenId);
+      toast.success("Auction ended successfully");
+    } catch (error) {
+      console.error("End auction error:", error);
+    } finally {
+      setEndingAuction(null);
+    }
+  };
 
   const totalBids = auctions.reduce((sum, auction) => 
     sum + (auction.highestBid > 0n ? 1 : 0), 0
@@ -106,6 +141,31 @@ export function AuctionInterface() {
                         </div>
                       </div>
                     </div>
+                  </div>
+                  <div className="flex gap-2 mt-3">
+                    {auction.highestBid === 0n ? (
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => handleCancelAuction(auction.collection, auction.tokenId)}
+                        disabled={cancellingAuction === `${auction.collection}-${auction.tokenId}`}
+                      >
+                        <X className="w-4 h-4 mr-2" />
+                        {cancellingAuction === `${auction.collection}-${auction.tokenId}` ? "Cancelling..." : "Cancel Auction"}
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="default"
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => handleEndAuction(auction.collection, auction.tokenId)}
+                        disabled={endingAuction === `${auction.collection}-${auction.tokenId}` || Date.now() < Number(auction.endTime) * 1000}
+                      >
+                        <Gavel className="w-4 h-4 mr-2" />
+                        {endingAuction === `${auction.collection}-${auction.tokenId}` ? "Ending..." : Date.now() < Number(auction.endTime) * 1000 ? "Not Ended Yet" : "End Auction"}
+                      </Button>
+                    )}
                   </div>
                 </div>
               ))}
