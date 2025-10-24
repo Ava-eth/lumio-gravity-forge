@@ -146,7 +146,7 @@ export const useMarketplace = () => {
         description: `You're paying ${priceInG.toFixed(4)} G. Platform fee: ${platformFeeAmount.toFixed(4)} G (2.5%). Additional collection royalty may apply.`,
       })
       
-      await writeContractAsync({
+      const txHash = await writeContractAsync({
         abi: MARKETPLACE_ABI,
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
         functionName: 'buyNFT',
@@ -155,6 +155,91 @@ export const useMarketplace = () => {
         chain: gravityChain,
         account: address,
       })
+      
+      // Update database after successful purchase
+      if (address) {
+        const { supabase } = await import('@/integrations/supabase/client')
+        
+        // Get seller address from marketplace listing
+        const { data: metadata } = await supabase
+          .from('nft_metadata')
+          .select('owner_address, name, image_url')
+          .eq('collection_address', collectionAddress.toLowerCase())
+          .eq('token_id', Number(tokenId))
+          .single()
+        
+        const sellerAddress = metadata?.owner_address
+        
+        // Update NFT ownership
+        await supabase
+          .from('nft_metadata')
+          .update({ 
+            owner_address: address.toLowerCase(),
+            is_listed: false,
+            price: null,
+            last_synced_at: new Date().toISOString(),
+          })
+          .eq('collection_address', collectionAddress.toLowerCase())
+          .eq('token_id', Number(tokenId))
+        
+        // Ensure buyer exists in users table
+        const { data: buyerUser } = await supabase
+          .from('users')
+          .select('id, nfts_bought')
+          .eq('wallet_address', address.toLowerCase())
+          .single()
+        
+        if (!buyerUser) {
+          await supabase.from('users').insert({ 
+            wallet_address: address.toLowerCase(),
+            nfts_bought: 1
+          })
+        } else {
+          // Increment nfts_bought counter
+          await supabase
+            .from('users')
+            .update({ nfts_bought: (buyerUser.nfts_bought || 0) + 1 })
+            .eq('wallet_address', address.toLowerCase())
+        }
+        
+        // Ensure seller exists and update nfts_sold
+        if (sellerAddress) {
+          const { data: sellerUser } = await supabase
+            .from('users')
+            .select('id, nfts_sold')
+            .eq('wallet_address', sellerAddress.toLowerCase())
+            .single()
+          
+          if (!sellerUser) {
+            await supabase.from('users').insert({ 
+              wallet_address: sellerAddress.toLowerCase(),
+              nfts_sold: 1
+            })
+          } else {
+            await supabase
+              .from('users')
+              .update({ nfts_sold: (sellerUser.nfts_sold || 0) + 1 })
+              .eq('wallet_address', sellerAddress.toLowerCase())
+          }
+          
+          // Record purchase activity
+          await supabase.from('activities').insert({
+            activity_type: 'purchase',
+            from_address: sellerAddress.toLowerCase(),
+            to_address: address.toLowerCase(),
+            buyer_address: address.toLowerCase(),
+            seller_address: sellerAddress.toLowerCase(),
+            collection_address: collectionAddress.toLowerCase(),
+            token_id: Number(tokenId),
+            price: priceInG,
+            currency: 'G',
+            transaction_hash: txHash,
+            nft_name: metadata?.name,
+            nft_image_url: metadata?.image_url
+          })
+        }
+      }
+      
       toast({
         title: "Purchase Successful",
         description: "NFT purchased successfully!",
