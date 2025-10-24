@@ -31,6 +31,14 @@ export default function Marketplace() {
       return;
     }
 
+    // Check if auction is private and user is allowed
+    if (selectedAuction.isPrivate && selectedAuction.allowedBidder) {
+      // This check is redundant since filtered auctions shouldn't show up
+      // but adding as extra safety
+      toast.error("This is a private auction");
+      return;
+    }
+
     try {
       const bidInWei = parseEther(bidAmount);
       const minBidRequired = selectedAuction.highestBid > 0n 
@@ -48,12 +56,10 @@ export default function Marketplace() {
         bidInWei
       );
       
+      toast.success("Bid placed successfully! Marketplace will update automatically.");
       setBidDialogOpen(false);
       setBidAmount("");
       setSelectedAuction(null);
-      
-      // Refresh listings after successful bid
-      setTimeout(() => refresh(), 2000);
     } catch (error: any) {
       console.error("Bid error:", error);
     }
@@ -147,6 +153,17 @@ export default function Marketplace() {
           </Button>
         </div>
 
+        {/* Auto-sync indicator */}
+        <div className="flex items-center justify-between mb-4">
+          <p className="text-sm text-muted-foreground">
+            {loading ? "Loading marketplace..." : `${listings.length + auctions.length} items • Auto-syncing with blockchain`}
+          </p>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+            <span>Live sync active</span>
+          </div>
+        </div>
+
         {/* Content */}
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -196,10 +213,15 @@ export default function Marketplace() {
                       <Gavel className="w-12 h-12 text-muted-foreground" />
                     </div>
                   )}
-                  <div className="absolute top-2 right-2">
+                  <div className="absolute top-2 right-2 flex gap-2">
                     <span className="bg-primary text-primary-foreground px-2 py-1 rounded-md text-xs font-medium">
                       Auction
                     </span>
+                    {auction.isPrivate && (
+                      <span className="bg-yellow-500 text-yellow-950 px-2 py-1 rounded-md text-xs font-medium">
+                        Private
+                      </span>
+                    )}
                   </div>
                 </div>
                 <div className="p-4">

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { usePublicClient } from 'wagmi';
 import { supabase } from '@/integrations/supabase/client';
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
+import { useWallet } from '@/hooks/useWallet';
 import { toast } from 'sonner';
 
 export interface AllMarketplaceListing {
@@ -40,11 +41,12 @@ export interface AllMarketplaceAuction {
 
 export const useAllMarketplaceListingsOptimized = () => {
   const publicClient = usePublicClient();
+  const { address: currentUserAddress } = useWallet();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Fetch all active marketplace listings and auctions from database
+  // Fetch all active marketplace listings and auctions from blockchain with auto-refresh
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ['all-marketplace-listings-optimized'],
+    queryKey: ['all-marketplace-listings-optimized', currentUserAddress],
     queryFn: async () => {
       // Get all NFTs owned by marketplace
       const { data: marketplaceNFTs } = await supabase
@@ -99,6 +101,16 @@ export const useAllMarketplaceListingsOptimized = () => {
           const [, , auctionSeller, minBid, highestBid, highestBidder, endTime, auctionActive, auctionIsPrivate, allowedBidder] = auctionData;
 
           if (auctionActive) {
+            // Filter private auctions - only show to allowed bidder or seller
+            if (auctionIsPrivate) {
+              const isAllowedBidder = currentUserAddress && allowedBidder.toLowerCase() === currentUserAddress.toLowerCase();
+              const isSeller = currentUserAddress && auctionSeller.toLowerCase() === currentUserAddress.toLowerCase();
+              
+              if (!isAllowedBidder && !isSeller) {
+                continue; // Skip this private auction
+              }
+            }
+            
             activeAuctions.push({
               collection: nft.collection_address,
               tokenId: BigInt(nft.token_id),
@@ -125,6 +137,8 @@ export const useAllMarketplaceListingsOptimized = () => {
       return { listings: activeListings, auctions: activeAuctions };
     },
     enabled: !!publicClient,
+    refetchInterval: 30000, // Auto-refresh every 30 seconds to keep in sync with blockchain
+    staleTime: 20000, // Consider data stale after 20 seconds
   });
 
   const listings = data?.listings || [];
