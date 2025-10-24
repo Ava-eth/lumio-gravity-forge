@@ -5,19 +5,19 @@ import { config } from '@/config/wagmi';
 import { WalletContext, useWalletConnection } from '@/hooks/useWallet';
 import { gravityChain } from '@/config/wagmi';
 import { useToast } from '@/hooks/use-toast';
-import { useGDomain } from '@/hooks/useGDomain';
+import { supabase } from '@/integrations/supabase/client';
 
 interface WalletProviderProps {
   children: ReactNode;
 }
 
 const queryClient = new QueryClient();
+const GRAVITY_CHAIN_ID_DEC = 1625;
 
 function WalletMonitor({ children }: { children: ReactNode }) {
   const { address, chain, isConnected } = useAccount();
   const { switchChain } = useSwitchChain();
   const { toast } = useToast();
-  const { fetchAndUpdateGDomain } = useGDomain();
   const hasCheckedNetwork = useRef(false);
   const hasCheckedGDomain = useRef(false);
 
@@ -29,22 +29,48 @@ function WalletMonitor({ children }: { children: ReactNode }) {
       // Auto-fetch .g domain if not already checked
       if (!hasCheckedGDomain.current) {
         hasCheckedGDomain.current = true;
-        fetchAndUpdateGDomain(address, false).then(result => {
-          if (result?.success && result.domainName) {
-            toast({
-              title: ".g Domain Found!",
-              description: `Your display name has been updated to ${result.domainName}`,
-            });
+        
+        const fetchGDomain = async () => {
+          try {
+            const res = await fetch(
+              `https://nameapi.space.id/getName?chainid=${GRAVITY_CHAIN_ID_DEC}&address=${address}`
+            );
+
+            if (!res.ok) return;
+
+            const data = await res.json();
+
+            if (data.code === 0 && data.data?.name && data.data.name.endsWith(".g")) {
+              const gDomain = data.data.name;
+              
+              // Update user's display name with .g domain
+              const { error } = await supabase
+                .from('users')
+                .update({ 
+                  display_name: gDomain,
+                  has_g_domain: true 
+                })
+                .eq('wallet_address', address);
+
+              if (!error) {
+                toast({
+                  title: "✅ .g Domain Found",
+                  description: `Your display name has been set to: ${gDomain}`,
+                });
+              }
+            }
+          } catch (error) {
+            console.error('.g domain fetch error:', error);
           }
-        }).catch(err => {
-          console.error('Failed to fetch .g domain:', err);
-        });
+        };
+
+        fetchGDomain();
       }
     } else {
       // Reset flag when disconnected
       hasCheckedGDomain.current = false;
     }
-  }, [address, fetchAndUpdateGDomain, toast]);
+  }, [address, toast]);
 
   // Force switch to Gravity network on connection
   useEffect(() => {
