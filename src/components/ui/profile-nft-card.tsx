@@ -262,7 +262,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
                   </Button>
                 </DialogTrigger>
 
-                <DialogContent>
+                <DialogContent onClick={(e) => e.stopPropagation()}>
                   <DialogHeader>
                     <DialogTitle>List NFT for Sale</DialogTitle>
                   </DialogHeader>
@@ -299,6 +299,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
                         placeholder="0.001"
                         step="0.001"
                         min="0"
+                        onClick={(e) => e.stopPropagation()}
                       />
                     </div>
 
@@ -355,6 +356,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
                             })
                           }
                           placeholder="0x..."
+                          onClick={(e) => e.stopPropagation()}
                         />
                       </div>
                     )}
