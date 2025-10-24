@@ -47,6 +47,9 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
                 onChange={(e) => setEditForm({...editForm, display_name: e.target.value})}
                 placeholder="Your display name"
               />
+              <p className="text-xs text-muted-foreground">
+                Your custom display name. This is shown separately from your .g domain.
+              </p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="website">Website</Label>
