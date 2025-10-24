@@ -59,6 +59,7 @@ export default function NFTProfile() {
   const [owner, setOwner] = useState<string>('');
   const [nftId, setNftId] = useState<string>('');
   const [likeCount, setLikeCount] = useState(0);
+  const [isLoadingNFT, setIsLoadingNFT] = useState(true);
 
   // Get listing/auction data
   const { listing, auction, isListed, isAuction } = useMarketplaceListing(
@@ -70,8 +71,12 @@ export default function NFTProfile() {
   useEffect(() => {
     if (!collectionAddress || !tokenId || !publicClient) return;
 
+    let isMounted = true;
+
     const fetchNFTData = async () => {
       try {
+        setIsLoadingNFT(true);
+        
         // Get token URI
         const tokenURI = await publicClient.readContract({
           address: collectionAddress as `0x${string}`,
@@ -88,6 +93,7 @@ export default function NFTProfile() {
           args: [BigInt(tokenId)],
         } as any) as string;
 
+        if (!isMounted) return;
         setOwner(nftOwner);
 
         // Get or create NFT in database
@@ -98,7 +104,7 @@ export default function NFTProfile() {
           .eq('token_id', parseInt(tokenId))
           .maybeSingle();
 
-        if (!nftError && nft) {
+        if (!nftError && nft && isMounted) {
           setNftId(nft.id);
           
           // Record view (only once per user)
@@ -110,7 +116,9 @@ export default function NFTProfile() {
             .select('*', { count: 'exact', head: true })
             .eq('nft_id', nft.id);
           
-          setLikeCount(count || 0);
+          if (isMounted) {
+            setLikeCount(count || 0);
+          }
         }
 
         // Fetch metadata
@@ -121,7 +129,7 @@ export default function NFTProfile() {
           response = await fetch(`${httpUrl}.json`);
         }
 
-        if (response.ok) {
+        if (response.ok && isMounted) {
           const meta = await response.json();
           // Convert IPFS image URLs
           if (meta.image?.startsWith('ipfs://')) {
@@ -131,16 +139,26 @@ export default function NFTProfile() {
         }
       } catch (error) {
         console.error('Error fetching NFT data:', error);
-        toast({
-          title: 'Error',
-          description: 'Failed to load NFT data',
-          variant: 'destructive',
-        });
+        if (isMounted) {
+          toast({
+            title: 'Error',
+            description: 'Failed to load NFT data',
+            variant: 'destructive',
+          });
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoadingNFT(false);
+        }
       }
     };
 
     fetchNFTData();
-  }, [collectionAddress, tokenId, publicClient, recordView]);
+
+    return () => {
+      isMounted = false;
+    };
+  }, [collectionAddress, tokenId, publicClient, toast]);
 
   // Update page metadata for social sharing
   useEffect(() => {
@@ -208,7 +226,7 @@ export default function NFTProfile() {
       activity.token_id?.toString() === tokenId
   );
 
-  if (!metadata) {
+  if (isLoadingNFT) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
