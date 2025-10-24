@@ -1,62 +1,25 @@
 import { useEffect, useState } from "react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
-import { useAccount } from "wagmi";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAccount } from "wagmi";
 
-// ✅ Contract + Chain Configuration
-const GALXE_CONTRACT = "0xE84050261CB0A35982Ea0f6F3D9DFF4b8ED3C012"; // Galxe Passport (BNB)
-const GRAVITY_CHAIN_ID_DEC = 1625; // Gravity Chain decimal ID
-const BNB_CHAIN_ID = 56;
-const ETHERSCAN_API_KEY = "TCF66SG1F89A2P82H5YHE1IVY12HTKFBG9";
+// ✅ Gravity chain configuration
+const GRAVITY_CHAIN_ID_DEC = 1625;
 
 const Terms = () => {
   const { address } = useAccount();
 
-  // ✅ State variables
-  const [externalAddress, setExternalAddress] = useState("");
   const [domainAddress, setDomainAddress] = useState("");
-
-  // Corrected state types to match logic
-  const [galxeStatus, setGalxeStatus] = useState<"not_connected" | "checking" | "success" | "failed">("not_connected");
-
   const [domainStatus, setDomainStatus] = useState<
     "not_connected" | "checking" | "has_domain" | "expired" | "no_domain"
   >("not_connected");
   const [domainInfo, setDomainInfo] = useState<{ name?: string; expiration?: string } | null>(null);
 
   // =========================================================
-  // 🪪 1. GALXE PASSPORT VERIFICATION (BNB CHAIN)
-  // =========================================================
-  const verifyGalxePassport = async (walletAddress: string) => {
-    if (!walletAddress) return;
-    setGalxeStatus("checking");
-
-    try {
-      const response = await fetch(
-        `https://api.etherscan.io/v2/api?chainid=${BNB_CHAIN_ID}&module=account&action=tokennfttx&address=${walletAddress}&contractaddress=${GALXE_CONTRACT}&page=1&offset=1&sort=desc&apikey=${ETHERSCAN_API_KEY}`,
-      );
-      const data = await response.json();
-
-      if (data.status === "1" && data.result && data.result.length > 0) {
-        // Check if the *last transaction* was 'to' this wallet
-        const latestTx = data.result[0];
-        const owns = latestTx.to?.toLowerCase() === walletAddress.toLowerCase();
-        if (owns) setGalxeStatus("success");
-        else setGalxeStatus("failed");
-      } else {
-        setGalxeStatus("failed");
-      }
-    } catch (error) {
-      console.error("Galxe verification error:", error);
-      setGalxeStatus("failed");
-    }
-  };
-
-  // =========================================================
-  // 🌐 2. .G DOMAIN VERIFICATION (FIXED: using SPACE ID API)
+  // 🌐 .G DOMAIN VERIFICATION (SPACE ID API)
   // =========================================================
   const verifyGDomainOwnership = async (walletAddress: string) => {
     if (!walletAddress) return;
@@ -64,8 +27,7 @@ const Terms = () => {
     setDomainInfo(null);
 
     try {
-      // ✅ Use the SPACE ID API, the official provider for .g domains
-      // This API performs a reverse-resolution lookup for the address.
+      // ✅ Use SPACE ID API to verify .g domain ownership
       const res = await fetch(
         `https://nameapi.space.id/getName?chainid=${GRAVITY_CHAIN_ID_DEC}&address=${walletAddress}`,
       );
@@ -76,20 +38,18 @@ const Terms = () => {
 
       const data = await res.json();
 
-      // ✅ Check if the API found a name (code: 0) and if it's a .g domain
       if (data.code === 0 && data.data?.name && data.data.name.endsWith(".g")) {
         setDomainStatus("has_domain");
         setDomainInfo({
           name: data.data.name,
-          expiration: "N/A", // Note: This simple API confirms ownership but not expiration
+          expiration: "N/A",
         });
       } else {
-        // API returned successfully but found no name (e.g., code: 1)
         setDomainStatus("no_domain");
       }
     } catch (error) {
       console.error(".g domain verification error:", error);
-      setDomainStatus("no_domain"); // Set to no_domain on any API failure
+      setDomainStatus("no_domain");
     }
   };
 
@@ -98,10 +58,8 @@ const Terms = () => {
   // =========================================================
   useEffect(() => {
     if (address) {
-      verifyGalxePassport(address);
       verifyGDomainOwnership(address);
     } else {
-      setGalxeStatus("not_connected");
       setDomainStatus("not_connected");
     }
   }, [address]);
@@ -113,33 +71,7 @@ const Terms = () => {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      {/* 🪪 GALXE PASSPORT */}
-      <section className="w-full bg-gradient-to-r from-blue-600 to-indigo-700 py-16 px-6 text-white text-center font-semibold shadow-md">
-        <div className="max-w-2xl mx-auto space-y-6">
-          <h2 className="text-2xl font-bold">Galxe Passport Verification</h2>
-          {galxeStatus === "not_connected" && <p>🔌 Connect your wallet to verify your Galxe Passport.</p>}
-          {galxeStatus === "checking" && <p>⏳ Checking wallet on BNB Smart Chain...</p>}
-          {galxeStatus === "success" && <p className="text-green-200">✅ Verified! Galxe Passport found.</p>}
-          {galxeStatus === "failed" && <p className="text-red-200">⚠️ No Galxe Passport found.</p>}
-
-          <div className="flex flex-col sm:flex-row gap-3 justify-center items-center mt-6">
-            <Input
-              placeholder="Enter wallet address to verify Galxe"
-              value={externalAddress}
-              onChange={(e) => setExternalAddress(e.target.value)}
-              className="max-w-md bg-white text-black placeholder-gray-500"
-            />
-            <Button
-              onClick={() => verifyGalxePassport(externalAddress)}
-              className="bg-gradient-to-r from-lumio-primary to-lumio-secondary text-white px-6 py-2"
-            >
-              Verify Galxe
-            </Button>
-          </div>
-        </div>
-      </section>
-
-      {/* 🌐 .G DOMAIN */}
+      {/* 🌐 .G DOMAIN VERIFICATION SECTION */}
       <section className="w-full bg-gradient-to-r from-purple-600 to-pink-700 py-16 px-6 text-white text-center font-semibold shadow-md">
         <div className="max-w-2xl mx-auto space-y-6">
           <h2 className="text-2xl font-bold">.G Domain Verification</h2>
@@ -152,7 +84,6 @@ const Terms = () => {
               {domainInfo && (
                 <p className="text-sm text-blue-200 mt-2">
                   Domain: <strong>{domainInfo.name}</strong>
-                  {/* Show expiration only if it's not 'N/A' */}
                   {domainInfo.expiration !== "N/A" && (
                     <>
                       {" "}
@@ -187,19 +118,20 @@ const Terms = () => {
         </div>
       </section>
 
-      {/* 📜 TERMS */}
+      {/* 📜 TERMS OF SERVICE */}
       <main className="container mx-auto px-4 py-12">
         <div className="max-w-4xl mx-auto">
           <h1 className="text-4xl md:text-5xl font-bold mb-4 text-center">Terms of Service</h1>
           <p className="text-muted-foreground text-center mb-8">Last updated: {new Date().toLocaleDateString()}</p>
+
           <Card className="mb-6">
             <CardHeader>
               <CardTitle>1. Acceptance of Terms</CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground">
-                By connecting your wallet and using Lumio services, you agree to our Terms of Service and on-chain
-                verification process.
+                By connecting your wallet and using Lumio services, you agree to our Terms of Service and verification
+                process.
               </p>
             </CardContent>
           </Card>
@@ -210,8 +142,7 @@ const Terms = () => {
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground">
-                Verification ensures your wallet owns a Galxe Passport and, optionally, a .g Domain NFT on Gravity
-                Chain.
+                Verification ensures your wallet owns a valid .g Domain NFT on Gravity Chain.
               </p>
             </CardContent>
           </Card>
