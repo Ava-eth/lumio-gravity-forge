@@ -64,9 +64,9 @@ export function AdminManager() {
         .insert({
           wallet_address: walletAddress,
           privileges: {
-            platform_admin: false,
-            deploy_free: false,
-            manage_upcoming: false,
+            platform_admin: true,
+            deploy_free: true,
+            manage_upcoming: true,
           }
         });
       
