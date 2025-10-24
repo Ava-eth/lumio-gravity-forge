@@ -116,43 +116,19 @@ export function NFTSortedList() {
               : "space-y-4"
             }>
               {listings.map((listing) => (
-                <div
+                <NFTCard
                   key={`${listing.collection}-${listing.tokenId.toString()}`}
-                  className="border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card"
-                >
-                  <div className="relative h-56 bg-gradient-to-br from-primary/20 to-primary/5 overflow-hidden">
-                    {listing.metadata?.image ? (
-                      <img 
-                        src={listing.metadata.image} 
-                        alt={listing.metadata.name || `NFT #${listing.tokenId.toString()}`} 
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                          const fallback = e.currentTarget.nextElementSibling as HTMLElement;
-                          if (fallback) fallback.style.display = 'flex';
-                        }}
-                      />
-                    ) : null}
-                    <div className="absolute inset-0 hidden items-center justify-center bg-gradient-to-br from-primary/20 to-primary/5">
-                      <div className="text-center">
-                        <div className="text-2xl font-bold">
-                          {listing.metadata?.name || `NFT #${listing.tokenId.toString()}`}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="p-4 space-y-2">
-                    <h3 className="font-bold text-lg truncate">
-                      {listing.metadata?.name || `NFT #${listing.tokenId.toString()}`}
-                    </h3>
-                    <p className="text-sm text-muted-foreground truncate">
-                      {listing.metadata?.description || 'No description'}
-                    </p>
-                    <p className="text-sm font-semibold text-primary">
-                      {formatEther(listing.price)} G
-                    </p>
-                  </div>
-                </div>
+                  image={listing.metadata?.image || ''}
+                  name={listing.metadata?.name || `NFT #${listing.tokenId.toString()}`}
+                  creator={`${listing.seller.slice(0, 6)}...${listing.seller.slice(-4)}`}
+                  price={formatEther(listing.price)}
+                  currency="G"
+                  variant={viewMode === 'list' ? 'horizontal' : 'default'}
+                  collectionAddress={listing.collection}
+                  tokenId={listing.tokenId}
+                  seller={listing.seller}
+                  isMarketplaceListing={true}
+                />
               ))}
             </div>
           )}
