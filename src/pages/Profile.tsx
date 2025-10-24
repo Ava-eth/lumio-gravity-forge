@@ -727,11 +727,7 @@ export default function Profile() {
                 {isLoadingMarketplace ? <div className="text-center py-16">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
                     <p className="text-muted-foreground">Loading marketplace listings...</p>
-                  </div> : localUserListings.length > 0 ? <div className="space-y-6">
-                    {/* Listings */}
-                    {localUserListings.length > 0 && <div className="space-y-4">
-                        <h3 className="text-lg font-semibold">Listed NFTs ({localUserListings.length})</h3>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+                  </div> : localUserListings.length > 0 ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
                           {localUserListings.map((listing: any, idx: number) => {
                       const key = `${listing.collection}-${String(listing.tokenId)}`;
                       const isOwner = currentAddress && listing.seller && currentAddress.toLowerCase() === String(listing.seller).toLowerCase();
@@ -796,9 +792,7 @@ export default function Profile() {
                                     </div>}
                                 </div>
                               </div>;
-                    })}
-                        </div>
-                      </div>}
+                     })}
                   </div> : <div className="text-center py-16">
                     <p className="text-muted-foreground mb-4">No active marketplace listings</p>
                     {isOwnProfile && <p className="text-sm text-muted-foreground">
