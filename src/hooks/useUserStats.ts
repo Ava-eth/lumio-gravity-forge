@@ -89,9 +89,20 @@ export function useUserStats(walletAddress: string) {
           schema: 'public',
           table: 'activities'
         },
-        () => {
-          // Refetch when new sales/purchases happen
-          query.refetch();
+        (payload) => {
+          // Refetch when user makes a sale or receives money
+          const activity = payload.new as any;
+          if (
+            activity.activity_type === 'sale' && 
+            activity.seller_address?.toLowerCase() === walletAddress.toLowerCase()
+          ) {
+            query.refetch();
+          } else if (
+            activity.activity_type === 'purchase' &&
+            activity.buyer_address?.toLowerCase() === walletAddress.toLowerCase()
+          ) {
+            query.refetch();
+          }
         }
       )
       .subscribe();
