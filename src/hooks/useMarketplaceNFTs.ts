@@ -70,7 +70,7 @@ export const useMarketplaceNFTs = () => {
                   price,
                   active,
                   metadataURI: metadataURI || nft.metadata_uri || '',
-                  formattedPrice: formattedPrice || '0 ETH',
+                  formattedPrice: (formattedPrice || '0 G').replace('ETH', 'G'),
                   metadata: {
                     name: nft.name,
                     description: nft.description || '',
@@ -88,7 +88,7 @@ export const useMarketplaceNFTs = () => {
                   price: BigInt(0),
                   active: false,
                   metadataURI: nft.metadata_uri || '',
-                  formattedPrice: '0 ETH',
+                  formattedPrice: '0 G',
                   metadata: {
                     name: nft.name,
                     description: nft.description || '',
