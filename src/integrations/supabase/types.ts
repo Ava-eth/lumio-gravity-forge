@@ -1339,6 +1339,21 @@ export type Database = {
         Args: { target_wallet: string; viewer_wallet?: string }
         Returns: Json
       }
+      get_user_stats: {
+        Args: { user_wallet: string }
+        Returns: {
+          average_sale_price: number
+          collections_deployed: number
+          galxe_passport_verified: boolean
+          is_verified_creator: boolean
+          profile_completed: boolean
+          total_purchase_volume: number
+          total_purchases_count: number
+          total_sales_count: number
+          total_sales_volume: number
+          total_volume: number
+        }[]
+      }
       get_verified_creators: {
         Args: never
         Returns: {
