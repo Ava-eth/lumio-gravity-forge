@@ -41,22 +41,13 @@ function WalletMonitor({ children }: { children: ReactNode }) {
             const data = await res.json();
 
             if (data.code === 0 && data.data?.name && data.data.name.endsWith(".g")) {
-              const gDomain = data.data.name;
-              
               // Domain found - set flag to true
-              const { error } = await supabase
+              await supabase
                 .from('users')
                 .update({ 
                   has_g_domain: true 
                 })
                 .eq('wallet_address', address);
-
-              if (!error) {
-                toast({
-                  title: "✅ .g Domain Found",
-                  description: `Your .g domain: ${gDomain}`,
-                });
-              }
             } else {
               // No domain found - set flag to false
               await supabase
