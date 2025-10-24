@@ -50,12 +50,18 @@ interface NFTMetadata {
   attributes?: any;
   [key: string]: any;
 }
-
 export default function Profile() {
-  const { address } = useParams();
-  const { user: currentUser, address: currentAddress, refreshUser } = useWallet();
-  const { toast } = useToast();
-
+  const {
+    address
+  } = useParams();
+  const {
+    user: currentUser,
+    address: currentAddress,
+    refreshUser
+  } = useWallet();
+  const {
+    toast
+  } = useToast();
   const [collections, setCollections] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeView, setActiveView] = useState("overview");
@@ -66,56 +72,67 @@ export default function Profile() {
     banner_url: "",
     website_url: "",
     twitter_url: "",
-    instagram_url: "",
+    instagram_url: ""
   });
-
-  const isOwnProfile =
-    !address || (address && currentAddress && address.toLowerCase() === currentAddress.toLowerCase());
+  const isOwnProfile = !address || address && currentAddress && address.toLowerCase() === currentAddress.toLowerCase();
   const targetAddress = address || currentAddress;
-  const { data: userStats } = useUserStats(targetAddress || "");
-  const { following } = useFollow();
+  const {
+    data: userStats
+  } = useUserStats(targetAddress || "");
+  const {
+    following
+  } = useFollow();
 
   // Secure hooks
-  const { data: profileUser, isLoading: isLoadingProfile } = useUserDataByWallet(targetAddress);
+  const {
+    data: profileUser,
+    isLoading: isLoadingProfile
+  } = useUserDataByWallet(targetAddress);
 
   // Wallet NFTs & Contracts & Marketplace
   // Only fetch contracts for own profile
-  const { contracts } = useUserContracts();
+  const {
+    contracts
+  } = useUserContracts();
   const displayedContracts = isOwnProfile ? contracts : [];
-  
+
   // Get NFT counts from nft_metadata for each contract
-  const { data: nftCounts = {} } = useQuery({
+  const {
+    data: nftCounts = {}
+  } = useQuery({
     queryKey: ['contract-nft-counts', contracts],
     queryFn: async () => {
       if (!contracts || contracts.length === 0) return {};
-      
       const counts: Record<string, number> = {};
-      
       for (const contract of contracts) {
-        const { count, error } = await supabase
-          .from('nft_metadata')
-          .select('*', { count: 'exact', head: true })
-          .eq('collection_address', contract.contract_address.toLowerCase());
-        
+        const {
+          count,
+          error
+        } = await supabase.from('nft_metadata').select('*', {
+          count: 'exact',
+          head: true
+        }).eq('collection_address', contract.contract_address.toLowerCase());
         if (!error && count !== null) {
           counts[contract.contract_address.toLowerCase()] = count;
         }
       }
-      
       return counts;
     },
-    enabled: contracts.length > 0,
+    enabled: contracts.length > 0
   });
-  
-  const { nfts: walletNFTs, loading: isLoadingWalletNFTs, isRefreshing: isRefreshingWallet, refresh: refreshWalletNFTs } = useWalletNFTsOptimized(targetAddress);
+  const {
+    nfts: walletNFTs,
+    loading: isLoadingWalletNFTs,
+    isRefreshing: isRefreshingWallet,
+    refresh: refreshWalletNFTs
+  } = useWalletNFTsOptimized(targetAddress);
   const {
     listings: userListings,
     auctions: userAuctions,
     loading: isLoadingMarketplace,
     isRefreshing: isRefreshingListings,
-    refresh: refreshListings,
+    refresh: refreshListings
   } = useMarketplaceListingsOptimized(targetAddress);
-
   const marketplace = useMarketplace();
   const publicClient = usePublicClient();
 
@@ -135,31 +152,23 @@ export default function Profile() {
     if (!metadata) return metadata;
     let img = metadata.image || metadata.image_url || metadata.imageURI || null;
     if (!img) return metadata as NFTMetadata;
-
     if (typeof img === "object") {
       img = img.uri || img.url || img.image || JSON.stringify(img);
     }
-
     if (typeof img === "string") {
       if (img.startsWith("ipfs://")) img = img.replace(/^ipfs:\/\//, "https://dweb.link/ipfs/");
       if (img.startsWith("/ipfs/")) img = `https://dweb.link${img}`;
       metadata.image = img;
     }
-
     return metadata as NFTMetadata;
   };
-
   const fetchMetadataFromDBFallback = async (collectionAddress: string, tokenId: bigint | number | string) => {
     try {
       const numericTokenId = typeof tokenId === "bigint" ? Number(tokenId) : Number(tokenId);
-      const { data: dbNft, error } = await supabase
-        .from("nfts")
-        .select("name, description, image_url, metadata_uri, attributes")
-        .eq("contract_address", String(collectionAddress).toLowerCase())
-        .eq("token_id", numericTokenId)
-        .limit(1)
-        .maybeSingle();
-
+      const {
+        data: dbNft,
+        error
+      } = await supabase.from("nfts").select("name, description, image_url, metadata_uri, attributes").eq("contract_address", String(collectionAddress).toLowerCase()).eq("token_id", numericTokenId).limit(1).maybeSingle();
       if (error) {
         console.error("DB metadata fallback error:", error);
         return null;
@@ -170,7 +179,7 @@ export default function Profile() {
           description: dbNft.description || null,
           image: dbNft.image_url || null,
           metadata_uri: dbNft.metadata_uri || null,
-          attributes: dbNft.attributes || null,
+          attributes: dbNft.attributes || null
         } as NFTMetadata;
       }
       return null;
@@ -179,12 +188,7 @@ export default function Profile() {
       return null;
     }
   };
-
-  const resolveTokenURIToMetadata = async (
-    rawTokenURI: string | null | undefined,
-    collectionAddress?: string,
-    tokenId?: bigint | number | string,
-  ) => {
+  const resolveTokenURIToMetadata = async (rawTokenURI: string | null | undefined, collectionAddress?: string, tokenId?: bigint | number | string) => {
     if (!rawTokenURI) return null;
     let tokenURI = String(rawTokenURI);
 
@@ -212,15 +216,15 @@ export default function Profile() {
     // IPFS
     if (tokenURI.startsWith("ipfs://")) {
       const path = tokenURI.replace(/^ipfs:\/\//, "");
-      const gateways = [
-        (p: string) => `https://dweb.link/ipfs/${p}`,
-        (p: string) => `https://cloudflare-ipfs.com/ipfs/${p}`,
-        (p: string) => `https://ipfs.io/ipfs/${p}`,
-      ];
+      const gateways = [(p: string) => `https://dweb.link/ipfs/${p}`, (p: string) => `https://cloudflare-ipfs.com/ipfs/${p}`, (p: string) => `https://ipfs.io/ipfs/${p}`];
       let lastErr: any = null;
       for (const g of gateways) {
         try {
-          const res = await fetch(g(path), { headers: { Accept: "application/json" } });
+          const res = await fetch(g(path), {
+            headers: {
+              Accept: "application/json"
+            }
+          });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           return await res.json();
         } catch (err) {
@@ -234,7 +238,11 @@ export default function Profile() {
     // http(s)
     if (tokenURI.startsWith("http://") || tokenURI.startsWith("https://")) {
       try {
-        const res = await fetch(tokenURI, { headers: { Accept: "application/json" } });
+        const res = await fetch(tokenURI, {
+          headers: {
+            Accept: "application/json"
+          }
+        });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return await res.json();
       } catch (err) {
@@ -242,10 +250,8 @@ export default function Profile() {
         return null;
       }
     }
-
     return null;
   };
-
   const fetchMetadataForListing = async (collectionAddress: string, tokenId: bigint | number | string) => {
     // DB fallback first
     const db = await fetchMetadataFromDBFallback(collectionAddress, tokenId);
@@ -259,7 +265,7 @@ export default function Profile() {
         address: collectionAddress as `0x${string}`,
         abi: NFT_COLLECTION_ABI,
         functionName: "tokenURI",
-        args: [tokenIdBig],
+        args: [tokenIdBig]
       } as any);
       const tokenURI = tokenURIRes as unknown as string | null | undefined;
       if (!tokenURI) return null;
@@ -285,9 +291,12 @@ export default function Profile() {
         try {
           const meta = await fetchMetadataForListing(listing.collection, listing.tokenId);
           if (meta && !cancelled) {
-            setLocalUserListings((prev) => {
+            setLocalUserListings(prev => {
               const copy = [...prev];
-              if (copy[i]) copy[i] = { ...copy[i], metadata: meta };
+              if (copy[i]) copy[i] = {
+                ...copy[i],
+                metadata: meta
+              };
               return copy;
             });
           }
@@ -306,18 +315,30 @@ export default function Profile() {
   const handleDelist = async (collectionAddress: string, tokenId: bigint | number | string) => {
     const key = `${collectionAddress}-${String(tokenId)}`;
     try {
-      setDelistingSet((s) => ({ ...s, [key]: true }));
+      setDelistingSet(s => ({
+        ...s,
+        [key]: true
+      }));
       await marketplace.delistNFT(collectionAddress, typeof tokenId === "bigint" ? tokenId : BigInt(tokenId));
-      toast({ title: "Delisted", description: `NFT ${String(tokenId)} removed from marketplace` });
-      setLocalUserListings((prev) => prev.filter((p) => `${p.collection}-${String(p.tokenId)}` !== key));
+      toast({
+        title: "Delisted",
+        description: `NFT ${String(tokenId)} removed from marketplace`
+      });
+      setLocalUserListings(prev => prev.filter(p => `${p.collection}-${String(p.tokenId)}` !== key));
     } catch (err: any) {
       console.error("Delist failed:", err);
-      toast({ title: "Delist failed", description: err?.message || "Failed to delist NFT", variant: "destructive" });
+      toast({
+        title: "Delist failed",
+        description: err?.message || "Failed to delist NFT",
+        variant: "destructive"
+      });
     } finally {
-      setDelistingSet((s) => ({ ...s, [key]: false }));
+      setDelistingSet(s => ({
+        ...s,
+        [key]: false
+      }));
     }
   };
-
   useEffect(() => {
     console.log("walletNFTs:", walletNFTs);
   }, [walletNFTs, isLoadingWalletNFTs]);
@@ -326,70 +347,68 @@ export default function Profile() {
   const {
     data: nfts = [],
     isLoading: isLoadingNFTs,
-    refetch: refetchNFTs,
+    refetch: refetchNFTs
   } = useQuery({
     queryKey: ["userNFTs", targetAddress],
     queryFn: async () => {
       if (!targetAddress || !profileUser?.id) return [];
-      const { data, error } = await supabase
-        .from("nfts")
-        .select("*")
-        .eq("owner_id", profileUser.id)
-        .order("created_at", { ascending: false });
+      const {
+        data,
+        error
+      } = await supabase.from("nfts").select("*").eq("owner_id", profileUser.id).order("created_at", {
+        ascending: false
+      });
       if (error) throw error;
       return data || [];
     },
-    enabled: !!targetAddress && !!profileUser?.id,
+    enabled: !!targetAddress && !!profileUser?.id
   });
-
   useEffect(() => {
     if (!profileUser?.id) return;
-    const channel = supabase
-      .channel("nfts-changes")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "nfts", filter: `owner_id=eq.${profileUser.id}` },
-        () => refetchNFTs(),
-      )
-      .subscribe();
+    const channel = supabase.channel("nfts-changes").on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "nfts",
+      filter: `owner_id=eq.${profileUser.id}`
+    }, () => refetchNFTs()).subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
   }, [profileUser?.id, refetchNFTs]);
-
-  const { data: activities = [], isLoading: isLoadingActivity } = useQuery({
+  const {
+    data: activities = [],
+    isLoading: isLoadingActivity
+  } = useQuery({
     queryKey: ["userActivities", targetAddress],
     queryFn: async () => {
       if (!targetAddress || !profileUser?.id) return [];
-      const { data, error } = await supabase
-        .from("activities")
-        .select("*")
-        .eq("user_id", profileUser.id)
-        .order("created_at", { ascending: false })
-        .limit(50);
+      const {
+        data,
+        error
+      } = await supabase.from("activities").select("*").eq("user_id", profileUser.id).order("created_at", {
+        ascending: false
+      }).limit(50);
       if (error) throw error;
       return data || [];
     },
-    enabled: !!targetAddress && !!profileUser?.id,
+    enabled: !!targetAddress && !!profileUser?.id
   });
-
   useEffect(() => {
     setLoading(isLoadingProfile || isLoadingNFTs || isLoadingWalletNFTs);
   }, [isLoadingProfile, isLoadingNFTs, isLoadingWalletNFTs]);
-
   useEffect(() => {
     if (targetAddress && targetAddress !== "undefined") fetchCollections();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetAddress]);
-
   const fetchCollections = async () => {
     if (!targetAddress || targetAddress === "undefined" || !profileUser?.id) return;
     try {
-      const { data: collectionData, error: collectionError } = await supabase
-        .from("collections")
-        .select("*")
-        .eq("creator_id", profileUser.id)
-        .order("created_at", { ascending: false });
+      const {
+        data: collectionData,
+        error: collectionError
+      } = await supabase.from("collections").select("*").eq("creator_id", profileUser.id).order("created_at", {
+        ascending: false
+      });
       if (collectionError) {
         console.error("Error fetching collections:", collectionError);
       } else {
@@ -399,7 +418,6 @@ export default function Profile() {
       console.error("Error fetching collections:", error);
     }
   };
-
   useEffect(() => {
     if (profileUser && isOwnProfile) {
       setEditForm({
@@ -409,27 +427,33 @@ export default function Profile() {
         banner_url: profileUser.banner_url || "",
         website_url: profileUser.website_url || "",
         twitter_url: profileUser.twitter_url || "",
-        instagram_url: profileUser.instagram_url || "",
+        instagram_url: profileUser.instagram_url || ""
       });
     }
   }, [profileUser, isOwnProfile]);
-
   const handleUpdateProfile = async (data: any) => {
     if (!profileUser) return;
     try {
-      const { error } = await supabase.from("users").update(data).eq("wallet_address", currentAddress);
+      const {
+        error
+      } = await supabase.from("users").update(data).eq("wallet_address", currentAddress);
       if (error) throw error;
       if (isOwnProfile && refreshUser) await refreshUser();
-      toast({ title: "Success", description: "Profile updated successfully" });
+      toast({
+        title: "Success",
+        description: "Profile updated successfully"
+      });
     } catch (error) {
       console.error("Error updating profile:", error);
-      toast({ title: "Error", description: "Failed to update profile", variant: "destructive" });
+      toast({
+        title: "Error",
+        description: "Failed to update profile",
+        variant: "destructive"
+      });
     }
   };
-
   if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex flex-col">
+    return <div className="min-h-screen bg-background flex flex-col">
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-center justify-center h-64">
@@ -439,13 +463,10 @@ export default function Profile() {
             </div>
           </div>
         </div>
-      </div>
-    );
+      </div>;
   }
-
   if (!profileUser && targetAddress && targetAddress !== "undefined") {
-    return (
-      <div className="min-h-screen bg-background">
+    return <div className="min-h-screen bg-background">
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center py-16">
@@ -456,13 +477,10 @@ export default function Profile() {
             <Button onClick={() => window.history.back()}>Go Back</Button>
           </div>
         </div>
-      </div>
-    );
+      </div>;
   }
-
   if (!targetAddress || targetAddress === "undefined") {
-    return (
-      <div className="min-h-screen bg-background">
+    return <div className="min-h-screen bg-background">
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center py-16">
@@ -470,17 +488,15 @@ export default function Profile() {
             <p className="text-sm sm:text-base text-muted-foreground mb-8 px-4">
               Please connect your wallet to view your profile.
             </p>
-            <Button onClick={() => (window.location.href = "/")}>Go Home</Button>
+            <Button onClick={() => window.location.href = "/"}>Go Home</Button>
           </div>
         </div>
-      </div>
-    );
+      </div>;
   }
 
   // private profile handling
   if (profileUser?.profile_visibility === "private" && !isOwnProfile) {
-    return (
-      <div className="min-h-screen bg-background">
+    return <div className="min-h-screen bg-background">
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
           <div className="text-center py-16">
@@ -489,8 +505,7 @@ export default function Profile() {
             <Button onClick={() => window.history.back()}>Go Back</Button>
           </div>
         </div>
-      </div>
-    );
+      </div>;
   }
 
   // renderContent
@@ -507,32 +522,19 @@ export default function Profile() {
       case "verification":
         return <VerificationPanel />;
       default:
-        return (
-          <div className="space-y-8 w-full">
+        return <div className="space-y-8 w-full">
             {/* header, stats, tabs and content: kept similar to existing app structure */}
             {/* Profile header */}
             <div className="relative">
               <div className="h-48 md:h-64 w-[500] bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-lg mb-6 relative overflow-hidden">
-                {profileUser?.banner_url ? (
-                  <img
-                    src={profileUser.banner_url}
-                    alt="Profile banner"
-                    className="w-full h-full object-cover object-center"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-r from-lumio-primary to-lumio-secondary" />
-                )}
+                {profileUser?.banner_url ? <img src={profileUser.banner_url} alt="Profile banner" className="w-full h-full object-cover object-center" /> : <div className="w-full h-full bg-gradient-to-r from-lumio-primary to-lumio-secondary" />}
               </div>
 
               <div className="flex flex-col sm:flex-row items-start sm:items-end gap-4 sm:gap-6 -mt-16 relative z-10 px-4 sm:px-0">
                 <div className="w-24 h-24 sm:w-32 sm:h-32 bg-lumio-surface border-4 border-background rounded-full overflow-hidden">
-                  {profileUser?.avatar_url ? (
-                    <img src={profileUser.avatar_url} alt="Profile avatar" className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-lumio-primary to-lumio-secondary flex items-center justify-center text-lg sm:text-2xl font-bold text-white">
+                  {profileUser?.avatar_url ? <img src={profileUser.avatar_url} alt="Profile avatar" className="w-full h-full object-cover" /> : <div className="w-full h-full bg-gradient-to-br from-lumio-primary to-lumio-secondary flex items-center justify-center text-lg sm:text-2xl font-bold text-white">
                       {profileUser?.display_name?.[0] || "U"}
-                    </div>
-                  )}
+                    </div>}
                 </div>
 
                 <div className="flex-1 w-full">
@@ -542,20 +544,12 @@ export default function Profile() {
                         <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">
                           {profileUser?.display_name || `User_${String(targetAddress || "").substring(0, 8)}`}
                         </h1>
-                        {profileUser?.is_verified_creator && (
-                          <img
-                            src="/src/assets/verified.png"
-                            alt="Verified Creator"
-                            className="h-5 w-5 sm:h-6 sm:w-6"
-                          />
-                        )}
+                        {profileUser?.is_verified_creator && <img src="/src/assets/verified.png" alt="Verified Creator" className="h-5 w-5 sm:h-6 sm:w-6" />}
                       </div>
-                      {profileUser?.wallet_address && (
-                        <p className="text-muted-foreground mb-2 font-mono text-sm">
+                      {profileUser?.wallet_address && <p className="text-muted-foreground mb-2 font-mono text-sm">
                           {profileUser.wallet_address.substring(0, 6)}...
                           {profileUser.wallet_address.substring(profileUser.wallet_address.length - 4)}
-                        </p>
-                      )}
+                        </p>}
                       {profileUser?.bio && <p className="text-foreground max-w-2xl">{profileUser.bio}</p>}
                     </div>
                   </div>
@@ -630,67 +624,44 @@ export default function Profile() {
               <TabsContent value="nfts" className="mt-6">
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="text-lg font-semibold">Wallet NFTs</h3>
-                  {isOwnProfile && (
-                    <Button
-                      onClick={refreshWalletNFTs}
-                      disabled={isRefreshingWallet}
-                      variant="outline"
-                      size="sm"
-                    >
+                  {isOwnProfile && <Button onClick={refreshWalletNFTs} disabled={isRefreshingWallet} variant="outline" size="sm">
                       {isRefreshingWallet ? "Syncing..." : "Sync from Blockchain"}
-                    </Button>
-                  )}
+                    </Button>}
                 </div>
-                {isLoadingWalletNFTs ? (
-                  <div className="text-center py-16">
+                {isLoadingWalletNFTs ? <div className="text-center py-16">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
                     <p className="text-muted-foreground">Loading NFTs from blockchain...</p>
-                  </div>
-                ) : walletNFTs.length > 0 ? (
-                  <div className="space-y-4">
+                  </div> : walletNFTs.length > 0 ? <div className="space-y-4">
                     <p className="text-sm text-muted-foreground">Showing {walletNFTs.length} NFTs from wallet</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-                      {walletNFTs.map((walletNft: any) => (
-                        <div key={`${walletNft.contract_address}-${walletNft.token_id}`} className="aspect-square">
-                          <ProfileNFTCard
-                            nft={{
-                              id: `${walletNft.contract_address}-${walletNft.token_id}`,
-                              name: walletNft.name,
-                              description: walletNft.description,
-                              image_url: walletNft.image_url,
-                              token_id: parseInt(walletNft.token_id),
-                              contract_address: walletNft.contract_address,
-                              owner_id: profileUser?.id || "",
-                              creator_id: profileUser?.id || "",
-                              attributes: walletNft.attributes,
-                              price: null,
-                              is_listed: false,
-                              created_at: new Date().toISOString(),
-                            }}
-                            showActions={isOwnProfile}
-                            canSell={isOwnProfile}
-                            onUpdate={() => {}}
-                          />
-                        </div>
-                      ))}
+                      {walletNFTs.map((walletNft: any) => <div key={`${walletNft.contract_address}-${walletNft.token_id}`} className="aspect-square">
+                          <ProfileNFTCard nft={{
+                      id: `${walletNft.contract_address}-${walletNft.token_id}`,
+                      name: walletNft.name,
+                      description: walletNft.description,
+                      image_url: walletNft.image_url,
+                      token_id: parseInt(walletNft.token_id),
+                      contract_address: walletNft.contract_address,
+                      owner_id: profileUser?.id || "",
+                      creator_id: profileUser?.id || "",
+                      attributes: walletNft.attributes,
+                      price: null,
+                      is_listed: false,
+                      created_at: new Date().toISOString()
+                    }} showActions={isOwnProfile} canSell={isOwnProfile} onUpdate={() => {}} />
+                        </div>)}
                     </div>
-                  </div>
-                ) : (
-                  <div className="text-center py-16">
+                  </div> : <div className="text-center py-16">
                     <p className="text-muted-foreground">No NFTs found in wallet</p>
-                  </div>
-                )}
+                  </div>}
               </TabsContent>
 
               {/* Collections tab */}
               <TabsContent value="collections" className="mt-6">
-                {displayedContracts.length > 0 ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                {displayedContracts.length > 0 ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                     {displayedContracts.map((contract: any) => {
-                      const nftCount = nftCounts[contract.contract_address.toLowerCase()] || 0;
-                      
-                      return (
-                        <Card key={contract.contract_id} className="overflow-hidden bg-lumio-surface border-border">
+                  const nftCount = nftCounts[contract.contract_address.toLowerCase()] || 0;
+                  return <Card key={contract.contract_id} className="overflow-hidden bg-lumio-surface border-border">
                           <div className="aspect-video bg-gradient-to-br from-lumio-primary to-lumio-secondary relative flex items-center justify-center">
                             <div className="text-center text-white p-4">
                               <h4 className="text-2xl font-bold">{contract.contract_symbol}</h4>
@@ -699,11 +670,9 @@ export default function Profile() {
                           <CardContent className="p-4 space-y-3">
                             <div className="flex items-start justify-between">
                               <h3 className="font-semibold truncate flex-1">{contract.contract_name}</h3>
-                              {contract.is_verified && (
-                                <Badge variant="default" className="text-xs ml-2">
+                              {contract.is_verified && <Badge variant="default" className="text-xs ml-2">
                                   Verified
-                                </Badge>
-                              )}
+                                </Badge>}
                             </div>
                             
                             <p className="text-xs text-muted-foreground">
@@ -731,191 +700,121 @@ export default function Profile() {
                               </div>
                             </div>
 
-                            {isOwnProfile && (
-                              <div className="pt-2 border-t border-border">
-                                <SyncMetadataButton 
-                                  contractAddress={contract.contract_address} 
-                                  variant="outline"
-                                  size="sm"
-                                />
-                              </div>
-                            )}
+                            {isOwnProfile && <div className="pt-2 border-t border-border">
+                                <SyncMetadataButton contractAddress={contract.contract_address} variant="outline" size="sm" />
+                              </div>}
 
                             <div className="flex items-center justify-between pt-2">
-                              <a
-                                href={`https://explorer.gravity.xyz/address/${contract.contract_address}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-xs text-primary hover:underline"
-                              >
+                              <a href={`https://explorer.gravity.xyz/address/${contract.contract_address}`} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">
                                 View on Explorer →
                               </a>
                             </div>
                           </CardContent>
-                        </Card>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="text-center py-16">
+                        </Card>;
+                })}
+                  </div> : <div className="text-center py-16">
                     <p className="text-muted-foreground mb-4">No collections found</p>
-                    {isOwnProfile && (
-                      <Button onClick={() => setActiveView("create")}>Deploy your first collection</Button>
-                    )}
-                  </div>
-                )}
+                    {isOwnProfile && <Button onClick={() => setActiveView("create")}>Deploy your first collection</Button>}
+                  </div>}
               </TabsContent>
 
               {/* Listed tab (enriched with DB/on-chain metadata) */}
               <TabsContent value="listed" className="mt-6">
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="text-lg font-semibold">Listed NFTs</h3>
-                  {isOwnProfile && (
-                    <Button
-                      onClick={refreshListings}
-                      disabled={isRefreshingListings}
-                      variant="outline"
-                      size="sm"
-                    >
+                  {isOwnProfile && <Button onClick={refreshListings} disabled={isRefreshingListings} variant="outline" size="sm">
                       {isRefreshingListings ? "Syncing..." : "Sync from Blockchain"}
-                    </Button>
-                  )}
+                    </Button>}
                 </div>
-                {isLoadingMarketplace ? (
-                  <div className="text-center py-16">
+                {isLoadingMarketplace ? <div className="text-center py-16">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
                     <p className="text-muted-foreground">Loading marketplace listings...</p>
-                  </div>
-                ) : localUserListings.length > 0 ? (
-                  <div className="space-y-6">
+                  </div> : localUserListings.length > 0 ? <div className="space-y-6">
                     {/* Listings */}
-                    {localUserListings.length > 0 && (
-                      <div className="space-y-4">
+                    {localUserListings.length > 0 && <div className="space-y-4">
                         <h3 className="text-lg font-semibold">Listed NFTs ({localUserListings.length})</h3>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
                           {localUserListings.map((listing: any, idx: number) => {
-                            const key = `${listing.collection}-${String(listing.tokenId)}`;
-                            const isOwner =
-                              currentAddress &&
-                              listing.seller &&
-                              currentAddress.toLowerCase() === String(listing.seller).toLowerCase();
-
-                            const priceG = listing.price ? (Number(listing.price) / 1e18).toFixed(4) : "0.0000";
-                            const meta = (listing.metadata ?? {}) as NFTMetadata;
-
-                            const nftForCard = {
-                              id: `${listing.collection}-${String(listing.tokenId)}`,
-                              name: meta.name || `NFT #${String(listing.tokenId)}`,
-                              description: meta.description || null,
-                              image_url: meta.image || null,
-                              token_id:
-                                typeof listing.tokenId === "bigint" ? Number(listing.tokenId) : Number(listing.tokenId),
-                              contract_address: listing.collection,
-                              owner_id: profileUser?.id || "",
-                              creator_id: profileUser?.id || "",
-                              attributes: meta.attributes || null,
-                              price: priceG,
-                              is_listed: true,
-                              created_at: listing.createdAt || new Date().toISOString(),
-                            };
-
-                            return (
-                              <div
-                                key={key}
-                                className="bg-lumio-surface border border-border rounded-lg overflow-hidden hover:shadow-lg transition-shadow"
-                              >
+                      const key = `${listing.collection}-${String(listing.tokenId)}`;
+                      const isOwner = currentAddress && listing.seller && currentAddress.toLowerCase() === String(listing.seller).toLowerCase();
+                      const priceG = listing.price ? (Number(listing.price) / 1e18).toFixed(4) : "0.0000";
+                      const meta = (listing.metadata ?? {}) as NFTMetadata;
+                      const nftForCard = {
+                        id: `${listing.collection}-${String(listing.tokenId)}`,
+                        name: meta.name || `NFT #${String(listing.tokenId)}`,
+                        description: meta.description || null,
+                        image_url: meta.image || null,
+                        token_id: typeof listing.tokenId === "bigint" ? Number(listing.tokenId) : Number(listing.tokenId),
+                        contract_address: listing.collection,
+                        owner_id: profileUser?.id || "",
+                        creator_id: profileUser?.id || "",
+                        attributes: meta.attributes || null,
+                        price: priceG,
+                        is_listed: true,
+                        created_at: listing.createdAt || new Date().toISOString()
+                      };
+                      return <div key={key} className="bg-lumio-surface border border-border rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
                                 <div className="p-4">
-                                  <ProfileNFTCard
-                                    nft={nftForCard}
-                                    showActions={isOwner}
-                                    canSell={isOwner}
-                                    onUpdate={() => {}}
-                                  />
+                                  <ProfileNFTCard nft={nftForCard} showActions={isOwner} canSell={isOwner} onUpdate={() => {}} />
                                   <div className="flex items-center justify-between mt-3">
                                     <div className="text-sm text-muted-foreground">Price</div>
                                     <div className="font-semibold">{priceG} G</div>
                                   </div>
 
                                   {/* Show delist button if own profile OR isOwner */}
-                                  {(isOwnProfile || isOwner) && (
-                                    <div className="flex gap-2 mt-3">
-                                      <Button
-                                        variant="outline"
-                                        className="flex-1"
-                                        onClick={() => handleDelist(listing.collection, listing.tokenId)}
-                                        disabled={!!delistingSet[`${listing.collection}-${String(listing.tokenId)}`]}
-                                      >
-                                        {delistingSet[`${listing.collection}-${String(listing.tokenId)}`]
-                                          ? "Delisting..."
-                                          : "Delist"}
-                                      </Button>
-                                    </div>
-                                  )}
+                                  {(isOwnProfile || isOwner) && <div className="flex gap-2 mt-3">
+                                      
+                                    </div>}
 
-                                  {!listing.metadata && (
-                                    <div className="flex items-center justify-between mt-2">
+                                  {!listing.metadata && <div className="flex items-center justify-between mt-2">
                                       <p className="text-xs text-muted-foreground italic">
                                         Metadata unavailable — attempting DB & on-chain fallback
                                       </p>
-                                      <Button
-                                        size="sm"
-                                        variant="ghost"
-                                        onClick={async () => {
-                                          const m = await fetchMetadataForListing(listing.collection, listing.tokenId);
-                                          if (m) {
-                                            setLocalUserListings((prev) => {
-                                              const copy = [...prev];
-                                              if (copy[idx]) copy[idx] = { ...copy[idx], metadata: m };
-                                              return copy;
-                                            });
-                                            toast({
-                                              title: "Metadata refreshed",
-                                              description: "Listing metadata updated",
-                                            });
-                                          } else {
-                                            toast({
-                                              title: "No metadata found",
-                                              description: "DB and on-chain tokenURI returned nothing",
-                                              variant: "destructive",
-                                            });
-                                          }
-                                        }}
-                                      >
+                                      <Button size="sm" variant="ghost" onClick={async () => {
+                              const m = await fetchMetadataForListing(listing.collection, listing.tokenId);
+                              if (m) {
+                                setLocalUserListings(prev => {
+                                  const copy = [...prev];
+                                  if (copy[idx]) copy[idx] = {
+                                    ...copy[idx],
+                                    metadata: m
+                                  };
+                                  return copy;
+                                });
+                                toast({
+                                  title: "Metadata refreshed",
+                                  description: "Listing metadata updated"
+                                });
+                              } else {
+                                toast({
+                                  title: "No metadata found",
+                                  description: "DB and on-chain tokenURI returned nothing",
+                                  variant: "destructive"
+                                });
+                              }
+                            }}>
                                         Refresh
                                       </Button>
-                                    </div>
-                                  )}
+                                    </div>}
                                 </div>
-                              </div>
-                            );
-                          })}
+                              </div>;
+                    })}
                         </div>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="text-center py-16">
+                      </div>}
+                  </div> : <div className="text-center py-16">
                     <p className="text-muted-foreground mb-4">No active marketplace listings</p>
-                    {isOwnProfile && (
-                      <p className="text-sm text-muted-foreground">
+                    {isOwnProfile && <p className="text-sm text-muted-foreground">
                         List your NFTs on the marketplace to see them here
-                      </p>
-                    )}
-                  </div>
-                )}
+                      </p>}
+                  </div>}
               </TabsContent>
 
               {/* Activity */}
               <TabsContent value="activity" className="mt-6">
-                {profileUser?.privacy_settings?.show_activity === false && !isOwnProfile ? (
-                  <div className="text-center py-16">
+                {profileUser?.privacy_settings?.show_activity === false && !isOwnProfile ? <div className="text-center py-16">
                     <p className="text-muted-foreground">Activity hidden by user</p>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {activities.length > 0 ? (
-                      activities.map((activity: any) => (
-                        <div key={activity.id} className="flex items-center gap-4 p-4 bg-card rounded-lg border">
+                  </div> : <div className="space-y-4">
+                    {activities.length > 0 ? activities.map((activity: any) => <div key={activity.id} className="flex items-center gap-4 p-4 bg-card rounded-lg border">
                           <div className="flex-1">
                             <p className="font-medium">{activity.activity_type}</p>
                             {activity.nft_name && <p className="text-sm text-muted-foreground">{activity.nft_name}</p>}
@@ -923,31 +822,21 @@ export default function Profile() {
                               {new Date(activity.created_at).toLocaleDateString()}
                             </p>
                           </div>
-                          {activity.price && (
-                            <div className="text-right">
+                          {activity.price && <div className="text-right">
                               <p className="font-medium">
                                 {activity.price} {activity.currency}
                               </p>
-                            </div>
-                          )}
-                        </div>
-                      ))
-                    ) : (
-                      <div className="text-center py-16">
+                            </div>}
+                        </div>) : <div className="text-center py-16">
                         <p className="text-muted-foreground">No activity found</p>
-                      </div>
-                    )}
-                  </div>
-                )}
+                      </div>}
+                  </div>}
               </TabsContent>
             </Tabs>
-          </div>
-        );
+          </div>;
     }
   };
-
-  return (
-    <div className="min-h-screen bg-background w-full">
+  return <div className="min-h-screen bg-background w-full">
       <Navbar />
       <SidebarProvider>
         <div className="flex w-full">
@@ -957,19 +846,7 @@ export default function Profile() {
               <SidebarTrigger className="-ml-1" />
               <div className="flex items-center gap-2">
                 <h2 className="text-lg font-semibold">
-                  {activeView === "overview"
-                    ? "Profile"
-                    : activeView === "settings"
-                      ? "Settings"
-                      : activeView === "contracts"
-                        ? "Contracts"
-                        : activeView === "create"
-                          ? "Create & Manage"
-                          : activeView === "auction"
-                            ? "Auction"
-                            : activeView === "verification"
-                              ? "Verification"
-                              : "Profile"}
+                  {activeView === "overview" ? "Profile" : activeView === "settings" ? "Settings" : activeView === "contracts" ? "Contracts" : activeView === "create" ? "Create & Manage" : activeView === "auction" ? "Auction" : activeView === "verification" ? "Verification" : "Profile"}
                 </h2>
               </div>
             </div>
@@ -978,6 +855,5 @@ export default function Profile() {
         </div>
       </SidebarProvider>
       <Footer />
-    </div>
-  );
+    </div>;
 }
