@@ -31,7 +31,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useUserStats } from "@/hooks/useUserStats";
 import { FollowersModal } from "@/components/profile/FollowersModal";
 import { useFollow } from "@/hooks/useFollow";
-import { useWalletNFTsOptimized } from "@/hooks/useWalletNFTsOptimized";
+import { useWalletNFTs } from "@/hooks/useWalletNFTs";
 import { useUserContracts } from "@/hooks/useUserContracts";
 import { useMarketplaceListingsOptimized } from "@/hooks/useMarketplaceListingsOptimized";
 import { useMarketplace } from "@/hooks/useMarketplace";
@@ -148,9 +148,8 @@ export default function Profile() {
   const {
     nfts: walletNFTs,
     loading: isLoadingWalletNFTs,
-    isRefreshing: isRefreshingWallet,
-    refresh: refreshWalletNFTs
-  } = useWalletNFTsOptimized(targetAddress);
+    refetch: refreshWalletNFTs
+  } = useWalletNFTs(targetAddress);
   const {
     listings: userListings,
     auctions: userAuctions,
@@ -707,22 +706,18 @@ export default function Profile() {
                   <h3 className="text-lg font-semibold">Wallet NFTs</h3>
                   {isOwnProfile && (
                     <Button 
-                      onClick={async () => {
-                        await refreshWalletNFTs();
-                      }} 
-                      disabled={isRefreshingWallet}
+                      onClick={() => refreshWalletNFTs()} 
+                      disabled={isLoadingWalletNFTs}
                       size="sm"
                       variant="outline"
                     >
-                      {isRefreshingWallet ? 'Syncing...' : 'Sync NFTs'}
+                      {isLoadingWalletNFTs ? 'Loading...' : 'Refresh NFTs'}
                     </Button>
                   )}
                 </div>
-                {isLoadingWalletNFTs || isRefreshingWallet ? <div className="text-center py-16">
+                {isLoadingWalletNFTs ? <div className="text-center py-16">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-                    <p className="text-muted-foreground">
-                      {isRefreshingWallet ? 'Syncing NFTs from blockchain...' : 'Loading NFTs...'}
-                    </p>
+                    <p className="text-muted-foreground">Loading NFTs from blockchain...</p>
                   </div> : walletNFTs.length > 0 ? <div className="space-y-4">
                     <p className="text-sm text-muted-foreground">
                       Showing {walletNFTs.length} NFT{walletNFTs.length !== 1 ? 's' : ''} from wallet
