@@ -190,6 +190,30 @@ export const useWalletNFTs = (walletAddress?: string) => {
                     attributes: metadata?.attributes || [],
                     metadata_uri: metadataUrl,
                   });
+
+                  // Auto-sync to database in background
+                  (async () => {
+                    try {
+                      const { supabase } = await import('@/integrations/supabase/client');
+                      await supabase
+                        .from('nft_metadata')
+                        .upsert({
+                          collection_address: contract.contract_address.toLowerCase(),
+                          token_id: tokenId,
+                          owner_address: targetAddress.toLowerCase(),
+                          name: metadata?.name || `${contract.contract_name} #${tokenId}`,
+                          description: metadata?.description || '',
+                          image_url: imageUrl,
+                          attributes: metadata?.attributes || [],
+                          metadata_uri: metadataUrl,
+                          last_synced_at: new Date().toISOString(),
+                        }, {
+                          onConflict: 'collection_address,token_id',
+                        });
+                    } catch (dbError) {
+                      console.error('Background DB sync failed:', dbError);
+                    }
+                  })();
                 }
               } catch (ownerError) {
                 // Token doesn't exist or other error, continue
