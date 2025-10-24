@@ -31,9 +31,9 @@ import { useToast } from "@/hooks/use-toast";
 import { useUserStats } from "@/hooks/useUserStats";
 import { FollowersModal } from "@/components/profile/FollowersModal";
 import { useFollow } from "@/hooks/useFollow";
-import { useWalletNFTs } from "@/hooks/useWalletNFTs";
+import { useWalletNFTsOptimized } from "@/hooks/useWalletNFTsOptimized";
 import { useUserContracts } from "@/hooks/useUserContracts";
-import { useUserMarketplaceListings } from "@/hooks/useUserMarketplaceListings";
+import { useMarketplaceListingsOptimized } from "@/hooks/useMarketplaceListingsOptimized";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import VerificationPanel from "@/components/profile/VerificationPanel";
 import { usePublicClient } from "wagmi";
@@ -80,12 +80,14 @@ export default function Profile() {
   // Only fetch contracts for own profile
   const { contracts } = useUserContracts();
   const displayedContracts = isOwnProfile ? contracts : [];
-  const { nfts: walletNFTs, loading: isLoadingWalletNFTs } = useWalletNFTs(targetAddress);
+  const { nfts: walletNFTs, loading: isLoadingWalletNFTs, isRefreshing: isRefreshingWallet, refresh: refreshWalletNFTs } = useWalletNFTsOptimized(targetAddress);
   const {
     listings: userListings,
     auctions: userAuctions,
     loading: isLoadingMarketplace,
-  } = useUserMarketplaceListings(targetAddress);
+    isRefreshing: isRefreshingListings,
+    refresh: refreshListings,
+  } = useMarketplaceListingsOptimized(targetAddress);
 
   const marketplace = useMarketplace();
   const publicClient = usePublicClient();
@@ -599,6 +601,19 @@ export default function Profile() {
 
               {/* NFTs Tab */}
               <TabsContent value="nfts" className="mt-6">
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="text-lg font-semibold">Wallet NFTs</h3>
+                  {isOwnProfile && (
+                    <Button
+                      onClick={refreshWalletNFTs}
+                      disabled={isRefreshingWallet}
+                      variant="outline"
+                      size="sm"
+                    >
+                      {isRefreshingWallet ? "Syncing..." : "Sync from Blockchain"}
+                    </Button>
+                  )}
+                </div>
                 {isLoadingWalletNFTs ? (
                   <div className="text-center py-16">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
@@ -706,6 +721,19 @@ export default function Profile() {
 
               {/* Listed tab (enriched with DB/on-chain metadata) */}
               <TabsContent value="listed" className="mt-6">
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="text-lg font-semibold">Listed NFTs</h3>
+                  {isOwnProfile && (
+                    <Button
+                      onClick={refreshListings}
+                      disabled={isRefreshingListings}
+                      variant="outline"
+                      size="sm"
+                    >
+                      {isRefreshingListings ? "Syncing..." : "Sync from Blockchain"}
+                    </Button>
+                  )}
+                </div>
                 {isLoadingMarketplace ? (
                   <div className="text-center py-16">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
