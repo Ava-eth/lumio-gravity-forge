@@ -144,61 +144,77 @@ const Live = () => {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {publicContracts.map((contract) => (
                 <Card key={contract.contract_id} className="group overflow-hidden hover:shadow-lg transition-all">
-                  <div className="relative aspect-square bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
-                    <div className="text-center p-6">
-                      <h3 className="text-2xl font-bold mb-2">{contract.contract_name}</h3>
-                      <Badge variant="secondary" className="text-sm">
-                        {contract.contract_symbol}
-                      </Badge>
-                    </div>
-                    <div className="absolute top-3 left-3">
-                      <Badge className="bg-green-500 text-white">
+                  <div className="relative aspect-[4/3] bg-gradient-to-br from-primary/20 to-primary/5 overflow-hidden">
+                    {contract.first_nft_image ? (
+                      <img 
+                        src={contract.first_nft_image} 
+                        alt={contract.contract_name}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        onError={(e) => {
+                          console.error('Image failed to load:', contract.first_nft_image);
+                          e.currentTarget.style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center p-4">
+                        <div className="text-center">
+                          <h3 className="text-xl font-bold mb-1">{contract.contract_name}</h3>
+                          <Badge variant="secondary" className="text-xs">
+                            {contract.contract_symbol}
+                          </Badge>
+                        </div>
+                      </div>
+                    )}
+                    <div className="absolute top-2 left-2">
+                      <Badge className="bg-green-500 text-white text-xs">
                         <Globe className="w-3 h-3 mr-1" />
                         Public
                       </Badge>
                     </div>
                     {contract.is_verified && (
-                      <div className="absolute top-3 right-3">
-                        <Badge variant="default">Verified</Badge>
+                      <div className="absolute top-2 right-2">
+                        <Badge variant="default" className="text-xs">Verified</Badge>
                       </div>
                     )}
                   </div>
 
-                  <CardContent className="p-4">
-                    <div className="flex items-center gap-2 mb-3">
+                  <CardContent className="p-3">
+                    <h3 className="font-semibold text-base mb-1 truncate">{contract.contract_name}</h3>
+                    
+                    <div className="flex items-center gap-1.5 mb-2">
                       {contract.creator_avatar ? (
                         <img
                           src={contract.creator_avatar}
                           alt={contract.creator_name}
-                          className="w-6 h-6 rounded-full"
+                          className="w-4 h-4 rounded-full"
                         />
                       ) : (
-                        <div className="w-6 h-6 rounded-full bg-primary/20" />
+                        <div className="w-4 h-4 rounded-full bg-primary/20" />
                       )}
-                      <span className="text-sm text-muted-foreground">
-                        by {contract.creator_name || contract.creator_wallet.slice(0, 6) + "..."}
+                      <span className="text-xs text-muted-foreground truncate">
+                        {contract.creator_name || contract.creator_wallet.slice(0, 6) + "..."}
                       </span>
                     </div>
 
-                    <div className="space-y-2 mb-4">
-                      <div className="flex justify-between text-sm">
+                    <div className="space-y-1.5 mb-3">
+                      <div className="flex justify-between text-xs">
                         <span className="text-muted-foreground">Minted:</span>
                         <span className="font-medium">
-                          {contract.total_minted} / {contract.max_supply}
+                          {contract.total_minted}/{contract.max_supply}
                         </span>
                       </div>
-                      <div className="flex justify-between text-sm">
+                      <div className="flex justify-between text-xs">
                         <span className="text-muted-foreground">Price:</span>
-                        <Badge variant="outline" className="font-mono">
+                        <Badge variant="outline" className="font-mono text-xs px-1.5 py-0">
                           {contract.mint_price} G
                         </Badge>
                       </div>
                     </div>
 
-                    <Button className="w-full" onClick={() => navigate(`/live/${contract.contract_address}`)}>
+                    <Button size="sm" className="w-full" onClick={() => navigate(`/live/${contract.contract_address}`)}>
                       Mint Now
                     </Button>
                   </CardContent>

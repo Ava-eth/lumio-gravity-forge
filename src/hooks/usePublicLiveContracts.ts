@@ -15,6 +15,7 @@ export interface PublicLiveContract {
   creator_wallet: string;
   creator_name: string;
   creator_avatar: string;
+  first_nft_image?: string;
 }
 
 export function usePublicLiveContracts() {
@@ -36,8 +37,26 @@ export function usePublicLiveContracts() {
         throw error;
       }
       
-      console.log('Public live contracts fetched:', data);
-      return data as PublicLiveContract[];
+      // Fetch first NFT image for each contract
+      const contractsWithImages = await Promise.all(
+        (data || []).map(async (contract) => {
+          const { data: nftData } = await supabase
+            .from('nft_metadata')
+            .select('image_url')
+            .eq('collection_address', contract.contract_address.toLowerCase())
+            .order('token_id', { ascending: true })
+            .limit(1)
+            .single();
+          
+          return {
+            ...contract,
+            first_nft_image: nftData?.image_url || null
+          };
+        })
+      );
+      
+      console.log('Public live contracts with images:', contractsWithImages);
+      return contractsWithImages as PublicLiveContract[];
     },
     refetchInterval: 30000, // Refetch every 30 seconds
   });
