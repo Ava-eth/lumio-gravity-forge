@@ -7,12 +7,14 @@ interface SyncMetadataButtonProps {
   contractAddress: string;
   variant?: "default" | "outline" | "ghost";
   size?: "default" | "sm" | "lg";
+  className?: string;
 }
 
 export function SyncMetadataButton({ 
   contractAddress, 
   variant = "outline", 
-  size = "sm" 
+  size = "sm",
+  className = ""
 }: SyncMetadataButtonProps) {
   const { syncMetadata, isSyncing } = useSyncMetadata();
   const { latestSync } = useSyncStatus(contractAddress);
@@ -22,12 +24,13 @@ export function SyncMetadataButton({
   };
 
   return (
-    <div className="flex items-center gap-2">
+    <div className={`flex items-center gap-2 ${className}`}>
       <Button
         onClick={handleSync}
         disabled={isSyncing || latestSync?.status === 'running'}
         variant={variant}
         size={size}
+        className="w-full sm:w-auto"
       >
         {(isSyncing || latestSync?.status === 'running') ? (
           <>

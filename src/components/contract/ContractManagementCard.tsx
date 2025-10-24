@@ -124,10 +124,10 @@ export function ContractManagementCard({
       setIsTogglingPublic(false);
     }
   };
-  return <Card className="hover:shadow-lg transition-shadow">
+  return <Card className="hover:shadow-lg transition-shadow flex flex-col h-full">
       <CardHeader className="pb-3">
-        <div className="flex items-start justify-between">
-          <div className="flex-1">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex-1 min-w-0">
             {contract.display_image && (
               <div className="mb-3">
                 <img 
@@ -137,17 +137,17 @@ export function ContractManagementCard({
                 />
               </div>
             )}
-            <CardTitle className="text-lg flex items-center gap-2">
-              {contract.contract_name}
-              {contract.is_verified && <Badge variant="default" className="text-xs">
+            <CardTitle className="text-base sm:text-lg flex items-center gap-2 flex-wrap">
+              <span className="break-words">{contract.contract_name}</span>
+              {contract.is_verified && <Badge variant="default" className="text-xs whitespace-nowrap flex-shrink-0">
                   Verified
                 </Badge>}
             </CardTitle>
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="text-xs sm:text-sm text-muted-foreground mt-1 break-words">
               {contract.contract_symbol} • Deployed {formatDate(contract.deployed_at)}
             </p>
           </div>
-          <div className="flex gap-1">
+          <div className="flex gap-1 flex-shrink-0">
             <Button variant="ghost" size="sm" onClick={copyAddress} className="h-8 w-8 p-0">
               <Copy className="w-3 h-3" />
             </Button>
@@ -158,13 +158,13 @@ export function ContractManagementCard({
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
-          <div className="bg-muted/30 p-3 rounded-lg">
-            <div className="text-lg font-semibold text-primary">
+      <CardContent className="space-y-4 flex-1 flex flex-col">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          <div className="bg-muted/30 p-2 sm:p-3 rounded-lg">
+            <div className="text-base sm:text-lg font-semibold text-primary break-words">
               {contract.total_minted}
             </div>
-            <div className="text-xs text-muted-foreground">
+            <div className="text-xs text-muted-foreground break-words">
               Minted / {contract.max_supply}
             </div>
             <div className="w-full bg-background rounded-full h-1.5 mt-2">
@@ -174,33 +174,33 @@ export function ContractManagementCard({
             </div>
           </div>
 
-          <div className="bg-muted/30 p-3 rounded-lg">
-            <div className="text-lg font-semibold text-primary">
+          <div className="bg-muted/30 p-2 sm:p-3 rounded-lg">
+            <div className="text-base sm:text-lg font-semibold text-primary break-words">
               {contract.total_nfts_created}
             </div>
-            <div className="text-xs text-muted-foreground">
+            <div className="text-xs text-muted-foreground break-words">
               NFTs Created
             </div>
           </div>
         </div>
 
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">Mint Price:</span>
-          <span className="font-medium">{contract.mint_price}G</span>
+        <div className="flex items-center justify-between text-xs sm:text-sm gap-2">
+          <span className="text-muted-foreground whitespace-nowrap">Mint Price:</span>
+          <span className="font-medium break-words text-right">{contract.mint_price}G</span>
         </div>
 
         <div className="pt-2 border-t">
           <div className="text-xs text-muted-foreground mb-2">Contract Address</div>
-          <code className="text-xs bg-muted p-2 rounded block w-full break-all">
+          <code className="text-[10px] sm:text-xs bg-muted p-2 rounded block w-full break-all font-mono leading-relaxed">
             {contract.contract_address}
           </code>
         </div>
 
-        <div className="pt-2 border-t">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Globe className="w-4 h-4 text-muted-foreground" />
-              <Label htmlFor={`public-${contract.contract_id}`} className="text-sm cursor-pointer">
+        <div className="pt-2 border-t mt-auto">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Globe className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+              <Label htmlFor={`public-${contract.contract_id}`} className="text-xs sm:text-sm cursor-pointer truncate">
                 Public Minting
               </Label>
             </div>
@@ -209,34 +209,35 @@ export function ContractManagementCard({
               checked={isPublic}
               onCheckedChange={togglePublicStatus}
               disabled={isTogglingPublic}
+              className="flex-shrink-0"
             />
           </div>
-          <p className="text-xs text-muted-foreground mt-2">
+          <p className="text-xs text-muted-foreground mt-2 break-words">
             {isPublic 
               ? "Whitelisted users can mint from this contract" 
               : "Only you can mint from this contract"}
           </p>
         </div>
 
-        <div className="flex gap-2">
-          <SyncMetadataButton contractAddress={contract.contract_address} size="sm" />
+        <div className="flex flex-col sm:flex-row gap-2">
+          <SyncMetadataButton contractAddress={contract.contract_address} size="sm" className="w-full sm:w-auto" />
           <Button 
             variant="default" 
             size="sm" 
-            className="flex-1" 
+            className="flex-1 w-full sm:w-auto min-w-0" 
             onClick={() => navigate(`/live/${contract.contract_address}`)}
             disabled={isTogglingPublic}
           >
             {isTogglingPublic ? (
-              <>
-                <Loader2 className="w-3 h-3 mr-1 animate-spin" />
-                Updating...
-              </>
+              <span className="flex items-center justify-center gap-1 truncate">
+                <Loader2 className="w-3 h-3 animate-spin flex-shrink-0" />
+                <span className="truncate">Updating...</span>
+              </span>
             ) : (
-              <>
-                <TrendingUp className="w-3 h-3 mr-1" />
-                Mint NFTs
-              </>
+              <span className="flex items-center justify-center gap-1 truncate">
+                <TrendingUp className="w-3 h-3 flex-shrink-0" />
+                <span className="truncate">Mint NFTs</span>
+              </span>
             )}
           </Button>
         </div>
