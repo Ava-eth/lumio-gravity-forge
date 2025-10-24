@@ -534,6 +534,35 @@ export const ERC20_FACTORY_CONFIG = {
       outputs: [],
       stateMutability: "nonpayable",
       type: "function"
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "token", type: "address" },
+        { indexed: true, internalType: "address", name: "creator", type: "address" },
+        { indexed: false, internalType: "string", name: "name", type: "string" },
+        { indexed: false, internalType: "string", name: "symbol", type: "string" },
+        { indexed: false, internalType: "uint256", name: "supply", type: "uint256" }
+      ],
+      name: "TokenDeployed",
+      type: "event"
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "newTreasury", type: "address" }
+      ],
+      name: "TreasuryUpdated",
+      type: "event"
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "to", type: "address" },
+        { indexed: false, internalType: "uint256", name: "amount", type: "uint256" }
+      ],
+      name: "TreasuryWithdrawn",
+      type: "event"
     }
   ]
 } as const;
