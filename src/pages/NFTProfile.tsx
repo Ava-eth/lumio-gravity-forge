@@ -1,20 +1,27 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { useReadContract, usePublicClient } from "wagmi";
+import { useReadContract, usePublicClient, useWriteContract } from "wagmi";
 import { Navbar } from "@/components/layout/navbar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, Share2, ShoppingCart, ExternalLink, Heart } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { ArrowLeft, Share2, ShoppingCart, ExternalLink, Heart, DollarSign } from "lucide-react";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { useWallet } from "@/hooks/useWallet";
 import { useMarketplaceListing } from "@/hooks/useMarketplaceListings";
 import { useToast } from "@/hooks/use-toast";
-import { formatEther } from "viem";
+import { formatEther, parseEther } from "viem";
 import { useNFTLike } from "@/hooks/useNFTLike";
 import { useNFTView } from "@/hooks/useNFTView";
+import { MARKETPLACE_CONTRACT_ADDRESS } from "@/config/contracts";
+import { gravityChain } from "@/config/wagmi";
 
 const NFT_COLLECTION_ABI = [
   {
@@ -33,16 +40,39 @@ const NFT_COLLECTION_ABI = [
   },
 ] as const;
 
+const ERC721_APPROVE_ABI = [
+  {
+    inputs: [
+      { name: "to", type: "address" },
+      { name: "tokenId", type: "uint256" }
+    ],
+    name: "approve",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+] as const;
+
 export default function NFTProfile() {
   const { collectionAddress, tokenId } = useParams<{ collectionAddress: string; tokenId: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
   const publicClient = usePublicClient();
   const { isConnected, address } = useWallet();
-  const { buyNFT, isPending } = useMarketplace();
+  const { buyNFT, isPending, listNFT, createAuction } = useMarketplace();
+  const { writeContractAsync } = useWriteContract();
 
   const [metadata, setMetadata] = useState<any>(null);
   const [owner, setOwner] = useState<string>("");
+  const [isListingOpen, setIsListingOpen] = useState(false);
+  const [listingForm, setListingForm] = useState({
+    price: "",
+    listing_type: "fixed_price",
+    auction_duration: "24",
+    isPrivate: false,
+    allowedAddress: "",
+  });
+  const [approvalStep, setApprovalStep] = useState<'idle' | 'approving' | 'approved' | 'listing'>('idle');
 
   // Get listing/auction data
   const { listing, auction, isListed, isAuction } = useMarketplaceListing(
@@ -171,6 +201,103 @@ export default function NFTProfile() {
     }
   };
 
+  const handleListNFT = async () => {
+    if (!listingForm.price || parseFloat(listingForm.price) <= 0) {
+      toast({
+        title: "Error",
+        description: "Please enter a valid price",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!collectionAddress || !tokenId) {
+      toast({
+        title: "Error",
+        description: "Invalid NFT data",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const price = parseEther(listingForm.price);
+      const tokenIdBigInt = BigInt(tokenId);
+
+      // Step 1: Approve NFT
+      setApprovalStep('approving');
+      toast({
+        title: "Step 1/2: Approve NFT",
+        description: "Approving marketplace to transfer your NFT...",
+      });
+
+      await writeContractAsync({
+        address: collectionAddress as `0x${string}`,
+        abi: ERC721_APPROVE_ABI,
+        functionName: "approve",
+        args: [MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`, tokenIdBigInt],
+        account: address as `0x${string}`,
+        chain: gravityChain,
+      });
+
+      await new Promise(resolve => setTimeout(resolve, 3000));
+
+      setApprovalStep('approved');
+      toast({
+        title: "Approval Confirmed",
+        description: "Now listing your NFT on the marketplace...",
+      });
+
+      // Step 2: List the NFT
+      setApprovalStep('listing');
+      if (listingForm.listing_type === "auction") {
+        const duration = BigInt(parseInt(listingForm.auction_duration) * 3600);
+        await createAuction(
+          collectionAddress,
+          tokenIdBigInt,
+          price,
+          duration,
+          listingForm.isPrivate,
+          listingForm.allowedAddress || "0x0000000000000000000000000000000000000000",
+        );
+      } else {
+        await listNFT(
+          collectionAddress,
+          tokenIdBigInt,
+          price,
+          listingForm.isPrivate,
+          listingForm.allowedAddress || "0x0000000000000000000000000000000000000000",
+        );
+      }
+
+      toast({
+        title: "Success!",
+        description: `NFT listed for ${listingForm.listing_type === "auction" ? "auction" : "sale"}`,
+      });
+
+      setApprovalStep('idle');
+      setIsListingOpen(false);
+      setListingForm({
+        price: "",
+        listing_type: "fixed_price",
+        auction_duration: "24",
+        isPrivate: false,
+        allowedAddress: "",
+      });
+
+      // Reload page to show updated listing status
+      window.location.reload();
+    } catch (error: any) {
+      console.error("Error listing NFT:", error);
+      setApprovalStep('idle');
+      toast({
+        title: "Error",
+        description: error?.shortMessage || error?.message || "Failed to list NFT",
+        variant: "destructive",
+      });
+    }
+  };
+
   const isOwner = address?.toLowerCase() === actualOwner?.toLowerCase();
   const price = listing ? formatEther(listing.price) : auction ? formatEther(auction.minBid) : "0";
 
@@ -271,9 +398,16 @@ export default function NFTProfile() {
                 </Button>
               )}
 
-              {isOwner && (
+              {isOwner && !isListed && (
+                <Button onClick={() => setIsListingOpen(true)} size="lg" className="w-full">
+                  <DollarSign className="w-5 h-5 mr-2" />
+                  List NFT for Sale
+                </Button>
+              )}
+
+              {isOwner && isListed && (
                 <div className="p-4 bg-primary/10 border border-primary/20 rounded-lg text-center">
-                  <p className="text-sm font-medium">You own this NFT</p>
+                  <p className="text-sm font-medium">Your NFT is listed for sale</p>
                 </div>
               )}
 
@@ -342,6 +476,97 @@ export default function NFTProfile() {
           </div>
         </div>
       </div>
+
+      {/* List NFT Dialog */}
+      <Dialog open={isListingOpen} onOpenChange={setIsListingOpen}>
+        <DialogContent onClick={(e) => e.stopPropagation()}>
+          <DialogHeader>
+            <DialogTitle>List NFT for Sale</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium mb-2 block">Listing Type</label>
+              <Select
+                value={listingForm.listing_type}
+                onValueChange={(value) => setListingForm({ ...listingForm, listing_type: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="fixed_price">Fixed Price</SelectItem>
+                  <SelectItem value="auction">Auction</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <label className="text-sm font-medium mb-2 block">
+                {listingForm.listing_type === "auction" ? "Starting Price (G)" : "Price (G)"}
+              </label>
+              <Input
+                type="number"
+                value={listingForm.price}
+                onChange={(e) => setListingForm({ ...listingForm, price: e.target.value })}
+                placeholder="0.001"
+                step="0.001"
+                min="0"
+                onClick={(e) => e.stopPropagation()}
+              />
+            </div>
+
+            {listingForm.listing_type === "auction" && (
+              <div>
+                <label className="text-sm font-medium mb-2 block">Auction Duration (hours)</label>
+                <Select
+                  value={listingForm.auction_duration}
+                  onValueChange={(value) => setListingForm({ ...listingForm, auction_duration: value })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">1 hour</SelectItem>
+                    <SelectItem value="6">6 hours</SelectItem>
+                    <SelectItem value="24">24 hours</SelectItem>
+                    <SelectItem value="72">3 days</SelectItem>
+                    <SelectItem value="168">7 days</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="private-sale"
+                checked={listingForm.isPrivate}
+                onCheckedChange={(checked) => setListingForm({ ...listingForm, isPrivate: checked })}
+              />
+              <Label htmlFor="private-sale">Private Sale</Label>
+            </div>
+
+            {listingForm.isPrivate && (
+              <div>
+                <label className="text-sm font-medium mb-2 block">Allowed Address</label>
+                <Input
+                  type="text"
+                  value={listingForm.allowedAddress}
+                  onChange={(e) => setListingForm({ ...listingForm, allowedAddress: e.target.value })}
+                  placeholder="0x..."
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </div>
+            )}
+
+            <Button onClick={handleListNFT} disabled={approvalStep !== 'idle'} className="w-full">
+              {approvalStep === 'approving' && "Approving..."}
+              {approvalStep === 'approved' && "Approved ✓"}
+              {approvalStep === 'listing' && "Listing..."}
+              {approvalStep === 'idle' && `List for ${listingForm.listing_type === "auction" ? "Auction" : "Sale"}`}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
