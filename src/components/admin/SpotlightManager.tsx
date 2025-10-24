@@ -50,6 +50,9 @@ export function SpotlightManager() {
   const [priority, setPriority] = useState(100);
   const [spotlightUrl, setSpotlightUrl] = useState("");
   const [spotlightAction, setSpotlightAction] = useState("view_creator");
+  const [customImage, setCustomImage] = useState("");
+  const [imageInputType, setImageInputType] = useState<"url" | "file">("url");
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   // Fetch all user contracts (for manual contract address search)
   const { data: userContracts = [] } = useQuery({
@@ -99,6 +102,7 @@ export function SpotlightManager() {
           spotlight_priority,
           spotlight_url,
           spotlight_action,
+          spotlight_image,
           user_id,
           users!user_contracts_user_id_fkey (
             display_name,
@@ -119,12 +123,14 @@ export function SpotlightManager() {
       collectionId, 
       priority, 
       url, 
-      action 
+      action,
+      customImage
     }: { 
       collectionId: string; 
       priority: number; 
       url?: string; 
       action: string;
+      customImage?: string;
     }) => {
       const { error } = await supabase
         .from('user_contracts')
@@ -132,7 +138,8 @@ export function SpotlightManager() {
           is_spotlight: true, 
           spotlight_priority: priority,
           spotlight_url: url || null,
-          spotlight_action: action
+          spotlight_action: action,
+          spotlight_image: customImage || null
         })
         .eq('id', collectionId);
       
@@ -149,6 +156,8 @@ export function SpotlightManager() {
       setPriority(100);
       setSpotlightUrl("");
       setSpotlightAction("view_creator");
+      setCustomImage("");
+      setImageInputType("url");
     },
     onError: () => {
       toast({ title: "Failed to add to spotlight", variant: "destructive" });
@@ -177,6 +186,32 @@ export function SpotlightManager() {
     }
   });
 
+  const handleImageUpload = async (file: File) => {
+    setUploadingImage(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `spotlight-${Date.now()}.${fileExt}`;
+      const filePath = `spotlight/${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('nft-images')
+        .upload(filePath, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('nft-images')
+        .getPublicUrl(filePath);
+
+      setCustomImage(publicUrl);
+      toast({ title: "Image uploaded successfully" });
+    } catch (error) {
+      toast({ title: "Failed to upload image", variant: "destructive" });
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
   const handleAdd = () => {
     try {
       spotlightSchema.parse({
@@ -188,7 +223,8 @@ export function SpotlightManager() {
         collectionId: selectedCollection, 
         priority,
         url: spotlightUrl,
-        action: spotlightAction
+        action: spotlightAction,
+        customImage: customImage || undefined
       });
     } catch (error) {
       toast({ title: "Please select a collection and set priority", variant: "destructive" });
@@ -302,8 +338,58 @@ export function SpotlightManager() {
                     />
                   </div>
                 )}
-                <Button onClick={handleAdd} className="w-full">
-                  Add to Spotlight
+                <div>
+                  <Label>Custom Spotlight Image (Optional)</Label>
+                  <div className="mt-2 space-y-3">
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant={imageInputType === "url" ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setImageInputType("url")}
+                      >
+                        URL
+                      </Button>
+                      <Button
+                        type="button"
+                        variant={imageInputType === "file" ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setImageInputType("file")}
+                      >
+                        Upload File
+                      </Button>
+                    </div>
+                    {imageInputType === "url" ? (
+                      <Input
+                        type="url"
+                        placeholder="https://example.com/image.jpg"
+                        value={customImage}
+                        onChange={(e) => setCustomImage(e.target.value)}
+                      />
+                    ) : (
+                      <Input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleImageUpload(file);
+                        }}
+                        disabled={uploadingImage}
+                      />
+                    )}
+                    {customImage && (
+                      <div className="relative w-full h-32 border rounded-md overflow-hidden">
+                        <img
+                          src={customImage}
+                          alt="Preview"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <Button onClick={handleAdd} className="w-full" disabled={uploadingImage}>
+                  {uploadingImage ? "Uploading..." : "Add to Spotlight"}
                 </Button>
               </div>
             </DialogContent>
