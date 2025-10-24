@@ -190,14 +190,9 @@ export const useWalletNFTsOptimized = (walletAddress?: string) => {
         }
       }
 
-      // Remove NFTs no longer owned by this wallet
-      const currentNFTIds = nfts.map(n => `${n.contract_address}-${n.token_id}`);
-      await supabase
-        .from('nft_metadata')
-        .delete()
-        .eq('owner_address', targetAddress)
-        .not('id', 'in', `(${currentNFTIds.join(',')})`);
+      // Note: Cleanup of transferred NFTs is handled by ownership verification on next sync
 
+      console.log(`✅ Synced ${syncedCount} NFTs from blockchain`);
       toast.success(`Synced ${syncedCount} NFTs from blockchain`);
       await refetch();
     } catch (error) {
