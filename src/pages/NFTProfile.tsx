@@ -187,12 +187,7 @@ export default function NFTProfile() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="border-b border-border bg-lumio-surface">
-        <div className="container mx-auto px-4 py-4">
-          <Navbar />
-        </div>
-      </div>
+      <Navbar />
 
       {/* Main Content */}
       <div className="container mx-auto px-4 py-8">
