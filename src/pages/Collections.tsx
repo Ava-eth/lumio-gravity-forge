@@ -1,65 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { HorizontalNFTGrid } from "@/components/collections/HorizontalNFTGrid";
-import { NFTSortedList } from "@/components/collections/NFTSortedList";
-import { useUserContracts } from "@/hooks/useUserContracts";
-import { ethers } from "ethers";
+import { useAllMarketplaceListings } from "@/hooks/useAllMarketplaceListings";
+import { formatEther } from "viem";
 
 const Collections = () => {
-  const { marketplace, collection } = useUserContracts();
-  const [listedNFTs, setListedNFTs] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { listings, loading } = useAllMarketplaceListings();
 
   // Scroll to top on mount
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
-  // ✅ Load NFTs listed for sale
-  useEffect(() => {
-    const fetchListedNFTs = async () => {
-      if (!marketplace || !collection) return;
-
-      setLoading(true);
-      try {
-        const listings = await marketplace.getAllListings();
-        const activeListings = listings.filter((item: any) => item.active);
-
-        // Fetch token metadata for each listed NFT
-        const nftsWithMetadata = await Promise.all(
-          activeListings.map(async (item: any) => {
-            try {
-              const tokenURI = await collection.tokenURI(item.tokenId);
-              const response = await fetch(tokenURI);
-              const metadata = await response.json();
-
-              return {
-                tokenId: item.tokenId.toString(),
-                price: ethers.utils.formatEther(item.price),
-                seller: item.seller,
-                active: item.active,
-                ...metadata,
-              };
-            } catch (err) {
-              console.warn("Error fetching NFT metadata:", err);
-              return null;
-            }
-          }),
-        );
-
-        setListedNFTs(nftsWithMetadata.filter(Boolean));
-      } catch (err) {
-        console.error("Error loading listed NFTs:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchListedNFTs();
-  }, [marketplace, collection]);
-
-  const hasListedNFTs = !loading && listedNFTs.length > 0;
+  const hasListedNFTs = !loading && listings.length > 0;
 
   // ==============================
   // 🧱 UI
@@ -116,16 +70,26 @@ const Collections = () => {
             <p className="text-center text-muted-foreground">Loading NFTs...</p>
           ) : hasListedNFTs ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {listedNFTs.map((nft) => (
+              {listings.map((listing) => (
                 <div
-                  key={nft.tokenId}
+                  key={`${listing.collection}-${listing.tokenId.toString()}`}
                   className="border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card"
                 >
-                  <img src={nft.image} alt={nft.name} className="w-full h-56 object-cover" />
+                  <img 
+                    src={listing.metadata?.image || '/placeholder.svg'} 
+                    alt={listing.metadata?.name || `NFT #${listing.tokenId.toString()}`} 
+                    className="w-full h-56 object-cover" 
+                  />
                   <div className="p-4 space-y-2">
-                    <h3 className="font-bold text-lg truncate">{nft.name}</h3>
-                    <p className="text-sm text-muted-foreground truncate">{nft.description}</p>
-                    <p className="text-sm font-semibold text-primary">{nft.price} ETH</p>
+                    <h3 className="font-bold text-lg truncate">
+                      {listing.metadata?.name || `NFT #${listing.tokenId.toString()}`}
+                    </h3>
+                    <p className="text-sm text-muted-foreground truncate">
+                      {listing.metadata?.description || 'No description'}
+                    </p>
+                    <p className="text-sm font-semibold text-primary">
+                      {formatEther(listing.price)} G
+                    </p>
                   </div>
                 </div>
               ))}
