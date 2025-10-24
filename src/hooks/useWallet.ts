@@ -91,6 +91,29 @@ export const useWalletConnection = () => {
 
       console.log('User found, setting user data:', data);
       setUser(data);
+      
+      // Fetch and update .g domain if user doesn't have one set or has default name
+      if (!data.display_name || data.display_name.startsWith('User 0x')) {
+        console.log('Checking for .g domain for user...');
+        try {
+          const { data: domainData } = await supabase.functions.invoke('fetch-g-domain', {
+            body: { walletAddress }
+          });
+          
+          if (domainData?.success && domainData.domainName) {
+            console.log('Updated display name to .g domain:', domainData.domainName);
+            // Refresh user data to get updated display name
+            const { data: updatedUser } = await supabase
+              .from('users')
+              .select('*')
+              .eq('wallet_address', walletAddress)
+              .single();
+            if (updatedUser) setUser(updatedUser);
+          }
+        } catch (domainError) {
+          console.error('Error fetching .g domain:', domainError);
+        }
+      }
     } catch (error) {
       console.error('Error fetching user:', error);
     }
