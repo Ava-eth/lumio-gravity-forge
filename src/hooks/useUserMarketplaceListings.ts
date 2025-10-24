@@ -251,11 +251,11 @@ export const useUserMarketplaceListings = (userAddress?: string) => {
 
     fetchUserListings()
     
-    // Set up auto-refresh every 30 seconds for user's listings/auctions
+    // Set up auto-refresh every 60 seconds (1 minute) for user's listings/auctions
     if (collections && publicClient && userAddress) {
       intervalId = setInterval(() => {
         fetchUserListings()
-      }, 30000)
+      }, 60000)
     }
     
     return () => {

@@ -137,8 +137,8 @@ export const useAllMarketplaceListingsOptimized = () => {
       return { listings: activeListings, auctions: activeAuctions };
     },
     enabled: !!publicClient,
-    refetchInterval: 30000, // Auto-refresh every 30 seconds to keep in sync with blockchain
-    staleTime: 20000, // Consider data stale after 20 seconds
+    refetchInterval: 60000, // Auto-refresh every 60 seconds (1 minute)
+    staleTime: 50000, // Consider data stale after 50 seconds
   });
 
   const listings = data?.listings || [];
