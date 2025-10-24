@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react'
-import { useWriteContract, useWaitForTransactionReceipt, useAccount, useReadContract } from 'wagmi'
+import { useWriteContract, useWaitForTransactionReceipt, useAccount, useReadContract, useSwitchChain } from 'wagmi'
 import { gravityChain } from '@/config/wagmi'
 import { useToast } from '@/components/ui/use-toast'
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts'
 
 export const useMarketplace = () => {
   const { toast } = useToast()
-  const { address } = useAccount()
+  const { address, chain } = useAccount()
+  const { switchChainAsync } = useSwitchChain()
   const { writeContractAsync, data: hash, isPending } = useWriteContract()
   const { isLoading: isConfirming, isSuccess: isConfirmed } = useWaitForTransactionReceipt({ hash })
 
@@ -25,6 +26,26 @@ export const useMarketplace = () => {
       setPendingWithdrawal(pendingAmount as bigint)
     }
   }, [pendingAmount])
+
+  // Helper function to ensure user is on Gravity chain
+  const ensureGravityChain = async () => {
+    if (chain?.id !== gravityChain.id) {
+      toast({
+        title: "Switching Network",
+        description: "Please approve the network switch to Gravity Chain",
+      })
+      try {
+        await switchChainAsync({ chainId: gravityChain.id })
+      } catch (error: any) {
+        toast({
+          title: "Network Switch Required",
+          description: "You must be on Gravity Chain to perform this action",
+          variant: "destructive",
+        })
+        throw new Error("Network switch required")
+      }
+    }
+  }
 
 
   const listNFT = async (
@@ -83,6 +104,8 @@ export const useMarketplace = () => {
 
   const buyNFT = async (collectionAddress: string, tokenId: bigint, price: bigint) => {
     try {
+      await ensureGravityChain()
+      
       await writeContractAsync({
         abi: MARKETPLACE_ABI,
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
@@ -115,6 +138,8 @@ export const useMarketplace = () => {
     allowedBidder: string = '0x0000000000000000000000000000000000000000'
   ) => {
     try {
+      await ensureGravityChain()
+      
       await writeContractAsync({
         abi: MARKETPLACE_ABI,
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
@@ -139,6 +164,8 @@ export const useMarketplace = () => {
 
   const placeBid = async (collectionAddress: string, tokenId: bigint, bidAmount: bigint) => {
     try {
+      await ensureGravityChain()
+      
       await writeContractAsync({
         abi: MARKETPLACE_ABI,
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
@@ -164,6 +191,8 @@ export const useMarketplace = () => {
 
   const endAuction = async (collectionAddress: string, tokenId: bigint) => {
     try {
+      await ensureGravityChain()
+      
       await writeContractAsync({
         abi: MARKETPLACE_ABI,
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
