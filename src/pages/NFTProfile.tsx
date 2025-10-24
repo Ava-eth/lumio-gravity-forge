@@ -91,14 +91,14 @@ export default function NFTProfile() {
         setOwner(nftOwner);
 
         // Get or create NFT in database
-        const { data: nft } = await supabase
+        const { data: nft, error: nftError } = await supabase
           .from('nfts')
           .select('id')
           .eq('contract_address', collectionAddress.toLowerCase())
           .eq('token_id', parseInt(tokenId))
-          .single();
+          .maybeSingle();
 
-        if (nft) {
+        if (!nftError && nft) {
           setNftId(nft.id);
           
           // Record view (only once per user)
