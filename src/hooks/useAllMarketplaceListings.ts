@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { usePublicClient, useReadContract } from 'wagmi'
-import { MARKETPLACE_CONTRACT_ADDRESS, NFT_COLLECTION_FACTORY_CONFIG, NFT_COLLECTION_ABI } from '@/config/contracts'
+import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI, NFT_COLLECTION_FACTORY_CONFIG, NFT_COLLECTION_ABI } from '@/config/contracts'
 
 export interface MarketplaceListing {
   collection: string
@@ -17,12 +17,31 @@ export interface MarketplaceListing {
   }
 }
 
+export interface MarketplaceAuction {
+  collection: string
+  tokenId: bigint
+  seller: string
+  minBid: bigint
+  highestBid: bigint
+  highestBidder: string
+  endTime: bigint
+  isPrivate: boolean
+  allowedBidder: string
+  metadata?: {
+    name: string
+    description: string
+    image: string
+    attributes: any[]
+  }
+}
+
 /**
- * Hook to fetch ALL marketplace listings across all collections
+ * Hook to fetch ALL marketplace listings and auctions across all collections
  * This is for the global marketplace/explore view
  */
 export const useAllMarketplaceListings = () => {
   const [listings, setListings] = useState<MarketplaceListing[]>([])
+  const [auctions, setAuctions] = useState<MarketplaceAuction[]>([])
   const [loading, setLoading] = useState(true)
   const publicClient = usePublicClient()
 
@@ -34,8 +53,8 @@ export const useAllMarketplaceListings = () => {
   })
 
   useEffect(() => {
-    const fetchAllListings = async () => {
-      console.log('🌍 Fetching ALL marketplace listings across collections')
+    const fetchAllListingsAndAuctions = async () => {
+      console.log('🌍 Fetching ALL marketplace listings and auctions across collections')
       
       if (!collections || !(collections as string[]).length || !publicClient) {
         console.log('❌ Missing requirements for marketplace listings')
@@ -45,6 +64,7 @@ export const useAllMarketplaceListings = () => {
 
       setLoading(true)
       const allListings: MarketplaceListing[] = []
+      const allAuctions: MarketplaceAuction[] = []
 
       try {
         for (const collection of collections as string[]) {
@@ -110,7 +130,8 @@ export const useAllMarketplaceListings = () => {
 
               if (!active) continue
 
-              // Fetch metadata (same logic as Listed tab)
+              // Fetch metadata for listing
+              let metadata = undefined
               try {
                 // @ts-ignore
                 const tokenURIResult = await publicClient.readContract({
@@ -138,32 +159,53 @@ export const useAllMarketplaceListings = () => {
                   throw new Error(`Failed to fetch metadata: ${response.status}`)
                 }
                 
-                const metadata = await response.json()
+                metadata = await response.json()
 
                 if (metadata.image?.startsWith('ipfs://')) {
                   metadata.image = metadata.image.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/')
                 }
-
-                allListings.push({
-                  collection,
-                  tokenId,
-                  seller,
-                  price,
-                  isPrivate,
-                  allowedBuyer,
-                  metadata,
-                })
               } catch (metaErr) {
                 console.error(`Failed to fetch metadata for ${collection}/${tokenId}:`, metaErr)
-                // Add without metadata
-                allListings.push({
-                  collection,
-                  tokenId,
-                  seller,
-                  price,
-                  isPrivate,
-                  allowedBuyer,
+              }
+
+              allListings.push({
+                collection,
+                tokenId,
+                seller,
+                price,
+                isPrivate,
+                allowedBuyer,
+                metadata,
+              })
+
+              // Check auction for the same NFT
+              try {
+                // @ts-ignore
+                const auctionData = await publicClient.readContract({
+                  address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+                  abi: MARKETPLACE_ABI,
+                  functionName: 'auctions',
+                  args: [collection as `0x${string}`, tokenId],
                 })
+
+                const [, , auctionSeller, minBid, highestBid, highestBidder, endTime, auctionActive, auctionIsPrivate, allowedBidder] = auctionData as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean, boolean, string]
+
+                if (auctionActive) {
+                  allAuctions.push({
+                    collection,
+                    tokenId,
+                    seller: auctionSeller,
+                    minBid,
+                    highestBid,
+                    highestBidder,
+                    endTime,
+                    isPrivate: auctionIsPrivate,
+                    allowedBidder,
+                    metadata,
+                  })
+                }
+              } catch (auctionErr) {
+                // Auction doesn't exist or error, continue
               }
             } catch (err) {
               console.error(`Error checking token ${tokenId} in ${collection}:`, err)
@@ -172,21 +214,24 @@ export const useAllMarketplaceListings = () => {
           }
         }
 
-        console.log(`✅ Found ${allListings.length} total marketplace listings`)
+        console.log(`✅ Found ${allListings.length} listings and ${allAuctions.length} auctions`)
         setListings(allListings)
+        setAuctions(allAuctions)
       } catch (error) {
-        console.error('❌ Error fetching marketplace listings:', error)
+        console.error('❌ Error fetching marketplace data:', error)
       } finally {
         setLoading(false)
       }
     }
 
-    fetchAllListings()
+    fetchAllListingsAndAuctions()
   }, [collections, publicClient])
 
   return {
     listings,
+    auctions,
     loading,
     totalListings: listings.length,
+    totalAuctions: auctions.length,
   }
 }
