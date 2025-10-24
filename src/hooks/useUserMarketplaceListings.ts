@@ -50,6 +50,8 @@ export const useUserMarketplaceListings = (userAddress?: string) => {
   })
 
   useEffect(() => {
+    let intervalId: NodeJS.Timeout;
+    
     const fetchUserListings = async () => {
       console.log(`👤 Fetching marketplace listings for user: ${userAddress}`)
       
@@ -248,6 +250,19 @@ export const useUserMarketplaceListings = (userAddress?: string) => {
     }
 
     fetchUserListings()
+    
+    // Set up auto-refresh every 30 seconds for user's listings/auctions
+    if (collections && publicClient && userAddress) {
+      intervalId = setInterval(() => {
+        fetchUserListings()
+      }, 30000)
+    }
+    
+    return () => {
+      if (intervalId) {
+        clearInterval(intervalId)
+      }
+    }
   }, [collections, publicClient, userAddress])
 
   return {
