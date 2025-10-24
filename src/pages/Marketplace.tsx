@@ -13,9 +13,9 @@ import { Card } from "@/components/ui/card";
 export default function Marketplace() {
   const [sortBy, setSortBy] = useState("recent");
   const [viewMode, setViewMode] = useState("grid");
-  const [activeTab, setActiveTab] = useState<"all" | "listings">("all");
+  const [activeTab, setActiveTab] = useState<"all" | "listings" | "auctions">("all");
   
-  const { listings, loading, isRefreshing, refresh } = useAllMarketplaceListingsOptimized();
+  const { listings, auctions, loading, isRefreshing, refresh } = useAllMarketplaceListingsOptimized();
 
   const handleSort = (value: string) => {
     setSortBy(value);
@@ -87,14 +87,21 @@ export default function Marketplace() {
             variant={activeTab === "all" ? "default" : "outline"}
             onClick={() => setActiveTab("all")}
           >
-            All Items
+            All Items ({listings.length + auctions.length})
           </Button>
           <Button
             variant={activeTab === "listings" ? "default" : "outline"}
             onClick={() => setActiveTab("listings")}
           >
             <ShoppingCart className="w-4 h-4 mr-2" />
-            Buy Now
+            Buy Now ({listings.length})
+          </Button>
+          <Button
+            variant={activeTab === "auctions" ? "default" : "outline"}
+            onClick={() => setActiveTab("auctions")}
+          >
+            <Gavel className="w-4 h-4 mr-2" />
+            Auctions ({auctions.length})
           </Button>
         </div>
 
@@ -109,7 +116,7 @@ export default function Marketplace() {
               </div>
             ))}
           </div>
-        ) : listings.length > 0 ? (
+        ) : (listings.length > 0 || auctions.length > 0) ? (
           <div className={viewMode === "grid" 
             ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" 
             : "flex flex-col gap-3 max-w-4xl mx-auto"
@@ -117,7 +124,7 @@ export default function Marketplace() {
             {/* Show listings */}
             {(activeTab === "all" || activeTab === "listings") && listings.map((listing) => (
               <NFTMarketplaceCard 
-                key={`${listing.collection}-${listing.tokenId}`}
+                key={`listing-${listing.collection}-${listing.tokenId}`}
                 listing={{
                   collection: listing.collection,
                   tokenId: listing.tokenId,
@@ -131,14 +138,80 @@ export default function Marketplace() {
                 metadata={listing.metadata}
               />
             ))}
+            
+            {/* Show auctions */}
+            {(activeTab === "all" || activeTab === "auctions") && auctions.map((auction) => (
+              <Card key={`auction-${auction.collection}-${auction.tokenId}`} className="overflow-hidden">
+                <div className="aspect-square relative">
+                  {auction.metadata.image ? (
+                    <img 
+                      src={auction.metadata.image} 
+                      alt={auction.metadata.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-muted flex items-center justify-center">
+                      <Gavel className="w-12 h-12 text-muted-foreground" />
+                    </div>
+                  )}
+                  <div className="absolute top-2 right-2">
+                    <span className="bg-primary text-primary-foreground px-2 py-1 rounded-md text-xs font-medium">
+                      Auction
+                    </span>
+                  </div>
+                </div>
+                <div className="p-4">
+                  <h3 className="font-semibold mb-1">
+                    {auction.metadata.name || `Token #${auction.tokenId}`}
+                  </h3>
+                  <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
+                    {auction.metadata.description}
+                  </p>
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Min Bid:</span>
+                      <span className="font-medium">{formatEther(auction.minBid)} G</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Current:</span>
+                      <span className="font-medium text-primary">
+                        {auction.highestBid > 0n ? formatEther(auction.highestBid) : '0'} G
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Ends:</span>
+                      <span className="font-medium">
+                        {new Date(Number(auction.endTime) * 1000).toLocaleDateString()}
+                      </span>
+                    </div>
+                  </div>
+                  <Button className="w-full mt-4" size="sm">
+                    <Gavel className="w-4 h-4 mr-2" />
+                    Place Bid
+                  </Button>
+                </div>
+              </Card>
+            ))}
           </div>
         ) : (
           <div className="text-center py-12">
-            <ShoppingCart className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-            <h3 className="text-lg font-semibold mb-2">No Active Listings</h3>
-            <p className="text-muted-foreground">
-              No NFTs are currently listed for sale. Be the first to list one!
-            </p>
+            {activeTab === "auctions" ? (
+              <>
+                <Gavel className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                <h3 className="text-lg font-semibold mb-2">No Active Auctions</h3>
+                <p className="text-muted-foreground">
+                  No NFTs are currently in auction. Check back later!
+                </p>
+              </>
+            ) : (
+              <>
+                <ShoppingCart className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                <h3 className="text-lg font-semibold mb-2">No Active Listings</h3>
+                <p className="text-muted-foreground">
+                  No NFTs are currently listed for sale. Be the first to list one!
+                </p>
+              </>
+            )}
           </div>
         )}
       </main>
