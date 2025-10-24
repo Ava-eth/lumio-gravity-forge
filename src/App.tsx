@@ -18,6 +18,7 @@ import About from "./pages/About";
 import Terms from "./pages/Terms";
 import Privacy from "./pages/Privacy";
 import MintedNFTs from "./pages/MintedNFTs";
+import NFTProfile from "./pages/NFTProfile";
 import NotFound from "./pages/NotFound";
 
 // Set to true to enable maintenance mode
@@ -58,6 +59,7 @@ const App = () => {
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/minted-nfts" element={<MintedNFTs />} />
+            <Route path="/nft/:collectionAddress/:tokenId" element={<NFTProfile />} />
 
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

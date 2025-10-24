@@ -2,6 +2,7 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ShoppingCart, User } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { useWallet } from "@/hooks/useWallet";
 import type { Listing } from "@/hooks/useMarketplaceListings";
@@ -20,20 +21,27 @@ interface NFTMarketplaceCardProps {
 export function NFTMarketplaceCard({ listing, collectionAddress, metadata }: NFTMarketplaceCardProps) {
   const { buyNFT, delistNFT, isPending } = useMarketplace();
   const { isConnected, address } = useWallet();
+  const navigate = useNavigate();
 
-  const handleBuyNFT = () => {
+  const handleBuyNFT = (e: React.MouseEvent) => {
+    e.stopPropagation();
     buyNFT(collectionAddress, listing.tokenId, listing.price);
   };
 
-  const handleDelist = () => {
+  const handleDelist = (e: React.MouseEvent) => {
+    e.stopPropagation();
     delistNFT(collectionAddress, listing.tokenId);
+  };
+
+  const handleCardClick = () => {
+    navigate(`/nft/${collectionAddress}/${listing.tokenId}`);
   };
 
   const isOwner = address?.toLowerCase() === listing.seller.toLowerCase();
   const price = (Number(listing.price) / 1e18).toFixed(4);
 
   return (
-    <Card className="overflow-hidden hover:shadow-lg transition-shadow">
+    <Card className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer" onClick={handleCardClick}>
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           {metadata?.name ? (
