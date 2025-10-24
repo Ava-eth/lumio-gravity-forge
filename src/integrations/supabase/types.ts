@@ -1168,6 +1168,8 @@ export type Database = {
           contract_name: string
           contract_symbol: string
           deployed_at: string
+          display_image: string
+          is_public: boolean
           is_verified: boolean
           max_supply: number
           mint_price: number
