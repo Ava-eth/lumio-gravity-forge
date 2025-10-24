@@ -1,25 +1,20 @@
-import { useParams, useNavigate } from 'react-router-dom';
-import { useEffect, useState } from 'react';
-import { useReadContract, usePublicClient } from 'wagmi';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  ArrowLeft, 
-  Share2, 
-  ShoppingCart,
-  ExternalLink,
-  Heart
-} from 'lucide-react';
-import { useMarketplace } from '@/hooks/useMarketplace';
-import { useWallet } from '@/hooks/useWallet';
-import { useMarketplaceListing } from '@/hooks/useMarketplaceListings';
-import { useToast } from '@/hooks/use-toast';
-import { formatEther } from 'viem';
-import { useNFTLike } from '@/hooks/useNFTLike';
-import { useNFTView } from '@/hooks/useNFTView';
+import { useParams, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useReadContract, usePublicClient } from "wagmi";
+import { Navbar } from "@/components/layout/navbar";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ArrowLeft, Share2, ShoppingCart, ExternalLink, Heart } from "lucide-react";
+import { useMarketplace } from "@/hooks/useMarketplace";
+import { useWallet } from "@/hooks/useWallet";
+import { useMarketplaceListing } from "@/hooks/useMarketplaceListings";
+import { useToast } from "@/hooks/use-toast";
+import { formatEther } from "viem";
+import { useNFTLike } from "@/hooks/useNFTLike";
+import { useNFTView } from "@/hooks/useNFTView";
 
 const NFT_COLLECTION_ABI = [
   {
@@ -47,26 +42,26 @@ export default function NFTProfile() {
   const { buyNFT, isPending } = useMarketplace();
 
   const [metadata, setMetadata] = useState<any>(null);
-  const [owner, setOwner] = useState<string>('');
+  const [owner, setOwner] = useState<string>("");
 
   // Get listing/auction data
   const { listing, auction, isListed, isAuction } = useMarketplaceListing(
     collectionAddress as `0x${string}`,
-    tokenId ? BigInt(tokenId) : undefined
+    tokenId ? BigInt(tokenId) : undefined,
   );
 
   // Determine the actual owner (seller if listed, blockchain owner otherwise)
   const actualOwner = isListed && listing?.seller ? listing.seller : owner;
 
   // Like and view functionality - use actual owner
-  const { isLiked, toggleLike, isLoading: isLikeLoading } = useNFTLike(
-    collectionAddress || '',
-    tokenId || '',
-    actualOwner
-  );
-  
+  const {
+    isLiked,
+    toggleLike,
+    isLoading: isLikeLoading,
+  } = useNFTLike(collectionAddress || "", tokenId || "", actualOwner);
+
   // Record view automatically - use actual owner
-  useNFTView(collectionAddress || '', tokenId || '', actualOwner);
+  useNFTView(collectionAddress || "", tokenId || "", actualOwner);
 
   // Fetch NFT metadata
   useEffect(() => {
@@ -75,45 +70,45 @@ export default function NFTProfile() {
     const fetchNFTData = async () => {
       try {
         // Get token URI
-        const tokenURI = await publicClient.readContract({
+        const tokenURI = (await publicClient.readContract({
           address: collectionAddress as `0x${string}`,
           abi: NFT_COLLECTION_ABI,
-          functionName: 'tokenURI',
+          functionName: "tokenURI",
           args: [BigInt(tokenId)],
-        } as any) as string;
+        } as any)) as string;
 
         // Get owner
-        const nftOwner = await publicClient.readContract({
+        const nftOwner = (await publicClient.readContract({
           address: collectionAddress as `0x${string}`,
           abi: NFT_COLLECTION_ABI,
-          functionName: 'ownerOf',
+          functionName: "ownerOf",
           args: [BigInt(tokenId)],
-        } as any) as string;
+        } as any)) as string;
 
         setOwner(nftOwner);
 
         // Fetch metadata
-        let httpUrl = tokenURI.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
+        let httpUrl = tokenURI.replace("ipfs://", "https://gateway.pinata.cloud/ipfs/");
         let response = await fetch(httpUrl);
-        
-        if (response.status === 404 && !httpUrl.endsWith('.json')) {
+
+        if (response.status === 404 && !httpUrl.endsWith(".json")) {
           response = await fetch(`${httpUrl}.json`);
         }
 
         if (response.ok) {
           const meta = await response.json();
           // Convert IPFS image URLs
-          if (meta.image?.startsWith('ipfs://')) {
-            meta.image = meta.image.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
+          if (meta.image?.startsWith("ipfs://")) {
+            meta.image = meta.image.replace("ipfs://", "https://gateway.pinata.cloud/ipfs/");
           }
           setMetadata(meta);
         }
       } catch (error) {
-        console.error('Error fetching NFT data:', error);
+        console.error("Error fetching NFT data:", error);
         toast({
-          title: 'Error',
-          description: 'Failed to load NFT data',
-          variant: 'destructive',
+          title: "Error",
+          description: "Failed to load NFT data",
+          variant: "destructive",
         });
       }
     };
@@ -126,30 +121,30 @@ export default function NFTProfile() {
     if (metadata) {
       // Update page title
       document.title = `${metadata.name} - Lumio NFT Marketplace`;
-      
+
       // Update meta tags for social sharing
       const updateMetaTag = (property: string, content: string) => {
         let tag = document.querySelector(`meta[property="${property}"]`) as HTMLMetaElement;
         if (!tag) {
-          tag = document.createElement('meta');
-          tag.setAttribute('property', property);
+          tag = document.createElement("meta");
+          tag.setAttribute("property", property);
           document.head.appendChild(tag);
         }
         tag.content = content;
       };
 
-      updateMetaTag('og:title', metadata.name);
-      updateMetaTag('og:description', metadata.description || 'View this NFT on Lumio Marketplace');
-      updateMetaTag('og:image', metadata.image);
-      updateMetaTag('og:url', window.location.href);
-      updateMetaTag('twitter:card', 'summary_large_image');
-      updateMetaTag('twitter:title', metadata.name);
-      updateMetaTag('twitter:description', metadata.description || 'View this NFT on Lumio Marketplace');
-      updateMetaTag('twitter:image', metadata.image);
+      updateMetaTag("og:title", metadata.name);
+      updateMetaTag("og:description", metadata.description || "View this NFT on Lumio Marketplace");
+      updateMetaTag("og:image", metadata.image);
+      updateMetaTag("og:url", window.location.href);
+      updateMetaTag("twitter:card", "summary_large_image");
+      updateMetaTag("twitter:title", metadata.name);
+      updateMetaTag("twitter:description", metadata.description || "View this NFT on Lumio Marketplace");
+      updateMetaTag("twitter:image", metadata.image);
     }
 
     return () => {
-      document.title = 'Lumio - The NFT Marketplace on Gravity Network';
+      document.title = "Lumio - The NFT Marketplace on Gravity Network";
     };
   }, [metadata]);
 
@@ -158,27 +153,26 @@ export default function NFTProfile() {
     await buyNFT(collectionAddress as `0x${string}`, BigInt(tokenId!), listing.price);
   };
 
-
   const handleShare = async () => {
     const url = window.location.href;
     try {
       await navigator.share({
-        title: metadata?.name || 'NFT',
-        text: metadata?.description || 'Check out this NFT on Lumio',
+        title: metadata?.name || "NFT",
+        text: metadata?.description || "Check out this NFT on Lumio",
         url,
       });
     } catch (error) {
       // Fallback to clipboard
       navigator.clipboard.writeText(url);
       toast({
-        title: 'Link copied!',
-        description: 'NFT link copied to clipboard',
+        title: "Link copied!",
+        description: "NFT link copied to clipboard",
       });
     }
   };
 
   const isOwner = address?.toLowerCase() === actualOwner?.toLowerCase();
-  const price = listing ? formatEther(listing.price) : auction ? formatEther(auction.minBid) : '0';
+  const price = listing ? formatEther(listing.price) : auction ? formatEther(auction.minBid) : "0";
 
   if (!metadata) {
     return (
@@ -196,14 +190,7 @@ export default function NFTProfile() {
       {/* Header */}
       <div className="border-b border-border bg-lumio-surface">
         <div className="container mx-auto px-4 py-4">
-          <Button 
-            variant="ghost" 
-            onClick={() => navigate(-1)}
-            className="mb-2"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back
-          </Button>
+          <Navbar />
         </div>
       </div>
 
@@ -220,13 +207,12 @@ export default function NFTProfile() {
                     alt={metadata.name}
                     className="w-full h-full object-cover"
                     onError={(e) => {
-                      (e.target as HTMLImageElement).style.display = 'none';
+                      (e.target as HTMLImageElement).style.display = "none";
                     }}
                   />
                 </div>
               </CardContent>
             </Card>
-
           </div>
 
           {/* Right: Details */}
@@ -240,14 +226,14 @@ export default function NFTProfile() {
                 </div>
                 <div className="flex gap-2">
                   {isConnected && (
-                    <Button 
-                      variant="outline" 
-                      size="icon" 
+                    <Button
+                      variant="outline"
+                      size="icon"
                       onClick={toggleLike}
                       disabled={isLikeLoading}
                       className={isLiked ? "text-red-500 hover:text-red-600" : ""}
                     >
-                      <Heart className={`w-4 h-4 ${isLiked ? 'fill-current' : ''}`} />
+                      <Heart className={`w-4 h-4 ${isLiked ? "fill-current" : ""}`} />
                     </Button>
                   )}
                   <Button variant="outline" size="icon" onClick={handleShare}>
@@ -275,9 +261,7 @@ export default function NFTProfile() {
 
               {(isListed || isAuction) && (
                 <div>
-                  <p className="text-sm text-muted-foreground mb-1">
-                    {isAuction ? 'Minimum Bid' : 'Price'}
-                  </p>
+                  <p className="text-sm text-muted-foreground mb-1">{isAuction ? "Minimum Bid" : "Price"}</p>
                   <p className="text-4xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
                     {price} G
                   </p>
@@ -286,14 +270,9 @@ export default function NFTProfile() {
 
               {/* Buy Button */}
               {isListed && isConnected && !isOwner && (
-                <Button 
-                  onClick={handleBuy} 
-                  disabled={isPending}
-                  size="lg"
-                  className="w-full"
-                >
+                <Button onClick={handleBuy} disabled={isPending} size="lg" className="w-full">
                   <ShoppingCart className="w-5 h-5 mr-2" />
-                  {isPending ? 'Buying...' : `Buy for ${price} G`}
+                  {isPending ? "Buying..." : `Buy for ${price} G`}
                 </Button>
               )}
 
@@ -340,7 +319,7 @@ export default function NFTProfile() {
                 <div className="space-y-2">
                   <div className="flex justify-between">
                     <span className="text-sm text-muted-foreground">Contract</span>
-                    <a 
+                    <a
                       href={`https://explorer.gravity.xyz/address/${collectionAddress}`}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -364,7 +343,6 @@ export default function NFTProfile() {
                   </div>
                 </div>
               </TabsContent>
-
             </Tabs>
           </div>
         </div>
