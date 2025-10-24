@@ -12,13 +12,24 @@ export function useNFTView(collectionAddress: string, tokenId: string, ownerAddr
         // Get user ID if wallet is connected
         let userId = null;
         if (address) {
-          const { data: user } = await supabase
+          const { data: existingUser } = await supabase
             .from('users')
             .select('id')
             .eq('wallet_address', address.toLowerCase())
             .single();
           
-          if (user) userId = user.id;
+          if (!existingUser) {
+            // Create user if doesn't exist
+            const { data: newUser } = await supabase
+              .from('users')
+              .insert({ wallet_address: address.toLowerCase() })
+              .select('id')
+              .single();
+            
+            if (newUser) userId = newUser.id;
+          } else {
+            userId = existingUser.id;
+          }
         }
 
         // Insert view
