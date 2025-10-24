@@ -28,28 +28,38 @@ export function useUserStats(walletAddress: string) {
         return { totalSales: 0, totalNFTs: 0, followers: 0, totalVolume: 0 };
       }
 
-      // Get NFT count
+      // Get NFT count from metadata
       const { count: nftCount } = await supabase
-        .from('nfts')
+        .from('nft_metadata')
         .select('id', { count: 'exact' })
-        .eq('creator_id', user.id);
+        .eq('owner_address', walletAddress.toLowerCase());
 
-      // Get marketplace stats
-      const { data: marketplaceStats } = await supabase
-        .rpc('get_user_marketplace_stats', { user_wallet: walletAddress })
-        .single();
+      // Get total volume from all activities (sum of all G values)
+      const { data: volumeData } = await supabase
+        .from('activities')
+        .select('price')
+        .or(`seller_address.ilike.${walletAddress},buyer_address.ilike.${walletAddress}`);
+
+      const totalVolume = volumeData?.reduce((sum, activity) => sum + (Number(activity.price) || 0), 0) || 0;
+
+      // Get sales count
+      const { count: salesCount } = await supabase
+        .from('activities')
+        .select('id', { count: 'exact' })
+        .eq('activity_type', 'sale')
+        .ilike('seller_address', walletAddress);
 
       // Get real followers count
       const { count: followersCount } = await supabase
         .from('user_follows')
-        .select('id', { count: 'exact' })
+        .select('*', { count: 'exact', head: true })
         .eq('following_id', user.id);
 
       return {
-        totalSales: marketplaceStats?.items_sold || 0,
+        totalSales: salesCount || 0,
         totalNFTs: nftCount || 0,
         followers: followersCount || 0,
-        totalVolume: marketplaceStats?.total_sales_value || 0
+        totalVolume: totalVolume
       };
     },
     enabled: !!walletAddress
