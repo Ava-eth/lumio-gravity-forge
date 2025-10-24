@@ -128,9 +128,7 @@ export const useAllMarketplaceListings = () => {
 
               const [, , seller, price, active, isPrivate, allowedBuyer] = listingData as readonly [string, bigint, string, bigint, boolean, boolean, string]
 
-              if (!active) continue
-
-              // Fetch metadata for listing
+              // Fetch metadata once (for both listing and auction)
               let metadata = undefined
               try {
                 // @ts-ignore
@@ -168,17 +166,20 @@ export const useAllMarketplaceListings = () => {
                 console.error(`Failed to fetch metadata for ${collection}/${tokenId}:`, metaErr)
               }
 
-              allListings.push({
-                collection,
-                tokenId,
-                seller,
-                price,
-                isPrivate,
-                allowedBuyer,
-                metadata,
-              })
+              // Add to listings if active
+              if (active) {
+                allListings.push({
+                  collection,
+                  tokenId,
+                  seller,
+                  price,
+                  isPrivate,
+                  allowedBuyer,
+                  metadata,
+                })
+              }
 
-              // Check auction for the same NFT
+              // Check auction independently (NFT can be in auction without active listing)
               try {
                 // @ts-ignore
                 const auctionData = await publicClient.readContract({
