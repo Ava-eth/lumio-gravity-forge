@@ -544,7 +544,7 @@ export const ERC20_FACTORY_CONFIG = {
         { indexed: false, internalType: "string", name: "symbol", type: "string" },
         { indexed: false, internalType: "uint256", name: "supply", type: "uint256" }
       ],
-      name: "TokenDeployed",
+      name: "DeployToken",
       type: "event"
     },
     {
