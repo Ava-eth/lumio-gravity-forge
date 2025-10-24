@@ -1,6 +1,30 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
+const GRAVITY_CHAIN_ID = 1625;
+
+// Helper to resolve .g domain to wallet address
+async function resolveGDomain(gDomain: string): Promise<string | null> {
+  try {
+    const response = await fetch(
+      `https://nameapi.space.id/getAddress?chainid=${GRAVITY_CHAIN_ID}&name=${gDomain}`
+    );
+    
+    if (!response.ok) return null;
+    
+    const data = await response.json();
+    
+    if (data.code === 0 && data.data?.address) {
+      return data.data.address;
+    }
+    
+    return null;
+  } catch (error) {
+    console.error('Error resolving .g domain:', error);
+    return null;
+  }
+}
+
 export interface SearchResult {
   id: string;
   type: 'nft' | 'user' | 'collection';
@@ -12,6 +36,7 @@ export interface SearchResult {
   likes?: number;
   wallet_address?: string;
   is_verified_creator?: boolean;
+  has_g_domain?: boolean;
 }
 
 export function useSearch() {
@@ -52,11 +77,26 @@ export function useSearch() {
   };
 
   const searchUsers = async (searchQuery: string) => {
-    const { data: users } = await supabase
+    // Check if searching by .g domain
+    let resolvedWallet: string | null = null;
+    if (searchQuery.toLowerCase().endsWith('.g')) {
+      resolvedWallet = await resolveGDomain(searchQuery);
+    }
+
+    // Build the query
+    let query = supabase
       .from('users')
-      .select('id, display_name, bio, avatar_url, wallet_address, is_verified_creator')
-      .or(`display_name.ilike.%${searchQuery}%,bio.ilike.%${searchQuery}%,wallet_address.ilike.%${searchQuery}%`)
-      .limit(10);
+      .select('id, display_name, bio, avatar_url, wallet_address, is_verified_creator, has_g_domain');
+
+    // If we resolved a .g domain, search by wallet address
+    if (resolvedWallet) {
+      query = query.eq('wallet_address', resolvedWallet);
+    } else {
+      // Normal search: display_name, bio, or wallet_address
+      query = query.or(`display_name.ilike.%${searchQuery}%,bio.ilike.%${searchQuery}%,wallet_address.ilike.%${searchQuery}%`);
+    }
+
+    const { data: users } = await query.limit(10);
 
     return users?.map(user => ({
       id: user.id,
@@ -65,7 +105,8 @@ export function useSearch() {
       description: user.bio,
       image: user.avatar_url,
       wallet_address: user.wallet_address,
-      is_verified_creator: user.is_verified_creator
+      is_verified_creator: user.is_verified_creator,
+      has_g_domain: user.has_g_domain
     })) || [];
   };
 

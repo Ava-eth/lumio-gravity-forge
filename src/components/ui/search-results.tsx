@@ -89,6 +89,11 @@ export function SearchResults({ results, onResultClick }: SearchResultsProps) {
                 <h4 className="font-medium text-foreground truncate">
                   {result.title}
                 </h4>
+                {result.has_g_domain && result.title.endsWith('.g') && (
+                  <Badge variant="outline" className="text-xs bg-blue-500/10 text-blue-500 border-blue-500/20">
+                    .g
+                  </Badge>
+                )}
                 <Badge 
                   variant="secondary" 
                   className={`text-xs ${getTypeColor(result.type === 'user' && result.is_verified_creator ? 'creator' : result.type)}`}
