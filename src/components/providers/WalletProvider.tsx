@@ -5,6 +5,7 @@ import { config } from '@/config/wagmi';
 import { WalletContext, useWalletConnection } from '@/hooks/useWallet';
 import { gravityChain } from '@/config/wagmi';
 import { useToast } from '@/hooks/use-toast';
+import { useGDomain } from '@/hooks/useGDomain';
 
 interface WalletProviderProps {
   children: ReactNode;
@@ -16,14 +17,34 @@ function WalletMonitor({ children }: { children: ReactNode }) {
   const { address, chain, isConnected } = useAccount();
   const { switchChain } = useSwitchChain();
   const { toast } = useToast();
+  const { fetchAndUpdateGDomain } = useGDomain();
   const hasCheckedNetwork = useRef(false);
+  const hasCheckedGDomain = useRef(false);
 
-  // Log wallet changes (state updates will be handled by useWalletConnection hook)
+  // Log wallet changes and fetch .g domain
   useEffect(() => {
     if (address) {
       console.log('Wallet connected:', address);
+      
+      // Auto-fetch .g domain if not already checked
+      if (!hasCheckedGDomain.current) {
+        hasCheckedGDomain.current = true;
+        fetchAndUpdateGDomain(address, false).then(result => {
+          if (result?.success && result.domainName) {
+            toast({
+              title: ".g Domain Found!",
+              description: `Your display name has been updated to ${result.domainName}`,
+            });
+          }
+        }).catch(err => {
+          console.error('Failed to fetch .g domain:', err);
+        });
+      }
+    } else {
+      // Reset flag when disconnected
+      hasCheckedGDomain.current = false;
     }
-  }, [address]);
+  }, [address, fetchAndUpdateGDomain, toast]);
 
   // Force switch to Gravity network on connection
   useEffect(() => {
