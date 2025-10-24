@@ -10,13 +10,16 @@ import {
   ArrowLeft, 
   Share2, 
   ShoppingCart,
-  ExternalLink
+  ExternalLink,
+  Heart
 } from 'lucide-react';
 import { useMarketplace } from '@/hooks/useMarketplace';
 import { useWallet } from '@/hooks/useWallet';
 import { useMarketplaceListing } from '@/hooks/useMarketplaceListings';
 import { useToast } from '@/hooks/use-toast';
 import { formatEther } from 'viem';
+import { useNFTLike } from '@/hooks/useNFTLike';
+import { useNFTView } from '@/hooks/useNFTView';
 
 const NFT_COLLECTION_ABI = [
   {
@@ -45,6 +48,16 @@ export default function NFTProfile() {
 
   const [metadata, setMetadata] = useState<any>(null);
   const [owner, setOwner] = useState<string>('');
+
+  // Like and view functionality
+  const { isLiked, toggleLike, isLoading: isLikeLoading } = useNFTLike(
+    collectionAddress || '',
+    tokenId || '',
+    owner
+  );
+  
+  // Record view automatically
+  useNFTView(collectionAddress || '', tokenId || '', owner);
 
   // Get listing/auction data
   const { listing, auction, isListed, isAuction } = useMarketplaceListing(
@@ -223,6 +236,17 @@ export default function NFTProfile() {
                   <p className="text-muted-foreground">{metadata.description}</p>
                 </div>
                 <div className="flex gap-2">
+                  {isConnected && (
+                    <Button 
+                      variant="outline" 
+                      size="icon" 
+                      onClick={toggleLike}
+                      disabled={isLikeLoading}
+                      className={isLiked ? "text-red-500 hover:text-red-600" : ""}
+                    >
+                      <Heart className={`w-4 h-4 ${isLiked ? 'fill-current' : ''}`} />
+                    </Button>
+                  )}
                   <Button variant="outline" size="icon" onClick={handleShare}>
                     <Share2 className="w-4 h-4" />
                   </Button>
