@@ -685,6 +685,16 @@ export default function Profile() {
               <TabsContent value="nfts" className="mt-6">
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="text-lg font-semibold">Wallet NFTs</h3>
+                  {isOwnProfile && (
+                    <Button 
+                      onClick={refreshWalletNFTs} 
+                      disabled={isRefreshingWallet}
+                      size="sm"
+                      variant="outline"
+                    >
+                      {isRefreshingWallet ? 'Syncing...' : 'Sync NFTs'}
+                    </Button>
+                  )}
                 </div>
                 {isLoadingWalletNFTs ? <div className="text-center py-16">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
@@ -780,6 +790,16 @@ export default function Profile() {
               <TabsContent value="listed" className="mt-6">
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="text-lg font-semibold">Listed NFTs</h3>
+                  {isOwnProfile && (
+                    <Button 
+                      onClick={refreshListings} 
+                      disabled={isRefreshingListings}
+                      size="sm"
+                      variant="outline"
+                    >
+                      {isRefreshingListings ? 'Syncing...' : 'Sync Listings'}
+                    </Button>
+                  )}
                 </div>
                 {isLoadingMarketplace ? <div className="text-center py-16">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
