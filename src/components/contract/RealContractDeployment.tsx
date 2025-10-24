@@ -256,6 +256,21 @@ const { data: deployedCollections, refetch } = useReadContract({
         description: `Your NFT contract is live at ${deployedContractAddress.slice(0, 6)}...${deployedContractAddress.slice(-4)}`,
       });
 
+      // Trigger automatic metadata sync
+      try {
+        console.log('Triggering auto-sync for deployed collection:', deployedContractAddress);
+        await supabase.functions.invoke('sync-nft-metadata', {
+          body: { collectionAddress: deployedContractAddress }
+        });
+        toast({
+          title: "Metadata Sync Started",
+          description: "NFT data is being synced from blockchain",
+        });
+      } catch (syncError) {
+        console.error('Auto-sync failed:', syncError);
+        // Don't fail deployment if sync fails
+      }
+
     } catch (error: any) {
       console.error('❌ Error saving contract:', error);
       toast({
