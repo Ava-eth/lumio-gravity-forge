@@ -8,6 +8,7 @@ import { useMarketplace } from "@/hooks/useMarketplace";
 import { useWallet } from "@/hooks/useWallet";
 import { parseEther } from "viem";
 import { useNFTStats } from "@/hooks/useNFTStats";
+import { useNFTLike } from "@/hooks/useNFTLike";
 
 interface NFTCardProps {
   id?: string;
@@ -22,7 +23,7 @@ interface NFTCardProps {
   className?: string;
   isListView?: boolean;
   isListed?: boolean;
-  variant?: 'default' | 'horizontal';
+  variant?: "default" | "horizontal";
   showMetric?: boolean;
   metricValue?: number;
   metricType?: string;
@@ -46,27 +47,30 @@ export function NFTCard({
   className,
   isListView = false,
   isListed,
-  variant = 'default',
+  variant = "default",
   showMetric = false,
   metricValue = 0,
-  metricType = 'likes',
+  metricType = "likes",
   collectionAddress,
   tokenId,
   seller,
   isMarketplaceListing = false,
 }: NFTCardProps) {
-  const displayTitle = name || title || 'Untitled';
-  const displayPrice = typeof price === 'number' ? price.toString() : price;
+  const displayTitle = name || title || "Untitled";
+  const displayPrice = typeof price === "number" ? price.toString() : price;
   const navigate = useNavigate();
-  
+
   const { buyNFT, isPending } = useMarketplace();
   const { isConnected, address } = useWallet();
 
   // Fetch real-time stats from database if we have collection and token info
-  const { likes: dbLikes, views: dbViews } = useNFTStats(
-    collectionAddress || '',
-    tokenId?.toString() || '0'
-  );
+  const { likes: dbLikes, views: dbViews } = useNFTStats(collectionAddress || "", tokenId?.toString() || "0");
+
+  const {
+    isLiked,
+    toggleLike,
+    isLoading: isLikeLoading,
+  } = useNFTLike(collectionAddress || "", tokenId || "", actualOwner);
 
   // Use database stats if available, otherwise fall back to props
   const [isLiked, setIsLiked] = useState(false);
@@ -77,7 +81,7 @@ export function NFTCard({
   const handleLike = (e: React.MouseEvent) => {
     e.stopPropagation();
     setIsLiked(!isLiked);
-    setCurrentLikes(prev => isLiked ? prev - 1 : prev + 1);
+    setCurrentLikes((prev) => (isLiked ? prev - 1 : prev + 1));
   };
 
   const handleBuyNFT = (e: React.MouseEvent) => {
@@ -97,9 +101,11 @@ export function NFTCard({
     }
   };
 
-  if (isListView || variant === 'horizontal') {
+  if (isListView || variant === "horizontal") {
     return (
-      <Card className={`group overflow-hidden border-border bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-lumio-primary/20 ${className}`}>
+      <Card
+        className={`group overflow-hidden border-border bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-lumio-primary/20 ${className}`}
+      >
         <div className="flex cursor-pointer" onClick={handleCardClick}>
           <div className="relative w-32 h-32 flex-shrink-0 overflow-hidden">
             <img
@@ -123,13 +129,24 @@ export function NFTCard({
                     <Eye className="w-3 h-3 mr-1" />
                     {displayViews}
                   </Badge>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleLike}
-                    className="p-1 rounded-full"
-                  >
-                    <Heart className={`w-3 h-3 mr-1 ${isLiked ? 'fill-red-500 text-red-500' : 'text-foreground'}`} />
+                  <div className="flex gap-2">
+                    {isConnected && (
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={toggleLike}
+                        disabled={isLikeLoading}
+                        className={isLiked ? "text-red-500 hover:text-red-600" : ""}
+                      >
+                        <Heart className={`w-4 h-4 ${isLiked ? "fill-current" : ""}`} />
+                      </Button>
+                    )}
+                    <Button variant="outline" size="icon" onClick={handleShare}>
+                      <Share2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  <Button variant="ghost" size="sm" onClick={handleLike} className="p-1 rounded-full">
+                    <Heart className={`w-3 h-3 mr-1 ${isLiked ? "fill-red-500 text-red-500" : "text-foreground"}`} />
                     {displayLikes}
                   </Button>
                 </div>
@@ -148,7 +165,9 @@ export function NFTCard({
   }
 
   return (
-    <Card className={`group overflow-hidden border-border bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-lumio-primary/20 ${className}`}>
+    <Card
+      className={`group overflow-hidden border-border bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-lumio-primary/20 ${className}`}
+    >
       <div className="relative aspect-square overflow-hidden cursor-pointer" onClick={handleCardClick}>
         <img
           src={image}
@@ -169,7 +188,7 @@ export function NFTCard({
             onClick={handleLike}
             className="p-1 bg-background/80 backdrop-blur-sm rounded-full"
           >
-            <Heart className={`w-3 h-3 mr-1 ${isLiked ? 'fill-red-500 text-red-500' : 'text-foreground'}`} />
+            <Heart className={`w-3 h-3 mr-1 ${isLiked ? "fill-red-500 text-red-500" : "text-foreground"}`} />
             {displayLikes}
           </Button>
         </div>
@@ -193,29 +212,22 @@ export function NFTCard({
             </p>
           </div>
         </div>
-        
+
         {canBuy && (
-          <Button 
-            onClick={handleBuyNFT}
-            disabled={isPending}
-            className="w-full"
-            size="sm"
-          >
+          <Button onClick={handleBuyNFT} disabled={isPending} className="w-full" size="sm">
             <ShoppingCart className="w-4 h-4 mr-2" />
             {isPending ? "Buying..." : `Buy for ${displayPrice} ${currency}`}
           </Button>
         )}
-        
+
         {isMarketplaceListing && !isConnected && (
           <Button disabled variant="outline" className="w-full" size="sm">
             Connect Wallet to Buy
           </Button>
         )}
-        
+
         {isOwner && isMarketplaceListing && (
-          <div className="text-center text-sm text-muted-foreground">
-            You own this NFT
-          </div>
+          <div className="text-center text-sm text-muted-foreground">You own this NFT</div>
         )}
       </CardContent>
     </Card>
