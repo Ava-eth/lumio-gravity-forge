@@ -49,21 +49,24 @@ export default function NFTProfile() {
   const [metadata, setMetadata] = useState<any>(null);
   const [owner, setOwner] = useState<string>('');
 
-  // Like and view functionality
-  const { isLiked, toggleLike, isLoading: isLikeLoading } = useNFTLike(
-    collectionAddress || '',
-    tokenId || '',
-    owner
-  );
-  
-  // Record view automatically
-  useNFTView(collectionAddress || '', tokenId || '', owner);
-
   // Get listing/auction data
   const { listing, auction, isListed, isAuction } = useMarketplaceListing(
     collectionAddress as `0x${string}`,
     tokenId ? BigInt(tokenId) : undefined
   );
+
+  // Determine the actual owner (seller if listed, blockchain owner otherwise)
+  const actualOwner = isListed && listing?.seller ? listing.seller : owner;
+
+  // Like and view functionality - use actual owner
+  const { isLiked, toggleLike, isLoading: isLikeLoading } = useNFTLike(
+    collectionAddress || '',
+    tokenId || '',
+    actualOwner
+  );
+  
+  // Record view automatically - use actual owner
+  useNFTView(collectionAddress || '', tokenId || '', actualOwner);
 
   // Fetch NFT metadata
   useEffect(() => {
@@ -174,7 +177,7 @@ export default function NFTProfile() {
     }
   };
 
-  const isOwner = address?.toLowerCase() === owner?.toLowerCase();
+  const isOwner = address?.toLowerCase() === actualOwner?.toLowerCase();
   const price = listing ? formatEther(listing.price) : auction ? formatEther(auction.minBid) : '0';
 
   if (!metadata) {
@@ -266,7 +269,7 @@ export default function NFTProfile() {
               <div>
                 <p className="text-sm text-muted-foreground mb-1">Owner</p>
                 <p className="font-mono text-sm">
-                  {owner?.slice(0, 10)}...{owner?.slice(-8)}
+                  {actualOwner?.slice(0, 10)}...{actualOwner?.slice(-8)}
                 </p>
               </div>
 
