@@ -552,7 +552,7 @@ export type Database = {
           collection_address: string | null
           created_at: string
           id: string
-          nft_id: string
+          nft_id: string | null
           token_id: number | null
           user_id: string
         }
@@ -560,7 +560,7 @@ export type Database = {
           collection_address?: string | null
           created_at?: string
           id?: string
-          nft_id: string
+          nft_id?: string | null
           token_id?: number | null
           user_id: string
         }
@@ -568,7 +568,7 @@ export type Database = {
           collection_address?: string | null
           created_at?: string
           id?: string
-          nft_id?: string
+          nft_id?: string | null
           token_id?: number | null
           user_id?: string
         }
@@ -673,7 +673,7 @@ export type Database = {
           created_at: string
           id: string
           ip_address: string | null
-          nft_id: string
+          nft_id: string | null
           token_id: number | null
           user_id: string | null
         }
@@ -682,7 +682,7 @@ export type Database = {
           created_at?: string
           id?: string
           ip_address?: string | null
-          nft_id: string
+          nft_id?: string | null
           token_id?: number | null
           user_id?: string | null
         }
@@ -691,7 +691,7 @@ export type Database = {
           created_at?: string
           id?: string
           ip_address?: string | null
-          nft_id?: string
+          nft_id?: string | null
           token_id?: number | null
           user_id?: string | null
         }

@@ -73,8 +73,9 @@ export function useLike(collectionAddress?: string, tokenId?: string) {
         .insert({
           user_id: user.id,
           collection_address: collectionAddress.toLowerCase(),
-          token_id: parseInt(tokenId)
-        });
+          token_id: parseInt(tokenId),
+          nft_id: null
+        } as any);
 
       if (error) throw error;
 
