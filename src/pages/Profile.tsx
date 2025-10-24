@@ -724,6 +724,14 @@ export default function Profile() {
                               currentAddress &&
                               listing.seller &&
                               currentAddress.toLowerCase() === String(listing.seller).toLowerCase();
+                            
+                            console.log('Listed NFT check:', {
+                              currentAddress,
+                              seller: listing.seller,
+                              isOwner,
+                              isOwnProfile
+                            });
+
                             const priceG = listing.price ? (Number(listing.price) / 1e18).toFixed(4) : "0.0000";
                             const meta = (listing.metadata ?? {}) as NFTMetadata;
 
@@ -760,7 +768,8 @@ export default function Profile() {
                                     <div className="font-semibold">{priceG} G</div>
                                   </div>
 
-                                  {isOwner && (
+                                  {/* Show delist button if own profile OR isOwner */}
+                                  {(isOwnProfile || isOwner) && (
                                     <div className="flex gap-2 mt-3">
                                       <Button
                                         variant="outline"
