@@ -36,6 +36,7 @@ import { useUserContracts } from "@/hooks/useUserContracts";
 import { useMarketplaceListingsOptimized } from "@/hooks/useMarketplaceListingsOptimized";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import VerificationPanel from "@/components/profile/VerificationPanel";
+import { AuctionInterface } from "@/components/profile/AuctionInterface";
 import { SyncMetadataButton } from "@/components/contract/SyncMetadataButton";
 import { usePublicClient } from "wagmi";
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
@@ -502,7 +503,7 @@ export default function Profile() {
       case "create":
         return <UnifiedNFTCreationInterface />;
       case "auction":
-        return <></> || null; // AuctionInterface if you have one
+        return <AuctionInterface />;
       case "verification":
         return <VerificationPanel />;
       default:
@@ -618,7 +619,7 @@ export default function Profile() {
                   Collections ({contracts.length})
                 </TabsTrigger>
                 <TabsTrigger value="listed" className="text-xs sm:text-sm">
-                  Listed ({(localUserListings?.length || 0) + userAuctions.length})
+                  Listed ({localUserListings?.length || 0})
                 </TabsTrigger>
                 <TabsTrigger value="activity" className="text-xs sm:text-sm">
                   Activity
@@ -785,12 +786,12 @@ export default function Profile() {
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
                     <p className="text-muted-foreground">Loading marketplace listings...</p>
                   </div>
-                ) : localUserListings.length > 0 || userAuctions.length > 0 ? (
+                ) : localUserListings.length > 0 ? (
                   <div className="space-y-6">
                     {/* Listings */}
                     {localUserListings.length > 0 && (
                       <div className="space-y-4">
-                        <h3 className="text-lg font-semibold">Buy Now Listings ({localUserListings.length})</h3>
+                        <h3 className="text-lg font-semibold">Listed NFTs ({localUserListings.length})</h3>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
                           {localUserListings.map((listing: any, idx: number) => {
                             const key = `${listing.collection}-${String(listing.tokenId)}`;
@@ -884,51 +885,6 @@ export default function Profile() {
                                       </Button>
                                     </div>
                                   )}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Auctions */}
-                    {userAuctions.length > 0 && (
-                      <div className="space-y-4">
-                        <h3 className="text-lg font-semibold">Auctions ({userAuctions.length})</h3>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-                          {userAuctions.map((auction: any) => {
-                            const key = `${auction.collection}-${String(auction.tokenId)}`;
-                            const minBidG = (Number(auction.minBid) / 1e18).toFixed(4);
-                            const meta = (auction.metadata ?? {}) as NFTMetadata;
-                            return (
-                              <div
-                                key={key}
-                                className="bg-lumio-surface border border-border rounded-lg overflow-hidden hover:shadow-lg transition-shadow"
-                              >
-                                <div className="p-4">
-                                  <h4 className="font-semibold mb-2">
-                                    {meta.name || `NFT #${String(auction.tokenId)}`}
-                                  </h4>
-                                  {meta.description && (
-                                    <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
-                                      {meta.description}
-                                    </p>
-                                  )}
-                                  <div className="space-y-2">
-                                    <div className="flex items-center justify-between">
-                                      <span className="text-sm text-muted-foreground">Min Bid</span>
-                                      <span className="font-semibold">{minBidG} G</span>
-                                    </div>
-                                    {auction.highestBid > 0n && (
-                                      <div className="flex items-center justify-between">
-                                        <span className="text-sm text-muted-foreground">Current Bid</span>
-                                        <span className="font-semibold text-lumio-primary">
-                                          {(Number(auction.highestBid) / 1e18).toFixed(4)} G
-                                        </span>
-                                      </div>
-                                    )}
-                                  </div>
                                 </div>
                               </div>
                             );
