@@ -1,8 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useWallet } from "@/hooks/useWallet";
-import { useAdminPrivileges } from "@/hooks/useAdminPrivileges";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -33,36 +31,27 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Mail, MailOpen, CheckCircle, Clock } from "lucide-react";
+import { Mail, MailOpen, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
 
 export function MessagesCenter() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { address } = useWallet();
-  const { isAdmin } = useAdminPrivileges();
   const [selectedMessage, setSelectedMessage] = useState<any>(null);
   const [adminNotes, setAdminNotes] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [replyMessage, setReplyMessage] = useState("");
   const [chatMessages, setChatMessages] = useState<any[]>([]);
 
-  // Fetch messages based on admin status
+  // Fetch messages
   const { data: messages = [] } = useQuery({
-    queryKey: ['admin-messages', statusFilter, address, isAdmin],
+    queryKey: ['admin-messages', statusFilter],
     queryFn: async () => {
-      if (!address) return [];
-      
       let query = supabase
         .from('user_messages')
         .select('*')
         .order('created_at', { ascending: false });
-      
-      // If not admin, only show user's own messages
-      if (!isAdmin) {
-        query = query.eq('user_wallet', address);
-      }
       
       if (statusFilter !== 'all') {
         query = query.eq('status', statusFilter);
@@ -71,8 +60,7 @@ export function MessagesCenter() {
       const { data, error } = await query;
       if (error) throw error;
       return data;
-    },
-    enabled: !!address
+    }
   });
 
   // Update message status
@@ -151,32 +139,27 @@ export function MessagesCenter() {
   }, [selectedMessage]);
 
   const handleSendReply = async () => {
-    if (!replyMessage.trim() || !selectedMessage || !address) return;
+    if (!replyMessage.trim() || !selectedMessage) return;
 
     try {
       const { error } = await supabase.from('chat_messages').insert({
-        sender_wallet: address, // Use actual wallet address
+        sender_wallet: 'admin',
         receiver_wallet: selectedMessage.user_wallet,
         message: replyMessage.trim(),
       });
 
-      if (error) {
-        console.error('Failed to send reply:', error);
-        throw error;
-      }
+      if (error) throw error;
 
       setReplyMessage('');
       toast({ title: 'Reply sent successfully' });
       
-      // Update message status to replied (if admin)
-      if (isAdmin) {
-        updateStatusMutation.mutate({ 
-          id: selectedMessage.id, 
-          status: 'replied' 
-        });
-      }
+      // Update message status to replied
+      updateStatusMutation.mutate({ 
+        id: selectedMessage.id, 
+        status: 'replied' 
+      });
     } catch (error) {
-      console.error('Reply send error:', error);
+      console.error('Send reply error:', error);
       toast({ 
         title: 'Failed to send reply', 
         variant: 'destructive' 
@@ -196,21 +179,6 @@ export function MessagesCenter() {
         return <CheckCircle className="h-4 w-4 text-green-500" />;
       default:
         return <Mail className="h-4 w-4" />;
-    }
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'unread':
-        return 'bg-blue-500';
-      case 'read':
-        return 'bg-yellow-500';
-      case 'replied':
-        return 'bg-purple-500';
-      case 'resolved':
-        return 'bg-green-500';
-      default:
-        return 'bg-gray-500';
     }
   };
 
@@ -324,7 +292,7 @@ export function MessagesCenter() {
           <DialogHeader>
             <DialogTitle>Support Conversation</DialogTitle>
             <DialogDescription>
-              Chat with user about their support ticket
+              Manage support ticket and chat with user
             </DialogDescription>
           </DialogHeader>
           {selectedMessage && (
@@ -347,7 +315,7 @@ export function MessagesCenter() {
                 <div>
                   <p className="text-sm font-medium">Subject</p>
                   <p className="text-sm text-muted-foreground">{selectedMessage.subject}</p>
-                  <div className="text-xs text-muted-foreground mt-1 flex items-center gap-2">
+                  <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
                     <span>Category:</span>
                     <Badge variant="outline">{selectedMessage.category}</Badge>
                   </div>
