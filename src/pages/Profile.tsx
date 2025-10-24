@@ -724,13 +724,6 @@ export default function Profile() {
                               currentAddress &&
                               listing.seller &&
                               currentAddress.toLowerCase() === String(listing.seller).toLowerCase();
-                            
-                            console.log('Listed NFT check:', {
-                              currentAddress,
-                              seller: listing.seller,
-                              isOwner,
-                              isOwnProfile
-                            });
 
                             const priceG = listing.price ? (Number(listing.price) / 1e18).toFixed(4) : "0.0000";
                             const meta = (listing.metadata ?? {}) as NFTMetadata;
