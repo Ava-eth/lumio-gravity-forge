@@ -54,6 +54,7 @@ export const useWalletNFTsOptimized = (walletAddress?: string) => {
         .from('nft_metadata')
         .select('*')
         .eq('owner_address', targetAddress)
+        .order('collection_address', { ascending: true })
         .order('token_id', { ascending: true });
 
       if (error) throw error;
