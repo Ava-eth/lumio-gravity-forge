@@ -34,22 +34,22 @@ const Live = () => {
             Back to Live Collections
           </Button>
 
-          {/* Collection Info Header */}
+      {/* Collection Info Header */}
           {selectedContract && (
-            <Card className="mb-6 p-9 text-sm border-primary/20 bg-gradient-to-br from-primary/5 to-background rounded-xl">
-              <CardContent className="p-8">
-                <div className="flex flex-col md:flex-row items-start justify-between gap-6">
-                  <div className="flex-1 space-y-4">
-                    <div className="flex items-center gap-3 flex-wrap">
-                      <h1 className="text-4xl font-bold">{selectedContract.contract_name}</h1>
+            <Card className="mb-6 border-primary/20 bg-gradient-to-br from-primary/5 to-background rounded-xl">
+              <CardContent className="p-4 sm:p-6 md:p-8">
+                <div className="flex flex-col gap-4 sm:gap-6">
+                  <div className="flex-1 space-y-3 sm:space-y-4">
+                    <div className="flex items-start sm:items-center gap-2 sm:gap-3 flex-wrap">
+                      <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold break-words">{selectedContract.contract_name}</h1>
                       {selectedContract.is_verified && (
-                        <Badge variant="default" className="text-sm">
-                          ✓ Verified Creator
+                        <Badge variant="default" className="text-xs sm:text-sm whitespace-nowrap">
+                          ✓ Verified
                         </Badge>
                       )}
-                      <Badge className="bg-green-500 text-white text-sm">
+                      <Badge className="bg-green-500 text-white text-xs sm:text-sm whitespace-nowrap">
                         <Globe className="w-3 h-3 mr-1" />
-                        Public Minting
+                        Public
                       </Badge>
                     </div>
 
@@ -58,32 +58,32 @@ const Live = () => {
                         <img
                           src={selectedContract.creator_avatar}
                           alt={selectedContract.creator_name}
-                          className="w-8 h-8 rounded-full border-2 border-primary"
+                          className="w-6 h-6 sm:w-8 sm:h-8 rounded-full border-2 border-primary flex-shrink-0"
                         />
                       )}
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-xs text-muted-foreground">Created by</p>
-                        <p className="text-sm font-medium">
+                        <p className="text-sm font-medium truncate">
                           {selectedContract.creator_name || selectedContract.creator_wallet.slice(0, 6) + "..."}
                         </p>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-6 pt-4">
-                      <div className="space-y-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 md:gap-6 pt-2 sm:pt-4">
+                      <div className="space-y-1 bg-background/50 p-3 rounded-lg">
                         <p className="text-xs text-muted-foreground uppercase tracking-wide">Mint Price</p>
-                        <p className="text-3xl font-bold text-primary">{selectedContract.mint_price} G</p>
+                        <p className="text-xl sm:text-2xl md:text-3xl font-bold text-primary break-words">{selectedContract.mint_price} G</p>
                       </div>
-                      <div className="space-y-1">
+                      <div className="space-y-1 bg-background/50 p-3 rounded-lg">
                         <p className="text-xs text-muted-foreground uppercase tracking-wide">Progress</p>
-                        <p className="text-3xl font-bold">
+                        <p className="text-xl sm:text-2xl md:text-3xl font-bold">
                           {selectedContract.total_minted}
-                          <span className="text-lg text-muted-foreground">/{selectedContract.max_supply}</span>
+                          <span className="text-sm sm:text-base md:text-lg text-muted-foreground">/{selectedContract.max_supply}</span>
                         </p>
                       </div>
-                      <div className="space-y-1">
+                      <div className="space-y-1 bg-background/50 p-3 rounded-lg">
                         <p className="text-xs text-muted-foreground uppercase tracking-wide">Symbol</p>
-                        <Badge variant="outline" className="text-xl font-mono px-3 py-1">
+                        <Badge variant="outline" className="text-base sm:text-lg md:text-xl font-mono px-2 sm:px-3 py-1 break-all">
                           {selectedContract.contract_symbol}
                         </Badge>
                       </div>
@@ -113,12 +113,12 @@ const Live = () => {
       <Navbar />
 
       {/* Public Live Contracts Section */}
-      <section className="py-16 bg-background">
+      <section className="py-8 sm:py-12 md:py-16 bg-background">
         <div className="container mx-auto px-4">
-          <div className="flex items-center gap-3 mb-8">
-            <Globe className="w-6 h-6 text-primary" />
-            <h2 className="text-3xl font-bold">Public Live Minting</h2>
-            <Badge variant="secondary" className="bg-primary/20">
+          <div className="flex items-center gap-2 sm:gap-3 mb-6 sm:mb-8 flex-wrap">
+            <Globe className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
+            <h2 className="text-2xl sm:text-3xl font-bold">Public Live Minting</h2>
+            <Badge variant="secondary" className="bg-primary/20 text-xs sm:text-sm whitespace-nowrap">
               {publicContracts.length} Public
             </Badge>
           </div>
@@ -144,7 +144,7 @@ const Live = () => {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
               {publicContracts.map((contract) => (
                 <Card key={contract.contract_id} className="group overflow-hidden hover:shadow-lg transition-all">
                   <div className="relative aspect-[4/3] bg-gradient-to-br from-primary/20 to-primary/5 overflow-hidden">
