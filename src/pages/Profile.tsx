@@ -40,7 +40,6 @@ import { AuctionInterface } from "@/components/profile/AuctionInterface";
 import { SyncMetadataButton } from "@/components/contract/SyncMetadataButton";
 import { usePublicClient } from "wagmi";
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
-import { useSilentAutoSync } from "@/hooks/useSilentAutoSync";
 
 /* Types */
 interface NFTMetadata {
@@ -162,9 +161,6 @@ export default function Profile() {
   const marketplace = useMarketplace();
   const publicClient = usePublicClient();
   
-  // Enable silent auto-sync for own profile
-  useSilentAutoSync(isOwnProfile);
-
   // Auto-sync blockchain activities on profile load
   useEffect(() => {
     if (!isOwnProfile || !currentAddress) return;
@@ -711,7 +707,9 @@ export default function Profile() {
                   <h3 className="text-lg font-semibold">Wallet NFTs</h3>
                   {isOwnProfile && (
                     <Button 
-                      onClick={refreshWalletNFTs} 
+                      onClick={async () => {
+                        await refreshWalletNFTs();
+                      }} 
                       disabled={isRefreshingWallet}
                       size="sm"
                       variant="outline"
@@ -720,11 +718,15 @@ export default function Profile() {
                     </Button>
                   )}
                 </div>
-                {isLoadingWalletNFTs ? <div className="text-center py-16">
+                {isLoadingWalletNFTs || isRefreshingWallet ? <div className="text-center py-16">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-                    <p className="text-muted-foreground">Loading NFTs from blockchain...</p>
+                    <p className="text-muted-foreground">
+                      {isRefreshingWallet ? 'Syncing NFTs from blockchain...' : 'Loading NFTs...'}
+                    </p>
                   </div> : walletNFTs.length > 0 ? <div className="space-y-4">
-                    <p className="text-sm text-muted-foreground">Showing {walletNFTs.length} NFTs from wallet</p>
+                    <p className="text-sm text-muted-foreground">
+                      Showing {walletNFTs.length} NFT{walletNFTs.length !== 1 ? 's' : ''} from wallet
+                    </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
                       {walletNFTs.map((walletNft: any) => <div key={`${walletNft.contract_address}-${walletNft.token_id}`} className="aspect-square">
                           <ProfileNFTCard nft={{
