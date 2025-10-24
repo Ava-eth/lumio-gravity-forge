@@ -43,10 +43,13 @@ import { useAdminPrivileges } from "@/hooks/useAdminPrivileges";
 import { useSearch } from "@/hooks/useSearch";
 import { SearchResults } from "@/components/ui/search-results";
 import { MobileMenu } from "@/components/layout/MobileMenu";
+import { TokenDeployerDialog } from "@/components/contract/TokenDeployerDialog";
 import logo from "@/assets/logo.png";
+
 export function Navbar() {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isTokenDeployerOpen, setIsTokenDeployerOpen] = useState(false);
   const { isConnected, user, connectWallet, disconnectWallet, loading } = useWallet();
   const { isAdmin } = useAdminPrivileges();
   const {
@@ -91,7 +94,7 @@ export function Navbar() {
                           <Button
                             variant="ghost"
                             className="justify-start text-sm hover:bg-lumio-surface"
-                            onClick={() => navigate("/token-deployer")}
+                            onClick={() => setIsTokenDeployerOpen(true)}
                           >
                             Token Deployer
                           </Button>
@@ -250,6 +253,12 @@ export function Navbar() {
           </div>
         </div>
       </div>
+
+      {/* Token Deployer Dialog */}
+      <TokenDeployerDialog
+        open={isTokenDeployerOpen}
+        onOpenChange={setIsTokenDeployerOpen}
+      />
     </nav>
   );
 }
