@@ -1,13 +1,3 @@
-/* Full corrected src/pages/Profile.tsx
-   - Complete file (drop-in replacement)
-   - Fixes TypeScript typing issues (metadata typed via NFTMetadata)
-   - Ensures listed NFTs use DB fallback + on-chain tokenURI resolution and normalizes images
-   - Uses contracts.length for Collections tab count
-   - Adds Verification view integration (renders VerificationPanel)
-   - Converts bigint -> string when rendering in JSX
-   - Keeps optimistic UX for delisting and listing metadata refresh button
-*/
-
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { useWallet } from "@/hooks/useWallet";
@@ -26,7 +16,7 @@ import { ProfileSidebar } from "@/components/profile/ProfileSidebar";
 import { ProfileSettings } from "@/components/profile/ProfileSettings";
 import { UnifiedNFTCreationInterface } from "@/components/nft/UnifiedNFTCreationInterface";
 import { DeployedContracts } from "@/components/profile/DeployedContracts";
-import { Edit, Globe, Twitter, Instagram } from "lucide-react";
+import { Globe, Twitter, Instagram } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useUserStats } from "@/hooks/useUserStats";
 import { FollowersModal } from "@/components/profile/FollowersModal";
@@ -41,7 +31,6 @@ import { SyncMetadataButton } from "@/components/contract/SyncMetadataButton";
 import { usePublicClient } from "wagmi";
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
 
-/* Types */
 interface NFTMetadata {
   name?: string | null;
   description?: string | null;
@@ -50,44 +39,23 @@ interface NFTMetadata {
   attributes?: any;
   [key: string]: any;
 }
+
+
 export default function Profile() {
-  const {
-    address
-  } = useParams();
-  const {
-    user: currentUser,
-    address: currentAddress,
-    refreshUser
-  } = useWallet();
-  const {
-    toast
-  } = useToast();
-  const [collections, setCollections] = useState<any[]>([]);
+  const { address } = useParams();
+  const { user: currentUser, address: currentAddress, refreshUser } = useWallet();
+  const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [activeView, setActiveView] = useState("overview");
-  const [editForm, setEditForm] = useState({
-    display_name: "",
-    bio: "",
-    avatar_url: "",
-    banner_url: "",
-    website_url: "",
-    twitter_url: "",
-    instagram_url: ""
-  });
-  const isOwnProfile = !address || address && currentAddress && address.toLowerCase() === currentAddress.toLowerCase();
+  
+  const isOwnProfile = !address || (address && currentAddress && address.toLowerCase() === currentAddress.toLowerCase());
   const targetAddress = address || currentAddress;
-  const {
-    data: userStats
-  } = useUserStats(targetAddress || "");
-  const {
-    following
-  } = useFollow();
+  
+  const { data: userStats } = useUserStats(targetAddress || "");
+  const { following } = useFollow();
 
-  // Secure hooks
-  const {
-    data: profileUser,
-    isLoading: isLoadingProfile
-  } = useUserDataByWallet(targetAddress);
+  // Profile data
+  const { data: profileUser, isLoading: isLoadingProfile } = useUserDataByWallet(targetAddress);
 
   // Fetch .g domain from API if user has_g_domain flag
   const { data: gDomainName } = useQuery({
@@ -114,11 +82,8 @@ export default function Profile() {
     staleTime: 1000 * 60 * 5, // Cache for 5 minutes
   });
 
-  // Wallet NFTs & Contracts & Marketplace
-  // Only fetch contracts for own profile
-  const {
-    contracts
-  } = useUserContracts();
+  // User contracts (only for own profile)
+  const { contracts } = useUserContracts();
   const displayedContracts = isOwnProfile ? contracts : [];
 
   // Get NFT counts from nft_metadata for each contract
@@ -145,17 +110,12 @@ export default function Profile() {
     },
     enabled: contracts.length > 0
   });
-  const {
-    nfts: walletNFTs,
-    loading: isLoadingWalletNFTs,
-    refetch: refreshWalletNFTs
-  } = useWalletNFTs(targetAddress);
-  const {
-    listings: userListings,
-    auctions: userAuctions,
-    loading: isLoadingMarketplace,
-    refetch: refreshListings
-  } = useUserMarketplaceListings(targetAddress);
+  
+  // Wallet NFTs
+  const { nfts: walletNFTs, loading: isLoadingWalletNFTs, refetch: refreshWalletNFTs } = useWalletNFTs(targetAddress);
+  
+  // Marketplace listings
+  const { listings: userListings, auctions: userAuctions, loading: isLoadingMarketplace, refetch: refreshListings } = useUserMarketplaceListings(targetAddress);
   const marketplace = useMarketplace();
   const publicClient = usePublicClient();
   
@@ -199,17 +159,16 @@ export default function Profile() {
       }
     };
     
-    // Sync once on mount
     syncActivities();
-  }, [isOwnProfile, currentAddress]); // Only run once when profile loads
+  }, [isOwnProfile, currentAddress]);
 
-  // local listings state so we can enrich/optimistically update
+  // Local listings state for enrichment
   const [localUserListings, setLocalUserListings] = useState<any[]>([]);
   useEffect(() => {
     setLocalUserListings(userListings ? [...userListings] : []);
   }, [userListings]);
 
-  // delist state
+  // Delist state
   const [delistingSet, setDelistingSet] = useState<Record<string, boolean>>({});
 
   // -------------------------
@@ -410,52 +369,50 @@ export default function Profile() {
     console.log("walletNFTs:", walletNFTs);
   }, [walletNFTs, isLoadingWalletNFTs]);
 
-  // Fetch NFTs and activities (DB)
-  const {
-    data: nfts = [],
-    isLoading: isLoadingNFTs,
-    refetch: refetchNFTs
-  } = useQuery({
+  // Fetch NFTs from database (legacy)
+  const { data: nfts = [], isLoading: isLoadingNFTs, refetch: refetchNFTs } = useQuery({
     queryKey: ["userNFTs", targetAddress],
     queryFn: async () => {
       if (!targetAddress || !profileUser?.id) return [];
-      const {
-        data,
-        error
-      } = await supabase.from("nfts").select("*").eq("owner_id", profileUser.id).order("created_at", {
-        ascending: false
-      });
+      const { data, error } = await supabase
+        .from("nfts")
+        .select("*")
+        .eq("owner_id", profileUser.id)
+        .order("created_at", { ascending: false });
       if (error) throw error;
       return data || [];
     },
     enabled: !!targetAddress && !!profileUser?.id
   });
+  
+  // Real-time NFTs subscription
   useEffect(() => {
     if (!profileUser?.id) return;
-    const channel = supabase.channel("nfts-changes").on("postgres_changes", {
-      event: "*",
-      schema: "public",
-      table: "nfts",
-      filter: `owner_id=eq.${profileUser.id}`
-    }, () => refetchNFTs()).subscribe();
+    const channel = supabase
+      .channel("nfts-changes")
+      .on("postgres_changes", {
+        event: "*",
+        schema: "public",
+        table: "nfts",
+        filter: `owner_id=eq.${profileUser.id}`
+      }, () => refetchNFTs())
+      .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
   }, [profileUser?.id, refetchNFTs]);
-  const {
-    data: activities = [],
-    isLoading: isLoadingActivity,
-    refetch: refetchActivities
-  } = useQuery({
+  
+  // Fetch activities
+  const { data: activities = [], isLoading: isLoadingActivity, refetch: refetchActivities } = useQuery({
     queryKey: ["userActivities", targetAddress],
     queryFn: async () => {
       if (!targetAddress || !profileUser?.id) return [];
-      const {
-        data,
-        error
-      } = await supabase.from("activities").select("*").eq("user_id", profileUser.id).order("created_at", {
-        ascending: false
-      }).limit(50);
+      const { data, error } = await supabase
+        .from("activities")
+        .select("*")
+        .eq("user_id", profileUser.id)
+        .order("created_at", { ascending: false })
+        .limit(50);
       if (error) throw error;
       return data || [];
     },
@@ -481,45 +438,11 @@ export default function Profile() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [profileUser?.id, refetchActivities]);
+  
+  // Loading state
   useEffect(() => {
     setLoading(isLoadingProfile || isLoadingNFTs || isLoadingWalletNFTs);
   }, [isLoadingProfile, isLoadingNFTs, isLoadingWalletNFTs]);
-  useEffect(() => {
-    if (targetAddress && targetAddress !== "undefined") fetchCollections();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [targetAddress]);
-  const fetchCollections = async () => {
-    if (!targetAddress || targetAddress === "undefined" || !profileUser?.id) return;
-    try {
-      const {
-        data: collectionData,
-        error: collectionError
-      } = await supabase.from("collections").select("*").eq("creator_id", profileUser.id).order("created_at", {
-        ascending: false
-      });
-      if (collectionError) {
-        console.error("Error fetching collections:", collectionError);
-      } else {
-        setCollections(collectionData || []);
-      }
-    } catch (error) {
-      console.error("Error fetching collections:", error);
-    }
-  };
-  useEffect(() => {
-    if (profileUser && isOwnProfile) {
-      setEditForm({
-        display_name: profileUser.display_name || "",
-        bio: profileUser.bio || "",
-        avatar_url: profileUser.avatar_url || "",
-        banner_url: profileUser.banner_url || "",
-        website_url: profileUser.website_url || "",
-        twitter_url: profileUser.twitter_url || "",
-        instagram_url: profileUser.instagram_url || ""
-      });
-    }
-  }, [profileUser, isOwnProfile]);
   const handleUpdateProfile = async (data: any) => {
     if (!profileUser) return;
     try {
