@@ -40,6 +40,7 @@ import { AuctionInterface } from "@/components/profile/AuctionInterface";
 import { SyncMetadataButton } from "@/components/contract/SyncMetadataButton";
 import { usePublicClient } from "wagmi";
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
+import { useActivityRecorder } from "@/hooks/useActivityRecorder";
 
 /* Types */
 interface NFTMetadata {
@@ -158,6 +159,7 @@ export default function Profile() {
   } = useUserMarketplaceListings(targetAddress);
   const marketplace = useMarketplace();
   const publicClient = usePublicClient();
+  const activityRecorder = useActivityRecorder();
   
   // Real-time subscription for marketplace listings (when nft_metadata owner changes)
   useEffect(() => {
@@ -378,7 +380,7 @@ export default function Profile() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [localUserListings?.length, publicClient]);
 
-  // handle delist
+  // handle delist with activity recording
   const handleDelist = async (collectionAddress: string, tokenId: bigint | number | string) => {
     const key = `${collectionAddress}-${String(tokenId)}`;
     try {
@@ -386,7 +388,22 @@ export default function Profile() {
         ...s,
         [key]: true
       }));
+      
+      // Find the listing to get metadata
+      const listing = localUserListings.find(l => 
+        `${l.collection}-${String(l.tokenId)}` === key
+      );
+      
       await marketplace.delistNFT(collectionAddress, typeof tokenId === "bigint" ? tokenId : BigInt(tokenId));
+      
+      // Record delist activity
+      activityRecorder.recordDelist({
+        nft_name: listing?.metadata?.name,
+        nft_image_url: listing?.metadata?.image_url,
+        collection_address: collectionAddress,
+        token_id: Number(tokenId)
+      });
+      
       toast({
         title: "Delisted",
         description: `NFT ${String(tokenId)} removed from marketplace`
@@ -926,50 +943,17 @@ export default function Profile() {
                   </div>}
               </TabsContent>
 
-              {/* Activity */}
+              {/* Activity - Real-time */}
               <TabsContent value="activity" className="mt-6">
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="text-lg font-semibold">Activity</h3>
-                  {isOwnProfile && (
-                    <Button 
-                      onClick={async () => {
-                        try {
-                          toast({
-                            title: "Syncing activities...",
-                            description: "Fetching your blockchain activities"
-                          });
-                          
-                          const { data, error } = await supabase.functions.invoke('fetch-user-activities', {
-                            body: { 
-                              walletAddress: currentAddress,
-                              fromBlock: '0x0', // Or calculate last synced block
-                              toBlock: 'latest'
-                            }
-                          });
-
-                          if (error) throw error;
-
-                          await refetchActivities();
-                          
-                          toast({
-                            title: "Activities synced!",
-                            description: `Found ${data.activities || 0} activities`
-                          });
-                        } catch (err: any) {
-                          console.error('Error syncing activities:', err);
-                          toast({
-                            title: "Sync failed",
-                            description: err.message || "Failed to sync activities",
-                            variant: "destructive"
-                          });
-                        }
-                      }}
-                      size="sm"
-                      variant="outline"
-                    >
-                      Sync Activities
-                    </Button>
-                  )}
+                  <Badge variant="outline" className="flex items-center gap-2">
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+                    </span>
+                    Live
+                  </Badge>
                 </div>
                 {profileUser?.privacy_settings?.show_activity === false && !isOwnProfile ? <div className="text-center py-16">
                     <p className="text-muted-foreground">Activity hidden by user</p>

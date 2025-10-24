@@ -2,10 +2,12 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useWallet } from './useWallet';
 import { toast } from '@/hooks/use-toast';
+import { useActivity } from './useActivity';
 
 export function useLike() {
   const { address } = useWallet();
   const queryClient = useQueryClient();
+  const { recordActivity } = useActivity();
 
   // Get user's likes
   const { data: likes = [], isLoading } = useQuery({
@@ -53,6 +55,13 @@ export function useLike() {
         });
 
       if (error) throw error;
+
+      // Record activity
+      recordActivity({
+        activity_type: 'like',
+        nft_id: nftId,
+        from_address: address
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user-likes'] });

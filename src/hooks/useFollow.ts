@@ -2,10 +2,12 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useWallet } from './useWallet';
 import { toast } from '@/hooks/use-toast';
+import { useActivity } from './useActivity';
 
 export function useFollow() {
   const { address } = useWallet();
   const queryClient = useQueryClient();
+  const { recordActivity } = useActivity();
 
   // Get user's following list
   const { data: following = [], isLoading } = useQuery({
@@ -56,7 +58,7 @@ export function useFollow() {
       // Get following user ID
       const { data: creator } = await supabase
         .from('users')
-        .select('id')
+        .select('id, display_name')
         .eq('wallet_address', creatorWallet)
         .single();
 
@@ -70,6 +72,15 @@ export function useFollow() {
         });
 
       if (error) throw error;
+
+      // Record activity
+      recordActivity({
+        activity_type: 'follow',
+        from_address: address,
+        to_address: creatorWallet
+      });
+
+      return creator;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user-following'] });

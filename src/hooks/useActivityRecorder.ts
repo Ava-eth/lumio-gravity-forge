@@ -1,0 +1,177 @@
+import { useActivity } from './useActivity';
+import { useWallet } from './useWallet';
+
+/**
+ * Hook to automatically record user activities across the platform
+ * Call these functions after successful transactions to log activity
+ */
+export function useActivityRecorder() {
+  const { recordActivity } = useActivity();
+  const { address } = useWallet();
+
+  const recordMint = (params: {
+    nft_name?: string;
+    nft_image_url?: string;
+    collection_address: string;
+    token_id: number;
+    transaction_hash?: string;
+  }) => {
+    if (!address) return;
+    
+    recordActivity({
+      activity_type: 'mint',
+      from_address: address,
+      nft_name: params.nft_name,
+      nft_image_url: params.nft_image_url,
+      collection_address: params.collection_address,
+      token_id: params.token_id,
+      transaction_hash: params.transaction_hash,
+      currency: 'G'
+    });
+  };
+
+  const recordList = (params: {
+    nft_name?: string;
+    nft_image_url?: string;
+    collection_address: string;
+    token_id: number;
+    price: number;
+    transaction_hash?: string;
+  }) => {
+    if (!address) return;
+    
+    recordActivity({
+      activity_type: 'list',
+      from_address: address,
+      nft_name: params.nft_name,
+      nft_image_url: params.nft_image_url,
+      collection_address: params.collection_address,
+      token_id: params.token_id,
+      price: params.price,
+      seller_address: address,
+      transaction_hash: params.transaction_hash,
+      currency: 'G'
+    });
+  };
+
+  const recordDelist = (params: {
+    nft_name?: string;
+    nft_image_url?: string;
+    collection_address: string;
+    token_id: number;
+    transaction_hash?: string;
+  }) => {
+    if (!address) return;
+    
+    recordActivity({
+      activity_type: 'delist',
+      from_address: address,
+      nft_name: params.nft_name,
+      nft_image_url: params.nft_image_url,
+      collection_address: params.collection_address,
+      token_id: params.token_id,
+      transaction_hash: params.transaction_hash
+    });
+  };
+
+  const recordPurchase = (params: {
+    nft_name?: string;
+    nft_image_url?: string;
+    collection_address: string;
+    token_id: number;
+    price: number;
+    seller_address: string;
+    transaction_hash?: string;
+  }) => {
+    if (!address) return;
+    
+    recordActivity({
+      activity_type: 'purchase',
+      from_address: params.seller_address,
+      to_address: address,
+      nft_name: params.nft_name,
+      nft_image_url: params.nft_image_url,
+      collection_address: params.collection_address,
+      token_id: params.token_id,
+      price: params.price,
+      buyer_address: address,
+      seller_address: params.seller_address,
+      transaction_hash: params.transaction_hash,
+      currency: 'G'
+    });
+  };
+
+  const recordSale = (params: {
+    nft_name?: string;
+    nft_image_url?: string;
+    collection_address: string;
+    token_id: number;
+    price: number;
+    buyer_address: string;
+    transaction_hash?: string;
+  }) => {
+    if (!address) return;
+    
+    recordActivity({
+      activity_type: 'sale',
+      from_address: address,
+      to_address: params.buyer_address,
+      nft_name: params.nft_name,
+      nft_image_url: params.nft_image_url,
+      collection_address: params.collection_address,
+      token_id: params.token_id,
+      price: params.price,
+      buyer_address: params.buyer_address,
+      seller_address: address,
+      transaction_hash: params.transaction_hash,
+      currency: 'G'
+    });
+  };
+
+  const recordTransfer = (params: {
+    nft_name?: string;
+    nft_image_url?: string;
+    collection_address: string;
+    token_id: number;
+    to_address: string;
+    transaction_hash?: string;
+  }) => {
+    if (!address) return;
+    
+    recordActivity({
+      activity_type: 'transfer',
+      from_address: address,
+      to_address: params.to_address,
+      nft_name: params.nft_name,
+      nft_image_url: params.nft_image_url,
+      collection_address: params.collection_address,
+      token_id: params.token_id,
+      transaction_hash: params.transaction_hash
+    });
+  };
+
+  const recordDeploy = (params: {
+    collection_address: string;
+    transaction_hash?: string;
+  }) => {
+    if (!address) return;
+    
+    recordActivity({
+      activity_type: 'deploy',
+      from_address: address,
+      collection_address: params.collection_address,
+      transaction_hash: params.transaction_hash,
+      currency: 'G'
+    });
+  };
+
+  return {
+    recordMint,
+    recordList,
+    recordDelist,
+    recordPurchase,
+    recordSale,
+    recordTransfer,
+    recordDeploy
+  };
+}
