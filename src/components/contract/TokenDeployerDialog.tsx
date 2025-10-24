@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAccount, useWriteContract, useWaitForTransactionReceipt, useConfig } from 'wagmi';
 import { parseEther } from 'viem';
 import { gravityChain } from '@/config/wagmi';
+import { ERC20_FACTORY_CONFIG } from '@/config/contracts';
 import {
   Dialog,
   DialogContent,
@@ -17,27 +18,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Loader2, Coins } from 'lucide-react';
 import { toast } from 'sonner';
 
-const ERC20_FACTORY_ADDRESS = '0x03d6d90635454adc650ebbf2e7f3cc6cbe3ce5c0';
 const DEPLOYMENT_FEE = '5000'; // 5000 G
-
-const FACTORY_ABI = [
-  {
-    inputs: [
-      { name: '_name', type: 'string' },
-      { name: '_symbol', type: 'string' },
-      { name: '_decimals', type: 'uint8' },
-      { name: '_initialSupply', type: 'uint256' },
-      { name: '_mintable', type: 'bool' },
-      { name: '_burnable', type: 'bool' },
-      { name: '_pausable', type: 'bool' },
-      { name: '_maxSupply', type: 'uint256' },
-    ],
-    name: 'createToken',
-    outputs: [],
-    stateMutability: 'payable',
-    type: 'function',
-  },
-] as const;
 
 interface TokenDeployerDialogProps {
   open: boolean;
@@ -75,8 +56,8 @@ export function TokenDeployerDialog({ open, onOpenChange }: TokenDeployerDialogP
       const maxSupplyWei = maxSupply ? parseEther(maxSupply) : BigInt(0);
 
       writeContract({
-        address: ERC20_FACTORY_ADDRESS as `0x${string}`,
-        abi: FACTORY_ABI,
+        address: ERC20_FACTORY_CONFIG.address as `0x${string}`,
+        abi: ERC20_FACTORY_CONFIG.abi,
         functionName: 'createToken',
         args: [
           tokenName,
