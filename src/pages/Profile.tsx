@@ -36,6 +36,7 @@ import { useUserContracts } from "@/hooks/useUserContracts";
 import { useMarketplaceListingsOptimized } from "@/hooks/useMarketplaceListingsOptimized";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import VerificationPanel from "@/components/profile/VerificationPanel";
+import { SyncMetadataButton } from "@/components/contract/SyncMetadataButton";
 import { usePublicClient } from "wagmi";
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
 
@@ -80,6 +81,31 @@ export default function Profile() {
   // Only fetch contracts for own profile
   const { contracts } = useUserContracts();
   const displayedContracts = isOwnProfile ? contracts : [];
+  
+  // Get NFT counts from nft_metadata for each contract
+  const { data: nftCounts = {} } = useQuery({
+    queryKey: ['contract-nft-counts', contracts],
+    queryFn: async () => {
+      if (!contracts || contracts.length === 0) return {};
+      
+      const counts: Record<string, number> = {};
+      
+      for (const contract of contracts) {
+        const { count, error } = await supabase
+          .from('nft_metadata')
+          .select('*', { count: 'exact', head: true })
+          .eq('collection_address', contract.contract_address.toLowerCase());
+        
+        if (!error && count !== null) {
+          counts[contract.contract_address.toLowerCase()] = count;
+        }
+      }
+      
+      return counts;
+    },
+    enabled: contracts.length > 0,
+  });
+  
   const { nfts: walletNFTs, loading: isLoadingWalletNFTs, isRefreshing: isRefreshingWallet, refresh: refreshWalletNFTs } = useWalletNFTsOptimized(targetAddress);
   const {
     listings: userListings,
@@ -659,55 +685,75 @@ export default function Profile() {
               <TabsContent value="collections" className="mt-6">
                 {displayedContracts.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                    {displayedContracts.map((contract: any) => (
-                      <Card key={contract.contract_id} className="overflow-hidden bg-lumio-surface border-border">
-                        <div className="aspect-video bg-gradient-to-br from-lumio-primary to-lumio-secondary relative flex items-center justify-center">
-                          <div className="text-center text-white p-4">
-                            <h4 className="text-2xl font-bold">{contract.contract_symbol}</h4>
-                          </div>
-                        </div>
-                        <CardContent className="p-4">
-                          <div className="flex items-start justify-between mb-2">
-                            <h3 className="font-semibold">{contract.contract_name}</h3>
-                            {contract.is_verified && (
-                              <Badge variant="default" className="text-xs">
-                                Verified
-                              </Badge>
-                            )}
-                          </div>
-                          <p className="text-xs text-muted-foreground mb-3">
-                            {contract.contract_address.slice(0, 6)}...{contract.contract_address.slice(-4)}
-                          </p>
-                          <div className="grid grid-cols-2 gap-2 text-sm mb-3">
-                            <div>
-                              <p className="text-muted-foreground text-xs">Minted</p>
-                              <p className="font-semibold">
-                                {contract.total_minted}/{contract.max_supply}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-muted-foreground text-xs">Price</p>
-                              <p className="font-semibold">{contract.mint_price} G</p>
+                    {displayedContracts.map((contract: any) => {
+                      const nftCount = nftCounts[contract.contract_address.toLowerCase()] || 0;
+                      
+                      return (
+                        <Card key={contract.contract_id} className="overflow-hidden bg-lumio-surface border-border">
+                          <div className="aspect-video bg-gradient-to-br from-lumio-primary to-lumio-secondary relative flex items-center justify-center">
+                            <div className="text-center text-white p-4">
+                              <h4 className="text-2xl font-bold">{contract.contract_symbol}</h4>
                             </div>
                           </div>
-                          <div className="flex items-center justify-between">
-                            <Badge variant={contract.is_public ? "default" : "secondary"} className="text-xs">
-                              {contract.is_public ? "Public" : "Private"}
-                            </Badge>
+                          <CardContent className="p-4 space-y-3">
+                            <div className="flex items-start justify-between">
+                              <h3 className="font-semibold truncate flex-1">{contract.contract_name}</h3>
+                              {contract.is_verified && (
+                                <Badge variant="default" className="text-xs ml-2">
+                                  Verified
+                                </Badge>
+                              )}
+                            </div>
+                            
+                            <p className="text-xs text-muted-foreground">
+                              {contract.contract_address.slice(0, 6)}...{contract.contract_address.slice(-4)}
+                            </p>
+                            
+                            <div className="grid grid-cols-2 gap-2 text-sm">
+                              <div>
+                                <p className="text-muted-foreground text-xs">Synced NFTs</p>
+                                <p className="font-semibold text-primary">{nftCount}</p>
+                              </div>
+                              <div>
+                                <p className="text-muted-foreground text-xs">Max Supply</p>
+                                <p className="font-semibold">{contract.max_supply}</p>
+                              </div>
+                              <div>
+                                <p className="text-muted-foreground text-xs">Mint Price</p>
+                                <p className="font-semibold">{contract.mint_price} G</p>
+                              </div>
+                              <div>
+                                <p className="text-muted-foreground text-xs">Status</p>
+                                <Badge variant={contract.is_public ? "default" : "secondary"} className="text-xs">
+                                  {contract.is_public ? "Public" : "Private"}
+                                </Badge>
+                              </div>
+                            </div>
+
                             {isOwnProfile && (
+                              <div className="pt-2 border-t border-border">
+                                <SyncMetadataButton 
+                                  contractAddress={contract.contract_address} 
+                                  variant="outline"
+                                  size="sm"
+                                />
+                              </div>
+                            )}
+
+                            <div className="flex items-center justify-between pt-2">
                               <a
                                 href={`https://explorer.gravity.xyz/address/${contract.contract_address}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="text-xs text-primary hover:underline"
                               >
-                                View →
+                                View on Explorer →
                               </a>
-                            )}
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
+                            </div>
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="text-center py-16">
