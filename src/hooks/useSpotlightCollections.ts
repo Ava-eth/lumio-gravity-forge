@@ -10,6 +10,8 @@ export interface SpotlightCollection {
   total_minted: number;
   max_supply: number;
   user_id: string;
+  spotlight_url?: string | null;
+  spotlight_action?: string | null;
   users?: {
     display_name: string | null;
     wallet_address: string;
@@ -31,13 +33,16 @@ export function useSpotlightCollections() {
           total_minted,
           max_supply,
           user_id,
+          spotlight_url,
+          spotlight_action,
           users!user_contracts_user_id_fkey (
             display_name,
             wallet_address
           )
         `)
+        .eq('is_spotlight', true)
         .eq('is_public', true)
-        .order('total_minted', { ascending: false })
+        .order('spotlight_priority', { ascending: false })
         .limit(10);
       
       if (error) throw error;

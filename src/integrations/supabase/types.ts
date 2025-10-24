@@ -767,10 +767,14 @@ export type Database = {
           display_image: string | null
           id: string
           is_public: boolean | null
+          is_spotlight: boolean | null
           is_verified: boolean | null
           max_supply: number
           mint_price: number
           royalty_fee: number
+          spotlight_action: string | null
+          spotlight_priority: number | null
+          spotlight_url: string | null
           total_minted: number | null
           updated_at: string
           user_id: string
@@ -786,10 +790,14 @@ export type Database = {
           display_image?: string | null
           id?: string
           is_public?: boolean | null
+          is_spotlight?: boolean | null
           is_verified?: boolean | null
           max_supply: number
           mint_price?: number
           royalty_fee?: number
+          spotlight_action?: string | null
+          spotlight_priority?: number | null
+          spotlight_url?: string | null
           total_minted?: number | null
           updated_at?: string
           user_id: string
@@ -805,10 +813,14 @@ export type Database = {
           display_image?: string | null
           id?: string
           is_public?: boolean | null
+          is_spotlight?: boolean | null
           is_verified?: boolean | null
           max_supply?: number
           mint_price?: number
           royalty_fee?: number
+          spotlight_action?: string | null
+          spotlight_priority?: number | null
+          spotlight_url?: string | null
           total_minted?: number | null
           updated_at?: string
           user_id?: string

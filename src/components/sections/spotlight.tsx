@@ -10,17 +10,23 @@ export function Spotlight() {
   const { data: spotlightCollections = [], isLoading } = useSpotlightCollections();
 
   // Transform data into card format
-  const cards = spotlightCollections.map((collection) => ({
-    title: collection.contract_name,
-    desc: `${collection.total_minted} / ${collection.max_supply} minted`,
-    tag: "Featured",
-    price: collection.users?.display_name || "Creator",
-    img: collection.display_image || "https://i.imgur.com/H1yanNv.gif",
-    btn: "View Creator",
-    link: `/profile/${collection.users?.wallet_address || "#"}`,
-    collection_id: collection.id,
-    contract_address: collection.contract_address,
-  }));
+  const cards = spotlightCollections.map((collection) => {
+    const isCustomUrl = collection.spotlight_action === 'custom_url' && collection.spotlight_url;
+    const link = isCustomUrl ? collection.spotlight_url! : `/profile/${collection.users?.wallet_address || "#"}`;
+    const buttonText = isCustomUrl ? "Learn More" : "View Creator";
+    
+    return {
+      title: collection.contract_name,
+      desc: `${collection.total_minted} / ${collection.max_supply} minted`,
+      tag: "Featured",
+      price: collection.users?.display_name || "Creator",
+      img: collection.display_image || "https://i.imgur.com/H1yanNv.gif",
+      btn: buttonText,
+      link: link,
+      collection_id: collection.id,
+      contract_address: collection.contract_address,
+    };
+  });
 
   // ✅ Duplicate the cards to create a seamless loop
   const duplicatedCards = cards.length > 0 ? [...cards, ...cards] : [];

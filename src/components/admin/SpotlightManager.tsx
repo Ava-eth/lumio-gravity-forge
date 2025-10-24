@@ -71,14 +71,14 @@ export function SpotlightManager() {
     enabled: searchTerm.length > 2
   });
 
-  // Fetch all collections
+  // Fetch all user contracts
   const { data: collections = [] } = useQuery({
-    queryKey: ['all-collections'],
+    queryKey: ['all-user-contracts-spotlight'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('collections')
-        .select('id, name, description, featured_image, creator_id, is_spotlight, spotlight_priority')
-        .order('created_at', { ascending: false });
+        .from('user_contracts')
+        .select('id, contract_name, contract_address, display_image, user_id, is_spotlight, spotlight_priority')
+        .order('deployed_at', { ascending: false });
       
       if (error) throw error;
       return data;
@@ -90,17 +90,17 @@ export function SpotlightManager() {
     queryKey: ['spotlight-collections-admin'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('collections')
+        .from('user_contracts')
         .select(`
           id,
-          name,
-          description,
-          featured_image,
+          contract_name,
+          contract_address,
+          display_image,
           spotlight_priority,
           spotlight_url,
           spotlight_action,
-          creator_id,
-          users!collections_creator_id_fkey (
+          user_id,
+          users!user_contracts_user_id_fkey (
             display_name,
             wallet_address
           )
@@ -127,7 +127,7 @@ export function SpotlightManager() {
       action: string;
     }) => {
       const { error } = await supabase
-        .from('collections')
+        .from('user_contracts')
         .update({ 
           is_spotlight: true, 
           spotlight_priority: priority,
@@ -158,7 +158,7 @@ export function SpotlightManager() {
   const removeMutation = useMutation({
     mutationFn: async (collectionId: string) => {
       const { error } = await supabase
-        .from('collections')
+        .from('user_contracts')
         .update({ is_spotlight: false, spotlight_priority: 0 })
         .eq('id', collectionId);
       
@@ -259,9 +259,9 @@ export function SpotlightManager() {
                     onChange={(e) => setSelectedCollection(e.target.value)}
                   >
                     <option value="">Select a collection</option>
-                    {availableCollections.map((col) => (
+                    {availableCollections.map((col: any) => (
                       <option key={col.id} value={col.id}>
-                        {col.name}
+                        {col.contract_name}
                       </option>
                     ))}
                   </select>
@@ -331,13 +331,13 @@ export function SpotlightManager() {
                 <TableRow key={col.id}>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      {col.featured_image && (
-                        <img src={col.featured_image} alt="" className="w-10 h-10 rounded object-cover" />
+                      {col.display_image && (
+                        <img src={col.display_image} alt="" className="w-10 h-10 rounded object-cover" />
                       )}
                       <div>
-                        <div className="font-medium">{col.name}</div>
-                        <div className="text-sm text-muted-foreground line-clamp-1">
-                          {col.description}
+                        <div className="font-medium">{col.contract_name}</div>
+                        <div className="text-sm text-muted-foreground line-clamp-1 font-mono text-xs">
+                          {col.contract_address}
                         </div>
                       </div>
                     </div>
