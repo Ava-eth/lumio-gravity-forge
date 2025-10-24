@@ -1,0 +1,42 @@
+import { useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useWallet } from './useWallet';
+
+export function useNFTView(collectionAddress: string, tokenId: string, ownerAddress: string) {
+  const { address } = useWallet();
+
+  useEffect(() => {
+    // Record view on mount - only writes to DB
+    const recordView = async () => {
+      try {
+        // Get user ID if wallet is connected
+        let userId = null;
+        if (address) {
+          const { data: user } = await supabase
+            .from('users')
+            .select('id')
+            .eq('wallet_address', address.toLowerCase())
+            .single();
+          
+          if (user) userId = user.id;
+        }
+
+        // Insert view
+        await supabase
+          .from('nft_views')
+          .insert({
+            user_id: userId,
+            collection_address: collectionAddress.toLowerCase(),
+            token_id: BigInt(tokenId),
+            nft_id: null
+          } as any);
+      } catch (error) {
+        console.error('Error recording NFT view:', error);
+      }
+    };
+
+    if (collectionAddress && tokenId && ownerAddress) {
+      recordView();
+    }
+  }, [collectionAddress, tokenId, ownerAddress, address]);
+}
