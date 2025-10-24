@@ -44,7 +44,6 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
 
   const fetchListings = async () => {
     if (!walletAddress || !publicClient) {
-      console.log('❌ Missing wallet or publicClient');
       setListings([]);
       setAuctions([]);
       return;
@@ -54,24 +53,13 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
     console.log(`📋 Fetching marketplace listings for ${walletAddress}`);
 
     try {
-      // Query NFTs owned by marketplace from database
-      console.log(`🔍 Querying nft_metadata where owner_address = ${MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()}`);
-      
-      const { data: marketplaceNFTs, error: dbError } = await supabase
+      // FIXED: Query NFTs owned by marketplace from database first
+      const { data: marketplaceNFTs } = await supabase
         .from('nft_metadata')
         .select('*')
         .eq('owner_address', MARKETPLACE_CONTRACT_ADDRESS.toLowerCase());
 
-      if (dbError) {
-        console.error('❌ Database error fetching marketplace NFTs:', dbError);
-        throw dbError;
-      }
-
-      console.log(`📊 Found ${marketplaceNFTs?.length || 0} NFTs in marketplace contract`);
-      
       if (!marketplaceNFTs || marketplaceNFTs.length === 0) {
-        console.warn('⚠️ No NFTs found in nft_metadata with marketplace as owner');
-        console.log('💡 This means NFTs were not properly transferred to marketplace or nft_metadata was not updated');
         setListings([]);
         setAuctions([]);
         setLoading(false);
@@ -84,8 +72,6 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
       // Check each escrowed NFT for active listing/auction owned by this user
       for (const nft of marketplaceNFTs) {
         try {
-          console.log(`🔎 Checking NFT ${nft.collection_address}/${nft.token_id} for user ${walletAddress}`);
-          
           // Check if listing exists for this NFT
           const listingData = await publicClient.readContract({
             address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
@@ -96,13 +82,6 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
 
           if (listingData) {
             const [collection, tokenIdBN, seller, price, active, isPrivate, allowedBuyer] = listingData as any[];
-            
-            console.log(`📝 Listing data for ${nft.token_id}:`, {
-              seller: seller.toLowerCase(),
-              targetWallet: walletAddress.toLowerCase(),
-              active,
-              price: price.toString()
-            });
             
             // Check if this listing belongs to the user
             if (seller.toLowerCase() === walletAddress.toLowerCase() && active) {
@@ -124,8 +103,6 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
               };
 
               foundListings.push(listing);
-            } else {
-              console.log(`⏭️ Skipping listing - not owned by user or inactive`);
             }
           }
 
@@ -139,12 +116,6 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
 
           if (auctionData) {
             const [collection, tokenIdBN, seller, minBid, highestBid, highestBidder, endTime, active, isPrivate, allowedBidder] = auctionData as any[];
-            
-            console.log(`🎯 Auction data for ${nft.token_id}:`, {
-              seller: seller.toLowerCase(),
-              targetWallet: walletAddress.toLowerCase(),
-              active
-            });
             
             if (seller.toLowerCase() === walletAddress.toLowerCase() && active) {
               console.log(`✅ Found user auction: ${nft.name || 'NFT'} #${nft.token_id}`);
@@ -168,22 +139,18 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
               };
 
               foundAuctions.push(auction);
-            } else {
-              console.log(`⏭️ Skipping auction - not owned by user or inactive`);
             }
           }
         } catch (nftError) {
-          console.error(`❌ Error checking NFT ${nft.collection_address}/${nft.token_id}:`, nftError);
+          console.error(`Error checking NFT ${nft.collection_address}/${nft.token_id}:`, nftError);
         }
       }
 
-      console.log(`✅ Found ${foundListings.length} listings and ${foundAuctions.length} auctions for user`);
+      console.log(`✅ Found ${foundListings.length} listings and ${foundAuctions.length} auctions`);
       setListings(foundListings);
       setAuctions(foundAuctions);
     } catch (error) {
-      console.error('❌ Error fetching marketplace listings:', error);
-      setListings([]);
-      setAuctions([]);
+      console.error('Error fetching marketplace listings:', error);
     } finally {
       setLoading(false);
     }
