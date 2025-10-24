@@ -54,7 +54,9 @@ export const useAdminPrivileges = () => {
 
     checkAdminPrivileges();
     
-    // Set up real-time subscription for admin_wallets changes
+    // Set up real-time subscription for admin_wallets changes only if address exists
+    if (!address) return;
+    
     const channel = supabase
       .channel('admin-privileges-changes')
       .on(
