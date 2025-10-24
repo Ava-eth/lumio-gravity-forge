@@ -3,23 +3,54 @@ import { useWallet } from '@/hooks/useWallet';
 import { useWalletBalance } from '@/hooks/useWalletBalance';
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader } from '@/components/ui/sidebar';
 import { Settings, Gavel, Zap, Plus, User, Package, BadgeCheck } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { Badge } from '@/components/ui/badge';
 import gravityLogo from '@/assets/gravity-logo.png';
 interface ProfileSidebarProps {
   activeView: string;
   onViewChange: (view: string) => void;
   isOwnProfile: boolean;
   contractsCount?: number;
+  userAddress?: string;
+  hasGDomain?: boolean;
 }
 export function ProfileSidebar({
   activeView,
   onViewChange,
   isOwnProfile,
-  contractsCount = 0
+  contractsCount = 0,
+  userAddress,
+  hasGDomain = false
 }: ProfileSidebarProps) {
   const {
     gTokenBalance,
     loading
   } = useWalletBalance();
+
+  // Fetch .g domain from API if has_g_domain flag is true
+  const { data: gDomainName } = useQuery({
+    queryKey: ['g-domain-sidebar', userAddress, hasGDomain],
+    queryFn: async () => {
+      if (!userAddress || !hasGDomain) return null;
+      
+      try {
+        const res = await fetch(
+          `https://nameapi.space.id/getName?chainid=1625&address=${userAddress}`
+        );
+        if (!res.ok) return null;
+        
+        const data = await res.json();
+        if (data.code === 0 && data.data?.name && data.data.name.endsWith(".g")) {
+          return data.data.name;
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    },
+    enabled: !!userAddress && hasGDomain,
+    staleTime: 1000 * 60 * 5, // Cache for 5 minutes
+  });
   const menuItems = [{
     id: 'overview',
     title: 'Overview',
@@ -58,6 +89,16 @@ export function ProfileSidebar({
       <SidebarHeader className="p-6 border-b border-sidebar-border my-[45px]">
         <div className="bg-sidebar-accent/50 rounded-xl p-4 border border-sidebar-border px-0 py-0">
           <h2 className="text-lg font-semibold text-sidebar-foreground mb-4 px-[4px]">Profile Menu</h2>
+          
+          {/* .G Domain Display */}
+          {gDomainName && (
+            <div className="mb-3 px-[4px]">
+              <Badge variant="secondary" className="bg-purple-500/20 text-purple-300 border-purple-500/30 text-xs">
+                {gDomainName}
+              </Badge>
+            </div>
+          )}
+          
           {isOwnProfile && <div className="bg-sidebar-background/80 backdrop-blur-sm p-4 rounded-lg border border-sidebar-border shadow-sm px-[5px] py-[5px]">
               <div className="flex items-center gap-3 mb-3">
                 <div className="relative">

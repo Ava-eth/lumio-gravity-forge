@@ -12,8 +12,8 @@ import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { useWallet } from "@/hooks/useWallet";
 import { supabase } from "@/integrations/supabase/client";
-import { useUserDataByWallet } from "@/hooks/useSecureUserData";
 import { useQuery } from "@tanstack/react-query";
+import { useUserDataByWallet } from "@/hooks/useSecureUserData";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { Button } from "@/components/ui/button";
@@ -89,6 +89,31 @@ export default function Profile() {
     data: profileUser,
     isLoading: isLoadingProfile
   } = useUserDataByWallet(targetAddress);
+
+  // Fetch .g domain from API if user has_g_domain flag
+  const { data: gDomainName } = useQuery({
+    queryKey: ['g-domain', targetAddress, profileUser?.has_g_domain],
+    queryFn: async () => {
+      if (!targetAddress || !profileUser?.has_g_domain) return null;
+      
+      try {
+        const res = await fetch(
+          `https://nameapi.space.id/getName?chainid=1625&address=${targetAddress}`
+        );
+        if (!res.ok) return null;
+        
+        const data = await res.json();
+        if (data.code === 0 && data.data?.name && data.data.name.endsWith(".g")) {
+          return data.data.name;
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    },
+    enabled: !!targetAddress && !!profileUser?.has_g_domain,
+    staleTime: 1000 * 60 * 5, // Cache for 5 minutes
+  });
 
   // Wallet NFTs & Contracts & Marketplace
   // Only fetch contracts for own profile
@@ -572,6 +597,16 @@ export default function Profile() {
                         </h1>
                         {profileUser?.is_verified_creator && <img src="/src/assets/verified.png" alt="Verified Creator" className="h-5 w-5 sm:h-6 sm:w-6" />}
                       </div>
+                      
+                      {/* .G Domain Badge */}
+                      {gDomainName && (
+                        <div className="mb-2">
+                          <Badge variant="secondary" className="bg-purple-500/20 text-purple-300 border-purple-500/30 text-xs">
+                            {gDomainName}
+                          </Badge>
+                        </div>
+                      )}
+                      
                       {profileUser?.wallet_address && <p className="text-muted-foreground mb-2 font-mono text-sm">
                           {profileUser.wallet_address.substring(0, 6)}...
                           {profileUser.wallet_address.substring(profileUser.wallet_address.length - 4)}
