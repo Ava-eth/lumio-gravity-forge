@@ -5,6 +5,7 @@ import { config } from '@/config/wagmi';
 import { WalletContext, useWalletConnection } from '@/hooks/useWallet';
 import { gravityChain } from '@/config/wagmi';
 import { useToast } from '@/hooks/use-toast';
+import { useNavigate } from 'react-router-dom';
 
 interface WalletProviderProps {
   children: ReactNode;
@@ -16,17 +17,18 @@ function WalletMonitor({ children }: { children: ReactNode }) {
   const { address, chain, isConnected } = useAccount();
   const { switchChain } = useSwitchChain();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const previousAddress = useRef<string | undefined>(address);
   const hasCheckedNetwork = useRef(false);
 
-  // Auto-refresh when wallet address changes
+  // Navigate to home when wallet address changes
   useEffect(() => {
     if (address && previousAddress.current && address !== previousAddress.current) {
       console.log('Wallet changed from', previousAddress.current, 'to', address);
-      window.location.reload();
+      navigate('/');
     }
     previousAddress.current = address;
-  }, [address]);
+  }, [address, navigate]);
 
   // Force switch to Gravity network on connection
   useEffect(() => {
