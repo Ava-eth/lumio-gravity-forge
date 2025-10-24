@@ -53,13 +53,15 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
     console.log(`📋 Fetching marketplace listings for ${walletAddress}`);
 
     try {
-      // Get all user contracts to scan
-      const { data: contracts } = await supabase
-        .from('user_contracts')
-        .select('contract_address, contract_name, base_uri')
-        .order('deployed_at', { ascending: false });
+      // FIXED: Query NFTs owned by marketplace from database first
+      const { data: marketplaceNFTs } = await supabase
+        .from('nft_metadata')
+        .select('*')
+        .eq('owner_address', MARKETPLACE_CONTRACT_ADDRESS.toLowerCase());
 
-      if (!contracts || contracts.length === 0) {
+      if (!marketplaceNFTs || marketplaceNFTs.length === 0) {
+        setListings([]);
+        setAuctions([]);
         setLoading(false);
         return;
       }
@@ -67,123 +69,80 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
       const foundListings: MarketplaceListing[] = [];
       const foundAuctions: MarketplaceAuction[] = [];
 
-      for (const contract of contracts) {
+      // Check each escrowed NFT for active listing/auction owned by this user
+      for (const nft of marketplaceNFTs) {
         try {
-          // Scan token IDs for listings (0-99 range)
-          for (let tokenId = 0; tokenId < 100; tokenId++) {
-            try {
-              // Check if listing exists
-              const listingData = await publicClient.readContract({
-                address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-                abi: MARKETPLACE_ABI,
-                functionName: 'listings',
-                args: [contract.contract_address as `0x${string}`, BigInt(tokenId)],
-              } as any);
+          // Check if listing exists for this NFT
+          const listingData = await publicClient.readContract({
+            address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+            abi: MARKETPLACE_ABI,
+            functionName: 'listings',
+            args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
+          } as any);
 
-              if (listingData) {
-                const [collection, tokenIdBN, seller, price, active, isPrivate, allowedBuyer] = listingData as any[];
-                
-                // Check if this listing belongs to the user
-                if (seller.toLowerCase() === walletAddress.toLowerCase() && active) {
-                  console.log(`✅ Found listing: ${contract.contract_name} #${tokenId}`);
-                  
-                  // Fetch metadata
-                  let metadata: any = null;
-                  try {
-                    const tokenURI = await publicClient.readContract({
-                      address: contract.contract_address as `0x${string}`,
-                      abi: ERC721_ABI,
-                      functionName: 'tokenURI',
-                      args: [BigInt(tokenId)],
-                    } as any) as string;
+          if (listingData) {
+            const [collection, tokenIdBN, seller, price, active, isPrivate, allowedBuyer] = listingData as any[];
+            
+            // Check if this listing belongs to the user
+            if (seller.toLowerCase() === walletAddress.toLowerCase() && active) {
+              console.log(`✅ Found user listing: ${nft.name || 'NFT'} #${nft.token_id}`);
 
-                    const httpUrl = tokenURI.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
-                    const response = await fetch(httpUrl);
-                    if (response.ok) {
-                      metadata = await response.json();
-                      if (metadata.image) {
-                        metadata.image = metadata.image.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
-                      }
-                    }
-                  } catch (metaError) {
-                    console.error('Failed to fetch metadata:', metaError);
-                  }
+              const listing: MarketplaceListing = {
+                collection: nft.collection_address,
+                tokenId: BigInt(nft.token_id),
+                seller,
+                price: BigInt(price),
+                active,
+                isPrivate,
+                metadata: {
+                  name: nft.name || `Token #${nft.token_id}`,
+                  description: nft.description || '',
+                  image: nft.image_url || '',
+                  attributes: Array.isArray(nft.attributes) ? nft.attributes : [],
+                },
+              };
 
-                  const listing: MarketplaceListing = {
-                    collection: contract.contract_address,
-                    tokenId: BigInt(tokenId),
-                    seller,
-                    price: BigInt(price),
-                    active,
-                    isPrivate,
-                    metadata,
-                  };
-
-                  foundListings.push(listing);
-
-                  // Auto-sync to database
-                  await syncListingToDatabase(listing, contract.contract_name);
-                }
-              }
-
-              // Check if auction exists
-              const auctionData = await publicClient.readContract({
-                address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-                abi: MARKETPLACE_ABI,
-                functionName: 'auctions',
-                args: [contract.contract_address as `0x${string}`, BigInt(tokenId)],
-              } as any);
-
-              if (auctionData) {
-                const [collection, tokenIdBN, seller, minBid, highestBid, highestBidder, endTime, active, isPrivate, allowedBidder] = auctionData as any[];
-                
-                if (seller.toLowerCase() === walletAddress.toLowerCase() && active) {
-                  console.log(`✅ Found auction: ${contract.contract_name} #${tokenId}`);
-                  
-                  // Fetch metadata
-                  let metadata: any = null;
-                  try {
-                    const tokenURI = await publicClient.readContract({
-                      address: contract.contract_address as `0x${string}`,
-                      abi: ERC721_ABI,
-                      functionName: 'tokenURI',
-                      args: [BigInt(tokenId)],
-                    } as any) as string;
-
-                    const httpUrl = tokenURI.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
-                    const response = await fetch(httpUrl);
-                    if (response.ok) {
-                      metadata = await response.json();
-                      if (metadata.image) {
-                        metadata.image = metadata.image.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
-                      }
-                    }
-                  } catch (metaError) {
-                    console.error('Failed to fetch metadata:', metaError);
-                  }
-
-                  const auction: MarketplaceAuction = {
-                    collection: contract.contract_address,
-                    tokenId: BigInt(tokenId),
-                    seller,
-                    minBid: BigInt(minBid),
-                    highestBid: BigInt(highestBid),
-                    highestBidder,
-                    endTime: BigInt(endTime),
-                    active,
-                    isPrivate,
-                    metadata,
-                  };
-
-                  foundAuctions.push(auction);
-                }
-              }
-            } catch (tokenError) {
-              // Token doesn't have listing/auction, continue
+              foundListings.push(listing);
             }
           }
-        } catch (contractError) {
-          console.error(`Error scanning contract ${contract.contract_address}:`, contractError);
+
+          // Check if auction exists for this NFT
+          const auctionData = await publicClient.readContract({
+            address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+            abi: MARKETPLACE_ABI,
+            functionName: 'auctions',
+            args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
+          } as any);
+
+          if (auctionData) {
+            const [collection, tokenIdBN, seller, minBid, highestBid, highestBidder, endTime, active, isPrivate, allowedBidder] = auctionData as any[];
+            
+            if (seller.toLowerCase() === walletAddress.toLowerCase() && active) {
+              console.log(`✅ Found user auction: ${nft.name || 'NFT'} #${nft.token_id}`);
+
+              const auction: MarketplaceAuction = {
+                collection: nft.collection_address,
+                tokenId: BigInt(nft.token_id),
+                seller,
+                minBid: BigInt(minBid),
+                highestBid: BigInt(highestBid),
+                highestBidder,
+                endTime: BigInt(endTime),
+                active,
+                isPrivate,
+                metadata: {
+                  name: nft.name || `Token #${nft.token_id}`,
+                  description: nft.description || '',
+                  image: nft.image_url || '',
+                  attributes: Array.isArray(nft.attributes) ? nft.attributes : [],
+                },
+              };
+
+              foundAuctions.push(auction);
+            }
+          }
+        } catch (nftError) {
+          console.error(`Error checking NFT ${nft.collection_address}/${nft.token_id}:`, nftError);
         }
       }
 
@@ -209,27 +168,3 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
   };
 };
 
-// Helper to sync listing to database
-async function syncListingToDatabase(listing: MarketplaceListing, contractName: string) {
-  try {
-    // Update nft_metadata table
-    await supabase
-      .from('nft_metadata')
-      .upsert({
-        collection_address: listing.collection.toLowerCase(),
-        token_id: Number(listing.tokenId),
-        owner_address: listing.seller.toLowerCase(),
-        name: listing.metadata?.name || `${contractName} #${listing.tokenId}`,
-        description: listing.metadata?.description || '',
-        image_url: listing.metadata?.image || '',
-        attributes: listing.metadata?.attributes || [],
-        is_listed: true,
-        price: Number(listing.price) / 1e18,
-        last_synced_at: new Date().toISOString(),
-      }, {
-        onConflict: 'collection_address,token_id',
-      });
-  } catch (error) {
-    console.error('Failed to sync listing to database:', error);
-  }
-}

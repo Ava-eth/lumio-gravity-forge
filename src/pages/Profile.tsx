@@ -854,7 +854,15 @@ export default function Profile() {
 
                                   {/* Show delist button if own profile OR isOwner */}
                                   {(isOwnProfile || isOwner) && <div className="flex gap-2 mt-3">
-                                      
+                                      <Button 
+                                        variant="destructive" 
+                                        size="sm"
+                                        onClick={() => handleDelist(listing.collection, listing.tokenId)}
+                                        disabled={delistingSet[key]}
+                                        className="w-full"
+                                      >
+                                        {delistingSet[key] ? 'Delisting...' : 'Delist NFT'}
+                                      </Button>
                                     </div>}
 
                                   {!listing.metadata && <div className="flex items-center justify-between mt-2">
