@@ -674,59 +674,37 @@ export default function Profile() {
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+            <div className="grid grid-cols-3 md:grid-cols-5 gap-4">
               <Card>
                 <CardContent className="p-4 text-center">
                   <div className="text-2xl font-bold text-lumio-primary">
-                    {userStats?.totalNFTs || walletNFTs.length || nfts.length}
+                    {walletNFTs.length || userStats?.totalNFTs || nfts.length}
                   </div>
-                  <div className="text-xs text-muted-foreground">NFTs Owned</div>
+                  <div className="text-sm text-muted-foreground">NFTs</div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="p-4 text-center">
+                  <div className="text-2xl font-bold text-lumio-primary">{contracts.length}</div>
+                  <div className="text-sm text-muted-foreground">Collections</div>
                 </CardContent>
               </Card>
 
               <Card>
                 <CardContent className="p-4 text-center">
                   <div className="text-2xl font-bold text-lumio-primary">
-                    {userStats?.collectionsDeployed || contracts.length}
+                    {userStats?.totalSales || nfts.filter((nft: any) => nft.is_listed).length}
                   </div>
-                  <div className="text-xs text-muted-foreground">Collections</div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-4 text-center">
-                  <div className="text-2xl font-bold text-lumio-primary">
-                    {userStats?.totalSales || 0}
-                  </div>
-                  <div className="text-xs text-muted-foreground">Total Sales</div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-4 text-center">
-                  <div className="text-2xl font-bold text-lumio-primary">
-                    {(userStats?.salesVolume || 0).toFixed(2)} G
-                  </div>
-                  <div className="text-xs text-muted-foreground">Sales Volume</div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-4 text-center">
-                  <div className="text-2xl font-bold text-lumio-primary">
-                    {userStats?.totalPurchases || 0}
-                  </div>
-                  <div className="text-xs text-muted-foreground">Purchases</div>
+                  <div className="text-sm text-muted-foreground">Sales</div>
                 </CardContent>
               </Card>
 
               <FollowersModal userAddress={targetAddress || ""}>
                 <Card className="cursor-pointer hover:shadow-md transition-shadow">
                   <CardContent className="p-4 text-center">
-                    <div className="text-2xl font-bold text-lumio-primary">
-                      {userStats?.followers || 0}
-                    </div>
-                    <div className="text-xs text-muted-foreground">Followers</div>
+                    <div className="text-2xl font-bold text-lumio-primary">{userStats?.followers || 0}</div>
+                    <div className="text-sm text-muted-foreground">Followers</div>
                   </CardContent>
                 </Card>
               </FollowersModal>
@@ -734,9 +712,9 @@ export default function Profile() {
               <Card>
                 <CardContent className="p-4 text-center">
                   <div className="text-2xl font-bold text-lumio-primary">
-                    {(userStats?.totalVolume || 0).toFixed(2)} G
+                    {userStats?.totalVolume?.toFixed(1) || "0"}G
                   </div>
-                  <div className="text-xs text-muted-foreground">Total Volume</div>
+                  <div className="text-sm text-muted-foreground">Volume</div>
                 </CardContent>
               </Card>
             </div>
