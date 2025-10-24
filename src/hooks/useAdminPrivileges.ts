@@ -27,7 +27,7 @@ export const useAdminPrivileges = () => {
         const { data, error } = await supabase
           .from('admin_wallets')
           .select('privileges')
-          .eq('wallet_address', address)
+          .eq('wallet_address', address.toLowerCase())
           .maybeSingle();
 
         if (error && error.code !== 'PGRST116') {
@@ -63,7 +63,7 @@ export const useAdminPrivileges = () => {
           event: '*',
           schema: 'public',
           table: 'admin_wallets',
-          filter: `wallet_address=eq.${address}`
+          filter: `wallet_address=eq.${address.toLowerCase()}`
         },
         () => {
           console.log('Admin privileges changed, refreshing...');
