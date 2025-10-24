@@ -1,11 +1,12 @@
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ShoppingCart, User } from "lucide-react";
+import { ShoppingCart, User, Heart, Eye } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { useWallet } from "@/hooks/useWallet";
 import type { Listing } from "@/hooks/useMarketplaceListings";
+import { useNFTStats } from "@/hooks/useNFTStats";
 
 interface NFTMarketplaceCardProps {
   listing: Listing;
@@ -22,6 +23,9 @@ export function NFTMarketplaceCard({ listing, collectionAddress, metadata }: NFT
   const { buyNFT, delistNFT, isPending } = useMarketplace();
   const { isConnected, address } = useWallet();
   const navigate = useNavigate();
+
+  // Fetch real-time stats from database
+  const { likes, views } = useNFTStats(collectionAddress, listing.tokenId.toString());
 
   const handleBuyNFT = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -96,11 +100,23 @@ export function NFTMarketplaceCard({ listing, collectionAddress, metadata }: NFT
             <span className="font-semibold text-lg">{price} G</span>
           </div>
 
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <User className="w-3 h-3" />
-            <span>
-              Seller: {listing.seller.slice(0, 6)}...{listing.seller.slice(-4)}
-            </span>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <User className="w-3 h-3" />
+              <span>
+                Seller: {listing.seller.slice(0, 6)}...{listing.seller.slice(-4)}
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                <Eye className="w-3 h-3" />
+                {views}
+              </div>
+              <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                <Heart className="w-3 h-3" />
+                {likes}
+              </div>
+            </div>
           </div>
         </div>
       </CardContent>
