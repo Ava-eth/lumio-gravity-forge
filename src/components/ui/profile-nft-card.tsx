@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { DollarSign, Trash2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { useWallet } from "@/hooks/useWallet";
 import { useMarketplace } from "@/hooks/useMarketplace";
@@ -40,6 +41,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
   const { toast } = useToast();
   const { address } = useWallet();
   const marketplace = useMarketplace();
+  const navigate = useNavigate();
   const { writeContractAsync } = useWriteContract();
   const [txHash, setTxHash] = React.useState<`0x${string}` | undefined>();
   const { isSuccess: txConfirmed } = useWaitForTransactionReceipt({ hash: txHash });
@@ -202,8 +204,17 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
     }
   };
 
+  const handleCardClick = () => {
+    if (nft.contract_address && nft.token_id !== null) {
+      navigate(`/nft/${nft.contract_address}/${nft.token_id}`);
+    }
+  };
+
   return (
-    <div className="relative group w-full h-full rounded-2xl overflow-hidden border border-border shadow-md hover:shadow-xl transition-all duration-300">
+    <div 
+      className="relative group w-full h-full rounded-2xl overflow-hidden border border-border shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer"
+      onClick={handleCardClick}
+    >
       {/* NFT Image */}
       {nft.image_url ? (
         <img
@@ -245,6 +256,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
                     variant="default"
                     size="sm"
                     className="w-full bg-lumio-primary hover:bg-lumio-secondary text-white transition-colors"
+                    onClick={(e) => e.stopPropagation()}
                   >
                     <DollarSign className="w-4 h-4 mr-1" /> List NFT
                   </Button>
@@ -361,7 +373,10 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
 
             {nft.is_listed && (
               <Button
-                onClick={handleRemoveListing}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleRemoveListing();
+                }}
                 disabled={isUpdating}
                 variant="outline"
                 size="sm"
