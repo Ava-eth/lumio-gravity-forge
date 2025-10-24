@@ -8,11 +8,13 @@ interface ProfileSidebarProps {
   activeView: string;
   onViewChange: (view: string) => void;
   isOwnProfile: boolean;
+  contractsCount?: number;
 }
 export function ProfileSidebar({
   activeView,
   onViewChange,
-  isOwnProfile
+  isOwnProfile,
+  contractsCount = 0
 }: ProfileSidebarProps) {
   const {
     gTokenBalance,
@@ -23,12 +25,15 @@ export function ProfileSidebar({
     title: 'Overview',
     icon: User,
     description: 'Profile overview'
-  }, ...(isOwnProfile ? [{
-    id: 'contracts',
-    title: 'My Contracts',
-    icon: Package,
-    description: 'Deployed NFT contracts'
-  }, {
+  }, ...(isOwnProfile ? [
+    // Only show contracts if user has contracts
+    ...(contractsCount > 0 ? [{
+      id: 'contracts',
+      title: 'My Contracts',
+      icon: Package,
+      description: 'Deployed NFT contracts'
+    }] : []),
+    {
     id: 'settings',
     title: 'Settings',
     icon: Settings,
