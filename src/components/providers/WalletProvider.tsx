@@ -43,8 +43,7 @@ function WalletMonitor({ children }: { children: ReactNode }) {
             if (data.code === 0 && data.data?.name && data.data.name.endsWith(".g")) {
               const gDomain = data.data.name;
               
-              // Only update has_g_domain flag, NOT display_name
-              // This allows users to set their own custom display name
+              // Domain found - set flag to true
               const { error } = await supabase
                 .from('users')
                 .update({ 
@@ -58,6 +57,14 @@ function WalletMonitor({ children }: { children: ReactNode }) {
                   description: `Your .g domain: ${gDomain}`,
                 });
               }
+            } else {
+              // No domain found - set flag to false
+              await supabase
+                .from('users')
+                .update({ 
+                  has_g_domain: false 
+                })
+                .eq('wallet_address', address);
             }
           } catch (error) {
             console.error('.g domain fetch error:', error);
