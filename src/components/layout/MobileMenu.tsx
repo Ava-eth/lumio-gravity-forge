@@ -19,7 +19,8 @@ import {
   Home,
   Users,
   Grid,
-  Plus
+  Plus,
+  Rocket
 } from "lucide-react";
 import {
   Sheet,
@@ -116,6 +117,15 @@ export function MobileMenu() {
             >
               <Grid className="w-4 h-4 mr-3" />
               Collections
+            </Button>
+
+            <Button
+              variant="ghost"
+              className="w-full justify-start"
+              onClick={() => handleNavigate('/live')}
+            >
+              <Rocket className="w-4 h-4 mr-3" />
+              Live
             </Button>
 
             {isConnected && user && (
