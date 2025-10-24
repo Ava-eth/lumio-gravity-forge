@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { useWallet } from "@/hooks/useWallet";
 import { parseEther } from "viem";
+import { useNFTStats } from "@/hooks/useNFTStats";
 
 interface NFTCardProps {
   id?: string;
@@ -56,12 +57,22 @@ export function NFTCard({
 }: NFTCardProps) {
   const displayTitle = name || title || 'Untitled';
   const displayPrice = typeof price === 'number' ? price.toString() : price;
-  const [isLiked, setIsLiked] = useState(false);
-  const [currentLikes, setCurrentLikes] = useState(likes);
   const navigate = useNavigate();
   
   const { buyNFT, isPending } = useMarketplace();
   const { isConnected, address } = useWallet();
+
+  // Fetch real-time stats from database if we have collection and token info
+  const { likes: dbLikes, views: dbViews } = useNFTStats(
+    collectionAddress || '',
+    tokenId?.toString() || '0'
+  );
+
+  // Use database stats if available, otherwise fall back to props
+  const [isLiked, setIsLiked] = useState(false);
+  const displayLikes = collectionAddress && tokenId !== undefined ? dbLikes : likes;
+  const displayViews = collectionAddress && tokenId !== undefined ? dbViews : views;
+  const [currentLikes, setCurrentLikes] = useState(displayLikes);
 
   const handleLike = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -110,7 +121,7 @@ export function NFTCard({
                 <div className="flex items-center gap-4">
                   <Badge variant="secondary" className="bg-background/80">
                     <Eye className="w-3 h-3 mr-1" />
-                    {views}
+                    {displayViews}
                   </Badge>
                   <Button
                     variant="ghost"
@@ -119,7 +130,7 @@ export function NFTCard({
                     className="p-1 rounded-full"
                   >
                     <Heart className={`w-3 h-3 mr-1 ${isLiked ? 'fill-red-500 text-red-500' : 'text-foreground'}`} />
-                    {currentLikes}
+                    {displayLikes}
                   </Button>
                 </div>
               </div>
@@ -150,7 +161,7 @@ export function NFTCard({
         <div className="absolute top-3 right-3 flex gap-2">
           <Badge variant="secondary" className="bg-background/80 backdrop-blur-sm">
             <Eye className="w-3 h-3 mr-1" />
-            {views}
+            {displayViews}
           </Badge>
           <Button
             variant="ghost"
@@ -159,7 +170,7 @@ export function NFTCard({
             className="p-1 bg-background/80 backdrop-blur-sm rounded-full"
           >
             <Heart className={`w-3 h-3 mr-1 ${isLiked ? 'fill-red-500 text-red-500' : 'text-foreground'}`} />
-            {currentLikes}
+            {displayLikes}
           </Button>
         </div>
       </div>
