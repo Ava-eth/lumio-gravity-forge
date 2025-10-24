@@ -38,6 +38,7 @@ import { useMarketplace } from "@/hooks/useMarketplace";
 import VerificationPanel from "@/components/profile/VerificationPanel";
 import { AuctionInterface } from "@/components/profile/AuctionInterface";
 import { SyncMetadataButton } from "@/components/contract/SyncMetadataButton";
+import { CommissionTab } from "@/components/profile/CommissionTab";
 import { usePublicClient } from "wagmi";
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
 import { useActivityRecorder } from "@/hooks/useActivityRecorder";
@@ -734,6 +735,11 @@ export default function Profile() {
                 <TabsTrigger value="activity" className="text-xs sm:text-sm">
                   Activity
                 </TabsTrigger>
+                {isOwnProfile && profileUser?.is_verified_creator && (
+                  <TabsTrigger value="commission" className="text-xs sm:text-sm">
+                    Commission
+                  </TabsTrigger>
+                )}
               </TabsList>
 
               {/* NFTs Tab */}
@@ -1004,6 +1010,13 @@ export default function Profile() {
                       </div>}
                   </div>}
               </TabsContent>
+
+              {/* Commission Tab - Only for verified creators */}
+              {isOwnProfile && profileUser?.is_verified_creator && (
+                <TabsContent value="commission" className="mt-6">
+                  <CommissionTab />
+                </TabsContent>
+              )}
             </Tabs>
           </div>;
     }

@@ -5,10 +5,11 @@ import { MessagesCenter } from '@/components/admin/MessagesCenter';
 import { ContractsManager } from '@/components/admin/ContractsManager';
 import { AdminManager } from '@/components/admin/AdminManager';
 import { PublicContractsManager } from '@/components/admin/PublicContractsManager';
+import { CommissionWithdrawalsManager } from '@/components/admin/CommissionWithdrawalsManager';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { Loader2, Shield, ShieldCheck, Sparkles, Mail, FileText, Code, Users, Globe } from 'lucide-react';
+import { Loader2, Shield, ShieldCheck, Sparkles, Mail, FileText, Code, Users, Globe, Coins } from 'lucide-react';
 
 export default function Admin() {
   const { isAdmin, isLoading } = useAdminPrivileges();
@@ -65,7 +66,7 @@ export default function Admin() {
 
       <main className="container mx-auto px-4 py-8">
         <Tabs defaultValue="projects" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-6 lg:w-auto">
+          <TabsList className="grid w-full grid-cols-7 lg:w-auto">
             <TabsTrigger value="projects" className="gap-2">
               <FileText className="h-4 w-4" />
               Projects
@@ -81,6 +82,10 @@ export default function Admin() {
             <TabsTrigger value="messages" className="gap-2">
               <Mail className="h-4 w-4" />
               Messages
+            </TabsTrigger>
+            <TabsTrigger value="commissions" className="gap-2">
+              <Coins className="h-4 w-4" />
+              Commissions
             </TabsTrigger>
             <TabsTrigger value="contracts" className="gap-2">
               <Code className="h-4 w-4" />
@@ -106,6 +111,10 @@ export default function Admin() {
 
           <TabsContent value="messages">
             <MessagesCenter />
+          </TabsContent>
+
+          <TabsContent value="commissions">
+            <CommissionWithdrawalsManager />
           </TabsContent>
 
           <TabsContent value="contracts">

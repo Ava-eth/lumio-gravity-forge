@@ -251,6 +251,45 @@ export type Database = {
           },
         ]
       }
+      commission_withdrawals: {
+        Row: {
+          admin_notes: string | null
+          amount: number
+          id: string
+          nft_details: Json | null
+          processed_at: string | null
+          processed_by_wallet: string | null
+          requested_at: string | null
+          status: string | null
+          transaction_hash: string | null
+          user_wallet: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          amount: number
+          id?: string
+          nft_details?: Json | null
+          processed_at?: string | null
+          processed_by_wallet?: string | null
+          requested_at?: string | null
+          status?: string | null
+          transaction_hash?: string | null
+          user_wallet: string
+        }
+        Update: {
+          admin_notes?: string | null
+          amount?: number
+          id?: string
+          nft_details?: Json | null
+          processed_at?: string | null
+          processed_by_wallet?: string | null
+          requested_at?: string | null
+          status?: string | null
+          transaction_hash?: string | null
+          user_wallet?: string
+        }
+        Relationships: []
+      }
       contract_whitelist: {
         Row: {
           added_by_wallet: string
@@ -468,6 +507,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      nft_commissions: {
+        Row: {
+          collection_address: string
+          commission_balance: number | null
+          created_at: string | null
+          id: string
+          last_calculated_at: string | null
+          owner_wallet: string
+          token_id: number
+          total_likes: number | null
+          total_views: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          collection_address: string
+          commission_balance?: number | null
+          created_at?: string | null
+          id?: string
+          last_calculated_at?: string | null
+          owner_wallet: string
+          token_id: number
+          total_likes?: number | null
+          total_views?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          collection_address?: string
+          commission_balance?: number | null
+          created_at?: string | null
+          id?: string
+          last_calculated_at?: string | null
+          owner_wallet?: string
+          token_id?: number
+          total_likes?: number | null
+          total_views?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
       }
       nft_likes: {
         Row: {
@@ -1273,6 +1351,14 @@ export type Database = {
       is_wallet_whitelisted: {
         Args: { contract_addr: string; wallet_addr: string }
         Returns: boolean
+      }
+      update_nft_commission: {
+        Args: {
+          p_collection_address: string
+          p_owner_wallet: string
+          p_token_id: number
+        }
+        Returns: undefined
       }
       users_are_connected: {
         Args: { user1_wallet: string; user2_wallet: string }
