@@ -381,7 +381,8 @@ export default function Profile() {
   }, [profileUser?.id, refetchNFTs]);
   const {
     data: activities = [],
-    isLoading: isLoadingActivity
+    isLoading: isLoadingActivity,
+    refetch: refetchActivities
   } = useQuery({
     queryKey: ["userActivities", targetAddress],
     queryFn: async () => {
@@ -397,6 +398,27 @@ export default function Profile() {
     },
     enabled: !!targetAddress && !!profileUser?.id
   });
+  
+  // Real-time activity subscription
+  useEffect(() => {
+    if (!profileUser?.id) return;
+    
+    const channel = supabase
+      .channel('activities-realtime')
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'activities',
+        filter: `user_id=eq.${profileUser.id}`
+      }, () => {
+        refetchActivities();
+      })
+      .subscribe();
+    
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [profileUser?.id, refetchActivities]);
   useEffect(() => {
     setLoading(isLoadingProfile || isLoadingNFTs || isLoadingWalletNFTs);
   }, [isLoadingProfile, isLoadingNFTs, isLoadingWalletNFTs]);
@@ -807,16 +829,22 @@ export default function Profile() {
                     <p className="text-muted-foreground">Activity hidden by user</p>
                   </div> : <div className="space-y-4">
                     {activities.length > 0 ? activities.map((activity: any) => <div key={activity.id} className="flex items-center gap-4 p-4 bg-card rounded-lg border">
+                          {activity.nft_image_url && <img src={activity.nft_image_url} alt={activity.nft_name || 'NFT'} className="w-16 h-16 rounded-lg object-cover" />}
                           <div className="flex-1">
-                            <p className="font-medium">{activity.activity_type}</p>
-                            {activity.nft_name && <p className="text-sm text-muted-foreground">{activity.nft_name}</p>}
+                            <div className="flex items-center gap-2">
+                              <p className="font-medium capitalize">{activity.activity_type}</p>
+                              {activity.nft_name && <span className="text-sm text-muted-foreground">· {activity.nft_name}</span>}
+                            </div>
+                            {activity.collection_address && <p className="text-xs text-muted-foreground">
+                                {activity.collection_address.slice(0, 6)}...{activity.collection_address.slice(-4)}
+                              </p>}
                             <p className="text-xs text-muted-foreground">
-                              {new Date(activity.created_at).toLocaleDateString()}
+                              {new Date(activity.created_at).toLocaleDateString()} at {new Date(activity.created_at).toLocaleTimeString()}
                             </p>
                           </div>
                           {activity.price && <div className="text-right">
                               <p className="font-medium">
-                                {activity.price} {activity.currency}
+                                {activity.price} {activity.currency || 'G'}
                               </p>
                             </div>}
                         </div>) : <div className="text-center py-16">

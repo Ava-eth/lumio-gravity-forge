@@ -55,12 +55,12 @@ export function useUserStats(walletAddress: string) {
     enabled: !!walletAddress
   });
 
-  // Set up real-time subscription for followers updates
+  // Set up real-time subscription for followers and activities updates
   useEffect(() => {
     if (!walletAddress) return;
 
     const channel = supabase
-      .channel('user-follows-changes')
+      .channel('user-stats-realtime')
       .on(
         'postgres_changes',
         {
@@ -69,7 +69,18 @@ export function useUserStats(walletAddress: string) {
           table: 'user_follows'
         },
         () => {
-          // Refetch user stats when follows change
+          query.refetch();
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'activities'
+        },
+        () => {
+          // Refetch when new sales/purchases happen
           query.refetch();
         }
       )
