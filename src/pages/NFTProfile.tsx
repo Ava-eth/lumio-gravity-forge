@@ -23,9 +23,7 @@ import { useMarketplaceListing } from '@/hooks/useMarketplaceListings';
 import { useToast } from '@/hooks/use-toast';
 import { useLike } from '@/hooks/useLike';
 import { useActivity } from '@/hooks/useActivity';
-import { useNFTView } from '@/hooks/useNFTView';
 import { formatEther } from 'viem';
-import { supabase } from '@/integrations/supabase/client';
 
 const NFT_COLLECTION_ABI = [
   {
@@ -51,13 +49,12 @@ export default function NFTProfile() {
   const publicClient = usePublicClient();
   const { isConnected, address } = useWallet();
   const { buyNFT, isPending } = useMarketplace();
+  const { likeNFT, unlikeNFT, isLiked } = useLike();
   const { globalActivities } = useActivity();
-  const { recordView, viewCount } = useNFTView(collectionAddress, tokenId);
-  const { isLiked, likeCount, likeNFT, unlikeNFT, isLiking, isUnliking } = useLike(collectionAddress, tokenId);
 
   const [metadata, setMetadata] = useState<any>(null);
   const [owner, setOwner] = useState<string>('');
-  const [isLoadingNFT, setIsLoadingNFT] = useState(true);
+  const [views, setViews] = useState(0);
 
   // Get listing/auction data
   const { listing, auction, isListed, isAuction } = useMarketplaceListing(
@@ -65,16 +62,12 @@ export default function NFTProfile() {
     tokenId ? BigInt(tokenId) : undefined
   );
 
-  // Fetch NFT metadata and record view
+  // Fetch NFT metadata
   useEffect(() => {
     if (!collectionAddress || !tokenId || !publicClient) return;
 
-    let isMounted = true;
-
     const fetchNFTData = async () => {
       try {
-        setIsLoadingNFT(true);
-        
         // Get token URI
         const tokenURI = await publicClient.readContract({
           address: collectionAddress as `0x${string}`,
@@ -91,17 +84,7 @@ export default function NFTProfile() {
           args: [BigInt(tokenId)],
         } as any) as string;
 
-        if (!isMounted) return;
         setOwner(nftOwner);
-
-        // Record view using collection_address and token_id
-        if (collectionAddress && tokenId) {
-          recordView.mutate({ 
-            collectionAddress, 
-            tokenId,
-            ownerAddress: nftOwner
-          });
-        }
 
         // Fetch metadata
         let httpUrl = tokenURI.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
@@ -111,7 +94,7 @@ export default function NFTProfile() {
           response = await fetch(`${httpUrl}.json`);
         }
 
-        if (response.ok && isMounted) {
+        if (response.ok) {
           const meta = await response.json();
           // Convert IPFS image URLs
           if (meta.image?.startsWith('ipfs://')) {
@@ -121,26 +104,16 @@ export default function NFTProfile() {
         }
       } catch (error) {
         console.error('Error fetching NFT data:', error);
-        if (isMounted) {
-          toast({
-            title: 'Error',
-            description: 'Failed to load NFT data',
-            variant: 'destructive',
-          });
-        }
-      } finally {
-        if (isMounted) {
-          setIsLoadingNFT(false);
-        }
+        toast({
+          title: 'Error',
+          description: 'Failed to load NFT data',
+          variant: 'destructive',
+        });
       }
     };
 
     fetchNFTData();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [collectionAddress, tokenId, publicClient, toast]);
+  }, [collectionAddress, tokenId, publicClient]);
 
   // Update page metadata for social sharing
   useEffect(() => {
@@ -179,6 +152,13 @@ export default function NFTProfile() {
     await buyNFT(collectionAddress as `0x${string}`, BigInt(tokenId!), listing.price);
   };
 
+  const handleLike = async () => {
+    // TODO: Implement like with NFT ID from database
+    toast({
+      title: 'Like feature',
+      description: 'Coming soon!',
+    });
+  };
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -208,7 +188,7 @@ export default function NFTProfile() {
       activity.token_id?.toString() === tokenId
   );
 
-  if (isLoadingNFT || !metadata) {
+  if (!metadata) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
@@ -260,14 +240,14 @@ export default function NFTProfile() {
               <Card className="bg-lumio-surface border-border">
                 <CardContent className="p-4 text-center">
                   <Eye className="w-5 h-5 mx-auto mb-2 text-muted-foreground" />
-                  <div className="text-2xl font-bold">{viewCount}</div>
+                  <div className="text-2xl font-bold">{views}</div>
                   <div className="text-xs text-muted-foreground">Views</div>
                 </CardContent>
               </Card>
               <Card className="bg-lumio-surface border-border">
                 <CardContent className="p-4 text-center">
                   <Heart className="w-5 h-5 mx-auto mb-2 text-muted-foreground" />
-                  <div className="text-2xl font-bold">{likeCount}</div>
+                  <div className="text-2xl font-bold">0</div>
                   <div className="text-xs text-muted-foreground">Likes</div>
                 </CardContent>
               </Card>
@@ -291,12 +271,7 @@ export default function NFTProfile() {
                   <p className="text-muted-foreground">{metadata.description}</p>
                 </div>
                 <div className="flex gap-2">
-                  <Button 
-                    variant="outline" 
-                    size="icon" 
-                    onClick={() => isLiked ? unlikeNFT.mutate() : likeNFT.mutate({ ownerAddress: owner })}
-                    disabled={isLiking || isUnliking || !address}
-                  >
+                  <Button variant="outline" size="icon" onClick={handleLike}>
                     <Heart className={`w-4 h-4 ${isLiked ? 'fill-red-500 text-red-500' : ''}`} />
                   </Button>
                   <Button variant="outline" size="icon" onClick={handleShare}>
