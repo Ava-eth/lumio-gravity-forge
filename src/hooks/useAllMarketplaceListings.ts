@@ -110,7 +110,7 @@ export const useAllMarketplaceListings = () => {
 
               if (!active) continue
 
-              // Fetch metadata
+              // Fetch metadata (same logic as Listed tab)
               try {
                 // @ts-ignore
                 const tokenURIResult = await publicClient.readContract({
@@ -142,6 +142,7 @@ export const useAllMarketplaceListings = () => {
                   metadata,
                 })
               } catch (metaErr) {
+                console.error(`Failed to fetch metadata for ${collection}/${tokenId}:`, metaErr)
                 // Add without metadata
                 allListings.push({
                   collection,
