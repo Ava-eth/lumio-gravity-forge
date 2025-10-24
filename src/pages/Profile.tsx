@@ -672,7 +672,14 @@ export default function Profile() {
                 </CardContent>
               </Card>
 
-              
+              <Card>
+                <CardContent className="p-4 text-center">
+                  <div className="text-2xl font-bold text-lumio-primary">
+                    {userStats?.totalSales || nfts.filter((nft: any) => nft.is_listed).length}
+                  </div>
+                  <div className="text-sm text-muted-foreground">Sales</div>
+                </CardContent>
+              </Card>
 
               <FollowersModal userAddress={targetAddress || ""}>
                 <Card className="cursor-pointer hover:shadow-md transition-shadow">
@@ -941,9 +948,7 @@ export default function Profile() {
                             </div>}
                         </div>) : <div className="text-center py-16">
                         <p className="text-muted-foreground mb-2">No activity found</p>
-                        {isOwnProfile && <p className="text-sm text-muted-foreground">
-                            Click "Sync Activities" to fetch your blockchain activities
-                          </p>}
+                        {isOwnProfile}
                       </div>}
                   </div>}
               </TabsContent>
