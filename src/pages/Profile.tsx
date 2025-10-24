@@ -465,7 +465,8 @@ export default function Profile() {
     }
   };
   if (loading) {
-    return <div className="min-h-screen bg-background flex flex-col">
+    return (
+      <div className="min-h-screen bg-background flex flex-col">
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-center justify-center h-64">
@@ -475,10 +476,12 @@ export default function Profile() {
             </div>
           </div>
         </div>
-      </div>;
+      </div>
+    );
   }
   if (!profileUser && targetAddress && targetAddress !== "undefined") {
-    return <div className="min-h-screen bg-background">
+    return (
+      <div className="min-h-screen bg-background">
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center py-16">
@@ -489,26 +492,30 @@ export default function Profile() {
             <Button onClick={() => window.history.back()}>Go Back</Button>
           </div>
         </div>
-      </div>;
+      </div>
+    );
   }
   if (!targetAddress || targetAddress === "undefined") {
-    return <div className="min-h-screen bg-background">
+    return (
+      <div className="min-h-screen bg-background">
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center py-16">
             <h2 className="text-xl sm:text-2xl font-bold mb-4">Connect Wallet Required</h2>
-            <p className="text-sm sm:text-base text-muted-foreground mb-8 px-4">
+            <p className="text-sm text-base text-muted-foreground mb-8 px-4">
               Please connect your wallet to view your profile.
             </p>
             <Button onClick={() => window.location.href = "/"}>Go Home</Button>
           </div>
         </div>
-      </div>;
+      </div>
+    );
   }
 
   // private profile handling
   if (profileUser?.profile_visibility === "private" && !isOwnProfile) {
-    return <div className="min-h-screen bg-background">
+    return (
+      <div className="min-h-screen bg-background">
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
           <div className="text-center py-16">
@@ -517,7 +524,8 @@ export default function Profile() {
             <Button onClick={() => window.history.back()}>Go Back</Button>
           </div>
         </div>
-      </div>;
+      </div>
+    );
   }
 
   // renderContent
@@ -534,7 +542,8 @@ export default function Profile() {
       case "verification":
         return <VerificationPanel />;
       default:
-        return <div className="space-y-8 w-full">
+        return (
+          <div className="space-y-8 w-full">
             {/* header, stats, tabs and content: kept similar to existing app structure */}
             {/* Profile header */}
             <div className="relative">
@@ -933,21 +942,25 @@ export default function Profile() {
                                 {activity.price} {activity.currency || 'G'}
                               </p>
                             </div>}
-                        </div>) : <div className="text-center py-16">
-                        <p className="text-muted-foreground mb-2">No activity found</p>
-                        {isOwnProfile && (
-                          <p className="text-sm text-muted-foreground">
-                            Click "Sync Activities" to fetch your blockchain activities
-                          </p>
-                        )}
-                      </div>}
+                        </div>) : (
+                        <div className="text-center py-16">
+                          <p className="text-muted-foreground mb-2">No activity found</p>
+                          {isOwnProfile && (
+                            <p className="text-sm text-muted-foreground">
+                              Click "Sync Activities" to fetch your blockchain activities
+                            </p>
+                          )}
+                        </div>
+                      )}
                   </div>}
               </TabsContent>
             </Tabs>
-          </div>;
+          </div>
+        );
     }
   };
-  return <div className="min-h-screen bg-background w-full">
+  return (
+    <div className="min-h-screen bg-background w-full">
       <Navbar />
       <SidebarProvider>
         <div className="flex w-full">
@@ -966,5 +979,6 @@ export default function Profile() {
         </div>
       </SidebarProvider>
       <Footer />
-    </div>;
+    </div>
+  );
 }
