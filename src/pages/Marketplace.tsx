@@ -5,17 +5,59 @@ import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
 import { AuctionCard } from "@/components/ui/auction-card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Grid, List, ShoppingCart, Gavel } from "lucide-react";
 import { useAllMarketplaceListingsOptimized } from "@/hooks/useAllMarketplaceListingsOptimized";
-import { formatEther } from "viem";
+import { useMarketplace } from "@/hooks/useMarketplace";
+import { formatEther, parseEther } from "viem";
 import { Card } from "@/components/ui/card";
+import { toast } from "sonner";
 
 export default function Marketplace() {
   const [sortBy, setSortBy] = useState("recent");
   const [viewMode, setViewMode] = useState("grid");
   const [activeTab, setActiveTab] = useState<"all" | "listings" | "auctions">("all");
+  const [selectedAuction, setSelectedAuction] = useState<any>(null);
+  const [bidAmount, setBidAmount] = useState("");
+  const [bidDialogOpen, setBidDialogOpen] = useState(false);
   
   const { listings, auctions, loading, isRefreshing, refresh } = useAllMarketplaceListingsOptimized();
+  const marketplace = useMarketplace();
+
+  const handlePlaceBid = async () => {
+    if (!selectedAuction || !bidAmount) {
+      toast.error("Please enter a bid amount");
+      return;
+    }
+
+    try {
+      const bidInWei = parseEther(bidAmount);
+      const minBidRequired = selectedAuction.highestBid > 0n 
+        ? selectedAuction.highestBid 
+        : selectedAuction.minBid;
+
+      if (bidInWei <= minBidRequired) {
+        toast.error(`Bid must be higher than ${formatEther(minBidRequired)} G`);
+        return;
+      }
+
+      await marketplace.placeBid(
+        selectedAuction.collection,
+        selectedAuction.tokenId,
+        bidInWei
+      );
+      
+      setBidDialogOpen(false);
+      setBidAmount("");
+      setSelectedAuction(null);
+      
+      // Refresh listings after successful bid
+      setTimeout(() => refresh(), 2000);
+    } catch (error: any) {
+      console.error("Bid error:", error);
+    }
+  };
 
   const handleSort = (value: string) => {
     setSortBy(value);
@@ -185,10 +227,61 @@ export default function Marketplace() {
                       </span>
                     </div>
                   </div>
-                  <Button className="w-full mt-4" size="sm">
-                    <Gavel className="w-4 h-4 mr-2" />
-                    Place Bid
-                  </Button>
+                  <Dialog open={bidDialogOpen && selectedAuction?.tokenId === auction.tokenId} onOpenChange={(open) => {
+                    setBidDialogOpen(open);
+                    if (!open) {
+                      setSelectedAuction(null);
+                      setBidAmount("");
+                    }
+                  }}>
+                    <DialogTrigger asChild>
+                      <Button 
+                        className="w-full mt-4" 
+                        size="sm"
+                        onClick={() => {
+                          setSelectedAuction(auction);
+                          setBidDialogOpen(true);
+                        }}
+                      >
+                        <Gavel className="w-4 h-4 mr-2" />
+                        Place Bid
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Place Bid</DialogTitle>
+                      </DialogHeader>
+                      <div className="space-y-4 py-4">
+                        <div className="space-y-2">
+                          <p className="text-sm text-muted-foreground">
+                            Minimum bid: <span className="font-semibold">{formatEther(auction.minBid)} G</span>
+                          </p>
+                          {auction.highestBid > 0n && (
+                            <p className="text-sm text-muted-foreground">
+                              Current bid: <span className="font-semibold text-primary">{formatEther(auction.highestBid)} G</span>
+                            </p>
+                          )}
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium">Your Bid (G)</label>
+                          <Input
+                            type="number"
+                            step="0.0001"
+                            placeholder="Enter bid amount"
+                            value={bidAmount}
+                            onChange={(e) => setBidAmount(e.target.value)}
+                          />
+                        </div>
+                        <Button 
+                          onClick={handlePlaceBid} 
+                          className="w-full"
+                          disabled={marketplace.isPending || !bidAmount}
+                        >
+                          {marketplace.isPending ? "Placing Bid..." : "Confirm Bid"}
+                        </Button>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
                 </div>
               </Card>
             ))}
