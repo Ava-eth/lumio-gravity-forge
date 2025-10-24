@@ -24,9 +24,10 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { walletAddress, fromBlock = 'earliest', toBlock = 'latest' } = await req.json()
+    const { walletAddress, fromBlock = 'latest', toBlock = 'latest' } = await req.json()
     
     if (!walletAddress) {
+      console.error('No wallet address provided')
       return new Response(
         JSON.stringify({ error: 'Wallet address is required' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -41,73 +42,150 @@ Deno.serve(async (req) => {
     )
 
     // Get user ID from wallet address
-    const { data: user } = await supabaseClient
+    console.log('Looking up user in database...')
+    const { data: user, error: userError } = await supabaseClient
       .from('users')
       .select('id')
       .eq('wallet_address', walletAddress.toLowerCase())
       .single()
 
-    if (!user) {
+    if (userError) {
+      console.error('Error fetching user:', userError)
       return new Response(
-        JSON.stringify({ error: 'User not found' }),
+        JSON.stringify({ error: 'Database error', details: userError.message }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    if (!user) {
+      console.log('User not found in database')
+      return new Response(
+        JSON.stringify({ error: 'User not found', message: 'Please ensure your wallet is connected' }),
         { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 
+    console.log(`Found user ID: ${user.id}`)
+
+    // Get latest block number first
+    console.log('Getting latest block number...')
+    const latestBlockNum = await getLatestBlockNumber()
+    if (!latestBlockNum) {
+      console.error('Failed to get latest block number')
+      return new Response(
+        JSON.stringify({ error: 'Failed to connect to blockchain' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+    
+    // Calculate block range (last 1000 blocks or less)
+    const blockRange = 1000
+    const fromBlockNum = Math.max(0, latestBlockNum - blockRange)
+    const fromBlockHex = '0x' + fromBlockNum.toString(16)
+    const toBlockHex = '0x' + latestBlockNum.toString(16)
+    
+    console.log(`Fetching logs from block ${fromBlockNum} to ${latestBlockNum}`)
+
     // Fetch marketplace events
-    const marketplaceLogs = await fetchLogs(MARKETPLACE_ADDRESS, fromBlock, toBlock)
+    console.log('Fetching marketplace logs...')
+    const marketplaceLogs = await fetchLogs(MARKETPLACE_ADDRESS, fromBlockHex, toBlockHex)
+    console.log(`Found ${marketplaceLogs.length} marketplace logs`)
     
     // Fetch factory events
-    const factoryLogs = await fetchLogs(FACTORY_ADDRESS, fromBlock, toBlock)
+    console.log('Fetching factory logs...')
+    const factoryLogs = await fetchLogs(FACTORY_ADDRESS, fromBlockHex, toBlockHex)
+    console.log(`Found ${factoryLogs.length} factory logs`)
     
     // Parse and store activities
+    console.log('Parsing logs...')
     const activities = []
     
     // Parse marketplace logs
     for (const log of marketplaceLogs) {
-      const activity = await parseMarketplaceLog(log, walletAddress, supabaseClient, user.id)
-      if (activity) activities.push(activity)
+      try {
+        const activity = await parseMarketplaceLog(log, walletAddress, supabaseClient, user.id)
+        if (activity) activities.push(activity)
+      } catch (err) {
+        console.error('Error parsing marketplace log:', err)
+      }
     }
     
     // Parse factory logs
     for (const log of factoryLogs) {
-      const activity = await parseFactoryLog(log, walletAddress, supabaseClient, user.id)
-      if (activity) activities.push(activity)
-    }
-
-    // Store activities in database
-    if (activities.length > 0) {
-      const { error: insertError } = await supabaseClient
-        .from('activities')
-        .upsert(activities, { 
-          onConflict: 'transaction_hash,activity_type',
-          ignoreDuplicates: true 
-        })
-
-      if (insertError) {
-        console.error('Error storing activities:', insertError)
+      try {
+        const activity = await parseFactoryLog(log, walletAddress, supabaseClient, user.id)
+        if (activity) activities.push(activity)
+      } catch (err) {
+        console.error('Error parsing factory log:', err)
       }
     }
 
-    console.log(`Found ${activities.length} activities for ${walletAddress}`)
+    console.log(`Parsed ${activities.length} activities`)
+
+    // Store activities in database
+    if (activities.length > 0) {
+      console.log('Storing activities in database...')
+      const { error: insertError } = await supabaseClient
+        .from('activities')
+        .insert(activities)
+
+      if (insertError) {
+        console.error('Error storing activities:', insertError)
+        // Don't fail, just log the error
+      } else {
+        console.log('Successfully stored activities')
+      }
+    }
+
+    console.log(`Successfully processed ${activities.length} activities for ${walletAddress}`)
 
     return new Response(
       JSON.stringify({ 
         success: true, 
         activities: activities.length,
-        message: `Found ${activities.length} activities`
+        message: `Found ${activities.length} activities`,
+        blockRange: `${fromBlockNum} to ${latestBlockNum}`
       }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
 
   } catch (error) {
     console.error('Error fetching activities:', error)
+    console.error('Stack trace:', error.stack)
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ 
+        error: error.message || 'Unknown error',
+        details: error.toString(),
+        stack: error.stack
+      }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   }
 })
+
+async function getLatestBlockNumber(): Promise<number | null> {
+  try {
+    const response = await fetch(GRAVITY_RPC, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'eth_blockNumber',
+        params: []
+      })
+    })
+
+    const data = await response.json()
+    if (data.result) {
+      return parseInt(data.result, 16)
+    }
+    return null
+  } catch (error) {
+    console.error('Error fetching latest block:', error)
+    return null
+  }
+}
 
 async function fetchLogs(contractAddress: string, fromBlock: string, toBlock: string) {
   try {
