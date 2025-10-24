@@ -17,42 +17,38 @@ export function useSilentAutoSync(enabled: boolean = true) {
       return;
     }
 
-    // Silently invalidate queries every second
-    intervalRef.current = setInterval(() => {
-      // Invalidate wallet NFTs
+    // Invalidate and refetch queries every 3 seconds
+    const refreshData = () => {
+      // Invalidate and refetch wallet NFTs
       queryClient.invalidateQueries({ 
-        queryKey: ['wallet-nfts'],
-        refetchType: 'none' // Don't trigger loading states
+        queryKey: ['wallet-nfts']
+      });
+      queryClient.refetchQueries({ 
+        queryKey: ['wallet-nfts']
       });
       
-      // Invalidate marketplace listings
+      // Invalidate and refetch marketplace listings
       queryClient.invalidateQueries({ 
-        queryKey: ['marketplace-listings'],
-        refetchType: 'none'
+        queryKey: ['marketplace-listings']
+      });
+      queryClient.refetchQueries({ 
+        queryKey: ['marketplace-listings']
       });
       
-      // Invalidate user marketplace listings
+      // Invalidate and refetch user marketplace listings
       queryClient.invalidateQueries({ 
-        queryKey: ['user-marketplace-listings'],
-        refetchType: 'none'
+        queryKey: ['user-marketplace-listings']
       });
+      queryClient.refetchQueries({ 
+        queryKey: ['user-marketplace-listings']
+      });
+    };
 
-      // Refetch in background
-      queryClient.refetchQueries({ 
-        queryKey: ['wallet-nfts'],
-        type: 'active'
-      });
-      
-      queryClient.refetchQueries({ 
-        queryKey: ['marketplace-listings'],
-        type: 'active'
-      });
-      
-      queryClient.refetchQueries({ 
-        queryKey: ['user-marketplace-listings'],
-        type: 'active'
-      });
-    }, 1000); // Every second
+    // Initial refresh on mount
+    refreshData();
+
+    // Set up interval
+    intervalRef.current = setInterval(refreshData, 3000); // Every 3 seconds
 
     return () => {
       if (intervalRef.current) {
