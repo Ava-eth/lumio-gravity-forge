@@ -1,94 +1,30 @@
 import React, { useRef, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useSpotlightCollections } from "@/hooks/useSpotlightCollections";
+import { useNavigate } from "react-router-dom";
+
 export function Spotlight() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [paused, setPaused] = useState(false);
-  const cards = [
-    {
-      title: "Fugly's Collection",
-      desc: "Ugly Is The New Beautiful.",
-      tag: "Featured",
-      price: "3000 G",
-      img: "https://imgur.com/y7dp22r.png",
-      btn: "Explore",
-      link: "#",
-    },
-    {
-      title: ".G Domain NFTs",
-      desc: "Your on-chain identity. Claim your .G domain NFT and secure your digital presence.",
-      tag: "Domains",
-      price: "Coming soon!",
-      img: "https://imgur.com/6Kvo824.png",
-      btn: "Notify Me",
-      link: "#",
-    },
-    {
-      title: "Fugly's Collection",
-      desc: "Ugly Is The New Beautiful.",
-      tag: "Featured",
-      price: "3000 G",
-      img: "https://imgur.com/iUAWVfB.png",
-      btn: "Explore",
-      link: "#",
-    },
-    {
-      title: "Fugly's Collection",
-      desc: "Ugly Is The New Beautiful.",
-      tag: "Featured",
-      price: "3000 G",
-      img: "https://imgur.com/o4Itc09.png",
-      btn: "Explore",
-      link: "#",
-    },
-    {
-      title: "Fugly's Collection",
-      desc: "Ugly Is The New Beautiful.",
-      tag: "Featured",
-      price: "3000 G",
-      img: "https://imgur.com/dyvSIVl.png",
-      btn: "Explore",
-      link: "#",
-    },
-    {
-      title: "Fugly's Collection",
-      desc: "Ugly Is The New Beautiful.",
-      tag: "Featured",
-      price: "3000 G",
-      img: "https://imgur.com/pN2ZYFs.png",
-      btn: "Explore",
-      link: "#",
-    },
-    {
-      title: "Geezie's Collection",
-      desc: "Encoded Transmission",
-      tag: "Featured",
-      price: "3000 G",
-      img: "https://imgur.com/KmmwY0j.gif",
-      btn: "Explore",
-      link: "#",
-    },
-    {
-      title: "Become a Creator",
-      desc: "Create and sell NFTs while earning platform commissions and trading rewards.",
-      tag: "Rewards",
-      price: "Free",
-      img: "https://i.imgur.com/H1yanNv.gif",
-      btn: "Launch",
-      link: "#",
-    },
-    // {
-    //   title: "Become a Tester",
-    //   desc: "Get early access to features and earn special rewards for feedback.",
-    //   tag: "Beta",
-    //   price: "Free",
-    //   img: "https://i.imgur.com/H1yanNv.gif",
-    //   btn: "Apply",
-    //   link: "#",
-    // },
-  ];
+  const navigate = useNavigate();
+  const { data: spotlightCollections = [], isLoading } = useSpotlightCollections();
 
-  // ✅ KEY FIX 1: Duplicate the cards to create a seamless loop
-  const duplicatedCards = [...cards, ...cards];
+  // Transform data into card format
+  const cards = spotlightCollections.map((collection) => ({
+    title: collection.name,
+    desc: collection.description || "Featured Collection",
+    tag: "Spotlight",
+    price: `Priority ${collection.spotlight_priority}`,
+    img: collection.featured_image || "https://i.imgur.com/H1yanNv.gif",
+    btn: collection.spotlight_action === 'custom_url' ? "Visit" : "View Creator",
+    link: collection.spotlight_action === 'custom_url' 
+      ? collection.spotlight_url || "#"
+      : `/profile/${collection.users?.wallet_address || "#"}`,
+    collection_id: collection.id,
+  }));
+
+  // ✅ Duplicate the cards to create a seamless loop
+  const duplicatedCards = cards.length > 0 ? [...cards, ...cards] : [];
 
   // 🔁 Auto-scroll logic
   useEffect(() => {
@@ -126,6 +62,29 @@ export function Spotlight() {
       });
     }
   };
+
+  const handleCardClick = (link: string, collection_id?: string) => {
+    if (link.startsWith('http')) {
+      window.open(link, '_blank');
+    } else {
+      navigate(link);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <section className="relative pb-15">
+        <div className="flex items-center justify-center py-20">
+          <div className="animate-pulse text-muted-foreground">Loading spotlight...</div>
+        </div>
+      </section>
+    );
+  }
+
+  if (cards.length === 0) {
+    return null; // Hide section if no spotlight items
+  }
+
   return (
     <section className="relative pb-15" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       {/* ✅ KEY FIX 2: A static wrapper now holds the horizontal padding */}
@@ -160,12 +119,12 @@ export function Spotlight() {
               </div>
               <div className="absolute bottom-[-100%] left-0 w-full h-full bg-black/85 backdrop-blur-md p-8 flex flex-col justify-end text-center text-white transition-all duration-500 ease-out group-hover:bottom-0">
                 <p className="text-white/80 text-base mb-6 leading-relaxed">{card.desc}</p>
-                <a
-                  href={card.link}
+                <button
+                  onClick={() => handleCardClick(card.link, card.collection_id)}
                   className="block w-full bg-blue-600 hover:bg-blue-700 text-white text-base font-medium px-6 py-3 rounded-lg transition"
                 >
                   {card.btn} →
-                </a>
+                </button>
               </div>
             </div>
           ))}
