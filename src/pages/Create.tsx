@@ -73,7 +73,11 @@ const Create = () => {
     );
   }
 
-  if (verificationStatus?.isVerifiedCreator) {
+  // Allow access if user is verified creator OR has Galxe passport + complete profile
+  const canAccessCreation = verificationStatus?.isVerifiedCreator || 
+    (verificationStatus?.galxePassportVerified && verificationStatus?.profileCompleted);
+
+  if (canAccessCreation) {
     return (
       <div className="min-h-screen bg-background flex flex-col">
         <Navbar />

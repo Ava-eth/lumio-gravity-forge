@@ -17,15 +17,18 @@ export const UnifiedNFTCreationInterface = () => {
   const [activeTab, setActiveTab] = useState("deploy");
   const [selectedCollection, setSelectedCollection] = useState<string>("");
 
-  // Check if user is verified creator
-  if (!user?.is_verified_creator) {
+  // Allow access if user is verified creator OR has Galxe passport + complete profile
+  const canAccessCreation = user?.is_verified_creator || 
+    (user?.galxe_passport_verified && user?.profile_completed);
+
+  if (!canAccessCreation) {
     return (
       <Card>
         <CardContent className="p-8 text-center">
           <Rocket className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
           <h2 className="text-2xl font-bold mb-2">Verification Required</h2>
           <p className="text-muted-foreground">
-            You need to be a verified creator to create NFTs.
+            You need to complete your profile and verify your Galxe Passport to create NFTs.
           </p>
         </CardContent>
       </Card>
