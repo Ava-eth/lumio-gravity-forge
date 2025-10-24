@@ -3,6 +3,7 @@ import { useAccount, useConnect, useDisconnect, useSwitchChain } from 'wagmi';
 import type { Connector } from 'wagmi';
 import { supabase } from '@/integrations/supabase/client';
 import { gravityChain } from '@/config/wagmi';
+import { useGDomain } from './useGDomain';
 
 interface WalletContextType {
   isConnected: boolean;
@@ -43,6 +44,7 @@ export const useWalletConnection = () => {
   const { switchChain } = useSwitchChain();
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(false);
+  const { fetchAndUpdateGDomain } = useGDomain();
 
   useEffect(() => {
     console.log('Wallet state changed:', { wagmiConnected, address, chainId: chain?.id });
@@ -95,23 +97,16 @@ export const useWalletConnection = () => {
       // Fetch and update .g domain if user doesn't have one set or has default name
       if (!data.display_name || data.display_name.startsWith('User 0x')) {
         console.log('Checking for .g domain for user...');
-        try {
-          const { data: domainData } = await supabase.functions.invoke('fetch-g-domain', {
-            body: { walletAddress }
-          });
-          
-          if (domainData?.success && domainData.domainName) {
-            console.log('Updated display name to .g domain:', domainData.domainName);
-            // Refresh user data to get updated display name
-            const { data: updatedUser } = await supabase
-              .from('users')
-              .select('*')
-              .eq('wallet_address', walletAddress)
-              .single();
-            if (updatedUser) setUser(updatedUser);
-          }
-        } catch (domainError) {
-          console.error('Error fetching .g domain:', domainError);
+        const result = await fetchAndUpdateGDomain(walletAddress);
+        
+        if (result?.success && result.domainName) {
+          // Refresh user data to get updated display name
+          const { data: updatedUser } = await supabase
+            .from('users')
+            .select('*')
+            .eq('wallet_address', walletAddress)
+            .single();
+          if (updatedUser) setUser(updatedUser);
         }
       }
     } catch (error) {
