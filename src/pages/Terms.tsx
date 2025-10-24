@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 const GALXE_CONTRACT = "0xE84050261CB0A35982Ea0f6F3D9DFF4b8ED3C012"; // Galxe Passport (BNB)
 const GRAVITY_CHAIN_ID_DEC = 1625; // Gravity Chain decimal ID
 const BNB_CHAIN_ID = 56;
+const ETHERSCAN_API_KEY = "TCF66SG1F89A2P82H5YHE1IVY12HTKFBG9";
 
 const Terms = () => {
   const { address } = useAccount();
