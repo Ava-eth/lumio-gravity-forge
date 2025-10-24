@@ -1,9 +1,12 @@
-import { Heart, Eye } from "lucide-react";
+import { Heart, Eye, ShoppingCart } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
+import { useMarketplace } from "@/hooks/useMarketplace";
+import { useWallet } from "@/hooks/useWallet";
+import { parseEther } from "viem";
 
 interface NFTCardProps {
   id?: string;
@@ -22,6 +25,11 @@ interface NFTCardProps {
   showMetric?: boolean;
   metricValue?: number;
   metricType?: string;
+  // Marketplace props
+  collectionAddress?: string;
+  tokenId?: bigint;
+  seller?: string;
+  isMarketplaceListing?: boolean;
 }
 
 export function NFTCard({
@@ -40,18 +48,36 @@ export function NFTCard({
   variant = 'default',
   showMetric = false,
   metricValue = 0,
-  metricType = 'likes'
+  metricType = 'likes',
+  collectionAddress,
+  tokenId,
+  seller,
+  isMarketplaceListing = false,
 }: NFTCardProps) {
   const displayTitle = name || title || 'Untitled';
   const displayPrice = typeof price === 'number' ? price.toString() : price;
   const [isLiked, setIsLiked] = useState(false);
   const [currentLikes, setCurrentLikes] = useState(likes);
+  
+  const { buyNFT, isPending } = useMarketplace();
+  const { isConnected, address } = useWallet();
 
   const handleLike = (e: React.MouseEvent) => {
     e.stopPropagation();
     setIsLiked(!isLiked);
     setCurrentLikes(prev => isLiked ? prev - 1 : prev + 1);
   };
+
+  const handleBuyNFT = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (collectionAddress && tokenId !== undefined) {
+      const priceInWei = parseEther(displayPrice);
+      buyNFT(collectionAddress, tokenId, priceInWei);
+    }
+  };
+
+  const isOwner = seller && address?.toLowerCase() === seller.toLowerCase();
+  const canBuy = isMarketplaceListing && isConnected && !isOwner && collectionAddress && tokenId !== undefined;
 
   if (isListView || variant === 'horizontal') {
     return (
@@ -170,7 +196,7 @@ export function NFTCard({
           </div>
         </DialogContent>
       </Dialog>
-      <CardContent className="p-4">
+      <CardContent className="p-4 space-y-3">
         <h3 className="font-semibold text-lg mb-1 text-foreground group-hover:text-lumio-primary transition-colors">
           {displayTitle}
         </h3>
@@ -189,6 +215,30 @@ export function NFTCard({
             </p>
           </div>
         </div>
+        
+        {canBuy && (
+          <Button 
+            onClick={handleBuyNFT}
+            disabled={isPending}
+            className="w-full"
+            size="sm"
+          >
+            <ShoppingCart className="w-4 h-4 mr-2" />
+            {isPending ? "Buying..." : `Buy for ${displayPrice} ${currency}`}
+          </Button>
+        )}
+        
+        {isMarketplaceListing && !isConnected && (
+          <Button disabled variant="outline" className="w-full" size="sm">
+            Connect Wallet to Buy
+          </Button>
+        )}
+        
+        {isOwner && isMarketplaceListing && (
+          <div className="text-center text-sm text-muted-foreground">
+            You own this NFT
+          </div>
+        )}
       </CardContent>
     </Card>
   );
