@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Rocket, Loader2, CheckCircle, ExternalLink, Wallet, Settings } from "lucide-react";
+import { Rocket, Loader2, CheckCircle, ExternalLink, Wallet, Settings, AlertTriangle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useWallet } from "@/hooks/useWallet";
 import { useWriteContract, useWaitForTransactionReceipt, useSwitchChain } from 'wagmi';
@@ -16,6 +16,7 @@ import { useReadContract } from 'wagmi';
 
 import { useActivity } from "@/hooks/useActivity";
 import { gravityChain } from "@/config/wagmi";
+import { useGalxePassportCheck } from "@/hooks/useGalxePassportCheck";
 
 interface ContractData {
   name: string;
@@ -38,6 +39,13 @@ import { useNFTCollectionFactory } from "@/hooks/useNFTCollectionFactory";
 
 export function RealContractDeployment() {
   const { recordActivity } = useActivity();
+  const { toast } = useToast();
+  const { address, isConnected, chain } = useWallet();
+  const { switchChain } = useSwitchChain();
+  
+  // Check Galxe Passport status
+  const { data: passportData } = useGalxePassportCheck(address);
+  
   const [contractData, setContractData] = useState<ContractData>({
     name: "",
     symbol: "",
@@ -53,11 +61,6 @@ export function RealContractDeployment() {
     enablePriceUpdates: true,
     enableWithdrawals: true
   });
-  
-  
-  const { toast } = useToast();
-  const { address, isConnected, chain } = useWallet();
-  const { switchChain } = useSwitchChain();
   
   
   const { 
@@ -91,6 +94,16 @@ const { data: deployedCollections, refetch } = useReadContract({
       toast({
         title: "Wallet not connected",
         description: "Please connect your wallet to deploy a contract",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Check Galxe Passport verification
+    if (!passportData?.verified) {
+      toast({
+        title: "Galxe Passport Required",
+        description: "You must verify your Galxe Passport before deploying collections. Go to Profile > Verification to verify.",
         variant: "destructive"
       });
       return;
@@ -244,6 +257,17 @@ const { data: deployedCollections, refetch } = useReadContract({
       }
 
       console.log('✅ Contract successfully saved to database!', inserted);
+      
+      // Increment user's collections_deployed count
+      const { error: incrementError } = await supabase.rpc('increment_user_collections', {
+        user_wallet: address
+      });
+
+      if (incrementError) {
+        console.error('Error incrementing collections count:', incrementError);
+      } else {
+        console.log('✓ Collections count incremented');
+      }
       
       // Record deployment activity
       await recordActivity({
@@ -569,6 +593,21 @@ const { data: deployedCollections, refetch } = useReadContract({
           </div>
         </div>
 
+        {/* Galxe Passport Warning */}
+        {!passportData?.verified && (
+          <div className="bg-red-50 border border-red-200 p-4 rounded-lg">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+              <div>
+                <h4 className="font-medium text-red-900">Galxe Passport Required</h4>
+                <p className="text-sm text-red-700 mt-1">
+                  You must verify your Galxe Passport before deploying collections. Go to Profile → Verification to verify your passport.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Transaction Status Display */}
         {isDeploying && (
           <div className="bg-blue-50 border border-blue-200 p-4 rounded-lg">
@@ -615,7 +654,7 @@ const { data: deployedCollections, refetch } = useReadContract({
           ) : (
             <Button 
               onClick={deployContract}
-              disabled={isDeploying || isConfirming || !contractData.name || !contractData.symbol}
+              disabled={isDeploying || isConfirming || !contractData.name || !contractData.symbol || !passportData?.verified}
               className="w-full"
               size="lg"
             >
