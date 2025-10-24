@@ -34,6 +34,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Mail, MailOpen, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 
 export function MessagesCenter() {
   const { toast } = useToast();
@@ -43,6 +45,8 @@ export function MessagesCenter() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [replyMessage, setReplyMessage] = useState("");
   const [chatMessages, setChatMessages] = useState<any[]>([]);
+  const [userName, setUserName] = useState<string>("User");
+  const [selectedCategory, setSelectedCategory] = useState("");
 
   // Fetch messages
   const { data: messages = [] } = useQuery({
@@ -92,6 +96,16 @@ export function MessagesCenter() {
   const handleViewMessage = async (message: any) => {
     setSelectedMessage(message);
     setAdminNotes(message.admin_notes || "");
+    setSelectedCategory(message.category || "general");
+    
+    // Fetch user's display name
+    const { data: userData } = await supabase
+      .from('users')
+      .select('display_name')
+      .eq('wallet_address', message.user_wallet)
+      .single();
+    
+    setUserName(userData?.display_name || message.user_name || "User");
     
     // Mark as read if it's unread
     if (message.status === 'unread') {
@@ -194,6 +208,32 @@ export function MessagesCenter() {
         return 'outline';
       default:
         return 'secondary';
+    }
+  };
+
+  // Delete message mutation
+  const deleteMessageMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from('user_messages')
+        .delete()
+        .eq('id', id);
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-messages'] });
+      toast({ title: "Message deleted successfully" });
+      setSelectedMessage(null);
+    },
+    onError: () => {
+      toast({ title: "Failed to delete message", variant: "destructive" });
+    }
+  });
+
+  const handleDeleteMessage = () => {
+    if (selectedMessage && confirm('Are you sure you want to delete this message? This action cannot be undone.')) {
+      deleteMessageMutation.mutate(selectedMessage.id);
     }
   };
 
@@ -357,7 +397,7 @@ export function MessagesCenter() {
                           </Avatar>
                           <div className={`flex flex-col ${isFromUser ? '' : 'items-end'} max-w-[70%]`}>
                             <span className="text-xs font-medium text-muted-foreground mb-1">
-                              {isFromUser ? 'User' : 'Support'}
+                              {isFromUser ? userName : 'Support'}
                             </span>
                             <div className={`rounded-lg px-3 py-2 ${isFromUser ? 'bg-muted' : 'bg-accent text-accent-foreground'}`}>
                               <p className="text-sm">{msg.message}</p>
@@ -393,17 +433,36 @@ export function MessagesCenter() {
                 </div>
               </div>
 
-              <div>
-                <p className="text-sm font-medium mb-2">Internal Admin Notes</p>
-                <Textarea
-                  value={adminNotes}
-                  onChange={(e) => setAdminNotes(e.target.value)}
-                  placeholder="Add internal notes (not visible to user)..."
-                  rows={2}
-                />
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="category">Category</Label>
+                  <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                    <SelectTrigger id="category">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="general">General Inquiry</SelectItem>
+                      <SelectItem value="support">Technical Support</SelectItem>
+                      <SelectItem value="bug">Report a Bug</SelectItem>
+                      <SelectItem value="feature">Feature Request</SelectItem>
+                      <SelectItem value="partnership">Partnership</SelectItem>
+                      <SelectItem value="other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <p className="text-sm font-medium mb-2">Internal Admin Notes</p>
+                  <Textarea
+                    value={adminNotes}
+                    onChange={(e) => setAdminNotes(e.target.value)}
+                    placeholder="Add internal notes (not visible to user)..."
+                    rows={2}
+                  />
+                </div>
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex gap-2 flex-wrap">
                 <Button
                   onClick={() => updateStatusMutation.mutate({
                     id: selectedMessage.id,
@@ -415,14 +474,32 @@ export function MessagesCenter() {
                   Mark as Resolved
                 </Button>
                 <Button
-                  onClick={() => updateStatusMutation.mutate({
-                    id: selectedMessage.id,
-                    status: 'read',
-                    notes: adminNotes
-                  })}
+                  onClick={async () => {
+                    // Update both category and notes
+                    const { error } = await supabase
+                      .from('user_messages')
+                      .update({
+                        category: selectedCategory,
+                        admin_notes: adminNotes
+                      })
+                      .eq('id', selectedMessage.id);
+                    
+                    if (!error) {
+                      queryClient.invalidateQueries({ queryKey: ['admin-messages'] });
+                      toast({ title: "Changes saved" });
+                    } else {
+                      toast({ title: "Failed to save", variant: "destructive" });
+                    }
+                  }}
                   variant="outline"
                 >
-                  Save Notes
+                  Save Changes
+                </Button>
+                <Button
+                  onClick={handleDeleteMessage}
+                  variant="destructive"
+                >
+                  Delete Ticket
                 </Button>
                 <Button
                   onClick={() => {

@@ -38,6 +38,19 @@ export function ContactForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const sendMessageMutation = useMutation({
     mutationFn: async (data: any) => {
+      // Check if user has any open tickets
+      const { data: existingTickets, error: checkError } = await supabase
+        .from('user_messages')
+        .select('id, status')
+        .eq('user_wallet', address || 'anonymous')
+        .in('status', ['unread', 'read', 'replied']);
+
+      if (checkError) throw checkError;
+
+      if (existingTickets && existingTickets.length > 0) {
+        throw new Error('You already have an open ticket. Please wait for it to be resolved before creating a new one.');
+      }
+
       // Validate form data
       const validated = messageSchema.parse(data);
       const {
