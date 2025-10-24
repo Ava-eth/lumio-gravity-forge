@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useWallet } from "@/hooks/useWallet";
+import { useAdminPrivileges } from "@/hooks/useAdminPrivileges";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -17,6 +19,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -37,20 +40,29 @@ import { formatDistanceToNow } from "date-fns";
 export function MessagesCenter() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { address } = useWallet();
+  const { isAdmin } = useAdminPrivileges();
   const [selectedMessage, setSelectedMessage] = useState<any>(null);
   const [adminNotes, setAdminNotes] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [replyMessage, setReplyMessage] = useState("");
   const [chatMessages, setChatMessages] = useState<any[]>([]);
 
-  // Fetch messages
+  // Fetch messages based on admin status
   const { data: messages = [] } = useQuery({
-    queryKey: ['admin-messages', statusFilter],
+    queryKey: ['admin-messages', statusFilter, address, isAdmin],
     queryFn: async () => {
+      if (!address) return [];
+      
       let query = supabase
         .from('user_messages')
         .select('*')
         .order('created_at', { ascending: false });
+      
+      // If not admin, only show user's own messages
+      if (!isAdmin) {
+        query = query.eq('user_wallet', address);
+      }
       
       if (statusFilter !== 'all') {
         query = query.eq('status', statusFilter);
@@ -59,7 +71,8 @@ export function MessagesCenter() {
       const { data, error } = await query;
       if (error) throw error;
       return data;
-    }
+    },
+    enabled: !!address
   });
 
   // Update message status
@@ -138,26 +151,32 @@ export function MessagesCenter() {
   }, [selectedMessage]);
 
   const handleSendReply = async () => {
-    if (!replyMessage.trim() || !selectedMessage) return;
+    if (!replyMessage.trim() || !selectedMessage || !address) return;
 
     try {
       const { error } = await supabase.from('chat_messages').insert({
-        sender_wallet: 'admin',
+        sender_wallet: address, // Use actual wallet address
         receiver_wallet: selectedMessage.user_wallet,
         message: replyMessage.trim(),
       });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Failed to send reply:', error);
+        throw error;
+      }
 
       setReplyMessage('');
       toast({ title: 'Reply sent successfully' });
       
-      // Update message status to replied
-      updateStatusMutation.mutate({ 
-        id: selectedMessage.id, 
-        status: 'replied' 
-      });
+      // Update message status to replied (if admin)
+      if (isAdmin) {
+        updateStatusMutation.mutate({ 
+          id: selectedMessage.id, 
+          status: 'replied' 
+        });
+      }
     } catch (error) {
+      console.error('Reply send error:', error);
       toast({ 
         title: 'Failed to send reply', 
         variant: 'destructive' 
@@ -304,6 +323,9 @@ export function MessagesCenter() {
         <DialogContent className="max-w-3xl max-h-[80vh]">
           <DialogHeader>
             <DialogTitle>Support Conversation</DialogTitle>
+            <DialogDescription>
+              Chat with user about their support ticket
+            </DialogDescription>
           </DialogHeader>
           {selectedMessage && (
             <div className="space-y-4 flex flex-col h-full">
@@ -325,9 +347,10 @@ export function MessagesCenter() {
                 <div>
                   <p className="text-sm font-medium">Subject</p>
                   <p className="text-sm text-muted-foreground">{selectedMessage.subject}</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Category: <Badge variant="outline" className="ml-1">{selectedMessage.category}</Badge>
-                  </p>
+                  <div className="text-xs text-muted-foreground mt-1 flex items-center gap-2">
+                    <span>Category:</span>
+                    <Badge variant="outline">{selectedMessage.category}</Badge>
+                  </div>
                 </div>
               </div>
 
