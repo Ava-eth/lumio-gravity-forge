@@ -62,7 +62,7 @@ export function AdminManager() {
       const { error } = await supabase
         .from('admin_wallets')
         .insert({
-          wallet_address: walletAddress,
+          wallet_address: walletAddress.toLowerCase(),
           privileges: {
             platform_admin: true,
             deploy_free: true,
