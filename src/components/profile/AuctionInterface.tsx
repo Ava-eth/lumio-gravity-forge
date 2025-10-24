@@ -10,6 +10,8 @@ import { useMarketplace } from '@/hooks/useMarketplace';
 import { useWallet } from '@/hooks/useWallet';
 import { formatEther, parseEther } from 'viem';
 import { toast } from 'sonner';
+import { useAuctionTimer } from '@/hooks/useAuctionTimer';
+import { OwnerAuctionCard } from './OwnerAuctionCard';
 
 export function AuctionInterface() {
   const { address } = useWallet();
@@ -105,70 +107,19 @@ export function AuctionInterface() {
             </div>
           ) : (
             <div className="space-y-4">
-              {auctions.map((auction) => (
-                <div key={`${auction.collection}-${auction.tokenId}`} className="border rounded-lg p-4">
-                  <div className="flex gap-4">
-                    {auction.metadata?.image && (
-                      <img 
-                        src={auction.metadata.image} 
-                        alt={auction.metadata.name}
-                        className="w-24 h-24 object-cover rounded"
-                      />
-                    )}
-                    <div className="flex-1">
-                      <h3 className="font-semibold">
-                        {auction.metadata?.name || `Token #${auction.tokenId}`}
-                      </h3>
-                      <p className="text-sm text-muted-foreground mb-2">
-                        {auction.metadata?.description}
-                      </p>
-                      <div className="flex gap-4 text-sm">
-                        <div>
-                          <span className="text-muted-foreground">Min Bid:</span>
-                          <span className="ml-1 font-medium">{formatEther(auction.minBid)} G</span>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground">Current:</span>
-                          <span className="ml-1 font-medium">
-                            {auction.highestBid > 0n ? formatEther(auction.highestBid) : '0'} G
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground">Ends:</span>
-                          <span className="ml-1 font-medium">
-                            {new Date(Number(auction.endTime) * 1000).toLocaleString()}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex gap-2 mt-3">
-                    {auction.highestBid === 0n ? (
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        className="flex-1"
-                        onClick={() => handleCancelAuction(auction.collection, auction.tokenId)}
-                        disabled={cancellingAuction === `${auction.collection}-${auction.tokenId}`}
-                      >
-                        <X className="w-4 h-4 mr-2" />
-                        {cancellingAuction === `${auction.collection}-${auction.tokenId}` ? "Cancelling..." : "Cancel Auction"}
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="default"
-                        size="sm"
-                        className="flex-1"
-                        onClick={() => handleEndAuction(auction.collection, auction.tokenId)}
-                        disabled={endingAuction === `${auction.collection}-${auction.tokenId}` || Date.now() < Number(auction.endTime) * 1000}
-                      >
-                        <Gavel className="w-4 h-4 mr-2" />
-                        {endingAuction === `${auction.collection}-${auction.tokenId}` ? "Ending..." : Date.now() < Number(auction.endTime) * 1000 ? "Not Ended Yet" : "End Auction"}
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              ))}
+              {auctions.map((auction) => {
+                const key = `${auction.collection}-${auction.tokenId}`;
+                return (
+                  <OwnerAuctionCard
+                    key={key}
+                    auction={auction}
+                    onCancel={() => handleCancelAuction(auction.collection, auction.tokenId)}
+                    onEnd={() => handleEndAuction(auction.collection, auction.tokenId)}
+                    isCancelling={cancellingAuction === key}
+                    isEnding={endingAuction === key}
+                  />
+                );
+              })}
             </div>
           )}
         </CardContent>
