@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAccount, useWriteContract, useWaitForTransactionReceipt, useConfig } from 'wagmi';
-import { parseEther } from 'viem';
+import { parseEther, parseUnits } from 'viem';
 import { gravityChain } from '@/config/wagmi';
 import { ERC20_FACTORY_CONFIG } from '@/config/contracts';
 import {
@@ -52,8 +52,21 @@ export function TokenDeployerDialog({ open, onOpenChange }: TokenDeployerDialogP
     }
 
     try {
-      const initialSupplyWei = parseEther(initialSupply);
-      const maxSupplyWei = maxSupply ? parseEther(maxSupply) : BigInt(0);
+      const decimalsNum = parseInt(decimals);
+      const initialSupplyWei = parseUnits(initialSupply, decimalsNum);
+      const maxSupplyWei = maxSupply ? parseUnits(maxSupply, decimalsNum) : BigInt(0);
+
+      console.log('Deploying token with params:', {
+        name: tokenName,
+        symbol: tokenSymbol,
+        decimals: decimalsNum,
+        initialSupply: initialSupplyWei.toString(),
+        maxSupply: maxSupplyWei.toString(),
+        mintable: isMintable,
+        burnable: isBurnable,
+        pausable: isPausable,
+        fee: DEPLOYMENT_FEE
+      });
 
       writeContract({
         address: ERC20_FACTORY_CONFIG.address as `0x${string}`,
@@ -62,7 +75,7 @@ export function TokenDeployerDialog({ open, onOpenChange }: TokenDeployerDialogP
         args: [
           tokenName,
           tokenSymbol,
-          parseInt(decimals),
+          decimalsNum,
           initialSupplyWei,
           isMintable,
           isBurnable,
