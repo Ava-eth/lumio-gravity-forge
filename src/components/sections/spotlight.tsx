@@ -68,9 +68,12 @@ export function Spotlight() {
     }
   };
 
-  const handleCardClick = (link: string, collection_id?: string) => {
+  const handleCardClick = (e: React.MouseEvent, link: string, collection_id?: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
     if (link.startsWith('http')) {
-      window.open(link, '_blank');
+      window.open(link, '_blank', 'noopener,noreferrer');
     } else {
       navigate(link);
     }
@@ -125,8 +128,8 @@ export function Spotlight() {
               <div className="absolute bottom-[-100%] left-0 w-full h-full bg-black/85 backdrop-blur-md p-8 flex flex-col justify-end text-center text-white transition-all duration-500 ease-out group-hover:bottom-0">
                 <p className="text-white/80 text-base mb-6 leading-relaxed">{card.desc}</p>
                 <button
-                  onClick={() => handleCardClick(card.link, card.collection_id)}
-                  className="block w-full bg-blue-600 hover:bg-blue-700 text-white text-base font-medium px-6 py-3 rounded-lg transition"
+                  onClick={(e) => handleCardClick(e, card.link, card.collection_id)}
+                  className="block w-full bg-blue-600 hover:bg-blue-700 text-white text-base font-medium px-6 py-3 rounded-lg transition z-50 relative"
                 >
                   {card.btn} →
                 </button>
