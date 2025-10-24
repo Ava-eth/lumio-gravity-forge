@@ -10,7 +10,8 @@ const MARKETPLACE_ADDRESS = '0xAa5528414ce0088f401B8E6553f94c64D36522a9';
 const RPC_URL = 'https://rpc.ankr.com/gravity';
 
 const ERC721_ABI = [
-  'function totalSupply() view returns (uint256)',
+  'function tokenCounter() view returns (uint256)',
+  'function maxSupply() view returns (uint256)',
   'function ownerOf(uint256 tokenId) view returns (address)',
   'function tokenURI(uint256 tokenId) view returns (string)',
   'function balanceOf(address owner) view returns (uint256)',
@@ -63,27 +64,36 @@ Deno.serve(async (req) => {
     const collectionContract = new ethers.Contract(collectionAddress, ERC721_ABI, provider);
     const marketplaceContract = new ethers.Contract(MARKETPLACE_ADDRESS, MARKETPLACE_ABI, provider);
 
-    // Get total supply
+    // Get token counter (number of minted tokens)
     let totalSupply: number;
     try {
-      const supply = await collectionContract.totalSupply();
-      totalSupply = Number(supply);
-      console.log(`Total supply: ${totalSupply}`);
+      // Try tokenCounter first (our custom contracts use this)
+      const counter = await collectionContract.tokenCounter();
+      totalSupply = Number(counter);
+      console.log(`Token counter: ${totalSupply}`);
     } catch (error) {
-      console.error('Error fetching total supply:', error);
-      await supabase
-        .from('nft_sync_status')
-        .update({
-          status: 'failed',
-          last_error: `Failed to fetch total supply: ${error.message}`,
-          sync_completed_at: new Date().toISOString(),
-        })
-        .eq('id', syncStatus.id);
-      
-      return new Response(
-        JSON.stringify({ error: 'Failed to fetch total supply', details: error.message }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+      console.warn('tokenCounter not available, trying maxSupply:', error.message);
+      try {
+        // Fall back to maxSupply and scan all possible tokens
+        const maxSupply = await collectionContract.maxSupply();
+        totalSupply = Number(maxSupply);
+        console.log(`Using maxSupply: ${totalSupply}`);
+      } catch (error2) {
+        console.error('Error fetching supply info:', error2);
+        await supabase
+          .from('nft_sync_status')
+          .update({
+            status: 'failed',
+            last_error: `Failed to fetch supply info: ${error2.message}`,
+            sync_completed_at: new Date().toISOString(),
+          })
+          .eq('id', syncStatus.id);
+        
+        return new Response(
+          JSON.stringify({ error: 'Failed to fetch supply info', details: error2.message }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
     }
 
     let synced = 0;
