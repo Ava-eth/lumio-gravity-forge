@@ -33,7 +33,7 @@ import { FollowersModal } from "@/components/profile/FollowersModal";
 import { useFollow } from "@/hooks/useFollow";
 import { useWalletNFTs } from "@/hooks/useWalletNFTs";
 import { useUserContracts } from "@/hooks/useUserContracts";
-import { useMarketplaceListingsOptimized } from "@/hooks/useMarketplaceListingsOptimized";
+import { useUserMarketplaceListings } from "@/hooks/useUserMarketplaceListings";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import VerificationPanel from "@/components/profile/VerificationPanel";
 import { AuctionInterface } from "@/components/profile/AuctionInterface";
@@ -154,9 +154,8 @@ export default function Profile() {
     listings: userListings,
     auctions: userAuctions,
     loading: isLoadingMarketplace,
-    isRefreshing: isRefreshingListings,
-    refresh: refreshListings
-  } = useMarketplaceListingsOptimized(targetAddress);
+    refetch: refreshListings
+  } = useUserMarketplaceListings(targetAddress);
   const marketplace = useMarketplace();
   const publicClient = usePublicClient();
   
@@ -813,12 +812,12 @@ export default function Profile() {
                   <h3 className="text-lg font-semibold">Listed NFTs</h3>
                   {isOwnProfile && (
                     <Button 
-                      onClick={refreshListings} 
-                      disabled={isRefreshingListings}
+                      onClick={refreshListings}
+                      disabled={isLoadingMarketplace}
                       size="sm"
                       variant="outline"
                     >
-                      {isRefreshingListings ? 'Syncing...' : 'Sync Listings'}
+                      {isLoadingMarketplace ? 'Loading...' : 'Refresh Listings'}
                     </Button>
                   )}
                 </div>
