@@ -165,6 +165,30 @@ export default function Profile() {
   // Enable silent auto-sync for own profile
   useSilentAutoSync(isOwnProfile);
 
+  // Auto-sync blockchain activities on profile load
+  useEffect(() => {
+    if (!isOwnProfile || !currentAddress) return;
+    
+    const syncActivities = async () => {
+      try {
+        console.log('Auto-syncing blockchain activities...');
+        await supabase.functions.invoke('fetch-user-activities', {
+          body: { 
+            walletAddress: currentAddress,
+            fromBlock: '0x0',
+            toBlock: 'latest'
+          }
+        });
+        refetchActivities();
+      } catch (error) {
+        console.error('Auto-sync activities failed:', error);
+      }
+    };
+    
+    // Sync once on mount
+    syncActivities();
+  }, [isOwnProfile, currentAddress]); // Only run once when profile loads
+
   // local listings state so we can enrich/optimistically update
   const [localUserListings, setLocalUserListings] = useState<any[]>([]);
   useEffect(() => {
@@ -880,30 +904,95 @@ export default function Profile() {
 
               {/* Activity */}
               <TabsContent value="activity" className="mt-6">
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="text-lg font-semibold">Activity</h3>
+                  {isOwnProfile && (
+                    <Button 
+                      onClick={async () => {
+                        try {
+                          toast({
+                            title: "Syncing activities...",
+                            description: "Fetching your blockchain activities"
+                          });
+                          
+                          const { data, error } = await supabase.functions.invoke('fetch-user-activities', {
+                            body: { 
+                              walletAddress: currentAddress,
+                              fromBlock: '0x0', // Or calculate last synced block
+                              toBlock: 'latest'
+                            }
+                          });
+
+                          if (error) throw error;
+
+                          await refetchActivities();
+                          
+                          toast({
+                            title: "Activities synced!",
+                            description: `Found ${data.activities || 0} activities`
+                          });
+                        } catch (err: any) {
+                          console.error('Error syncing activities:', err);
+                          toast({
+                            title: "Sync failed",
+                            description: err.message || "Failed to sync activities",
+                            variant: "destructive"
+                          });
+                        }
+                      }}
+                      size="sm"
+                      variant="outline"
+                    >
+                      Sync Activities
+                    </Button>
+                  )}
+                </div>
                 {profileUser?.privacy_settings?.show_activity === false && !isOwnProfile ? <div className="text-center py-16">
                     <p className="text-muted-foreground">Activity hidden by user</p>
                   </div> : <div className="space-y-4">
-                    {activities.length > 0 ? activities.map((activity: any) => <div key={activity.id} className="flex items-center gap-4 p-4 bg-card rounded-lg border">
+                    {activities.length > 0 ? activities.map((activity: any) => <div key={activity.id} className="flex items-center gap-4 p-4 bg-card rounded-lg border hover:border-primary/50 transition-colors">
                           {activity.nft_image_url && <img src={activity.nft_image_url} alt={activity.nft_name || 'NFT'} className="w-16 h-16 rounded-lg object-cover" />}
                           <div className="flex-1">
-                            <div className="flex items-center gap-2">
-                              <p className="font-medium capitalize">{activity.activity_type}</p>
-                              {activity.nft_name && <span className="text-sm text-muted-foreground">· {activity.nft_name}</span>}
+                            <div className="flex items-center gap-2 mb-1">
+                              <Badge variant="outline" className="capitalize">
+                                {activity.activity_type.replace(/_/g, ' ')}
+                              </Badge>
+                              {activity.nft_name && <span className="text-sm font-medium">{activity.nft_name}</span>}
                             </div>
-                            {activity.collection_address && <p className="text-xs text-muted-foreground">
-                                {activity.collection_address.slice(0, 6)}...{activity.collection_address.slice(-4)}
-                              </p>}
-                            <p className="text-xs text-muted-foreground">
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                              {activity.collection_address && (
+                                <>
+                                  <span>Collection: {activity.collection_address.slice(0, 6)}...{activity.collection_address.slice(-4)}</span>
+                                  <span>•</span>
+                                </>
+                              )}
+                              {activity.transaction_hash && (
+                                <a 
+                                  href={`https://explorer.gravity.xyz/tx/${activity.transaction_hash}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-primary hover:underline"
+                                >
+                                  View TX
+                                </a>
+                              )}
+                            </div>
+                            <p className="text-xs text-muted-foreground mt-1">
                               {new Date(activity.created_at).toLocaleDateString()} at {new Date(activity.created_at).toLocaleTimeString()}
                             </p>
                           </div>
                           {activity.price && <div className="text-right">
-                              <p className="font-medium">
+                              <p className="font-medium text-lg">
                                 {activity.price} {activity.currency || 'G'}
                               </p>
                             </div>}
                         </div>) : <div className="text-center py-16">
-                        <p className="text-muted-foreground">No activity found</p>
+                        <p className="text-muted-foreground mb-2">No activity found</p>
+                        {isOwnProfile && (
+                          <p className="text-sm text-muted-foreground">
+                            Click "Sync Activities" to fetch your blockchain activities
+                          </p>
+                        )}
                       </div>}
                   </div>}
               </TabsContent>
