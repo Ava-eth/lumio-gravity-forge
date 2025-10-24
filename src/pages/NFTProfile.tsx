@@ -226,7 +226,7 @@ export default function NFTProfile() {
       activity.token_id?.toString() === tokenId
   );
 
-  if (isLoadingNFT) {
+  if (isLoadingNFT || !metadata) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
