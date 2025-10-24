@@ -8,21 +8,14 @@ import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   ArrowLeft, 
-  Eye, 
-  Heart, 
   Share2, 
   ShoppingCart,
-  ExternalLink,
-  Clock,
-  TrendingUp,
-  Activity as ActivityIcon
+  ExternalLink
 } from 'lucide-react';
 import { useMarketplace } from '@/hooks/useMarketplace';
 import { useWallet } from '@/hooks/useWallet';
 import { useMarketplaceListing } from '@/hooks/useMarketplaceListings';
 import { useToast } from '@/hooks/use-toast';
-import { useLike } from '@/hooks/useLike';
-import { useActivity } from '@/hooks/useActivity';
 import { formatEther } from 'viem';
 
 const NFT_COLLECTION_ABI = [
@@ -49,12 +42,9 @@ export default function NFTProfile() {
   const publicClient = usePublicClient();
   const { isConnected, address } = useWallet();
   const { buyNFT, isPending } = useMarketplace();
-  const { likeNFT, unlikeNFT, isLiked } = useLike();
-  const { globalActivities } = useActivity();
 
   const [metadata, setMetadata] = useState<any>(null);
   const [owner, setOwner] = useState<string>('');
-  const [views, setViews] = useState(0);
 
   // Get listing/auction data
   const { listing, auction, isListed, isAuction } = useMarketplaceListing(
@@ -152,13 +142,6 @@ export default function NFTProfile() {
     await buyNFT(collectionAddress as `0x${string}`, BigInt(tokenId!), listing.price);
   };
 
-  const handleLike = async () => {
-    // TODO: Implement like with NFT ID from database
-    toast({
-      title: 'Like feature',
-      description: 'Coming soon!',
-    });
-  };
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -180,13 +163,6 @@ export default function NFTProfile() {
 
   const isOwner = address?.toLowerCase() === owner?.toLowerCase();
   const price = listing ? formatEther(listing.price) : auction ? formatEther(auction.minBid) : '0';
-
-  // Get NFT-specific activities
-  const nftActivities = globalActivities.filter(
-    (activity) => 
-      activity.collection_address?.toLowerCase() === collectionAddress?.toLowerCase() &&
-      activity.token_id?.toString() === tokenId
-  );
 
   if (!metadata) {
     return (
@@ -235,30 +211,6 @@ export default function NFTProfile() {
               </CardContent>
             </Card>
 
-            {/* Stats */}
-            <div className="grid grid-cols-3 gap-4">
-              <Card className="bg-lumio-surface border-border">
-                <CardContent className="p-4 text-center">
-                  <Eye className="w-5 h-5 mx-auto mb-2 text-muted-foreground" />
-                  <div className="text-2xl font-bold">{views}</div>
-                  <div className="text-xs text-muted-foreground">Views</div>
-                </CardContent>
-              </Card>
-              <Card className="bg-lumio-surface border-border">
-                <CardContent className="p-4 text-center">
-                  <Heart className="w-5 h-5 mx-auto mb-2 text-muted-foreground" />
-                  <div className="text-2xl font-bold">0</div>
-                  <div className="text-xs text-muted-foreground">Likes</div>
-                </CardContent>
-              </Card>
-              <Card className="bg-lumio-surface border-border">
-                <CardContent className="p-4 text-center">
-                  <TrendingUp className="w-5 h-5 mx-auto mb-2 text-muted-foreground" />
-                  <div className="text-2xl font-bold">{nftActivities.length}</div>
-                  <div className="text-xs text-muted-foreground">Activities</div>
-                </CardContent>
-              </Card>
-            </div>
           </div>
 
           {/* Right: Details */}
@@ -271,9 +223,6 @@ export default function NFTProfile() {
                   <p className="text-muted-foreground">{metadata.description}</p>
                 </div>
                 <div className="flex gap-2">
-                  <Button variant="outline" size="icon" onClick={handleLike}>
-                    <Heart className={`w-4 h-4 ${isLiked ? 'fill-red-500 text-red-500' : ''}`} />
-                  </Button>
                   <Button variant="outline" size="icon" onClick={handleShare}>
                     <Share2 className="w-4 h-4" />
                   </Button>
@@ -338,10 +287,9 @@ export default function NFTProfile() {
 
             {/* Tabs */}
             <Tabs defaultValue="attributes" className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
+              <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="attributes">Attributes</TabsTrigger>
                 <TabsTrigger value="details">Details</TabsTrigger>
-                <TabsTrigger value="activity">Activity</TabsTrigger>
               </TabsList>
 
               <TabsContent value="attributes" className="space-y-2 mt-4">
@@ -390,36 +338,6 @@ export default function NFTProfile() {
                 </div>
               </TabsContent>
 
-              <TabsContent value="activity" className="mt-4">
-                <div className="space-y-3">
-                  {nftActivities.length > 0 ? (
-                    nftActivities.slice(0, 10).map((activity) => (
-                      <Card key={activity.id} className="bg-lumio-surface border-border">
-                        <CardContent className="p-4">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                              <ActivityIcon className="w-4 h-4 text-muted-foreground" />
-                              <div>
-                                <p className="font-medium capitalize">{activity.activity_type}</p>
-                                <p className="text-xs text-muted-foreground">
-                                  {new Date(activity.created_at!).toLocaleString()}
-                                </p>
-                              </div>
-                            </div>
-                            {activity.price && (
-                              <p className="font-semibold">{activity.price} G</p>
-                            )}
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))
-                  ) : (
-                    <p className="text-sm text-muted-foreground text-center py-8">
-                      No activity yet
-                    </p>
-                  )}
-                </div>
-              </TabsContent>
             </Tabs>
           </div>
         </div>
