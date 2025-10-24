@@ -159,6 +159,26 @@ export default function Profile() {
   const marketplace = useMarketplace();
   const publicClient = usePublicClient();
   
+  // Real-time subscription for marketplace listings (when nft_metadata owner changes)
+  useEffect(() => {
+    if (!targetAddress) return;
+    
+    const channel = supabase
+      .channel('marketplace-nft-changes')
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'nft_metadata'
+      }, () => {
+        refreshListings();
+      })
+      .subscribe();
+    
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [targetAddress, refreshListings]);
+  
   // Auto-sync blockchain activities on profile load
   useEffect(() => {
     if (!isOwnProfile || !currentAddress) return;
