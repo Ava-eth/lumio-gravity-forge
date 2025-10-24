@@ -140,6 +140,7 @@ export function SpotlightManager() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['spotlight-collections-admin'] });
+      queryClient.invalidateQueries({ queryKey: ['spotlight-collections'] });
       queryClient.invalidateQueries({ queryKey: ['all-collections'] });
       queryClient.invalidateQueries({ queryKey: ['spotlight-projects'] });
       toast({ title: "Added to spotlight" });
@@ -166,6 +167,7 @@ export function SpotlightManager() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['spotlight-collections-admin'] });
+      queryClient.invalidateQueries({ queryKey: ['spotlight-collections'] });
       queryClient.invalidateQueries({ queryKey: ['all-collections'] });
       queryClient.invalidateQueries({ queryKey: ['spotlight-projects'] });
       toast({ title: "Removed from spotlight" });
