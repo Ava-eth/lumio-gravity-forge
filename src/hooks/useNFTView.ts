@@ -18,8 +18,9 @@ export function useNFTView(collectionAddress?: string, tokenId?: string) {
           .from('nft_views')
           .insert({ 
             collection_address: ca.toLowerCase(),
-            token_id: parseInt(tid)
-          });
+            token_id: parseInt(tid),
+            nft_id: null
+          } as any);
         
         if (error) throw error;
         return;
@@ -37,8 +38,9 @@ export function useNFTView(collectionAddress?: string, tokenId?: string) {
           .from('nft_views')
           .insert({ 
             collection_address: ca.toLowerCase(),
-            token_id: parseInt(tid)
-          });
+            token_id: parseInt(tid),
+            nft_id: null
+          } as any);
         
         if (error) throw error;
         return;
@@ -64,8 +66,9 @@ export function useNFTView(collectionAddress?: string, tokenId?: string) {
         .insert({
           user_id: user.id,
           collection_address: ca.toLowerCase(),
-          token_id: parseInt(tid)
-        });
+          token_id: parseInt(tid),
+          nft_id: null
+        } as any);
 
       if (error) throw error;
 
