@@ -27,7 +27,7 @@ export function useNFTView(collectionAddress: string, tokenId: string, ownerAddr
           .insert({
             user_id: userId,
             collection_address: collectionAddress.toLowerCase(),
-            token_id: BigInt(tokenId),
+            token_id: parseInt(tokenId),
             nft_id: null
           } as any);
       } catch (error) {
