@@ -119,14 +119,26 @@ export const useUserMarketplaceListings = (userAddress?: string) => {
                   let tokenURI = tokenURIResult as string
                   
                   if (tokenURI.startsWith('ipfs://')) {
-                    tokenURI = tokenURI.replace('ipfs://', 'https://ipfs.io/ipfs/')
+                    tokenURI = tokenURI.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/')
                   }
 
-                  const response = await fetch(tokenURI)
+                  // Try fetching metadata, with fallback for .json extension
+                  let response = await fetch(tokenURI)
+                  
+                  // If 404, try appending .json
+                  if (response.status === 404 && !tokenURI.endsWith('.json')) {
+                    console.log(`404 for ${tokenURI}, trying with .json extension`)
+                    response = await fetch(`${tokenURI}.json`)
+                  }
+                  
+                  if (!response.ok) {
+                    throw new Error(`Failed to fetch metadata: ${response.status}`)
+                  }
+                  
                   const metadata = await response.json()
 
                   if (metadata.image?.startsWith('ipfs://')) {
-                    metadata.image = metadata.image.replace('ipfs://', 'https://ipfs.io/ipfs/')
+                    metadata.image = metadata.image.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/')
                   }
 
                   userListings.push({
@@ -172,14 +184,26 @@ export const useUserMarketplaceListings = (userAddress?: string) => {
                   let tokenURI = tokenURIResult as string
                   
                   if (tokenURI.startsWith('ipfs://')) {
-                    tokenURI = tokenURI.replace('ipfs://', 'https://ipfs.io/ipfs/')
+                    tokenURI = tokenURI.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/')
                   }
 
-                  const response = await fetch(tokenURI)
+                  // Try fetching metadata, with fallback for .json extension
+                  let response = await fetch(tokenURI)
+                  
+                  // If 404, try appending .json
+                  if (response.status === 404 && !tokenURI.endsWith('.json')) {
+                    console.log(`404 for ${tokenURI}, trying with .json extension`)
+                    response = await fetch(`${tokenURI}.json`)
+                  }
+                  
+                  if (!response.ok) {
+                    throw new Error(`Failed to fetch metadata: ${response.status}`)
+                  }
+                  
                   const metadata = await response.json()
 
                   if (metadata.image?.startsWith('ipfs://')) {
-                    metadata.image = metadata.image.replace('ipfs://', 'https://ipfs.io/ipfs/')
+                    metadata.image = metadata.image.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/')
                   }
 
                   userAuctions.push({

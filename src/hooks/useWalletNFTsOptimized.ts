@@ -144,7 +144,14 @@ export const useWalletNFTsOptimized = (walletAddress?: string) => {
                 if (tokenURI) {
                   try {
                     const httpUrl = tokenURI.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
-                    const response = await fetch(httpUrl);
+                    let response = await fetch(httpUrl);
+                    
+                    // If 404, try appending .json
+                    if (response.status === 404 && !httpUrl.endsWith('.json')) {
+                      console.log(`404 for ${httpUrl}, trying with .json extension`);
+                      response = await fetch(`${httpUrl}.json`);
+                    }
+                    
                     if (response.ok) {
                       metadata = await response.json();
                     }
