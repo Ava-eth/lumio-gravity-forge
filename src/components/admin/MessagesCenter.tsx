@@ -7,28 +7,9 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Send } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Mail, MailOpen, CheckCircle } from "lucide-react";
@@ -50,21 +31,18 @@ export function MessagesCenter() {
 
   // Fetch messages
   const { data: messages = [] } = useQuery({
-    queryKey: ['admin-messages', statusFilter],
+    queryKey: ["admin-messages", statusFilter],
     queryFn: async () => {
-      let query = supabase
-        .from('user_messages')
-        .select('*')
-        .order('created_at', { ascending: false });
-      
-      if (statusFilter !== 'all') {
-        query = query.eq('status', statusFilter);
+      let query = supabase.from("user_messages").select("*").order("created_at", { ascending: false });
+
+      if (statusFilter !== "all") {
+        query = query.eq("status", statusFilter);
       }
-      
+
       const { data, error } = await query;
       if (error) throw error;
       return data;
-    }
+    },
   });
 
   // Update message status
@@ -74,51 +52,48 @@ export function MessagesCenter() {
       if (notes !== undefined) {
         updateData.admin_notes = notes;
       }
-      
-      const { error } = await supabase
-        .from('user_messages')
-        .update(updateData)
-        .eq('id', id);
-      
+
+      const { error } = await supabase.from("user_messages").update(updateData).eq("id", id);
+
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-messages'] });
+      queryClient.invalidateQueries({ queryKey: ["admin-messages"] });
       toast({ title: "Message updated" });
       setSelectedMessage(null);
       setAdminNotes("");
     },
     onError: () => {
       toast({ title: "Failed to update message", variant: "destructive" });
-    }
+    },
   });
 
   const handleViewMessage = async (message: any) => {
     setSelectedMessage(message);
     setAdminNotes(message.admin_notes || "");
     setSelectedCategory(message.category || "general");
-    
+
     // Fetch user's display name
     const { data: userData } = await supabase
-      .from('users')
-      .select('display_name')
-      .eq('wallet_address', message.user_wallet)
+      .from("users")
+      .select("display_name")
+      .eq("wallet_address", message.user_wallet)
       .single();
-    
+
     setUserName(userData?.display_name || message.user_name || "User");
-    
+
     // Mark as read if it's unread
-    if (message.status === 'unread') {
-      updateStatusMutation.mutate({ id: message.id, status: 'read' });
+    if (message.status === "unread") {
+      updateStatusMutation.mutate({ id: message.id, status: "read" });
     }
 
     // Fetch chat messages for this user
     const { data } = await supabase
-      .from('chat_messages')
-      .select('*')
+      .from("chat_messages")
+      .select("*")
       .or(`sender_wallet.eq.${message.user_wallet},receiver_wallet.eq.${message.user_wallet}`)
-      .order('created_at', { ascending: true });
-    
+      .order("created_at", { ascending: true });
+
     setChatMessages(data || []);
   };
 
@@ -127,13 +102,13 @@ export function MessagesCenter() {
     if (!selectedMessage) return;
 
     const channel = supabase
-      .channel('admin-chat')
+      .channel("admin-chat")
       .on(
-        'postgres_changes',
+        "postgres_changes",
         {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'chat_messages',
+          event: "INSERT",
+          schema: "public",
+          table: "chat_messages",
         },
         (payload) => {
           const newMsg = payload.new as any;
@@ -143,7 +118,7 @@ export function MessagesCenter() {
           ) {
             setChatMessages((prev) => [...prev, newMsg]);
           }
-        }
+        },
       )
       .subscribe();
 
@@ -156,40 +131,40 @@ export function MessagesCenter() {
     if (!replyMessage.trim() || !selectedMessage) return;
 
     try {
-      const { error } = await supabase.from('chat_messages').insert({
-        sender_wallet: 'admin',
+      const { error } = await supabase.from("chat_messages").insert({
+        sender_wallet: "admin",
         receiver_wallet: selectedMessage.user_wallet,
         message: replyMessage.trim(),
       });
 
       if (error) throw error;
 
-      setReplyMessage('');
-      toast({ title: 'Reply sent successfully' });
-      
+      setReplyMessage("");
+      toast({ title: "Reply sent successfully" });
+
       // Update message status to replied
-      updateStatusMutation.mutate({ 
-        id: selectedMessage.id, 
-        status: 'replied' 
+      updateStatusMutation.mutate({
+        id: selectedMessage.id,
+        status: "replied",
       });
     } catch (error) {
-      console.error('Send reply error:', error);
-      toast({ 
-        title: 'Failed to send reply', 
-        variant: 'destructive' 
+      console.error("Send reply error:", error);
+      toast({
+        title: "Failed to send reply",
+        variant: "destructive",
       });
     }
   };
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'unread':
+      case "unread":
         return <Mail className="h-4 w-4" />;
-      case 'read':
+      case "read":
         return <MailOpen className="h-4 w-4" />;
-      case 'replied':
+      case "replied":
         return <CheckCircle className="h-4 w-4" />;
-      case 'resolved':
+      case "resolved":
         return <CheckCircle className="h-4 w-4 text-green-500" />;
       default:
         return <Mail className="h-4 w-4" />;
@@ -198,46 +173,43 @@ export function MessagesCenter() {
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
-      case 'urgent':
-        return 'destructive';
-      case 'high':
-        return 'default';
-      case 'normal':
-        return 'secondary';
-      case 'low':
-        return 'outline';
+      case "urgent":
+        return "destructive";
+      case "high":
+        return "default";
+      case "normal":
+        return "secondary";
+      case "low":
+        return "outline";
       default:
-        return 'secondary';
+        return "secondary";
     }
   };
 
   // Delete message mutation
   const deleteMessageMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from('user_messages')
-        .delete()
-        .eq('id', id);
-      
+      const { error } = await supabase.from("user_messages").delete().eq("id", id);
+
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-messages'] });
+      queryClient.invalidateQueries({ queryKey: ["admin-messages"] });
       toast({ title: "Message deleted successfully" });
       setSelectedMessage(null);
     },
     onError: () => {
       toast({ title: "Failed to delete message", variant: "destructive" });
-    }
+    },
   });
 
   const handleDeleteMessage = () => {
-    if (selectedMessage && confirm('Are you sure you want to delete this message? This action cannot be undone.')) {
+    if (selectedMessage && confirm("Are you sure you want to delete this message? This action cannot be undone.")) {
       deleteMessageMutation.mutate(selectedMessage.id);
     }
   };
 
-  const unreadCount = messages.filter(m => m.status === 'unread').length;
+  const unreadCount = messages.filter((m) => m.status === "unread").length;
 
   return (
     <>
@@ -247,13 +219,9 @@ export function MessagesCenter() {
             <div>
               <CardTitle className="flex items-center gap-2">
                 Messages Center
-                {unreadCount > 0 && (
-                  <Badge variant="destructive">{unreadCount} new</Badge>
-                )}
+                {unreadCount > 0 && <Badge variant="destructive">{unreadCount} new</Badge>}
               </CardTitle>
-              <CardDescription>
-                Manage user messages and support inquiries
-              </CardDescription>
+              <CardDescription>Manage user messages and support inquiries</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -293,7 +261,7 @@ export function MessagesCenter() {
                         onClick={() => handleViewMessage(message)}
                       >
                         <TableCell>
-                          <div className="font-medium">{message.user_name || 'Anonymous'}</div>
+                          <div className="font-medium">{message.user_name || "Anonymous"}</div>
                           <div className="text-xs text-muted-foreground">
                             {message.user_wallet?.slice(0, 6)}...{message.user_wallet?.slice(-4)}
                           </div>
@@ -303,9 +271,7 @@ export function MessagesCenter() {
                           <Badge variant="outline">{message.category}</Badge>
                         </TableCell>
                         <TableCell>
-                          <Badge variant={getPriorityColor(message.priority)}>
-                            {message.priority}
-                          </Badge>
+                          <Badge variant={getPriorityColor(message.priority)}>{message.priority}</Badge>
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
@@ -328,28 +294,22 @@ export function MessagesCenter() {
 
       {/* Message Details Dialog */}
       <Dialog open={!!selectedMessage} onOpenChange={() => setSelectedMessage(null)}>
-        <DialogContent className="max-w-3xl max-h-[80vh]">
+        <DialogContent className="w-full h-full">
           <DialogHeader>
             <DialogTitle>Support Conversation</DialogTitle>
-            <DialogDescription>
-              Manage support ticket and chat with user
-            </DialogDescription>
+            <DialogDescription>Manage support ticket and chat with user</DialogDescription>
           </DialogHeader>
           {selectedMessage && (
             <div className="space-y-4 flex flex-col h-full">
               <div className="grid grid-cols-2 gap-4 p-4 bg-muted/50 rounded-lg">
                 <div>
                   <p className="text-sm font-medium">User</p>
-                  <p className="text-sm text-muted-foreground">
-                    {selectedMessage.user_name || 'Anonymous'}
-                  </p>
+                  <p className="text-sm text-muted-foreground">{selectedMessage.user_name || "Anonymous"}</p>
                   <p className="text-xs text-muted-foreground">
                     {selectedMessage.user_wallet?.slice(0, 8)}...{selectedMessage.user_wallet?.slice(-6)}
                   </p>
                   {selectedMessage.user_email && (
-                    <p className="text-xs text-muted-foreground">
-                      {selectedMessage.user_email}
-                    </p>
+                    <p className="text-xs text-muted-foreground">{selectedMessage.user_email}</p>
                   )}
                 </div>
                 <div>
@@ -386,20 +346,23 @@ export function MessagesCenter() {
                     {chatMessages.map((msg) => {
                       const isFromUser = msg.sender_wallet === selectedMessage.user_wallet;
                       return (
-                        <div 
-                          key={msg.id} 
-                          className={`flex gap-2 ${isFromUser ? '' : 'flex-row-reverse'}`}
-                        >
+                        <div key={msg.id} className={`flex gap-2 ${isFromUser ? "" : "flex-row-reverse"}`}>
                           <Avatar className="h-8 w-8">
-                            <AvatarFallback className={isFromUser ? 'bg-primary text-primary-foreground' : 'bg-accent text-accent-foreground'}>
-                              {isFromUser ? 'U' : 'S'}
+                            <AvatarFallback
+                              className={
+                                isFromUser ? "bg-primary text-primary-foreground" : "bg-accent text-accent-foreground"
+                              }
+                            >
+                              {isFromUser ? "U" : "S"}
                             </AvatarFallback>
                           </Avatar>
-                          <div className={`flex flex-col ${isFromUser ? '' : 'items-end'} max-w-[70%]`}>
+                          <div className={`flex flex-col ${isFromUser ? "" : "items-end"} max-w-[70%]`}>
                             <span className="text-xs font-medium text-muted-foreground mb-1">
-                              {isFromUser ? userName : 'Support'}
+                              {isFromUser ? userName : "Support"}
                             </span>
-                            <div className={`rounded-lg px-3 py-2 ${isFromUser ? 'bg-muted' : 'bg-accent text-accent-foreground'}`}>
+                            <div
+                              className={`rounded-lg px-3 py-2 ${isFromUser ? "bg-muted" : "bg-accent text-accent-foreground"}`}
+                            >
                               <p className="text-sm">{msg.message}</p>
                             </div>
                             <span className="text-xs text-muted-foreground mt-1">
@@ -420,7 +383,7 @@ export function MessagesCenter() {
                       value={replyMessage}
                       onChange={(e) => setReplyMessage(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) {
+                        if (e.key === "Enter" && !e.shiftKey) {
                           e.preventDefault();
                           handleSendReply();
                         }
@@ -464,11 +427,13 @@ export function MessagesCenter() {
 
               <div className="flex gap-2 flex-wrap">
                 <Button
-                  onClick={() => updateStatusMutation.mutate({
-                    id: selectedMessage.id,
-                    status: 'resolved',
-                    notes: adminNotes
-                  })}
+                  onClick={() =>
+                    updateStatusMutation.mutate({
+                      id: selectedMessage.id,
+                      status: "resolved",
+                      notes: adminNotes,
+                    })
+                  }
                   variant="default"
                 >
                   Mark as Resolved
@@ -477,15 +442,15 @@ export function MessagesCenter() {
                   onClick={async () => {
                     // Update both category and notes
                     const { error } = await supabase
-                      .from('user_messages')
+                      .from("user_messages")
                       .update({
                         category: selectedCategory,
-                        admin_notes: adminNotes
+                        admin_notes: adminNotes,
                       })
-                      .eq('id', selectedMessage.id);
-                    
+                      .eq("id", selectedMessage.id);
+
                     if (!error) {
-                      queryClient.invalidateQueries({ queryKey: ['admin-messages'] });
+                      queryClient.invalidateQueries({ queryKey: ["admin-messages"] });
                       toast({ title: "Changes saved" });
                     } else {
                       toast({ title: "Failed to save", variant: "destructive" });
@@ -495,17 +460,14 @@ export function MessagesCenter() {
                 >
                   Save Changes
                 </Button>
-                <Button
-                  onClick={handleDeleteMessage}
-                  variant="destructive"
-                >
+                <Button onClick={handleDeleteMessage} variant="destructive">
                   Delete Ticket
                 </Button>
                 <Button
                   onClick={() => {
                     setSelectedMessage(null);
                     setChatMessages([]);
-                    setReplyMessage('');
+                    setReplyMessage("");
                   }}
                   variant="ghost"
                   className="ml-auto"
