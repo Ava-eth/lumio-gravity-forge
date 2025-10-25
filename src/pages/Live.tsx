@@ -161,11 +161,7 @@ const Live = () => {
                       <img
                         src={contract.display_image}
                         alt={contract.contract_name}
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        onError={(e) => {
-                          console.error("Image failed to load:", contract.display_image);
-                          e.currentTarget.style.display = "none";
-                        }}
+                        className="w-full h-32 object-cover rounded-lg"
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center p-4">
