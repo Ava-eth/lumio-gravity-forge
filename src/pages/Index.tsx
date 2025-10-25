@@ -11,19 +11,19 @@ import { useLocation } from "react-router-dom"; // 1. Import useLocation
 
 const featuresData = [
   {
-    imgSrc: "https://via.placeholder.com/500x300?text=Secure+Platform",
+    imgSrc: "https://i.imgur.com/6xC9Uwl.png",
     caption: "Secure & Audited",
-    description: "Smart contract fully audited by Galxe Dev Team.",
+    description: "Stake your assets on our fully audited and secure smart contracts.",
   },
   {
-    imgSrc: "https://via.placeholder.com/500x300?text=Instant+Rewards",
-    caption: "Community Rewards",
-    description: "Earn rewards When users engage with your NFT and also when you trade on Lumio!!.",
+    imgSrc: "https://i.imgur.com/6xC9Uwl.png",
+    caption: "Instant Rewards",
+    description: "Earn rewards in real-time. No waiting periods, just instant results.",
   },
   {
-    imgSrc: "https://via.placeholder.com/500x300?text=Exclusive+Access",
-    caption: "Verified Creators",
-    description: "Humanity check on Lumio Creators using the Galxe Passport.",
+    imgSrc: "https://i.imgur.com/6xC9Uwl.png",
+    caption: "Exclusive Access",
+    description: "Staking grants you exclusive access to upcoming mints and events.",
   },
 ];
 const Index = () => {
