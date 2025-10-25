@@ -12,20 +12,20 @@ const Index = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
-  
+
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
       <div className="flex-1 space-y-16">
         <Spotlight />
-        
+
         <div className="container px-6 mx-auto">
           <NFTSortedList />
         </div>
-        
+
         <UpcomingProjects />
         <StakingSection />
-        <TrendingCollectionsChart />
+        {/* <TrendingCollectionsChart />  */}
       </div>
       <Footer />
       <ChatBubble />
