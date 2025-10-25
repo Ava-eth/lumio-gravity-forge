@@ -141,9 +141,10 @@ const About = () => {
           {!Icon && <h2 className={`${titleSize} font-bold ${textAlign}`}>{content.title}</h2>}
           
           {content.content && (
-            <p className={`${contentSize} text-${content.content_color || 'foreground'} leading-relaxed`}>
-              {content.content}
-            </p>
+            <div
+              className={`${contentSize} text-${content.content_color || 'foreground'} leading-relaxed`}
+              dangerouslySetInnerHTML={{ __html: content.content }}
+            />
           )}
 
           <div className="grid gap-8">
@@ -175,9 +176,10 @@ const About = () => {
           {!Icon && <h2 className={`${titleSize} font-bold ${textAlign}`}>{content.title}</h2>}
 
           {content.content && (
-            <p className={`${contentSize} text-${content.content_color || 'foreground'}`}>
-              {content.content}
-            </p>
+            <div
+              className={`${contentSize} text-${content.content_color || 'foreground'}`}
+              dangerouslySetInnerHTML={{ __html: content.content }}
+            />
           )}
 
           <Card className="rounded-xl border-primary/20">
@@ -207,9 +209,10 @@ const About = () => {
           {!Icon && <h2 className={`${titleSize} font-bold ${textAlign}`}>{content.title}</h2>}
 
           {content.content && (
-            <p className={`${contentSize} text-${content.content_color || 'foreground'}`}>
-              {content.content}
-            </p>
+            <div
+              className={`${contentSize} text-${content.content_color || 'foreground'}`}
+              dangerouslySetInnerHTML={{ __html: content.content }}
+            />
           )}
 
           <ul className="list-disc list-inside text-muted-foreground space-y-1">
@@ -233,9 +236,10 @@ const About = () => {
         {!Icon && content.title && <h2 className={`${titleSize} font-bold`}>{content.title}</h2>}
 
         {content.content && (
-          <p className={`${contentSize} text-${content.content_color || 'foreground'} max-w-2xl ${textAlign === 'text-center' ? 'mx-auto' : ''}`}>
-            {content.content}
-          </p>
+          <div
+            className={`${contentSize} text-${content.content_color || 'foreground'} max-w-2xl ${textAlign === 'text-center' ? 'mx-auto' : ''}`}
+            dangerouslySetInnerHTML={{ __html: content.content }}
+          />
         )}
       </section>
     );
