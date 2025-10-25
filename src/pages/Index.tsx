@@ -67,7 +67,7 @@ const Index = () => {
           </div>
 
           {/* Features Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 aspect-square gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 border-blue-100 aspect-square gap-8">
             {featuresData.map((feature) => (
               <div
                 key={feature.caption}
