@@ -54,7 +54,7 @@ export function AboutUsEditor() {
   const [newSectionId, setNewSectionId] = useState('');
   const [autoSave, setAutoSave] = useState(false);
   const { address } = useWallet();
-  const FUNCTIONS_BASE = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1`;
+  const FUNCTION_NAME = 'update-about-content';
 
   useEffect(() => {
     fetchSections();
@@ -84,21 +84,11 @@ export function AboutUsEditor() {
   const updateSection = async (sectionId: string, updates: Partial<AboutSection>) => {
     setSaving(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const res = await fetch(`${FUNCTIONS_BASE}/update-about-content`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session?.access_token || ''}`,
-          'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-          'x-admin-wallet': (address || '').toLowerCase(),
-        },
-        body: JSON.stringify({ action: 'update', section_id: sectionId, updates }),
+      const { error } = await supabase.functions.invoke(FUNCTION_NAME, {
+        body: { action: 'update', section_id: sectionId, updates },
+        headers: { 'x-admin-wallet': (address || '').toLowerCase() },
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || 'Update failed');
-      }
+      if (error) throw error;
       toast.success('Section updated successfully');
       fetchSections();
     } catch (error) {
@@ -125,7 +115,6 @@ export function AboutUsEditor() {
 
     // Update section_order for both
     try {
-      const { data: { session } } = await supabase.auth.getSession();
       const payload = {
         action: 'reorder',
         updates: [
@@ -133,20 +122,11 @@ export function AboutUsEditor() {
           { section_id: updatedSections[newIndex].section_id, section_order: currentIndex }
         ]
       };
-      const res = await fetch(`${FUNCTIONS_BASE}/update-about-content`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session?.access_token || ''}`,
-          'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-          'x-admin-wallet': (address || '').toLowerCase(),
-        },
-        body: JSON.stringify(payload),
+      const { error } = await supabase.functions.invoke(FUNCTION_NAME, {
+        body: payload,
+        headers: { 'x-admin-wallet': (address || '').toLowerCase() },
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || 'Reorder failed');
-      }
+      if (error) throw error;
       toast.success('Section order updated');
       fetchSections();
     } catch (error) {
@@ -183,15 +163,8 @@ export function AboutUsEditor() {
         text_align: 'left',
         content_color: 'foreground'
       };
-      const res = await fetch(`${FUNCTIONS_BASE}/update-about-content`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session?.access_token || ''}`,
-          'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-          'x-admin-wallet': (address || '').toLowerCase(),
-        },
-        body: JSON.stringify({
+      const { error } = await supabase.functions.invoke(FUNCTION_NAME, {
+        body: {
           action: 'insert',
           row: {
             section_id: newSectionId,
@@ -200,12 +173,10 @@ export function AboutUsEditor() {
             section_order: nextOrder,
             is_active: true
           }
-        }),
+        },
+        headers: { 'x-admin-wallet': (address || '').toLowerCase() },
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || 'Insert failed');
-      }
+      if (error) throw error;
       toast.success('Section created');
       setAddOpen(false);
       setNewSectionId('');
