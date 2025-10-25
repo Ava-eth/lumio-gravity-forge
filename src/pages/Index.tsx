@@ -42,6 +42,12 @@ const onboardingData = [
     colSpan: "md:col-span-2",
     rowSpan: "md:row-span-1",
   },
+  {
+    title: "Sell & Trade",
+    description: "Learn how to list your NFTs, accept offers, and manage your portfolio.",
+    colSpan: "md:col-span-2",
+    rowSpan: "md:row-span-1",
+  },
 ];
 
 const Index = () => {
