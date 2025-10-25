@@ -40,6 +40,7 @@ import { useNavigate } from "react-router-dom";
 import { WalletSwitcher } from "@/components/ui/wallet-switcher";
 import { CopyableAddress } from "@/components/ui/copyable-address";
 import { useAdminPrivileges } from "@/hooks/useAdminPrivileges";
+import { StakingSection } from "@/components/sections/StakingSection";
 import { useSearch } from "@/hooks/useSearch";
 import { SearchResults } from "@/components/ui/search-results";
 import { MobileMenu } from "@/components/layout/MobileMenu";
@@ -99,12 +100,14 @@ export function Navbar() {
                             Token Deployer
                           </Button>
                           <Button
-                            variant="ghost"
-                            className="justify-start text-sm hover:bg-lumio-surface"
-                            onClick={() => navigate("/staking")}
-                          >
-                            NFT Staking
-                          </Button>
+  variant="ghost"
+  className="justify-start text-sm hover:bg-lumio-surface"
+  asChild  {/* <-- Add this prop */}
+>
+  <a href="#StakeNFT"> {/* <-- This is your new link */}
+    NFT Staking
+  </a>
+</Button>
                         </div>
                       </div>
                     </NavigationMenuContent>
