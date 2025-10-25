@@ -60,7 +60,7 @@ const Index = () => {
   }, [location]);
 
   return (
-    <div className="min-h-screen flex flex-col py-14 px-6">
+    <div className="min-h-screen flex flex-col py-12 px-4">
       <Navbar />
       <div className="flex-1 space-y-16">
         <Spotlight />
@@ -77,7 +77,7 @@ const Index = () => {
           </div>
 
           {/* Features Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-8">
             {featuresData.map((feature) => (
               <div
                 key={feature.caption}
