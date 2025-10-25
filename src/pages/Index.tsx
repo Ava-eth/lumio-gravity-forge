@@ -75,8 +75,8 @@ const Index = () => {
 
   return (
     <div
-      className="min-h-screen flex flex-col py-12 px-4 
-                 bg-[url('https://i.imgur.com/1eO90Xx.gif')] 
+      className="min-h-screen flex flex-col
+                 bg-[url('https://imgur.com/V3DbXii.png')] 
                  bg-cover bg-center bg-fixed bg-no-repeat"
     >
       <Navbar />
