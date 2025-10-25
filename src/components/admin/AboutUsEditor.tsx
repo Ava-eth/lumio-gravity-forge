@@ -84,10 +84,13 @@ export function AboutUsEditor() {
   const updateSection = async (sectionId: string, updates: Partial<AboutSection>) => {
     setSaving(true);
     try {
+      const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch(`${FUNCTIONS_BASE}/update-about-content`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session?.access_token || ''}`,
+          'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
           'x-admin-wallet': (address || '').toLowerCase(),
         },
         body: JSON.stringify({ action: 'update', section_id: sectionId, updates }),
@@ -122,6 +125,7 @@ export function AboutUsEditor() {
 
     // Update section_order for both
     try {
+      const { data: { session } } = await supabase.auth.getSession();
       const payload = {
         action: 'reorder',
         updates: [
@@ -133,6 +137,8 @@ export function AboutUsEditor() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session?.access_token || ''}`,
+          'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
           'x-admin-wallet': (address || '').toLowerCase(),
         },
         body: JSON.stringify(payload),
@@ -167,6 +173,7 @@ export function AboutUsEditor() {
     }
     setSaving(true);
     try {
+      const { data: { session } } = await supabase.auth.getSession();
       const nextOrder = sections.length;
       const defaultContent = {
         title: newSectionLabel,
@@ -176,16 +183,29 @@ export function AboutUsEditor() {
         text_align: 'left',
         content_color: 'foreground'
       };
-      const { error } = await supabase
-        .from('about_us_content')
-        .insert({
-          section_id: newSectionId,
-          section_label: newSectionLabel,
-          content: defaultContent,
-          section_order: nextOrder,
-          is_active: true
-        });
-      if (error) throw error;
+      const res = await fetch(`${FUNCTIONS_BASE}/update-about-content`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session?.access_token || ''}`,
+          'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          'x-admin-wallet': (address || '').toLowerCase(),
+        },
+        body: JSON.stringify({
+          action: 'insert',
+          row: {
+            section_id: newSectionId,
+            section_label: newSectionLabel,
+            content: defaultContent,
+            section_order: nextOrder,
+            is_active: true
+          }
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Insert failed');
+      }
       toast.success('Section created');
       setAddOpen(false);
       setNewSectionId('');
