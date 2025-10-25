@@ -43,6 +43,7 @@ import { useAdminPrivileges } from "@/hooks/useAdminPrivileges";
 import { StakingSection } from "@/components/sections/StakingSection";
 import { useSearch } from "@/hooks/useSearch";
 import { SearchResults } from "@/components/ui/search-results";
+import { Link } from "react-router-dom";
 import { MobileMenu } from "@/components/layout/MobileMenu";
 import { TokenDeployerDialog } from "@/components/contract/TokenDeployerDialog";
 import logo from "@/assets/logo.png";
@@ -99,20 +100,8 @@ export function Navbar() {
                           >
                             Token Deployer
                           </Button>
-                          <Button
-                            variant="ghost"
-                            className="justify-start text-sm hover:bg-lumio-surface"
-                            onClick={() => {
-                              // Find the element with the ID "StakeNFT"
-                              const section = document.getElementById("StakeNFT");
-
-                              // If the element exists, scroll to it smoothly
-                              if (section) {
-                                section.scrollIntoView({ behavior: "smooth" });
-                              }
-                            }}
-                          >
-                            NFT Staking
+                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface" asChild>
+                            <Link to="/#StakeNFT">NFT Staking</Link>
                           </Button>
                         </div>
                       </div>
