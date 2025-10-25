@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      about_us_content: {
+        Row: {
+          content: Json
+          created_at: string
+          id: string
+          is_active: boolean
+          section_id: string
+          section_label: string
+          section_order: number
+          updated_at: string
+        }
+        Insert: {
+          content?: Json
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          section_id: string
+          section_label: string
+          section_order?: number
+          updated_at?: string
+        }
+        Update: {
+          content?: Json
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          section_id?: string
+          section_label?: string
+          section_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       activities: {
         Row: {
           activity_type: string
