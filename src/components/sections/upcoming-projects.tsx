@@ -85,8 +85,8 @@ export function UpcomingProjects() {
   return (
     <section className="relative px-4 py-12 pb-16">
       {/* Header */}
-      <div className="text-left mb-10">
-        <h2 className="text-3xl font-bold text-foreground tracking-tight">Coming to Lumio</h2>
+      <div className="text-center mb-10">
+        <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Coming to Lumio</h2>
         <p className="text-muted-foreground mt-2">Discover the next generation of NFT drops</p>
       </div>
 
