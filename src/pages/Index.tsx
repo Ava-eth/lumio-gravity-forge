@@ -74,7 +74,7 @@ const Index = () => {
   }, [location]);
 
   return (
-    <div className="min-h-screen flex flex-col py-12 px-4">
+    <div className="min-h-screen flex flex-col">
       <Navbar />
       <div className="flex-1 space-y-16">
         <Spotlight />
@@ -133,8 +133,8 @@ const Index = () => {
 
         {/* <TrendingCollectionsChart /> */}
       </div>
-
       <Footer />
+      <ChatBubble />
     </div>
   );
 };
