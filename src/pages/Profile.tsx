@@ -672,14 +672,7 @@ export default function Profile() {
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardContent className="p-4 text-center">
-                  <div className="text-2xl font-bold text-lumio-primary">
-                    {userStats?.totalSales || nfts.filter((nft: any) => nft.is_listed).length}
-                  </div>
-                  <div className="text-sm text-muted-foreground">Sales</div>
-                </CardContent>
-              </Card>
+              
 
               <FollowersModal userAddress={targetAddress || ""}>
                 <Card className="cursor-pointer hover:shadow-md transition-shadow">
