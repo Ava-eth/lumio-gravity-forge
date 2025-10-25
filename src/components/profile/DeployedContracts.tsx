@@ -12,7 +12,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useWalletNFTs } from "@/hooks/useWalletNFTs";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-
 interface DeployedContractsProps {
   walletAddress: string;
 }
@@ -21,80 +20,73 @@ export function DeployedContracts({
 }: DeployedContractsProps) {
   const [showDeployment, setShowDeployment] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
-  const { toast } = useToast();
-  
+  const {
+    toast
+  } = useToast();
   const {
     contracts,
     isLoading
   } = useUserContracts();
-  
-  const { deployedCollections } = useNFTCollectionFactory();
+  const {
+    deployedCollections
+  } = useNFTCollectionFactory();
 
   // Sync deployed contracts from blockchain to database
   const syncContractsFromBlockchain = async () => {
     if (!deployedCollections || deployedCollections.length === 0) {
       toast({
         title: "No Contracts Found",
-        description: "No deployed collections found on the blockchain",
+        description: "No deployed collections found on the blockchain"
       });
       return;
     }
-
     setIsSyncing(true);
     try {
       // Get user ID from wallet address
-      const { data: userData, error: userError } = await supabase
-        .from('users')
-        .select('id')
-        .eq('wallet_address', walletAddress)
-        .maybeSingle();
-
+      const {
+        data: userData,
+        error: userError
+      } = await supabase.from('users').select('id').eq('wallet_address', walletAddress).maybeSingle();
       if (userError || !userData) {
         throw new Error('User not found');
       }
-
       let syncedCount = 0;
-      
+
       // Check each deployed collection and add if missing
       for (const contractAddress of deployedCollections) {
-        const { data: existing } = await supabase
-          .from('user_contracts')
-          .select('id')
-          .eq('contract_address', contractAddress.toLowerCase())
-          .maybeSingle();
-
+        const {
+          data: existing
+        } = await supabase.from('user_contracts').select('id').eq('contract_address', contractAddress.toLowerCase()).maybeSingle();
         if (!existing) {
           // For now, add with default values - user can update later
           // In future, we can read from blockchain using readContract hook
-          const { error: insertError } = await supabase
-            .from('user_contracts')
-            .insert({
-              user_id: userData.id,
-              contract_address: contractAddress.toLowerCase(),
-              contract_name: 'Synced Collection',
-              contract_symbol: 'SYNC',
-              max_supply: 10000,
-              mint_price: 0,
-              royalty_fee: 500
-            });
-
+          const {
+            error: insertError
+          } = await supabase.from('user_contracts').insert({
+            user_id: userData.id,
+            contract_address: contractAddress.toLowerCase(),
+            contract_name: 'Synced Collection',
+            contract_symbol: 'SYNC',
+            max_supply: 10000,
+            mint_price: 0,
+            royalty_fee: 500
+          });
           if (!insertError) {
             syncedCount++;
           }
         }
       }
-
       if (syncedCount > 0) {
         toast({
           title: "✅ Contracts Synced",
-          description: `Added ${syncedCount} contract(s) from blockchain`,
+          description: `Added ${syncedCount} contract(s) from blockchain`
         });
         // Refresh the contracts list
         window.location.reload();
       } else {
         toast({
           title: "All Synced",
-          description: "All blockchain contracts are already in your profile",
+          description: "All blockchain contracts are already in your profile"
         });
       }
     } catch (error: any) {
@@ -139,8 +131,7 @@ export function DeployedContracts({
         </CardContent>
       </Card>;
   }
-  return (
-    <div className="space-y-6">
+  return <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold flex items-center gap-2">
@@ -153,23 +144,15 @@ export function DeployedContracts({
         </div>
         
         <div className="flex gap-2">
-          <Button 
-            variant="outline" 
-            onClick={syncContractsFromBlockchain}
-            disabled={isSyncing}
-          >
+          <Button variant="outline" onClick={syncContractsFromBlockchain} disabled={isSyncing}>
             <RefreshCw className={`w-4 h-4 mr-2 ${isSyncing ? 'animate-spin' : ''}`} />
             Sync from Blockchain
           </Button>
-          <Button onClick={() => setShowDeployment(true)}>
-            <Rocket className="w-4 h-4 mr-2" />
-            Deploy New Contract
-          </Button>
+          
         </div>
       </div>
 
-      {totalContracts > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {totalContracts > 0 && <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card>
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -205,11 +188,9 @@ export function DeployedContracts({
               </div>
             </CardContent>
           </Card>
-        </div>
-      )}
+        </div>}
 
-      {contracts.length === 0 ? (
-        <Card>
+      {contracts.length === 0 ? <Card>
           <CardContent className="p-8 text-center">
             <div className="flex flex-col items-center gap-4">
               <div className="p-4 rounded-full bg-muted">
@@ -227,9 +208,7 @@ export function DeployedContracts({
               </div>
             </div>
           </CardContent>
-        </Card>
-      ) : (
-        <Tabs defaultValue="view" className="w-full">
+        </Card> : <Tabs defaultValue="view" className="w-full">
           <TabsList className="grid w-full grid-cols-2 max-w-md">
             <TabsTrigger value="view">
               <Package className="w-4 h-4 mr-2" />
@@ -243,23 +222,15 @@ export function DeployedContracts({
           
           <TabsContent value="view" className="mt-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
-              {contracts.map(contract => (
-                <ContractManagementCard 
-                  key={contract.contract_id} 
-                  contract={contract} 
-                  onManage={(address) => {
-                    console.log('Manage contract:', address);
-                  }} 
-                />
-              ))}
+              {contracts.map(contract => <ContractManagementCard key={contract.contract_id} contract={contract} onManage={address => {
+            console.log('Manage contract:', address);
+          }} />)}
             </div>
           </TabsContent>
           
           <TabsContent value="manage" className="mt-6">
             <ContractManagement />
           </TabsContent>
-        </Tabs>
-      )}
-    </div>
-  );
+        </Tabs>}
+    </div>;
 }
