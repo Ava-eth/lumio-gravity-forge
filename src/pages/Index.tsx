@@ -103,7 +103,7 @@ const Index = () => {
                 key={item.title}
                 // Apply the dynamic col/row spans from our data object
                 className={`
-                  p-8 bg-white dark:bg-gray-800 rounded-2xl shadow-xl 
+                  p-8 bg-blue border dark:bg-gray-800 rounded-2xl shadow-xl 
                   transform hover:-translate-y-2 transition-transform duration-300 ease-in-out
                   flex flex-col justify-between
                   ${item.colSpan} ${item.rowSpan}
