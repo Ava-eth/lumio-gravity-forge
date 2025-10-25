@@ -163,7 +163,7 @@ const Live = () => {
                         alt={contract.contract_name}
                         className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         onError={(e) => {
-                          console.error("Image failed to load:", contract.first_nft_image);
+                          console.error("Image failed to load:", contract.display_image);
                           e.currentTarget.style.display = "none";
                         }}
                       />
