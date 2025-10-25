@@ -47,28 +47,28 @@ export function NFTCard({
   const isOwner = seller && address?.toLowerCase() === seller.toLowerCase();
   const displayPrice = typeof price === "number" ? price.toString() : price;
 
+  const handleCardClick = () => {
+    if (collectionAddress && tokenId) {
+      navigate(`/nft/${collectionAddress}/${tokenId}`);
+    }
+  };
+
   const handleLike = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (collectionAddress && tokenId) toggleLike();
+    e.stopPropagation(); // prevent triggering navigation
+    toggleLike();
   };
 
   const handleBuy = (e: React.MouseEvent) => {
-    e.stopPropagation();
+    e.stopPropagation(); // prevent navigation when buying
     if (collectionAddress && tokenId) {
       const priceInWei = parseEther(displayPrice);
       buyNFT(collectionAddress, tokenId, priceInWei);
     }
   };
 
-  const handleClick = () => {
-    if (collectionAddress && tokenId) {
-      navigate(`/nft/${collectionAddress}/${tokenId}`);
-    }
-  };
-
   return (
     <Card
-      onClick={handleClick}
+      onClick={handleCardClick}
       className={`relative aspect-square overflow-hidden rounded-2xl border border-border hover:shadow-xl hover:shadow-primary/10 transition-all duration-300 cursor-pointer bg-lumio-surface ${className}`}
     >
       {/* NFT Image */}
@@ -78,30 +78,31 @@ export function NFTCard({
         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
       />
 
-      {/* Overlay on hover */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent opacity-0 hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4">
-        <div className="space-y-1">
+      {/* Hover Overlay */}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent opacity-0 hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4 pointer-events-none">
+        {/* Content */}
+        <div className="space-y-1 pointer-events-none">
           <h3 className="text-white font-semibold text-lg truncate">{name || "Untitled NFT"}</h3>
           <p className="text-gray-300 text-sm">by {creator}</p>
         </div>
 
-        <div className="mt-3 flex items-center justify-between">
+        <div className="mt-3 flex items-center justify-between pointer-events-none">
           <div className="flex items-center gap-3 text-white">
             <button
               onClick={handleLike}
               disabled={isLikeLoading}
-              className="flex items-center gap-1 text-sm hover:text-primary transition-colors"
+              className="flex items-center gap-1 text-sm hover:text-primary transition-colors pointer-events-auto"
             >
               <Heart className={`w-4 h-4 ${isLiked ? "fill-red-500 text-red-500" : ""}`} />
               {likes}
             </button>
 
-            <span className="flex items-center gap-1 text-sm">
+            <span className="flex items-center gap-1 text-sm pointer-events-none">
               <Eye className="w-4 h-4" /> {views}
             </span>
           </div>
 
-          <div className="text-right">
+          <div className="text-right pointer-events-none">
             <p className="text-xs text-gray-300">Price</p>
             <p className="font-semibold text-white">
               {displayPrice} {currency}
@@ -109,27 +110,28 @@ export function NFTCard({
           </div>
         </div>
 
-        {/* Buy Button */}
-        {isMarketplaceListing && !isOwner && isConnected && (
-          <Button
-            onClick={handleBuy}
-            disabled={isPending}
-            className="w-full mt-3 bg-primary text-white hover:bg-primary/90"
-            size="sm"
-          >
-            <ShoppingCart className="w-4 h-4 mr-2" />
-            {isPending ? "Processing..." : `Buy for ${displayPrice} ${currency}`}
-          </Button>
-        )}
+        {/* Buy / Connect / Owner */}
+        <div className="mt-3 pointer-events-auto">
+          {isMarketplaceListing && !isOwner && isConnected && (
+            <Button
+              onClick={handleBuy}
+              disabled={isPending}
+              className="w-full bg-primary text-white hover:bg-primary/90"
+              size="sm"
+            >
+              <ShoppingCart className="w-4 h-4 mr-2" />
+              {isPending ? "Processing..." : `Buy for ${displayPrice} ${currency}`}
+            </Button>
+          )}
 
-        {/* Connect or Owner States */}
-        {isMarketplaceListing && !isConnected && (
-          <Button disabled variant="outline" className="w-full mt-3 text-white border-white/30" size="sm">
-            Connect Wallet to Buy
-          </Button>
-        )}
+          {isMarketplaceListing && !isConnected && (
+            <Button disabled variant="outline" className="w-full text-white border-white/30" size="sm">
+              Connect Wallet to Buy
+            </Button>
+          )}
 
-        {isOwner && <Badge className="absolute top-3 right-3 bg-primary/90 text-white">You Own This</Badge>}
+          {isOwner && <Badge className="absolute top-3 right-3 bg-primary/90 text-white">You Own This</Badge>}
+        </div>
       </div>
     </Card>
   );
