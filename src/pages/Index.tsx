@@ -55,7 +55,7 @@ const Index = () => {
   }, [location]);
 
   return (
-    <div className="min-h-screen flex flex-col py-14">
+    <div className="min-h-screen flex flex-col py-14 px-6">
       <Navbar />
       <div className="flex-1 space-y-16">
         <Spotlight />
