@@ -4,8 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { ContactForm } from "@/components/contact/ContactForm";
 import logo from "@/assets/logo.png";
 export function Footer() {
-  return (
-    <footer className="bg-[url('')] bg-cover bg-center backdrop-blur-lg border-t border-b border-blue-220 border-border rounded-3xl">
+  return <footer className="bg-[url('')] bg-cover bg-center backdrop-blur-lg border-t border-b border-blue-220 border-border rounded-3xl">
       <div className="container mx-auto px-4 py-[10px]">
         {/* Main Content */}
         <div className="flex flex-col md:flex-row justify-between items-center gap-6">
@@ -17,15 +16,13 @@ export function Footer() {
           {/* Links */}
           <div className="flex flex-wrap justify-center gap-6 text-sm items-center">
             <ContactForm />
-            <a href="/about" className="text-muted-foreground hover:text-lumio-primary transition-colors">
-              About us
-            </a>
+            <a href="/about" className="text-muted-foreground hover:text-lumio-primary transition-colors">Help Center</a>
             {/* <a href="/terms" className="text-muted-foreground hover:text-lumio-primary transition-colors">
               Terms of Service
-            </a>
-            <a href="/privacy" className="text-muted-foreground hover:text-lumio-primary transition-colors">
+             </a>
+             <a href="/privacy" className="text-muted-foreground hover:text-lumio-primary transition-colors">
               Privacy Policy
-            </a> */}
+             </a> */}
           </div>
 
           {/* Social Media */}
@@ -44,10 +41,9 @@ export function Footer() {
               <Button variant="ghost" size="sm" className="p-2 hover:bg-white/10">
                 <Github className="w-4 h-4" />
               </Button>
-            </a> */}
+             </a> */}
           </div>
         </div>
       </div>
-    </footer>
-  );
+    </footer>;
 }
