@@ -7,7 +7,7 @@ import TrendingCollectionsChart from "@/components/sections/TrendingCollectionsC
 import { StakingSection } from "@/components/sections/StakingSection";
 import { NFTSortedList } from "@/components/collections/NFTSortedList";
 import { useEffect } from "react";
-import { useLocation } from "react-router-dom"; // 1. Import useLocation
+import { useLocation } from "react-router-dom";
 
 const featuresData = [
   {
@@ -26,27 +26,21 @@ const featuresData = [
     description: "Staking grants you exclusive access to upcoming mints and events.",
   },
 ];
+
 const Index = () => {
-  // 2. Get the current location object
   const location = useLocation();
 
   useEffect(() => {
-    // 3. Check if there's a hash in the URL
     if (location.hash) {
-      // If there is, get the ID from it (e.g., "#StakeNFT" -> "StakeNFT")
       const id = location.hash.substring(1);
       const element = document.getElementById(id);
 
-      // If the element exists, scroll to it smoothly
       if (element) {
         element.scrollIntoView({ behavior: "smooth" });
       }
     } else {
-      // If there's NO hash, *then* scroll to the top
       window.scrollTo(0, 0);
     }
-
-    // 4. Run this effect every time the location (and hash) changes
   }, [location]);
 
   return (
@@ -59,6 +53,7 @@ const Index = () => {
           <NFTSortedList />
         </div>
 
+        {/* --- Start of Finer Features Section --- */}
         <div className="py-12">
           {/* Section Header */}
           <div className="text-center mb-12">
@@ -66,28 +61,34 @@ const Index = () => {
             <p className="mt-4 text-lg text-gray-600 dark:text-gray-400">Everything you need, all in one place.</p>
           </div>
 
-          {/* Features Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 border-blue-100 aspect-square gap-8">
+          {/* Features Grid - Only images in perfect squares */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 container mx-auto px-6">
+            {" "}
+            {/* Added container for consistent spacing */}
             {featuresData.map((feature) => (
               <div
                 key={feature.caption}
-                className="bg-blue dark:bg-gray-800 rounded-2xl border-blue-100 shadow-xl overflow-hidden transform hover:-translate-y-2 transition-transform duration-300 ease-in-out"
+                // Removed bg, border, shadow, rounded. Added aspect-square and hover effect for the whole card.
+                className="relative group aspect-square overflow-hidden transform hover:-translate-y-2 transition-transform duration-300 ease-in-out"
               >
-                {/* Image */}
+                {/* Image takes up full space of the square container */}
                 <img
                   src={feature.imgSrc}
                   alt={feature.caption}
-                  className="w-full h-56 object-cover" // Ensures all images are the same height
+                  className="w-full h-full object-cover" // Image fills the aspect-square div
                 />
-                {/* Centered Caption & Description */}
-                <div className="p-6 text-center">
-                  <h3 className="text-xl font-bold mb-2">{feature.caption}</h3>
-                  <p className="text-gray-600 dark:text-gray-400 text-sm">{feature.description}</p>
+
+                {/* Centered Caption & Description - Overlay or fixed position */}
+                {/* This div creates a subtle overlay effect for the text for better readability */}
+                <div className="absolute inset-x-0 bottom-0 p-4 text-center bg-gradient-to-t from-black/80 to-transparent text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                  <h3 className="text-xl font-bold mb-1">{feature.caption}</h3>
+                  <p className="text-sm">{feature.description}</p>
                 </div>
               </div>
             ))}
           </div>
         </div>
+        {/* --- End of Finer Features Section --- */}
 
         <UpcomingProjects />
 
