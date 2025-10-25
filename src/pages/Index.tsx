@@ -74,7 +74,11 @@ const Index = () => {
   }, [location]);
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div
+      className="min-h-screen flex flex-col py-12 px-4 
+                 bg-[url('https://imgur.com/V3DbXii.png')] 
+                 bg-cover bg-center bg-fixed bg-no-repeat"
+    >
       <Navbar />
       <div className="flex-1 space-y-16">
         <Spotlight />
