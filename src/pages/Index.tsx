@@ -11,19 +11,19 @@ import { useLocation } from "react-router-dom";
 
 const featuresData = [
   {
-    imgSrc: "https://via.placeholder.com/500x300?text=Secure+Platform",
+    imgSrc: "https://imgur.com/Q89RXu4.png",
     caption: "Secure & Audited",
-    description: "Stake your assets on our fully audited and secure smart contracts.",
+    description: "Fully Audited by Galxe.",
   },
   {
-    imgSrc: "https://via.placeholder.com/500x300?text=Instant+Rewards",
-    caption: "Instant Rewards",
-    description: "Earn rewards in real-time. No waiting periods, just instant results.",
+    imgSrc: "https://imgur.com/4X405Em.png",
+    caption: "Verified Creators",
+    description: "Creators must have a Galxe Passport before they can deploy a collection.",
   },
   {
     imgSrc: "https://via.placeholder.com/500x300?text=Exclusive+Access",
-    caption: "Exclusive Access",
-    description: "Staking grants you exclusive access to upcoming mints and events.",
+    caption: "Community Reward",
+    description: "Creators and the community earn rewards as they help grow the market.",
   },
 ];
 
