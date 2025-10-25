@@ -133,8 +133,8 @@ const Index = () => {
 
         {/* <TrendingCollectionsChart /> */}
       </div>
+
       <Footer />
-      <ChatBubble />
     </div>
   );
 };
