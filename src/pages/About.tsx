@@ -1,32 +1,264 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Rocket, Users, Shield, Zap, Target, Heart, Code, Coins, Globe } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { supabase } from "@/integrations/supabase/client";
+import { Loader2 } from "lucide-react";
 
-const sections = [
-  { id: "intro", label: "About LUMIO" },
-  { id: "mission", label: "Our Mission" },
-  { id: "values", label: "Built With Purpose" },
-  { id: "features", label: "What We Offer" },
-  { id: "community", label: "Join Our Community" },
-  { id: "developers", label: "Developers & API" },
-  { id: "rewards", label: "Rewards & Commission" },
-  { id: "faq", label: "FAQ" },
-];
+// Icon mapping
+const iconMap: Record<string, any> = {
+  Shield,
+  Users,
+  Zap,
+  Heart,
+  Rocket,
+  Globe,
+  Target,
+  Code,
+  Coins
+};
 
 const About = () => {
-  const [activeSection, setActiveSection] = useState("intro");
+  const [sections, setSections] = useState<any[]>([]);
+  const [activeSection, setActiveSection] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [banner, setBanner] = useState({ image_url: "", alt_text: "" });
+
+  useEffect(() => {
+    fetchContent();
+
+    // Subscribe to real-time updates
+    const channel = supabase
+      .channel('about-us-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'about_us_content'
+        },
+        () => {
+          fetchContent();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  const fetchContent = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('about_us_content')
+        .select('*')
+        .eq('is_active', true)
+        .order('section_order');
+
+      if (error) throw error;
+
+      const bannerSection = data?.find(s => s.section_id === 'banner');
+      const contentSections = data?.filter(s => s.section_id !== 'banner') || [];
+
+      if (bannerSection && typeof bannerSection.content === 'object') {
+        setBanner(bannerSection.content as { image_url: string; alt_text: string });
+      }
+
+      setSections(contentSections);
+      
+      if (contentSections.length > 0 && !activeSection) {
+        setActiveSection(contentSections[0].section_id);
+      }
+    } catch (error) {
+      console.error('Error fetching content:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const renderSection = (section: any) => {
+    const content = section.content || {};
+    const Icon = content.icon ? iconMap[content.icon] : null;
+    const titleSize = `text-${content.title_size || '3xl'}`;
+    const contentSize = `text-${content.content_size || 'base'}`;
+    const textAlign = content.text_align === 'center' ? 'text-center' : content.text_align === 'right' ? 'text-right' : 'text-left';
+
+    // FAQ Section
+    if (content.faqs) {
+      return (
+        <section className="space-y-8">
+          <h2 className={`${titleSize} font-bold ${textAlign}`}>{content.title}</h2>
+          <Accordion type="single" collapsible className="w-full max-w-2xl mx-auto">
+            {content.faqs.map((faq: any, i: number) => (
+              <AccordionItem key={i} value={`item-${i}`}>
+                <AccordionTrigger>{faq.question}</AccordionTrigger>
+                <AccordionContent>{faq.answer}</AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </section>
+      );
+    }
+
+    // Cards Section
+    if (content.cards) {
+      return (
+        <section className="space-y-10">
+          <h2 className={`${titleSize} font-bold ${textAlign}`}>{content.title}</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {content.cards.map((item: any, i: number) => {
+              const CardIcon = iconMap[item.icon];
+              return (
+                <Card key={i} className="rounded-xl hover:shadow-md transition-shadow">
+                  <CardContent className="p-6">
+                    <div className="p-3 bg-primary/10 rounded-lg w-fit mb-4">
+                      {CardIcon && <CardIcon className="w-6 h-6 text-primary" />}
+                    </div>
+                    <h3 className="text-xl font-semibold mb-2">{item.title}</h3>
+                    <p className="text-muted-foreground text-sm">{item.description}</p>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </section>
+      );
+    }
+
+    // Subsections
+    if (content.subsections) {
+      return (
+        <section className="space-y-6">
+          {Icon && (
+            <div className="flex items-center gap-3 mb-4">
+              <Icon className="w-8 h-8 text-primary" />
+              <h2 className={`${titleSize} font-bold`}>{content.title}</h2>
+            </div>
+          )}
+          {!Icon && <h2 className={`${titleSize} font-bold ${textAlign}`}>{content.title}</h2>}
+          
+          {content.content && (
+            <p className={`${contentSize} text-${content.content_color || 'foreground'} leading-relaxed`}>
+              {content.content}
+            </p>
+          )}
+
+          <div className="grid gap-8">
+            {content.subsections.map((sub: any, i: number) => (
+              <div key={i}>
+                <h3 className={`text-${sub.title_size || 'xl'} font-semibold mb-3`}>{sub.title}</h3>
+                <ul className="list-disc list-inside text-muted-foreground space-y-1">
+                  {sub.items?.map((item: string, j: number) => (
+                    <li key={j}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      );
+    }
+
+    // Card with Items
+    if (content.card) {
+      return (
+        <section className="space-y-8">
+          {Icon && (
+            <div className="flex items-center gap-3">
+              <Icon className="w-8 h-8 text-primary" />
+              <h2 className={`${titleSize} font-bold`}>{content.title}</h2>
+            </div>
+          )}
+          {!Icon && <h2 className={`${titleSize} font-bold ${textAlign}`}>{content.title}</h2>}
+
+          {content.content && (
+            <p className={`${contentSize} text-${content.content_color || 'foreground'}`}>
+              {content.content}
+            </p>
+          )}
+
+          <Card className="rounded-xl border-primary/20">
+            <CardContent className="p-6 space-y-3">
+              <h3 className={`font-semibold text-${content.card.title_size || 'xl'}`}>{content.card.title}</h3>
+              <ul className="list-disc list-inside text-muted-foreground space-y-1">
+                {content.card.items?.map((item: string, i: number) => (
+                  <li key={i} dangerouslySetInnerHTML={{ __html: item }} />
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        </section>
+      );
+    }
+
+    // Items List
+    if (content.items) {
+      return (
+        <section className="space-y-8">
+          {Icon && (
+            <div className="flex items-center gap-3">
+              <Icon className="w-8 h-8 text-primary" />
+              <h2 className={`${titleSize} font-bold`}>{content.title}</h2>
+            </div>
+          )}
+          {!Icon && <h2 className={`${titleSize} font-bold ${textAlign}`}>{content.title}</h2>}
+
+          {content.content && (
+            <p className={`${contentSize} text-${content.content_color || 'foreground'}`}>
+              {content.content}
+            </p>
+          )}
+
+          <ul className="list-disc list-inside text-muted-foreground space-y-1">
+            {content.items.map((item: string, i: number) => (
+              <li key={i}>{item}</li>
+            ))}
+          </ul>
+        </section>
+      );
+    }
+
+    // Simple Content Section
+    return (
+      <section className={`space-y-6 ${textAlign}`}>
+        {Icon && (
+          <div className="flex items-center gap-3 mb-4">
+            <Icon className="w-8 h-8 text-primary" />
+            <h2 className={`${titleSize} font-bold`}>{content.title}</h2>
+          </div>
+        )}
+        {!Icon && content.title && <h2 className={`${titleSize} font-bold`}>{content.title}</h2>}
+
+        {content.content && (
+          <p className={`${contentSize} text-${content.content_color || 'foreground'} max-w-2xl ${textAlign === 'text-center' ? 'mx-auto' : ''}`}>
+            {content.content}
+          </p>
+        )}
+      </section>
+    );
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
 
-      {/* Banner */}
-      <div className="relative w-full h-72 md:h-96 overflow-hidden">
-        <img src="https://imgur.com/DBGHm1e.png" alt="Lumio banner" className="w-full h-full object-cover" />
-          </div>
+      {/* Dynamic Banner */}
+      {banner.image_url && (
+        <div className="relative w-full h-72 md:h-96 overflow-hidden">
+          <img src={banner.image_url} alt={banner.alt_text || "Lumio banner"} className="w-full h-full object-cover" />
+        </div>
+      )}
 
       <main className="flex flex-1 container mx-auto px-4 sm:px-6 py-12 gap-10 flex-col md:flex-row">
         {/* Sidebar for desktop */}
@@ -34,15 +266,15 @@ const About = () => {
           <nav className="space-y-2">
             {sections.map((section) => (
               <button
-                key={section.id}
-                onClick={() => setActiveSection(section.id)}
+                key={section.section_id}
+                onClick={() => setActiveSection(section.section_id)}
                 className={`block w-full text-left px-3 py-2 rounded-md transition-colors font-medium ${
-                  activeSection === section.id
+                  activeSection === section.section_id
                     ? "bg-primary/10 text-primary"
                     : "text-muted-foreground hover:text-primary"
                 }`}
               >
-                {section.label}
+                {section.section_label}
               </button>
             ))}
           </nav>
@@ -53,247 +285,29 @@ const About = () => {
           <div className="flex space-x-3 pb-2 border-b border-border">
             {sections.map((section) => (
               <button
-                key={section.id}
-                onClick={() => setActiveSection(section.id)}
+                key={section.section_id}
+                onClick={() => setActiveSection(section.section_id)}
                 className={`whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                  activeSection === section.id
+                  activeSection === section.section_id
                     ? "bg-primary text-primary-foreground"
                     : "bg-muted hover:bg-primary/10 text-muted-foreground"
                 }`}
               >
-                {section.label}
+                {section.section_label}
               </button>
             ))}
           </div>
         </div>
 
-        {/* Content Area */}
+        {/* Dynamic Content Area */}
         <div className="flex-1 space-y-12 animate-fadeIn">
-          {/* INTRO */}
-          {activeSection === "intro" && (
-            <section className="text-center space-y-6">
-              <h2 className="text-4xl font-bold">Introduction</h2>
-              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-                Lumio emerges as the inaugural decentralized marketplace on the Gravity Layer-1 blockchain, purpose-built to advance the frontiers of non-fungible token (NFT) innovation. Creative ownership has too often been diluted or undervalued, Lumio restores agency to artists, collectors, and innovators by embedding royalties, rewards, and equitable distribution mechanisms at the protocol level.
-              </p>
-            </section>
-          )}
-
-          {/* MISSION */}
-          {activeSection === "mission" && (
-            <section className="space-y-6">
-              <div className="flex items-center gap-3 mb-4">
-                <Target className="w-8 h-8 text-primary" />
-                <h2 className="text-3xl font-bold">Our Mission</h2>
+          {sections.map((section) => (
+            activeSection === section.section_id && (
+              <div key={section.section_id}>
+                {renderSection(section)}
               </div>
-              <p className="text-lg text-muted-foreground leading-relaxed">
-                Lumio empowers creators and collectors by embedding royalties and fair rewards directly into the
-                blockchain. It’s not just an NFT marketplace — it’s a creative economy where everyone wins.
-              </p>
-              <div className="grid gap-8">
-                <div>
-                  <h3 className="text-xl font-semibold mb-3">For Creators</h3>
-                  <ul className="list-disc list-inside text-muted-foreground space-y-1">
-                    <li>Deploy your NFT contracts easily</li>
-                    <li>Upload assets to IPFS</li>
-                    <li>Set royalties and mint prices</li>
-                    <li>Host whitelist and public mints</li>
-                    <li>Track sales performance</li>
-                  </ul>
-                </div>
-
-                <div>
-                  <h3 className="text-xl font-semibold mb-3">For Collectors</h3>
-                  <ul className="list-disc list-inside text-muted-foreground space-y-1">
-                    <li>Discover verified creators and top drops</li>
-                    <li>Trade NFTs with ultra-low fees</li>
-                    <li>Join live mints and limited collections</li>
-                    <li>Showcase your collection publicly</li>
-                  </ul>
-                </div>
-              </div>
-            </section>
-          )}
-
-          {/* VALUES */}
-          {activeSection === "values" && (
-            <section className="space-y-10">
-              <h2 className="text-3xl font-bold text-center">Built With Purpose</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {[
-                  {
-                    icon: Shield,
-                    title: "Security",
-                    desc: "Audited by Galxe, with continuous reviews from Slowmist and 0xGuard.",
-                  },
-                  {
-                    icon: Users,
-                    title: "Creator Focused",
-                    desc: "Empowering verified creators with full control over their smart contracts and metadata.",
-                  },
-                  {
-                    icon: Zap,
-                    title: "Fast & Efficient",
-                    desc: "Powered by Gravity’s ultra-fast transaction engine for near-instant mints.",
-                  },
-                  {
-                    icon: Heart,
-                    title: "Community Driven",
-                    desc: "Shaped by community input, open governance, and DAO collaboration.",
-                  },
-                  {
-                    icon: Rocket,
-                    title: "Innovation",
-                    desc: "Features like batch minting, live events, and adaptive royalties.",
-                  },
-                  {
-                    icon: Globe,
-                    title: "Transparency",
-                    desc: "Open data, fair fees, and 100% on-chain validation.",
-                  },
-                ].map((item, i) => (
-                  <Card key={i} className="rounded-xl hover:shadow-md transition-shadow">
-                    <CardContent className="p-6">
-                      <div className="p-3 bg-primary/10 rounded-lg w-fit mb-4">
-                        <item.icon className="w-6 h-6 text-primary" />
-                      </div>
-                      <h3 className="text-xl font-semibold mb-2">{item.title}</h3>
-                      <p className="text-muted-foreground text-sm">{item.desc}</p>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* FEATURES */}
-          {activeSection === "features" && (
-            <section className="space-y-10">
-              <h2 className="text-3xl font-bold text-center">What We Offer</h2>
-              <div className="grid gap-8">
-                <div>
-                  <h3 className="text-xl font-semibold mb-3">For Creators</h3>
-                  <ul className="list-disc list-inside text-muted-foreground space-y-1">
-                    <li>Deploy your NFT contracts easily</li>
-                    <li>Upload assets to IPFS</li>
-                    <li>Set royalties and mint prices</li>
-                    <li>Host whitelist and public mints</li>
-                    <li>Track sales performance</li>
-                  </ul>
-                </div>
-
-                <div>
-                  <h3 className="text-xl font-semibold mb-3">For Collectors</h3>
-                  <ul className="list-disc list-inside text-muted-foreground space-y-1">
-                    <li>Discover verified creators and top drops</li>
-                    <li>Trade NFTs with ultra-low fees</li>
-                    <li>Join live mints and limited collections</li>
-                    <li>Showcase your collection publicly</li>
-                  </ul>
-                </div>
-              </div>
-            </section>
-          )}
-
-          {/* COMMUNITY */}
-          {activeSection === "community" && (
-            <section className="text-center space-y-6">
-              <h2 className="text-3xl font-bold">Join Our Community</h2>
-              <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-                Whether you’re minting your first NFT or hunting the next big drop, Lumio is your creative hub on
-                Gravity Chain. Join our Discord, follow updates, and shape the NFT future.
-              </p>
-            </section>
-          )}
-
-          {/* DEVELOPERS */}
-          {activeSection === "developers" && (
-            <section className="space-y-8">
-              <div className="flex items-center gap-3">
-                <Code className="w-8 h-8 text-primary" />
-                <h2 className="text-3xl font-bold">Developers & API</h2>
-              </div>
-              <p className="text-muted-foreground text-lg">
-                Build on top of Lumio with open APIs, SDKs, and ready-to-use smart contract templates. From automation
-                to analytics — extend Lumio your way.
-              </p>
-
-              <Card className="rounded-xl border-primary/20">
-                <CardContent className="p-6 space-y-3">
-                  <h3 className="font-semibold text-xl">Resources</h3>
-                  <ul className="list-disc list-inside text-muted-foreground space-y-1">
-                    <li>REST & GraphQL APIs for NFT data</li>
-                    <li>SDKs for React, Next.js, and Ethers.js</li>
-                    <li>Testnet endpoints for Gravity developers</li>
-                    <li>
-                      Docs available at <span className="text-primary">docs.lumio.xyz</span>
-                    </li>
-                  </ul>
-                </CardContent>
-              </Card>
-            </section>
-          )}
-
-          {/* REWARDS */}
-          {activeSection === "rewards" && (
-            <section className="space-y-8">
-              <div className="flex items-center gap-3">
-                <Coins className="w-8 h-8 text-primary" />
-                <h2 className="text-3xl font-bold">Rewards & Commission</h2>
-              </div>
-              <p className="text-muted-foreground text-lg">
-                Earn rewards by creating, trading, and engaging with the Lumio ecosystem. Every transaction contributes
-                to your <strong>$LUM</strong> earnings.
-              </p>
-
-              <ul className="list-disc list-inside text-muted-foreground space-y-1">
-                <li>Royalties on every verified sale</li>
-                <li>Cashback for active collectors</li>
-                <li>Referral bonuses for onboarding creators</li>
-                <li>Seasonal staking and governance rewards</li>
-              </ul>
-            </section>
-          )}
-
-          {/* FAQ */}
-          {activeSection === "faq" && (
-            <section className="space-y-8">
-              <h2 className="text-3xl font-bold text-center">Frequently Asked Questions</h2>
-              <Accordion type="single" collapsible className="w-full max-w-2xl mx-auto">
-                <AccordionItem value="item-1">
-                  <AccordionTrigger>What makes Lumio different?</AccordionTrigger>
-                  <AccordionContent>
-                    Lumio is powered by Gravity Layer-1 with on-chain royalties, instant settlements, and transparent
-                    governance — built for fairness from the ground up.
-                  </AccordionContent>
-                </AccordionItem>
-
-                <AccordionItem value="item-2">
-                  <AccordionTrigger>Can I deploy my own NFT collection?</AccordionTrigger>
-                  <AccordionContent>
-                    Yes. Lumio provides a seamless creator dashboard for launching verified NFT contracts with no coding
-                    required.
-                  </AccordionContent>
-                </AccordionItem>
-
-                <AccordionItem value="item-3">
-                  <AccordionTrigger>How do royalties work?</AccordionTrigger>
-                  <AccordionContent>
-                    Royalties are written directly into smart contracts, ensuring that creators earn automatically on
-                    every resale.
-                  </AccordionContent>
-                </AccordionItem>
-
-                <AccordionItem value="item-4">
-                  <AccordionTrigger>How do I earn $LUM rewards?</AccordionTrigger>
-                  <AccordionContent>
-                    By trading, minting, or referring others. Your actions generate points redeemable for $LUM tokens
-                    and community perks.
-                  </AccordionContent>
-                </AccordionItem>
-              </Accordion>
-            </section>
-          )}
+            )
+          ))}
         </div>
       </main>
 
