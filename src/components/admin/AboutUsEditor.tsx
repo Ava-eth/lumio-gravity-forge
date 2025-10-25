@@ -7,9 +7,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { Loader2, Save, Upload, Plus, Trash2, ChevronUp, ChevronDown } from 'lucide-react';
+import { Loader2, Save, ChevronUp, ChevronDown } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
+import ReactQuill from 'react-quill';
+import 'react-quill/dist/quill.snow.css';
 
 interface AboutSection {
   id: string;
@@ -25,6 +28,10 @@ export function AboutUsEditor() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<string>('');
+  const [addOpen, setAddOpen] = useState(false);
+  const [newSectionLabel, setNewSectionLabel] = useState('');
+  const [newSectionId, setNewSectionId] = useState('');
+  const [autoSave, setAutoSave] = useState(false);
 
   useEffect(() => {
     fetchSections();
@@ -106,6 +113,57 @@ export function AboutUsEditor() {
     }
   };
 
+  const slugify = (s: string) => s
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+
+  const handleAddSection = async () => {
+    if (!newSectionId || !newSectionLabel) {
+      toast.error('Please provide section label and ID');
+      return;
+    }
+    if (sections.some(s => s.section_id === newSectionId)) {
+      toast.error('Section ID already exists');
+      return;
+    }
+    setSaving(true);
+    try {
+      const nextOrder = sections.length;
+      const defaultContent = {
+        title: newSectionLabel,
+        content: '',
+        title_size: '3xl',
+        content_size: 'base',
+        text_align: 'left',
+        content_color: 'foreground'
+      };
+      const { error } = await supabase
+        .from('about_us_content')
+        .insert({
+          section_id: newSectionId,
+          section_label: newSectionLabel,
+          content: defaultContent,
+          section_order: nextOrder,
+          is_active: true
+        });
+      if (error) throw error;
+      toast.success('Section created');
+      setAddOpen(false);
+      setNewSectionId('');
+      setNewSectionLabel('');
+      await fetchSections();
+      setActiveTab(newSectionId);
+    } catch (err) {
+      console.error('Error adding section:', err);
+      toast.error('Failed to add section');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const updateContent = (sectionId: string, field: string, value: any) => {
     setSections(prev =>
       prev.map(section => {
@@ -122,6 +180,17 @@ export function AboutUsEditor() {
       })
     );
   };
+
+  // Autosave current section content (debounced)
+  useEffect(() => {
+    if (!autoSave) return;
+    const active = sections.find(s => s.section_id === activeTab);
+    if (!active) return;
+    const timer = setTimeout(() => {
+      updateSection(active.section_id, { content: active.content });
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [autoSave, activeTab, sections]);
 
   const renderEditor = (section: AboutSection) => {
     const content = section.content || {};
@@ -209,13 +278,13 @@ export function AboutUsEditor() {
         {content.content !== undefined && (
           <div>
             <Label>Content</Label>
-            <Textarea
-              value={content.content || ''}
-              onChange={(e) => updateContent(section.section_id, 'content', e.target.value)}
-              placeholder="Section content..."
-              rows={6}
-              className="font-mono text-sm"
-            />
+            <div className="rounded-md border border-border">
+              <ReactQuill
+                theme="snow"
+                value={content.content || ''}
+                onChange={(val) => updateContent(section.section_id, 'content', val)}
+              />
+            </div>
           </div>
         )}
 
@@ -291,6 +360,43 @@ export function AboutUsEditor() {
         </CardDescription>
       </CardHeader>
       <CardContent>
+        <div className="flex items-center justify-between mb-4">
+          <div className="text-sm text-muted-foreground">Manage About Us sections</div>
+          <Dialog open={addOpen} onOpenChange={setAddOpen}>
+            <DialogTrigger asChild>
+              <Button size="sm">Add Section</Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-lg" onClick={(e) => e.stopPropagation()}>
+              <DialogHeader>
+                <DialogTitle>Add New Section</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div>
+                  <Label>Section Label</Label>
+                  <Input
+                    value={newSectionLabel}
+                    onChange={(e) => { setNewSectionLabel(e.target.value); setNewSectionId(slugify(e.target.value)); }}
+                    placeholder="e.g. Built With Purpose"
+                  />
+                </div>
+                <div>
+                  <Label>Section ID (slug)</Label>
+                  <Input
+                    value={newSectionId}
+                    onChange={(e) => setNewSectionId(e.target.value)}
+                    placeholder="e.g. built-with-purpose"
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setAddOpen(false)}>Cancel</Button>
+                <Button onClick={handleAddSection} disabled={!newSectionId || !newSectionLabel || saving}>
+                  {saving ? (<><Loader2 className="w-4 h-4 mr-2 animate-spin" />Creating...</>) : 'Create'}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="grid w-full" style={{ gridTemplateColumns: `repeat(${sections.length}, 1fr)` }}>
             {sections.map((section) => (
@@ -304,14 +410,20 @@ export function AboutUsEditor() {
             <TabsContent key={section.section_id} value={section.section_id} className="space-y-6">
               {/* Section Controls */}
               <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
-                <div className="flex items-center gap-2">
-                  <Label className="font-semibold">Active:</Label>
-                  <Switch
-                    checked={section.is_active}
-                    onCheckedChange={(checked) =>
-                      updateSection(section.section_id, { is_active: checked })
-                    }
-                  />
+                <div className="flex items-center gap-6">
+                  <div className="flex items-center gap-2">
+                    <Label className="font-semibold">Active:</Label>
+                    <Switch
+                      checked={section.is_active}
+                      onCheckedChange={(checked) =>
+                        updateSection(section.section_id, { is_active: checked })
+                      }
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Label className="font-semibold">Autosave:</Label>
+                    <Switch checked={autoSave} onCheckedChange={setAutoSave} />
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-2">
