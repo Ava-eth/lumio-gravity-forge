@@ -100,14 +100,20 @@ export function Navbar() {
                             Token Deployer
                           </Button>
                           <Button
-  variant="ghost"
-  className="justify-start text-sm hover:bg-lumio-surface"
-  asChild  {/* <-- Add this prop */}
->
-  <a href="#StakeNFT"> {/* <-- This is your new link */}
-    NFT Staking
-  </a>
-</Button>
+                            variant="ghost"
+                            className="justify-start text-sm hover:bg-lumio-surface"
+                            onClick={() => {
+                              // Find the element with the ID "StakeNFT"
+                              const section = document.getElementById("StakeNFT");
+
+                              // If the element exists, scroll to it smoothly
+                              if (section) {
+                                section.scrollIntoView({ behavior: "smooth" });
+                              }
+                            }}
+                          >
+                            NFT Staking
+                          </Button>
                         </div>
                       </div>
                     </NavigationMenuContent>
@@ -258,10 +264,7 @@ export function Navbar() {
       </div>
 
       {/* Token Deployer Dialog */}
-      <TokenDeployerDialog
-        open={isTokenDeployerOpen}
-        onOpenChange={setIsTokenDeployerOpen}
-      />
+      <TokenDeployerDialog open={isTokenDeployerOpen} onOpenChange={setIsTokenDeployerOpen} />
     </nav>
   );
 }
