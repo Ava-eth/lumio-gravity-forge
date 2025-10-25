@@ -7,6 +7,9 @@ import { useMarketplace } from "@/hooks/useMarketplace";
 import { useWallet } from "@/hooks/useWallet";
 import type { Listing } from "@/hooks/useMarketplaceListings";
 import { useNFTStats } from "@/hooks/useNFTStats";
+import { Heart, Eye, ShoppingCart } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { parseEther } from "viem";
 
 interface NFTMarketplaceCardProps {
   listing: Listing;
@@ -38,9 +41,7 @@ export function NFTMarketplaceCard({ listing, collectionAddress, metadata }: NFT
   };
 
   const handleCardClick = () => {
-    if (collectionAddress && tokenId !== undefined) {
-      navigate(`/nft/${collectionAddress}/${tokenId}`);
-    }
+    navigate(`/nft/${collectionAddress}/${listing.tokenId}`);
   };
 
   const isOwner = address?.toLowerCase() === listing.seller.toLowerCase();
