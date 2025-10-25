@@ -1,7 +1,7 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useWallet } from "./useWallet";
-import { useToast } from "./use-toast";
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useWallet } from './useWallet';
+import { useToast } from './use-toast';
 
 export interface UserContract {
   contract_id: string;
@@ -16,7 +16,7 @@ export interface UserContract {
   is_verified: boolean;
   is_public?: boolean;
   base_uri?: string;
-  display_image?: string;
+  display_image?: string | null;
 }
 
 export function useUserContracts() {
@@ -28,60 +28,64 @@ export function useUserContracts() {
   const {
     data: contracts = [],
     isLoading,
-    error,
+    error
   } = useQuery({
-    queryKey: ["user-contracts", address],
+    queryKey: ['user-contracts', address],
     queryFn: async () => {
       if (!address) return [];
-
-      console.log("useUserContracts: Fetching contracts for address:", address);
-
-      const { data, error } = await supabase.rpc("get_user_contracts_with_stats", { user_wallet: address });
-
+      
+      console.log('useUserContracts: Fetching contracts for address:', address);
+      
+      const { data, error } = await supabase
+        .rpc('get_user_contracts_with_stats', { user_wallet: address });
+      
       if (error) {
-        console.error("useUserContracts: Error fetching contracts:", error);
+        console.error('useUserContracts: Error fetching contracts:', error);
         throw error;
       }
-
-      console.log("useUserContracts: Fetched contracts:", data);
+      
+      console.log('useUserContracts: Fetched contracts:', data);
       return data as UserContract[];
     },
-    enabled: !!address,
+    enabled: !!address
   });
 
   // Get contract details by address (normalize to lowercase)
   const getContractDetails = async (contractAddress: string) => {
     const { data, error } = await supabase
-      .from("user_contracts")
-      .select("*")
-      .eq("contract_address", contractAddress.toLowerCase())
+      .from('user_contracts')
+      .select('*')
+      .eq('contract_address', contractAddress.toLowerCase())
       .maybeSingle();
-
+    
     if (error) throw error;
     return data;
   };
 
   // Update contract stats (total minted)
   const updateContractStats = useMutation({
-    mutationFn: async ({ contractAddress, totalMinted }: { contractAddress: string; totalMinted: number }) => {
+    mutationFn: async ({ contractAddress, totalMinted }: { 
+      contractAddress: string; 
+      totalMinted: number; 
+    }) => {
       const { error } = await supabase
-        .from("user_contracts")
+        .from('user_contracts')
         .update({ total_minted: totalMinted })
-        .eq("contract_address", contractAddress.toLowerCase());
-
+        .eq('contract_address', contractAddress.toLowerCase());
+      
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user-contracts"] });
-      queryClient.invalidateQueries({ queryKey: ["wallet-nfts"] });
+      queryClient.invalidateQueries({ queryKey: ['user-contracts'] });
+      queryClient.invalidateQueries({ queryKey: ['wallet-nfts'] });
     },
     onError: (error: any) => {
       toast({
         title: "Update failed",
         description: error.message,
-        variant: "destructive",
+        variant: "destructive"
       });
-    },
+    }
   });
 
   return {
@@ -90,6 +94,6 @@ export function useUserContracts() {
     error,
     getContractDetails,
     updateContractStats: updateContractStats.mutate,
-    isUpdating: updateContractStats.isPending,
+    isUpdating: updateContractStats.isPending
   };
 }
