@@ -13,6 +13,27 @@ import { Loader2, Save, ChevronUp, ChevronDown } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
+import { useWallet } from '@/hooks/useWallet';
+
+const quillModules = {
+  toolbar: [
+    [{ header: [1, 2, 3, 4, 5, false] }],
+    ['bold', 'italic', 'underline', 'strike'],
+    [{ color: [] }, { background: [] }],
+    [{ align: [] }],
+    [{ list: 'ordered' }, { list: 'bullet' }],
+    ['link', 'clean']
+  ]
+};
+
+const quillFormats = [
+  'header',
+  'bold', 'italic', 'underline', 'strike',
+  'color', 'background',
+  'align',
+  'list', 'bullet',
+  'link'
+];
 
 interface AboutSection {
   id: string;
@@ -32,6 +53,8 @@ export function AboutUsEditor() {
   const [newSectionLabel, setNewSectionLabel] = useState('');
   const [newSectionId, setNewSectionId] = useState('');
   const [autoSave, setAutoSave] = useState(false);
+  const { address } = useWallet();
+  const FUNCTIONS_BASE = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1`;
 
   useEffect(() => {
     fetchSections();
@@ -61,13 +84,18 @@ export function AboutUsEditor() {
   const updateSection = async (sectionId: string, updates: Partial<AboutSection>) => {
     setSaving(true);
     try {
-      const { error } = await supabase
-        .from('about_us_content')
-        .update(updates)
-        .eq('section_id', sectionId);
-
-      if (error) throw error;
-
+      const res = await fetch(`${FUNCTIONS_BASE}/update-about-content`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-wallet': (address || '').toLowerCase(),
+        },
+        body: JSON.stringify({ action: 'update', section_id: sectionId, updates }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Update failed');
+      }
       toast.success('Section updated successfully');
       fetchSections();
     } catch (error) {
@@ -94,17 +122,25 @@ export function AboutUsEditor() {
 
     // Update section_order for both
     try {
-      await Promise.all([
-        supabase
-          .from('about_us_content')
-          .update({ section_order: newIndex })
-          .eq('section_id', sectionId),
-        supabase
-          .from('about_us_content')
-          .update({ section_order: currentIndex })
-          .eq('section_id', updatedSections[newIndex].section_id)
-      ]);
-
+      const payload = {
+        action: 'reorder',
+        updates: [
+          { section_id: sectionId, section_order: newIndex },
+          { section_id: updatedSections[newIndex].section_id, section_order: currentIndex }
+        ]
+      };
+      const res = await fetch(`${FUNCTIONS_BASE}/update-about-content`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-wallet': (address || '').toLowerCase(),
+        },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Reorder failed');
+      }
       toast.success('Section order updated');
       fetchSections();
     } catch (error) {
