@@ -67,7 +67,7 @@ const Index = () => {
         <div className="py-12">
           {/* Section Header */}
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">A Finer Staking Experience</h2>
+            <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Redefining Art</h2>
             <p className="mt-4 text-lg text-gray-600 dark:text-gray-400">Everything you need, all in one place.</p>
           </div>
 
@@ -76,7 +76,7 @@ const Index = () => {
             {featuresData.map((feature) => (
               <div
                 key={feature.caption}
-                className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden transform hover:-translate-y-2 transition-transform duration-300 ease-in-out"
+                className="bg-blue dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden transform hover:-translate-y-2 transition-transform duration-300 ease-in-out"
               >
                 {/* Image */}
                 <img
