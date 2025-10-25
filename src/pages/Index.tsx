@@ -7,40 +7,64 @@ import TrendingCollectionsChart from "@/components/sections/TrendingCollectionsC
 import { StakingSection } from "@/components/sections/StakingSection";
 import { NFTSortedList } from "@/components/collections/NFTSortedList";
 import { useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom"; // 1. Import useLocation
 
-const featuresData = [
+// --- 1. Replaced featuresData with onboardingData ---
+// We add 'colSpan' and 'rowSpan' to control the grid layout
+const onboardingData = [
   {
-    imgSrc: "https://imgur.com/Q89RXu4.png",
-    caption: "Secure & Audited",
-    description: "Fully Audited by Galxe.",
+    title: "How to Mint",
+    description: "Our step-by-step guide to minting your first NFT securely and cheaply.",
+    colSpan: "md:col-span-2", // This item will be 2 columns wide
+    rowSpan: "md:row-span-1",
   },
   {
-    imgSrc: "https://imgur.com/4X405Em.png",
-    caption: "Verified Creators",
-    description: "Creators must have a Galxe Passport before they can deploy a collection.",
+    title: "Deploy a Collection",
+    description: "For creators: Launch your own ERC-721 or ERC-1155 smart contract in minutes.",
+    colSpan: "md:col-span-2",
+    rowSpan: "md:row-span-2", // This item will be 2 columns wide AND 2 rows tall
   },
   {
-    imgSrc: "https://via.placeholder.com/500x300?text=Exclusive+Access",
-    caption: "Community Reward",
-    description: "Creators and the community earn rewards as they help grow the market.",
+    title: "Mint an NFT",
+    description: "Turn your digital art into a unique, verifiable asset on the blockchain.",
+    colSpan: "md:col-span-1",
+    rowSpan: "md:row-span-1",
+  },
+  {
+    title: "Buy Your First NFT",
+    description: "Explore the marketplace and discover trending collections to buy.",
+    colSpan: "md:col-span-1",
+    rowSpan: "md:row-span-1",
+  },
+  {
+    title: "Sell & Trade",
+    description: "Learn how to list your NFTs, accept offers, and manage your portfolio.",
+    colSpan: "md:col-span-2",
+    rowSpan: "md:row-span-1",
   },
 ];
 
 const Index = () => {
+  // 2. Get the current location object
   const location = useLocation();
 
   useEffect(() => {
+    // 3. Check if there's a hash in the URL
     if (location.hash) {
+      // If there is, get the ID from it (e.g., "#StakeNFT" -> "StakeNFT")
       const id = location.hash.substring(1);
       const element = document.getElementById(id);
 
+      // If the element exists, scroll to it smoothly
       if (element) {
         element.scrollIntoView({ behavior: "smooth" });
       }
     } else {
+      // If there's NO hash, *then* scroll to the top
       window.scrollTo(0, 0);
     }
+
+    // 4. Run this effect every time the location (and hash) changes
   }, [location]);
 
   return (
@@ -53,42 +77,46 @@ const Index = () => {
           <NFTSortedList />
         </div>
 
-        {/* --- Start of Finer Features Section --- */}
-        <div className="py-12">
+        {/* --- 2. Replaced the features section with this new Onboarding Grid --- */}
+        <div className="container mx-auto px-6 py-12">
           {/* Section Header */}
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Redefining Art</h2>
-            <p className="mt-4 text-lg text-gray-600 dark:text-gray-400">Everything you need, all in one place.</p>
+            <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Get Started in Minutes</h2>
+            <p className="mt-4 text-lg text-gray-600 dark:text-gray-400">
+              Your journey into the world of NFTs starts here.
+            </p>
           </div>
 
-          {/* Features Grid - Only images in perfect squares */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 container mx-auto px-6">
-            {" "}
-            {/* Added container for consistent spacing */}
-            {featuresData.map((feature) => (
+          {/* Onboarding Masonry Grid
+            - We use 'grid-cols-4' for a 4-column base
+            - 'grid-auto-flow: dense' tells the grid to fill in empty spots, creating the masonry/stacked look
+          */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 md:gap-8 grid-auto-flow dense">
+            {onboardingData.map((item) => (
               <div
-                key={feature.caption}
-                // Removed bg, border, shadow, rounded. Added aspect-square and hover effect for the whole card.
-                className="relative group aspect-square overflow-hidden transform hover:-translate-y-2 transition-transform duration-300 ease-in-out"
+                key={item.title}
+                // Apply the dynamic col/row spans from our data object
+                className={`
+                  p-8 bg-white dark:bg-gray-800 rounded-2xl shadow-xl 
+                  transform hover:-translate-y-2 transition-transform duration-300 ease-in-out
+                  flex flex-col justify-between
+                  ${item.colSpan} ${item.rowSpan}
+                `}
               >
-                {/* Image takes up full space of the square container */}
-                <img
-                  src={feature.imgSrc}
-                  alt={feature.caption}
-                  className="w-full h-full object-cover" // Image fills the aspect-square div
-                />
-
-                {/* Centered Caption & Description - Overlay or fixed position */}
-                {/* This div creates a subtle overlay effect for the text for better readability */}
-                <div className="absolute inset-x-0 bottom-0 p-4 text-center bg-gradient-to-t from-black/80 to-transparent text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                  <h3 className="text-xl font-bold mb-1">{feature.caption}</h3>
-                  <p className="text-sm">{feature.description}</p>
+                {/* We can add icons later, for now just text */}
+                <div>
+                  <h3 className="text-2xl font-bold mb-3">{item.title}</h3>
+                  <p className="text-gray-600 dark:text-gray-400">{item.description}</p>
                 </div>
+                {/* You can add a "Learn More ->" link here */}
+                <a href="#" className="mt-6 font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                  Learn more &rarr;
+                </a>
               </div>
             ))}
           </div>
         </div>
-        {/* --- End of Finer Features Section --- */}
+        {/* --- End of Onboarding Section --- */}
 
         <UpcomingProjects />
 
