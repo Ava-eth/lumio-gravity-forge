@@ -11,17 +11,17 @@ import { useLocation } from "react-router-dom"; // 1. Import useLocation
 
 const featuresData = [
   {
-    imgSrc: "https://i.imgur.com/6xC9Uwl.png",
+    imgSrc: "https://via.placeholder.com/500x300?text=Secure+Platform",
     caption: "Secure & Audited",
     description: "Stake your assets on our fully audited and secure smart contracts.",
   },
   {
-    imgSrc: "https://i.imgur.com/6xC9Uwl.png",
+    imgSrc: "https://via.placeholder.com/500x300?text=Instant+Rewards",
     caption: "Instant Rewards",
     description: "Earn rewards in real-time. No waiting periods, just instant results.",
   },
   {
-    imgSrc: "https://i.imgur.com/6xC9Uwl.png",
+    imgSrc: "https://via.placeholder.com/500x300?text=Exclusive+Access",
     caption: "Exclusive Access",
     description: "Staking grants you exclusive access to upcoming mints and events.",
   },
@@ -71,7 +71,7 @@ const Index = () => {
             {featuresData.map((feature) => (
               <div
                 key={feature.caption}
-                className="bg-blue dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden transform hover:-translate-y-2 transition-transform duration-300 ease-in-out"
+                className="bg-blue dark:bg-gray-800 rounded-2xl border-b shadow-xl overflow-hidden transform hover:-translate-y-3 transition-transform duration-400 ease-in-out"
               >
                 {/* Image */}
                 <img
