@@ -38,7 +38,9 @@ export function NFTMarketplaceCard({ listing, collectionAddress, metadata }: NFT
   };
 
   const handleCardClick = () => {
-    navigate(`/nft/${collectionAddress}/${listing.tokenId}`);
+    if (collectionAddress && tokenId !== undefined) {
+      navigate(`/nft/${collectionAddress}/${tokenId}`);
+    }
   };
 
   const isOwner = address?.toLowerCase() === listing.seller.toLowerCase();
@@ -51,13 +53,9 @@ export function NFTMarketplaceCard({ listing, collectionAddress, metadata }: NFT
           {metadata?.name ? (
             <h3 className="font-semibold text-lg truncate">{metadata.name}</h3>
           ) : (
-            <Badge variant="secondary">
-              NFT #{listing.tokenId.toString()}
-            </Badge>
+            <Badge variant="secondary">NFT #{listing.tokenId.toString()}</Badge>
           )}
-          {listing.isPrivate && (
-            <Badge variant="outline">Private</Badge>
-          )}
+          {listing.isPrivate && <Badge variant="outline">Private</Badge>}
         </div>
         {metadata?.description && (
           <p className="text-sm text-muted-foreground line-clamp-2 mt-2">{metadata.description}</p>
@@ -67,15 +65,15 @@ export function NFTMarketplaceCard({ listing, collectionAddress, metadata }: NFT
       <CardContent className="space-y-4">
         {metadata?.image ? (
           <div className="relative w-full h-64 bg-gradient-to-br from-primary/20 to-primary/5 rounded-lg overflow-hidden">
-            <img 
-              src={metadata.image} 
-              alt={metadata.name || `NFT #${listing.tokenId}`} 
+            <img
+              src={metadata.image}
+              alt={metadata.name || `NFT #${listing.tokenId}`}
               className="w-full h-full object-cover"
               onError={(e) => {
-                console.error('Failed to load marketplace NFT image:', metadata.image);
-                e.currentTarget.style.display = 'none';
+                console.error("Failed to load marketplace NFT image:", metadata.image);
+                e.currentTarget.style.display = "none";
                 const fallback = e.currentTarget.nextElementSibling as HTMLElement;
-                if (fallback) fallback.style.display = 'flex';
+                if (fallback) fallback.style.display = "flex";
               }}
             />
             <div className="absolute inset-0 hidden items-center justify-center">
@@ -123,23 +121,14 @@ export function NFTMarketplaceCard({ listing, collectionAddress, metadata }: NFT
 
       <CardFooter className="pt-0 flex-col gap-2">
         {listing.active && isConnected && !isOwner && (
-          <Button 
-            onClick={handleBuyNFT}
-            disabled={isPending}
-            className="w-full"
-          >
+          <Button onClick={handleBuyNFT} disabled={isPending} className="w-full">
             <ShoppingCart className="w-4 h-4 mr-2" />
             {isPending ? "Buying..." : `Buy for ${price} G`}
           </Button>
         )}
 
         {isOwner && listing.active && (
-          <Button 
-            onClick={handleDelist}
-            disabled={isPending}
-            variant="outline"
-            className="w-full"
-          >
+          <Button onClick={handleDelist} disabled={isPending} variant="outline" className="w-full">
             {isPending ? "Delisting..." : "Delist NFT"}
           </Button>
         )}
@@ -151,9 +140,7 @@ export function NFTMarketplaceCard({ listing, collectionAddress, metadata }: NFT
         )}
 
         {isOwner && listing.active && (
-          <div className="text-center text-sm text-muted-foreground w-full">
-            You own this NFT
-          </div>
+          <div className="text-center text-sm text-muted-foreground w-full">You own this NFT</div>
         )}
 
         {!listing.active && (
