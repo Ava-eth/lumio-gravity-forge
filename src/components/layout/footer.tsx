@@ -20,12 +20,12 @@ export function Footer() {
             <a href="/about" className="text-muted-foreground hover:text-lumio-primary transition-colors">
               About us
             </a>
-            <a href="/terms" className="text-muted-foreground hover:text-lumio-primary transition-colors">
+            {/* <a href="/terms" className="text-muted-foreground hover:text-lumio-primary transition-colors">
               Terms of Service
             </a>
             <a href="/privacy" className="text-muted-foreground hover:text-lumio-primary transition-colors">
               Privacy Policy
-            </a>
+            </a> */}
           </div>
 
           {/* Social Media */}
@@ -35,14 +35,16 @@ export function Footer() {
                 <Twitter className="w-4 h-4" />
               </Button>
             </a>
-            <Button variant="ghost" size="sm" className="p-2 hover:bg-white/10">
-              <MessageCircle className="w-4 h-4" />
-            </Button>
-            <a href="https://github.com/your-username" target="_blank" rel="noopener noreferrer">
+            <a href="https://discord.gg/nWv5h3gUky" target="_blank" rel="noopener noreferrer">
+              <Button variant="ghost" size="sm" className="p-2 hover:bg-white/10">
+                <MessageCircle className="w-4 h-4" />
+              </Button>
+            </a>
+            {/* <a href="https://github.com/your-username" target="_blank" rel="noopener noreferrer">
               <Button variant="ghost" size="sm" className="p-2 hover:bg-white/10">
                 <Github className="w-4 h-4" />
               </Button>
-            </a>
+            </a> */}
           </div>
         </div>
       </div>
