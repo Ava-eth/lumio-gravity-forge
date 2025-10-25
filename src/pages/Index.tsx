@@ -76,7 +76,7 @@ const Index = () => {
             {featuresData.map((feature) => (
               <div
                 key={feature.caption}
-                className="bg-white dark:bg-gray-800 rounded-4xl shadow-xl overflow-hidden transform hover:-translate-y-2 transition-transform duration-400 ease-in-out"
+                className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden transform hover:-translate-y-2 transition-transform duration-300 ease-in-out"
               >
                 {/* Image */}
                 <img
