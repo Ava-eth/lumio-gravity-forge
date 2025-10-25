@@ -25,16 +25,6 @@ const featuresData = [
     caption: "Exclusive Access",
     description: "Staking grants you exclusive access to upcoming mints and events.",
   },
-  {
-    imgSrc: "https://via.placeholder.com/500x300?text=Exclusive+Access",
-    caption: "Exclusive Access",
-    description: "Staking grants you exclusive access to upcoming mints and events.",
-  },
-  {
-    imgSrc: "https://via.placeholder.com/500x300?text=Exclusive+Access",
-    caption: "Exclusive Access",
-    description: "Staking grants you exclusive access to upcoming mints and events.",
-  },
 ];
 const Index = () => {
   // 2. Get the current location object
@@ -77,7 +67,7 @@ const Index = () => {
           </div>
 
           {/* Features Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-5 aspect-square gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 aspect-square gap-8">
             {featuresData.map((feature) => (
               <div
                 key={feature.caption}
