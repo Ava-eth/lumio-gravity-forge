@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
 import { Loader2, Save, ChevronUp, ChevronDown } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
@@ -473,8 +474,10 @@ export function AboutUsEditor() {
                 </div>
               </div>
 
-              {/* Content Editor */}
-              {renderEditor(section)}
+              {/* Content Editor with ScrollArea */}
+              <ScrollArea className="h-[calc(100vh-400px)] pr-4">
+                {renderEditor(section)}
+              </ScrollArea>
 
               {/* Save Button */}
               <div className="flex justify-end pt-4 border-t">
