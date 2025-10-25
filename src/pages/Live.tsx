@@ -157,7 +157,7 @@ const Live = () => {
               {publicContracts.map((contract) => (
                 <Card key={contract.contract_id} className="group overflow-hidden hover:shadow-lg transition-all">
                   <div className="relative aspect-[4/3] bg-gradient-to-br from-primary/20 to-primary/5 overflow-hidden">
-                    {contract.first_nft_image ? (
+                    {contract.display_image ? (
                       <img
                         src={contract.display_image}
                         alt={contract.contract_name}
