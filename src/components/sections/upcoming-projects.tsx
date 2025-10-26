@@ -109,13 +109,13 @@ export function UpcomingProjects() {
                 px-3
                 basis-full       /* Mobile: 1 banner */
                 md:basis-1/2     /* Tablet: 2 banners */
-                lg:basis-1/3     /* PC: 3 banners */
+                lg:basis-1/2     /* PC: 3 banners */
               "
             >
               <div
                 className="
                   relative
-                  aspect-[2.5/1]
+                  aspect-[2.6/1]
                   rounded-lg        /* FIX: Reduced border radius */
                   overflow-hidden
                   group
