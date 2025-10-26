@@ -155,10 +155,11 @@ const Index = () => {
         <div className="container mx-auto px-6 py-12">
           {/* Section Header is now a button to toggle the state */}
           <button
-            onClick={() => setIsOnGboardingOpen(!isOnboardingOpen)}
+            // --- THIS IS THE FIX ---
+            onClick={() => setIsOnboardingOpen(!isOnboardingOpen)} // Removed the extra 'G'
+            // --- END OF FIX ---
             className="w-full flex justify-between items-center text-left mb-12 p-4 rounded-lg 
                        hover:bg-white/10 transition-colors cursor-pointer"
-            // --- 1. Removed animation style from the button ---
             aria-expanded={isOnboardingOpen}
             aria-controls="onboarding-grid"
           >
@@ -167,7 +168,6 @@ const Index = () => {
               <p className="mt-4 text-lg text-gray-600 dark:text-gray-400">Redefining ART</p>
             </div>
 
-            {/* --- 2. Added animation style to the icon --- */}
             <ChevronDown
               className={`w-10 h-10 transition-transform duration-500 ease-in-out ${
                 isOnboardingOpen ? "rotate-180" : "rotate-0"
@@ -208,7 +208,7 @@ const Index = () => {
                           <img
                             src={item.circularImgUrl}
                             alt={`${item.title} icon`}
-                            className="w-16 h-16 rounded-full object-cover mr-4 flex-shrink-0" // Removed mx-auto, added mr-4
+                            className="w-16 h-16 rounded-full object-cover mr-4 flex-shrink-0"
                           />
                         )}
                         <h3 className="text-2xl font-bold">{item.title}</h3>
@@ -231,7 +231,7 @@ const Index = () => {
                       {/* "Learn More" link (pushed to the bottom) */}
                       <a
                         href="#"
-                        className="mt-auto pt-4 font-semibold text-blue-600 dark:text-blue-400 hover:underline" // mt-auto pushes this to the bottom
+                        className="mt-auto pt-4 font-semibold text-blue-600 dark:text-blue-400 hover:underline"
                       >
                         Learn more &rarr;
                       </a>
