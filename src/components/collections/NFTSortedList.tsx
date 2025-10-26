@@ -57,8 +57,8 @@ export function NFTSortedList() {
         <div className="flex items-center justify-between">
           <h2 className="text-2xl font-bold text-foreground">All NFTs</h2>
           <div className="flex items-center gap-4">
-            <Skeleton className="h-10 w-40" />
-            <Skeleton className="h-10 w-20" />
+            <Skeleton className="h-full w-full" />
+            <Skeleton className="h-full w-full" />
           </div>
         </div>
         {/* --- 1. UPDATED GRID COLS FOR SKELETON --- */}
