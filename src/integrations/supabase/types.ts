@@ -1244,6 +1244,7 @@ export type Database = {
           creator_name: string
           creator_wallet: string
           deployed_at: string
+          display_image: string
           is_verified: boolean
           max_supply: number
           mint_price: number
