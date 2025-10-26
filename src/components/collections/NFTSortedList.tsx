@@ -62,7 +62,7 @@ export function NFTSortedList() {
           </div>
         </div>
         {/* --- 1. UPDATED GRID COLS FOR SKELETON --- */}
-        <div className="grid grid-cols-3 md:grid-cols-6 lg:grid-cols-9 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
           {Array.from({
             length: 18, // Increased skeleton count for 9 cols
           }).map((_, i) => (
