@@ -91,7 +91,7 @@ const Index = () => {
 
         <Spotlight />
 
-        <div className="container px-6">
+        <div className="container px-6 mx-auto">
           <NFTSortedList />
         </div>
 
