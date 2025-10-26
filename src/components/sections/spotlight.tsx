@@ -11,10 +11,10 @@ export function Spotlight() {
 
   // Transform data into card format
   const cards = spotlightCollections.map((collection) => {
-    const isCustomUrl = collection.spotlight_action === 'custom_url' && collection.spotlight_url;
+    const isCustomUrl = collection.spotlight_action === "custom_url" && collection.spotlight_url;
     const link = isCustomUrl ? collection.spotlight_url! : `/profile/${collection.users?.wallet_address || "#"}`;
     const buttonText = isCustomUrl ? "Learn More" : "View Creator";
-    
+
     return {
       title: collection.contract_name,
       desc: `${collection.total_minted} / ${collection.max_supply} minted`,
@@ -72,11 +72,11 @@ export function Spotlight() {
     e.preventDefault();
     e.stopPropagation();
 
-    let target = (link || '').trim();
+    let target = (link || "").trim();
     if (!target) return;
 
     const isAbsolute = /^https?:\/\//i.test(target);
-    const isInternal = target.startsWith('/');
+    const isInternal = target.startsWith("/");
 
     // Normalize bare domains (e.g., lumio.markets/abc)
     if (!isAbsolute && !isInternal) {
@@ -84,7 +84,7 @@ export function Spotlight() {
     }
 
     if (/^https?:\/\//i.test(target)) {
-      window.open(target, '_blank', 'noopener,noreferrer');
+      window.open(target, "_blank", "noopener,noreferrer");
     } else {
       navigate(target);
     }
@@ -107,7 +107,7 @@ export function Spotlight() {
   return (
     <section className="relative pb-15" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       {/* ✅ KEY FIX 2: A static wrapper now holds the horizontal padding */}
-      <div className="relative  w-full px-[7px]">
+      <div className="relative px-[7px]">
         {/* Left arrow */}
         <button
           onClick={() => scroll("left")}
