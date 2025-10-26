@@ -1,6 +1,7 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useReadContract, usePublicClient, useWriteContract } from "wagmi";
+import { Helmet } from "react-helmet-async";
 import { Navbar } from "@/components/layout/navbar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -146,37 +147,6 @@ export default function NFTProfile() {
     fetchNFTData();
   }, [collectionAddress, tokenId, publicClient]);
 
-  // Update page metadata for social sharing
-  useEffect(() => {
-    if (metadata) {
-      // Update page title
-      document.title = `${metadata.name} - Lumio NFT Marketplace`;
-
-      // Update meta tags for social sharing
-      const updateMetaTag = (property: string, content: string) => {
-        let tag = document.querySelector(`meta[property="${property}"]`) as HTMLMetaElement;
-        if (!tag) {
-          tag = document.createElement("meta");
-          tag.setAttribute("property", property);
-          document.head.appendChild(tag);
-        }
-        tag.content = content;
-      };
-
-      updateMetaTag("og:title", metadata.name);
-      updateMetaTag("og:description", metadata.description || "View this NFT on Lumio Marketplace");
-      updateMetaTag("og:image", metadata.image);
-      updateMetaTag("og:url", window.location.href);
-      updateMetaTag("twitter:card", "summary_large_image");
-      updateMetaTag("twitter:title", metadata.name);
-      updateMetaTag("twitter:description", metadata.description || "View this NFT on Lumio Marketplace");
-      updateMetaTag("twitter:image", metadata.image);
-    }
-
-    return () => {
-      document.title = "Lumio - The NFT Marketplace on Gravity Network";
-    };
-  }, [metadata]);
 
   const handleBuy = async () => {
     if (!listing || !collectionAddress) return;
@@ -314,6 +284,27 @@ export default function NFTProfile() {
 
   return (
     <div className="min-h-screen bg-background">
+      {metadata && (
+        <Helmet>
+          <title>{metadata.name} - Lumio NFT Marketplace</title>
+          <meta name="description" content={metadata.description || "View this NFT on Lumio Marketplace"} />
+          
+          {/* Open Graph */}
+          <meta property="og:type" content="article" />
+          <meta property="og:url" content={window.location.href} />
+          <meta property="og:title" content={metadata.name} />
+          <meta property="og:description" content={metadata.description || "View this NFT on Lumio Marketplace"} />
+          <meta property="og:image" content={metadata.image} />
+          <meta property="og:site_name" content="Lumio Marketplace" />
+          
+          {/* Twitter */}
+          <meta name="twitter:card" content="summary_large_image" />
+          <meta name="twitter:url" content={window.location.href} />
+          <meta name="twitter:title" content={metadata.name} />
+          <meta name="twitter:description" content={metadata.description || "View this NFT on Lumio Marketplace"} />
+          <meta name="twitter:image" content={metadata.image} />
+        </Helmet>
+      )}
       <Navbar />
 
       {/* Main Content */}

@@ -135,6 +135,7 @@ export function MessagesCenter() {
         sender_wallet: "admin",
         receiver_wallet: selectedMessage.user_wallet,
         message: replyMessage.trim(),
+        read: false,
       });
 
       if (error) throw error;
@@ -203,9 +204,24 @@ export function MessagesCenter() {
     },
   });
 
-  const handleDeleteMessage = () => {
-    if (selectedMessage && confirm("Are you sure you want to delete this message? This action cannot be undone.")) {
-      deleteMessageMutation.mutate(selectedMessage.id);
+  const handleDeleteMessage = async () => {
+    if (selectedMessage && confirm("Are you sure you want to delete this message and all chat history? This action cannot be undone.")) {
+      try {
+        // Delete all chat messages for this user
+        await supabase
+          .from("chat_messages")
+          .delete()
+          .or(`sender_wallet.eq.${selectedMessage.user_wallet},receiver_wallet.eq.${selectedMessage.user_wallet}`);
+        
+        // Then delete the message
+        deleteMessageMutation.mutate(selectedMessage.id);
+      } catch (error) {
+        console.error("Error deleting chat messages:", error);
+        toast({
+          title: "Failed to delete chat messages",
+          variant: "destructive",
+        });
+      }
     }
   };
 

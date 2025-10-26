@@ -148,13 +148,13 @@ const Live = () => {
               {publicContracts.map((contract) => (
                 <Card key={contract.contract_id} className="group overflow-hidden hover:shadow-lg transition-all">
                   <div className="relative aspect-[4/3] bg-gradient-to-br from-primary/20 to-primary/5 overflow-hidden">
-                    {contract.first_nft_image ? (
+                    {(contract.display_image || contract.first_nft_image) ? (
                       <img 
-                        src={contract.first_nft_image} 
+                        src={contract.display_image || contract.first_nft_image || ''} 
                         alt={contract.contract_name}
                         className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         onError={(e) => {
-                          console.error('Image failed to load:', contract.first_nft_image);
+                          console.error('Image failed to load:', contract.display_image || contract.first_nft_image);
                           e.currentTarget.style.display = 'none';
                         }}
                       />
