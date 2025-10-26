@@ -128,7 +128,7 @@ export function Spotlight() {
               role="button"
               tabIndex={0}
               onClick={(e) => handleCardClick(e, card.link, card.collection_id)}
-              className="relative flex-shrink-0  aspect-[1/1.1] rounded-2xl overflow-hidden group border border-transparent hover:border-blue-500 hover:shadow-2xl hover:shadow-blue-900/30 hover:scale-110 transition-all duration-500 snap-center z-20"
+              className="relative flex-shrink-0 w-[27rem] aspect-[1/1.1] rounded-2xl overflow-hidden group border border-transparent hover:border-blue-500 hover:shadow-2xl hover:shadow-blue-900/30 hover:scale-110 transition-all duration-500 snap-center z-20"
             >
               {/* Card content remains the same... */}
               <img src={card.img} alt={card.title} className="w-full h-full object-cover" />
