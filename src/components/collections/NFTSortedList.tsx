@@ -10,8 +10,10 @@ import { formatEther } from "viem";
 import { Clock } from "lucide-react";
 import { useAuctionTimer } from "@/hooks/useAuctionTimer";
 import { AuctionListItem } from "./AuctionListItem";
+
 type SortOption = "most_liked" | "most_viewed" | "most_bought" | "recent";
 type ViewMode = "grid" | "list";
+
 const sortOptions: {
   value: SortOption;
   label: string;
@@ -33,6 +35,7 @@ const sortOptions: {
     label: "Most Bought",
   },
 ];
+
 export function NFTSortedList() {
   const [sortBy, setSortBy] = useState<SortOption>("recent");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
@@ -45,9 +48,12 @@ export function NFTSortedList() {
   const displayNFTs = nfts?.length ? nfts : [];
   const hasListedNFTs = listings.length > 0;
   const hasAuctions = auctions.length > 0;
+
   if (isLoading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-6 container mx-auto px-6 py-12">
+        {" "}
+        {/* Added container here */}
         <div className="flex items-center justify-between">
           <h2 className="text-2xl font-bold text-foreground">All NFTs</h2>
           <div className="flex items-center gap-4">
@@ -55,9 +61,10 @@ export function NFTSortedList() {
             <Skeleton className="h-10 w-20" />
           </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        {/* --- 1. UPDATED GRID COLS FOR SKELETON --- */}
+        <div className="grid grid-cols-3 md:grid-cols-6 lg:grid-cols-9 gap-4">
           {Array.from({
-            length: 8,
+            length: 18, // Increased skeleton count for 9 cols
           }).map((_, i) => (
             <Skeleton key={i} className="h-80 w-full rounded-lg" />
           ))}
@@ -65,8 +72,10 @@ export function NFTSortedList() {
       </div>
     );
   }
+
   return (
-    <div className="space-y-6 w-full">
+    // Added container here to constrain content while section is full-width
+    <div className="space-y-6 w-full container mx-auto px-6 py-12">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold text-foreground">Explore</h2>
         <div className="flex items-center gap-4">
@@ -115,7 +124,8 @@ export function NFTSortedList() {
             <div
               className={
                 viewMode === "grid"
-                  ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+                  ? // --- 2. UPDATED GRID COLS FOR DISPLAY NFTS ---
+                    "grid grid-cols-3 md:grid-cols-6 lg:grid-cols-9 gap-4"
                   : "space-y-4"
               }
             >
@@ -143,7 +153,8 @@ export function NFTSortedList() {
             <div
               className={
                 viewMode === "grid"
-                  ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+                  ? // --- 3. UPDATED GRID COLS FOR MARKETPLACE LISTINGS ---
+                    "grid grid-cols-3 md:grid-cols-6 lg:grid-cols-9 gap-4"
                   : "space-y-4"
               }
             >
