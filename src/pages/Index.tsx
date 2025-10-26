@@ -21,9 +21,7 @@ const onboardingData = [
   },
   {
     title: "Deploy a Collection",
-    description: "For creators: Launch your own ERC-721 or ERC-1155 smart contract in minutes.",
-    description: "For creators: Launch your own ERC-721 or ERC-1155 smart contract in minutes.",
-    description: "For creators: Launch your own ERC-721 or ERC-1155 smart contract in minutes.",
+    description: "For creators: Launch your own ERC-721 or ERC-1155 smart contract in minutes. \n hello",
     colSpan: "md:col-span-2",
     rowSpan: "md:row-span-2", // This item will be 2 columns wide AND 2 rows tall
   },
