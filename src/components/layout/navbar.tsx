@@ -135,6 +135,14 @@ export function Navbar() {
                 Collections
                 <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
               </Button>
+              <Button
+                variant="ghost"
+                className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md relative group"
+                onClick={() => navigate("/games")}
+              >
+                Games
+                <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
+              </Button>
               {/* Gradient Create Text for tablets/desktop when connected and verified */}
               {isConnected && user?.is_verified_creator && (
                 <button
