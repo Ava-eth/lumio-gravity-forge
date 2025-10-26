@@ -23,7 +23,7 @@ import NotFound from "./pages/NotFound";
 import Games from "./pages/Games";
 
 // Set to true to enable maintenance mode
-const MAINTENANCE_MODE = false;
+const MAINTENANCE_MODE = true;
 
 const App = () => {
   // If maintenance mode is enabled, show maintenance page for all routes
