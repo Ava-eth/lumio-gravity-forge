@@ -127,7 +127,7 @@ const Index = () => {
           >
             {/* This inner div is required for the animation to work properly */}
             <div className="overflow-hidden">
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-6 md:gap-8 grid-auto-flow dense">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-6 md:gap-4 grid-auto-flow dense">
                 {onboardingData.map((item) => (
                   <div
                     key={item.title}
