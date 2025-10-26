@@ -6,8 +6,9 @@ import { ChatBubble } from "@/components/chat/ChatBubble";
 import TrendingCollectionsChart from "@/components/sections/TrendingCollectionsChart";
 import { StakingSection } from "@/components/sections/StakingSection";
 import { NFTSortedList } from "@/components/collections/NFTSortedList";
-import { useEffect } from "react";
+import { useEffect, useState } from "react"; // 1. Import useState
 import { useLocation } from "react-router-dom";
+import { ChevronDown } from "lucide-react"; // 2. Import a graphic (icon)
 
 // --- Updated onboardingData structure (all use circularImgUrl) ---
 const onboardingData = [
@@ -59,6 +60,9 @@ const onboardingData = [
 
 const Index = () => {
   const location = useLocation();
+  // 3. Create state to manage if the section is open (defaults to true)
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState(true);
+
   useEffect(() => {
     if (location.hash) {
       const id = location.hash.substring(1);
@@ -90,63 +94,86 @@ const Index = () => {
 
         {/* --- Onboarding Grid --- */}
         <div className="container mx-auto px-6 py-12">
-          {/* Section Header */}
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Get Started in Minutes</h2>
-            <p className="mt-4 text-lg text-gray-600 dark:text-gray-400">Redefining ART</p>
-          </div>
+          {/* 4. Section Header is now a button to toggle the state */}
+          <button
+            onClick={() => setIsOnboardingOpen(!isOnboardingOpen)}
+            className="w-full flex justify-between items-center text-left mb-12 p-4 rounded-lg hover:bg-white/10 transition-colors"
+            aria-expanded={isOnboardingOpen}
+            aria-controls="onboarding-grid"
+          >
+            <div>
+              <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Get Started in Minutes</h2>
+              <p className="mt-4 text-lg text-gray-600 dark:text-gray-400">Redefining ART</p>
+            </div>
+            {/* 5. The "graphic" - an icon that rotates */}
+            <ChevronDown
+              className={`w-10 h-10 transition-transform duration-500 ease-in-out ${
+                isOnboardingOpen ? "rotate-180" : "rotate-0"
+              }`}
+            />
+          </button>
 
-          {/* Onboarding Masonry Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 md:gap-8 grid-auto-flow dense">
-            {onboardingData.map((item) => (
-              <div
-                key={item.title}
-                className={`
-                  bg-blue-500/20 
-                  dark:bg-blue-900/30
-                  border border-blue-500/30
-                  rounded-2xl shadow-xl 
-                  transform hover:-translate-y-2 transition-transform duration-300 ease-in-out
-                  flex flex-col // Keep flex-col to stack image and text
-                  overflow-hidden // This clips the image to the rounded corners
-                  ${item.colSpan} ${item.rowSpan}
-                `}
-              >
-                {/* Text Content Container (now includes circular image at the top) */}
-                <div className="p-8 flex flex-col flex-1">
-                  {/* Render circular image for ALL items if circularImgUrl exists (before heading) */}
-                  {item.circularImgUrl && (
-                    <img
-                      src={item.circularImgUrl}
-                      alt={`${item.title} icon`}
-                      className="w-16 h-16 rounded-full object-cover mb-4 mx-auto" // Circular image, centered
-                    />
-                  )}
-
-                  <div>
-                    <h3 className="text-2xl font-bold mb-3">{item.title}</h3>
-                    <p className="text-gray-600 dark:text-gray-400">{item.description}</p>
-
-                    {/* Render the List (if it exists) */}
-                    {item.listItems && item.listItems.length > 0 && (
-                      <ul className="mt-4 list-disc list-inside text-sm text-gray-600 dark:text-gray-400 space-y-1">
-                        {item.listItems.map((listItem, index) => (
-                          <li key={index}>{listItem}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-
-                  {/* "Learn More" link (pushed to the bottom) */}
-                  <a
-                    href="#"
-                    className="mt-auto pt-4 font-semibold text-blue-600 dark:text-blue-400 hover:underline" // mt-auto pushes this to the bottom
+          {/* 6. This wrapper provides the "sweet effect" (collapsing animation) */}
+          <div
+            id="onboarding-grid"
+            className={`grid transition-all duration-700 ease-in-out ${
+              isOnboardingOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+            }`}
+          >
+            {/* This inner div is required for the animation to work properly */}
+            <div className="overflow-hidden">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-6 md:gap-8 grid-auto-flow dense">
+                {onboardingData.map((item) => (
+                  <div
+                    key={item.title}
+                    className={`
+                      bg-blue-500/20 
+                      dark:bg-blue-900/30
+                      border border-blue-500/30
+                      rounded-2xl shadow-xl 
+                      transform hover:-translate-y-2 transition-transform duration-300 ease-in-out
+                      flex flex-col
+                      overflow-hidden
+                      ${item.colSpan} ${item.rowSpan}
+                    `}
                   >
-                    Learn more &rarr;
-                  </a>
-                </div>
+                    {/* Text Content Container (now includes circular image at the top) */}
+                    <div className="p-8 flex flex-col flex-1">
+                      {/* Render circular image for ALL items if circularImgUrl exists (before heading) */}
+                      {item.circularImgUrl && (
+                        <img
+                          src={item.circularImgUrl}
+                          alt={`${item.title} icon`}
+                          className="w-16 h-16 rounded-full object-cover mb-4 mx-auto" // Circular image, centered
+                        />
+                      )}
+
+                      <div>
+                        <h3 className="text-2xl font-bold mb-3">{item.title}</h3>
+                        <p className="text-gray-600 dark:text-gray-400">{item.description}</p>
+
+                        {/* Render the List (if it exists) */}
+                        {item.listItems && item.listItems.length > 0 && (
+                          <ul className="mt-4 list-disc list-inside text-sm text-gray-600 dark:text-gray-400 space-y-1">
+                            {item.listItems.map((listItem, index) => (
+                              <li key={index}>{listItem}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+
+                      {/* "Learn More" link (pushed to the bottom) */}
+                      <a
+                        href="#"
+                        className="mt-auto pt-4 font-semibold text-blue-600 dark:text-blue-400 hover:underline" // mt-auto pushes this to the bottom
+                      >
+                        Learn more &rarr;
+                      </a>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
           </div>
         </div>
         {/* --- End of Onboarding Section --- */}
