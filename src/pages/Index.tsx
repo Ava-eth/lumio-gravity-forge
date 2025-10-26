@@ -21,7 +21,8 @@ const onboardingData = [
   },
   {
     title: "Deploy a Collection",
-    description: "For creators: Launch your own ERC-721 or ERC-1155 smart contract in minutes. \n hello",
+    description:
+      "For creators: Launch your own ERC-721 or ERC-1155 smart contract in minutes. \n - Connect your wallet. \n - Go to your Profile from the Circular Avatar. \n - Complete the Galxe Passport Verification. \n - This grants you access to Deploy a collection. \n - Deploying a collection costs 1500 G token. \n - 1000G Deployment fee, 500 Mint Fee afterwhich admin can mint freely from his collection. \n - This is paid once by Deployer",
     colSpan: "md:col-span-2",
     rowSpan: "md:row-span-2", // This item will be 2 columns wide AND 2 rows tall
   },
