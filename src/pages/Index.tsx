@@ -13,8 +13,8 @@ import { ChevronDown } from "lucide-react"; // Icon for the collapse button
 // --- Onboarding Data (unchanged) ---
 const onboardingData = [
   {
-    title: "How to Mint (Admin)",
-    description: "Admin can mint from his collection freely after deploying.",
+    title: "How to Mint",
+    description: "Our step-by-step guide to minting your first NFT securely and cheaply.",
     circularImgUrl: "https://i.imgur.com/gYfQG3A.jpeg",
     colSpan: "md:col-span-2",
     rowSpan: "md:row-span-1",
@@ -36,30 +36,22 @@ const onboardingData = [
     rowSpan: "md:row-span-2",
   },
   {
-    title: "User NFT Mint",
-    description: "Users can mint from public live collection from LIVE.",
+    title: "Mint an NFT",
+    description: "Turn your digital art into a unique, verifiable asset on the blockchain.",
     circularImgUrl: "https://i.imgur.com/eYh0sBw.jpeg",
     colSpan: "md:col-span-1",
     rowSpan: "md:row-span-1",
   },
   {
     title: "Buy Your First NFT",
-    description:
-      "Explore the marketplace and discover trending community collections to buy, there is a 2.5% platform fee on all Market transactions.",
+    description: "Explore the marketplace and discover trending collections to buy.",
     circularImgUrl: "https://i.imgur.com/7XqYtFm.jpeg",
     colSpan: "md:col-span-1",
     rowSpan: "md:row-span-1",
   },
   {
     title: "Sell & Trade",
-    description: "List your NFT from your Admin profile page.",
-    circularImgUrl: "https://i.imgur.com/9bNqJjA.jpeg",
-    colSpan: "md:col-span-2",
-    rowSpan: "md:row-span-1",
-  },
-  {
-    title: "NFTs Earnings.",
-    description: "Earn commissions in G token when you sell, buy and when users engage an NFT(views/likes).",
+    description: "Learn how to list your NFTs, accept offers, and manage your portfolio.",
     circularImgUrl: "https://i.imgur.com/9bNqJjA.jpeg",
     colSpan: "md:col-span-2",
     rowSpan: "md:row-span-1",
