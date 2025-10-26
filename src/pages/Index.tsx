@@ -103,16 +103,20 @@ const Index = () => {
           */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6 md:gap-8 grid-auto-flow dense">
             {onboardingData.map((item) => (
-              <div
-                key={item.title}
-                // Apply the dynamic col/row spans from our data object
-                className={`
-                  p-8 bg-blue border dark:bg-gray-800 rounded-2xl shadow-xl 
-                  transform hover:-translate-y-2 transition-transform duration-300 ease-in-out
-                  flex flex-col justify-between
-                  ${item.colSpan} ${item.rowSpan}
-                `}
-              >
+             <div
+    key={item.title}
+    // Apply the dynamic col/row spans from our data object
+    className={`
+      p-8 
+      bg-blue-500/20                  // Light mode: 20% opacity blue
+      dark:bg-blue-900/30             // Dark mode: 30% opacity dark blue
+      border border-blue-500/30       // Replaced 'border' with a subtle, transparent blue border
+      rounded-2xl shadow-xl 
+      transform hover:-translate-y-2 transition-transform duration-300 ease-in-out
+      flex flex-col justify-between
+      ${item.colSpan} ${item.rowSpan}
+    `}
+  >
                 {/* We can add icons later, for now just text */}
                 <div>
                   <h3 className="text-2xl font-bold mb-3">{item.title}</h3>
