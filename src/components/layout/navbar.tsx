@@ -207,11 +207,11 @@ export function Navbar() {
                 placeholder="Search NFTs, creators, collections..."
                 className="pl-10 w-64 bg-lumio-surface border-border focus:border-lumio-primary"
                 value={query}
-            _   onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => setQuery(e.target.value)}
                 onFocus={() => setSearchOpen(true)}
                 onBlur={() => setTimeout(() => setSearchOpen(false), 200)}
               />
-    _         {searchOpen && query && (
+         {searchOpen && query && (
                 <div className="absolute top-full left-0 right-0 bg-background border border-border rounded-lg shadow-lg mt-1 z-[60]">
                   <SearchResults results={results} onResultClick={() => setSearchOpen(false)} />
                 </div>
@@ -234,7 +234,7 @@ export function Navbar() {
                           {user?.display_name?.[0] || "U"}
                         </AvatarFallback>
                       </Avatar>
-        _           </button>
+                </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-56 bg-background border-border shadow-lg z-50">
                     <div className="px-3 py-2 border-b border-border">
