@@ -37,9 +37,9 @@ const onboardingData = [
     rowSpan: "md:row-span-2",
   },
   {
-    title: "Mint an NFT",
-    description: "Turn your digital art into a unique, verifiable asset on the blockchain.",
-    circularImgUrl: "https://i.imgur.com/eYh0sBw.jpeg",
+    title: "NFT Auctions",
+    description: "Let the highest bidder win!!!.",
+    circularImgUrl: "https://imgur.com/pwNm4fy.png",
     colSpan: "md:col-span-1",
     rowSpan: "md:row-span-1",
   },
