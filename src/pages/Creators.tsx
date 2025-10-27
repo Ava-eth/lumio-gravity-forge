@@ -44,7 +44,7 @@ export default function Creators() {
         const creatorsWithStats: Creator[] = (users || []).map((user: any) => ({
           id: user.id,
           wallet_address: user.wallet_address,
-          display_name: user.display_name || "Anonymous Creator",
+          display_name: user.display_name || `User ${user.wallet_address?.slice(0, 6)}...${user.wallet_address?.slice(-4)}` || "Creator",
           bio: user.bio || "Verified creator on LUMIO",
           avatar_url: user.avatar_url || "",
           banner_url: user.banner_url,

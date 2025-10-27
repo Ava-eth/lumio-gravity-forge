@@ -13,6 +13,8 @@ export function UpcomingProjects() {
     const fetchProjects = async () => {
       setIsLoading(true);
       try {
+        console.log('🔍 Fetching upcoming projects...');
+        
         const { data, error } = await supabase
           .from("upcoming_projects")
           .select("*")
@@ -20,7 +22,12 @@ export function UpcomingProjects() {
           .order("created_at", { ascending: false })
           .limit(8);
 
-        if (error) throw error;
+        if (error) {
+          console.error('❌ Error fetching upcoming projects:', error);
+          throw error;
+        }
+
+        console.log('✅ Upcoming projects fetched:', data?.length || 0, data);
 
         if (data?.length) {
           setUpcomingProjects(

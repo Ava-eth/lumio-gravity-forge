@@ -71,18 +71,21 @@ export const useWalletConnection = () => {
   const fetchUser = async (walletAddress: string) => {
     console.log('fetchUser called with address:', walletAddress);
     try {
+      // Ensure lowercase for database query
+      const normalizedAddress = walletAddress.toLowerCase();
+      
       const { data, error } = await supabase
         .from('users')
         .select('*')
-        .eq('wallet_address', walletAddress)
-        .single();
+        .eq('wallet_address', normalizedAddress)
+        .maybeSingle();
 
       console.log('User fetch result:', { data, error });
 
       if (error && error.code === 'PGRST116') {
         // User doesn't exist, create new profile
         console.log('User not found, creating new profile');
-        await createUserProfile(walletAddress);
+        await createUserProfile(normalizedAddress);
         return;
       }
 
@@ -97,15 +100,15 @@ export const useWalletConnection = () => {
       // Fetch and update .g domain if user doesn't have one set or has default name
       if (!data.display_name || data.display_name.startsWith('User 0x')) {
         console.log('Checking for .g domain for user...');
-        const result = await fetchAndUpdateGDomain(walletAddress);
+        const result = await fetchAndUpdateGDomain(normalizedAddress);
         
         if (result?.success && result.domainName) {
           // Refresh user data to get updated display name
           const { data: updatedUser } = await supabase
             .from('users')
             .select('*')
-            .eq('wallet_address', walletAddress)
-            .single();
+            .eq('wallet_address', normalizedAddress)
+            .maybeSingle();
           if (updatedUser) setUser(updatedUser);
         }
       }
@@ -117,11 +120,14 @@ export const useWalletConnection = () => {
   const createUserProfile = async (walletAddress: string) => {
     console.log('Creating user profile for address:', walletAddress);
     try {
+      // Ensure lowercase for consistency
+      const normalizedAddress = walletAddress.toLowerCase();
+      
       const { data, error } = await supabase
         .from('users')
         .insert([{
-          wallet_address: walletAddress,
-          display_name: `User ${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}`,
+          wallet_address: normalizedAddress,
+          display_name: `User ${normalizedAddress.slice(0, 6)}...${normalizedAddress.slice(-4)}`,
           bio: '',
           avatar_url: '',
           is_verified_creator: false,
