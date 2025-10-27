@@ -57,6 +57,13 @@ const onboardingData = [
     colSpan: "md:col-span-2",
     rowSpan: "md:row-span-1",
   },
+  {
+    title: "Games-Collection",
+    description: "Gaming experience like never before, Get ready!!.",
+    circularImgUrl: "https://imgur.com/F6T1cO3.png",
+    colSpan: "md:col-span-2",
+    rowSpan: "md:row-span-1",
+  },
 ];
 
 const Index = () => {
