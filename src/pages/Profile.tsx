@@ -636,12 +636,17 @@ export default function Profile() {
                         {profileUser?.is_verified_creator && <img src="/src/assets/verified.png" alt="Verified Creator" className="h-5 w-5 sm:h-6 sm:w-6" />}
                       </div>
                       
-                      {/* .G Domain Badge */}
-                      {gDomainName && <div className="mb-2">
+                      {/* .G Domain Section */}
+                      <div className="mb-2 flex items-center gap-2">
+                        <span className="text-sm text-muted-foreground">Your .g domain:</span>
+                        {gDomainName ? (
                           <Badge variant="secondary" className="bg-purple-500/20 text-purple-300 border-purple-500/30 text-xs">
                             {gDomainName}
                           </Badge>
-                        </div>}
+                        ) : (
+                          <span className="text-sm text-muted-foreground">None</span>
+                        )}
+                      </div>
                       
                       {profileUser?.wallet_address && <p className="text-muted-foreground mb-2 font-mono text-sm">
                           {profileUser.wallet_address.substring(0, 6)}...
