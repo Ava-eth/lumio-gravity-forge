@@ -676,7 +676,7 @@ export default function Profile() {
 
                       {/* .G Domain Section */}
                       <div className="mb-2 flex items-center gap-2">
-                        <span className="text-sm text-muted-foreground">.g domain:</span>
+                        <span className="text-sm text-muted-foreground">Domain:</span>
                         {gDomainName ? (
                           <Badge
                             variant="secondary"
