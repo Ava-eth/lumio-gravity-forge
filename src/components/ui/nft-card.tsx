@@ -147,9 +147,7 @@ export function NFTCard({
   }
 
   return (
-    <Card
-      className={`group overflow-hidden border-border bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-lumio-primary/20 ${className}`}
-    >
+    <Card className={`group overflow-hidden border-border bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-lumio-primary/20 ${className}`}>
       <div className="relative aspect-square overflow-hidden cursor-pointer" onClick={handleCardClick}>
         <img
           src={image}
@@ -157,12 +155,9 @@ export function NFTCard({
           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
         />
         
-        {/* Hover overlay with details */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
           <div className="absolute inset-0 p-4 flex flex-col justify-end">
-            <h3 className="font-semibold text-lg mb-1 text-white truncate">
-              {displayTitle}
-            </h3>
+            <h3 className="font-semibold text-lg mb-1 text-white truncate">{displayTitle}</h3>
             <p className="text-white/80 text-sm mb-3 truncate">by {creator}</p>
             
             <div className="flex items-center justify-between mb-3">
@@ -172,6 +167,7 @@ export function NFTCard({
                   size="sm"
                   onClick={handleLike}
                   className="p-2 bg-white/10 backdrop-blur-sm rounded-full hover:bg-white/20"
+                  disabled={isLikeLoading}
                 >
                   <Heart className={`w-4 h-4 ${isLiked ? "fill-red-500 text-red-500" : "text-white"}`} />
                   <span className="text-white text-xs ml-1">{displayLikes}</span>
@@ -184,9 +180,7 @@ export function NFTCard({
               
               <div className="text-right">
                 <p className="text-xs text-white/60">Price</p>
-                <p className="font-bold text-white">
-                  {displayPrice} {currency}
-                </p>
+                <p className="font-bold text-white">{displayPrice} {currency}</p>
               </div>
             </div>
 
@@ -209,6 +203,30 @@ export function NFTCard({
           </div>
         </div>
       </div>
+
+      <CardContent className="p-4 space-y-2">
+        <h3 className="font-semibold text-lg text-foreground group-hover:text-lumio-primary transition-colors truncate cursor-pointer" onClick={handleCardClick}>
+          {displayTitle}
+        </h3>
+        <p className="text-muted-foreground text-sm truncate">by {creator}</p>
+        
+        <div className="flex items-center justify-between pt-2">
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="sm" onClick={handleLike} className="p-1 rounded-full" disabled={isLikeLoading}>
+              <Heart className={`w-4 h-4 ${isLiked ? "fill-red-500 text-red-500" : ""}`} />
+              <span className="text-xs ml-1">{displayLikes}</span>
+            </Button>
+            <div className="flex items-center gap-1 text-muted-foreground">
+              <Eye className="w-4 h-4" />
+              <span className="text-xs">{displayViews}</span>
+            </div>
+          </div>
+          <div className="text-right">
+            <p className="text-xs text-muted-foreground">Price</p>
+            <p className="font-semibold text-lumio-accent">{displayPrice} {currency}</p>
+          </div>
+        </div>
+      </CardContent>
     </Card>
   );
 }
