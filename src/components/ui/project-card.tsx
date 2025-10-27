@@ -50,12 +50,14 @@ export function ProjectCard({
   };
 
   return (
-    <Card className={`group overflow-hidden border-border bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-lumio-secondary/20 ${className}`}>
-      <div className="relative aspect-square overflow-hidden">
+    <Card
+      className={`group overflow-hidden border-border bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-lumio-secondary/20 ${className}`}
+    >
+      <div className="relative aspect-[16/9] overflow-hidden">
         <img
           src={image}
           alt={title}
-          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
         />
         {isLive && (
           <Badge className="absolute top-3 left-3 bg-destructive hover:bg-destructive">
@@ -64,35 +66,34 @@ export function ProjectCard({
           </Badge>
         )}
       </div>
-      
-      <CardContent className="p-4 space-y-3">
-        <h3 className="font-semibold text-xl text-foreground group-hover:text-lumio-secondary transition-colors truncate">
+      <CardContent className="p-6">
+        <h3 className="font-bold text-xl mb-2 text-foreground group-hover:text-lumio-secondary transition-colors">
           {title}
         </h3>
 
-        <Accordion type="single" collapsible className="w-full">
+        {/* ✅ Description is now an Accordion */}
+        <Accordion type="single" collapsible className="w-full mb-4">
           <AccordionItem value="item-1" className="border-b-0">
             <AccordionTrigger className="p-0 text-sm hover:no-underline text-muted-foreground justify-start gap-1">
               Show Description
             </AccordionTrigger>
-            <AccordionContent className="pt-2 text-sm text-muted-foreground">
-              {description}
-            </AccordionContent>
+            <AccordionContent className="pt-2 text-sm text-muted-foreground">{description}</AccordionContent>
           </AccordionItem>
         </Accordion>
 
-        <div className="flex items-center gap-4 text-sm text-muted-foreground">
+        <div className="flex items-center gap-4 mb-4 text-sm text-muted-foreground">
           <div className="flex items-center gap-1">
             <Calendar className="w-4 h-4" />
-            <span className="text-xs">{mintDate}</span>
+            {mintDate}
           </div>
           <div className="flex items-center gap-1">
             <Users className="w-4 h-4" />
-            <span className="text-xs">{followerCount.toLocaleString()}</span>
+            {/* ✅ Follower count now uses state */}
+            {followerCount.toLocaleString()}
           </div>
         </div>
 
-        <div className="flex items-center justify-between pt-2">
+        <div className="flex items-center justify-between">
           <div>
             <p className="text-xs text-muted-foreground">Total Supply</p>
             <p className="font-semibold text-lumio-accent">{totalSupply.toLocaleString()}</p>
@@ -101,10 +102,11 @@ export function ProjectCard({
             variant="outline"
             size="sm"
             className="border-lumio-primary text-lumio-primary hover:bg-lumio-primary hover:text-background"
+            // ✅ onClick and disabled state are now dynamic
             onClick={isLive ? handleMintClick : handleNotifyClick}
             disabled={(isLive && !contractAddress) || isNotified}
           >
-            {isLive ? "Mint Now" : isNotified ? "Notified" : "Notify Me"}
+            {isLive ? "Mint Now" : "Notify Me"}
           </Button>
         </div>
       </CardContent>
