@@ -57,10 +57,8 @@ export default function Games() {
       <section className="relative py-20 px-4 bg-[url('https://imgur.com/wGlqzgN.png')]  border-b border-border">
         <div className="container mx-auto text-center">
           <div className="flex items-center justify-center gap-3 mb-6">
-            <Gamepad2 className="w-12 h-12 text-primary" />
-            <h1 className="text-5xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-              Gaming Hub
-            </h1>
+            <Gamepad2 className="w-12 h-12 text-primary bg-white" />
+            <h1 className="text-5xl font-bold bg-white to-accent bg-clip-text">Gaming Hub</h1>
           </div>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-8">
             Experience the future of gaming on Gravity Network. Play, earn, and own your in-game assets as NFTs.
