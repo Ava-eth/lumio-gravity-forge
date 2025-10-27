@@ -151,6 +151,10 @@ export function NFTCard({
       className={`group overflow-hidden border-border bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-lumio-primary/20 ${className}`}
     >
       <div className="relative aspect-square overflow-hidden cursor-pointer" onClick={handleCardClick}>
+         <h3 className="font-semibold text-lg mb-1 text-white truncate">
+              {displayTitle}
+            </h3>
+            <p className="text-white/80 text-sm mb-3 truncate">by {creator}</p>
         <img
           src={image}
           alt={displayTitle}
