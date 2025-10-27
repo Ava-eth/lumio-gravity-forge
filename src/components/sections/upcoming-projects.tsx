@@ -1,57 +1,17 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
+import { Skeleton } from "@/components/ui/skeleton";
 import Autoplay from "embla-carousel-autoplay";
 import { supabase } from "@/integrations/supabase/client";
-import nft1 from "@/assets/nft-1.jpg";
-import nft2 from "@/assets/nft-2.jpg";
-import nft3 from "@/assets/nft-3.jpg";
-import nft4 from "@/assets/nft-4.jpg";
-
-const fallbackProjects = [
-  {
-    id: "1",
-    image: nft1,
-    title: "CyberPunks Genesis",
-    description: "10,000 cyberpunk characters in a dystopian future.",
-    mintDate: "Dec 15, 2024",
-    totalSupply: 10000,
-    followers: 8420,
-  },
-  {
-    id: "2",
-    image: nft2,
-    title: "Abstract Dimensions",
-    description: "Geometric patterns & abstract art forms beyond reality.",
-    mintDate: "Dec 20, 2024",
-    totalSupply: 5000,
-    followers: 3250,
-  },
-  {
-    id: "3",
-    image: nft3,
-    title: "Mystical Guardians",
-    description: "Magical creatures guarding enchanted realms.",
-    mintDate: "Dec 25, 2024",
-    totalSupply: 7500,
-    followers: 6180,
-  },
-  {
-    id: "4",
-    image: nft4,
-    title: "Cosmic Voyagers",
-    description: "Interstellar travelers exploring distant galaxies.",
-    mintDate: "Jan 1, 2026",
-    totalSupply: 8000,
-    followers: 4920,
-  },
-];
 
 export function UpcomingProjects() {
-  const [upcomingProjects, setUpcomingProjects] = useState(fallbackProjects);
+  const [upcomingProjects, setUpcomingProjects] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchProjects = async () => {
+      setIsLoading(true);
       try {
         const { data, error } = await supabase
           .from("upcoming_projects")
@@ -66,7 +26,7 @@ export function UpcomingProjects() {
           setUpcomingProjects(
             data.map((p) => ({
               id: p.id,
-              image: p.image_url || nft1,
+              image: p.image_url,
               title: p.title,
               description: p.description || "",
               mintDate: p.mint_date ? new Date(p.mint_date).toLocaleDateString() : "TBA",
@@ -77,10 +37,32 @@ export function UpcomingProjects() {
         }
       } catch (err) {
         console.error("Error fetching projects:", err);
+      } finally {
+        setIsLoading(false);
       }
     };
     fetchProjects();
   }, []);
+
+  if (isLoading) {
+    return (
+      <section className="relative px-4 py-12 pb-16">
+        <div className="text-center mb-10">
+          <Skeleton className="h-10 w-64 mx-auto mb-2" />
+          <Skeleton className="h-4 w-48 mx-auto" />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="aspect-[2.6/1] rounded-lg" />
+          ))}
+        </div>
+      </section>
+    );
+  }
+
+  if (!upcomingProjects.length) {
+    return null; // Hide section if no projects
+  }
 
   return (
     <section className="relative px-4 py-12 pb-16">
