@@ -64,12 +64,7 @@ export default function Games() {
           </p>
           <div className="flex gap-4 justify-center">
             <Badge variant="secondary" className="text-lg py-2 px-4">
-              <Trophy className="w-4 h-4 mr-2" />
-              Play to Earn
-            </Badge>
-            <Badge variant="secondary" className="text-lg py-2 px-4">
-              <Gamepad2 className="w-4 h-4 mr-2" />
-              NFT Powered
+              Play to Earn | NFT Powered
             </Badge>
           </div>
         </div>
