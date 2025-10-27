@@ -13,7 +13,6 @@ import { Input } from "@/components/ui/input";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { parseEther } from "viem";
 import { toast } from "sonner";
-import { NFTCard } from "@/components/ui/nft-card";
 
 const Collections = () => {
   const { listings, auctions, loading } = useAllMarketplaceListings();
@@ -122,18 +121,27 @@ const Collections = () => {
           ) : hasListedNFTs ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
               {listings.map((listing) => (
-                <NFTCard
+                <div
                   key={`${listing.collection}-${listing.tokenId.toString()}`}
-                  image={listing.metadata?.image || '/placeholder.svg'}
-                  name={listing.metadata?.name || `NFT #${listing.tokenId.toString()}`}
-                  creator={`${listing.seller.slice(0, 6)}...${listing.seller.slice(-4)}`}
-                  price={formatEther(listing.price)}
-                  currency="G"
-                  collectionAddress={listing.collection}
-                  tokenId={listing.tokenId}
-                  seller={listing.seller}
-                  isMarketplaceListing={true}
-                />
+                  className="border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card"
+                >
+                  <img 
+                    src={listing.metadata?.image || '/placeholder.svg'} 
+                    alt={listing.metadata?.name || `NFT #${listing.tokenId.toString()}`} 
+                    className="w-full h-56 object-cover" 
+                  />
+                  <div className="p-4 space-y-2">
+                    <h3 className="font-bold text-lg truncate">
+                      {listing.metadata?.name || `NFT #${listing.tokenId.toString()}`}
+                    </h3>
+                    <p className="text-sm text-muted-foreground truncate">
+                      {listing.metadata?.description || 'No description'}
+                    </p>
+                    <p className="text-sm font-semibold text-primary">
+                      {formatEther(listing.price)} G
+                    </p>
+                  </div>
+                </div>
               ))}
             </div>
           ) : (
