@@ -9,8 +9,6 @@ export function Spotlight() {
   const navigate = useNavigate();
   const { data: spotlightCollections = [], isLoading } = useSpotlightCollections();
 
-  console.log('Spotlight component - isLoading:', isLoading, 'collections:', spotlightCollections?.length);
-
   // Transform data into card format
   const cards = spotlightCollections.map((collection) => {
     const isCustomUrl = collection.spotlight_action === "custom_url" && collection.spotlight_url;
@@ -94,11 +92,9 @@ export function Spotlight() {
 
   if (isLoading) {
     return (
-      <section className="relative pb-15 px-[7px]">
-        <div className="flex space-x-8 overflow-x-hidden py-12">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="flex-shrink-0 w-[27rem] aspect-[1/1.1] rounded-2xl overflow-hidden bg-muted animate-pulse" />
-          ))}
+      <section className="relative pb-15">
+        <div className="flex items-center justify-center py-20">
+          <div className="animate-pulse text-muted-foreground">Loading spotlight...</div>
         </div>
       </section>
     );

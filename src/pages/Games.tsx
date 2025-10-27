@@ -14,67 +14,30 @@ const gameGenres = [
   { id: "strategy", name: "Strategy", icon: Trophy },
 ];
 
-const demoGames = [
-  {
-    id: 1,
-    title: "Gravity Quest",
-    genre: "rpg",
-    description: "Epic blockchain RPG with NFT characters",
-    image: "/placeholder.svg",
-    players: "1.2k",
-    status: "Coming Soon",
-  },
-  {
-    id: 2,
-    title: "Speed Racers",
-    genre: "racing",
-    description: "High-speed NFT racing on Gravity",
-    image: "/placeholder.svg",
-    players: "850",
-    status: "Beta",
-  },
-  {
-    id: 3,
-    title: "Battle Arena",
-    genre: "action",
-    description: "PvP battles with NFT weapons",
-    image: "/placeholder.svg",
-    players: "2.5k",
-    status: "Live",
-  },
-];
+// --- 1. Removed all demo games ---
+const demoGames: any[] = []; // Set to an empty array
 
 export default function Games() {
   const [selectedGenre, setSelectedGenre] = useState("all");
 
-  const filteredGames = selectedGenre === "all" 
-    ? demoGames 
-    : demoGames.filter(game => game.genre === selectedGenre);
+  const filteredGames = selectedGenre === "all" ? demoGames : demoGames.filter((game) => game.genre === selectedGenre);
 
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
 
       {/* Hero Section */}
-      <section className="relative py-20 px-4 bg-gradient-to-br from-primary/20 via-background to-accent/20 border-b border-border">
+      <section className="relative py-20 px-4 bg-[url('https://imgur.com/wGlqzgN.png')]  border-b border-border">
         <div className="container mx-auto text-center">
           <div className="flex items-center justify-center gap-3 mb-6">
-            <Gamepad2 className="w-12 h-12 text-primary" />
-            <h1 className="text-5xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-              Gaming Hub
-            </h1>
+            <h1 className="text-5xl font-bold bg-white to-accent bg-clip-text">Gaming Hub</h1>
           </div>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-8">
-            Experience the future of gaming on Gravity Network. Play, earn, and own your in-game assets as NFTs.
+            Experience the future of gaming on Gravity Network. Play, earn, and own your in-game assets as collectibles.
           </p>
           <div className="flex gap-4 justify-center">
             <Badge variant="secondary" className="text-lg py-2 px-4">
-              <Trophy className="w-4 h-4 mr-2" />
-              Play to Earn
-            </Badge>
-            <Badge variant="secondary" className="text-lg py-2 px-4">
-              <Gamepad2 className="w-4 h-4 mr-2" />
-              NFT Powered
+              Play to Earn | NFT Powered
             </Badge>
           </div>
         </div>
@@ -112,39 +75,35 @@ export default function Games() {
           <div className="lg:col-span-3">
             <div className="mb-6">
               <h2 className="text-2xl font-bold mb-2">
-                {selectedGenre === "all" ? "All Games" : gameGenres.find(g => g.id === selectedGenre)?.name}
+                {selectedGenre === "all" ? "All Games" : gameGenres.find((g) => g.id === selectedGenre)?.name}
               </h2>
               <p className="text-muted-foreground">
                 {filteredGames.length} game{filteredGames.length !== 1 ? "s" : ""} available
               </p>
             </div>
 
+            {/* --- 2. This .map() block will now not render anything --- */}
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
               {filteredGames.map((game) => (
-                <Card key={game.id} className="group overflow-hidden bg-lumio-surface hover:bg-lumio-surface-hover border-border transition-all duration-300 hover:shadow-lg hover:shadow-primary/20">
+                <Card
+                  key={game.id}
+                  className="group overflow-hidden bg-lumio-surface hover:bg-lumio-surface-hover border-border transition-all duration-300 hover:shadow-lg hover:shadow-primary/20"
+                >
                   <div className="relative aspect-video overflow-hidden">
                     <img
                       src={game.image}
                       alt={game.title}
                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
                     />
-                    <Badge className="absolute top-3 right-3 bg-primary">
-                      {game.status}
-                    </Badge>
+                    <Badge className="absolute top-3 right-3 bg-primary">{game.status}</Badge>
                   </div>
                   <CardContent className="p-4">
-                    <h3 className="font-bold text-lg mb-2 group-hover:text-primary transition-colors">
-                      {game.title}
-                    </h3>
-                    <p className="text-sm text-muted-foreground mb-4">
-                      {game.description}
-                    </p>
+                    <h3 className="font-bold text-lg mb-2 group-hover:text-primary transition-colors">{game.title}</h3>
+                    <p className="text-sm text-muted-foreground mb-4">{game.description}</p>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <Badge variant="outline">{game.genre.toUpperCase()}</Badge>
-                        <span className="text-sm text-muted-foreground">
-                          {game.players} players
-                        </span>
+                        <span className="text-sm text-muted-foreground">{game.players} players</span>
                       </div>
                       <Button size="sm" className="bg-gradient-to-r from-primary to-accent">
                         Play Now
@@ -155,6 +114,7 @@ export default function Games() {
               ))}
             </div>
 
+            {/* --- 3. This block will now always show (unless 'all' is selected and demoGames is empty) --- */}
             {filteredGames.length === 0 && (
               <div className="text-center py-12">
                 <Gamepad2 className="w-16 h-16 mx-auto mb-4 text-muted-foreground opacity-50" />

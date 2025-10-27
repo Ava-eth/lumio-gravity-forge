@@ -23,8 +23,6 @@ export function useSpotlightCollections() {
   return useQuery({
     queryKey: ['spotlight-collections'],
     queryFn: async (): Promise<SpotlightCollection[]> => {
-      console.log('🔍 Fetching spotlight collections...');
-      
       const { data, error } = await supabase
         .from('user_contracts')
         .select(`
@@ -49,12 +47,7 @@ export function useSpotlightCollections() {
         .order('spotlight_priority', { ascending: false })
         .limit(10);
       
-      if (error) {
-        console.error('❌ Error fetching spotlight:', error);
-        throw error;
-      }
-      
-      console.log('✅ Spotlight collections fetched:', data?.length || 0, data);
+      if (error) throw error;
       return data || [];
     },
     refetchInterval: 30000,
