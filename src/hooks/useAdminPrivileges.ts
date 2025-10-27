@@ -24,10 +24,13 @@ export const useAdminPrivileges = () => {
       try {
         console.log('Checking admin privileges for:', address);
         
+        // Ensure lowercase comparison for wallet addresses
+        const normalizedAddress = address.toLowerCase();
+        
         const { data, error } = await supabase
           .from('admin_wallets')
           .select('privileges')
-          .eq('wallet_address', address.toLowerCase())
+          .eq('wallet_address', normalizedAddress)
           .maybeSingle();
 
         if (error && error.code !== 'PGRST116') {
@@ -39,10 +42,10 @@ export const useAdminPrivileges = () => {
         if (data?.privileges && typeof data.privileges === 'object') {
           const adminPrivileges = data.privileges as unknown as AdminPrivileges;
           setPrivileges(adminPrivileges);
-          console.log('Admin privileges set:', adminPrivileges);
+          console.log('✅ Admin privileges set:', adminPrivileges);
         } else {
           setPrivileges(null);
-          console.log('No admin privileges found');
+          console.log('❌ No admin privileges found for:', normalizedAddress);
         }
       } catch (error) {
         console.error('Error checking admin privileges:', error);
@@ -57,6 +60,8 @@ export const useAdminPrivileges = () => {
     // Set up real-time subscription for admin_wallets changes only if address exists
     if (!address) return;
     
+    const normalizedAddress = address.toLowerCase();
+    
     const channel = supabase
       .channel('admin-privileges-changes')
       .on(
@@ -65,7 +70,7 @@ export const useAdminPrivileges = () => {
           event: '*',
           schema: 'public',
           table: 'admin_wallets',
-          filter: `wallet_address=eq.${address.toLowerCase()}`
+          filter: `wallet_address=eq.${normalizedAddress}`
         },
         () => {
           console.log('Admin privileges changed, refreshing...');
