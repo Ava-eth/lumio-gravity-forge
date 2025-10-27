@@ -154,64 +154,61 @@ export function NFTCard({
         <img
           src={image}
           alt={displayTitle}
-          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
         />
-        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300 flex items-center justify-center">
-          <Eye className="w-8 h-8 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-        </div>
-        <div className="absolute top-3 right-3 flex gap-2">
-          <Badge variant="secondary" className="bg-background/80 backdrop-blur-sm">
-            <Eye className="w-3 h-3 mr-1" />
-            {displayViews}
-          </Badge>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleLike}
-            className="p-1 bg-background/80 backdrop-blur-sm rounded-full"
-          >
-            <Heart className={`w-3 h-3 mr-1 ${isLiked ? "fill-red-500 text-red-500" : "text-foreground"}`} />
-            {displayLikes}
-          </Button>
-        </div>
-      </div>
-      <CardContent className="p-4 space-y-3">
-        <h3 className="font-semibold text-lg mb-1 text-foreground group-hover:text-lumio-primary transition-colors">
-          {displayTitle}
-        </h3>
-        <p className="text-muted-foreground text-sm mb-3">by {creator}</p>
-        <div className="flex items-center justify-between">
-          {showMetric && (
-            <div className="text-left">
-              <p className="text-xs text-muted-foreground">{metricType}</p>
-              <p className="font-bold text-sm">{metricValue}</p>
+        
+        {/* Hover overlay with details */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+          <div className="absolute inset-0 p-4 flex flex-col justify-end">
+            <h3 className="font-semibold text-lg mb-1 text-white truncate">
+              {displayTitle}
+            </h3>
+            <p className="text-white/80 text-sm mb-3 truncate">by {creator}</p>
+            
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleLike}
+                  className="p-2 bg-white/10 backdrop-blur-sm rounded-full hover:bg-white/20"
+                >
+                  <Heart className={`w-4 h-4 ${isLiked ? "fill-red-500 text-red-500" : "text-white"}`} />
+                  <span className="text-white text-xs ml-1">{displayLikes}</span>
+                </Button>
+                <div className="flex items-center gap-1 px-2 py-1 bg-white/10 backdrop-blur-sm rounded-full">
+                  <Eye className="w-4 h-4 text-white" />
+                  <span className="text-white text-xs">{displayViews}</span>
+                </div>
+              </div>
+              
+              <div className="text-right">
+                <p className="text-xs text-white/60">Price</p>
+                <p className="font-bold text-white">
+                  {displayPrice} {currency}
+                </p>
+              </div>
             </div>
-          )}
-          <div className="text-right">
-            <p className="text-xs text-muted-foreground">Current Price</p>
-            <p className="font-bold text-lg bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
-              {displayPrice} {currency}
-            </p>
+
+            {canBuy && (
+              <Button onClick={handleBuyNFT} disabled={isPending} className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90" size="sm">
+                <ShoppingCart className="w-4 h-4 mr-2" />
+                {isPending ? "Buying..." : "Buy Now"}
+              </Button>
+            )}
+
+            {isMarketplaceListing && !isConnected && (
+              <Button disabled variant="outline" className="w-full bg-white/10 text-white border-white/20" size="sm">
+                Connect Wallet
+              </Button>
+            )}
+
+            {isOwner && isMarketplaceListing && (
+              <div className="text-center text-sm text-white/80 bg-white/10 rounded py-2">You own this NFT</div>
+            )}
           </div>
         </div>
-
-        {canBuy && (
-          <Button onClick={handleBuyNFT} disabled={isPending} className="w-full" size="sm">
-            <ShoppingCart className="w-4 h-4 mr-2" />
-            {isPending ? "Buying..." : `Buy for ${displayPrice} ${currency}`}
-          </Button>
-        )}
-
-        {isMarketplaceListing && !isConnected && (
-          <Button disabled variant="outline" className="w-full" size="sm">
-            Connect Wallet to Buy
-          </Button>
-        )}
-
-        {isOwner && isMarketplaceListing && (
-          <div className="text-center text-sm text-muted-foreground">You own this NFT</div>
-        )}
-      </CardContent>
+      </div>
     </Card>
   );
 }
