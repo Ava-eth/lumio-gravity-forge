@@ -58,7 +58,7 @@ const onboardingData = [
     rowSpan: "md:row-span-1",
   },
   {
-    title: "Games-Collection",
+    title: "Gaming Hub",
     description: "Gaming experience like never before, Get ready!!.",
     circularImgUrl: "https://imgur.com/F6T1cO3.png",
     colSpan: "md:col-span-2",

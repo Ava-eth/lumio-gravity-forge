@@ -111,7 +111,7 @@ export function LiveMintInterface() {
         nftRecords.push({
           name: `${selectedContractData?.contract_name || 'NFT'} #${tokenId}`,
           description: `Minted from ${selectedContractData?.contract_name} collection`,
-          image_url: selectedContractData?.display_image || '', // Use contract display image
+          image_url: 'https://via.placeholder.com/400', // Placeholder until metadata is set
           token_id: tokenId,
           contract_address: selectedContract.toLowerCase(),
           is_minted: true,

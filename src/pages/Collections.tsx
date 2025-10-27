@@ -117,18 +117,7 @@ const Collections = () => {
           </h2>
 
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="border border-border rounded-2xl overflow-hidden bg-card">
-                  <div className="w-full h-56 bg-muted animate-pulse" />
-                  <div className="p-4 space-y-2">
-                    <div className="h-5 bg-muted animate-pulse rounded" />
-                    <div className="h-4 bg-muted animate-pulse rounded w-3/4" />
-                    <div className="h-4 bg-muted animate-pulse rounded w-1/2" />
-                  </div>
-                </div>
-              ))}
-            </div>
+            <p className="text-center text-muted-foreground">Loading NFTs...</p>
           ) : hasListedNFTs ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
               {listings.map((listing) => (
@@ -168,18 +157,7 @@ const Collections = () => {
           </h2>
 
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="border border-border rounded-2xl overflow-hidden bg-card">
-                  <div className="w-full h-56 bg-muted animate-pulse" />
-                  <div className="p-4 space-y-2">
-                    <div className="h-5 bg-muted animate-pulse rounded" />
-                    <div className="h-4 bg-muted animate-pulse rounded w-3/4" />
-                    <div className="h-4 bg-muted animate-pulse rounded w-1/2" />
-                  </div>
-                </div>
-              ))}
-            </div>
+            <p className="text-center text-muted-foreground">Loading auctions...</p>
           ) : hasAuctions ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
               {auctions.map((auction) => (

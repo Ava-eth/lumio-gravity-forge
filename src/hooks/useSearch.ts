@@ -101,7 +101,7 @@ export function useSearch() {
     return users?.map(user => ({
       id: user.id,
       type: 'user' as const,
-      title: user.display_name || `User ${user.wallet_address?.slice(0, 6)}...${user.wallet_address?.slice(-4)}` || 'User',
+      title: user.display_name || 'Anonymous User',
       description: user.bio,
       image: user.avatar_url,
       wallet_address: user.wallet_address,
@@ -141,50 +141,50 @@ export function useSearch() {
     })) || [];
   };
 
-  useEffect(() => {
-    const performSearch = async () => {
-      if (!query.trim()) {
-        setResults([]);
-        return;
-      }
+  const performSearch = async (searchQuery: string) => {
+    if (!searchQuery.trim()) {
+      setResults([]);
+      return;
+    }
 
-      setLoading(true);
-      try {
-        const [nftResults, userResults, collectionResults] = await Promise.all([
-          searchNFTs(query),
-          searchUsers(query),
-          searchCollections(query)
-        ]);
+    setLoading(true);
+    try {
+      const [nftResults, userResults, collectionResults] = await Promise.all([
+        searchNFTs(searchQuery),
+        searchUsers(searchQuery),
+        searchCollections(searchQuery)
+      ]);
 
-        const allResults = [...nftResults, ...userResults, ...collectionResults];
+      const allResults = [...nftResults, ...userResults, ...collectionResults];
+      
+      // Sort by relevance (exact matches first, then partial matches)
+      allResults.sort((a, b) => {
+        const aExact = a.title.toLowerCase().includes(searchQuery.toLowerCase());
+        const bExact = b.title.toLowerCase().includes(searchQuery.toLowerCase());
         
-        // Sort by relevance (exact matches first, then partial matches)
-        allResults.sort((a, b) => {
-          const aExact = a.title.toLowerCase().includes(query.toLowerCase());
-          const bExact = b.title.toLowerCase().includes(query.toLowerCase());
-          
-          if (aExact && !bExact) return -1;
-          if (!aExact && bExact) return 1;
-          
-          // Secondary sort by likes for NFTs
-          if (a.type === 'nft' && b.type === 'nft') {
-            return (b.likes || 0) - (a.likes || 0);
-          }
-          
-          return 0;
-        });
+        if (aExact && !bExact) return -1;
+        if (!aExact && bExact) return 1;
+        
+        // Secondary sort by likes for NFTs
+        if (a.type === 'nft' && b.type === 'nft') {
+          return (b.likes || 0) - (a.likes || 0);
+        }
+        
+        return 0;
+      });
 
-        setResults(allResults);
-      } catch (error) {
-        console.error('Search error:', error);
-        setResults([]);
-      } finally {
-        setLoading(false);
-      }
-    };
+      setResults(allResults);
+    } catch (error) {
+      console.error('Search error:', error);
+      setResults([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
+  useEffect(() => {
     const timeoutId = setTimeout(() => {
-      performSearch();
+      performSearch(query);
     }, 300);
 
     return () => clearTimeout(timeoutId);
@@ -196,6 +196,7 @@ export function useSearch() {
     results,
     loading,
     isOpen,
-    setIsOpen
+    setIsOpen,
+    performSearch
   };
 }
