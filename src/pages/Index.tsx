@@ -14,8 +14,9 @@ import { ChevronDown } from "lucide-react"; // Icon for the collapse button
 const onboardingData = [
   {
     title: "How to Mint",
-    description: "Our step-by-step guide to minting your first NFT securely and cheaply.",
-    circularImgUrl: "https://i.imgur.com/gYfQG3A.jpeg",
+    description:
+      "Navigate to the LIVE page from the header, there you can mint from collections that are live and public.",
+    circularImgUrl: "https://imgur.com/EKyQF7E.png",
     colSpan: "md:col-span-2",
     rowSpan: "md:row-span-1",
   },
