@@ -121,13 +121,10 @@ export function Navbar() {
 
               <Button
                 variant="ghost"
-                className="text-foreground transition-all duration-300 hover:bg-lumio-surface/50 rounded-md relative group"
+                className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md relative group"
                 onClick={() => navigate("/live")}
               >
-                <span className="bg-[url('https://i.imgur.com/Eosb4Ip.gif')] bg-cover bg-center bg-clip-text text-transparent">
-                  Live
-                </span>
-
+                Live
                 <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
               </Button>
               <Button
