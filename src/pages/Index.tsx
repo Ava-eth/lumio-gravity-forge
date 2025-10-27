@@ -51,9 +51,9 @@ const onboardingData = [
     rowSpan: "md:row-span-1",
   },
   {
-    title: "Sell & Trade",
-    description: "Learn how to list your NFTs, accept offers, and manage your portfolio.",
-    circularImgUrl: "https://i.imgur.com/9bNqJjA.jpeg",
+    title: "Trade",
+    description: "From your profile Overview, list/auction your collectibles for users and your community to acquire.",
+    circularImgUrl: "https://imgur.com/4tPK4CL.png",
     colSpan: "md:col-span-2",
     rowSpan: "md:row-span-1",
   },
