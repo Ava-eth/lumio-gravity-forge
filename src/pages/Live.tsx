@@ -34,16 +34,14 @@ const Live = () => {
             Back to Live Collections
           </Button>
 
-          {/* Collection Info Header */}
+      {/* Collection Info Header */}
           {selectedContract && (
             <Card className="mb-6 border-primary/20 bg-gradient-to-br from-primary/5 to-background rounded-xl">
               <CardContent className="p-4 sm:p-6 md:p-8">
                 <div className="flex flex-col gap-4 sm:gap-6">
                   <div className="flex-1 space-y-3 sm:space-y-4">
                     <div className="flex items-start sm:items-center gap-2 sm:gap-3 flex-wrap">
-                      <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold break-words">
-                        {selectedContract.contract_name}
-                      </h1>
+                      <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold break-words">{selectedContract.contract_name}</h1>
                       {selectedContract.is_verified && (
                         <Badge variant="default" className="text-xs sm:text-sm whitespace-nowrap">
                           ✓ Verified
@@ -74,25 +72,18 @@ const Live = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 md:gap-6 pt-2 sm:pt-4">
                       <div className="space-y-1 bg-background/50 p-3 rounded-lg">
                         <p className="text-xs text-muted-foreground uppercase tracking-wide">Mint Price</p>
-                        <p className="text-xl sm:text-2xl md:text-3xl font-bold text-primary break-words">
-                          {selectedContract.mint_price} G
-                        </p>
+                        <p className="text-xl sm:text-2xl md:text-3xl font-bold text-primary break-words">{selectedContract.mint_price} G</p>
                       </div>
                       <div className="space-y-1 bg-background/50 p-3 rounded-lg">
                         <p className="text-xs text-muted-foreground uppercase tracking-wide">Progress</p>
                         <p className="text-xl sm:text-2xl md:text-3xl font-bold">
                           {selectedContract.total_minted}
-                          <span className="text-sm sm:text-base md:text-lg text-muted-foreground">
-                            /{selectedContract.max_supply}
-                          </span>
+                          <span className="text-sm sm:text-base md:text-lg text-muted-foreground">/{selectedContract.max_supply}</span>
                         </p>
                       </div>
                       <div className="space-y-1 bg-background/50 p-3 rounded-lg">
                         <p className="text-xs text-muted-foreground uppercase tracking-wide">Symbol</p>
-                        <Badge
-                          variant="outline"
-                          className="text-base sm:text-lg md:text-xl font-mono px-2 sm:px-3 py-1 break-all"
-                        >
+                        <Badge variant="outline" className="text-base sm:text-lg md:text-xl font-mono px-2 sm:px-3 py-1 break-all">
                           {selectedContract.contract_symbol}
                         </Badge>
                       </div>
@@ -157,14 +148,14 @@ const Live = () => {
               {publicContracts.map((contract) => (
                 <Card key={contract.contract_id} className="group overflow-hidden hover:shadow-lg transition-all">
                   <div className="relative aspect-[4/3] bg-gradient-to-br from-primary/20 to-primary/5 overflow-hidden">
-                    {contract.display_image || contract.first_nft_image ? (
-                      <img
-                        src={contract.display_image || contract.first_nft_image || ""}
+                    {(contract.display_image || contract.first_nft_image) ? (
+                      <img 
+                        src={contract.display_image || contract.first_nft_image || ''} 
                         alt={contract.contract_name}
                         className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         onError={(e) => {
-                          console.error("Image failed to load:", contract.display_image || contract.first_nft_image);
-                          e.currentTarget.style.display = "none";
+                          console.error('Image failed to load:', contract.display_image || contract.first_nft_image);
+                          e.currentTarget.style.display = 'none';
                         }}
                       />
                     ) : (
@@ -185,16 +176,14 @@ const Live = () => {
                     </div>
                     {contract.is_verified && (
                       <div className="absolute top-2 right-2">
-                        <Badge variant="default" className="text-xs">
-                          Verified
-                        </Badge>
+                        <Badge variant="default" className="text-xs">Verified</Badge>
                       </div>
                     )}
                   </div>
 
                   <CardContent className="p-3">
                     <h3 className="font-semibold text-base mb-1 truncate">{contract.contract_name}</h3>
-
+                    
                     <div className="flex items-center gap-1.5 mb-2">
                       {contract.creator_avatar ? (
                         <img
@@ -236,6 +225,7 @@ const Live = () => {
         </div>
       </section>
 
+      <LiveCollections />
       <Footer />
     </div>
   );
