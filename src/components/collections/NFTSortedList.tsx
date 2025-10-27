@@ -62,11 +62,11 @@ export function NFTSortedList() {
           </div>
         </div>
         {/* --- 1. UPDATED GRID COLS FOR SKELETON --- */}
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-8">
           {Array.from({
             length: 12, // Adjusted skeleton count
           }).map((_, i) => (
-            <Skeleton key={i} className="h-80 w-full rounded-lg" />
+            <Skeleton key={i} className="h-96 w-full rounded-lg" />
           ))}
         </div>
       </div>
@@ -125,7 +125,7 @@ export function NFTSortedList() {
               className={
                 viewMode === "grid"
                   ? // --- 2. UPDATED GRID COLS FOR DISPLAY NFTS ---
-                    "grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4"
+                    "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-8"
                   : "space-y-4"
               }
             >
@@ -154,7 +154,7 @@ export function NFTSortedList() {
               className={
                 viewMode === "grid"
                   ? // --- 3. UPDATED GRID COLS FOR MARKETPLACE LISTINGS ---
-                    "grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4"
+                    "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-8"
                   : "space-y-4"
               }
             >
