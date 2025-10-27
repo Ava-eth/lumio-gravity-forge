@@ -12,6 +12,11 @@ dist
 dist-ssr
 *.local
 
+# Package manager lock files (Lovable uses bun.lockb)
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

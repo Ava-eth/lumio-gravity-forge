@@ -17,7 +17,6 @@ import Contact from "./pages/Contact";
 import About from "./pages/About";
 import Terms from "./pages/Terms";
 import Privacy from "./pages/Privacy";
-import MintedNFTs from "./pages/MintedNFTs";
 import NFTProfile from "./pages/NFTProfile";
 import NotFound from "./pages/NotFound";
 import Games from "./pages/Games";
@@ -59,7 +58,6 @@ const App = () => {
             <Route path="/about" element={<About />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
-            <Route path="/minted-nfts" element={<MintedNFTs />} />
             <Route path="/nft/:collectionAddress/:tokenId" element={<NFTProfile />} />
             <Route path="/games" element={<Games />} />
 
