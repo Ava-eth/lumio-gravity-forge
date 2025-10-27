@@ -37,6 +37,8 @@ export interface SearchResult {
   wallet_address?: string;
   is_verified_creator?: boolean;
   has_g_domain?: boolean;
+  collection_address?: string;
+  token_id?: string;
 }
 
 export function useSearch() {
@@ -46,34 +48,27 @@ export function useSearch() {
   const [isOpen, setIsOpen] = useState(false);
 
   const searchNFTs = async (searchQuery: string) => {
+    // Search in nft_metadata table for on-chain NFTs
     const { data: nfts } = await supabase
-      .from('nfts')
-      .select(`
-        id,
-        name,
-        description,
-        image_url,
-        category,
-        creator_id,
-        users!nfts_creator_id_fkey (
-          display_name,
-          wallet_address
-        ),
-        nft_likes (count)
-      `)
-      .or(`name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%,category.ilike.%${searchQuery}%`)
+      .from('nft_metadata')
+      .select('*')
+      .or(`name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%`)
       .limit(10);
 
-    return nfts?.map(nft => ({
+    const nftResults = nfts?.map(nft => ({
       id: nft.id,
       type: 'nft' as const,
-      title: nft.name,
+      title: nft.name || `NFT #${nft.token_id}`,
       description: nft.description,
       image: nft.image_url,
-      creator: nft.users?.display_name || 'Unknown',
-      wallet_address: nft.users?.wallet_address,
-      likes: nft.nft_likes?.length || 0
+      creator: `${nft.owner_address.slice(0, 6)}...${nft.owner_address.slice(-4)}`,
+      wallet_address: nft.owner_address,
+      collection_address: nft.collection_address,
+      token_id: nft.token_id.toString(),
+      likes: 0
     })) || [];
+
+    return nftResults;
   };
 
   const searchUsers = async (searchQuery: string) => {
@@ -111,33 +106,33 @@ export function useSearch() {
   };
 
   const searchCollections = async (searchQuery: string) => {
-    const { data: collections } = await supabase
-      .from('collections')
+    // Search in user_contracts table for deployed collections
+    const { data: contracts } = await supabase
+      .from('user_contracts')
       .select(`
         id,
-        name,
-        description,
-        featured_image,
-        tags,
-        category,
-        creator_id,
-        users!collections_creator_id_fkey (
+        contract_name,
+        contract_address,
+        display_image,
+        user_id,
+        users!user_contracts_user_id_fkey (
           display_name,
           wallet_address
         )
       `)
-      .or(`name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%,category.ilike.%${searchQuery}%`)
+      .ilike('contract_name', `%${searchQuery}%`)
       .limit(10);
 
-    return collections?.map(collection => ({
-      id: collection.id,
+    return contracts?.map(contract => ({
+      id: contract.id,
       type: 'collection' as const,
-      title: collection.name,
-      description: collection.description,
-      image: collection.featured_image,
-      creator: collection.users?.display_name || 'Unknown',
-      tags: collection.tags || [],
-      wallet_address: collection.users?.wallet_address
+      title: contract.contract_name,
+      description: `Collection on Gravity`,
+      image: contract.display_image,
+      creator: contract.users?.display_name || 'Unknown',
+      tags: [],
+      wallet_address: contract.users?.wallet_address,
+      collection_address: contract.contract_address
     })) || [];
   };
 

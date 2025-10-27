@@ -17,13 +17,19 @@ export function SearchResults({ results, onResultClick }: SearchResultsProps) {
     
     switch (result.type) {
       case 'nft':
-        // Navigate to NFT detail page (when implemented)
+        // Navigate to NFT profile page if we have the data
+        if (result.collection_address && result.token_id !== undefined) {
+          navigate(`/nft/${result.collection_address}/${result.token_id}`);
+        }
         break;
       case 'user':
         navigate(`/profile/${result.wallet_address}`);
         break;
       case 'collection':
-        // Navigate to collection page (when implemented)
+        // Navigate to collection page if we have collection address
+        if (result.collection_address) {
+          navigate(`/collections?collection=${result.collection_address}`);
+        }
         break;
     }
   };
