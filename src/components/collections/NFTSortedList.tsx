@@ -44,29 +44,28 @@ export function NFTSortedList() {
 
   const isLoading = topNFTsLoading || listingsLoading;
 
-  // Combine top NFTs and marketplace listings
-  const displayNFTs = nfts?.length ? nfts : [];
+  // Combine top NFTs and marketplace listings - NO FALLBACKS
+  const displayNFTs = nfts || [];
   const hasListedNFTs = listings.length > 0;
   const hasAuctions = auctions.length > 0;
 
   if (isLoading) {
     return (
       <div className="space-y-6 container mx-auto px-6 py-12">
-        {" "}
-        {/* Added container here */}
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-bold text-foreground">All NFTs</h2>
+        <div className="flex items-center justify-between mb-6">
+          <Skeleton className="h-8 w-32" />
           <div className="flex items-center gap-4">
-            <Skeleton className="h-full w-full" />
-            <Skeleton className="h-full w-full" />
+            <Skeleton className="h-10 w-40" />
+            <Skeleton className="h-10 w-20" />
           </div>
         </div>
-        {/* --- 1. UPDATED GRID COLS FOR SKELETON --- */}
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          {Array.from({
-            length: 12, // Adjusted skeleton count
-          }).map((_, i) => (
-            <Skeleton key={i} className="h-80 w-full rounded-lg" />
+          {Array.from({ length: 12 }).map((_, i) => (
+            <div key={i} className="space-y-3">
+              <Skeleton className="aspect-square w-full rounded-lg" />
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+            </div>
           ))}
         </div>
       </div>
