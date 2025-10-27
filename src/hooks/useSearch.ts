@@ -74,7 +74,9 @@ export function useSearch() {
   const searchUsers = async (searchQuery: string) => {
     // Check if searching by .g domain
     let resolvedWallet: string | null = null;
-    if (searchQuery.toLowerCase().endsWith('.g')) {
+    const isGDomainSearch = searchQuery.toLowerCase().endsWith('.g');
+    
+    if (isGDomainSearch) {
       resolvedWallet = await resolveGDomain(searchQuery);
     }
 
@@ -85,7 +87,10 @@ export function useSearch() {
 
     // If we resolved a .g domain, search by wallet address
     if (resolvedWallet) {
-      query = query.eq('wallet_address', resolvedWallet);
+      query = query.eq('wallet_address', resolvedWallet.toLowerCase());
+    } else if (isGDomainSearch) {
+      // If it's a .g search but didn't resolve, also check display_name for .g domains
+      query = query.or(`display_name.ilike.%${searchQuery}%,wallet_address.ilike.%${searchQuery}%`);
     } else {
       // Normal search: display_name, bio, or wallet_address
       query = query.or(`display_name.ilike.%${searchQuery}%,bio.ilike.%${searchQuery}%,wallet_address.ilike.%${searchQuery}%`);
