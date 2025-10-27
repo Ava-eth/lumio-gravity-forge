@@ -184,7 +184,7 @@ const Index = () => {
                         href="#"
                         className="mt-auto pt-4 font-semibold text-blue-600 dark:text-blue-400 hover:underline"
                       >
-                        Learn more &rarr;
+                        Learn more;
                       </a>
                     </div>
                   </div>
