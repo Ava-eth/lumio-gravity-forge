@@ -17,10 +17,12 @@ import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { useAccount } from "wagmi";
 
 export function MessagesCenter() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { address } = useAccount();
   const [selectedMessage, setSelectedMessage] = useState<any>(null);
   const [adminNotes, setAdminNotes] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -128,11 +130,11 @@ export function MessagesCenter() {
   }, [selectedMessage]);
 
   const handleSendReply = async () => {
-    if (!replyMessage.trim() || !selectedMessage) return;
+    if (!replyMessage.trim() || !selectedMessage || !address) return;
 
     try {
       const { error } = await supabase.from("chat_messages").insert({
-        sender_wallet: "admin",
+        sender_wallet: address.toLowerCase(),
         receiver_wallet: selectedMessage.user_wallet,
         message: replyMessage.trim(),
         read: false,
