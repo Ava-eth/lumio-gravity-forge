@@ -54,7 +54,7 @@ export default function Games() {
       <Navbar />
 
       {/* Hero Section */}
-      <section className="relative py-20 px-4 bg-bg-[url('https://imgur.com/wGlqzgN.png')]  border-b border-border">
+      <section className="relative py-20 px-4 bg-[url('https://imgur.com/wGlqzgN.png')]  border-b border-border">
         <div className="container mx-auto text-center">
           <div className="flex items-center justify-center gap-3 mb-6">
             <Gamepad2 className="w-12 h-12 text-primary" />
