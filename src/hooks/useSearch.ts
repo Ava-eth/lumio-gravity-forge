@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
 const GRAVITY_CHAIN_ID = 1625;
@@ -141,54 +141,54 @@ export function useSearch() {
     })) || [];
   };
 
-  const performSearch = useCallback(async (searchQuery: string) => {
-    if (!searchQuery.trim()) {
-      setResults([]);
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const [nftResults, userResults, collectionResults] = await Promise.all([
-        searchNFTs(searchQuery),
-        searchUsers(searchQuery),
-        searchCollections(searchQuery)
-      ]);
-
-      const allResults = [...nftResults, ...userResults, ...collectionResults];
-      
-      // Sort by relevance (exact matches first, then partial matches)
-      allResults.sort((a, b) => {
-        const aExact = a.title.toLowerCase().includes(searchQuery.toLowerCase());
-        const bExact = b.title.toLowerCase().includes(searchQuery.toLowerCase());
-        
-        if (aExact && !bExact) return -1;
-        if (!aExact && bExact) return 1;
-        
-        // Secondary sort by likes for NFTs
-        if (a.type === 'nft' && b.type === 'nft') {
-          return (b.likes || 0) - (a.likes || 0);
-        }
-        
-        return 0;
-      });
-
-      setResults(allResults);
-    } catch (error) {
-      console.error('Search error:', error);
-      setResults([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
+    const performSearch = async () => {
+      if (!query.trim()) {
+        setResults([]);
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const [nftResults, userResults, collectionResults] = await Promise.all([
+          searchNFTs(query),
+          searchUsers(query),
+          searchCollections(query)
+        ]);
+
+        const allResults = [...nftResults, ...userResults, ...collectionResults];
+        
+        // Sort by relevance (exact matches first, then partial matches)
+        allResults.sort((a, b) => {
+          const aExact = a.title.toLowerCase().includes(query.toLowerCase());
+          const bExact = b.title.toLowerCase().includes(query.toLowerCase());
+          
+          if (aExact && !bExact) return -1;
+          if (!aExact && bExact) return 1;
+          
+          // Secondary sort by likes for NFTs
+          if (a.type === 'nft' && b.type === 'nft') {
+            return (b.likes || 0) - (a.likes || 0);
+          }
+          
+          return 0;
+        });
+
+        setResults(allResults);
+      } catch (error) {
+        console.error('Search error:', error);
+        setResults([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     const timeoutId = setTimeout(() => {
-      performSearch(query);
+      performSearch();
     }, 300);
 
     return () => clearTimeout(timeoutId);
-  }, [query, performSearch]);
+  }, [query]);
 
   return {
     query,
@@ -196,7 +196,6 @@ export function useSearch() {
     results,
     loading,
     isOpen,
-    setIsOpen,
-    performSearch
+    setIsOpen
   };
 }
