@@ -44,9 +44,9 @@ const onboardingData = [
     rowSpan: "md:row-span-1",
   },
   {
-    title: "Buy Your First NFT",
-    description: "Explore the marketplace and discover trending collections to buy.",
-    circularImgUrl: "https://i.imgur.com/7XqYtFm.jpeg",
+    title: "Earn commissions and reward",
+    description: "You earn commission based on your engagement and sales with your artwork.",
+    circularImgUrl: "https://imgur.com/xoa6HSG.png",
     colSpan: "md:col-span-1",
     rowSpan: "md:row-span-1",
   },
