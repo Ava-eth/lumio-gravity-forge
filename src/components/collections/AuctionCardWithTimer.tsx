@@ -50,129 +50,133 @@ export function AuctionCardWithTimer({
   const royaltyPercentage = bidValue > 0 ? ((royaltyAmount / bidValue) * 100).toFixed(2) : "0";
 
   return (
-    <div
-      key={`${auction.collection}-${auction.tokenId.toString()}`}
-      className="border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card"
-    >
-      <div className="relative">
-        <img 
-          src={auction.metadata?.image || '/placeholder.svg'} 
-          alt={auction.metadata?.name || `NFT #${auction.tokenId.toString()}`} 
-          className="w-full h-56 object-cover" 
+    <div className="group overflow-hidden border-border bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-lumio-primary/20 rounded-lg">
+      <div className="relative aspect-square overflow-hidden cursor-pointer">
+        <img
+          src={auction.metadata?.image || "/placeholder.svg"}
+          alt={auction.metadata?.name || `NFT #${auction.tokenId.toString()}`}
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
         />
-        <div className="absolute top-2 right-2 flex flex-col gap-2">
-          <span className="bg-primary text-primary-foreground px-2 py-1 rounded-md text-xs font-medium">
-            Auction
-          </span>
-          <span className={`${isEnded ? 'bg-destructive' : 'bg-secondary'} text-secondary-foreground px-2 py-1 rounded-md text-xs font-medium flex items-center gap-1`}>
-            <Clock className="w-3 h-3" />
-            {timeLeft}
-          </span>
-        </div>
-      </div>
-      <div className="p-4 space-y-2">
-        <h3 className="font-bold text-lg truncate">
-          {auction.metadata?.name || `NFT #${auction.tokenId.toString()}`}
-        </h3>
-        <p className="text-sm text-muted-foreground truncate">
-          {auction.metadata?.description || 'No description'}
-        </p>
-        <div className="space-y-1">
-          <p className="text-xs text-muted-foreground">
-            Min Bid: <span className="font-semibold">{formatEther(auction.minBid)} G</span>
-          </p>
-          {auction.highestBid > 0n && (
-            <p className="text-xs text-muted-foreground">
-              Current: <span className="font-semibold text-primary">{formatEther(auction.highestBid)} G</span>
+        
+        {/* Hover overlay with details */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+          <div className="absolute inset-0 p-6 flex flex-col justify-end">
+            <h3 className="font-semibold text-xl mb-2 text-white truncate">
+              {auction.metadata?.name || `NFT #${auction.tokenId.toString()}`}
+            </h3>
+            <p className="text-white/80 text-base mb-4 truncate">
+              {auction.metadata?.description || "No description"}
             </p>
-          )}
-        </div>
-        <Dialog open={bidDialogOpen && selectedAuction?.tokenId === auction.tokenId} onOpenChange={(open) => {
-          setBidDialogOpen(open);
-          if (!open) {
-            setSelectedAuction(null);
-            setBidAmount("");
-          }
-        }}>
-          <DialogTrigger asChild>
-            <Button 
-              className="w-full mt-2" 
-              size="sm"
-              onClick={() => onBidClick(auction)}
-              disabled={isEnded}
-            >
-              <Gavel className="w-4 h-4 mr-2" />
-              {isEnded ? "Auction Ended" : "Place Bid"}
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Place Bid</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <p className="text-sm text-muted-foreground">
-                  Minimum bid: <span className="font-semibold">{formatEther(auction.minBid)} G</span>
-                </p>
-                {auction.highestBid > 0n && (
-                  <p className="text-sm text-muted-foreground">
-                    Current bid: <span className="font-semibold text-primary">{formatEther(auction.highestBid)} G</span>
-                  </p>
-                )}
-                <p className="text-sm flex items-center gap-2">
-                  <Clock className="w-4 h-4" />
-                  Time left: <span className="font-semibold">{timeLeft}</span>
-                </p>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Your Bid (G)</label>
-                <Input
-                  type="number"
-                  step="0.0001"
-                  placeholder="Enter bid amount"
-                  value={bidAmount}
-                  onChange={(e) => setBidAmount(e.target.value)}
-                />
+            
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div className="px-3 py-2 bg-white/10 backdrop-blur-sm rounded-full">
+                  <Clock className="w-4 h-4 text-white inline mr-1" />
+                  <span className="text-white text-sm">{timeLeft}</span>
+                </div>
               </div>
               
-              {bidAmount && parseFloat(bidAmount) > 0 && (
-                <div className="rounded-lg bg-muted p-4 space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Your bid</span>
-                    <span className="font-medium">{parseFloat(bidAmount).toFixed(4)} G</span>
+              <div className="text-right">
+                <p className="text-sm text-white/60 mb-1">
+                  {auction.highestBid > 0n ? "Current Bid" : "Min Bid"}
+                </p>
+                <p className="font-bold text-lg text-white">
+                  {auction.highestBid > 0n 
+                    ? formatEther(auction.highestBid) 
+                    : formatEther(auction.minBid)
+                  } G
+                </p>
+              </div>
+            </div>
+
+            <Dialog open={bidDialogOpen && selectedAuction?.tokenId === auction.tokenId} onOpenChange={(open) => {
+              setBidDialogOpen(open);
+              if (!open) {
+                setSelectedAuction(null);
+                setBidAmount("");
+              }
+            }}>
+              <DialogTrigger asChild>
+                <Button 
+                  className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90 py-6" 
+                  size="lg"
+                  onClick={() => onBidClick(auction)}
+                  disabled={isEnded}
+                >
+                  <Gavel className="w-5 h-5 mr-2" />
+                  {isEnded ? "Auction Ended" : "Place Bid"}
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Place Bid</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <p className="text-sm text-muted-foreground">
+                      Minimum bid: <span className="font-semibold">{formatEther(auction.minBid)} G</span>
+                    </p>
+                    {auction.highestBid > 0n && (
+                      <p className="text-sm text-muted-foreground">
+                        Current bid: <span className="font-semibold text-primary">{formatEther(auction.highestBid)} G</span>
+                      </p>
+                    )}
+                    <p className="text-sm flex items-center gap-2">
+                      <Clock className="w-4 h-4" />
+                      Time left: <span className="font-semibold">{timeLeft}</span>
+                    </p>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Platform fee (2.5%)</span>
-                    <span className="font-medium">{(parseFloat(bidAmount) * 0.025).toFixed(4)} G</span>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Your Bid (G)</label>
+                    <Input
+                      type="number"
+                      step="0.0001"
+                      placeholder="Enter bid amount"
+                      value={bidAmount}
+                      onChange={(e) => setBidAmount(e.target.value)}
+                    />
                   </div>
-                  {parseFloat(royaltyPercentage) > 0 && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Collection royalty ({royaltyPercentage}%)</span>
-                      <span className="font-medium">{(parseFloat(bidAmount) * (parseFloat(royaltyPercentage) / 100)).toFixed(4)} G</span>
+                  
+                  {bidAmount && parseFloat(bidAmount) > 0 && (
+                    <div className="rounded-lg bg-muted p-4 space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Your bid</span>
+                        <span className="font-medium">{parseFloat(bidAmount).toFixed(4)} G</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Platform fee (2.5%)</span>
+                        <span className="font-medium">{(parseFloat(bidAmount) * 0.025).toFixed(4)} G</span>
+                      </div>
+                      {parseFloat(royaltyPercentage) > 0 && (
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Collection royalty ({royaltyPercentage}%)</span>
+                          <span className="font-medium">{(parseFloat(bidAmount) * (parseFloat(royaltyPercentage) / 100)).toFixed(4)} G</span>
+                        </div>
+                      )}
+                      <div className="border-t pt-2 flex justify-between">
+                        <span className="font-medium">Seller receives</span>
+                        <span className="font-bold">
+                          {(parseFloat(bidAmount) * (1 - 0.025 - (parseFloat(royaltyPercentage) / 100))).toFixed(4)} G
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-2">
+                        If you win, the fees will be deducted from your bid and sent to platform & royalty receiver.
+                      </p>
                     </div>
                   )}
-                  <div className="border-t pt-2 flex justify-between">
-                    <span className="font-medium">Seller receives</span>
-                    <span className="font-bold">
-                      {(parseFloat(bidAmount) * (1 - 0.025 - (parseFloat(royaltyPercentage) / 100))).toFixed(4)} G
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-2">
-                    If you win, the fees will be deducted from your bid and sent to platform & royalty receiver.
-                  </p>
-                </div>
-              )}
 
-              <Button 
-                onClick={handlePlaceBid} 
-                className="w-full"
-                disabled={isPending || !bidAmount}
-              >
-                {isPending ? "Placing Bid..." : "Confirm Bid"}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+                  <Button 
+                    onClick={handlePlaceBid} 
+                    className="w-full"
+                    disabled={isPending || !bidAmount}
+                  >
+                    {isPending ? "Placing Bid..." : "Confirm Bid"}
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </div>
       </div>
     </div>
   );
