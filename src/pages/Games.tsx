@@ -14,35 +14,8 @@ const gameGenres = [
   { id: "strategy", name: "Strategy", icon: Trophy },
 ];
 
-const demoGames = [
-  {
-    id: 1,
-    title: "Gravity Quest",
-    genre: "rpg",
-    description: "Epic blockchain RPG with NFT characters",
-    image: "/placeholder.svg",
-    players: "1.2k",
-    status: "Coming Soon",
-  },
-  {
-    id: 2,
-    title: "Speed Racers",
-    genre: "racing",
-    description: "High-speed NFT racing on Gravity",
-    image: "/placeholder.svg",
-    players: "850",
-    status: "Beta",
-  },
-  {
-    id: 3,
-    title: "Battle Arena",
-    genre: "action",
-    description: "PvP battles with NFT weapons",
-    image: "/placeholder.svg",
-    players: "2.5k",
-    status: "Live",
-  },
-];
+// --- 1. Removed all demo games ---
+const demoGames: any[] = []; // Set to an empty array
 
 export default function Games() {
   const [selectedGenre, setSelectedGenre] = useState("all");
@@ -109,6 +82,7 @@ export default function Games() {
               </p>
             </div>
 
+            {/* --- 2. This .map() block will now not render anything --- */}
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
               {filteredGames.map((game) => (
                 <Card
@@ -140,6 +114,7 @@ export default function Games() {
               ))}
             </div>
 
+            {/* --- 3. This block will now always show (unless 'all' is selected and demoGames is empty) --- */}
             {filteredGames.length === 0 && (
               <div className="text-center py-12">
                 <Gamepad2 className="w-16 h-16 mx-auto mb-4 text-muted-foreground opacity-50" />
