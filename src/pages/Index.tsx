@@ -10,8 +10,6 @@ import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { ChevronDown } from "lucide-react"; // Icon for the collapse button
 
-// Test commit - checking Lovable.dev integration
-
 // --- Onboarding Data (unchanged) ---
 const onboardingData = [
   {

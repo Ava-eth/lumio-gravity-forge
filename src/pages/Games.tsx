@@ -33,7 +33,7 @@ export default function Games() {
             <h1 className="text-5xl font-bold bg-white to-accent bg-clip-text">Gaming Hub</h1>
           </div>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-8">
-            Experience the future of gaming on Gravity Network. Play, earn, and own your in-game assets as collectibles.
+            Experience the future of gaming on Gravity Network. Play, earn, and own your in-game assets as NFTs.
           </p>
           <div className="flex gap-4 justify-center">
             <Badge variant="secondary" className="text-lg py-2 px-4">
