@@ -422,232 +422,423 @@ export const PLATFORM_FEES = {
 export const MARKETPLACE_CONTRACT_ADDRESS = '0x44df6Ca355F1E09D14b6BfAf3370a27d1b2BBb99' as const;
 
 export const MARKETPLACE_ABI = [
+  // Constructor
   {
-    inputs: [{ name: 'collection', type: 'address' }, { name: 'tokenId', type: 'uint256' }],
-    name: 'approveNFTForMarketplace',
+    inputs: [{ internalType: "address", name: "_treasury", type: "address" }],
+    stateMutability: "nonpayable",
+    type: "constructor"
+  },
+  // UI-only approval function (actual approval happens via ERC721)
+  {
+    inputs: [
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "tokenId", type: "uint256" }
+    ],
+    name: "approveNFTForMarketplace",
     outputs: [],
-    stateMutability: 'nonpayable',
-    type: 'function',
+    stateMutability: "nonpayable",
+    type: "function"
+  },
+  // Listing functions
+  {
+    inputs: [
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "tokenId", type: "uint256" },
+      { internalType: "uint256", name: "price", type: "uint256" },
+      { internalType: "bool", name: "isPrivate", type: "bool" },
+      { internalType: "address", name: "allowedBuyer", type: "address" }
+    ],
+    name: "listNFT",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function"
   },
   {
     inputs: [
-      { name: 'collection', type: 'address' },
-      { name: 'tokenId', type: 'uint256' },
-      { name: 'price', type: 'uint256' },
-      { name: 'isPrivate', type: 'bool' },
-      { name: 'allowedBuyer', type: 'address' },
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "tokenId", type: "uint256" }
     ],
-    name: 'listNFT',
+    name: "delistNFT",
     outputs: [],
-    stateMutability: 'nonpayable',
-    type: 'function',
-  },
-  {
-    inputs: [{ name: 'collection', type: 'address' }, { name: 'tokenId', type: 'uint256' }],
-    name: 'delistNFT',
-    outputs: [],
-    stateMutability: 'nonpayable',
-    type: 'function',
-  },
-  {
-    inputs: [{ name: 'collection', type: 'address' }, { name: 'tokenId', type: 'uint256' }],
-    name: 'buyNFT',
-    outputs: [],
-    stateMutability: 'payable',
-    type: 'function',
+    stateMutability: "nonpayable",
+    type: "function"
   },
   {
     inputs: [
-      { name: 'collection', type: 'address' },
-      { name: 'tokenId', type: 'uint256' },
-      { name: 'minBid', type: 'uint256' },
-      { name: 'duration', type: 'uint256' },
-      { name: 'isPrivate', type: 'bool' },
-      { name: 'allowedBidder', type: 'address' },
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "tokenId", type: "uint256" }
     ],
-    name: 'createAuction',
+    name: "buyNFT",
     outputs: [],
-    stateMutability: 'nonpayable',
-    type: 'function',
+    stateMutability: "payable",
+    type: "function"
+  },
+  // Auction functions
+  {
+    inputs: [
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "tokenId", type: "uint256" },
+      { internalType: "uint256", name: "minBid", type: "uint256" },
+      { internalType: "uint256", name: "duration", type: "uint256" },
+      { internalType: "bool", name: "isPrivate", type: "bool" },
+      { internalType: "address", name: "allowedBidder", type: "address" }
+    ],
+    name: "createAuction",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function"
   },
   {
-    inputs: [{ name: 'collection', type: 'address' }, { name: 'tokenId', type: 'uint256' }],
-    name: 'placeBid',
+    inputs: [
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "tokenId", type: "uint256" }
+    ],
+    name: "placeBid",
     outputs: [],
-    stateMutability: 'payable',
-    type: 'function',
+    stateMutability: "payable",
+    type: "function"
   },
   {
-    inputs: [{ name: 'collection', type: 'address' }, { name: 'tokenId', type: 'uint256' }],
-    name: 'endAuction',
+    inputs: [
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "tokenId", type: "uint256" }
+    ],
+    name: "cancelAuction",
     outputs: [],
-    stateMutability: 'nonpayable',
-    type: 'function',
+    stateMutability: "nonpayable",
+    type: "function"
   },
   {
-    inputs: [{ name: 'collection', type: 'address' }, { name: 'tokenId', type: 'uint256' }],
-    name: 'cancelAuction',
+    inputs: [
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "tokenId", type: "uint256" }
+    ],
+    name: "endAuction",
     outputs: [],
-    stateMutability: 'nonpayable',
-    type: 'function',
+    stateMutability: "nonpayable",
+    type: "function"
+  },
+  // Withdrawals
+  {
+    inputs: [],
+    name: "withdrawPending",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function"
+  },
+  {
+    inputs: [{ internalType: "address", name: "to", type: "address" }],
+    name: "withdrawDust",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function"
+  },
+  // View functions
+  {
+    inputs: [],
+    name: "getFactoryCollections",
+    outputs: [{ internalType: "address[]", name: "", type: "address[]" }],
+    stateMutability: "view",
+    type: "function"
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "tokenId", type: "uint256" }
+    ],
+    name: "getTokenURI",
+    outputs: [{ internalType: "string", name: "", type: "string" }],
+    stateMutability: "view",
+    type: "function"
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "tokenId", type: "uint256" }
+    ],
+    name: "getListingWithURI",
+    outputs: [
+      {
+        components: [
+          { internalType: "address", name: "collection", type: "address" },
+          { internalType: "uint256", name: "tokenId", type: "uint256" },
+          { internalType: "address", name: "seller", type: "address" },
+          { internalType: "uint256", name: "price", type: "uint256" },
+          { internalType: "bool", name: "active", type: "bool" },
+          { internalType: "bool", name: "isPrivate", type: "bool" },
+          { internalType: "address", name: "allowedBuyer", type: "address" }
+        ],
+        internalType: "struct LumioMarketplace.Listing",
+        name: "listing",
+        type: "tuple"
+      },
+      { internalType: "string", name: "tokenURI", type: "string" }
+    ],
+    stateMutability: "view",
+    type: "function"
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "tokenId", type: "uint256" }
+    ],
+    name: "getAuctionWithURI",
+    outputs: [
+      {
+        components: [
+          { internalType: "address", name: "collection", type: "address" },
+          { internalType: "uint256", name: "tokenId", type: "uint256" },
+          { internalType: "address", name: "seller", type: "address" },
+          { internalType: "uint256", name: "minBid", type: "uint256" },
+          { internalType: "uint256", name: "highestBid", type: "uint256" },
+          { internalType: "address", name: "highestBidder", type: "address" },
+          { internalType: "uint256", name: "endTime", type: "uint256" },
+          { internalType: "bool", name: "active", type: "bool" },
+          { internalType: "bool", name: "isPrivate", type: "bool" },
+          { internalType: "address", name: "allowedBidder", type: "address" }
+        ],
+        internalType: "struct LumioMarketplace.Auction",
+        name: "auction",
+        type: "tuple"
+      },
+      { internalType: "string", name: "tokenURI", type: "string" }
+    ],
+    stateMutability: "view",
+    type: "function"
+  },
+  {
+    inputs: [{ internalType: "address", name: "collection", type: "address" }],
+    name: "getCollectionInfo",
+    outputs: [
+      { internalType: "string", name: "name", type: "string" },
+      { internalType: "string", name: "symbol", type: "string" }
+    ],
+    stateMutability: "view",
+    type: "function"
+  },
+  // State variables
+  {
+    inputs: [],
+    name: "FACTORY_ADDRESS",
+    outputs: [{ internalType: "address", name: "", type: "address" }],
+    stateMutability: "view",
+    type: "function"
   },
   {
     inputs: [],
-    name: 'withdrawPending',
-    outputs: [],
-    stateMutability: 'nonpayable',
-    type: 'function',
-  },
-  {
-    inputs: [{ name: '', type: 'address' }],
-    name: 'pendingWithdrawals',
-    outputs: [{ name: '', type: 'uint256' }],
-    stateMutability: 'view',
-    type: 'function',
-  },
-  {
-    inputs: [{ name: '', type: 'address' }, { name: '', type: 'uint256' }],
-    name: 'listings',
-    outputs: [
-      { name: 'collection', type: 'address' },
-      { name: 'tokenId', type: 'uint256' },
-      { name: 'seller', type: 'address' },
-      { name: 'price', type: 'uint256' },
-      { name: 'active', type: 'bool' },
-      { name: 'isPrivate', type: 'bool' },
-      { name: 'allowedBuyer', type: 'address' },
-    ],
-    stateMutability: 'view',
-    type: 'function',
-  },
-  {
-    inputs: [{ name: '', type: 'address' }, { name: '', type: 'uint256' }],
-    name: 'auctions',
-    outputs: [
-      { name: 'collection', type: 'address' },
-      { name: 'tokenId', type: 'uint256' },
-      { name: 'seller', type: 'address' },
-      { name: 'minBid', type: 'uint256' },
-      { name: 'highestBid', type: 'uint256' },
-      { name: 'highestBidder', type: 'address' },
-      { name: 'endTime', type: 'uint256' },
-      { name: 'active', type: 'bool' },
-      { name: 'isPrivate', type: 'bool' },
-      { name: 'allowedBidder', type: 'address' },
-    ],
-    stateMutability: 'view',
-    type: 'function',
-  },
-  {
-    inputs: [{ name: 'collection', type: 'address' }, { name: 'tokenId', type: 'uint256' }],
-    name: 'getNFTDetails',
-    outputs: [
-      { name: 'owner', type: 'address' },
-      { name: 'price', type: 'uint256' },
-      { name: 'active', type: 'bool' },
-      { name: 'metadataURI', type: 'string' },
-      { name: 'formattedPrice', type: 'string' },
-    ],
-    stateMutability: 'view',
-    type: 'function',
+    name: "factory",
+    outputs: [{ internalType: "address", name: "", type: "address" }],
+    stateMutability: "view",
+    type: "function"
   },
   {
     inputs: [],
-    name: 'getFactoryCollections',
-    outputs: [{ name: '', type: 'address[]' }],
-    stateMutability: 'view',
-    type: 'function',
+    name: "marketplaceFee",
+    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function"
+  },
+  {
+    inputs: [],
+    name: "treasury",
+    outputs: [{ internalType: "address", name: "", type: "address" }],
+    stateMutability: "view",
+    type: "function"
+  },
+  {
+    inputs: [{ internalType: "address", name: "", type: "address" }],
+    name: "allowedCollections",
+    outputs: [{ internalType: "bool", name: "", type: "bool" }],
+    stateMutability: "view",
+    type: "function"
+  },
+  {
+    inputs: [{ internalType: "address", name: "", type: "address" }],
+    name: "pendingWithdrawals",
+    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function"
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "", type: "address" },
+      { internalType: "uint256", name: "", type: "uint256" }
+    ],
+    name: "listings",
+    outputs: [
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "tokenId", type: "uint256" },
+      { internalType: "address", name: "seller", type: "address" },
+      { internalType: "uint256", name: "price", type: "uint256" },
+      { internalType: "bool", name: "active", type: "bool" },
+      { internalType: "bool", name: "isPrivate", type: "bool" },
+      { internalType: "address", name: "allowedBuyer", type: "address" }
+    ],
+    stateMutability: "view",
+    type: "function"
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "", type: "address" },
+      { internalType: "uint256", name: "", type: "uint256" }
+    ],
+    name: "auctions",
+    outputs: [
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "tokenId", type: "uint256" },
+      { internalType: "address", name: "seller", type: "address" },
+      { internalType: "uint256", name: "minBid", type: "uint256" },
+      { internalType: "uint256", name: "highestBid", type: "uint256" },
+      { internalType: "address", name: "highestBidder", type: "address" },
+      { internalType: "uint256", name: "endTime", type: "uint256" },
+      { internalType: "bool", name: "active", type: "bool" },
+      { internalType: "bool", name: "isPrivate", type: "bool" },
+      { internalType: "address", name: "allowedBidder", type: "address" }
+    ],
+    stateMutability: "view",
+    type: "function"
+  },
+  // Admin functions
+  {
+    inputs: [],
+    name: "pause",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function"
+  },
+  {
+    inputs: [],
+    name: "unpause",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function"
+  },
+  // Events
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, internalType: "address", name: "collection", type: "address" },
+      { indexed: true, internalType: "address", name: "owner", type: "address" },
+      { indexed: true, internalType: "uint256", name: "tokenId", type: "uint256" }
+    ],
+    name: "NFTApproved",
+    type: "event"
   },
   {
     anonymous: false,
     inputs: [
-      { indexed: true, name: 'collection', type: 'address' },
-      { indexed: true, name: 'tokenId', type: 'uint256' },
-      { indexed: false, name: 'seller', type: 'address' },
-      { indexed: false, name: 'price', type: 'uint256' },
-      { indexed: false, name: 'isPrivate', type: 'bool' }
+      { indexed: true, internalType: "address", name: "collection", type: "address" },
+      { indexed: true, internalType: "uint256", name: "tokenId", type: "uint256" },
+      { indexed: false, internalType: "address", name: "seller", type: "address" },
+      { indexed: false, internalType: "uint256", name: "price", type: "uint256" },
+      { indexed: false, internalType: "bool", name: "isPrivate", type: "bool" }
     ],
-    name: 'NFTListed',
-    type: 'event',
+    name: "NFTListed",
+    type: "event"
   },
   {
     anonymous: false,
     inputs: [
-      { indexed: true, name: 'collection', type: 'address' },
-      { indexed: true, name: 'tokenId', type: 'uint256' },
-      { indexed: false, name: 'buyer', type: 'address' },
-      { indexed: false, name: 'price', type: 'uint256' }
+      { indexed: true, internalType: "address", name: "collection", type: "address" },
+      { indexed: true, internalType: "uint256", name: "tokenId", type: "uint256" },
+      { indexed: false, internalType: "address", name: "buyer", type: "address" },
+      { indexed: false, internalType: "uint256", name: "price", type: "uint256" }
     ],
-    name: 'NFTSold',
-    type: 'event',
+    name: "NFTSold",
+    type: "event"
   },
   {
     anonymous: false,
     inputs: [
-      { indexed: true, name: 'collection', type: 'address' },
-      { indexed: true, name: 'tokenId', type: 'uint256' }
+      { indexed: true, internalType: "address", name: "collection", type: "address" },
+      { indexed: true, internalType: "uint256", name: "tokenId", type: "uint256" }
     ],
-    name: 'NFTDelisted',
-    type: 'event',
+    name: "NFTDelisted",
+    type: "event"
   },
   {
     anonymous: false,
     inputs: [
-      { indexed: true, name: 'collection', type: 'address' },
-      { indexed: true, name: 'tokenId', type: 'uint256' },
-      { indexed: false, name: 'minBid', type: 'uint256' },
-      { indexed: false, name: 'endTime', type: 'uint256' },
-      { indexed: false, name: 'isPrivate', type: 'bool' }
+      { indexed: true, internalType: "address", name: "collection", type: "address" },
+      { indexed: true, internalType: "uint256", name: "tokenId", type: "uint256" },
+      { indexed: false, internalType: "uint256", name: "minBid", type: "uint256" },
+      { indexed: false, internalType: "uint256", name: "endTime", type: "uint256" },
+      { indexed: false, internalType: "bool", name: "isPrivate", type: "bool" }
     ],
-    name: 'AuctionCreated',
-    type: 'event',
+    name: "AuctionCreated",
+    type: "event"
   },
   {
     anonymous: false,
     inputs: [
-      { indexed: true, name: 'collection', type: 'address' },
-      { indexed: true, name: 'tokenId', type: 'uint256' },
-      { indexed: false, name: 'bidder', type: 'address' },
-      { indexed: false, name: 'bid', type: 'uint256' }
+      { indexed: true, internalType: "address", name: "collection", type: "address" },
+      { indexed: true, internalType: "uint256", name: "tokenId", type: "uint256" },
+      { indexed: false, internalType: "address", name: "bidder", type: "address" },
+      { indexed: false, internalType: "uint256", name: "bid", type: "uint256" }
     ],
-    name: 'BidPlaced',
-    type: 'event',
+    name: "BidPlaced",
+    type: "event"
   },
   {
     anonymous: false,
     inputs: [
-      { indexed: true, name: 'collection', type: 'address' },
-      { indexed: true, name: 'tokenId', type: 'uint256' },
-      { indexed: false, name: 'winner', type: 'address' },
-      { indexed: false, name: 'amount', type: 'uint256' }
+      { indexed: true, internalType: "address", name: "collection", type: "address" },
+      { indexed: true, internalType: "uint256", name: "tokenId", type: "uint256" },
+      { indexed: false, internalType: "address", name: "winner", type: "address" },
+      { indexed: false, internalType: "uint256", name: "amount", type: "uint256" }
     ],
-    name: 'AuctionEnded',
-    type: 'event',
+    name: "AuctionEnded",
+    type: "event"
   },
   {
     anonymous: false,
     inputs: [
-      { indexed: true, name: 'collection', type: 'address' },
-      { indexed: true, name: 'tokenId', type: 'uint256' }
+      { indexed: true, internalType: "address", name: "collection", type: "address" },
+      { indexed: true, internalType: "uint256", name: "tokenId", type: "uint256" }
     ],
-    name: 'AuctionCancelled',
-    type: 'event',
+    name: "AuctionCancelled",
+    type: "event"
   },
   {
     anonymous: false,
     inputs: [
-      { indexed: true, name: 'user', type: 'address' },
-      { indexed: false, name: 'amount', type: 'uint256' }
+      { indexed: true, internalType: "address", name: "user", type: "address" },
+      { indexed: false, internalType: "uint256", name: "amount", type: "uint256" }
     ],
-    name: 'Withdrawal',
-    type: 'event',
+    name: "Withdrawal",
+    type: "event"
   },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, internalType: "address", name: "to", type: "address" },
+      { indexed: false, internalType: "uint256", name: "amount", type: "uint256" }
+    ],
+    name: "AdminDustWithdrawn",
+    type: "event"
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, internalType: "address", name: "collection", type: "address" },
+      { indexed: false, internalType: "bool", name: "allowed", type: "bool" }
+    ],
+    name: "CollectionAllowed",
+    type: "event"
+  }
 ] as const;
 
 // ERC20 Token Factory Configuration
 export const ERC20_FACTORY_CONFIG = {
   address: "0x5038D8374f36bD307a183eAD6eC44289a883Db42",
   abi: [
+    // Constructor
+    {
+      inputs: [],
+      stateMutability: "nonpayable",
+      type: "constructor"
+    },
+    // State variables
     {
       inputs: [],
       name: "DEPLOYMENT_FEE",
@@ -655,6 +846,21 @@ export const ERC20_FACTORY_CONFIG = {
       stateMutability: "view",
       type: "function"
     },
+    {
+      inputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      name: "deployedTokens",
+      outputs: [{ internalType: "address", name: "", type: "address" }],
+      stateMutability: "view",
+      type: "function"
+    },
+    {
+      inputs: [],
+      name: "owner",
+      outputs: [{ internalType: "address", name: "", type: "address" }],
+      stateMutability: "view",
+      type: "function"
+    },
+    // Main functions
     {
       inputs: [
         { internalType: "string", name: "_name", type: "string" },
@@ -685,6 +891,7 @@ export const ERC20_FACTORY_CONFIG = {
       stateMutability: "nonpayable",
       type: "function"
     },
+    // Events
     {
       anonymous: false,
       inputs: [
@@ -694,15 +901,7 @@ export const ERC20_FACTORY_CONFIG = {
         { indexed: false, internalType: "string", name: "symbol", type: "string" },
         { indexed: false, internalType: "uint256", name: "supply", type: "uint256" }
       ],
-      name: "DeployToken",
-      type: "event"
-    },
-    {
-      anonymous: false,
-      inputs: [
-        { indexed: true, internalType: "address", name: "newTreasury", type: "address" }
-      ],
-      name: "TreasuryUpdated",
+      name: "TokenDeployed",
       type: "event"
     },
     {
@@ -713,6 +912,15 @@ export const ERC20_FACTORY_CONFIG = {
       ],
       name: "TreasuryWithdrawn",
       type: "event"
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "to", type: "address" },
+        { indexed: false, internalType: "uint256", name: "amount", type: "uint256" }
+      ],
+      name: "FeeRefunded",
+      type: "event"
     }
   ]
 } as const;
@@ -721,6 +929,13 @@ export const ERC20_FACTORY_CONFIG = {
 export const NFT_STAKING_CONFIG = {
   address: "0x6140481D723C65072B8d8990493Ab8F849589DAD",
   abi: [
+    // Constructor
+    {
+      inputs: [{ internalType: "address", name: "_factory", type: "address" }],
+      stateMutability: "nonpayable",
+      type: "constructor"
+    },
+    // Constants
     {
       inputs: [],
       name: "AUTO_UNLOCK_FEE",
@@ -728,6 +943,62 @@ export const NFT_STAKING_CONFIG = {
       stateMutability: "view",
       type: "function"
     },
+    {
+      inputs: [],
+      name: "MAX_NFTS_PER_USER",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function"
+    },
+    // State variables
+    {
+      inputs: [],
+      name: "factory",
+      outputs: [{ internalType: "address", name: "", type: "address" }],
+      stateMutability: "view",
+      type: "function"
+    },
+    {
+      inputs: [],
+      name: "treasury",
+      outputs: [{ internalType: "address", name: "", type: "address" }],
+      stateMutability: "view",
+      type: "function"
+    },
+    {
+      inputs: [{ internalType: "address", name: "", type: "address" }],
+      name: "verifiedCollections",
+      outputs: [{ internalType: "bool", name: "", type: "bool" }],
+      stateMutability: "view",
+      type: "function"
+    },
+    {
+      inputs: [{ internalType: "address", name: "", type: "address" }],
+      name: "userStakeCount",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function"
+    },
+    {
+      inputs: [
+        { internalType: "address", name: "", type: "address" },
+        { internalType: "address", name: "", type: "address" },
+        { internalType: "uint256", name: "", type: "uint256" }
+      ],
+      name: "stakes",
+      outputs: [
+        { internalType: "address", name: "collection", type: "address" },
+        { internalType: "uint256", name: "tokenId", type: "uint256" },
+        { internalType: "address", name: "staker", type: "address" },
+        { internalType: "uint256", name: "startTime", type: "uint256" },
+        { internalType: "uint256", name: "unlockTime", type: "uint256" },
+        { internalType: "bool", name: "autoUnlock", type: "bool" },
+        { internalType: "bool", name: "active", type: "bool" }
+      ],
+      stateMutability: "view",
+      type: "function"
+    },
+    // Main functions
     {
       inputs: [
         { internalType: "address", name: "collection", type: "address" },
@@ -750,30 +1021,12 @@ export const NFT_STAKING_CONFIG = {
       stateMutability: "nonpayable",
       type: "function"
     },
+    // Admin functions
     {
-      inputs: [
-        { internalType: "address", name: "", type: "address" },
-        { internalType: "address", name: "", type: "address" },
-        { internalType: "uint256", name: "", type: "uint256" }
-      ],
-      name: "stakes",
-      outputs: [
-        { internalType: "address", name: "collection", type: "address" },
-        { internalType: "uint256", name: "tokenId", type: "uint256" },
-        { internalType: "address", name: "staker", type: "address" },
-        { internalType: "uint256", name: "startTime", type: "uint256" },
-        { internalType: "uint256", name: "unlockTime", type: "uint256" },
-        { internalType: "bool", name: "autoUnlock", type: "bool" },
-        { internalType: "bool", name: "active", type: "bool" }
-      ],
-      stateMutability: "view",
-      type: "function"
-    },
-    {
-      inputs: [{ internalType: "address", name: "", type: "address" }],
-      name: "userStakeCount",
-      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
-      stateMutability: "view",
+      inputs: [{ internalType: "address", name: "newTreasury", type: "address" }],
+      name: "setTreasury",
+      outputs: [],
+      stateMutability: "nonpayable",
       type: "function"
     },
     {
@@ -786,6 +1039,35 @@ export const NFT_STAKING_CONFIG = {
       stateMutability: "nonpayable",
       type: "function"
     },
+    {
+      inputs: [],
+      name: "pause",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function"
+    },
+    {
+      inputs: [],
+      name: "unpause",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function"
+    },
+    {
+      inputs: [{ internalType: "address payable", name: "to", type: "address" }],
+      name: "withdraw",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function"
+    },
+    {
+      inputs: [],
+      name: "owner",
+      outputs: [{ internalType: "address", name: "", type: "address" }],
+      stateMutability: "view",
+      type: "function"
+    },
+    // Events
     {
       anonymous: false,
       inputs: [
@@ -825,6 +1107,23 @@ export const NFT_STAKING_CONFIG = {
         { indexed: false, internalType: "bool", name: "verified", type: "bool" }
       ],
       name: "CollectionVerified",
+      type: "event"
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "newTreasury", type: "address" }
+      ],
+      name: "TreasuryUpdated",
+      type: "event"
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "to", type: "address" },
+        { indexed: false, internalType: "uint256", name: "amount", type: "uint256" }
+      ],
+      name: "Withdrawn",
       type: "event"
     }
   ]
