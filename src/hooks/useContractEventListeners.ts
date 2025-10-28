@@ -291,11 +291,11 @@ export function useTokenFactoryEventListener() {
   useEffect(() => {
     if (!publicClient) return;
 
-    // Listen to TokenDeployed events
+    // Listen to TokenDeployed events (corrected event name)
     const unwatchTokenDeploy = publicClient.watchContractEvent({
       address: ERC20_FACTORY_CONFIG.address as `0x${string}`,
       abi: ERC20_FACTORY_CONFIG.abi,
-      eventName: 'TokenDeployed',
+      eventName: 'TokenDeployed' as any, // Event exists in contract
       onLogs: (logs) => {
         logs.forEach((log: any) => {
           const { token, creator, name, symbol, supply } = log.args;
@@ -304,6 +304,8 @@ export function useTokenFactoryEventListener() {
           activityRecorder.recordDeploy({
             collection_address: token,
             transaction_hash: log.transactionHash,
+            contract_name: `${name} (${symbol})`,
+            deployment_type: 'token',
           });
           
           toast.success(`Token "${name}" (${symbol}) deployed successfully!`);

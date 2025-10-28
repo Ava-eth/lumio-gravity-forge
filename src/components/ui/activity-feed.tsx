@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Activity as ActivityIcon, ShoppingCart, Upload, ArrowRightLeft, Heart, Rocket } from "lucide-react";
+import { Activity as ActivityIcon, ShoppingCart, Upload, ArrowRightLeft, Heart, Rocket, Lock, Unlock } from "lucide-react";
 import { Activity } from "@/hooks/useActivity";
 
 interface ActivityFeedProps {
@@ -10,7 +10,7 @@ interface ActivityFeedProps {
 }
 
 export function ActivityFeed({ activities, isLoading, showGlobal = false }: ActivityFeedProps) {
-  const getActivityIcon = (type: Activity['activity_type']) => {
+  const getActivityIcon = (type: string) => {
     switch (type) {
       case 'mint':
         return <Rocket className="w-4 h-4" />;
@@ -18,24 +18,33 @@ export function ActivityFeed({ activities, isLoading, showGlobal = false }: Acti
         return <ShoppingCart className="w-4 h-4" />;
       case 'sale':
         return <ShoppingCart className="w-4 h-4" />;
+      case 'purchase':
+        return <ShoppingCart className="w-4 h-4" />;
       case 'transfer':
         return <ArrowRightLeft className="w-4 h-4" />;
       case 'like':
         return <Heart className="w-4 h-4" />;
       case 'deploy':
         return <Upload className="w-4 h-4" />;
+      case 'stake':
+        return <Lock className="w-4 h-4" />;
+      case 'unstake':
+        return <Unlock className="w-4 h-4" />;
+      case 'delist':
+        return <ShoppingCart className="w-4 h-4" />;
       default:
         return <ActivityIcon className="w-4 h-4" />;
     }
   };
 
-  const getActivityColor = (type: Activity['activity_type']) => {
+  const getActivityColor = (type: string) => {
     switch (type) {
       case 'mint':
         return 'bg-green-500';
       case 'list':
         return 'bg-blue-500';
       case 'sale':
+      case 'purchase':
         return 'bg-purple-500';
       case 'transfer':
         return 'bg-orange-500';
@@ -43,6 +52,12 @@ export function ActivityFeed({ activities, isLoading, showGlobal = false }: Acti
         return 'bg-red-500';
       case 'deploy':
         return 'bg-indigo-500';
+      case 'stake':
+        return 'bg-yellow-500';
+      case 'unstake':
+        return 'bg-cyan-500';
+      case 'delist':
+        return 'bg-gray-500';
       default:
         return 'bg-gray-500';
     }
@@ -50,20 +65,29 @@ export function ActivityFeed({ activities, isLoading, showGlobal = false }: Acti
 
   const getActivityText = (activity: Activity) => {
     const name = activity.user_display_name || 'Unknown';
+    const type = activity.activity_type as string;
     
-    switch (activity.activity_type) {
+    switch (type) {
       case 'mint':
         return `${name} minted ${activity.nft_name || 'an NFT'}`;
       case 'list':
         return `${name} listed ${activity.nft_name || 'an NFT'} for ${activity.price} ${activity.currency}`;
+      case 'delist':
+        return `${name} delisted ${activity.nft_name || 'an NFT'}`;
       case 'sale':
         return `${name} sold ${activity.nft_name || 'an NFT'} for ${activity.price} ${activity.currency}`;
+      case 'purchase':
+        return `${name} purchased ${activity.nft_name || 'an NFT'} for ${activity.price} ${activity.currency}`;
       case 'transfer':
         return `${name} transferred ${activity.nft_name || 'an NFT'}`;
       case 'like':
         return `${name} liked ${activity.nft_name || 'an NFT'}`;
       case 'deploy':
         return `${name} deployed a new contract`;
+      case 'stake':
+        return `${name} staked ${activity.nft_name || `NFT #${activity.token_id}`}`;
+      case 'unstake':
+        return `${name} unstaked ${activity.nft_name || `NFT #${activity.token_id}`}`;
       default:
         return `${name} performed an action`;
     }
