@@ -20,7 +20,7 @@ export default function VerificationPanel() {
       
       const { data, error } = await supabase
         .from('users')
-        .select('galxe_passport_verified, collections_deployed, nfts_sold, nfts_bought, display_name, avatar_url, banner_url')
+        .select('galxe_passport_verified, collections_deployed, discord_username, display_name, avatar_url, banner_url')
         .eq('wallet_address', address)
         .single();
 
@@ -67,7 +67,12 @@ export default function VerificationPanel() {
       setIsVerifying(false);
     }
   };
-  const requirements = [
+  const requirements: Array<{
+    title: string;
+    met: boolean;
+    note: string;
+    sub?: string[];
+  }> = [
     {
       title: "Complete your profile",
       met: !!(userData?.display_name && userData?.avatar_url && userData?.banner_url),
@@ -86,10 +91,11 @@ export default function VerificationPanel() {
       note: `${userData?.collections_deployed || 0}/5 collections deployed`
     },
     {
-      title: "Complete NFT transactions",
-      met: (userData?.nfts_sold || 0) >= 5 || (userData?.nfts_bought || 0) >= 1,
-      sub: ["Sell 5 NFTs OR buy 1 NFT"],
-      note: `Sold: ${userData?.nfts_sold || 0}, Bought: ${userData?.nfts_bought || 0}`
+      title: "Connect Discord account",
+      met: !!userData?.discord_username,
+      note: userData?.discord_username 
+        ? `Connected as ${userData.discord_username}` 
+        : "Connect your Discord account from Profile Settings"
     }
   ];
   return <div className="space-y-6 w-full max-w-4xl mx-auto">

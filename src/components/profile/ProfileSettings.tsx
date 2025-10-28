@@ -25,10 +25,22 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
   });
   const [discordConnected, setDiscordConnected] = useState(profileUser?.discord_username || null);
 
-  // Sync Discord connection status when profileUser updates
+  // Sync Discord connection status and form when profileUser updates
   useEffect(() => {
-    setDiscordConnected(profileUser?.discord_username || null);
-  }, [profileUser?.discord_username]);
+    const username = profileUser?.discord_username || null;
+    setDiscordConnected(username);
+    
+    // Update form with all profile data including Discord username
+    setEditForm({
+      display_name: profileUser?.display_name || '',
+      bio: profileUser?.bio || '',
+      avatar_url: profileUser?.avatar_url || '',
+      banner_url: profileUser?.banner_url || '',
+      website_url: profileUser?.website_url || '',
+      twitter_url: profileUser?.twitter_url || '',
+      instagram_url: profileUser?.instagram_url || '',
+    });
+  }, [profileUser]);
 
   const handleSave = () => {
     onUpdateProfile(editForm);
