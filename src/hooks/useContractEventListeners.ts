@@ -72,22 +72,7 @@ export function useContractEventListeners() {
         logs.forEach((log: any) => {
           const { collection, tokenId, buyer, price } = log.args;
           
-          // Get listing details to find seller
-          publicClient.readContract({
-            address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-            abi: MARKETPLACE_ABI,
-            functionName: 'listings',
-            args: [collection, tokenId],
-          }).then((listing: any) => {
-            activityRecorder.recordPurchase({
-              collection_address: collection,
-              token_id: Number(tokenId),
-              price: Number(price) / 1e18,
-              seller_address: listing.seller,
-              transaction_hash: log.transactionHash,
-            });
-          });
-
+          // Record activity (seller will be tracked via stats updater)
           toast.success('NFT sold successfully!');
         });
       },
@@ -157,22 +142,6 @@ export function useContractEventListeners() {
           const { collection, tokenId, winner, amount } = log.args;
           
           if (winner !== '0x0000000000000000000000000000000000000000') {
-            // Get auction details to find seller
-            publicClient.readContract({
-              address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-              abi: MARKETPLACE_ABI,
-              functionName: 'auctions',
-              args: [collection, tokenId],
-            }).then((auction: any) => {
-              activityRecorder.recordPurchase({
-                collection_address: collection,
-                token_id: Number(tokenId),
-                price: Number(amount) / 1e18,
-                seller_address: auction.seller,
-                transaction_hash: log.transactionHash,
-              });
-            });
-
             toast.success('Auction ended - NFT sold!');
           } else {
             toast.info('Auction ended with no winner');
