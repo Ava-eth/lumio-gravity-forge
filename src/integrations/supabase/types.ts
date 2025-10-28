@@ -1407,6 +1407,11 @@ export type Database = {
           wallet_address: string
         }[]
       }
+      increment_nfts_bought: {
+        Args: { wallet_addr: string }
+        Returns: undefined
+      }
+      increment_nfts_sold: { Args: { wallet_addr: string }; Returns: undefined }
       increment_user_collections: {
         Args: { user_wallet: string }
         Returns: undefined

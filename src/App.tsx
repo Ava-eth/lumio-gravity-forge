@@ -35,42 +35,44 @@ const App = () => {
 
   return (
     <WalletProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/profile/:address" element={<Profile />} />
-            <Route path="/profile" element={<Profile />} />
-            <Route
-              path="/create"
-              element={
-                <VerifiedCreatorRoute>
-                  <Create />
-                </VerifiedCreatorRoute>
-              }
-            />
-            <Route path="/creators" element={<Creators />} />
-            <Route path="/live" element={<Live />} />
-            <Route path="/live/:contractAddress" element={<Live />} />
-            <Route path="/collections" element={<Collections />} />
-            <Route path="/following" element={<Following />} />
-            <Route path="/admin" element={<Admin />} />
-            <Route path="/contact" element={<Contact />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/terms" element={<Terms />} />
-            <Route path="/privacy" element={<Privacy />} />
-            <Route path="/minted-nfts" element={<MintedNFTs />} />
-            <Route path="/nft/:collectionAddress/:tokenId" element={<NFTProfile />} />
-            <Route path="/games" element={<Games />} />
-            <Route path="/auth/callback" element={<AuthCallback />} />
+      <EventListenerProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/profile/:address" element={<Profile />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route
+                path="/create"
+                element={
+                  <VerifiedCreatorRoute>
+                    <Create />
+                  </VerifiedCreatorRoute>
+                }
+              />
+              <Route path="/creators" element={<Creators />} />
+              <Route path="/live" element={<Live />} />
+              <Route path="/live/:contractAddress" element={<Live />} />
+              <Route path="/collections" element={<Collections />} />
+              <Route path="/following" element={<Following />} />
+              <Route path="/admin" element={<Admin />} />
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/terms" element={<Terms />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/minted-nfts" element={<MintedNFTs />} />
+              <Route path="/nft/:collectionAddress/:tokenId" element={<NFTProfile />} />
+              <Route path="/games" element={<Games />} />
+              <Route path="/auth/callback" element={<AuthCallback />} />
 
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </TooltipProvider>
+              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+        </TooltipProvider>
+      </EventListenerProvider>
     </WalletProvider>
   );
 };
