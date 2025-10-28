@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardContent } from '@/components/ui/card';
-import { Loader2, Coins } from 'lucide-react';
+import { Loader2, Coins, Lock, Vote, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 
 const DEPLOYMENT_FEE = '5000'; // 5000 G
@@ -245,6 +245,53 @@ export function TokenDeployerDialog({ open, onOpenChange }: TokenDeployerDialogP
                   checked={isPausable}
                   onCheckedChange={setIsPausable}
                 />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* V2 Advanced Features Info */}
+          <Card className="border-primary/20 bg-primary/5">
+            <CardContent className="pt-6 space-y-4">
+              <h3 className="font-semibold text-lg flex items-center gap-2">
+                <Coins className="h-5 w-5 text-primary" />
+                Advanced V2 Features (Available After Deployment)
+              </h3>
+              
+              <div className="space-y-3 text-sm">
+                <div className="flex items-start gap-3">
+                  <Clock className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="font-medium">Token Vesting</p>
+                    <p className="text-muted-foreground text-xs">
+                      Create vesting schedules for team members, advisors, or investors with customizable cliff periods and durations
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <Lock className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="font-medium">Token Locking</p>
+                    <p className="text-muted-foreground text-xs">
+                      Lock your tokens for a specific period - perfect for staking, long-term holding, or demonstrating commitment
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <Vote className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="font-medium">Governance & Voting</p>
+                    <p className="text-muted-foreground text-xs">
+                      Create proposals and vote on decisions using token-weighted voting (requires 1000 tokens to propose, 3-day voting period)
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-background/50 rounded-lg p-3 text-xs text-muted-foreground">
+                <p className="font-medium mb-1">💡 How to access V2 features:</p>
+                <p>After deploying your token, you can interact with it directly using your deployed token's contract address to access vesting, locking, and governance functions.</p>
               </div>
             </CardContent>
           </Card>
