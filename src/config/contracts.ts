@@ -1,7 +1,7 @@
 // NFT Collection Factory Configuration
 // Deployed on Gravity Chain with Treasury System
 export const NFT_COLLECTION_FACTORY_CONFIG = {
-  address: "0x445C9Eb92Ae7451144C6d32068274fBd8d1d6bcD",
+  address: "0xD9CAa454bF35d12Ef8038635677A8B653F8E6fC8",
   abi: [
     {
       "inputs": [{"internalType": "address", "name": "_treasury", "type": "address"}],
@@ -353,7 +353,7 @@ export const PLATFORM_FEES = {
 } as const;
 
 // Marketplace Contract Configuration
-export const MARKETPLACE_CONTRACT_ADDRESS = '0xAa5528414ce0088f401B8E6553f94c64D36522a9' as const;
+export const MARKETPLACE_CONTRACT_ADDRESS = '0x44df6Ca355F1E09D14b6BfAf3370a27d1b2BBb99' as const;
 
 export const MARKETPLACE_ABI = [
   {
@@ -580,7 +580,7 @@ export const MARKETPLACE_ABI = [
 
 // ERC20 Token Factory Configuration
 export const ERC20_FACTORY_CONFIG = {
-  address: "0x03d6d90635454adc650ebbf2e7f3cc6cbe3ce5c0",
+  address: "0x5038D8374f36bD307a183eAD6eC44289a883Db42",
   abi: [
     {
       inputs: [],
@@ -653,7 +653,7 @@ export const ERC20_FACTORY_CONFIG = {
 
 // NFT Staking Configuration
 export const NFT_STAKING_CONFIG = {
-  address: "0xa88e9323c6a29f885cab088177be94a2bae46240",
+  address: "0x6140481D723C65072B8d8990493Ab8F849589DAD",
   abi: [
     {
       inputs: [],

@@ -53,7 +53,7 @@ export const config = createConfig({
 })
 
 // Marketplace contract details
-export const MARKETPLACE_CONTRACT_ADDRESS = '0xAa5528414ce0088f401B8E6553f94c64D36522a9'
+export const MARKETPLACE_CONTRACT_ADDRESS = '0x44df6Ca355F1E09D14b6BfAf3370a27d1b2BBb99'
 
 export const MARKETPLACE_ABI = [
   {
