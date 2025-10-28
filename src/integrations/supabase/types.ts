@@ -863,6 +863,86 @@ export type Database = {
           },
         ]
       }
+      support_messages: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_admin: boolean | null
+          message: string
+          sender_wallet: string
+          ticket_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_admin?: boolean | null
+          message: string
+          sender_wallet: string
+          ticket_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_admin?: boolean | null
+          message?: string
+          sender_wallet?: string
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_messages_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_tickets: {
+        Row: {
+          assigned_admin_wallet: string | null
+          category: string | null
+          created_at: string | null
+          id: string
+          last_admin_response_at: string | null
+          last_message_at: string | null
+          priority: Database["public"]["Enums"]["support_priority"] | null
+          resolved_at: string | null
+          status: Database["public"]["Enums"]["support_ticket_status"] | null
+          subject: string
+          updated_at: string | null
+          user_wallet: string
+        }
+        Insert: {
+          assigned_admin_wallet?: string | null
+          category?: string | null
+          created_at?: string | null
+          id?: string
+          last_admin_response_at?: string | null
+          last_message_at?: string | null
+          priority?: Database["public"]["Enums"]["support_priority"] | null
+          resolved_at?: string | null
+          status?: Database["public"]["Enums"]["support_ticket_status"] | null
+          subject: string
+          updated_at?: string | null
+          user_wallet: string
+        }
+        Update: {
+          assigned_admin_wallet?: string | null
+          category?: string | null
+          created_at?: string | null
+          id?: string
+          last_admin_response_at?: string | null
+          last_message_at?: string | null
+          priority?: Database["public"]["Enums"]["support_priority"] | null
+          resolved_at?: string | null
+          status?: Database["public"]["Enums"]["support_ticket_status"] | null
+          subject?: string
+          updated_at?: string | null
+          user_wallet?: string
+        }
+        Relationships: []
+      }
       upcoming_projects: {
         Row: {
           category: string | null
@@ -1372,6 +1452,16 @@ export type Database = {
         Args: { target_wallet: string; viewer_wallet?: string }
         Returns: Json
       }
+      get_ticket_messages: {
+        Args: { p_requester_wallet: string; p_ticket_id: string }
+        Returns: {
+          created_at: string
+          is_admin: boolean
+          message: string
+          message_id: string
+          sender_display: string
+        }[]
+      }
       get_top_nfts_by_metric: {
         Args: { limit_count?: number; metric_type: string }
         Returns: {
@@ -1386,6 +1476,19 @@ export type Database = {
           nft_image_url: string
           nft_name: string
           price: number
+        }[]
+      }
+      get_user_active_ticket: {
+        Args: { p_user_wallet: string }
+        Returns: {
+          category: string
+          created_at: string
+          last_message_at: string
+          priority: string
+          status: string
+          subject: string
+          ticket_id: string
+          unread_admin_messages: number
         }[]
       }
       get_user_activities: {
@@ -1562,7 +1665,8 @@ export type Database = {
       }
     }
     Enums: {
-      [_ in never]: never
+      support_priority: "low" | "normal" | "high" | "urgent"
+      support_ticket_status: "open" | "in_progress" | "resolved" | "closed"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1689,6 +1793,9 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      support_priority: ["low", "normal", "high", "urgent"],
+      support_ticket_status: ["open", "in_progress", "resolved", "closed"],
+    },
   },
 } as const
