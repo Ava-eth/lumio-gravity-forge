@@ -1011,7 +1011,15 @@ export default function Profile() {
       <Navbar />
       <SidebarProvider>
         <div className="flex w-full">
-          <ProfileSidebar activeView={activeView} onViewChange={setActiveView} isOwnProfile={isOwnProfile} contractsCount={displayedContracts.length} />
+          <ProfileSidebar 
+            activeView={activeView} 
+            onViewChange={setActiveView} 
+            isOwnProfile={isOwnProfile} 
+            contractsCount={displayedContracts.length}
+            userAddress={targetAddress}
+            hasGDomain={profileUser?.has_g_domain || false}
+            hasDiscord={!!(profileUser?.discord_id && profileUser?.discord_username)}
+          />
           <SidebarInset className="flex-1 w-full">
             <div className="sticky top-0 z-40 flex h-16 items-center gap-2 border-b bg-background px-4">
               <SidebarTrigger className="-ml-1" />
