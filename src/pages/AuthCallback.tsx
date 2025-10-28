@@ -17,23 +17,33 @@ export default function AuthCallback() {
         // Retrieve wallet address from localStorage
         const walletAddress = localStorage.getItem('discord_oauth_wallet');
         
+        console.log('🔍 Discord OAuth Callback - Wallet Address:', walletAddress);
+        
         if (!walletAddress) {
           throw new Error('Wallet address not found. Please try connecting again from your profile.');
         }
 
         const { data: { user }, error: userError } = await supabase.auth.getUser();
         
+        console.log('🔍 Discord OAuth Callback - User:', user);
+        console.log('🔍 Discord OAuth Callback - User Error:', userError);
+        
         if (userError) throw userError;
         if (!user) throw new Error('No user found');
 
         // Try to find Discord identity from the user or fetch identities explicitly
         let discordIdentity = user.identities?.find((identity) => identity.provider === 'discord');
+        console.log('🔍 Discord Identity from user.identities:', discordIdentity);
+        
         if (!discordIdentity) {
           const { data: identitiesData } = await supabase.auth.getUserIdentities();
+          console.log('🔍 Fetched identities data:', identitiesData);
           discordIdentity = identitiesData?.identities?.find((i) => i.provider === 'discord');
+          console.log('🔍 Discord Identity from getUserIdentities:', discordIdentity);
         }
 
         if (discordIdentity) {
+          console.log('🔍 Discord Identity Data:', discordIdentity.identity_data);
           const di: any = discordIdentity.identity_data || {};
           const discordId = di?.id ?? di?.user_id ?? di?.sub ?? null;
 
@@ -46,6 +56,10 @@ export default function AuthCallback() {
               : baseName
             : 'Discord User';
 
+          console.log('🔍 Formatted Discord Username:', formattedUsername);
+          console.log('🔍 Discord ID:', discordId);
+          console.log('🔍 Updating wallet address:', walletAddress);
+
           const { data: updatedRows, error: updateError } = await supabase
             .from('users')
             .update({
@@ -56,6 +70,9 @@ export default function AuthCallback() {
             .ilike('wallet_address', walletAddress)
             .select('id');
 
+          console.log('🔍 Update result - Rows:', updatedRows);
+          console.log('🔍 Update error:', updateError);
+          
           if (updateError) throw updateError;
           if (!updatedRows || updatedRows.length === 0) {
             throw new Error('No matching user profile found for this wallet address.');
