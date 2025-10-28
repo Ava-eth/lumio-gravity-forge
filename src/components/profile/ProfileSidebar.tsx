@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useWallet } from '@/hooks/useWallet';
 import { useWalletBalance } from '@/hooks/useWalletBalance';
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader } from '@/components/ui/sidebar';
-import { Settings, Gavel, Zap, Plus, User, Package, BadgeCheck } from 'lucide-react';
+import { Settings, Gavel, Zap, Plus, User, Package, BadgeCheck, Coins } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Badge } from '@/components/ui/badge';
 import gravityLogo from '@/assets/gravity-logo.png';
@@ -65,6 +65,11 @@ export function ProfileSidebar({
       description: 'Deployed NFT contracts'
     }] : []),
     {
+    id: 'erc20',
+    title: 'ERC20 Tokens',
+    icon: Coins,
+    description: 'Manage your ERC20 tokens'
+  }, {
     id: 'commissions',
     title: 'Rewards',
     icon: Zap,
