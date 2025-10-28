@@ -227,6 +227,7 @@ export function useCollectionEventListener(collectionAddress: string | undefined
  */
 export function useStakingEventListener() {
   const publicClient = usePublicClient();
+  const activityRecorder = useActivityRecorder();
 
   useEffect(() => {
     if (!publicClient) return;
@@ -239,6 +240,14 @@ export function useStakingEventListener() {
       onLogs: (logs) => {
         logs.forEach((log: any) => {
           const { staker, collection, tokenId, autoUnlock } = log.args;
+          
+          // Record staking activity
+          activityRecorder.recordStake({
+            collection_address: collection,
+            token_id: Number(tokenId),
+            transaction_hash: log.transactionHash,
+          });
+          
           toast.success(`NFT #${tokenId} staked${autoUnlock ? ' with auto-unlock' : ''}!`);
         });
       },
@@ -252,6 +261,14 @@ export function useStakingEventListener() {
       onLogs: (logs) => {
         logs.forEach((log: any) => {
           const { staker, collection, tokenId } = log.args;
+          
+          // Record unstaking activity
+          activityRecorder.recordUnstake({
+            collection_address: collection,
+            token_id: Number(tokenId),
+            transaction_hash: log.transactionHash,
+          });
+          
           toast.success(`NFT #${tokenId} unstaked successfully!`);
         });
       },
@@ -261,7 +278,7 @@ export function useStakingEventListener() {
       unwatchStaked();
       unwatchUnstaked();
     };
-  }, [publicClient]);
+  }, [publicClient, activityRecorder]);
 }
 
 /**
@@ -269,6 +286,7 @@ export function useStakingEventListener() {
  */
 export function useTokenFactoryEventListener() {
   const publicClient = usePublicClient();
+  const activityRecorder = useActivityRecorder();
 
   useEffect(() => {
     if (!publicClient) return;
@@ -277,10 +295,17 @@ export function useTokenFactoryEventListener() {
     const unwatchTokenDeploy = publicClient.watchContractEvent({
       address: ERC20_FACTORY_CONFIG.address as `0x${string}`,
       abi: ERC20_FACTORY_CONFIG.abi,
-      eventName: 'DeployToken',
+      eventName: 'TokenDeployed',
       onLogs: (logs) => {
         logs.forEach((log: any) => {
-          const { token, creator, name, symbol } = log.args;
+          const { token, creator, name, symbol, supply } = log.args;
+          
+          // Record token deployment activity
+          activityRecorder.recordDeploy({
+            collection_address: token,
+            transaction_hash: log.transactionHash,
+          });
+          
           toast.success(`Token "${name}" (${symbol}) deployed successfully!`);
         });
       },
@@ -289,5 +314,5 @@ export function useTokenFactoryEventListener() {
     return () => {
       unwatchTokenDeploy();
     };
-  }, [publicClient]);
+  }, [publicClient, activityRecorder]);
 }
