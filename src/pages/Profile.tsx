@@ -41,6 +41,7 @@ import { SyncMetadataButton } from "@/components/contract/SyncMetadataButton";
 import { usePublicClient } from "wagmi";
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
 import { useActivityRecorder } from "@/hooks/useActivityRecorder";
+import { CommissionDashboard } from "@/components/profile/CommissionDashboard";
 
 /* Types */
 interface NFTMetadata {
@@ -610,6 +611,8 @@ export default function Profile() {
         return <AuctionInterface />;
       case "verification":
         return <VerificationPanel />;
+      case "commissions":
+        return <CommissionDashboard />;
       default:
         return <div className="space-y-8 w-full">
             {/* header, stats, tabs and content: kept similar to existing app structure */}
@@ -998,7 +1001,7 @@ export default function Profile() {
               <SidebarTrigger className="-ml-1" />
               <div className="flex items-center gap-2">
                 <h2 className="text-lg font-semibold">
-                  {activeView === "overview" ? "Profile" : activeView === "settings" ? "Settings" : activeView === "contracts" ? "Contracts" : activeView === "create" ? "Create & Manage" : activeView === "auction" ? "Auction" : activeView === "verification" ? "Verification" : "Profile"}
+                  {activeView === "overview" ? "Profile" : activeView === "settings" ? "Settings" : activeView === "contracts" ? "Contracts" : activeView === "create" ? "Create & Manage" : activeView === "auction" ? "Auction" : activeView === "verification" ? "Verification" : activeView === "commissions" ? "Rewards & Commissions" : "Profile"}
                 </h2>
               </div>
             </div>
