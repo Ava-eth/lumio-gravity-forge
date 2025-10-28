@@ -21,12 +21,12 @@ export default function AuthCallback() {
           throw new Error('Wallet address not found. Please try connecting again from your profile.');
         }
 
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        const { data: { user }, error: userError } = await supabase.auth.getUser();
         
-        if (sessionError) throw sessionError;
-        if (!session) throw new Error('No session found');
+        if (userError) throw userError;
+        if (!user) throw new Error('No user found');
 
-        const discordIdentity = session.user.identities?.find(
+        const discordIdentity = user.identities?.find(
           identity => identity.provider === 'discord'
         );
 
@@ -40,16 +40,20 @@ export default function AuthCallback() {
             ? `${discordUsername}#${discriminator}`
             : discordUsername;
 
-          const { error: updateError } = await supabase
+          const { data: updatedRows, error: updateError } = await supabase
             .from('users')
             .update({
               discord_id: discordId,
               discord_username: formattedUsername,
               updated_at: new Date().toISOString()
             })
-            .eq('wallet_address', walletAddress);
+            .ilike('wallet_address', walletAddress)
+            .select('id');
 
           if (updateError) throw updateError;
+          if (!updatedRows || updatedRows.length === 0) {
+            throw new Error('No matching user profile found for this wallet address.');
+          }
 
           // Clear localStorage
           localStorage.removeItem('discord_oauth_wallet');
