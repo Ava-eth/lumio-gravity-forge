@@ -82,6 +82,12 @@ const { data: deployedCollections, refetch } = useReadContract({
   functionName: 'getDeployedCollections',
 });
 
+  // Read treasury address from factory contract
+  const { data: treasuryAddress } = useReadContract({
+    ...NFT_COLLECTION_FACTORY_CONFIG,
+    functionName: 'treasury',
+  });
+
   const handleInputChange = (field: keyof ContractData, value: string | boolean) => {
     setContractData(prev => ({
       ...prev,
@@ -577,8 +583,8 @@ const { data: deployedCollections, refetch } = useReadContract({
           </h4>
           <div className="space-y-1 text-sm text-muted-foreground">
             <p>• Network: Gravity Chain (Chain ID: {gravityChain.id})</p>
-            <p>• Total Fee: {totalFee}G ({deploymentFee}G deployment + {collectionFee}G collection to treasury)</p>
-            <p>• Treasury: 0x4260AD9C250cba15D0A2279BC0A0Db4Ad20E03De</p>
+            <p>• Total Fee: {totalFee}G ({deploymentFee}G deployment + {collectionFee}G collection)</p>
+            <p>• Treasury: {treasuryAddress || 'Loading...'}</p>
             <p>• Current Network: {chain?.name || 'Unknown'} (ID: {chain?.id || 'N/A'})</p>
             <p>• Gas Fees: Additional G tokens (paid to Gravity network)</p>
             <p>• Contract Type: ERC-721 Collection</p>
