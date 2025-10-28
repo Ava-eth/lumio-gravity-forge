@@ -27,9 +27,9 @@ const Live = () => {
     );
 
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-background flex flex-col">
         <Navbar />
-        <div className="container mx-auto px-4 py-8">
+        <div className="container mx-auto px-4 py-8 flex-1">
           <Button variant="ghost" onClick={handleBack} className="mb-6">
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back to Live Collections
@@ -119,11 +119,11 @@ const Live = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
 
       {/* Public Live Contracts Section */}
-      <section className="py-8 sm:py-12 md:py-16 bg-background">
+      <section className="py-8 sm:py-12 md:py-16 bg-background flex-1">
         <div className="container mx-auto px-4">
           <div className="flex items-center gap-2 sm:gap-3 mb-6 sm:mb-8 flex-wrap">
             <Globe className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
