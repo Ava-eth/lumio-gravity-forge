@@ -510,13 +510,13 @@ export default function Profile() {
   useEffect(() => {
     if (profileUser && isOwnProfile) {
       setEditForm({
-        display_name: profileUser.display_name || "",
-        bio: profileUser.bio || "",
-        avatar_url: profileUser.avatar_url || "",
-        banner_url: profileUser.banner_url || "",
-        website_url: profileUser.website_url || "",
-        twitter_url: profileUser.twitter_url || "",
-        instagram_url: profileUser.instagram_url || ""
+        display_name: profileUser.display_name,
+        bio: profileUser.bio,
+        avatar_url: profileUser.avatar_url,
+        banner_url: profileUser.banner_url,
+        website_url: profileUser.website_url,
+        twitter_url: profileUser.twitter_url,
+        instagram_url: profileUser.instagram_url
       });
     }
   }, [profileUser, isOwnProfile]);
@@ -631,7 +631,7 @@ export default function Profile() {
                     <div>
                       <div className="flex items-center gap-2 mb-2">
                         <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">
-                          {profileUser?.display_name || `User_${String(targetAddress || "").substring(0, 8)}`}
+                          {profileUser?.display_name || `${String(targetAddress || "").substring(0, 8)}...`}
                         </h1>
                         {profileUser?.is_verified_creator && <img src="/src/assets/verified.png" alt="Verified Creator" className="h-5 w-5 sm:h-6 sm:w-6" />}
                       </div>

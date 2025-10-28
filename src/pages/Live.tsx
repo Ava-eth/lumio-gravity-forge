@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Globe } from "lucide-react";
 import { usePublicLiveContracts } from "@/hooks/usePublicLiveContracts";
+import { ShimmerGrid } from "@/components/ui/shimmer-card";
 
 const Live = () => {
   const { contractAddress } = useParams();
@@ -133,17 +134,7 @@ const Live = () => {
           </div>
 
           {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[1, 2, 3].map((i) => (
-                <Card key={i} className="animate-pulse">
-                  <div className="aspect-square bg-muted rounded-t-lg" />
-                  <CardContent className="p-4">
-                    <div className="h-4 bg-muted rounded mb-2" />
-                    <div className="h-3 bg-muted rounded w-2/3" />
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+            <ShimmerGrid count={6} variant="collection" columns={3} />
           ) : publicContracts.length === 0 ? (
             <Card>
               <CardContent className="py-12 text-center">
