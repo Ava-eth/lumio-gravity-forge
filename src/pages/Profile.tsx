@@ -53,6 +53,8 @@ interface NFTMetadata {
   attributes?: any;
   [key: string]: any;
 }
+import { UserERC20Manager } from "@/components/contract/UserERC20Manager";
+
 export default function Profile() {
   const {
     address
