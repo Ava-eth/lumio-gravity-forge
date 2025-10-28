@@ -1230,6 +1230,7 @@ export type Database = {
           created_at: string
           discord_id: string | null
           discord_username: string | null
+          dismissed_onboarding: boolean | null
           display_name: string | null
           galxe_passport_id: string | null
           galxe_passport_verified: boolean | null
@@ -1255,6 +1256,7 @@ export type Database = {
           created_at?: string
           discord_id?: string | null
           discord_username?: string | null
+          dismissed_onboarding?: boolean | null
           display_name?: string | null
           galxe_passport_id?: string | null
           galxe_passport_verified?: boolean | null
@@ -1280,6 +1282,7 @@ export type Database = {
           created_at?: string
           discord_id?: string | null
           discord_username?: string | null
+          dismissed_onboarding?: boolean | null
           display_name?: string | null
           galxe_passport_id?: string | null
           galxe_passport_verified?: boolean | null
