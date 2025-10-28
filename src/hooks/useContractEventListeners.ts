@@ -30,11 +30,13 @@ export function useContractEventListeners() {
       eventName: 'CollectionDeployed',
       onLogs: (logs) => {
         logs.forEach((log: any) => {
-          const { collection, deployer, name } = log.args;
+          const { collection, deployer, name, symbol } = log.args;
           
           activityRecorder.recordDeploy({
             collection_address: collection,
             transaction_hash: log.transactionHash,
+            contract_name: `${name} (${symbol})`,
+            deployment_type: 'nft',
           });
 
           toast.success(`Collection "${name}" deployed successfully!`);
