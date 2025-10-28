@@ -25,6 +25,11 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
   });
   const [discordConnected, setDiscordConnected] = useState(profileUser?.discord_username || null);
 
+  // Sync Discord connection status when profileUser updates
+  useEffect(() => {
+    setDiscordConnected(profileUser?.discord_username || null);
+  }, [profileUser?.discord_username]);
+
   const handleSave = () => {
     onUpdateProfile(editForm);
   };
