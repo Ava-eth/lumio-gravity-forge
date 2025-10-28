@@ -31,6 +31,9 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
 
   const handleDiscordConnect = async () => {
     try {
+      // Store wallet address in localStorage for retrieval after OAuth callback
+      localStorage.setItem('discord_oauth_wallet', profileUser.wallet_address);
+      
       const redirectUrl = `${window.location.origin}/auth/callback`;
       
       const { data, error } = await supabase.auth.signInWithOAuth({

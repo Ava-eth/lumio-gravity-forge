@@ -12,6 +12,13 @@ export default function AuthCallback() {
   useEffect(() => {
     const handleAuthCallback = async () => {
       try {
+        // Retrieve wallet address from localStorage
+        const walletAddress = localStorage.getItem('discord_oauth_wallet');
+        
+        if (!walletAddress) {
+          throw new Error('Wallet address not found. Please try connecting again from your profile.');
+        }
+
         const { data: { session }, error: sessionError } = await supabase.auth.getSession();
         
         if (sessionError) throw sessionError;
@@ -31,39 +38,44 @@ export default function AuthCallback() {
             ? `${discordUsername}#${discriminator}`
             : discordUsername;
 
-          const walletAddress = session.user.user_metadata?.wallet_address;
+          const { error: updateError } = await supabase
+            .from('users')
+            .update({
+              discord_id: discordId,
+              discord_username: formattedUsername,
+              updated_at: new Date().toISOString()
+            })
+            .eq('wallet_address', walletAddress);
 
-          if (walletAddress) {
-            const { error: updateError } = await supabase
-              .from('users')
-              .update({
-                discord_id: discordId,
-                discord_username: formattedUsername,
-                updated_at: new Date().toISOString()
-              })
-              .eq('wallet_address', walletAddress);
+          if (updateError) throw updateError;
 
-            if (updateError) throw updateError;
+          // Clear localStorage
+          localStorage.removeItem('discord_oauth_wallet');
 
-            setStatus('success');
-            toast.success('Discord account connected successfully!');
-            
-            setTimeout(() => {
-              navigate(`/profile/${walletAddress}`);
-            }, 1000);
-          } else {
-            throw new Error('Wallet address not found');
-          }
+          setStatus('success');
+          toast.success(`Discord connected: ${formattedUsername}`);
+          
+          setTimeout(() => {
+            navigate(`/profile/${walletAddress}`);
+          }, 1500);
         } else {
           throw new Error('Discord identity not found');
         }
       } catch (error) {
         console.error('Auth callback error:', error);
         setStatus('error');
-        toast.error('Failed to connect Discord account');
+        toast.error(error instanceof Error ? error.message : 'Failed to connect Discord account');
+        
+        // Clear localStorage on error
+        localStorage.removeItem('discord_oauth_wallet');
         
         setTimeout(() => {
-          navigate('/profile');
+          const walletAddress = localStorage.getItem('discord_oauth_wallet');
+          if (walletAddress) {
+            navigate(`/profile/${walletAddress}`);
+          } else {
+            navigate('/');
+          }
         }, 2000);
       }
     };
