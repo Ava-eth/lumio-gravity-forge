@@ -492,6 +492,90 @@ export const MARKETPLACE_ABI = [
     stateMutability: 'view',
     type: 'function',
   },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: 'collection', type: 'address' },
+      { indexed: true, name: 'tokenId', type: 'uint256' },
+      { indexed: false, name: 'seller', type: 'address' },
+      { indexed: false, name: 'price', type: 'uint256' },
+      { indexed: false, name: 'isPrivate', type: 'bool' }
+    ],
+    name: 'NFTListed',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: 'collection', type: 'address' },
+      { indexed: true, name: 'tokenId', type: 'uint256' },
+      { indexed: false, name: 'buyer', type: 'address' },
+      { indexed: false, name: 'price', type: 'uint256' }
+    ],
+    name: 'NFTSold',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: 'collection', type: 'address' },
+      { indexed: true, name: 'tokenId', type: 'uint256' }
+    ],
+    name: 'NFTDelisted',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: 'collection', type: 'address' },
+      { indexed: true, name: 'tokenId', type: 'uint256' },
+      { indexed: false, name: 'minBid', type: 'uint256' },
+      { indexed: false, name: 'endTime', type: 'uint256' },
+      { indexed: false, name: 'isPrivate', type: 'bool' }
+    ],
+    name: 'AuctionCreated',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: 'collection', type: 'address' },
+      { indexed: true, name: 'tokenId', type: 'uint256' },
+      { indexed: false, name: 'bidder', type: 'address' },
+      { indexed: false, name: 'bid', type: 'uint256' }
+    ],
+    name: 'BidPlaced',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: 'collection', type: 'address' },
+      { indexed: true, name: 'tokenId', type: 'uint256' },
+      { indexed: false, name: 'winner', type: 'address' },
+      { indexed: false, name: 'amount', type: 'uint256' }
+    ],
+    name: 'AuctionEnded',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: 'collection', type: 'address' },
+      { indexed: true, name: 'tokenId', type: 'uint256' }
+    ],
+    name: 'AuctionCancelled',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: 'user', type: 'address' },
+      { indexed: false, name: 'amount', type: 'uint256' }
+    ],
+    name: 'Withdrawal',
+    type: 'event',
+  },
 ] as const;
 
 // ERC20 Token Factory Configuration
@@ -635,6 +719,47 @@ export const NFT_STAKING_CONFIG = {
       outputs: [],
       stateMutability: "nonpayable",
       type: "function"
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "staker", type: "address" },
+        { indexed: true, internalType: "address", name: "collection", type: "address" },
+        { indexed: true, internalType: "uint256", name: "tokenId", type: "uint256" },
+        { indexed: false, internalType: "bool", name: "autoUnlock", type: "bool" }
+      ],
+      name: "NFTStaked",
+      type: "event"
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "staker", type: "address" },
+        { indexed: true, internalType: "address", name: "collection", type: "address" },
+        { indexed: true, internalType: "uint256", name: "tokenId", type: "uint256" }
+      ],
+      name: "NFTUnstaked",
+      type: "event"
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "staker", type: "address" },
+        { indexed: true, internalType: "address", name: "collection", type: "address" },
+        { indexed: true, internalType: "uint256", name: "tokenId", type: "uint256" },
+        { indexed: false, internalType: "uint256", name: "unlockTime", type: "uint256" }
+      ],
+      name: "AutoUnlockSet",
+      type: "event"
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "collection", type: "address" },
+        { indexed: false, internalType: "bool", name: "verified", type: "bool" }
+      ],
+      name: "CollectionVerified",
+      type: "event"
     }
   ]
 } as const;
