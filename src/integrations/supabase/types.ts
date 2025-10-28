@@ -661,6 +661,51 @@ export type Database = {
         }
         Relationships: []
       }
+      nft_staking_rewards: {
+        Row: {
+          apy_rate: number
+          collection_address: string
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          last_reward_claim: string | null
+          pending_rewards: number | null
+          stake_start_time: string
+          staker_wallet: string
+          token_id: number
+          total_rewards_earned: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          apy_rate?: number
+          collection_address: string
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          last_reward_claim?: string | null
+          pending_rewards?: number | null
+          stake_start_time: string
+          staker_wallet: string
+          token_id: number
+          total_rewards_earned?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          apy_rate?: number
+          collection_address?: string
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          last_reward_claim?: string | null
+          pending_rewards?: number | null
+          stake_start_time?: string
+          staker_wallet?: string
+          token_id?: number
+          total_rewards_earned?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       nft_sync_status: {
         Row: {
           collection_address: string
@@ -875,6 +920,60 @@ export type Database = {
           title?: string
           total_supply?: number | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      user_commissions: {
+        Row: {
+          claimed_engagement_rewards: number | null
+          claimed_sales_commission: number | null
+          claimed_staking_rewards: number | null
+          created_at: string | null
+          id: string
+          lifetime_claimed: number | null
+          pending_engagement_rewards: number | null
+          pending_sales_commission: number | null
+          pending_staking_rewards: number | null
+          total_all_rewards: number | null
+          total_engagement_rewards: number | null
+          total_sales_commission: number | null
+          total_staking_rewards: number | null
+          updated_at: string | null
+          user_wallet: string
+        }
+        Insert: {
+          claimed_engagement_rewards?: number | null
+          claimed_sales_commission?: number | null
+          claimed_staking_rewards?: number | null
+          created_at?: string | null
+          id?: string
+          lifetime_claimed?: number | null
+          pending_engagement_rewards?: number | null
+          pending_sales_commission?: number | null
+          pending_staking_rewards?: number | null
+          total_all_rewards?: number | null
+          total_engagement_rewards?: number | null
+          total_sales_commission?: number | null
+          total_staking_rewards?: number | null
+          updated_at?: string | null
+          user_wallet: string
+        }
+        Update: {
+          claimed_engagement_rewards?: number | null
+          claimed_sales_commission?: number | null
+          claimed_staking_rewards?: number | null
+          created_at?: string | null
+          id?: string
+          lifetime_claimed?: number | null
+          pending_engagement_rewards?: number | null
+          pending_sales_commission?: number | null
+          pending_staking_rewards?: number | null
+          total_all_rewards?: number | null
+          total_engagement_rewards?: number | null
+          total_sales_commission?: number | null
+          total_staking_rewards?: number | null
+          updated_at?: string | null
+          user_wallet?: string
         }
         Relationships: []
       }
@@ -1125,6 +1224,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      calculate_staking_rewards: {
+        Args: {
+          p_collection_address: string
+          p_staker_wallet: string
+          p_token_id: number
+        }
+        Returns: number
+      }
       can_view_user_profile: {
         Args: { target_user_id: string; viewer_wallet: string }
         Returns: boolean
@@ -1309,6 +1416,16 @@ export type Database = {
           id: string
           nft_name: string
           price: number
+        }[]
+      }
+      get_user_commission_summary: {
+        Args: { p_user_wallet: string }
+        Returns: {
+          engagement_rewards: number
+          lifetime_total: number
+          sales_commission: number
+          staking_rewards: number
+          total_pending: number
         }[]
       }
       get_user_contracts_with_stats: {

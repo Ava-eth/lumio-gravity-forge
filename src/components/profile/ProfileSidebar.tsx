@@ -65,6 +65,11 @@ export function ProfileSidebar({
       description: 'Deployed NFT contracts'
     }] : []),
     {
+    id: 'commissions',
+    title: 'Rewards',
+    icon: Zap,
+    description: 'Track your earnings'
+  }, {
     id: 'settings',
     title: 'Settings',
     icon: Settings,
