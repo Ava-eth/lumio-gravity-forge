@@ -1049,6 +1049,8 @@ export type Database = {
           bio: string | null
           collections_deployed: number | null
           created_at: string
+          discord_id: string | null
+          discord_username: string | null
           display_name: string | null
           galxe_passport_id: string | null
           galxe_passport_verified: boolean | null
@@ -1072,6 +1074,8 @@ export type Database = {
           bio?: string | null
           collections_deployed?: number | null
           created_at?: string
+          discord_id?: string | null
+          discord_username?: string | null
           display_name?: string | null
           galxe_passport_id?: string | null
           galxe_passport_verified?: boolean | null
@@ -1095,6 +1099,8 @@ export type Database = {
           bio?: string | null
           collections_deployed?: number | null
           created_at?: string
+          discord_id?: string | null
+          discord_username?: string | null
           display_name?: string | null
           galxe_passport_id?: string | null
           galxe_passport_verified?: boolean | null
