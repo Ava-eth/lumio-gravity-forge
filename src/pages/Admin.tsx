@@ -6,10 +6,11 @@ import { ContractsManager } from '@/components/admin/ContractsManager';
 import { AdminManager } from '@/components/admin/AdminManager';
 import { PublicContractsManager } from '@/components/admin/PublicContractsManager';
 import { SupportTicketsManager } from '@/components/admin/SupportTicketsManager';
+import { ERC20TokensManager } from '@/components/admin/ERC20TokensManager';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { Loader2, Shield, ShieldCheck, Sparkles, Mail, FileText, Code, Users, Globe, BookOpen, MessageCircle } from 'lucide-react';
+import { Loader2, Shield, ShieldCheck, Sparkles, Mail, FileText, Code, Users, Globe, BookOpen, MessageCircle, Coins } from 'lucide-react';
 import { AboutUsEditor } from '@/components/admin/AboutUsEditor';
 
 export default function Admin() {
@@ -67,7 +68,7 @@ export default function Admin() {
 
       <main className="container mx-auto px-4 py-8">
         <Tabs defaultValue="projects" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-8 lg:w-auto">
+          <TabsList className="grid w-full grid-cols-9 lg:w-auto">
             <TabsTrigger value="projects" className="gap-2">
               <FileText className="h-4 w-4" />
               Projects
@@ -91,6 +92,10 @@ export default function Admin() {
             <TabsTrigger value="contracts" className="gap-2">
               <Code className="h-4 w-4" />
               Contracts
+            </TabsTrigger>
+            <TabsTrigger value="tokens" className="gap-2">
+              <Coins className="h-4 w-4" />
+              ERC20
             </TabsTrigger>
             <TabsTrigger value="about" className="gap-2">
               <BookOpen className="h-4 w-4" />
@@ -124,6 +129,10 @@ export default function Admin() {
 
           <TabsContent value="contracts">
             <ContractsManager />
+          </TabsContent>
+
+          <TabsContent value="tokens">
+            <ERC20TokensManager />
           </TabsContent>
 
           <TabsContent value="about">
