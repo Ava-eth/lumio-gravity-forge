@@ -44,6 +44,31 @@ export function useContractEventListeners() {
       },
     });
 
+    // Listen to NFT Factory - Timelock events
+    const unwatchProposalCreated = publicClient.watchContractEvent({
+      address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
+      abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+      eventName: 'ProposalCreated',
+      onLogs: (logs) => {
+        logs.forEach((log: any) => {
+          const { proposalId, proposalType } = log.args;
+          const type = proposalType === 1 ? 'Fee Change' : 'Treasury Change';
+          toast.info(`Governance proposal created: ${type}`);
+        });
+      },
+    });
+
+    const unwatchProposalExecuted = publicClient.watchContractEvent({
+      address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
+      abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+      eventName: 'ProposalExecuted',
+      onLogs: (logs) => {
+        logs.forEach((log: any) => {
+          toast.success('Governance proposal executed');
+        });
+      },
+    });
+
     // Listen to Marketplace - NFTListed events
     const unwatchMarketplaceListed = publicClient.watchContractEvent({
       address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
@@ -96,6 +121,43 @@ export function useContractEventListeners() {
           });
 
           toast.info('NFT delisted from marketplace');
+        });
+      },
+    });
+
+    // Listen to Marketplace - V2 Offers events
+    const unwatchOfferMade = publicClient.watchContractEvent({
+      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+      abi: MARKETPLACE_ABI,
+      eventName: 'OfferMade',
+      onLogs: (logs) => {
+        logs.forEach((log: any) => {
+          const { collection, tokenId, offeror, amount } = log.args;
+          toast.info(`Offer made: ${Number(amount) / 1e18} G`);
+        });
+      },
+    });
+
+    const unwatchOfferAccepted = publicClient.watchContractEvent({
+      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+      abi: MARKETPLACE_ABI,
+      eventName: 'OfferAccepted',
+      onLogs: (logs) => {
+        logs.forEach((log: any) => {
+          const { collection, tokenId, seller, offeror, amount } = log.args;
+          toast.success('Offer accepted - NFT sold!');
+        });
+      },
+    });
+
+    const unwatchCollectionOfferMade = publicClient.watchContractEvent({
+      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+      abi: MARKETPLACE_ABI,
+      eventName: 'CollectionOfferMade',
+      onLogs: (logs) => {
+        logs.forEach((log: any) => {
+          const { collection, offeror, price, quantity } = log.args;
+          toast.info(`Collection offer made: ${Number(price) / 1e18} G for ${quantity} NFTs`);
         });
       },
     });
@@ -155,9 +217,14 @@ export function useContractEventListeners() {
     // Cleanup all watchers
     return () => {
       unwatchFactoryDeploy();
+      unwatchProposalCreated();
+      unwatchProposalExecuted();
       unwatchMarketplaceListed();
       unwatchMarketplaceSold();
       unwatchMarketplaceDelisted();
+      unwatchOfferMade();
+      unwatchOfferAccepted();
+      unwatchCollectionOfferMade();
       unwatchAuctionCreated();
       unwatchBidPlaced();
       unwatchAuctionEnded();
@@ -293,16 +360,15 @@ export function useTokenFactoryEventListener() {
   useEffect(() => {
     if (!publicClient) return;
 
-    // Listen to TokenDeployed events (corrected event name)
+    // Listen to TokenDeployed events
     const unwatchTokenDeploy = publicClient.watchContractEvent({
       address: ERC20_FACTORY_CONFIG.address as `0x${string}`,
       abi: ERC20_FACTORY_CONFIG.abi,
-      eventName: 'TokenDeployed' as any, // Event exists in contract
+      eventName: 'TokenDeployed',
       onLogs: (logs) => {
         logs.forEach((log: any) => {
           const { token, creator, name, symbol, supply } = log.args;
           
-          // Record token deployment activity
           activityRecorder.recordDeploy({
             collection_address: token,
             transaction_hash: log.transactionHash,
@@ -315,8 +381,35 @@ export function useTokenFactoryEventListener() {
       },
     });
 
+    // Listen to V2 Vesting events
+    const unwatchVestingCreated = publicClient.watchContractEvent({
+      address: ERC20_FACTORY_CONFIG.address as `0x${string}`,
+      abi: ERC20_FACTORY_CONFIG.abi,
+      eventName: 'VestingScheduleCreated',
+      onLogs: (logs) => {
+        logs.forEach((log: any) => {
+          const { scheduleId, beneficiary, amount } = log.args;
+          toast.info(`Vesting schedule created: ${Number(amount) / 1e18} tokens`);
+        });
+      },
+    });
+
+    const unwatchTokensVested = publicClient.watchContractEvent({
+      address: ERC20_FACTORY_CONFIG.address as `0x${string}`,
+      abi: ERC20_FACTORY_CONFIG.abi,
+      eventName: 'TokensVested',
+      onLogs: (logs) => {
+        logs.forEach((log: any) => {
+          const { beneficiary, amount } = log.args;
+          toast.success(`Tokens vested: ${Number(amount) / 1e18}`);
+        });
+      },
+    });
+
     return () => {
       unwatchTokenDeploy();
+      unwatchVestingCreated();
+      unwatchTokensVested();
     };
   }, [publicClient, activityRecorder]);
 }
