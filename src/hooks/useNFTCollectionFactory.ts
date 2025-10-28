@@ -34,7 +34,7 @@ export const useNFTCollectionFactory = () => {
     if (!receipt?.logs || !isSuccess) return null;
     
     try {
-      // Look for ContractDeployed event in the transaction logs
+      // Look for CollectionDeployed event in the transaction logs
       const contractDeployedEvent = receipt.logs.find(log => {
         try {
           const decoded = decodeEventLog({
@@ -56,7 +56,7 @@ export const useNFTCollectionFactory = () => {
         }) as any;
         
         // Return the collection address from the event args
-        return decoded.args?.collectionAddress as string || null;
+        return decoded.args?.collection as string || null;
       }
     } catch (error) {
       console.error('Error extracting contract address:', error);
@@ -65,17 +65,17 @@ export const useNFTCollectionFactory = () => {
     return null;
   }, [receipt, isSuccess]);
 
-  // Read actual fees from the deployed contract (constants)
+  // Read actual fees from the deployed contract (using custom fee variables)
   const { data: deploymentFeeData } = useReadContract({
     address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
     abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-    functionName: 'DEPLOYMENT_FEE',
+    functionName: 'customDeploymentFee',
   });
 
   const { data: collectionFeeData } = useReadContract({
     address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
     abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-    functionName: 'COLLECTION_FEE',
+    functionName: 'customCollectionFee',
   });
 
   // Calculate total fee from contract or use default
