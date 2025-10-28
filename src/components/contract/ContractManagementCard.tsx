@@ -35,6 +35,18 @@ export function ContractManagementCard({
     functionName: 'paused',
   });
 
+  // Read actual minted count from blockchain (tokenCounter)
+  const { data: blockchainMintedCount } = useReadContract({
+    address: contract.contract_address as `0x${string}`,
+    abi: NFT_COLLECTION_ABI,
+    functionName: 'tokenCounter',
+  });
+
+  // Use blockchain data if available, fallback to database
+  const actualMintedCount = blockchainMintedCount !== undefined 
+    ? Number(blockchainMintedCount) 
+    : contract.total_minted;
+
   // Sync local state with blockchain paused state
   useEffect(() => {
     if (paused !== undefined) {
@@ -65,7 +77,7 @@ export function ContractManagementCard({
       day: 'numeric'
     });
   };
-  const mintingProgress = contract.max_supply > 0 ? contract.total_minted / contract.max_supply * 100 : 0;
+  const mintingProgress = contract.max_supply > 0 ? actualMintedCount / contract.max_supply * 100 : 0;
 
   const togglePublicStatus = async (checked: boolean) => {
     setIsTogglingPublic(true);
@@ -162,7 +174,7 @@ export function ContractManagementCard({
         <div className="grid grid-cols-2 gap-3 sm:gap-4">
           <div className="bg-muted/30 p-2 sm:p-3 rounded-lg">
             <div className="text-base sm:text-lg font-semibold text-primary break-words">
-              {contract.total_minted}
+              {actualMintedCount}
             </div>
             <div className="text-xs text-muted-foreground break-words">
               Minted / {contract.max_supply}

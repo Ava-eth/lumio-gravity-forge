@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import { useRealNFTMinting } from '@/hooks/useRealNFTMinting';
+import { useCollectionData } from '@/hooks/useCollectionData';
 import IPFSService, { type NFTMetadata } from '@/services/ipfs';
 import { Upload, FileImage, Trash2, Loader2, CheckCircle, AlertCircle, Palette, Tag } from 'lucide-react';
 
@@ -54,6 +55,20 @@ export const LiveNFTMintingInterface = ({ collectionAddress, collectionName }: L
     hash,
     error
   } = useRealNFTMinting();
+
+  // Fetch real-time collection data from blockchain
+  const {
+    mintedCount,
+    totalSupply,
+    remaining,
+    progress,
+    formattedMintPrice,
+    mintPrice,
+    isMintingAvailable,
+    mintEnabled,
+    paused,
+    isLoading: collectionDataLoading
+  } = useCollectionData(collectionAddress);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -241,10 +256,53 @@ export const LiveNFTMintingInterface = ({ collectionAddress, collectionName }: L
             Minting to: {collectionName}
           </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-3">
           <p className="text-sm text-muted-foreground">
             Contract: <code className="text-xs">{collectionAddress}</code>
           </p>
+          
+          {collectionDataLoading ? (
+            <div className="flex items-center gap-2 text-sm">
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Loading collection data...
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="bg-muted/30 p-2 rounded">
+                <div className="text-xs text-muted-foreground">Minted</div>
+                <div className="text-lg font-semibold">{mintedCount} / {totalSupply}</div>
+              </div>
+              <div className="bg-muted/30 p-2 rounded">
+                <div className="text-xs text-muted-foreground">Mint Price</div>
+                <div className="text-lg font-semibold">{formattedMintPrice}G</div>
+              </div>
+              <div className="bg-muted/30 p-2 rounded">
+                <div className="text-xs text-muted-foreground">Remaining</div>
+                <div className="text-lg font-semibold">{remaining}</div>
+              </div>
+              <div className="bg-muted/30 p-2 rounded">
+                <div className="text-xs text-muted-foreground">Status</div>
+                <div className="text-sm font-semibold">
+                  {paused ? (
+                    <Badge variant="destructive">Paused</Badge>
+                  ) : !mintEnabled ? (
+                    <Badge variant="secondary">Disabled</Badge>
+                  ) : (
+                    <Badge variant="default">Active</Badge>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+          
+          {!isMintingAvailable && !collectionDataLoading && (
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                {paused ? 'Minting is paused' : !mintEnabled ? 'Minting is disabled' : 'Collection is sold out'}
+              </AlertDescription>
+            </Alert>
+          )}
         </CardContent>
       </Card>
 
@@ -496,16 +554,16 @@ export const LiveNFTMintingInterface = ({ collectionAddress, collectionName }: L
                 <div className="space-y-2">
                   <div className="flex justify-between items-center">
                     <span className="text-sm">Collection Mint Price</span>
-                    <span className="font-medium">As set by collection</span>
+                    <span className="font-medium">{formattedMintPrice}G</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm">Platform Fee</span>
-                    <span className="font-medium">5 G</span>
+                    <span className="font-medium">50G</span>
                   </div>
                   <div className="border-t pt-2">
                     <div className="flex justify-between items-center">
                       <span className="text-sm font-bold">Total Cost</span>
-                      <span className="font-bold">Collection price + 5G</span>
+                      <span className="font-bold">{(parseFloat(formattedMintPrice) + 50).toFixed(2)}G</span>
                     </div>
                   </div>
                   <p className="text-xs text-muted-foreground text-center">
@@ -516,7 +574,7 @@ export const LiveNFTMintingInterface = ({ collectionAddress, collectionName }: L
               
               <Button
                 onClick={handleMint}
-                disabled={isLoading}
+                disabled={isLoading || !isMintingAvailable || collectionDataLoading}
                 className="w-full"
                 size="lg"
               >
@@ -525,13 +583,15 @@ export const LiveNFTMintingInterface = ({ collectionAddress, collectionName }: L
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                     {isUploading ? 'Uploading...' : isMintPending ? 'Minting...' : 'Confirming...'}
                   </>
+              ) : !isMintingAvailable ? (
+                'Minting Unavailable'
               ) : (
-                'Create NFT (Collection price + 5G platform fee)'
+                `Create NFT (${(parseFloat(formattedMintPrice) + 50).toFixed(2)}G total)`
               )}
             </Button>
             
             <div className="text-xs text-muted-foreground text-center">
-              Files uploaded to IPFS • Metadata stored on-chain • 5G platform fee applies
+              Files uploaded to IPFS • Metadata stored on-chain • 50G platform fee applies
             </div>
             </div>
           </CardContent>
