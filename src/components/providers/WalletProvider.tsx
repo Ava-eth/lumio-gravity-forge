@@ -23,55 +23,54 @@ function WalletMonitor({ children }: { children: ReactNode }) {
 
   // Log wallet changes and fetch .g domain
   useEffect(() => {
-    if (address) {
+    if (address && !hasCheckedGDomain.current) {
       console.log('Wallet connected:', address);
+      hasCheckedGDomain.current = true;
       
-      // Auto-fetch .g domain if not already checked
-      if (!hasCheckedGDomain.current) {
-        hasCheckedGDomain.current = true;
-        
-        const fetchGDomain = async () => {
-          try {
-            const res = await fetch(
-              `https://nameapi.space.id/getName?chainid=${GRAVITY_CHAIN_ID_DEC}&address=${address}`
-            );
+      const fetchGDomain = async () => {
+        try {
+          const res = await fetch(
+            `https://nameapi.space.id/getName?chainid=${GRAVITY_CHAIN_ID_DEC}&address=${address}`
+          );
 
-            if (!res.ok) return;
+          if (!res.ok) return;
 
-            const data = await res.json();
+          const data = await res.json();
 
-            if (data.code === 0 && data.data?.name && data.data.name.endsWith(".g")) {
-              // Domain found - set flag to true
-              await supabase
-                .from('users')
-                .update({ 
-                  has_g_domain: true 
-                })
-                .eq('wallet_address', address);
-            } else {
-              // No domain found - set flag to false
-              await supabase
-                .from('users')
-                .update({ 
-                  has_g_domain: false 
-                })
-                .eq('wallet_address', address);
-            }
-          } catch (error) {
-            console.error('.g domain fetch error:', error);
+          if (data.code === 0 && data.data?.name && data.data.name.endsWith(".g")) {
+            // Domain found - set flag to true
+            await supabase
+              .from('users')
+              .update({ 
+                has_g_domain: true 
+              })
+              .eq('wallet_address', address);
+          } else {
+            // No domain found - set flag to false
+            await supabase
+              .from('users')
+              .update({ 
+                has_g_domain: false 
+              })
+              .eq('wallet_address', address);
           }
-        };
+        } catch (error) {
+          console.error('.g domain fetch error:', error);
+        }
+      };
 
-        fetchGDomain();
-      }
-    } else {
-      // Reset flag when disconnected
-      hasCheckedGDomain.current = false;
+      fetchGDomain();
     }
-  }, [address, toast]);
+  }, [address]);
 
   // Force switch to Gravity network on connection
   useEffect(() => {
+    // Reset flags when address changes (wallet switch)
+    if (address) {
+      hasCheckedNetwork.current = false;
+      hasCheckedGDomain.current = false;
+    }
+
     if (isConnected && chain && chain.id !== gravityChain.id && !hasCheckedNetwork.current) {
       hasCheckedNetwork.current = true;
 
@@ -87,11 +86,12 @@ function WalletMonitor({ children }: { children: ReactNode }) {
       });
     }
 
-    // Reset flag when disconnected
+    // Reset flags when disconnected
     if (!isConnected) {
       hasCheckedNetwork.current = false;
+      hasCheckedGDomain.current = false;
     }
-  }, [isConnected, chain, switchChain, toast]);
+  }, [isConnected, address, chain, switchChain, toast]);
 
   return <>{children}</>;
 }

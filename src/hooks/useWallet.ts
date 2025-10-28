@@ -47,26 +47,15 @@ export const useWalletConnection = () => {
   const { fetchAndUpdateGDomain } = useGDomain();
 
   useEffect(() => {
-    console.log('Wallet state changed:', { wagmiConnected, address, chainId: chain?.id });
+    console.log('Wallet state changed:', { wagmiConnected, address });
     if (wagmiConnected && address) {
       console.log('Fetching user for address:', address);
-      
-      // Check if user is on Gravity network and switch if needed
-      if (chain?.id && chain.id !== gravityChain.id) {
-        console.log('Wrong network detected, switching to Gravity...');
-        try {
-          switchChain({ chainId: gravityChain.id });
-        } catch (error) {
-          console.error('Failed to switch network:', error);
-        }
-      }
-      
       fetchUser(address);
     } else {
       console.log('Wallet not connected or no address');
       setUser(null);
     }
-  }, [wagmiConnected, address, chain?.id]);
+  }, [wagmiConnected, address]);
 
   const fetchUser = async (walletAddress: string) => {
     console.log('fetchUser called with address:', walletAddress);
