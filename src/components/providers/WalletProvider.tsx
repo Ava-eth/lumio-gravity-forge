@@ -1,6 +1,5 @@
 import { ReactNode, useEffect, useRef } from 'react';
 import { WagmiProvider, useAccount, useSwitchChain } from 'wagmi';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { config } from '@/config/wagmi';
 import { WalletContext, useWalletConnection } from '@/hooks/useWallet';
 import { gravityChain } from '@/config/wagmi';
@@ -10,8 +9,6 @@ import { supabase } from '@/integrations/supabase/client';
 interface WalletProviderProps {
   children: ReactNode;
 }
-
-const queryClient = new QueryClient();
 const GRAVITY_CHAIN_ID_DEC = 1625;
 
 function WalletMonitor({ children }: { children: ReactNode }) {
@@ -111,11 +108,9 @@ function WalletContextProvider({ children }: { children: ReactNode }) {
 export function WalletProvider({ children }: WalletProviderProps) {
   return (
     <WagmiProvider config={config}>
-      <QueryClientProvider client={queryClient}>
-        <WalletContextProvider>
-          {children}
-        </WalletContextProvider>
-      </QueryClientProvider>
+      <WalletContextProvider>
+        {children}
+      </WalletContextProvider>
     </WagmiProvider>
   );
 }
