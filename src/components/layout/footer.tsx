@@ -17,6 +17,7 @@ export function Footer() {
           <div className="flex flex-wrap justify-center gap-6 text-sm items-center">
             <ContactForm />
             <a href="/about" className="text-muted-foreground hover:text-lumio-primary transition-colors">Help Center</a>
+            <a href="https://lumiobotui.pages.dev/" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-lumio-primary transition-colors">Lumio BOT</a>
             {/* <a href="/terms" className="text-muted-foreground hover:text-lumio-primary transition-colors">
               Terms of Service
              </a>
