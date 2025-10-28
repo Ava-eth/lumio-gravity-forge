@@ -13,6 +13,7 @@ interface ProfileSidebarProps {
   contractsCount?: number;
   userAddress?: string;
   hasGDomain?: boolean;
+  hasDiscord?: boolean;
 }
 export function ProfileSidebar({
   activeView,
@@ -20,7 +21,8 @@ export function ProfileSidebar({
   isOwnProfile,
   contractsCount = 0,
   userAddress,
-  hasGDomain = false
+  hasGDomain = false,
+  hasDiscord = false
 }: ProfileSidebarProps) {
   const {
     gTokenBalance,
@@ -64,12 +66,14 @@ export function ProfileSidebar({
       icon: Package,
       description: 'Deployed NFT contracts'
     }] : []),
+    // Only show ERC20 Tokens if Discord is connected
+    ...(hasDiscord ? [{
+      id: 'erc20',
+      title: 'ERC20 Tokens',
+      icon: Coins,
+      description: 'Manage your ERC20 tokens'
+    }] : []),
     {
-    id: 'erc20',
-    title: 'ERC20 Tokens',
-    icon: Coins,
-    description: 'Manage your ERC20 tokens'
-  }, {
     id: 'commissions',
     title: 'Rewards',
     icon: Zap,
