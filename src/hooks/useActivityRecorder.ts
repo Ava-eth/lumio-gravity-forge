@@ -176,7 +176,7 @@ export function useActivityRecorder() {
     if (!address) return;
     
     recordActivity({
-      activity_type: 'stake',
+      activity_type: 'stake' as any, // Type will be updated after DB regeneration
       from_address: address,
       collection_address: params.collection_address,
       token_id: params.token_id,
@@ -193,7 +193,7 @@ export function useActivityRecorder() {
     if (!address) return;
     
     recordActivity({
-      activity_type: 'unstake',
+      activity_type: 'unstake' as any, // Type will be updated after DB regeneration
       from_address: address,
       collection_address: params.collection_address,
       token_id: params.token_id,

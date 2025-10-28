@@ -4,7 +4,7 @@ import { UpcomingProjects } from "@/components/sections/upcoming-projects";
 import { Footer } from "@/components/layout/footer";
 import { ChatBubble } from "@/components/chat/ChatBubble";
 import TrendingCollectionsChart from "@/components/sections/TrendingCollectionsChart";
-import { StakingSection } from "@/components/sections/StakingSection";
+import { FunctionalStakingSection } from "@/components/staking/FunctionalStakingSection";
 import { NFTSortedList } from "@/components/collections/NFTSortedList";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -197,7 +197,7 @@ const Index = () => {
 
         {/* 5. Add the ID here so the code can find it */}
         <div id="StakeNFT">
-          <StakingSection />
+          <FunctionalStakingSection />
         </div>
 
         {/* <TrendingCollectionsChart /> */}
