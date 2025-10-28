@@ -1,0 +1,106 @@
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { Loader2 } from 'lucide-react';
+
+export default function AuthCallback() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [status, setStatus] = useState<'processing' | 'success' | 'error'>('processing');
+
+  useEffect(() => {
+    const handleAuthCallback = async () => {
+      try {
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        
+        if (sessionError) throw sessionError;
+        if (!session) throw new Error('No session found');
+
+        const discordIdentity = session.user.identities?.find(
+          identity => identity.provider === 'discord'
+        );
+
+        if (discordIdentity) {
+          const discordData = discordIdentity.identity_data;
+          const discordId = discordData?.id;
+          const discordUsername = discordData?.username;
+          const discriminator = discordData?.discriminator;
+          
+          const formattedUsername = discriminator && discriminator !== '0' 
+            ? `${discordUsername}#${discriminator}`
+            : discordUsername;
+
+          const walletAddress = session.user.user_metadata?.wallet_address;
+
+          if (walletAddress) {
+            const { error: updateError } = await supabase
+              .from('users')
+              .update({
+                discord_id: discordId,
+                discord_username: formattedUsername,
+                updated_at: new Date().toISOString()
+              })
+              .eq('wallet_address', walletAddress);
+
+            if (updateError) throw updateError;
+
+            setStatus('success');
+            toast.success('Discord account connected successfully!');
+            
+            setTimeout(() => {
+              navigate(`/profile/${walletAddress}`);
+            }, 1000);
+          } else {
+            throw new Error('Wallet address not found');
+          }
+        } else {
+          throw new Error('Discord identity not found');
+        }
+      } catch (error) {
+        console.error('Auth callback error:', error);
+        setStatus('error');
+        toast.error('Failed to connect Discord account');
+        
+        setTimeout(() => {
+          navigate('/profile');
+        }, 2000);
+      }
+    };
+
+    handleAuthCallback();
+  }, [navigate, searchParams]);
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="text-center space-y-4">
+        {status === 'processing' && (
+          <>
+            <Loader2 className="w-12 h-12 animate-spin text-primary mx-auto" />
+            <p className="text-lg text-muted-foreground">Connecting Discord account...</p>
+          </>
+        )}
+        {status === 'success' && (
+          <>
+            <div className="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center mx-auto">
+              <svg className="w-6 h-6 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <p className="text-lg text-foreground">Discord connected successfully!</p>
+          </>
+        )}
+        {status === 'error' && (
+          <>
+            <div className="w-12 h-12 rounded-full bg-red-500/20 flex items-center justify-center mx-auto">
+              <svg className="w-6 h-6 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </div>
+            <p className="text-lg text-destructive">Connection failed</p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
