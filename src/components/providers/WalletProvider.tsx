@@ -74,11 +74,6 @@ function WalletMonitor({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (isConnected && chain && chain.id !== gravityChain.id && !hasCheckedNetwork.current) {
       hasCheckedNetwork.current = true;
-      
-      toast({
-        title: "Switching to Gravity Network",
-        description: "Please approve the network switch in your wallet",
-      });
 
       switchChain({ chainId: gravityChain.id }, {
         onError: (error) => {
