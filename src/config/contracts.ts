@@ -1,7 +1,7 @@
 // NFT Collection Factory Configuration
-// Deployed on Gravity Chain with Treasury System
+// Deployed on Gravity Chain with Timelock Governance
 export const NFT_COLLECTION_FACTORY_CONFIG = {
-  address: "0xD9CAa454bF35d12Ef8038635677A8B653F8E6fC8",
+  address: "0x7Eb9E8EFc71A798B9526903A6d583AB1559B86d2",
   abi: [
     {
       "inputs": [{"internalType": "address", "name": "_initialTreasury", "type": "address"}],
@@ -171,6 +171,96 @@ export const NFT_COLLECTION_FACTORY_CONFIG = {
         {"indexed": false, "internalType": "bool", "name": "success", "type": "bool"}
       ],
       "name": "RefundAttempted",
+      "type": "event"
+    },
+    // Timelock functions
+    {
+      "inputs": [
+        {"internalType": "uint256", "name": "_deployFee", "type": "uint256"},
+        {"internalType": "uint256", "name": "_collFee", "type": "uint256"},
+        {"internalType": "uint256", "name": "_nftFee", "type": "uint256"}
+      ],
+      "name": "proposeFeeChange",
+      "outputs": [{"internalType": "bytes32", "name": "", "type": "bytes32"}],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [{"internalType": "bytes32", "name": "proposalId", "type": "bytes32"}],
+      "name": "executeFeeChange",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [{"internalType": "address", "name": "_treasury", "type": "address"}],
+      "name": "proposeTreasuryChange",
+      "outputs": [{"internalType": "bytes32", "name": "", "type": "bytes32"}],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [{"internalType": "bytes32", "name": "proposalId", "type": "bytes32"}],
+      "name": "executeTreasuryChange",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [{"internalType": "bytes32", "name": "proposalId", "type": "bytes32"}],
+      "name": "cancelProposal",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "TIMELOCK_DELAY",
+      "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [{"internalType": "bytes32", "name": "", "type": "bytes32"}],
+      "name": "proposals",
+      "outputs": [
+        {"internalType": "uint256", "name": "deployFee", "type": "uint256"},
+        {"internalType": "uint256", "name": "collectionFee", "type": "uint256"},
+        {"internalType": "uint256", "name": "nftFee", "type": "uint256"},
+        {"internalType": "address", "name": "newTreasury", "type": "address"},
+        {"internalType": "uint8", "name": "proposalType", "type": "uint8"},
+        {"internalType": "uint256", "name": "executeAfter", "type": "uint256"},
+        {"internalType": "bool", "name": "executed", "type": "bool"},
+        {"internalType": "bool", "name": "cancelled", "type": "bool"}
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    // Timelock events
+    {
+      "anonymous": false,
+      "inputs": [
+        {"indexed": true, "internalType": "bytes32", "name": "proposalId", "type": "bytes32"},
+        {"indexed": false, "internalType": "uint8", "name": "proposalType", "type": "uint8"},
+        {"indexed": false, "internalType": "uint256", "name": "executeAfter", "type": "uint256"}
+      ],
+      "name": "ProposalCreated",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {"indexed": true, "internalType": "bytes32", "name": "proposalId", "type": "bytes32"}
+      ],
+      "name": "ProposalExecuted",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {"indexed": true, "internalType": "bytes32", "name": "proposalId", "type": "bytes32"}
+      ],
+      "name": "ProposalCancelled",
       "type": "event"
     }
   ]
@@ -594,8 +684,8 @@ export const PLATFORM_FEES = {
   NFT_FEE: "50",          // 50G per NFT minted
 } as const;
 
-// Marketplace Contract Configuration
-export const MARKETPLACE_CONTRACT_ADDRESS = '0x44df6Ca355F1E09D14b6BfAf3370a27d1b2BBb99' as const;
+// Marketplace Contract Configuration with V2 Features (Offers, Royalty Splitting)
+export const MARKETPLACE_CONTRACT_ADDRESS = '0xCdB75a964181ee1Cd0658afB247663E13BD02448' as const;
 
 export const MARKETPLACE_ABI = [
   // Constructor
@@ -1001,12 +1091,282 @@ export const MARKETPLACE_ABI = [
     ],
     name: "CollectionAllowed",
     type: "event"
+  },
+  // V2: Admin functions
+  {
+    inputs: [{ internalType: "uint256", name: "newFee", type: "uint256" }],
+    name: "updateFee",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function"
+  },
+  {
+    inputs: [{ internalType: "address", name: "newTreasury", type: "address" }],
+    name: "updateTreasury",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function"
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "bool", name: "allowed", type: "bool" }
+    ],
+    name: "setCollectionAllowed",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function"
+  },
+  // V2: Royalty Splitting
+  {
+    inputs: [
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "tokenId", type: "uint256" },
+      { internalType: "address[]", name: "recipients", type: "address[]" },
+      { internalType: "uint256[]", name: "shares", type: "uint256[]" }
+    ],
+    name: "configureRoyaltySplit",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function"
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "tokenId", type: "uint256" }
+    ],
+    name: "getRoyaltySplit",
+    outputs: [
+      { internalType: "address[]", name: "recipients", type: "address[]" },
+      { internalType: "uint256[]", name: "shares", type: "uint256[]" }
+    ],
+    stateMutability: "view",
+    type: "function"
+  },
+  // V2: Offers System
+  {
+    inputs: [
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "tokenId", type: "uint256" },
+      { internalType: "uint256", name: "duration", type: "uint256" }
+    ],
+    name: "makeOffer",
+    outputs: [],
+    stateMutability: "payable",
+    type: "function"
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "tokenId", type: "uint256" },
+      { internalType: "uint256", name: "offerIndex", type: "uint256" }
+    ],
+    name: "acceptOffer",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function"
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "tokenId", type: "uint256" },
+      { internalType: "uint256", name: "offerIndex", type: "uint256" }
+    ],
+    name: "cancelOffer",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function"
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "tokenId", type: "uint256" }
+    ],
+    name: "getOffers",
+    outputs: [
+      {
+        components: [
+          { internalType: "address", name: "collection", type: "address" },
+          { internalType: "uint256", name: "tokenId", type: "uint256" },
+          { internalType: "address", name: "offeror", type: "address" },
+          { internalType: "uint256", name: "offerPrice", type: "uint256" },
+          { internalType: "uint256", name: "expiryTime", type: "uint256" },
+          { internalType: "bool", name: "active", type: "bool" }
+        ],
+        internalType: "struct LumioMarketplace.Offer[]",
+        name: "",
+        type: "tuple[]"
+      }
+    ],
+    stateMutability: "view",
+    type: "function"
+  },
+  // V2: Collection-Wide Offers
+  {
+    inputs: [
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "quantity", type: "uint256" },
+      { internalType: "uint256", name: "duration", type: "uint256" }
+    ],
+    name: "makeCollectionOffer",
+    outputs: [],
+    stateMutability: "payable",
+    type: "function"
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "tokenId", type: "uint256" },
+      { internalType: "uint256", name: "offerIndex", type: "uint256" }
+    ],
+    name: "acceptCollectionOffer",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function"
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "offerIndex", type: "uint256" }
+    ],
+    name: "cancelCollectionOffer",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function"
+  },
+  {
+    inputs: [{ internalType: "address", name: "collection", type: "address" }],
+    name: "getCollectionOffers",
+    outputs: [
+      {
+        components: [
+          { internalType: "address", name: "collection", type: "address" },
+          { internalType: "address", name: "offeror", type: "address" },
+          { internalType: "uint256", name: "offerPrice", type: "uint256" },
+          { internalType: "uint256", name: "quantity", type: "uint256" },
+          { internalType: "uint256", name: "expiryTime", type: "uint256" },
+          { internalType: "bool", name: "active", type: "bool" }
+        ],
+        internalType: "struct LumioMarketplace.CollectionOffer[]",
+        name: "",
+        type: "tuple[]"
+      }
+    ],
+    stateMutability: "view",
+    type: "function"
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "", type: "address" },
+      { internalType: "uint256", name: "", type: "uint256" }
+    ],
+    name: "offerCount",
+    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function"
+  },
+  // V2 Events
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: false, internalType: "uint256", name: "newFee", type: "uint256" }
+    ],
+    name: "FeeUpdated",
+    type: "event"
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, internalType: "address", name: "newTreasury", type: "address" }
+    ],
+    name: "TreasuryUpdated",
+    type: "event"
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, internalType: "address", name: "collection", type: "address" },
+      { indexed: true, internalType: "uint256", name: "tokenId", type: "uint256" },
+      { indexed: false, internalType: "address[]", name: "recipients", type: "address[]" },
+      { indexed: false, internalType: "uint256[]", name: "shares", type: "uint256[]" }
+    ],
+    name: "RoyaltySplitConfigured",
+    type: "event"
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, internalType: "address", name: "collection", type: "address" },
+      { indexed: true, internalType: "uint256", name: "tokenId", type: "uint256" },
+      { indexed: true, internalType: "address", name: "recipient", type: "address" },
+      { indexed: false, internalType: "uint256", name: "amount", type: "uint256" }
+    ],
+    name: "RoyaltyDistributed",
+    type: "event"
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, internalType: "address", name: "collection", type: "address" },
+      { indexed: true, internalType: "uint256", name: "tokenId", type: "uint256" },
+      { indexed: true, internalType: "address", name: "offeror", type: "address" },
+      { indexed: false, internalType: "uint256", name: "amount", type: "uint256" },
+      { indexed: false, internalType: "uint256", name: "expiryTime", type: "uint256" }
+    ],
+    name: "OfferMade",
+    type: "event"
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, internalType: "address", name: "collection", type: "address" },
+      { indexed: true, internalType: "uint256", name: "tokenId", type: "uint256" },
+      { indexed: false, internalType: "address", name: "seller", type: "address" },
+      { indexed: false, internalType: "address", name: "offeror", type: "address" },
+      { indexed: false, internalType: "uint256", name: "amount", type: "uint256" }
+    ],
+    name: "OfferAccepted",
+    type: "event"
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, internalType: "address", name: "collection", type: "address" },
+      { indexed: true, internalType: "uint256", name: "tokenId", type: "uint256" },
+      { indexed: true, internalType: "address", name: "offeror", type: "address" }
+    ],
+    name: "OfferCancelled",
+    type: "event"
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, internalType: "address", name: "collection", type: "address" },
+      { indexed: true, internalType: "address", name: "offeror", type: "address" },
+      { indexed: false, internalType: "uint256", name: "price", type: "uint256" },
+      { indexed: false, internalType: "uint256", name: "quantity", type: "uint256" },
+      { indexed: false, internalType: "uint256", name: "expiryTime", type: "uint256" }
+    ],
+    name: "CollectionOfferMade",
+    type: "event"
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, internalType: "address", name: "collection", type: "address" },
+      { indexed: true, internalType: "uint256", name: "tokenId", type: "uint256" },
+      { indexed: false, internalType: "address", name: "seller", type: "address" },
+      { indexed: false, internalType: "address", name: "offeror", type: "address" },
+      { indexed: false, internalType: "uint256", name: "price", type: "uint256" }
+    ],
+    name: "CollectionOfferAccepted",
+    type: "event"
   }
 ] as const;
 
-// ERC20 Token Factory Configuration
+// ERC20 Token Factory Configuration with Vesting
 export const ERC20_FACTORY_CONFIG = {
-  address: "0x5038D8374f36bD307a183eAD6eC44289a883Db42",
+  address: "0xa36C6E54F71E07dd0558531438d906F4b6aBa80B",
   abi: [
     // Constructor
     {
@@ -1096,6 +1456,134 @@ export const ERC20_FACTORY_CONFIG = {
         { indexed: false, internalType: "uint256", name: "amount", type: "uint256" }
       ],
       name: "FeeRefunded",
+      type: "event"
+    },
+    // V2: Vesting Functions
+    {
+      inputs: [
+        { internalType: "address", name: "token", type: "address" },
+        { internalType: "address", name: "beneficiary", type: "address" },
+        { internalType: "uint256", name: "amount", type: "uint256" },
+        { internalType: "uint256", name: "cliff", type: "uint256" },
+        { internalType: "uint256", name: "duration", type: "uint256" }
+      ],
+      name: "createVestingSchedule",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "nonpayable",
+      type: "function"
+    },
+    {
+      inputs: [{ internalType: "uint256", name: "scheduleId", type: "uint256" }],
+      name: "releaseVestedTokens",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function"
+    },
+    {
+      inputs: [{ internalType: "uint256", name: "scheduleId", type: "uint256" }],
+      name: "revokeVesting",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function"
+    },
+    {
+      inputs: [{ internalType: "uint256", name: "scheduleId", type: "uint256" }],
+      name: "getVestingSchedule",
+      outputs: [
+        { internalType: "address", name: "token", type: "address" },
+        { internalType: "address", name: "beneficiary", type: "address" },
+        { internalType: "uint256", name: "totalAmount", type: "uint256" },
+        { internalType: "uint256", name: "released", type: "uint256" },
+        { internalType: "uint256", name: "releasable", type: "uint256" },
+        { internalType: "bool", name: "revoked", type: "bool" }
+      ],
+      stateMutability: "view",
+      type: "function"
+    },
+    {
+      inputs: [{ internalType: "address", name: "beneficiary", type: "address" }],
+      name: "getBeneficiarySchedules",
+      outputs: [{ internalType: "uint256[]", name: "", type: "uint256[]" }],
+      stateMutability: "view",
+      type: "function"
+    },
+    {
+      inputs: [],
+      name: "vestingScheduleCount",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function"
+    },
+    {
+      inputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      name: "vestingSchedules",
+      outputs: [
+        { internalType: "address", name: "token", type: "address" },
+        { internalType: "address", name: "beneficiary", type: "address" },
+        { internalType: "uint256", name: "totalAmount", type: "uint256" },
+        { internalType: "uint256", name: "startTime", type: "uint256" },
+        { internalType: "uint256", name: "cliff", type: "uint256" },
+        { internalType: "uint256", name: "duration", type: "uint256" },
+        { internalType: "uint256", name: "released", type: "uint256" },
+        { internalType: "bool", name: "revoked", type: "bool" }
+      ],
+      stateMutability: "view",
+      type: "function"
+    },
+    {
+      inputs: [],
+      name: "treasury",
+      outputs: [{ internalType: "address", name: "", type: "address" }],
+      stateMutability: "view",
+      type: "function"
+    },
+    {
+      inputs: [{ internalType: "address", name: "newTreasury", type: "address" }],
+      name: "updateTreasury",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function"
+    },
+    // V2: Vesting Events
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "uint256", name: "scheduleId", type: "uint256" },
+        { indexed: true, internalType: "address", name: "token", type: "address" },
+        { indexed: true, internalType: "address", name: "beneficiary", type: "address" },
+        { indexed: false, internalType: "uint256", name: "amount", type: "uint256" },
+        { indexed: false, internalType: "uint256", name: "duration", type: "uint256" },
+        { indexed: false, internalType: "uint256", name: "cliff", type: "uint256" }
+      ],
+      name: "VestingScheduleCreated",
+      type: "event"
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "uint256", name: "scheduleId", type: "uint256" },
+        { indexed: true, internalType: "address", name: "beneficiary", type: "address" },
+        { indexed: false, internalType: "uint256", name: "amount", type: "uint256" }
+      ],
+      name: "TokensVested",
+      type: "event"
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "uint256", name: "scheduleId", type: "uint256" },
+        { indexed: false, internalType: "uint256", name: "refundAmount", type: "uint256" }
+      ],
+      name: "VestingRevoked",
+      type: "event"
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "oldTreasury", type: "address" },
+        { indexed: true, internalType: "address", name: "newTreasury", type: "address" }
+      ],
+      name: "TreasuryUpdated",
       type: "event"
     }
   ]
