@@ -31,7 +31,7 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
 
   const handleDiscordConnect = async () => {
     try {
-      const redirectUrl = `${window.location.origin}/profile/${profileUser?.wallet_address}`;
+      const redirectUrl = `${window.location.origin}/auth/callback`;
       
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'discord',
