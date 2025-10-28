@@ -108,19 +108,18 @@ const Index = () => {
           {/* Section Header is now a button to toggle the state */}
           <button
             onClick={() => setIsOnboardingOpen(!isOnboardingOpen)}
-            className="w-full flex justify-between items-center text-left mb-12 p-4 rounded-lg 
-                       hover:bg-white/10 transition-colors cursor-pointer"
+            className="w-full flex justify-between items-center text-left mb-12 p-6 rounded-lg 
+                       bg-card hover:bg-accent/10 transition-all duration-300 cursor-pointer border border-border"
             aria-expanded={isOnboardingOpen}
             aria-controls="onboarding-grid"
           >
             <div>
-              <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Get Started in Minutes</h2>
-              <p className="mt-4 text-lg text-gray-600 dark:text-gray-400">Redefining ART</p>
+              <h2 className="text-4xl font-extrabold tracking-tight sm:text-5xl text-foreground">Get Started in Minutes</h2>
+              <p className="mt-4 text-lg text-muted-foreground">Redefining ART</p>
             </div>
 
-            {/* --- Replaced custom animation with animate-pulse --- */}
             <ChevronDown
-              className={`w-10 h-10 transition-transform duration-500 ease-in-out animate-pulse ${
+              className={`w-10 h-10 transition-transform duration-500 ease-in-out text-primary ${
                 isOnboardingOpen ? "rotate-180" : "rotate-0"
               }`}
             />
@@ -135,45 +134,44 @@ const Index = () => {
           >
             {/* This inner div is required for the animation to work properly */}
             <div className="overflow-hidden">
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-6 md:gap-4 grid-auto-flow dense">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
                 {onboardingData.map((item) => (
                   <div
                     key={item.title}
                     className={`
-                      bg-blue-500/20 
-                      dark:bg-blue-900/30
-                      border border-blue-500/30
-                      rounded-2xl shadow-xl 
-                      transition-all duration-300 ease-in-out // Changed 'transform' to 'transition-all'
-                      hover:shadow-2xl // Replaced hover:-translate-y-2
+                      bg-card/80 backdrop-blur-sm
+                      border border-border
+                      rounded-xl shadow-lg 
+                      transition-all duration-300 ease-in-out
+                      hover:shadow-2xl hover:scale-[1.02] hover:border-primary/50
                       flex flex-col
                       overflow-hidden
                       ${item.colSpan} ${item.rowSpan}
                     `}
                   >
-                    {/* Text Content Container (now includes circular image at the top) */}
-                    <div className="p-8 flex flex-col flex-1">
-                      {/* 1. Header Row: Image + Title */}
-                      <div className="flex items-center mb-4">
+                    {/* Text Content Container */}
+                    <div className="p-8 flex flex-col flex-1 space-y-4">
+                      {/* Header Row: Image + Title */}
+                      <div className="flex items-center gap-4">
                         {item.circularImgUrl && (
                           <img
                             src={item.circularImgUrl}
                             alt={`${item.title} icon`}
-                            className="w-16 h-16 rounded-full object-cover mr-4 flex-shrink-0"
+                            className="w-16 h-16 rounded-full object-cover flex-shrink-0 ring-2 ring-primary/20"
                           />
                         )}
-                        <h3 className="text-2xl font-bold">{item.title}</h3>
+                        <h3 className="text-2xl font-bold text-foreground">{item.title}</h3>
                       </div>
 
-                      {/* 2. Content Block: Description + List */}
-                      <div>
-                        <p className="text-gray-600 dark:text-gray-400">{item.description}</p>
+                      {/* Content Block: Description + List */}
+                      <div className="flex-1">
+                        <p className="text-muted-foreground leading-relaxed">{item.description}</p>
 
                         {/* Render the List (if it exists) */}
                         {item.listItems && item.listItems.length > 0 && (
-                          <ul className="mt-4 list-disc list-inside text-sm text-gray-600 dark:text-gray-400 space-y-1">
+                          <ul className="mt-4 list-disc list-inside text-sm text-muted-foreground space-y-2">
                             {item.listItems.map((listItem, index) => (
-                              <li key={index}>{listItem}</li>
+                              <li key={index} className="leading-relaxed">{listItem}</li>
                             ))}
                           </ul>
                         )}
@@ -182,9 +180,9 @@ const Index = () => {
                       {/* "Learn More" link (pushed to the bottom) */}
                       <a
                         href="#"
-                        className="mt-auto pt-4 font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+                        className="mt-auto pt-4 font-semibold text-primary hover:text-primary/80 hover:underline transition-colors inline-flex items-center gap-2"
                       >
-                        Learn more;
+                        Learn more →
                       </a>
                     </div>
                   </div>
