@@ -3,9 +3,11 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 
 export default function AuthCallback() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const [status, setStatus] = useState<'processing' | 'success' | 'error'>('processing');
 
@@ -52,6 +54,10 @@ export default function AuthCallback() {
           // Clear localStorage
           localStorage.removeItem('discord_oauth_wallet');
 
+          // Invalidate user data queries to refetch with Discord data
+          queryClient.invalidateQueries({ queryKey: ['secure-user-data', walletAddress] });
+          queryClient.invalidateQueries({ queryKey: ['userVerification', walletAddress] });
+
           setStatus('success');
           toast.success(`Discord connected: ${formattedUsername}`);
           
@@ -81,7 +87,7 @@ export default function AuthCallback() {
     };
 
     handleAuthCallback();
-  }, [navigate, searchParams]);
+  }, [navigate, searchParams, queryClient]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
