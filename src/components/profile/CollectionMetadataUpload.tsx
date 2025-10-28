@@ -151,10 +151,34 @@ export function CollectionMetadataUpload({ contractAddress, contractName }: Coll
         });
       } else {
         console.log('✅ Database synced with blockchain');
+        
+        // Auto-trigger metadata sync after successful upload
         toast({
           title: "Base URI set successfully",
-          description: "Your NFT metadata is now linked to your collection",
+          description: "Syncing NFT metadata from blockchain...",
         });
+
+        try {
+          const { error: syncError } = await supabase.functions.invoke('sync-nft-metadata', {
+            body: { collectionAddress: contractAddress }
+          });
+
+          if (syncError) {
+            console.error('Auto-sync failed:', syncError);
+            toast({
+              title: "Metadata uploaded",
+              description: "Base URI set but auto-sync failed. Use 'Sync Metadata' button manually.",
+              variant: "destructive"
+            });
+          } else {
+            toast({
+              title: "Complete!",
+              description: "Metadata uploaded and synced successfully",
+            });
+          }
+        } catch (syncErr) {
+          console.error('Auto-sync error:', syncErr);
+        }
       }
     };
     

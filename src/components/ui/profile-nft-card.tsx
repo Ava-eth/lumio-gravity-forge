@@ -216,9 +216,9 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
       onClick={handleCardClick}
     >
       {/* NFT Image */}
-      {nft.image_url ? (
+      {(nft.image_url || nft.image) ? (
         <img
-          src={nft.image_url}
+          src={nft.image_url || nft.image}
           alt={nft.name}
           className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
           onError={(e) => {
@@ -229,7 +229,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
       ) : null}
       
       {/* Fallback placeholder */}
-      <div className={`absolute inset-0 bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center ${nft.image_url ? 'hidden' : ''}`}>
+      <div className={`absolute inset-0 bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center ${(nft.image_url || nft.image) ? 'hidden' : ''}`}>
         <div className="text-center p-4">
           <div className="text-4xl font-bold mb-2">{nft.name}</div>
           <div className="text-sm text-muted-foreground">#{nft.token_id}</div>

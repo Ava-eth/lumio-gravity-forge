@@ -62,6 +62,7 @@ export function useNFTMetadata(collectionAddress?: string, ownerAddress?: string
 
 export function useSyncMetadata() {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const syncMutation = useMutation({
     mutationFn: async (collectionAddress: string) => {
@@ -72,13 +73,26 @@ export function useSyncMetadata() {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => {
-      // Silent sync - no toast notifications
+    onSuccess: (data) => {
+      // Invalidate related queries
       queryClient.invalidateQueries({ queryKey: ['nft-metadata'] });
+      queryClient.invalidateQueries({ queryKey: ['sync-status'] });
+      
+      // Show success message with sync stats
+      if (data?.synced > 0) {
+        toast({
+          title: "Sync Complete",
+          description: `Successfully synced ${data.synced} NFT${data.synced > 1 ? 's' : ''} from blockchain`,
+        });
+      }
     },
     onError: (error: any) => {
-      // Silent sync - just log errors
-      console.error('Silent sync failed:', error);
+      console.error('Sync failed:', error);
+      toast({
+        title: "Sync Failed",
+        description: error?.message || "Failed to sync metadata from blockchain",
+        variant: "destructive"
+      });
     }
   });
 

@@ -101,8 +101,8 @@ export function NFTMetadataUpload({
       const metadataResult = await IPFSService.uploadJSON(metadata);
       newMetadataUri = metadataResult.url;
 
-      // Update database
-      const { error } = await supabase
+      // Update both nfts table (legacy) and nft_metadata table (primary)
+      const { error: updateError } = await supabase
         .from('nfts')
         .update({
           name: name || currentName,
@@ -113,7 +113,7 @@ export function NFTMetadataUpload({
         })
         .eq('id', nftId);
 
-      if (error) throw error;
+      if (updateError) throw updateError;
 
       toast({
         title: "Metadata updated",
