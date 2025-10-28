@@ -14,6 +14,7 @@ import { formatEther, parseEther } from "viem";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { MarketplaceAuctionCard } from "@/components/marketplace/MarketplaceAuctionCard";
+import { ShimmerGrid } from "@/components/ui/shimmer-card";
 
 export default function Marketplace() {
   const [sortBy, setSortBy] = useState("recent");
@@ -167,15 +168,7 @@ export default function Marketplace() {
 
         {/* Content */}
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="animate-pulse">
-                <div className="bg-muted h-64 rounded-lg mb-4" />
-                <div className="bg-muted h-4 rounded mb-2" />
-                <div className="bg-muted h-6 rounded" />
-              </div>
-            ))}
-          </div>
+          <ShimmerGrid count={8} variant="nft" columns={4} />
         ) : (listings.length > 0 || auctions.length > 0) ? (
           <div className={viewMode === "grid" 
             ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" 

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { FollowButton } from "@/components/ui/follow-button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ShimmerList } from "@/components/ui/shimmer-card";
 import { useWallet } from "@/hooks/useWallet";
 import { useFollow } from "@/hooks/useFollow";
 import { useQuery } from '@tanstack/react-query';
@@ -74,9 +75,9 @@ export default function Following() {
                 {user.display_name?.[0] || user.wallet_address[2]}
               </AvatarFallback>
             </Avatar>
-            <div className="flex-1">
-              <div className="flex items-center gap-2">
-                <h3 className="font-semibold text-lg">{user.display_name || 'Anonymous'}</h3>
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <h3 className="font-semibold text-lg">{user.display_name || `User ${user.wallet_address?.slice(0, 8)}`}</h3>
                 {user.is_verified_creator && (
                   <div className="flex items-center gap-1">
                     <img src={verifiedBadge} alt="Verified" className="h-4 w-4" />
@@ -185,9 +186,7 @@ export default function Following() {
 
           <TabsContent value="followers" className="space-y-4">
             {isLoadingFollowers ? (
-              <div className="flex justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin text-lumio-primary" />
-              </div>
+              <ShimmerList count={5} />
             ) : followers.length === 0 ? (
               <div className="text-center py-12">
                 <Users className="h-16 w-16 mx-auto text-muted-foreground mb-4" />

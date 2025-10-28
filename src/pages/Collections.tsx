@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { parseEther } from "viem";
 import { toast } from "sonner";
+import { ShimmerGrid } from "@/components/ui/shimmer-card";
 
 const Collections = () => {
   const { listings, auctions, loading } = useAllMarketplaceListings();
@@ -117,7 +118,7 @@ const Collections = () => {
           </h2>
 
           {loading ? (
-            <p className="text-center text-muted-foreground">Loading NFTs...</p>
+            <ShimmerGrid count={8} variant="nft" columns={4} />
           ) : hasListedNFTs ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
               {listings.map((listing) => (
@@ -132,10 +133,10 @@ const Collections = () => {
                   />
                   <div className="p-4 space-y-2">
                     <h3 className="font-bold text-lg truncate">
-                      {listing.metadata?.name || `NFT #${listing.tokenId.toString()}`}
+                      {listing.metadata?.name}
                     </h3>
                     <p className="text-sm text-muted-foreground truncate">
-                      {listing.metadata?.description || 'No description'}
+                      {listing.metadata?.description}
                     </p>
                     <p className="text-sm font-semibold text-primary">
                       {formatEther(listing.price)} G
@@ -157,7 +158,7 @@ const Collections = () => {
           </h2>
 
           {loading ? (
-            <p className="text-center text-muted-foreground">Loading auctions...</p>
+            <ShimmerGrid count={6} variant="auction" columns={4} />
           ) : hasAuctions ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-8">
               {auctions.map((auction) => (
