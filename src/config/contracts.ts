@@ -4,7 +4,7 @@ export const NFT_COLLECTION_FACTORY_CONFIG = {
   address: "0xD9CAa454bF35d12Ef8038635677A8B653F8E6fC8",
   abi: [
     {
-      "inputs": [{"internalType": "address", "name": "_treasury", "type": "address"}],
+      "inputs": [{"internalType": "address", "name": "_initialTreasury", "type": "address"}],
       "stateMutability": "nonpayable",
       "type": "constructor"
     },
@@ -19,6 +19,13 @@ export const NFT_COLLECTION_FACTORY_CONFIG = {
         {"internalType": "uint256", "name": "_maxSupply", "type": "uint256"}
       ],
       "name": "createCollection",
+      "outputs": [],
+      "stateMutability": "payable",
+      "type": "function"
+    },
+    {
+      "inputs": [{"internalType": "uint256", "name": "_amount", "type": "uint256"}],
+      "name": "collectMintFees",
       "outputs": [],
       "stateMutability": "payable",
       "type": "function"
@@ -53,6 +60,27 @@ export const NFT_COLLECTION_FACTORY_CONFIG = {
     },
     {
       "inputs": [],
+      "name": "customDeploymentFee",
+      "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "customCollectionFee",
+      "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "customNFTFee",
+      "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
       "name": "treasury",
       "outputs": [{"internalType": "address", "name": "", "type": "address"}],
       "stateMutability": "view",
@@ -66,6 +94,17 @@ export const NFT_COLLECTION_FACTORY_CONFIG = {
       "type": "function"
     },
     {
+      "inputs": [
+        {"internalType": "uint256", "name": "_deployFee", "type": "uint256"},
+        {"internalType": "uint256", "name": "_collFee", "type": "uint256"},
+        {"internalType": "uint256", "name": "_nftFee", "type": "uint256"}
+      ],
+      "name": "setFees",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
       "inputs": [],
       "name": "withdrawTreasury",
       "outputs": [],
@@ -73,10 +112,17 @@ export const NFT_COLLECTION_FACTORY_CONFIG = {
       "type": "function"
     },
     {
+      "inputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
+      "name": "deployedCollections",
+      "outputs": [{"internalType": "address", "name": "", "type": "address"}],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
       "inputs": [],
-      "name": "collectMintFee",
-      "outputs": [],
-      "stateMutability": "payable",
+      "name": "owner",
+      "outputs": [{"internalType": "address", "name": "", "type": "address"}],
+      "stateMutability": "view",
       "type": "function"
     },
     {
@@ -105,6 +151,26 @@ export const NFT_COLLECTION_FACTORY_CONFIG = {
         {"indexed": false, "internalType": "uint256", "name": "amount", "type": "uint256"}
       ],
       "name": "TreasuryWithdrawn",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {"indexed": false, "internalType": "uint256", "name": "deployFee", "type": "uint256"},
+        {"indexed": false, "internalType": "uint256", "name": "collFee", "type": "uint256"},
+        {"indexed": false, "internalType": "uint256", "name": "nftFee", "type": "uint256"}
+      ],
+      "name": "FeesUpdated",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {"indexed": true, "internalType": "address", "name": "user", "type": "address"},
+        {"indexed": false, "internalType": "uint256", "name": "amount", "type": "uint256"},
+        {"indexed": false, "internalType": "bool", "name": "success", "type": "bool"}
+      ],
+      "name": "RefundAttempted",
       "type": "event"
     }
   ]
