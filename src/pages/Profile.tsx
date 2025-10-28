@@ -617,6 +617,8 @@ export default function Profile() {
     switch (activeView) {
       case "contracts":
         return <DeployedContracts walletAddress={targetAddress} />;
+      case "erc20":
+        return <UserERC20Manager />;
       case "settings":
         return <ProfileSettings profileUser={profileUser} onUpdateProfile={handleUpdateProfile} />;
       case "create":
@@ -1015,7 +1017,7 @@ export default function Profile() {
               <SidebarTrigger className="-ml-1" />
               <div className="flex items-center gap-2">
                 <h2 className="text-lg font-semibold">
-                  {activeView === "overview" ? "Profile" : activeView === "settings" ? "Settings" : activeView === "contracts" ? "Contracts" : activeView === "create" ? "Create & Manage" : activeView === "auction" ? "Auction" : activeView === "verification" ? "Verification" : activeView === "commissions" ? "Rewards & Commissions" : "Profile"}
+                  {activeView === "overview" ? "Profile" : activeView === "settings" ? "Settings" : activeView === "contracts" ? "Contracts" : activeView === "erc20" ? "ERC20 Tokens" : activeView === "create" ? "Create & Manage" : activeView === "auction" ? "Auction" : activeView === "verification" ? "Verification" : activeView === "commissions" ? "Rewards & Commissions" : "Profile"}
                 </h2>
               </div>
             </div>

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAccount, useReadContract, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { ERC20_FACTORY_CONFIG, ERC20_TOKEN_ABI } from '@/config/contracts';
+import { gravityChain } from '@/config/wagmi';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -318,6 +319,8 @@ function VestingPanel({ tokenAddress }: { tokenAddress: string }) {
         BigInt(Number(cliff) * 86400),
         BigInt(Number(duration) * 86400),
       ],
+      account: address,
+      chain: gravityChain,
     });
   };
 
@@ -410,6 +413,7 @@ function VestingPanel({ tokenAddress }: { tokenAddress: string }) {
 
 // Locking Panel
 function LockingPanel({ tokenAddress }: { tokenAddress: string }) {
+  const { address } = useAccount();
   const { toast } = useToast();
   const [amount, setAmount] = useState('');
   const [duration, setDuration] = useState('');
@@ -435,6 +439,8 @@ function LockingPanel({ tokenAddress }: { tokenAddress: string }) {
         parseEther(amount),
         BigInt(Number(duration) * 86400),
       ],
+      account: address,
+      chain: gravityChain,
     });
   };
 
@@ -502,6 +508,7 @@ function LockingPanel({ tokenAddress }: { tokenAddress: string }) {
 
 // Governance Panel
 function GovernancePanel({ tokenAddress }: { tokenAddress: string }) {
+  const { address } = useAccount();
   const { toast } = useToast();
   const [description, setDescription] = useState('');
 
@@ -523,6 +530,8 @@ function GovernancePanel({ tokenAddress }: { tokenAddress: string }) {
       abi: ERC20_TOKEN_ABI,
       functionName: 'createProposal',
       args: [description],
+      account: address,
+      chain: gravityChain,
     });
   };
 
