@@ -647,7 +647,46 @@ export default function Profile() {
                           {profileUser.wallet_address.substring(0, 6)}...
                           {profileUser.wallet_address.substring(profileUser.wallet_address.length - 4)}
                         </p>}
-                      {profileUser?.bio && <p className="text-foreground max-w-2xl">{profileUser.bio}</p>}
+                      {profileUser?.bio && <p className="text-foreground max-w-2xl mb-3">{profileUser.bio}</p>}
+                      
+                      {/* Social Links */}
+                      {(profileUser?.website_url || profileUser?.twitter_url || profileUser?.instagram_url) && (
+                        <div className="flex items-center gap-3 mt-3">
+                          {profileUser?.website_url && (
+                            <a 
+                              href={profileUser.website_url} 
+                              target="_blank" 
+                              rel="noopener noreferrer"
+                              className="text-muted-foreground hover:text-primary transition-colors"
+                              title="Website"
+                            >
+                              <Globe className="h-5 w-5" />
+                            </a>
+                          )}
+                          {profileUser?.twitter_url && (
+                            <a 
+                              href={profileUser.twitter_url} 
+                              target="_blank" 
+                              rel="noopener noreferrer"
+                              className="text-muted-foreground hover:text-primary transition-colors"
+                              title="Twitter"
+                            >
+                              <Twitter className="h-5 w-5" />
+                            </a>
+                          )}
+                          {profileUser?.instagram_url && (
+                            <a 
+                              href={profileUser.instagram_url} 
+                              target="_blank" 
+                              rel="noopener noreferrer"
+                              className="text-muted-foreground hover:text-primary transition-colors"
+                              title="Instagram"
+                            >
+                              <Instagram className="h-5 w-5" />
+                            </a>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
