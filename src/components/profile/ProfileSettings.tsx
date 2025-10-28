@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Settings, Link2, Unlink } from 'lucide-react';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
 interface ProfileSettingsProps {
   profileUser: any;
@@ -28,15 +29,46 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
     onUpdateProfile(editForm);
   };
 
-  const handleDiscordConnect = () => {
-    toast.info("Discord OAuth integration coming soon! This will allow you to link your Discord account to Lumio.");
-    // TODO: Implement Discord OAuth flow
+  const handleDiscordConnect = async () => {
+    try {
+      const redirectUrl = `${window.location.origin}/profile/${profileUser?.wallet_address}`;
+      
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'discord',
+        options: {
+          redirectTo: redirectUrl,
+          scopes: 'identify'
+        }
+      });
+
+      if (error) throw error;
+    } catch (error) {
+      console.error('Discord OAuth error:', error);
+      toast.error("Failed to connect Discord. Please try again.");
+    }
   };
 
-  const handleDiscordDisconnect = () => {
-    setDiscordConnected(null);
-    toast.success("Discord account disconnected");
-    // TODO: Update backend to remove Discord binding
+  const handleDiscordDisconnect = async () => {
+    try {
+      const { data: user } = await supabase.auth.getUser();
+      if (!user?.user) return;
+
+      const { error } = await supabase
+        .from('users')
+        .update({ 
+          discord_username: null,
+          discord_id: null 
+        })
+        .eq('wallet_address', profileUser?.wallet_address);
+
+      if (error) throw error;
+
+      setDiscordConnected(null);
+      toast.success("Discord account disconnected");
+    } catch (error) {
+      console.error('Discord disconnect error:', error);
+      toast.error("Failed to disconnect Discord. Please try again.");
+    }
   };
 
   return (
