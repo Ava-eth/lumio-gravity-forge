@@ -23,6 +23,7 @@ import NFTProfile from "./pages/NFTProfile";
 import NotFound from "./pages/NotFound";
 import Games from "./pages/Games";
 import AuthCallback from "./pages/AuthCallback";
+import LumioBot from "./pages/LumioBot";
 
 // Set to true to enable maintenance mode
 const MAINTENANCE_MODE = false;
@@ -66,6 +67,7 @@ const App = () => {
               <Route path="/nft/:collectionAddress/:tokenId" element={<NFTProfile />} />
               <Route path="/games" element={<Games />} />
               <Route path="/auth/callback" element={<AuthCallback />} />
+              <Route path="/lumio-bot" element={<LumioBot />} />
 
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
