@@ -395,6 +395,206 @@ export const useMarketplace = () => {
     }
   }
 
+  // V2: Offers System
+  const makeOffer = async (collectionAddress: string, tokenId: bigint, offerPrice: bigint, duration: bigint) => {
+    try {
+      await ensureGravityChain()
+      
+      const offerInG = Number(offerPrice) / 1e18
+      toast({
+        title: "Making Offer",
+        description: `Offering ${offerInG.toFixed(4)} G for this NFT`,
+      })
+      
+      await writeContractAsync({
+        abi: MARKETPLACE_ABI,
+        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        functionName: 'makeOffer',
+        args: [collectionAddress as `0x${string}`, tokenId, duration],
+        value: offerPrice,
+        chain: gravityChain,
+        account: address,
+      })
+      toast({
+        title: "Offer Made",
+        description: "Your offer has been placed successfully",
+      })
+    } catch (error: any) {
+      console.error('Make offer error:', error)
+      toast({
+        title: "Offer Failed",
+        description: error.message || "Failed to make offer",
+        variant: "destructive",
+      })
+    }
+  }
+
+  const acceptOffer = async (collectionAddress: string, tokenId: bigint, offerIndex: bigint) => {
+    try {
+      await ensureGravityChain()
+      
+      await writeContractAsync({
+        abi: MARKETPLACE_ABI,
+        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        functionName: 'acceptOffer',
+        args: [collectionAddress as `0x${string}`, tokenId, offerIndex],
+        chain: gravityChain,
+        account: address,
+      })
+      toast({
+        title: "Offer Accepted",
+        description: "You've successfully accepted the offer",
+      })
+    } catch (error: any) {
+      console.error('Accept offer error:', error)
+      toast({
+        title: "Failed to Accept",
+        description: error.message || "Failed to accept offer",
+        variant: "destructive",
+      })
+    }
+  }
+
+  const cancelOffer = async (collectionAddress: string, tokenId: bigint, offerIndex: bigint) => {
+    try {
+      await writeContractAsync({
+        abi: MARKETPLACE_ABI,
+        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        functionName: 'cancelOffer',
+        args: [collectionAddress as `0x${string}`, tokenId, offerIndex],
+        chain: gravityChain,
+        account: address,
+      })
+      toast({
+        title: "Offer Cancelled",
+        description: "Your offer has been cancelled and refunded",
+      })
+    } catch (error: any) {
+      console.error('Cancel offer error:', error)
+      toast({
+        title: "Cancellation Failed",
+        description: error.message || "Failed to cancel offer",
+        variant: "destructive",
+      })
+    }
+  }
+
+  // V2: Collection-Wide Offers
+  const makeCollectionOffer = async (collectionAddress: string, quantity: bigint, offerPrice: bigint, duration: bigint) => {
+    try {
+      await ensureGravityChain()
+      
+      const offerInG = Number(offerPrice) / 1e18
+      toast({
+        title: "Making Collection Offer",
+        description: `Offering ${offerInG.toFixed(4)} G for ${quantity} NFTs from this collection`,
+      })
+      
+      await writeContractAsync({
+        abi: MARKETPLACE_ABI,
+        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        functionName: 'makeCollectionOffer',
+        args: [collectionAddress as `0x${string}`, quantity, duration],
+        value: offerPrice,
+        chain: gravityChain,
+        account: address,
+      })
+      toast({
+        title: "Collection Offer Made",
+        description: "Your collection offer is now active",
+      })
+    } catch (error: any) {
+      console.error('Make collection offer error:', error)
+      toast({
+        title: "Offer Failed",
+        description: error.message || "Failed to make collection offer",
+        variant: "destructive",
+      })
+    }
+  }
+
+  const acceptCollectionOffer = async (collectionAddress: string, tokenId: bigint, offerIndex: bigint) => {
+    try {
+      await ensureGravityChain()
+      
+      await writeContractAsync({
+        abi: MARKETPLACE_ABI,
+        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        functionName: 'acceptCollectionOffer',
+        args: [collectionAddress as `0x${string}`, tokenId, offerIndex],
+        chain: gravityChain,
+        account: address,
+      })
+      toast({
+        title: "Collection Offer Accepted",
+        description: "You've successfully sold your NFT",
+      })
+    } catch (error: any) {
+      console.error('Accept collection offer error:', error)
+      toast({
+        title: "Failed to Accept",
+        description: error.message || "Failed to accept collection offer",
+        variant: "destructive",
+      })
+    }
+  }
+
+  const cancelCollectionOffer = async (collectionAddress: string, offerIndex: bigint) => {
+    try {
+      await writeContractAsync({
+        abi: MARKETPLACE_ABI,
+        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        functionName: 'cancelCollectionOffer',
+        args: [collectionAddress as `0x${string}`, offerIndex],
+        chain: gravityChain,
+        account: address,
+      })
+      toast({
+        title: "Collection Offer Cancelled",
+        description: "Your offer has been cancelled and refunded",
+      })
+    } catch (error: any) {
+      console.error('Cancel collection offer error:', error)
+      toast({
+        title: "Cancellation Failed",
+        description: error.message || "Failed to cancel collection offer",
+        variant: "destructive",
+      })
+    }
+  }
+
+  // V2: Royalty Splitting
+  const configureRoyaltySplit = async (
+    collectionAddress: string,
+    tokenId: bigint,
+    recipients: string[],
+    shares: bigint[]
+  ) => {
+    try {
+      await ensureGravityChain()
+      
+      await writeContractAsync({
+        abi: MARKETPLACE_ABI,
+        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        functionName: 'configureRoyaltySplit',
+        args: [collectionAddress as `0x${string}`, tokenId, recipients as `0x${string}`[], shares],
+        chain: gravityChain,
+        account: address,
+      })
+      toast({
+        title: "Royalty Split Configured",
+        description: "Multiple creators will now receive royalty payments",
+      })
+    } catch (error: any) {
+      console.error('Configure royalty split error:', error)
+      toast({
+        title: "Configuration Failed",
+        description: error.message || "Failed to configure royalty split",
+        variant: "destructive",
+      })
+    }
+  }
+
   return {
     listNFT,
     delistNFT,
@@ -404,6 +604,14 @@ export const useMarketplace = () => {
     endAuction,
     cancelAuction,
     withdrawPending,
+    // V2 Features
+    makeOffer,
+    acceptOffer,
+    cancelOffer,
+    makeCollectionOffer,
+    acceptCollectionOffer,
+    cancelCollectionOffer,
+    configureRoyaltySplit,
     pendingWithdrawal,
     isPending,
     isConfirming,
