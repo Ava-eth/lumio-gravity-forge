@@ -26,26 +26,32 @@ export default function AuthCallback() {
         if (userError) throw userError;
         if (!user) throw new Error('No user found');
 
-        const discordIdentity = user.identities?.find(
-          identity => identity.provider === 'discord'
-        );
+        // Try to find Discord identity from the user or fetch identities explicitly
+        let discordIdentity = user.identities?.find((identity) => identity.provider === 'discord');
+        if (!discordIdentity) {
+          const { data: identitiesData } = await supabase.auth.getUserIdentities();
+          discordIdentity = identitiesData?.identities?.find((i) => i.provider === 'discord');
+        }
 
         if (discordIdentity) {
-          const discordData = discordIdentity.identity_data;
-          const discordId = discordData?.id;
-          const discordUsername = discordData?.username;
-          const discriminator = discordData?.discriminator;
-          
-          const formattedUsername = discriminator && discriminator !== '0' 
-            ? `${discordUsername}#${discriminator}`
-            : discordUsername;
+          const di: any = discordIdentity.identity_data || {};
+          const discordId = di?.id ?? di?.user_id ?? di?.sub ?? null;
+
+          const baseName = di?.global_name ?? di?.username ?? di?.user_name ?? di?.name ?? null;
+          const discriminator = di?.discriminator;
+
+          const formattedUsername = baseName
+            ? discriminator && discriminator !== '0'
+              ? `${baseName}#${discriminator}`
+              : baseName
+            : 'Discord User';
 
           const { data: updatedRows, error: updateError } = await supabase
             .from('users')
             .update({
               discord_id: discordId,
               discord_username: formattedUsername,
-              updated_at: new Date().toISOString()
+              updated_at: new Date().toISOString(),
             })
             .ilike('wallet_address', walletAddress)
             .select('id');
@@ -64,7 +70,7 @@ export default function AuthCallback() {
 
           setStatus('success');
           toast.success(`Discord connected: ${formattedUsername}`);
-          
+
           setTimeout(() => {
             navigate(`/profile/${walletAddress}`);
           }, 1500);
