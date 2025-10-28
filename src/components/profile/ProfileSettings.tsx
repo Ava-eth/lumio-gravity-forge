@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Settings, Link2, Unlink } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { useQueryClient } from '@tanstack/react-query';
 
 interface ProfileSettingsProps {
   profileUser: any;
@@ -14,6 +15,7 @@ interface ProfileSettingsProps {
 }
 
 export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSettingsProps) {
+  const queryClient = useQueryClient();
   const [editForm, setEditForm] = useState({
     display_name: profileUser?.display_name || '',
     bio: profileUser?.bio || '',
@@ -84,6 +86,11 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
       if (error) throw error;
 
       setDiscordConnected(null);
+      
+      // Invalidate queries to refetch user data
+      queryClient.invalidateQueries({ queryKey: ['secure-user-data', profileUser?.wallet_address] });
+      queryClient.invalidateQueries({ queryKey: ['userVerification', profileUser?.wallet_address] });
+      
       toast.success("Discord account disconnected");
     } catch (error) {
       console.error('Discord disconnect error:', error);
