@@ -33,36 +33,47 @@ export function useMintedNFTs() {
     setError(null);
     
     try {
-      const { data: nftData, error: nftError } = await supabase
-        .from('nfts')
-        .select(`
-          *,
-          creator:users!nfts_creator_id_fkey(display_name, avatar_url),
-          collection:collections(name)
-        `)
-        .eq('is_minted', true)
-        .not('contract_address', 'is', null)
-        .order('created_at', { ascending: false });
+      // Primary source: nft_metadata table (real blockchain data)
+      const { data: metadataData, error: metadataError } = await supabase
+        .from('nft_metadata')
+        .select('*')
+        .not('owner_address', 'is', null)
+        .order('last_synced_at', { ascending: false });
 
-      if (nftError) throw nftError;
+      if (metadataError) throw metadataError;
 
-      const formattedNFTs: MintedNFT[] = (nftData || []).map((nft: any) => ({
-        id: nft.id,
-        name: nft.name,
-        description: nft.description,
-        image_url: nft.image_url,
-        token_id: nft.token_id,
-        contract_address: nft.contract_address,
-        metadata_uri: nft.metadata_uri,
-        attributes: nft.attributes,
-        creator_id: nft.creator_id,
-        collection_id: nft.collection_id,
-        is_minted: nft.is_minted,
-        created_at: nft.created_at,
-        creator_name: nft.creator?.display_name || null,
-        creator_avatar: nft.creator?.avatar_url || null,
-        collection_name: nft.collection?.name || null,
-      }));
+      // Get user info for each unique owner
+      const ownerAddresses = [...new Set(metadataData?.map(nft => nft.owner_address.toLowerCase()) || [])];
+      const { data: usersData } = await supabase
+        .from('users')
+        .select('wallet_address, display_name, avatar_url')
+        .in('wallet_address', ownerAddresses);
+
+      const userMap = new Map(
+        usersData?.map(u => [u.wallet_address.toLowerCase(), u]) || []
+      );
+
+      const formattedNFTs: MintedNFT[] = (metadataData || []).map((nft: any) => {
+        const owner = userMap.get(nft.owner_address.toLowerCase());
+        
+        return {
+          id: nft.id,
+          name: nft.name || `NFT #${nft.token_id}`,
+          description: nft.description,
+          image_url: nft.image_url,
+          token_id: nft.token_id,
+          contract_address: nft.collection_address,
+          metadata_uri: nft.metadata_uri,
+          attributes: nft.attributes || [],
+          creator_id: owner?.wallet_address || '',
+          collection_id: null,
+          is_minted: true,
+          created_at: nft.created_at || nft.last_synced_at,
+          creator_name: owner?.display_name || null,
+          creator_avatar: owner?.avatar_url || null,
+          collection_name: null,
+        };
+      });
 
       setNfts(formattedNFTs);
     } catch (err: any) {

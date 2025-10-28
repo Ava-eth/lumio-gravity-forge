@@ -32,6 +32,7 @@ import { useUserStats } from "@/hooks/useUserStats";
 import { FollowersModal } from "@/components/profile/FollowersModal";
 import { useFollow } from "@/hooks/useFollow";
 import { useWalletNFTs } from "@/hooks/useWalletNFTs";
+import { useWalletNFTsFromMetadata } from "@/hooks/useWalletNFTsFromMetadata";
 import { useUserContracts } from "@/hooks/useUserContracts";
 import { useUserMarketplaceListings } from "@/hooks/useUserMarketplaceListings";
 import { useMarketplace } from "@/hooks/useMarketplace";
@@ -145,11 +146,22 @@ export default function Profile() {
     },
     enabled: contracts.length > 0
   });
+  // Use nft_metadata as primary source (real blockchain data)
   const {
-    nfts: walletNFTs,
+    nfts: metadataNFTs,
+    isLoading: isLoadingMetadataNFTs,
+    refetch: refetchMetadata,
+  } = useWalletNFTsFromMetadata(targetAddress);
+
+  // Fallback to legacy wallet NFTs hook
+  const {
+    nfts: legacyWalletNFTs,
     loading: isLoadingWalletNFTs,
     refetch: refreshWalletNFTs
   } = useWalletNFTs(targetAddress);
+  
+  // Combine metadata NFTs (primary) with legacy NFTs (fallback)
+  const walletNFTs = metadataNFTs.length > 0 ? metadataNFTs : legacyWalletNFTs;
   const {
     listings: userListings,
     auctions: userAuctions,
@@ -756,11 +768,11 @@ export default function Profile() {
               <TabsContent value="nfts" className="mt-6">
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="text-lg font-semibold">Wallet NFTs</h3>
-                  {isOwnProfile && <Button onClick={() => refreshWalletNFTs()} disabled={isLoadingWalletNFTs} size="sm" variant="outline">
-                      {isLoadingWalletNFTs ? 'Loading...' : 'Refresh NFTs'}
+                  {isOwnProfile && <Button onClick={() => refetchMetadata()} disabled={isLoadingMetadataNFTs || isLoadingWalletNFTs} size="sm" variant="outline">
+                      {(isLoadingMetadataNFTs || isLoadingWalletNFTs) ? 'Loading...' : 'Refresh NFTs'}
                     </Button>}
                 </div>
-                {isLoadingWalletNFTs ? <div className="text-center py-16">
+                {(isLoadingMetadataNFTs || isLoadingWalletNFTs) ? <div className="text-center py-16">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
                     <p className="text-muted-foreground">Loading NFTs from blockchain...</p>
                   </div> : walletNFTs.length > 0 ? <div className="space-y-4">
@@ -770,12 +782,12 @@ export default function Profile() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
                       {walletNFTs.map((walletNft: any) => <div key={`${walletNft.contract_address}-${walletNft.token_id}`} className="aspect-square">
                           <ProfileNFTCard nft={{
-                      id: `${walletNft.contract_address}-${walletNft.token_id}`,
+                            id: `${walletNft.contract_address}-${walletNft.token_id}`,
                       name: walletNft.name,
                       description: walletNft.description,
-                      image_url: walletNft.image_url,
+                      image_url: walletNft.image_url || walletNft.image,
                       token_id: parseInt(walletNft.token_id),
-                      contract_address: walletNft.contract_address,
+                      contract_address: walletNft.contract_address || walletNft.collection_address,
                       owner_id: profileUser?.id || "",
                       creator_id: profileUser?.id || "",
                       attributes: walletNft.attributes,
