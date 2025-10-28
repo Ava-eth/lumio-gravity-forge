@@ -10,7 +10,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
-import { Loader2, Save, ChevronUp, ChevronDown } from 'lucide-react';
+import { Loader2, Save, ChevronUp, ChevronDown, Trash2 } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Switch } from '@/components/ui/switch';
 import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
@@ -133,6 +134,31 @@ export function AboutUsEditor() {
     } catch (error) {
       console.error('Error moving section:', error);
       toast.error('Failed to move section');
+    }
+  };
+
+  const deleteSection = async (sectionId: string) => {
+    setSaving(true);
+    try {
+      const { error } = await supabase.functions.invoke(FUNCTION_NAME, {
+        body: { action: 'delete', section_id: sectionId },
+        headers: { 'x-admin-wallet': (address || '').toLowerCase() },
+      });
+      if (error) throw error;
+      toast.success('Section deleted successfully');
+      await fetchSections();
+      // Switch to first available tab
+      if (sections.length > 1) {
+        const remainingSections = sections.filter(s => s.section_id !== sectionId);
+        if (remainingSections.length > 0) {
+          setActiveTab(remainingSections[0].section_id);
+        }
+      }
+    } catch (error) {
+      console.error('Error deleting section:', error);
+      toast.error('Failed to delete section');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -471,6 +497,32 @@ export function AboutUsEditor() {
                   >
                     <ChevronDown className="w-4 h-4" />
                   </Button>
+                  
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        disabled={saving}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete Section</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Are you sure you want to delete "{section.section_label}"? This action cannot be undone.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => deleteSection(section.section_id)}>
+                          Delete
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 </div>
               </div>
 
