@@ -153,6 +153,8 @@ export function useActivityRecorder() {
   const recordDeploy = (params: {
     collection_address: string;
     transaction_hash?: string;
+    deployment_type?: 'nft' | 'token';
+    contract_name?: string;
   }) => {
     if (!address) return;
     
@@ -161,7 +163,41 @@ export function useActivityRecorder() {
       from_address: address,
       collection_address: params.collection_address,
       transaction_hash: params.transaction_hash,
+      nft_name: params.contract_name,
       currency: 'G'
+    });
+  };
+
+  const recordStake = (params: {
+    collection_address: string;
+    token_id: number;
+    transaction_hash?: string;
+  }) => {
+    if (!address) return;
+    
+    recordActivity({
+      activity_type: 'stake',
+      from_address: address,
+      collection_address: params.collection_address,
+      token_id: params.token_id,
+      transaction_hash: params.transaction_hash,
+      currency: 'G'
+    });
+  };
+
+  const recordUnstake = (params: {
+    collection_address: string;
+    token_id: number;
+    transaction_hash?: string;
+  }) => {
+    if (!address) return;
+    
+    recordActivity({
+      activity_type: 'unstake',
+      from_address: address,
+      collection_address: params.collection_address,
+      token_id: params.token_id,
+      transaction_hash: params.transaction_hash
     });
   };
 
@@ -172,6 +208,8 @@ export function useActivityRecorder() {
     recordPurchase,
     recordSale,
     recordTransfer,
-    recordDeploy
+    recordDeploy,
+    recordStake,
+    recordUnstake
   };
 }
