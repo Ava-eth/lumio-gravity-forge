@@ -56,6 +56,18 @@ export const useMarketplace = () => {
     allowedBuyer: string = '0x0000000000000000000000000000000000000000'
   ) => {
     try {
+      console.log('🏷️ LIST NFT DEBUG - ACTUAL CONTRACT CALL:', {
+        collectionAddress,
+        tokenId: tokenId.toString(),
+        priceParam: price.toString(),
+        priceParamType: typeof price,
+        priceInWei: price.toString(),
+        priceInG: (Number(price) / 1e18).toFixed(6),
+        isPrivate,
+        allowedBuyer,
+        note: '⚠️ THIS IS THE EXACT PRICE BEING STORED IN THE LISTINGS MAPPING'
+      })
+      
       await writeContractAsync({
         abi: MARKETPLACE_ABI,
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
