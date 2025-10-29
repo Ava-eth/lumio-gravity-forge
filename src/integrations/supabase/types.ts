@@ -1786,6 +1786,24 @@ export type Database = {
         Args: { contract_addr: string; wallet_addr: string }
         Returns: boolean
       }
+      recalculate_all_user_stats: {
+        Args: never
+        Returns: {
+          calculated_deploys: number
+          calculated_purchases: number
+          calculated_sales: number
+          updated: boolean
+          wallet_address: string
+        }[]
+      }
+      recalculate_user_stats: {
+        Args: { user_wallet: string }
+        Returns: {
+          collections_deployed: number
+          nfts_bought: number
+          nfts_sold: number
+        }[]
+      }
       update_nft_commission: {
         Args: {
           p_collection_address: string
