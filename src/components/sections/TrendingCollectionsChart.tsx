@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { ArrowUp, ArrowDown, TrendingUp } from "lucide-react";
-import { LineChart, Line, ResponsiveContainer } from "recharts";
-import { useCollectionStatistics } from "@/hooks/useCollectionStatistics";
+import { useBlockchainCollectionStats } from "@/hooks/useBlockchainCollectionStats";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function TrendingCollectionsChart() {
   const [timeframe, setTimeframe] = useState("24h");
-  const { data: collections, isLoading } = useCollectionStatistics();
+  const { data: collections, isLoading } = useBlockchainCollectionStats();
 
   const getFloorChange = (collection: any) => {
     switch (timeframe) {
