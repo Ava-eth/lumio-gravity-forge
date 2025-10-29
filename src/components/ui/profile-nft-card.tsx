@@ -12,8 +12,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useWallet } from "@/hooks/useWallet";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { parseEther } from "viem";
-import { useWriteContract, useWaitForTransactionReceipt } from "wagmi";
-import { MARKETPLACE_CONTRACT_ADDRESS } from "@/config/contracts";
+import { useWriteContract, useWaitForTransactionReceipt, useReadContract } from "wagmi";
+import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from "@/config/contracts";
 import { gravityChain } from "@/config/wagmi";
 
 // Standard ERC721 ABI for approval
@@ -57,6 +57,14 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
   const [isUpdating, setIsUpdating] = useState(false);
   const [approvalStep, setApprovalStep] = useState<'idle' | 'approving' | 'approved' | 'listing'>('idle');
 
+  // Check if collection is allowed in marketplace
+  const { data: isCollectionAllowed } = useReadContract({
+    address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+    abi: MARKETPLACE_ABI,
+    functionName: 'allowedCollections',
+    args: nft.contract_address ? [nft.contract_address as `0x${string}`] : undefined,
+  });
+
   const handleListNFT = async () => {
     if (!listingForm.price || parseFloat(listingForm.price) <= 0) {
       toast({
@@ -90,6 +98,17 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
       const price = parseEther(listingForm.price);
       const tokenId = BigInt(nft.token_id);
       const collectionAddress = nft.contract_address;
+
+      // Check if collection is verified in marketplace
+      if (!isCollectionAllowed) {
+        toast({
+          title: "Collection Not Verified",
+          description: "This NFT collection must be verified in the marketplace before listing. Please contact support or wait for verification.",
+          variant: "destructive",
+        });
+        setIsUpdating(false);
+        return;
+      }
 
       // Step 1: Approve NFT using ERC721 approve function
       setApprovalStep('approving');
@@ -250,7 +269,13 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
         {showActions && (
           <div className="mt-4">
             {!nft.is_listed && canSell && (
-              <Dialog open={isListingOpen} onOpenChange={setIsListingOpen}>
+              <>
+                {!isCollectionAllowed && nft.contract_address && (
+                  <div className="mb-2 text-xs text-yellow-400 bg-yellow-400/10 p-2 rounded">
+                    ⚠️ Collection not verified in marketplace yet
+                  </div>
+                )}
+                <Dialog open={isListingOpen} onOpenChange={setIsListingOpen}>
                 <DialogTrigger asChild>
                   <Button
                     variant="default"
@@ -371,6 +396,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
                   </div>
                 </DialogContent>
               </Dialog>
+              </>
             )}
 
             {nft.is_listed && (
