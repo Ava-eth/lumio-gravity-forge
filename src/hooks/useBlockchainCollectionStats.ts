@@ -13,9 +13,9 @@ export interface BlockchainCollectionStats {
   collection_name: string;
   collection_image: string;
   floor_price: number;
-  floor_change_24h: number;
-  floor_change_12h: number;
-  floor_change_3h: number;
+  // REMOVED floor_change_24h: number;
+  // REMOVED floor_change_12h: number;
+  // REMOVED floor_change_3h: number;
   total_volume: number;
   volume_24h: number;
   volume_change_24h: number;
@@ -27,24 +27,29 @@ export interface BlockchainCollectionStats {
   highest_sale: number;
 }
 
+// Increased refresh interval to 5 minutes
+const REFRESH_INTERVAL = 300000; // 5 * 60 * 1000
+
 export function useBlockchainCollectionStats() {
   const [stats, setStats] = useState<BlockchainCollectionStats[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let isMounted = true; // Flag to prevent state updates if component unmounts
+
     const fetchCollectionStats = async () => {
-      setLoading(true);
+      // Don't set loading to true on interval refresh, only on initial load
+      // setLoading(true); // Commented out for interval refresh
       setError(null);
 
       try {
         console.log('🔍 Fetching collection stats from database...');
 
-        // ✅ Get ALL collections from user_contracts table (same as Profile page)
         const { data: contracts, error: contractsError } = await supabase
           .from('user_contracts')
           .select('contract_address, contract_name, display_image, max_supply')
-          .eq('is_public', true) // Only show public collections
+          .eq('is_public', true)
           .order('deployed_at', { ascending: false });
 
         if (contractsError) {
@@ -52,10 +57,12 @@ export function useBlockchainCollectionStats() {
           throw contractsError;
         }
 
+        if (!isMounted) return; // Prevent state update if unmounted
+
         if (!contracts || contracts.length === 0) {
           console.log('❌ No collections found in database');
           setStats([]);
-          setLoading(false);
+          // setLoading(false); // Only set loading false at the end
           return;
         }
 
@@ -68,11 +75,10 @@ export function useBlockchainCollectionStats() {
 
         const statsPromises = contracts.map(async (contract) => {
           const collectionAddress = contract.contract_address;
-          
+
           try {
             console.log(`📊 Fetching stats for: ${contract.contract_name} (${collectionAddress})`);
 
-            // Get token counter from blockchain
             const tokenCounter = await publicClient.readContract({
               address: collectionAddress as `0x${string}`,
               abi: NFT_COLLECTION_ABI,
@@ -81,7 +87,6 @@ export function useBlockchainCollectionStats() {
 
             console.log(`  Tokens minted: ${tokenCounter}`);
 
-            // Get collection image from database (nft_metadata table)
             const { data: firstNFT } = await supabase
               .from("nft_metadata")
               .select("image_url")
@@ -89,13 +94,13 @@ export function useBlockchainCollectionStats() {
               .limit(1)
               .maybeSingle();
 
-            // Calculate floor price and listed count from blockchain
+            // Calculate floor price and listed count
+            // NOTE: Limited to checking first 100 tokens for performance. May be inaccurate.
             let floorPrice = 0;
             let listedCount = 0;
             const currentSupply = Number(tokenCounter);
 
             if (currentSupply > 0) {
-              // Check each token for active listings (limit to first 100 for performance)
               const listingPromises = [];
               const checkLimit = Math.min(currentSupply, 100);
 
@@ -116,8 +121,7 @@ export function useBlockchainCollectionStats() {
               const activePrices: number[] = [];
 
               listings.forEach((listing: any) => {
-                if (listing && listing[4]) {
-                  // active = index 4
+                if (listing && listing[4]) { // active = index 4
                   listedCount++;
                   const price = Number(formatEther(listing[3])); // price = index 3
                   activePrices.push(price);
@@ -152,36 +156,26 @@ export function useBlockchainCollectionStats() {
               .filter((s) => !sales24h.includes(s))
               .reduce((sum, s) => sum + Number(s.price), 0);
 
-            const volume_change_24h = volume24hTo48h > 0 ? ((volume24h - volume24hTo48h) / volume24hTo48h) * 100 : 0;
+            const volume_change_24h = volume24hTo48h > 0 ? ((volume24h - volume24hTo48h) / volume24hTo48h) * 100 : volume24h > 0 ? Infinity : 0; // Handle case where previous period had 0 volume
 
-            // Calculate floor price changes
-            const getFloorAtTime = (timeMs: number) => {
-              const historicalSales =
-                sales?.filter((s) => {
-                  const saleTime = new Date(s.created_at).getTime();
-                  return now - saleTime >= timeMs && now - saleTime < timeMs + 60 * 60 * 1000;
-                }) || [];
 
-              if (historicalSales.length === 0) return floorPrice;
-              return Math.min(...historicalSales.map((s) => Number(s.price)));
-            };
-
-            const floor24hAgo = getFloorAtTime(24 * 60 * 60 * 1000);
-            const floor12hAgo = getFloorAtTime(12 * 60 * 60 * 1000);
-            const floor3hAgo = getFloorAtTime(3 * 60 * 60 * 1000);
-
-            const floor_change_24h = floor24hAgo > 0 ? ((floorPrice - floor24hAgo) / floor24hAgo) * 100 : 0;
-            const floor_change_12h = floor12hAgo > 0 ? ((floorPrice - floor12hAgo) / floor12hAgo) * 100 : 0;
-            const floor_change_3h = floor3hAgo > 0 ? ((floorPrice - floor3hAgo) / floor3hAgo) * 100 : 0;
+            // REMOVED Floor price change calculations
 
             // Get unique holders count from nft_metadata
             const { data: uniqueHolders } = await supabase
               .from("nft_metadata")
-              .select("owner_address")
+              .select("owner_address", { count: 'exact', head: true }) // More efficient count
               .eq("collection_address", collectionAddress.toLowerCase())
               .not("owner_address", "is", null);
+            
+            // Fetch distinct owners efficiently - less data transfer
+            const { data: ownersData, error: ownersError } = await supabase
+                .rpc('get_distinct_owners', { _collection_address: collectionAddress.toLowerCase() });
 
-            const totalHolders = new Set(uniqueHolders?.map((h) => h.owner_address.toLowerCase())).size;
+            if (ownersError) {
+                console.error(`Error fetching distinct owners for ${collectionAddress}:`, ownersError);
+            }
+            const totalHolders = ownersData?.length || 0; // Use count from RPC
 
             const avgPrice =
               sales && sales.length > 0 ? sales.reduce((sum, s) => sum + Number(s.price), 0) / sales.length : 0;
@@ -193,9 +187,7 @@ export function useBlockchainCollectionStats() {
               collection_name: contract.contract_name,
               collection_image: firstNFT?.image_url || contract.display_image || "",
               floor_price: floorPrice,
-              floor_change_24h,
-              floor_change_12h,
-              floor_change_3h,
+              // REMOVED floor changes
               total_volume: totalVolume,
               volume_24h,
               volume_change_24h,
@@ -209,17 +201,14 @@ export function useBlockchainCollectionStats() {
 
             console.log(`✅ Stats complete for ${contract.contract_name}`);
             return collectionStats;
-          } catch (error) {
-            console.error(`❌ Error fetching stats for ${collectionAddress}:`, error);
-            // Return minimal data so collection still shows
+          } catch (error: any) {
+            console.error(`❌ Error fetching stats for ${collectionAddress}:`, error?.message || error);
+            // Return minimal data
             return {
               collection_address: collectionAddress,
               collection_name: contract.contract_name,
               collection_image: contract.display_image || "",
               floor_price: 0,
-              floor_change_24h: 0,
-              floor_change_12h: 0,
-              floor_change_3h: 0,
               total_volume: 0,
               volume_24h: 0,
               volume_change_24h: 0,
@@ -234,6 +223,9 @@ export function useBlockchainCollectionStats() {
         });
 
         const results = await Promise.all(statsPromises);
+
+        if (!isMounted) return; // Prevent state update if unmounted
+
         const validStats = results.filter((s): s is BlockchainCollectionStats => s !== null);
 
         console.log(`📊 Final stats count: ${validStats.length}`);
@@ -244,18 +236,41 @@ export function useBlockchainCollectionStats() {
         setStats(validStats);
       } catch (err: any) {
         console.error('❌ Error in fetchCollectionStats:', err);
-        setError(err.message || 'Failed to fetch collection stats');
+         if (isMounted) { // Check if mounted before setting error
+           setError(err.message || 'Failed to fetch collection stats');
+         }
       } finally {
-        setLoading(false);
+         if (isMounted) { // Check if mounted before setting loading state
+           setLoading(false);
+         }
       }
     };
 
-    fetchCollectionStats();
+    fetchCollectionStats(); // Initial fetch
 
-    // Refresh every 30 seconds for live data
-    const interval = setInterval(fetchCollectionStats, 30000);
-    return () => clearInterval(interval);
-  }, []); // No dependencies - fetches on mount and every 30s
+    // Refresh interval
+    const interval = setInterval(fetchCollectionStats, REFRESH_INTERVAL);
+
+    // Cleanup function
+    return () => {
+        isMounted = false; // Set flag to false when component unmounts
+        clearInterval(interval);
+    }
+  }, []); // Empty dependency array means run once on mount, plus interval cleanup
+
+   // Add RPC function in Supabase SQL Editor:
+   /*
+   CREATE OR REPLACE FUNCTION get_distinct_owners(_collection_address TEXT)
+   RETURNS TABLE(owner_address TEXT) AS $$
+   BEGIN
+     RETURN QUERY
+     SELECT DISTINCT md.owner_address
+     FROM nft_metadata md
+     WHERE md.collection_address = lower(_collection_address)
+       AND md.owner_address IS NOT NULL;
+   END;
+   $$ LANGUAGE plpgsql;
+   */
 
   return { data: stats, isLoading: loading, error };
 }
