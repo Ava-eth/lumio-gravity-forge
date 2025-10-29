@@ -74,6 +74,7 @@ export const useAllMarketplaceListingsOptimized = () => {
           const [, , seller, price, active, isPrivate, allowedBuyer] = listingData;
 
           if (active) {
+            console.log(`✅ Active listing found: ${nft.collection_address}/${nft.token_id}`);
             activeListings.push({
               collection: nft.collection_address,
               tokenId: BigInt(nft.token_id),

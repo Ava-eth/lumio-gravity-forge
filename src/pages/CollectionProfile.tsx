@@ -40,6 +40,9 @@ const CollectionProfile = () => {
 
     // Filter marketplace listings for this collection
     if (allListings) {
+      console.log(`🔍 Filtering ${allListings.length} total listings for collection ${collectionAddress}`);
+      console.log('All listing collections:', allListings.map((l: any) => l.collection));
+      
       const filtered = allListings.filter(
         (listing: any) => listing.collection.toLowerCase() === collectionAddress.toLowerCase()
       );
