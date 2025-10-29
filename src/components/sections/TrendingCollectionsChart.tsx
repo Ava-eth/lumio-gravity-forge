@@ -3,10 +3,12 @@ import { useNavigate } from "react-router-dom";
 import { ArrowUp, ArrowDown, TrendingUp } from "lucide-react";
 import { useBlockchainCollectionStats } from "@/hooks/useBlockchainCollectionStats";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 
 export default function TrendingCollectionsChart() {
   const navigate = useNavigate();
   const { data: collections, isLoading, error } = useBlockchainCollectionStats();
+  const [timeframe, setTimeframe] = useState<"24h" | "7d">("24h");
 
   // Removed getFloorChange function
 
@@ -77,22 +79,38 @@ export default function TrendingCollectionsChart() {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
               </span>
-              Live Stats (updates every 5 min) {/* Updated text */}
+              Live Stats (updates every 5 min)
             </span>
           </div>
 
-          {/* Removed Timeframe Buttons */}
-          {/* <div className="flex items-center gap-3 flex-wrap"> ... </div> */}
+          {/* Timeframe Selector */}
+          <div className="flex items-center gap-2">
+            <Button
+              variant={timeframe === "24h" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setTimeframe("24h")}
+              className="text-xs"
+            >
+              24h
+            </Button>
+            <Button
+              variant={timeframe === "7d" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setTimeframe("7d")}
+              className="text-xs"
+            >
+              7d
+            </Button>
+          </div>
         </div>
         <table className="min-w-full text-sm">
           <thead className="bg-accent/50 text-muted-foreground uppercase text-xs border-b border-border">
             <tr>
               <th className="p-4 text-left font-semibold">Collection</th>
               <th className="p-4 text-right font-semibold">Floor Price</th>
-              {/* REMOVED Floor Change Column */}
               <th className="p-4 text-right font-semibold">Total Volume</th>
-              <th className="p-4 text-right font-semibold">24h Volume</th>
-              <th className="p-4 text-right font-semibold">Vol Change (24h)</th> {/* Clarified header */}
+              <th className="p-4 text-right font-semibold">{timeframe === "24h" ? "24h" : "7d"} Volume</th>
+              <th className="p-4 text-right font-semibold">Vol Change ({timeframe})</th>
               <th className="p-4 text-right font-semibold">Supply</th>
               <th className="p-4 text-right font-semibold">Holders</th>
               <th className="p-4 text-right font-semibold">Sales</th>
@@ -101,8 +119,8 @@ export default function TrendingCollectionsChart() {
           </thead>
           <tbody className="bg-background/50">
             {collections.map((col, i) => {
-              // Removed floorChange calculation
-              const volChange = col.volume_change_24h; // Use directly
+              const volChange = timeframe === "24h" ? col.volume_change_24h : col.volume_change_7d;
+              const volume = timeframe === "24h" ? col.volume_24h : col.volume_7d;
 
               return (
                 <tr
@@ -152,22 +170,21 @@ export default function TrendingCollectionsChart() {
                   </td>
                   <td className="p-4 text-right">
                     <span className="text-foreground font-medium">
-                       {/* Added check */}
-                      {typeof col.volume_24h === 'number' ? col.volume_24h.toFixed(2) : '-'} G
+                      {typeof volume === 'number' ? volume.toFixed(2) : '-'} G
                     </span>
                   </td>
                   <td className={`p-4 text-right font-semibold ${
-                      typeof volChange === 'number' && !isNaN(volChange) && isFinite(volChange) // Check for valid number
+                      typeof volChange === 'number' && !isNaN(volChange) && isFinite(volChange)
                         ? volChange >= 0 ? "text-green-500" : "text-red-500"
                         : "text-muted-foreground"
                   }`}>
-                    {typeof volChange === 'number' && !isNaN(volChange) && isFinite(volChange) ? ( // Check for valid number & finite
+                    {typeof volChange === 'number' && !isNaN(volChange) && isFinite(volChange) ? (
                       <div className="flex items-center justify-end gap-1">
                         {volChange >= 0 ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />}
                         {Math.abs(volChange).toFixed(1)}%
                       </div>
-                     ) : volChange === Infinity ? ( // Handle Infinity case
-                         <span className="text-green-500">∞%</span>
+                     ) : volChange === Infinity || volChange === -Infinity ? (
+                         <span className="text-green-500 text-xs">New</span>
                      ) : (
                          <span>-</span>
                      )}
