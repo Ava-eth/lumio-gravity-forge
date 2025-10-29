@@ -117,13 +117,14 @@ export default function TrendingCollectionsChart() {
                           <img
                             src={col.collection_image}
                             alt={col.collection_name}
-                            className="w-12 h-12 rounded-full border-2 border-border object-cover"
+                            className="w-10 h-10 rounded-lg border border-border object-cover"
                           />
                         ) : (
-                          <div className="w-12 h-12 rounded-full border-2 border-border bg-accent flex items-center justify-center">
-                            <TrendingUp className="w-6 h-6 text-muted-foreground" />
+                          <div className="w-10 h-10 rounded-lg border border-border bg-accent flex items-center justify-center">
+                            <TrendingUp className="w-5 h-5 text-muted-foreground" />
                           </div>
                         )}
+                        {/* You might want a condition for this dot, e.g., if volume_24h > 0 */}
                         <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full border-2 border-background"></div>
                       </div>
                       <div>
@@ -156,16 +157,16 @@ export default function TrendingCollectionsChart() {
                     </span>
                   </td>
                   <td className={`p-4 text-right font-semibold ${
-                      typeof volChange === 'number' && !isNaN(volChange) && isFinite(volChange)
+                      typeof volChange === 'number' && !isNaN(volChange) && isFinite(volChange) // Check for valid number
                         ? volChange >= 0 ? "text-green-500" : "text-red-500"
                         : "text-muted-foreground"
                   }`}>
-                    {typeof volChange === 'number' && !isNaN(volChange) && isFinite(volChange) ? (
+                    {typeof volChange === 'number' && !isNaN(volChange) && isFinite(volChange) ? ( // Check for valid number & finite
                       <div className="flex items-center justify-end gap-1">
                         {volChange >= 0 ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />}
                         {Math.abs(volChange).toFixed(1)}%
                       </div>
-                     ) : volChange === Infinity ? (
+                     ) : volChange === Infinity ? ( // Handle Infinity case
                          <span className="text-green-500">∞%</span>
                      ) : (
                          <span>-</span>
