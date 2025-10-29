@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowUp, ArrowDown, TrendingUp } from "lucide-react";
 import { useBlockchainCollectionStats } from "@/hooks/useBlockchainCollectionStats";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MiniSparkline } from "@/components/ui/mini-sparkline";
 
 export default function TrendingCollectionsChart() {
   const navigate = useNavigate();
@@ -161,12 +162,20 @@ export default function TrendingCollectionsChart() {
                         ? volChange >= 0 ? "text-green-500" : "text-red-500"
                         : "text-muted-foreground"
                   }`}>
-                    {typeof volChange === 'number' && !isNaN(volChange) && isFinite(volChange) ? ( // Check for valid number & finite
-                      <div className="flex items-center justify-end gap-1">
-                        {volChange >= 0 ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />}
-                        {Math.abs(volChange).toFixed(1)}%
+                    {typeof volChange === 'number' && !isNaN(volChange) && isFinite(volChange) ? (
+                      <div className="flex items-center justify-end gap-3">
+                        <MiniSparkline 
+                          data={col.volume_sparkline || []} 
+                          trend={volChange >= 0 ? "up" : "down"}
+                          width={50}
+                          height={20}
+                        />
+                        <div className="flex items-center gap-1">
+                          {volChange >= 0 ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />}
+                          {Math.abs(volChange).toFixed(1)}%
+                        </div>
                       </div>
-                     ) : volChange === Infinity ? ( // Handle Infinity case
+                     ) : volChange === Infinity ? (
                          <span className="text-green-500">∞%</span>
                      ) : (
                          <span>-</span>
