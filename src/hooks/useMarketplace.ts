@@ -153,7 +153,8 @@ export const useMarketplace = () => {
         listingPrice: priceInG,
         valueSending: priceInG,
         platformFee: platformFeeAmount,
-        sellerWillReceive: sellerReceives
+        sellerWillReceive: sellerReceives,
+        note: '⚠️ Platform fee is calculated IN THE SMART CONTRACT, not here. This is just for display.'
       })
       
       const txHash = await writeContractAsync({
