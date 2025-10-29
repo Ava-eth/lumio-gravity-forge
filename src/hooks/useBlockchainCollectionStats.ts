@@ -83,7 +83,7 @@ export function useBlockchainCollectionStats() {
               address: collectionAddress as `0x${string}`,
               abi: NFT_COLLECTION_ABI,
               functionName: "tokenCounter",
-            }) as bigint;
+            } as any) as bigint;
 
             console.log(`  Tokens minted: ${tokenCounter}`);
 
@@ -112,7 +112,7 @@ export function useBlockchainCollectionStats() {
                       abi: MARKETPLACE_ABI,
                       functionName: "listings",
                       args: [collectionAddress as `0x${string}`, BigInt(i)],
-                    })
+                    } as any)
                     .catch(() => null) as Promise<any>,
                 );
               }
@@ -162,20 +162,15 @@ export function useBlockchainCollectionStats() {
             // REMOVED Floor price change calculations
 
             // Get unique holders count from nft_metadata
-            const { data: uniqueHolders } = await supabase
+            const { data: ownersData } = await supabase
               .from("nft_metadata")
-              .select("owner_address", { count: 'exact', head: true }) // More efficient count
+              .select("owner_address")
               .eq("collection_address", collectionAddress.toLowerCase())
               .not("owner_address", "is", null);
             
-            // Fetch distinct owners efficiently - less data transfer
-            const { data: ownersData, error: ownersError } = await supabase
-                .rpc('get_distinct_owners', { _collection_address: collectionAddress.toLowerCase() });
-
-            if (ownersError) {
-                console.error(`Error fetching distinct owners for ${collectionAddress}:`, ownersError);
-            }
-            const totalHolders = ownersData?.length || 0; // Use count from RPC
+            // Count unique owner addresses
+            const uniqueOwners = new Set(ownersData?.map(o => o.owner_address.toLowerCase()) || []);
+            const totalHolders = uniqueOwners.size;
 
             const avgPrice =
               sales && sales.length > 0 ? sales.reduce((sum, s) => sum + Number(s.price), 0) / sales.length : 0;
@@ -189,7 +184,7 @@ export function useBlockchainCollectionStats() {
               floor_price: floorPrice,
               // REMOVED floor changes
               total_volume: totalVolume,
-              volume_24h,
+              volume_24h: volume24h,
               volume_change_24h,
               total_supply: contract.max_supply,
               total_holders: totalHolders,
