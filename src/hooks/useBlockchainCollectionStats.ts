@@ -93,15 +93,24 @@ export function useBlockchainCollectionStats() {
               .maybeSingle();
 
             // Get floor price from marketplace contract - limit to 500 NFTs for performance
-            const { data: allNFTs } = await supabase
+            console.log(`  🔍 Searching for NFTs owned by marketplace: ${MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()}`);
+            
+            const { data: allNFTs, error: nftError } = await supabase
               .from("nft_metadata")
-              .select("token_id, collection_address")
+              .select("token_id, collection_address, owner_address")
               .eq("collection_address", collectionAddress.toLowerCase())
               .eq("owner_address", MARKETPLACE_CONTRACT_ADDRESS.toLowerCase())
               .order("token_id", { ascending: true })
               .limit(500);
 
+            if (nftError) {
+              console.error(`  ❌ Error fetching marketplace NFTs:`, nftError);
+            }
+
             console.log(`  🔍 Found ${allNFTs?.length || 0} marketplace-owned NFTs for ${collectionAddress}`);
+            if (allNFTs && allNFTs.length > 0) {
+              console.log(`  📋 Sample NFTs:`, allNFTs.slice(0, 3));
+            }
 
             let floorPrice = 0;
             let listedCount = 0;
@@ -119,6 +128,8 @@ export function useBlockchainCollectionStats() {
                   } as any) as readonly [string, bigint, string, bigint, boolean, boolean, string];
 
                   const [, , , price, active] = listingData;
+                  
+                  console.log(`  🔎 Token #${nft.token_id} - active: ${active}, price: ${price}`);
 
                   if (active && price > 0n) {
                     const priceInG = Number(formatEther(price));
@@ -131,7 +142,7 @@ export function useBlockchainCollectionStats() {
                     }
                   }
                 } catch (err) {
-                  // Token not listed, skip
+                  console.log(`  ⚠️ Error checking Token #${nft.token_id}:`, err);
                 }
               }
             }
@@ -143,7 +154,7 @@ export function useBlockchainCollectionStats() {
               listedCount = activePrices.length;
             }
 
-            console.log(`  📊 Listed: ${listedCount}, Floor: ${floorPrice} G`);
+            console.log(`  📊 Final - Listed: ${listedCount}, Floor: ${floorPrice} G`);
 
             // Get sales data from activities table
             const { data: sales } = await supabase
