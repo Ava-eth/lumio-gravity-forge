@@ -180,6 +180,57 @@ export type Database = {
         }
         Relationships: []
       }
+      collection_verification_requests: {
+        Row: {
+          admin_notes: string | null
+          contract_address: string
+          contract_name: string
+          contract_symbol: string | null
+          created_at: string | null
+          id: string
+          mint_price: number
+          owner_wallet: string
+          requested_at: string | null
+          reviewed_at: string | null
+          reviewed_by_wallet: string | null
+          status: string
+          total_supply: number
+          updated_at: string | null
+        }
+        Insert: {
+          admin_notes?: string | null
+          contract_address: string
+          contract_name: string
+          contract_symbol?: string | null
+          created_at?: string | null
+          id?: string
+          mint_price?: number
+          owner_wallet: string
+          requested_at?: string | null
+          reviewed_at?: string | null
+          reviewed_by_wallet?: string | null
+          status?: string
+          total_supply?: number
+          updated_at?: string | null
+        }
+        Update: {
+          admin_notes?: string | null
+          contract_address?: string
+          contract_name?: string
+          contract_symbol?: string | null
+          created_at?: string | null
+          id?: string
+          mint_price?: number
+          owner_wallet?: string
+          requested_at?: string | null
+          reviewed_at?: string | null
+          reviewed_by_wallet?: string | null
+          status?: string
+          total_supply?: number
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       collection_views: {
         Row: {
           collection_id: string

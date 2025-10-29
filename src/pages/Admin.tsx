@@ -1,16 +1,16 @@
 import { useAdminPrivileges } from '@/hooks/useAdminPrivileges';
 import { UpcomingProjectsManager } from '@/components/admin/UpcomingProjectsManager';
 import { SpotlightManager } from '@/components/admin/SpotlightManager';
-import { MessagesCenter } from '@/components/admin/MessagesCenter';
 import { ContractsManager } from '@/components/admin/ContractsManager';
 import { AdminManager } from '@/components/admin/AdminManager';
 import { PublicContractsManager } from '@/components/admin/PublicContractsManager';
 import { SupportTicketsManager } from '@/components/admin/SupportTicketsManager';
 import { ERC20TokensManager } from '@/components/admin/ERC20TokensManager';
+import CollectionVerificationManager from '@/components/admin/CollectionVerificationManager';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { Loader2, Shield, ShieldCheck, Sparkles, Mail, FileText, Code, Users, Globe, BookOpen, MessageCircle, Coins } from 'lucide-react';
+import { Loader2, Shield, ShieldCheck, Sparkles, FileText, Code, Users, Globe, BookOpen, MessageCircle, Coins, CheckCircle2 } from 'lucide-react';
 import { AboutUsEditor } from '@/components/admin/AboutUsEditor';
 
 export default function Admin() {
@@ -85,9 +85,9 @@ export default function Admin() {
               <MessageCircle className="h-4 w-4" />
               Support
             </TabsTrigger>
-            <TabsTrigger value="messages" className="gap-2">
-              <Mail className="h-4 w-4" />
-              Messages
+            <TabsTrigger value="verification" className="gap-2">
+              <CheckCircle2 className="h-4 w-4" />
+              Verification
             </TabsTrigger>
             <TabsTrigger value="contracts" className="gap-2">
               <Code className="h-4 w-4" />
@@ -123,8 +123,8 @@ export default function Admin() {
             <SupportTicketsManager />
           </TabsContent>
 
-          <TabsContent value="messages">
-            <MessagesCenter />
+          <TabsContent value="verification">
+            <CollectionVerificationManager />
           </TabsContent>
 
           <TabsContent value="contracts">
