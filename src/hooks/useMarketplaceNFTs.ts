@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useReadContract, usePublicClient } from 'wagmi'
-import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/wagmi'
+import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts'
+import { gravityChain } from '@/config/wagmi'
 import { supabase } from '@/integrations/supabase/client'
 import { encodeFunctionData, decodeFunctionResult } from 'viem'
 
@@ -53,49 +54,35 @@ export const useMarketplaceNFTs = () => {
           if (dbNFTs && dbNFTs.length > 0) {
             for (const nft of dbNFTs) {
               try {
-                // Use the marketplace contract's getNFTDetails function
-                const result = (await publicClient.readContract({
+                // Get listing data directly from contract
+                const listingData = (await publicClient.readContract({
                   address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
                   abi: MARKETPLACE_ABI,
-                  functionName: 'getNFTDetails',
+                  functionName: 'listings',
                   args: [collection as `0x${string}`, BigInt(nft.token_id || 0)]
-                } as any)) as readonly [string, bigint, boolean, string, string]
+                } as any)) as readonly [string, bigint, string, bigint, boolean, boolean, string]
 
-                const [owner, price, active, metadataURI, formattedPrice] = result
+                const [, , seller, price, active] = listingData
 
-                allNFTs.push({
-                  collection,
-                  tokenId: BigInt(nft.token_id || 0),
-                  owner,
-                  price,
-                  active,
-                  metadataURI: metadataURI || nft.metadata_uri || '',
-                  formattedPrice: (formattedPrice || '0 G').replace('ETH', 'G'),
-                  metadata: {
-                    name: nft.name,
-                    description: nft.description || '',
-                    image: nft.image_url,
-                    attributes: Array.isArray(nft.attributes) ? nft.attributes : []
-                  }
-                })
+                if (active) {
+                  allNFTs.push({
+                    collection,
+                    tokenId: BigInt(nft.token_id || 0),
+                    owner: seller,
+                    price,
+                    active,
+                    metadataURI: nft.metadata_uri || '',
+                    formattedPrice: `${(Number(price) / 1e18).toFixed(4)} G`,
+                    metadata: {
+                      name: nft.name,
+                      description: nft.description || '',
+                      image: nft.image_url,
+                      attributes: Array.isArray(nft.attributes) ? nft.attributes : []
+                    }
+                  })
+                }
               } catch (err) {
-                console.error(`Error fetching details for NFT ${nft.token_id}:`, err)
-                // Fallback to database data if contract call fails
-                allNFTs.push({
-                  collection,
-                  tokenId: BigInt(nft.token_id || 0),
-                  owner: nft.owner_id || '',
-                  price: BigInt(0),
-                  active: false,
-                  metadataURI: nft.metadata_uri || '',
-                  formattedPrice: '0 G',
-                  metadata: {
-                    name: nft.name,
-                    description: nft.description || '',
-                    image: nft.image_url,
-                    attributes: Array.isArray(nft.attributes) ? nft.attributes : []
-                  }
-                })
+                console.error(`Error fetching listing for NFT ${nft.token_id}:`, err)
               }
             }
           }

@@ -1,5 +1,6 @@
 import { useReadContract } from 'wagmi'
-import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/wagmi'
+import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts'
+import { gravityChain } from '@/config/wagmi'
 import { useState, useEffect } from 'react'
 
 export interface Listing {
@@ -68,26 +69,5 @@ export const useMarketplaceListing = (collectionAddress?: string, tokenId?: bigi
     auction,
     isListed: listing?.active || false,
     isAuction: auction?.active || false,
-  }
-}
-
-export const useNFTDetails = (collectionAddress?: string, tokenId?: bigint) => {
-  const { data: nftDetails } = useReadContract({
-    address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-    abi: MARKETPLACE_ABI,
-    functionName: 'getNFTDetails',
-    args: collectionAddress && tokenId !== undefined ? [collectionAddress as `0x${string}`, tokenId] : undefined,
-  })
-
-  if (!nftDetails) return null
-
-  const [owner, price, active, metadataURI, formattedPrice] = nftDetails as [string, bigint, boolean, string, string]
-
-  return {
-    owner,
-    price,
-    active,
-    metadataURI,
-    formattedPrice,
   }
 }
