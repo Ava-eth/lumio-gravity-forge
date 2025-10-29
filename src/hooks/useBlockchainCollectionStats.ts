@@ -177,7 +177,8 @@ export function useBlockchainCollectionStats() {
             const collectionStats = {
               collection_address: collectionAddress,
               collection_name: contract.contract_name,
-              collection_image: firstNFT?.image_url || contract.display_image || "",
+              // Prioritize configured display_image over first NFT image
+              collection_image: contract.display_image || firstNFT?.image_url || "",
               floor_price: floorPrice,
               // REMOVED floor changes
               total_volume: totalVolume,
