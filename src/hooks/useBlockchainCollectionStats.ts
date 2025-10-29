@@ -9,12 +9,11 @@ export interface BlockchainCollectionStats {
   collection_name: string;
   collection_image: string;
   floor_price: number;
-  // REMOVED floor_change_24h: number;
-  // REMOVED floor_change_12h: number;
-  // REMOVED floor_change_3h: number;
   total_volume: number;
   volume_24h: number;
+  volume_7d: number;
   volume_change_24h: number;
+  volume_change_7d: number;
   total_supply: number;
   total_holders: number;
   total_sales: number;
@@ -146,15 +145,23 @@ export function useBlockchainCollectionStats() {
             const now = Date.now();
             const sales24h = sales?.filter((s) => now - new Date(s.created_at).getTime() < 24 * 60 * 60 * 1000) || [];
             const sales48h = sales?.filter((s) => now - new Date(s.created_at).getTime() < 48 * 60 * 60 * 1000) || [];
+            const sales7d = sales?.filter((s) => now - new Date(s.created_at).getTime() < 7 * 24 * 60 * 60 * 1000) || [];
+            const sales14d = sales?.filter((s) => now - new Date(s.created_at).getTime() < 14 * 24 * 60 * 60 * 1000) || [];
 
             const totalVolume = sales?.reduce((sum, s) => sum + Number(s.price), 0) || 0;
             const volume24h = sales24h.reduce((sum, s) => sum + Number(s.price), 0);
+            const volume7d = sales7d.reduce((sum, s) => sum + Number(s.price), 0);
             const volume24hTo48h = sales48h
               .filter((s) => !sales24h.includes(s))
               .reduce((sum, s) => sum + Number(s.price), 0);
+            const volume7dTo14d = sales14d
+              .filter((s) => !sales7d.includes(s))
+              .reduce((sum, s) => sum + Number(s.price), 0);
 
             const volume_change_24h =
-              volume24hTo48h > 0 ? ((volume24h - volume24hTo48h) / volume24hTo48h) * 100 : volume24h > 0 ? Infinity : 0; // Handle case where previous period had 0 volume
+              volume24hTo48h > 0 ? ((volume24h - volume24hTo48h) / volume24hTo48h) * 100 : volume24h > 0 ? Infinity : 0;
+            const volume_change_7d =
+              volume7dTo14d > 0 ? ((volume7d - volume7dTo14d) / volume7dTo14d) * 100 : volume7d > 0 ? Infinity : 0;
 
             // REMOVED Floor price change calculations
 
@@ -177,13 +184,13 @@ export function useBlockchainCollectionStats() {
             const collectionStats = {
               collection_address: collectionAddress,
               collection_name: contract.contract_name,
-              // Prioritize configured display_image over first NFT image
               collection_image: contract.display_image || firstNFT?.image_url || "",
               floor_price: floorPrice,
-              // REMOVED floor changes
               total_volume: totalVolume,
               volume_24h: volume24h,
+              volume_7d: volume7d,
               volume_change_24h,
+              volume_change_7d,
               total_supply: contract.max_supply,
               total_holders: totalHolders,
               total_sales: sales?.length || 0,
@@ -204,7 +211,9 @@ export function useBlockchainCollectionStats() {
               floor_price: 0,
               total_volume: 0,
               volume_24h: 0,
+              volume_7d: 0,
               volume_change_24h: 0,
+              volume_change_7d: 0,
               total_supply: contract.max_supply,
               total_holders: 0,
               total_sales: 0,
