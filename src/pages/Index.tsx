@@ -52,7 +52,7 @@ const Index = () => {
           <FunctionalStakingSection />
         </div>
 
-        {/* <TrendingCollectionsChart /> */}
+        <TrendingCollectionsChart />
       </div>
       <Footer />
       <ChatBubble />
