@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { useWriteContract, useWaitForTransactionReceipt, useAccount } from 'wagmi';
+import { useWriteContract, useWaitForTransactionReceipt, useAccount, useSwitchChain } from 'wagmi';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { CheckCircle, XCircle, Clock, Loader2 } from 'lucide-react';
+import { CheckCircle, XCircle, Clock, Loader2, Network } from 'lucide-react';
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { gravityChain } from '@/config/wagmi';
@@ -32,10 +32,13 @@ interface VerificationRequest {
 export default function CollectionVerificationManager() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { address } = useAccount();
+  const { address, chain } = useAccount();
+  const { switchChain } = useSwitchChain();
   const [selectedRequest, setSelectedRequest] = useState<VerificationRequest | null>(null);
   const [adminNotes, setAdminNotes] = useState('');
   const [statusFilter, setStatusFilter] = useState<'pending' | 'approved' | 'rejected'>('pending');
+  
+  const isOnGravityChain = chain?.id === gravityChain.id;
 
   // Fetch verification requests
   const { data: requests = [], isLoading } = useQuery({
@@ -106,6 +109,26 @@ export default function CollectionVerificationManager() {
           title: "Wallet Not Connected",
           description: "Please connect your wallet to approve collections",
           variant: "destructive",
+        });
+        return;
+      }
+
+      // Check if on Gravity chain
+      if (!isOnGravityChain) {
+        toast({
+          title: "Wrong Network",
+          description: "Please switch to Gravity Alpha Mainnet to approve collections",
+          variant: "destructive",
+          action: switchChain ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => switchChain({ chainId: gravityChain.id })}
+            >
+              <Network className="w-4 h-4 mr-2" />
+              Switch Network
+            </Button>
+          ) : undefined,
         });
         return;
       }
