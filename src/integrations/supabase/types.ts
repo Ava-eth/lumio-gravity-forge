@@ -914,6 +914,48 @@ export type Database = {
           },
         ]
       }
+      platform_fees: {
+        Row: {
+          buyer_address: string | null
+          collection_address: string | null
+          created_at: string
+          currency: string
+          fee_amount: number
+          id: string
+          seller_address: string | null
+          token_id: number | null
+          total_sale_amount: number | null
+          transaction_hash: string | null
+          transaction_type: string
+        }
+        Insert: {
+          buyer_address?: string | null
+          collection_address?: string | null
+          created_at?: string
+          currency?: string
+          fee_amount: number
+          id?: string
+          seller_address?: string | null
+          token_id?: number | null
+          total_sale_amount?: number | null
+          transaction_hash?: string | null
+          transaction_type: string
+        }
+        Update: {
+          buyer_address?: string | null
+          collection_address?: string | null
+          created_at?: string
+          currency?: string
+          fee_amount?: number
+          id?: string
+          seller_address?: string | null
+          token_id?: number | null
+          total_sale_amount?: number | null
+          transaction_hash?: string | null
+          transaction_type?: string
+        }
+        Relationships: []
+      }
       support_messages: {
         Row: {
           created_at: string | null
@@ -1530,6 +1572,16 @@ export type Database = {
           nft_image_url: string
           nft_name: string
           price: number
+        }[]
+      }
+      get_total_platform_fees: {
+        Args: { end_date?: string; start_date?: string }
+        Returns: {
+          total_fees: number
+          total_from_deploys: number
+          total_from_mints: number
+          total_from_sales: number
+          transaction_count: number
         }[]
       }
       get_user_active_ticket: {
