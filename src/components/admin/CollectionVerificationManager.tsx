@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -83,12 +83,16 @@ export default function CollectionVerificationManager() {
         .eq('id', requestId);
 
       if (error) throw error;
+      return { status };
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['verification-requests'] });
       toast({
-        title: "Request Updated",
-        description: "Verification request status has been updated.",
+        title: data.status === 'approved' ? "Collection Approved" : "Request Rejected",
+        description: data.status === 'approved' 
+          ? "Collection has been approved and added to marketplace" 
+          : "Verification request has been rejected",
+        variant: data.status === 'approved' ? "default" : "destructive",
       });
       setSelectedRequest(null);
       setAdminNotes('');
@@ -182,9 +186,11 @@ export default function CollectionVerificationManager() {
   };
 
   // Handle successful blockchain transaction
-  if (isSuccess && selectedRequest) {
-    handleStatusUpdate(selectedRequest.id, 'approved');
-  }
+  useEffect(() => {
+    if (isSuccess && selectedRequest && !updateStatusMutation.isPending) {
+      handleStatusUpdate(selectedRequest.id, 'approved');
+    }
+  }, [isSuccess]);
 
   const getStatusBadge = (status: string) => {
     switch (status) {
