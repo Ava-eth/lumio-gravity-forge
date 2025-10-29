@@ -11,7 +11,9 @@ export interface CollectionStatistics {
   floor_change_3h: number;
   total_volume: number;
   volume_24h: number;
+  volume_7d: number;
   volume_change_24h: number;
+  volume_change_7d: number;
   total_supply: number;
   total_holders: number;
   total_sales: number;
