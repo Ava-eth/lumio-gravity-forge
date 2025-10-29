@@ -220,6 +220,17 @@ export default function NFTProfile() {
 
       // Step 2: List the NFT
       setApprovalStep('listing');
+      
+      // Calculate actual amounts for user clarity
+      const priceInG = parseFloat(listingForm.price);
+      const platformFee = priceInG * 0.025;
+      const sellerReceives = priceInG - platformFee;
+      
+      toast({
+        title: "Listing Details",
+        description: `Listing at ${priceInG} G. You'll receive ${sellerReceives.toFixed(4)} G after 2.5% platform fee.`,
+      });
+      
       if (listingForm.listing_type === "auction") {
         const duration = BigInt(parseInt(listingForm.auction_duration) * 3600);
         await createAuction(
@@ -504,6 +515,9 @@ export default function NFTProfile() {
                 min="0"
                 onClick={(e) => e.stopPropagation()}
               />
+              <p className="text-xs text-muted-foreground mt-2">
+                Enter the full sale price buyers will pay. You'll receive {listingForm.price ? (parseFloat(listingForm.price) * 0.975).toFixed(4) : "0"} G after 2.5% platform fee.
+              </p>
             </div>
 
             {listingForm.listing_type === "auction" && (
