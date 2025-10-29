@@ -3,31 +3,29 @@ import { useParams, useNavigate } from "react-router-dom";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { useBlockchainCollectionStats } from "@/hooks/useBlockchainCollectionStats";
-import { useAllMarketplaceListingsOptimized } from "@/hooks/useAllMarketplaceListingsOptimized";
+import { useCollectionNFTs } from "@/hooks/useCollectionNFTs";
 import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
-import { formatEther } from "viem";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, Users, Package, TrendingUp, Eye, Grid, List } from "lucide-react";
+import { ArrowLeft, Users, Package, TrendingUp, Eye, Grid, List, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
+import { Badge } from "@/components/ui/badge";
 
 const CollectionProfile = () => {
   const { collectionAddress } = useParams<{ collectionAddress: string }>();
   const navigate = useNavigate();
   const { data: allCollections, isLoading: statsLoading } = useBlockchainCollectionStats();
-  const { listings: allListings, loading: listingsLoading } = useAllMarketplaceListingsOptimized();
+  const { data: collectionNFTs = [], isLoading: nftsLoading, refetch: refetchNFTs } = useCollectionNFTs(collectionAddress);
 
   const [collection, setCollection] = useState<any>(null);
-  const [listedNFTs, setListedNFTs] = useState<any[]>([]);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [imageError, setImageError] = useState(false);
+  const [filterMode, setFilterMode] = useState<"all" | "listed" | "unlisted">("all");
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   useEffect(() => {
     if (!collectionAddress) return;
-
-    console.log(`🔍 Collection Profile - Looking for: ${collectionAddress}`);
-    console.log(`📊 Total listings available: ${allListings?.length || 0}`);
 
     // Find the collection from stats
     if (allCollections && allCollections.length > 0) {
@@ -37,45 +35,31 @@ const CollectionProfile = () => {
       if (found) {
         setCollection(found);
         setImageError(false);
-        console.log(`✅ Found collection: ${found.collection_name}`);
       } else {
         setCollection(null);
-        console.log(`❌ Collection not found in stats`);
       }
     }
-
-    // Filter marketplace listings for this collection
-    if (allListings && allListings.length > 0) {
-      console.log(`🔎 Filtering listings. Sample listing addresses:`, 
-        allListings.slice(0, 3).map((l: any) => ({
-          collection: l.collection,
-          tokenId: l.tokenId?.toString()
-        }))
-      );
-      
-      const filtered = allListings.filter(
-        (listing: any) => {
-          const matches = listing.collection.toLowerCase() === collectionAddress.toLowerCase();
-          if (!matches && listing.collection) {
-            console.log(`❌ No match: ${listing.collection} !== ${collectionAddress}`);
-          }
-          return matches;
-        }
-      );
-      
-      console.log(`📦 Filtered ${filtered.length} listings for collection ${collectionAddress}`);
-      setListedNFTs(filtered);
-    } else {
-      console.log(`⚠️ No listings to filter`);
-      setListedNFTs([]);
-    }
-  }, [collectionAddress, allCollections, allListings]);
+  }, [collectionAddress, allCollections]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
-  const isLoading = statsLoading || listingsLoading;
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    await refetchNFTs();
+    setIsRefreshing(false);
+  };
+
+  // Filter NFTs based on mode
+  const filteredNFTs = collectionNFTs.filter(nft => {
+    if (filterMode === "listed") return nft.isListed || nft.isAuction;
+    if (filterMode === "unlisted") return !nft.isListed && !nft.isAuction;
+    return true; // "all"
+  });
+
+  const listedCount = collectionNFTs.filter(nft => nft.isListed || nft.isAuction).length;
+  const isLoading = statsLoading || nftsLoading;
 
   if (isLoading) {
     return (
@@ -202,70 +186,132 @@ const CollectionProfile = () => {
               Listed
             </div>
             <div className="text-2xl font-bold text-foreground">
-              {collection.listed_count ?? 0}
+              {listedCount}
             </div>
           </Card>
         </div>
 
-        {/* Listed NFTs Section */}
+        {/* NFTs Section */}
         <Card className="p-6 space-y-6 bg-card/50 backdrop-blur">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-2xl font-bold text-foreground">Listed NFTs</h2>
+              <h2 className="text-2xl font-bold text-foreground">Collection NFTs</h2>
               <span className="text-muted-foreground text-sm">
-                {listedNFTs.length} {listedNFTs.length === 1 ? "item" : "items"}
+                {filteredNFTs.length} of {collectionNFTs.length} {filteredNFTs.length === 1 ? "item" : "items"}
               </span>
             </div>
 
-            {/* View Mode Toggle */}
-            <div className="flex border border-border rounded-lg p-1">
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Filter buttons */}
+              <div className="flex gap-1 border border-border rounded-lg p-1">
+                <Button
+                  variant={filterMode === "all" ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => setFilterMode("all")}
+                >
+                  All ({collectionNFTs.length})
+                </Button>
+                <Button
+                  variant={filterMode === "listed" ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => setFilterMode("listed")}
+                >
+                  Listed ({listedCount})
+                </Button>
+                <Button
+                  variant={filterMode === "unlisted" ? "secondary" : "ghost"}
+                  size="sm"
+                  onClick={() => setFilterMode("unlisted")}
+                >
+                  Unlisted ({collectionNFTs.length - listedCount})
+                </Button>
+              </div>
+
+              {/* Refresh button */}
               <Button
-                variant={viewMode === "grid" ? "secondary" : "ghost"}
+                variant="outline"
                 size="sm"
-                className="p-2"
-                onClick={() => setViewMode("grid")}
+                onClick={handleRefresh}
+                disabled={isRefreshing}
               >
-                <Grid className="w-4 h-4" />
+                <RefreshCw className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+                Refresh
               </Button>
-              <Button
-                variant={viewMode === "list" ? "secondary" : "ghost"}
-                size="sm"
-                className="p-2"
-                onClick={() => setViewMode("list")}
-              >
-                <List className="w-4 h-4" />
-              </Button>
+
+              {/* View Mode Toggle */}
+              <div className="flex border border-border rounded-lg p-1">
+                <Button
+                  variant={viewMode === "grid" ? "secondary" : "ghost"}
+                  size="sm"
+                  className="p-2"
+                  onClick={() => setViewMode("grid")}
+                >
+                  <Grid className="w-4 h-4" />
+                </Button>
+                <Button
+                  variant={viewMode === "list" ? "secondary" : "ghost"}
+                  size="sm"
+                  className="p-2"
+                  onClick={() => setViewMode("list")}
+                >
+                  <List className="w-4 h-4" />
+                </Button>
+              </div>
             </div>
           </div>
 
-          {listingsLoading ? (
-            <ShimmerGrid count={4} variant="nft" columns={4} />
-          ) : listedNFTs.length === 0 ? (
+          {nftsLoading ? (
+            <ShimmerGrid count={8} variant="nft" columns={4} />
+          ) : filteredNFTs.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
               <Package className="w-12 h-12 mx-auto mb-4 opacity-50" />
-              <p className="text-lg font-medium">No NFTs currently listed for sale</p>
-              <p className="text-sm mt-2">Check back later for new listings in this collection.</p>
+              <p className="text-lg font-medium">
+                {filterMode === "listed" 
+                  ? "No NFTs currently listed for sale" 
+                  : filterMode === "unlisted"
+                  ? "No unlisted NFTs in this collection"
+                  : "No NFTs in this collection"}
+              </p>
+              <p className="text-sm mt-2">
+                {filterMode !== "all" && "Try changing the filter to see more NFTs."}
+              </p>
             </div>
           ) : (
             <div className={viewMode === "grid" 
               ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" 
               : "flex flex-col gap-3"
             }>
-              {listedNFTs.map((listing) => (
-                <NFTMarketplaceCard 
-                  key={`listing-${listing.collection}-${listing.tokenId}`}
-                  listing={{
-                    collection: listing.collection,
-                    tokenId: listing.tokenId,
-                    seller: listing.seller,
-                    price: listing.price,
-                    active: true,
-                    isPrivate: listing.isPrivate,
-                    allowedBuyer: listing.allowedBuyer,
-                  }}
-                  collectionAddress={listing.collection}
-                  metadata={listing.metadata}
-                />
+              {filteredNFTs.map((nft) => (
+                <div key={`${nft.collection_address}-${nft.token_id}`} className="relative">
+                  {!nft.isListed && !nft.isAuction && (
+                    <Badge className="absolute top-2 right-2 z-10" variant="secondary">
+                      Not Listed
+                    </Badge>
+                  )}
+                  {nft.isAuction && (
+                    <Badge className="absolute top-2 right-2 z-10" variant="default">
+                      Auction
+                    </Badge>
+                  )}
+                  <NFTMarketplaceCard 
+                    listing={{
+                      collection: nft.collection_address,
+                      tokenId: BigInt(nft.token_id),
+                      seller: nft.seller || nft.owner_address,
+                      price: nft.price || 0n,
+                      active: nft.isListed,
+                      isPrivate: nft.isPrivate || false,
+                      allowedBuyer: nft.allowedBuyer || "",
+                    }}
+                    collectionAddress={nft.collection_address}
+                    metadata={{
+                      name: nft.name || `NFT #${nft.token_id}`,
+                      description: nft.description || "",
+                      image: nft.image_url || "",
+                      attributes: Array.isArray(nft.attributes) ? nft.attributes : [],
+                    }}
+                  />
+                </div>
               ))}
             </div>
           )}
