@@ -24,6 +24,7 @@ import NotFound from "./pages/NotFound";
 import Games from "./pages/Games";
 import AuthCallback from "./pages/AuthCallback";
 import LumioBot from "./pages/LumioBot";
+import CollectionProfile from "./pages/CollectionProfile";
 
 // Set to true to enable maintenance mode
 const MAINTENANCE_MODE = false;
@@ -57,6 +58,7 @@ const App = () => {
               <Route path="/live" element={<Live />} />
               <Route path="/live/:contractAddress" element={<Live />} />
               <Route path="/collections" element={<Collections />} />
+              <Route path="/collection/:collectionAddress" element={<CollectionProfile />} />
               <Route path="/following" element={<Following />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/contact" element={<Contact />} />
