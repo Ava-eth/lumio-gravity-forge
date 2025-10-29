@@ -107,7 +107,7 @@ const CollectionProfile = () => {
           <div className="p-8 sm:p-12">
             <div className="flex flex-col md:flex-row gap-8 items-start">
               {/* Collection Image */}
-              <div className="w-32 h-32 rounded-2xl overflow-hidden border-4 border-background shadow-2xl flex-shrink-0">
+              <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-background shadow-2xl flex-shrink-0">
                 {collection.collection_image ? (
                   <img
                     src={collection.collection_image}
