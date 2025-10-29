@@ -11,6 +11,7 @@ import { ArrowLeft, Users, Package, TrendingUp, Eye, Grid, List, RefreshCw } fro
 import { Button } from "@/components/ui/button";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
 import { Badge } from "@/components/ui/badge";
+import { supabase } from "@/integrations/supabase/client";
 
 const CollectionProfile = () => {
   const { collectionAddress } = useParams<{ collectionAddress: string }>();
@@ -23,22 +24,42 @@ const CollectionProfile = () => {
   const [imageError, setImageError] = useState(false);
   const [filterMode, setFilterMode] = useState<"all" | "listed" | "unlisted">("all");
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [collectionImage, setCollectionImage] = useState<string>("");
 
   useEffect(() => {
     if (!collectionAddress) return;
 
-    // Find the collection from stats
-    if (allCollections && allCollections.length > 0) {
-      const found = allCollections.find(
-        (c) => c.collection_address.toLowerCase() === collectionAddress.toLowerCase()
-      );
-      if (found) {
-        setCollection(found);
+    const fetchCollectionData = async () => {
+      // Fetch display_image directly from database
+      const { data: contractData } = await supabase
+        .from("user_contracts")
+        .select("display_image, contract_name")
+        .eq("contract_address", collectionAddress.toLowerCase())
+        .single();
+
+      if (contractData?.display_image) {
+        setCollectionImage(contractData.display_image);
         setImageError(false);
-      } else {
-        setCollection(null);
       }
-    }
+
+      // Find the collection from stats
+      if (allCollections && allCollections.length > 0) {
+        const found = allCollections.find(
+          (c) => c.collection_address.toLowerCase() === collectionAddress.toLowerCase()
+        );
+        if (found) {
+          setCollection(found);
+          // Use database image if available, otherwise fallback to stats
+          if (!contractData?.display_image && found.collection_image) {
+            setCollectionImage(found.collection_image);
+          }
+        } else {
+          setCollection(null);
+        }
+      }
+    };
+
+    fetchCollectionData();
   }, [collectionAddress, allCollections]);
 
   useEffect(() => {
@@ -116,13 +137,14 @@ const CollectionProfile = () => {
             <div className="flex flex-col md:flex-row gap-8 items-start">
               {/* Collection Image */}
               <div className="w-32 h-32 rounded-2xl overflow-hidden border-4 border-background shadow-2xl flex-shrink-0 bg-accent/50">
-                {collection.collection_image && !imageError ? (
+                {collectionImage && !imageError ? (
                   <img
-                    src={collection.collection_image}
+                    src={collectionImage}
                     alt={collection.collection_name}
                     className="w-full h-full object-cover"
+                    crossOrigin="anonymous"
                     onError={(e) => {
-                      console.error('Failed to load collection image:', collection.collection_image);
+                      console.error('Failed to load collection image:', collectionImage);
                       setImageError(true);
                     }}
                   />
