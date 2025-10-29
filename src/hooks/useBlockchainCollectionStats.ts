@@ -92,12 +92,14 @@ export function useBlockchainCollectionStats() {
               .limit(1)
               .maybeSingle();
 
-            // Get floor price from marketplace contract by checking all NFTs
+            // Get floor price from marketplace contract - limit to 500 NFTs for performance
             const { data: allNFTs } = await supabase
               .from("nft_metadata")
               .select("token_id, collection_address")
               .eq("collection_address", collectionAddress.toLowerCase())
-              .eq("owner_address", MARKETPLACE_CONTRACT_ADDRESS.toLowerCase());
+              .eq("owner_address", MARKETPLACE_CONTRACT_ADDRESS.toLowerCase())
+              .order("token_id", { ascending: true })
+              .limit(500);
 
             console.log(`  🔍 Found ${allNFTs?.length || 0} marketplace-owned NFTs for ${collectionAddress}`);
 
@@ -119,8 +121,14 @@ export function useBlockchainCollectionStats() {
                   const [, , , price, active] = listingData;
 
                   if (active && price > 0n) {
-                    console.log(`  ✅ Active listing: Token #${nft.token_id} - ${formatEther(price)} G`);
-                    activePrices.push(Number(formatEther(price)));
+                    const priceInG = Number(formatEther(price));
+                    console.log(`  ✅ Active listing: Token #${nft.token_id} - ${priceInG} G`);
+                    activePrices.push(priceInG);
+                    
+                    // Early exit if we found floor price (lowest possible)
+                    if (activePrices.length >= 10 && priceInG < Math.min(...activePrices) * 2) {
+                      break;
+                    }
                   }
                 } catch (err) {
                   // Token not listed, skip

@@ -35,6 +35,13 @@ const CollectionProfile = () => {
       const found = allCollections.find(
         (c) => c.collection_address.toLowerCase() === collectionAddress.toLowerCase()
       );
+      if (found) {
+        console.log(`📊 Collection stats updated:`, {
+          name: found.collection_name,
+          floor: found.floor_price,
+          listed: found.listed_count,
+        });
+      }
       setCollection(found || null);
     }
 
@@ -148,7 +155,10 @@ const CollectionProfile = () => {
               Floor Price
             </div>
             <div className="text-2xl font-bold text-foreground">
-              {collection.floor_price ? collection.floor_price.toFixed(3) : "0.000"} G
+              {collection.floor_price && collection.floor_price > 0 
+                ? `${collection.floor_price.toFixed(3)} G`
+                : "Not Listed"
+              }
             </div>
           </Card>
 
