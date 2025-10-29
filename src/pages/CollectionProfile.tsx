@@ -7,7 +7,7 @@ import { useCollectionNFTs } from "@/hooks/useCollectionNFTs";
 import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, Users, Package, TrendingUp, Eye, Grid, List, RefreshCw } from "lucide-react";
+import { ArrowLeft, Users, Package, TrendingUp, Eye, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +20,6 @@ const CollectionProfile = () => {
   const { data: collectionNFTs = [], isLoading: nftsLoading, refetch: refetchNFTs } = useCollectionNFTs(collectionAddress);
 
   const [collection, setCollection] = useState<any>(null);
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [imageError, setImageError] = useState(false);
   const [filterMode, setFilterMode] = useState<"all" | "listed" | "unlisted">("all");
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -259,26 +258,6 @@ const CollectionProfile = () => {
                 <RefreshCw className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
                 Refresh
               </Button>
-
-              {/* View Mode Toggle */}
-              <div className="flex border border-border rounded-lg p-1">
-                <Button
-                  variant={viewMode === "grid" ? "secondary" : "ghost"}
-                  size="sm"
-                  className="p-2"
-                  onClick={() => setViewMode("grid")}
-                >
-                  <Grid className="w-4 h-4" />
-                </Button>
-                <Button
-                  variant={viewMode === "list" ? "secondary" : "ghost"}
-                  size="sm"
-                  className="p-2"
-                  onClick={() => setViewMode("list")}
-                >
-                  <List className="w-4 h-4" />
-                </Button>
-              </div>
             </div>
           </div>
 
@@ -299,10 +278,7 @@ const CollectionProfile = () => {
               </p>
             </div>
           ) : (
-            <div className={viewMode === "grid" 
-              ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" 
-              : "flex flex-col gap-3"
-            }>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {filteredNFTs.map((nft) => (
                 <div key={`${nft.collection_address}-${nft.token_id}`} className="relative">
                   {!nft.isListed && !nft.isAuction && (
