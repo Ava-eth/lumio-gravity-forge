@@ -8,6 +8,7 @@ import { useWallet } from "@/hooks/useWallet";
 import { parseEther } from "viem";
 import { useNFTStats } from "@/hooks/useNFTStats";
 import { useNFTLike } from "@/hooks/useNFTLike";
+import { useMarketplaceListing } from "@/hooks/useMarketplaceListings";
 
 interface NFTCardProps {
   id?: string;
@@ -62,6 +63,9 @@ export function NFTCard({
   const { buyNFT, isPending } = useMarketplace();
   const { isConnected, address } = useWallet();
 
+  // Fetch actual listing price from blockchain
+  const { listing } = useMarketplaceListing(collectionAddress, tokenId);
+
   // Fetch real-time stats from database if we have collection and token info
   const { likes: dbLikes, views: dbViews } = useNFTStats(collectionAddress || "", tokenId?.toString() || "0");
 
@@ -84,9 +88,9 @@ export function NFTCard({
 
   const handleBuyNFT = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (collectionAddress && tokenId !== undefined) {
-      const priceInWei = parseEther(displayPrice);
-      buyNFT(collectionAddress, tokenId, priceInWei);
+    if (collectionAddress && tokenId !== undefined && listing?.active) {
+      // ✅ Use actual blockchain listing price, not display string
+      buyNFT(collectionAddress, tokenId, listing.price);
     }
   };
 
