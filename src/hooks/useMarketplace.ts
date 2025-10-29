@@ -140,10 +140,20 @@ export const useMarketplace = () => {
       
       const priceInG = Number(price) / 1e18
       const platformFeeAmount = priceInG * 0.025
+      const sellerReceives = priceInG - platformFeeAmount
 
       toast({
         title: "Confirm Purchase",
-        description: `You're paying ${priceInG.toFixed(4)} G. Platform fee: ${platformFeeAmount.toFixed(4)} G (2.5%). Additional collection royalty may apply.`,
+        description: `Total: ${priceInG.toFixed(4)} G (You pay the full price). Breakdown: Seller receives ${sellerReceives.toFixed(4)} G, Platform fee ${platformFeeAmount.toFixed(4)} G (2.5%). Royalties may apply.`,
+      })
+      
+      console.log('🛒 Buying NFT:', {
+        collection: collectionAddress,
+        tokenId: tokenId.toString(),
+        listingPrice: priceInG,
+        valueSending: priceInG,
+        platformFee: platformFeeAmount,
+        sellerWillReceive: sellerReceives
       })
       
       const txHash = await writeContractAsync({
@@ -151,7 +161,7 @@ export const useMarketplace = () => {
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
         functionName: 'buyNFT',
         args: [collectionAddress as `0x${string}`, tokenId],
-        value: price,
+        value: price, // Sending the FULL listing price
         chain: gravityChain,
         account: address,
       })
