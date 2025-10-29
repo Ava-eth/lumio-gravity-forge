@@ -1,12 +1,12 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { ArrowUp, ArrowDown, TrendingUp } from "lucide-react";
 import { useBlockchainCollectionStats } from "@/hooks/useBlockchainCollectionStats";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function TrendingCollectionsChart() {
-  // Removed timeframe state as floor change is removed
-  // const [timeframe, setTimeframe] = useState("24h");
-  const { data: collections, isLoading, error } = useBlockchainCollectionStats(); // Add error handling
+  const navigate = useNavigate();
+  const { data: collections, isLoading, error } = useBlockchainCollectionStats();
 
   // Removed getFloorChange function
 
@@ -108,7 +108,7 @@ export default function TrendingCollectionsChart() {
                 <tr
                   key={col.collection_address}
                   className="border-b border-border hover:bg-accent/30 transition-all duration-200 cursor-pointer"
-                  onClick={() => window.location.href = `/collection/${col.collection_address}`} // Example: make row clickable
+                  onClick={() => navigate(`/collection/${col.collection_address}`)}
                 >
                   <td className="p-4">
                     <div className="flex items-center gap-3">
