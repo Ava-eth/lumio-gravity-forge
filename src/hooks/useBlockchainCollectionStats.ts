@@ -92,21 +92,44 @@ export function useBlockchainCollectionStats() {
               .limit(1)
               .maybeSingle();
 
-            // Calculate floor price and listed count from database (more efficient)
-            const { data: listedNFTs } = await supabase
+            // Get floor price from marketplace contract by checking all NFTs
+            const { data: allNFTs } = await supabase
               .from("nft_metadata")
-              .select("price")
+              .select("token_id, collection_address")
               .eq("collection_address", collectionAddress.toLowerCase())
-              .eq("is_listed", true)
-              .gt("price", 0)
-              .order("price", { ascending: true });
+              .eq("owner_address", MARKETPLACE_CONTRACT_ADDRESS.toLowerCase());
 
             let floorPrice = 0;
             let listedCount = 0;
+            const activePrices: number[] = [];
 
-            if (listedNFTs && listedNFTs.length > 0) {
-              listedCount = listedNFTs.length;
-              floorPrice = Number(listedNFTs[0].price);
+            // Check each marketplace-owned NFT for active listing
+            if (allNFTs && allNFTs.length > 0) {
+              for (const nft of allNFTs) {
+                try {
+                  const listingData = await publicClient.readContract({
+                    address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+                    abi: MARKETPLACE_ABI,
+                    functionName: 'listings',
+                    args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
+                  } as any) as readonly [string, bigint, string, bigint, boolean, boolean, string];
+
+                  const [, , , price, active] = listingData;
+
+                  if (active && price > 0n) {
+                    activePrices.push(Number(formatEther(price)));
+                  }
+                } catch (err) {
+                  // Token not listed, skip
+                }
+              }
+            }
+
+            // Sort prices and get floor
+            if (activePrices.length > 0) {
+              activePrices.sort((a, b) => a - b);
+              floorPrice = activePrices[0];
+              listedCount = activePrices.length;
             }
 
             console.log(`  Listed: ${listedCount}, Floor: ${floorPrice} G`);

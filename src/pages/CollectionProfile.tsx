@@ -39,11 +39,14 @@ const CollectionProfile = () => {
     }
 
     // Filter marketplace listings for this collection
-    if (allListings && allListings.length > 0) {
+    if (allListings) {
       const filtered = allListings.filter(
         (listing: any) => listing.collection.toLowerCase() === collectionAddress.toLowerCase()
       );
       setListedNFTs(filtered);
+      console.log(`📋 Found ${filtered.length} listings for collection ${collectionAddress}`);
+    } else {
+      setListedNFTs([]);
     }
   }, [collectionAddress, allCollections, allListings]);
 
