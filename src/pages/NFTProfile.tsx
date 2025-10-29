@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Share2, ShoppingCart, ExternalLink, Heart, DollarSign } from "lucide-react";
+import { ArrowLeft, Share2, ShoppingCart, ExternalLink, Heart, DollarSign, Tag, Users } from "lucide-react";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { useWallet } from "@/hooks/useWallet";
 import { useMarketplaceListing } from "@/hooks/useMarketplaceListings";
@@ -23,6 +23,9 @@ import { useNFTLike } from "@/hooks/useNFTLike";
 import { useNFTView } from "@/hooks/useNFTView";
 import { MARKETPLACE_CONTRACT_ADDRESS } from "@/config/contracts";
 import { gravityChain } from "@/config/wagmi";
+import { MakeOfferDialog } from "@/components/marketplace/MakeOfferDialog";
+import { NFTOffersDisplay } from "@/components/marketplace/NFTOffersDisplay";
+import { RoyaltySplitConfig } from "@/components/marketplace/RoyaltySplitConfig";
 
 const NFT_COLLECTION_ABI = [
   {
@@ -66,6 +69,8 @@ export default function NFTProfile() {
   const [metadata, setMetadata] = useState<any>(null);
   const [owner, setOwner] = useState<string>("");
   const [isListingOpen, setIsListingOpen] = useState(false);
+  const [isOfferDialogOpen, setIsOfferDialogOpen] = useState(false);
+  const [isRoyaltySplitOpen, setIsRoyaltySplitOpen] = useState(false);
   const [listingForm, setListingForm] = useState({
     price: "",
     listing_type: "fixed_price",
@@ -421,11 +426,50 @@ export default function NFTProfile() {
 
             <Separator />
 
+            {/* Action Buttons for Non-Owners */}
+            {!isOwner && isConnected && (
+              <div className="grid grid-cols-2 gap-3">
+                <Button
+                  variant="outline"
+                  onClick={() => setIsOfferDialogOpen(true)}
+                  className="w-full"
+                >
+                  <Tag className="w-4 h-4 mr-2" />
+                  Make Offer
+                </Button>
+                {isOwner && (
+                  <Button
+                    variant="outline"
+                    onClick={() => setIsRoyaltySplitOpen(true)}
+                    className="w-full"
+                  >
+                    <Users className="w-4 h-4 mr-2" />
+                    Royalty Split
+                  </Button>
+                )}
+              </div>
+            )}
+
+            {/* Owner-Only Royalty Split Button */}
+            {isOwner && (
+              <Button
+                variant="outline"
+                onClick={() => setIsRoyaltySplitOpen(true)}
+                className="w-full"
+              >
+                <Users className="w-4 h-4 mr-2" />
+                Configure Royalty Split
+              </Button>
+            )}
+
+            <Separator />
+
             {/* Tabs */}
             <Tabs defaultValue="attributes" className="w-full">
-              <TabsList className="grid w-full grid-cols-2">
+              <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="attributes">Attributes</TabsTrigger>
                 <TabsTrigger value="details">Details</TabsTrigger>
+                <TabsTrigger value="offers">Offers</TabsTrigger>
               </TabsList>
 
               <TabsContent value="attributes" className="space-y-2 mt-4">
@@ -472,6 +516,14 @@ export default function NFTProfile() {
                     <span className="text-sm">Gravity Alpha Mainnet</span>
                   </div>
                 </div>
+              </TabsContent>
+
+              <TabsContent value="offers" className="mt-4">
+                <NFTOffersDisplay
+                  collectionAddress={collectionAddress || ''}
+                  tokenId={tokenId || ''}
+                  isOwner={isOwner}
+                />
               </TabsContent>
             </Tabs>
           </div>
@@ -575,6 +627,27 @@ export default function NFTProfile() {
               {approvalStep === 'idle' && `List for ${listingForm.listing_type === "auction" ? "Auction" : "Sale"}`}
             </Button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Make Offer Dialog */}
+      <MakeOfferDialog
+        open={isOfferDialogOpen}
+        onOpenChange={setIsOfferDialogOpen}
+        collectionAddress={collectionAddress || ''}
+        tokenId={tokenId || ''}
+      />
+
+      {/* Royalty Split Dialog */}
+      <Dialog open={isRoyaltySplitOpen} onOpenChange={setIsRoyaltySplitOpen}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Configure Royalty Split</DialogTitle>
+          </DialogHeader>
+          <RoyaltySplitConfig
+            collectionAddress={collectionAddress || ''}
+            tokenId={tokenId ? BigInt(tokenId) : BigInt(0)}
+          />
         </DialogContent>
       </Dialog>
     </div>
