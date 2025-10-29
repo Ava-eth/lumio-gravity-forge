@@ -168,16 +168,19 @@ export const useMarketplace = () => {
         description: `Total: ${priceInG.toFixed(4)} G (You pay the full price). Breakdown: Seller receives ${sellerReceives.toFixed(4)} G, Platform fee ${platformFeeAmount.toFixed(4)} G (2.5%). Royalties may apply.`,
       })
       
-      console.log('🛒 BUY NFT DEBUG - TRANSACTION DETAILS:', {
-        collection: collectionAddress,
-        tokenId: tokenId.toString(),
-        listingPriceInG: priceInG,
-        msgValueWei: price.toString(),
-        msgValueG: priceInG,
-        platformFeeDisplay: platformFeeAmount,
-        sellerReceivesDisplay: sellerReceives,
-        note: '⚠️ THIS IS THE EXACT VALUE BEING SENT AS msg.value',
-        confirmPrice: price === price, // Should always be true
+      // 🚨 CRITICAL VERIFICATION: Ensure we're sending the FULL listing price
+      console.warn('🚨 CRITICAL - BUYER PAYS FULL PRICE:', {
+        YOU_PAY_TOTAL: `${priceInG} G`,
+        msgValueInWei: price.toString(),
+        msgValueInG: priceInG.toFixed(6),
+        breakdownInfo: {
+          sellerReceives: `${sellerReceives.toFixed(4)} G (after 2.5% fee)`,
+          platformFee: `${platformFeeAmount.toFixed(4)} G`,
+          royalties: 'May apply (deducted by contract)'
+        },
+        IMPORTANT: '⚠️ Wallet MUST deduct FULL price + gas fee separately',
+        expectedWalletDeduction: `${priceInG} G + gas fees`,
+        NOTE: 'If wallet shows less than this, there is a BUG'
       })
       
       const txHash = await writeContractAsync({
@@ -185,7 +188,7 @@ export const useMarketplace = () => {
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
         functionName: 'buyNFT',
         args: [collectionAddress as `0x${string}`, tokenId],
-        value: price, // ✅ FULL listing price in Wei
+        value: price, // 🚨 MUST BE FULL PRICE - Contract handles fee distribution
         chain: gravityChain,
         account: address,
       })
