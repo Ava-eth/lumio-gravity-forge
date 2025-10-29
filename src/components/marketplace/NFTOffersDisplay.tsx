@@ -1,0 +1,139 @@
+import { useEffect, useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { useMarketplace } from '@/hooks/useMarketplace';
+import { useReadContract } from 'wagmi';
+import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
+import { formatEther } from 'viem';
+import { Clock, User, CheckCircle, XCircle } from 'lucide-react';
+import { formatDistanceToNow } from 'date-fns';
+
+interface NFTOffersDisplayProps {
+  collectionAddress: string;
+  tokenId: string;
+  isOwner: boolean;
+}
+
+interface Offer {
+  offeror: string;
+  offerPrice: bigint;
+  expiryTime: bigint;
+  active: boolean;
+}
+
+export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOffersDisplayProps) {
+  const { acceptOffer, cancelOffer } = useMarketplace();
+  const [offers, setOffers] = useState<readonly Offer[]>([]);
+
+  const { data: offersData, refetch } = useReadContract({
+    address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+    abi: MARKETPLACE_ABI,
+    functionName: 'getOffers',
+    args: [collectionAddress as `0x${string}`, BigInt(tokenId)],
+  });
+
+  useEffect(() => {
+    if (offersData) {
+      setOffers(offersData as readonly Offer[]);
+    }
+  }, [offersData]);
+
+  const handleAcceptOffer = async (offerIndex: number) => {
+    await acceptOffer(collectionAddress, BigInt(tokenId), BigInt(offerIndex));
+    setTimeout(() => refetch(), 2000);
+  };
+
+  const handleCancelOffer = async (offerIndex: number) => {
+    await cancelOffer(collectionAddress, BigInt(tokenId), BigInt(offerIndex));
+    setTimeout(() => refetch(), 2000);
+  };
+
+  const activeOffers = offers.filter((offer) => 
+    offer.active && BigInt(Math.floor(Date.now() / 1000)) < offer.expiryTime
+  );
+
+  if (activeOffers.length === 0) {
+    return (
+      <Card className="bg-card/50 border-border">
+        <CardHeader>
+          <CardTitle className="text-lg">Offers</CardTitle>
+          <CardDescription>No active offers yet</CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="bg-card/50 border-border">
+      <CardHeader>
+        <CardTitle className="text-lg">Active Offers ({activeOffers.length})</CardTitle>
+        <CardDescription>
+          {isOwner ? 'Accept an offer to sell instantly' : 'Current offers on this NFT'}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {activeOffers.map((offer, index) => {
+          const priceInG = formatEther(offer.offerPrice);
+          const expiresIn = formatDistanceToNow(Number(offer.expiryTime) * 1000, { addSuffix: true });
+          const sellerReceives = (parseFloat(priceInG) * 0.975).toFixed(4);
+
+          return (
+            <div
+              key={index}
+              className="p-4 rounded-lg border border-border bg-background/50 space-y-3"
+            >
+              <div className="flex justify-between items-start">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <User className="w-4 h-4 text-muted-foreground" />
+                    <span className="text-sm font-mono">
+                      {offer.offeror.slice(0, 6)}...{offer.offeror.slice(-4)}
+                    </span>
+                  </div>
+                  <p className="text-2xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
+                    {priceInG} G
+                  </p>
+                  {isOwner && (
+                    <p className="text-xs text-muted-foreground">
+                      You receive: {sellerReceives} G (after 2.5% fee)
+                    </p>
+                  )}
+                </div>
+                <div className="text-right space-y-2">
+                  <Badge variant="secondary" className="flex items-center gap-1 text-xs">
+                    <Clock className="w-3 h-3" />
+                    Expires {expiresIn}
+                  </Badge>
+                </div>
+              </div>
+
+              {isOwner && (
+                <Button
+                  onClick={() => handleAcceptOffer(index)}
+                  className="w-full"
+                  size="sm"
+                >
+                  <CheckCircle className="w-4 h-4 mr-2" />
+                  Accept Offer
+                </Button>
+              )}
+
+              {!isOwner && offer.offeror.toLowerCase() === (window as any).ethereum?.selectedAddress?.toLowerCase() && (
+                <Button
+                  onClick={() => handleCancelOffer(index)}
+                  variant="outline"
+                  className="w-full"
+                  size="sm"
+                >
+                  <XCircle className="w-4 h-4 mr-2" />
+                  Cancel My Offer
+                </Button>
+              )}
+            </div>
+          );
+        })}
+      </CardContent>
+    </Card>
+  );
+}
