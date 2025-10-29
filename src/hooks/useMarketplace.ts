@@ -281,9 +281,25 @@ export const useMarketplace = () => {
             currency: 'G'
           })
           
-          // Record purchase activity
+          // Record purchase activity for buyer
           await supabase.from('activities').insert({
             activity_type: 'purchase',
+            from_address: sellerAddress.toLowerCase(),
+            to_address: address.toLowerCase(),
+            buyer_address: address.toLowerCase(),
+            seller_address: sellerAddress.toLowerCase(),
+            collection_address: collectionAddress.toLowerCase(),
+            token_id: Number(tokenId),
+            price: priceInG,
+            currency: 'G',
+            transaction_hash: txHash,
+            nft_name: metadata?.name,
+            nft_image_url: metadata?.image_url
+          })
+          
+          // Record sale activity for seller (needed for statistics)
+          await supabase.from('activities').insert({
+            activity_type: 'sale',
             from_address: sellerAddress.toLowerCase(),
             to_address: address.toLowerCase(),
             buyer_address: address.toLowerCase(),
@@ -385,7 +401,19 @@ export const useMarketplace = () => {
     try {
       await ensureGravityChain()
       
-      await writeContractAsync({
+      // Get auction info before ending
+      const { supabase } = await import('@/integrations/supabase/client')
+      const { data: metadata } = await supabase
+        .from('nft_metadata')
+        .select('owner_address, name, image_url, price')
+        .eq('collection_address', collectionAddress.toLowerCase())
+        .eq('token_id', Number(tokenId))
+        .maybeSingle()
+      
+      const sellerAddress = metadata?.owner_address
+      const auctionPrice = metadata?.price || 0
+      
+      const txHash = await writeContractAsync({
         abi: MARKETPLACE_ABI,
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
         functionName: 'endAuction',
@@ -393,6 +421,58 @@ export const useMarketplace = () => {
         chain: gravityChain,
         account: address,
       })
+      
+      // Record auction sale activities if there's a valid price
+      if (auctionPrice > 0 && sellerAddress && address) {
+        // Calculate platform fee
+        const platformFee = auctionPrice * 0.025
+        
+        // Record platform fee
+        await supabase.from('platform_fees').insert({
+          transaction_type: 'auction_sale',
+          collection_address: collectionAddress.toLowerCase(),
+          token_id: Number(tokenId),
+          transaction_hash: txHash,
+          fee_amount: platformFee,
+          total_sale_amount: auctionPrice,
+          seller_address: sellerAddress.toLowerCase(),
+          buyer_address: address.toLowerCase(),
+          currency: 'G'
+        })
+        
+        // Record purchase activity for buyer
+        await supabase.from('activities').insert({
+          activity_type: 'purchase',
+          from_address: sellerAddress.toLowerCase(),
+          to_address: address.toLowerCase(),
+          buyer_address: address.toLowerCase(),
+          seller_address: sellerAddress.toLowerCase(),
+          collection_address: collectionAddress.toLowerCase(),
+          token_id: Number(tokenId),
+          price: auctionPrice,
+          currency: 'G',
+          transaction_hash: txHash,
+          nft_name: metadata?.name,
+          nft_image_url: metadata?.image_url
+        })
+        
+        // Record sale activity for seller (needed for statistics)
+        await supabase.from('activities').insert({
+          activity_type: 'sale',
+          from_address: sellerAddress.toLowerCase(),
+          to_address: address.toLowerCase(),
+          buyer_address: address.toLowerCase(),
+          seller_address: sellerAddress.toLowerCase(),
+          collection_address: collectionAddress.toLowerCase(),
+          token_id: Number(tokenId),
+          price: auctionPrice,
+          currency: 'G',
+          transaction_hash: txHash,
+          nft_name: metadata?.name,
+          nft_image_url: metadata?.image_url
+        })
+      }
+      
       toast({
         title: "Auction Ended",
         description: "Auction has been finalized",
