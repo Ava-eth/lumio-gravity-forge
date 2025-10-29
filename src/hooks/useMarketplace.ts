@@ -187,7 +187,7 @@ export const useMarketplace = () => {
           .from('users')
           .select('id, nfts_bought')
           .eq('wallet_address', address.toLowerCase())
-          .single()
+          .maybeSingle()
         
         if (!buyerUser) {
           await supabase.from('users').insert({ 
@@ -208,7 +208,7 @@ export const useMarketplace = () => {
             .from('users')
             .select('id, nfts_sold')
             .eq('wallet_address', sellerAddress.toLowerCase())
-            .single()
+            .maybeSingle()
           
           if (!sellerUser) {
             await supabase.from('users').insert({ 
@@ -221,6 +221,22 @@ export const useMarketplace = () => {
               .update({ nfts_sold: (sellerUser.nfts_sold || 0) + 1 })
               .eq('wallet_address', sellerAddress.toLowerCase())
           }
+          
+          // Calculate and record platform fee (2.5% of sale price)
+          const platformFee = priceInG * 0.025
+          
+          // Record platform fee
+          await supabase.from('platform_fees').insert({
+            transaction_type: 'marketplace_sale',
+            collection_address: collectionAddress.toLowerCase(),
+            token_id: Number(tokenId),
+            transaction_hash: txHash,
+            fee_amount: platformFee,
+            total_sale_amount: priceInG,
+            seller_address: sellerAddress.toLowerCase(),
+            buyer_address: address.toLowerCase(),
+            currency: 'G'
+          })
           
           // Record purchase activity
           await supabase.from('activities').insert({

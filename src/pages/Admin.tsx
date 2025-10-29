@@ -7,6 +7,7 @@ import { PublicContractsManager } from '@/components/admin/PublicContractsManage
 import { SupportTicketsManager } from '@/components/admin/SupportTicketsManager';
 import { ERC20TokensManager } from '@/components/admin/ERC20TokensManager';
 import CollectionVerificationManager from '@/components/admin/CollectionVerificationManager';
+import PlatformFeesManager from '@/components/admin/PlatformFeesManager';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
@@ -68,7 +69,7 @@ export default function Admin() {
 
       <main className="container mx-auto px-4 py-8">
         <Tabs defaultValue="projects" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-9 lg:w-auto">
+          <TabsList className="grid w-full grid-cols-10 lg:w-auto">
             <TabsTrigger value="projects" className="gap-2">
               <FileText className="h-4 w-4" />
               Projects
@@ -88,6 +89,10 @@ export default function Admin() {
             <TabsTrigger value="verification" className="gap-2">
               <CheckCircle2 className="h-4 w-4" />
               Verification
+            </TabsTrigger>
+            <TabsTrigger value="fees" className="gap-2">
+              <Coins className="h-4 w-4" />
+              Fees
             </TabsTrigger>
             <TabsTrigger value="contracts" className="gap-2">
               <Code className="h-4 w-4" />
@@ -125,6 +130,10 @@ export default function Admin() {
 
           <TabsContent value="verification">
             <CollectionVerificationManager />
+          </TabsContent>
+
+          <TabsContent value="fees">
+            <PlatformFeesManager />
           </TabsContent>
 
           <TabsContent value="contracts">
