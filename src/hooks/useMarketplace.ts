@@ -138,6 +138,15 @@ export const useMarketplace = () => {
     try {
       await ensureGravityChain()
       
+      console.log('🔍 BUY NFT DEBUG - INPUT PARAMETERS:', {
+        collectionAddress,
+        tokenId: tokenId.toString(),
+        priceParam: price.toString(),
+        priceParamType: typeof price,
+        priceInWei: price.toString(),
+        priceInG: (Number(price) / 1e18).toFixed(6),
+      })
+      
       const priceInG = Number(price) / 1e18
       const platformFeeAmount = priceInG * 0.025
       const sellerReceives = priceInG - platformFeeAmount
@@ -147,14 +156,16 @@ export const useMarketplace = () => {
         description: `Total: ${priceInG.toFixed(4)} G (You pay the full price). Breakdown: Seller receives ${sellerReceives.toFixed(4)} G, Platform fee ${platformFeeAmount.toFixed(4)} G (2.5%). Royalties may apply.`,
       })
       
-      console.log('🛒 Buying NFT:', {
+      console.log('🛒 BUY NFT DEBUG - TRANSACTION DETAILS:', {
         collection: collectionAddress,
         tokenId: tokenId.toString(),
-        listingPrice: priceInG,
-        valueSending: priceInG,
-        platformFee: platformFeeAmount,
-        sellerWillReceive: sellerReceives,
-        note: '⚠️ Platform fee is calculated IN THE SMART CONTRACT, not here. This is just for display.'
+        listingPriceInG: priceInG,
+        msgValueWei: price.toString(),
+        msgValueG: priceInG,
+        platformFeeDisplay: platformFeeAmount,
+        sellerReceivesDisplay: sellerReceives,
+        note: '⚠️ THIS IS THE EXACT VALUE BEING SENT AS msg.value',
+        confirmPrice: price === price, // Should always be true
       })
       
       const txHash = await writeContractAsync({
@@ -162,9 +173,15 @@ export const useMarketplace = () => {
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
         functionName: 'buyNFT',
         args: [collectionAddress as `0x${string}`, tokenId],
-        value: price, // Sending the FULL listing price
+        value: price, // ✅ FULL listing price in Wei
         chain: gravityChain,
         account: address,
+      })
+      
+      console.log('✅ BUY NFT DEBUG - TRANSACTION SENT:', {
+        txHash,
+        sentValue: price.toString(),
+        sentValueG: priceInG,
       })
       
       // Update database after successful purchase
