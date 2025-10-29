@@ -145,6 +145,16 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
 
       // Step 2: List the NFT on marketplace
       setApprovalStep('listing');
+      
+      // Log exact values being sent to contract
+      console.log('📝 LISTING NFT:', {
+        priceInput: listingForm.price,
+        priceInWei: price.toString(),
+        priceInG: parseFloat(listingForm.price),
+        thisIsWhatBuyersWillPay: parseFloat(listingForm.price),
+        sellerWillReceive: parseFloat(listingForm.price) * 0.975
+      });
+      
       if (listingForm.listing_type === "auction") {
         const duration = BigInt(parseInt(listingForm.auction_duration) * 3600);
         await marketplace.createAuction(

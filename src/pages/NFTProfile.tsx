@@ -221,14 +221,13 @@ export default function NFTProfile() {
       // Step 2: List the NFT
       setApprovalStep('listing');
       
-      // Calculate actual amounts for user clarity
-      const priceInG = parseFloat(listingForm.price);
-      const platformFee = priceInG * 0.025;
-      const sellerReceives = priceInG - platformFee;
-      
-      toast({
-        title: "Listing Details",
-        description: `Listing at ${priceInG} G. You'll receive ${sellerReceives.toFixed(4)} G after 2.5% platform fee.`,
+      // Log exact values being sent to contract
+      console.log('📝 LISTING NFT:', {
+        priceInput: listingForm.price,
+        priceInWei: price.toString(),
+        priceInG: parseFloat(listingForm.price),
+        thisIsWhatBuyersWillPay: parseFloat(listingForm.price),
+        sellerWillReceive: parseFloat(listingForm.price) * 0.975
       });
       
       if (listingForm.listing_type === "auction") {
@@ -515,9 +514,15 @@ export default function NFTProfile() {
                 min="0"
                 onClick={(e) => e.stopPropagation()}
               />
-              <p className="text-xs text-muted-foreground mt-2">
-                Enter the full sale price buyers will pay. You'll receive {listingForm.price ? (parseFloat(listingForm.price) * 0.975).toFixed(4) : "0"} G after 2.5% platform fee.
-              </p>
+              <div className="mt-2 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-md">
+                <p className="text-xs font-semibold text-yellow-600 dark:text-yellow-400 mb-1">⚠️ IMPORTANT: Buyer Payment Amount</p>
+                <p className="text-xs text-muted-foreground">
+                  Enter the FULL price buyers will pay: <span className="font-bold">{listingForm.price || "0"} G</span>
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  You'll receive: <span className="font-bold">{listingForm.price ? (parseFloat(listingForm.price) * 0.975).toFixed(4) : "0"} G</span> (after 2.5% platform fee)
+                </p>
+              </div>
             </div>
 
             {listingForm.listing_type === "auction" && (
