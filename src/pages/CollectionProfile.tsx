@@ -35,28 +35,15 @@ const CollectionProfile = () => {
       const found = allCollections.find(
         (c) => c.collection_address.toLowerCase() === collectionAddress.toLowerCase()
       );
-      if (found) {
-        console.log(`📊 Collection stats updated:`, {
-          name: found.collection_name,
-          floor: found.floor_price,
-          listed: found.listed_count,
-        });
-      }
       setCollection(found || null);
     }
 
     // Filter marketplace listings for this collection
-    if (allListings) {
-      console.log(`🔍 Filtering ${allListings.length} total listings for collection ${collectionAddress}`);
-      console.log('All listing collections:', allListings.map((l: any) => l.collection));
-      
+    if (allListings && allListings.length > 0) {
       const filtered = allListings.filter(
         (listing: any) => listing.collection.toLowerCase() === collectionAddress.toLowerCase()
       );
       setListedNFTs(filtered);
-      console.log(`📋 Found ${filtered.length} listings for collection ${collectionAddress}`);
-    } else {
-      setListedNFTs([]);
     }
   }, [collectionAddress, allCollections, allListings]);
 
@@ -120,7 +107,7 @@ const CollectionProfile = () => {
           <div className="p-8 sm:p-12">
             <div className="flex flex-col md:flex-row gap-8 items-start">
               {/* Collection Image */}
-              <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-background shadow-2xl flex-shrink-0">
+              <div className="w-32 h-32 rounded-2xl overflow-hidden border-4 border-background shadow-2xl flex-shrink-0">
                 {collection.collection_image ? (
                   <img
                     src={collection.collection_image}
@@ -155,10 +142,7 @@ const CollectionProfile = () => {
               Floor Price
             </div>
             <div className="text-2xl font-bold text-foreground">
-              {collection.floor_price && collection.floor_price > 0 
-                ? `${collection.floor_price.toFixed(3)} G`
-                : "Not Listed"
-              }
+              {collection.floor_price ? collection.floor_price.toFixed(3) : "0.000"} G
             </div>
           </Card>
 

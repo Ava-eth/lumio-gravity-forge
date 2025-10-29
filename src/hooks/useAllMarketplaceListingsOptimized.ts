@@ -48,29 +48,12 @@ export const useAllMarketplaceListingsOptimized = () => {
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['all-marketplace-listings-optimized', currentUserAddress],
     queryFn: async () => {
-      console.log(`🔍 Querying marketplace NFTs from database...`);
-      console.log(`   Marketplace address: ${MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()}`);
-      
       // Get all NFTs owned by marketplace
-      const { data: marketplaceNFTs, error: dbError } = await supabase
+      const { data: marketplaceNFTs } = await supabase
         .from('nft_metadata')
         .select('*')
         .eq('owner_address', MARKETPLACE_CONTRACT_ADDRESS.toLowerCase())
         .order('token_id', { ascending: true });
-
-      if (dbError) {
-        console.error('❌ Database error:', dbError);
-      }
-
-      console.log(`📦 Found ${marketplaceNFTs?.length || 0} NFTs in database owned by marketplace`);
-      
-      if (marketplaceNFTs && marketplaceNFTs.length > 0) {
-        console.log(`📋 Sample NFTs:`, marketplaceNFTs.slice(0, 3).map(n => ({
-          collection: n.collection_address,
-          tokenId: n.token_id,
-          owner: n.owner_address
-        })));
-      }
 
       if (!marketplaceNFTs || !publicClient) return { listings: [], auctions: [] };
 
@@ -91,7 +74,6 @@ export const useAllMarketplaceListingsOptimized = () => {
           const [, , seller, price, active, isPrivate, allowedBuyer] = listingData;
 
           if (active) {
-            console.log(`✅ Active listing found: ${nft.collection_address}/${nft.token_id}`);
             activeListings.push({
               collection: nft.collection_address,
               tokenId: BigInt(nft.token_id),

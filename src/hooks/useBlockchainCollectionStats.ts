@@ -13,10 +13,12 @@ export interface BlockchainCollectionStats {
   collection_name: string;
   collection_image: string;
   floor_price: number;
+  // REMOVED floor_change_24h: number;
+  // REMOVED floor_change_12h: number;
+  // REMOVED floor_change_3h: number;
   total_volume: number;
   volume_24h: number;
   volume_change_24h: number;
-  volume_sparkline: number[]; // Last 7 days volume data for sparkline
   total_supply: number;
   total_holders: number;
   total_sales: number;
@@ -92,69 +94,46 @@ export function useBlockchainCollectionStats() {
               .limit(1)
               .maybeSingle();
 
-            // Get floor price from marketplace contract - limit to 500 NFTs for performance
-            console.log(`  🔍 Searching for NFTs owned by marketplace: ${MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()}`);
-            
-            const { data: allNFTs, error: nftError } = await supabase
-              .from("nft_metadata")
-              .select("token_id, collection_address, owner_address")
-              .eq("collection_address", collectionAddress.toLowerCase())
-              .eq("owner_address", MARKETPLACE_CONTRACT_ADDRESS.toLowerCase())
-              .order("token_id", { ascending: true })
-              .limit(500);
-
-            if (nftError) {
-              console.error(`  ❌ Error fetching marketplace NFTs:`, nftError);
-            }
-
-            console.log(`  🔍 Found ${allNFTs?.length || 0} marketplace-owned NFTs for ${collectionAddress}`);
-            if (allNFTs && allNFTs.length > 0) {
-              console.log(`  📋 Sample NFTs:`, allNFTs.slice(0, 3));
-            }
-
+            // Calculate floor price and listed count
+            // NOTE: Limited to checking first 100 tokens for performance. May be inaccurate.
             let floorPrice = 0;
             let listedCount = 0;
-            const activePrices: number[] = [];
+            const currentSupply = Number(tokenCounter);
 
-            // Check each marketplace-owned NFT for active listing
-            if (allNFTs && allNFTs.length > 0) {
-              for (const nft of allNFTs) {
-                try {
-                  const listingData = await publicClient.readContract({
-                    address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-                    abi: MARKETPLACE_ABI,
-                    functionName: 'listings',
-                    args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
-                  } as any) as readonly [string, bigint, string, bigint, boolean, boolean, string];
+            if (currentSupply > 0) {
+              const listingPromises = [];
+              const checkLimit = Math.min(currentSupply, 100);
 
-                  const [, , , price, active] = listingData;
-                  
-                  console.log(`  🔎 Token #${nft.token_id} - active: ${active}, price: ${price}`);
-
-                  if (active && price > 0n) {
-                    const priceInG = Number(formatEther(price));
-                    console.log(`  ✅ Active listing: Token #${nft.token_id} - ${priceInG} G`);
-                    activePrices.push(priceInG);
-                    
-                    // Early exit if we found floor price (lowest possible)
-                    if (activePrices.length >= 10 && priceInG < Math.min(...activePrices) * 2) {
-                      break;
-                    }
-                  }
-                } catch (err) {
-                  console.log(`  ⚠️ Error checking Token #${nft.token_id}:`, err);
-                }
+              for (let i = 0; i < checkLimit; i++) {
+                listingPromises.push(
+                  publicClient
+                    .readContract({
+                      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+                      abi: MARKETPLACE_ABI,
+                      functionName: "listings",
+                      args: [collectionAddress as `0x${string}`, BigInt(i)],
+                    } as any)
+                    .catch(() => null) as Promise<any>,
+                );
               }
-            }
 
-            // Sort prices and get floor
-            if (activePrices.length > 0) {
-              activePrices.sort((a, b) => a - b);
-              floorPrice = activePrices[0];
-              listedCount = activePrices.length;
-            }
+              const listings = await Promise.all(listingPromises);
+              const activePrices: number[] = [];
 
-            console.log(`  📊 Final - Listed: ${listedCount}, Floor: ${floorPrice} G`);
+              listings.forEach((listing: any) => {
+                if (listing && listing[4]) { // active = index 4
+                  listedCount++;
+                  const price = Number(formatEther(listing[3])); // price = index 3
+                  activePrices.push(price);
+                }
+              });
+
+              if (activePrices.length > 0) {
+                floorPrice = Math.min(...activePrices);
+              }
+
+              console.log(`  Listed: ${listedCount}, Floor: ${floorPrice} G`);
+            }
 
             // Get sales data from activities table
             const { data: sales } = await supabase
@@ -177,19 +156,7 @@ export function useBlockchainCollectionStats() {
               .filter((s) => !sales24h.includes(s))
               .reduce((sum, s) => sum + Number(s.price), 0);
 
-            const volume_change_24h = volume24hTo48h > 0 ? ((volume24h - volume24hTo48h) / volume24hTo48h) * 100 : volume24h > 0 ? Infinity : 0;
-
-            // Calculate volume sparkline data (last 7 days)
-            const volumeSparkline: number[] = [];
-            for (let i = 6; i >= 0; i--) {
-              const dayStart = now - (i + 1) * 24 * 60 * 60 * 1000;
-              const dayEnd = now - i * 24 * 60 * 60 * 1000;
-              const dayVolume = sales?.filter((s) => {
-                const saleTime = new Date(s.created_at).getTime();
-                return saleTime >= dayStart && saleTime < dayEnd;
-              }).reduce((sum, s) => sum + Number(s.price), 0) || 0;
-              volumeSparkline.push(dayVolume);
-            }
+            const volume_change_24h = volume24hTo48h > 0 ? ((volume24h - volume24hTo48h) / volume24hTo48h) * 100 : volume24h > 0 ? Infinity : 0; // Handle case where previous period had 0 volume
 
 
             // REMOVED Floor price change calculations
@@ -215,10 +182,10 @@ export function useBlockchainCollectionStats() {
               collection_name: contract.contract_name,
               collection_image: firstNFT?.image_url || contract.display_image || "",
               floor_price: floorPrice,
+              // REMOVED floor changes
               total_volume: totalVolume,
               volume_24h: volume24h,
               volume_change_24h,
-              volume_sparkline: volumeSparkline,
               total_supply: contract.max_supply,
               total_holders: totalHolders,
               total_sales: sales?.length || 0,
@@ -240,7 +207,6 @@ export function useBlockchainCollectionStats() {
               total_volume: 0,
               volume_24h: 0,
               volume_change_24h: 0,
-              volume_sparkline: [],
               total_supply: contract.max_supply,
               total_holders: 0,
               total_sales: 0,
