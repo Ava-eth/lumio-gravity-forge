@@ -108,7 +108,7 @@ export const useMarketplace = () => {
     try {
       const userAddress = address // Save current user address before async operations
       
-      await writeContractAsync({
+      const txHash = await writeContractAsync({
         abi: MARKETPLACE_ABI,
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
         functionName: 'delistNFT',
@@ -120,6 +120,15 @@ export const useMarketplace = () => {
       // Sync ownership back to user after successful delisting
       if (userAddress) {
         const { supabase } = await import('@/integrations/supabase/client')
+        
+        // Get NFT metadata for activity recording
+        const { data: metadata } = await supabase
+          .from('nft_metadata')
+          .select('name, image_url')
+          .eq('collection_address', collectionAddress.toLowerCase())
+          .eq('token_id', Number(tokenId))
+          .maybeSingle()
+        
         await supabase
           .from('nft_metadata')
           .update({ 
@@ -130,6 +139,21 @@ export const useMarketplace = () => {
           })
           .eq('collection_address', collectionAddress.toLowerCase())
           .eq('token_id', Number(tokenId))
+        
+        // Record delist activity
+        await supabase.from('activities').insert({
+          activity_type: 'delist',
+          from_address: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(),
+          to_address: userAddress.toLowerCase(),
+          seller_address: userAddress.toLowerCase(),
+          collection_address: collectionAddress.toLowerCase(),
+          token_id: Number(tokenId),
+          price: null,
+          currency: 'G',
+          transaction_hash: txHash,
+          nft_name: metadata?.name,
+          nft_image_url: metadata?.image_url
+        })
       }
       
       toast({
