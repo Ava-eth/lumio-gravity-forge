@@ -35,6 +35,7 @@ export default function CollectionVerificationManager() {
   const { address, chain } = useAccount();
   const { switchChain } = useSwitchChain();
   const [selectedRequest, setSelectedRequest] = useState<VerificationRequest | null>(null);
+  const [rejectRequest, setRejectRequest] = useState<VerificationRequest | null>(null);
   const [adminNotes, setAdminNotes] = useState('');
   const [statusFilter, setStatusFilter] = useState<'pending' | 'approved' | 'rejected'>('pending');
   
@@ -292,7 +293,7 @@ export default function CollectionVerificationManager() {
                               size="sm"
                               variant="destructive"
                               onClick={() => {
-                                setSelectedRequest(request);
+                                setRejectRequest(request);
                                 setAdminNotes('');
                               }}
                             >
@@ -310,7 +311,7 @@ export default function CollectionVerificationManager() {
         </Tabs>
 
         {/* Rejection Dialog */}
-        <Dialog open={!!selectedRequest && !isWriting && !isConfirming} onOpenChange={() => setSelectedRequest(null)}>
+        <Dialog open={!!rejectRequest} onOpenChange={() => setRejectRequest(null)}>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Reject Verification Request</DialogTitle>
@@ -318,7 +319,7 @@ export default function CollectionVerificationManager() {
             <div className="space-y-4">
               <div>
                 <p className="text-sm text-muted-foreground mb-2">
-                  Collection: <strong>{selectedRequest?.contract_name}</strong>
+                  Collection: <strong>{rejectRequest?.contract_name}</strong>
                 </p>
                 <p className="text-sm text-muted-foreground">
                   Please provide a reason for rejection:
@@ -331,12 +332,12 @@ export default function CollectionVerificationManager() {
                 rows={4}
               />
               <div className="flex gap-2 justify-end">
-                <Button variant="outline" onClick={() => setSelectedRequest(null)}>
+                <Button variant="outline" onClick={() => setRejectRequest(null)}>
                   Cancel
                 </Button>
                 <Button
                   variant="destructive"
-                  onClick={() => selectedRequest && handleStatusUpdate(selectedRequest.id, 'rejected')}
+                  onClick={() => rejectRequest && handleStatusUpdate(rejectRequest.id, 'rejected')}
                   disabled={!adminNotes.trim() || updateStatusMutation.isPending}
                 >
                   {updateStatusMutation.isPending ? (
