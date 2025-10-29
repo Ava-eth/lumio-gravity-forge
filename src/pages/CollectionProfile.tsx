@@ -4,19 +4,13 @@ import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { useBlockchainCollectionStats } from "@/hooks/useBlockchainCollectionStats";
 import { useAllMarketplaceListingsOptimized } from "@/hooks/useAllMarketplaceListingsOptimized";
+import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
 import { formatEther } from "viem";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, Users, Package, TrendingUp, Eye } from "lucide-react";
+import { ArrowLeft, Users, Package, TrendingUp, Eye, Grid, List } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { ShimmerGrid } from "@/components/ui/shimmer-card";
 
 const CollectionProfile = () => {
   const { collectionAddress } = useParams<{ collectionAddress: string }>();
@@ -26,6 +20,8 @@ const CollectionProfile = () => {
 
   const [collection, setCollection] = useState<any>(null);
   const [listedNFTs, setListedNFTs] = useState<any[]>([]);
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [imageError, setImageError] = useState(false);
 
   useEffect(() => {
     if (!collectionAddress) return;
@@ -35,7 +31,12 @@ const CollectionProfile = () => {
       const found = allCollections.find(
         (c) => c.collection_address.toLowerCase() === collectionAddress.toLowerCase()
       );
-      setCollection(found || null);
+      if (found) {
+        setCollection(found);
+        setImageError(false); // Reset image error when collection changes
+      } else {
+        setCollection(null);
+      }
     }
 
     // Filter marketplace listings for this collection
@@ -43,7 +44,10 @@ const CollectionProfile = () => {
       const filtered = allListings.filter(
         (listing: any) => listing.collection.toLowerCase() === collectionAddress.toLowerCase()
       );
+      console.log(`📦 Filtered ${filtered.length} listings for collection ${collectionAddress}`);
       setListedNFTs(filtered);
+    } else {
+      setListedNFTs([]);
     }
   }, [collectionAddress, allCollections, allListings]);
 
@@ -107,15 +111,19 @@ const CollectionProfile = () => {
           <div className="p-8 sm:p-12">
             <div className="flex flex-col md:flex-row gap-8 items-start">
               {/* Collection Image */}
-              <div className="w-32 h-32 rounded-2xl overflow-hidden border-4 border-background shadow-2xl flex-shrink-0">
-                {collection.collection_image ? (
+              <div className="w-32 h-32 rounded-2xl overflow-hidden border-4 border-background shadow-2xl flex-shrink-0 bg-accent/50">
+                {collection.collection_image && !imageError ? (
                   <img
                     src={collection.collection_image}
                     alt={collection.collection_name}
                     className="w-full h-full object-cover"
+                    onError={(e) => {
+                      console.error('Failed to load collection image:', collection.collection_image);
+                      setImageError(true);
+                    }}
                   />
                 ) : (
-                  <div className="w-full h-full bg-accent flex items-center justify-center">
+                  <div className="w-full h-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
                     <Package className="w-16 h-16 text-muted-foreground" />
                   </div>
                 )}
@@ -126,7 +134,7 @@ const CollectionProfile = () => {
                 <h1 className="text-4xl font-bold text-foreground">
                   {collection.collection_name}
                 </h1>
-                <p className="text-sm text-muted-foreground font-mono">
+                <p className="text-sm text-muted-foreground font-mono break-all">
                   {collectionAddress}
                 </p>
               </div>
@@ -142,7 +150,9 @@ const CollectionProfile = () => {
               Floor Price
             </div>
             <div className="text-2xl font-bold text-foreground">
-              {collection.floor_price ? collection.floor_price.toFixed(3) : "0.000"} G
+              {collection.floor_price && collection.floor_price > 0 
+                ? `${collection.floor_price.toFixed(3)} G` 
+                : "Not Listed"}
             </div>
           </Card>
 
@@ -177,82 +187,66 @@ const CollectionProfile = () => {
           </Card>
         </div>
 
-        {/* Listed NFTs Table */}
+        {/* Listed NFTs Section */}
         <Card className="p-6 space-y-6 bg-card/50 backdrop-blur">
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold text-foreground">Listed NFTs</h2>
-            <span className="text-muted-foreground text-sm">
-              {listedNFTs.length} {listedNFTs.length === 1 ? "item" : "items"}
-            </span>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-bold text-foreground">Listed NFTs</h2>
+              <span className="text-muted-foreground text-sm">
+                {listedNFTs.length} {listedNFTs.length === 1 ? "item" : "items"}
+              </span>
+            </div>
+
+            {/* View Mode Toggle */}
+            <div className="flex border border-border rounded-lg p-1">
+              <Button
+                variant={viewMode === "grid" ? "secondary" : "ghost"}
+                size="sm"
+                className="p-2"
+                onClick={() => setViewMode("grid")}
+              >
+                <Grid className="w-4 h-4" />
+              </Button>
+              <Button
+                variant={viewMode === "list" ? "secondary" : "ghost"}
+                size="sm"
+                className="p-2"
+                onClick={() => setViewMode("list")}
+              >
+                <List className="w-4 h-4" />
+              </Button>
+            </div>
           </div>
 
-          {listedNFTs.length === 0 ? (
+          {listingsLoading ? (
+            <ShimmerGrid count={4} variant="nft" columns={4} />
+          ) : listedNFTs.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
-              No NFTs currently listed for sale in this collection.
+              <Package className="w-12 h-12 mx-auto mb-4 opacity-50" />
+              <p className="text-lg font-medium">No NFTs currently listed for sale</p>
+              <p className="text-sm mt-2">Check back later for new listings in this collection.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>NFT</TableHead>
-                    <TableHead className="text-right">Token ID</TableHead>
-                    <TableHead className="text-right">Price</TableHead>
-                    <TableHead className="text-right">Seller</TableHead>
-                    <TableHead className="text-right">Action</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {listedNFTs.map((nft) => (
-                    <TableRow
-                      key={`${nft.collection}-${nft.tokenId}`}
-                      className="cursor-pointer hover:bg-accent/30"
-                      onClick={() =>
-                        navigate(`/nft/${nft.collection}/${nft.tokenId}`)
-                      }
-                    >
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <img
-                            src={nft.metadata?.image || "/placeholder.svg"}
-                            alt={nft.metadata?.name || `NFT #${nft.tokenId}`}
-                            className="w-12 h-12 rounded-lg object-cover border border-border"
-                          />
-                          <div className="flex flex-col">
-                            <span className="font-semibold text-foreground">
-                              {nft.metadata?.name || `NFT #${nft.tokenId}`}
-                            </span>
-                            <span className="text-xs text-muted-foreground truncate max-w-[200px]">
-                              {nft.metadata?.description || "No description"}
-                            </span>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-muted-foreground">
-                        #{nft.tokenId.toString()}
-                      </TableCell>
-                      <TableCell className="text-right font-bold text-foreground">
-                        {formatEther(nft.price)} G
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-muted-foreground text-xs">
-                        {nft.seller.slice(0, 6)}...{nft.seller.slice(-4)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate(`/nft/${nft.collection}/${nft.tokenId}`);
-                          }}
-                        >
-                          View
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+            <div className={viewMode === "grid" 
+              ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" 
+              : "flex flex-col gap-3"
+            }>
+              {listedNFTs.map((listing) => (
+                <NFTMarketplaceCard 
+                  key={`listing-${listing.collection}-${listing.tokenId}`}
+                  listing={{
+                    collection: listing.collection,
+                    tokenId: listing.tokenId,
+                    seller: listing.seller,
+                    price: listing.price,
+                    active: true,
+                    isPrivate: listing.isPrivate,
+                    allowedBuyer: listing.allowedBuyer,
+                  }}
+                  collectionAddress={listing.collection}
+                  metadata={listing.metadata}
+                />
+              ))}
             </div>
           )}
         </Card>
