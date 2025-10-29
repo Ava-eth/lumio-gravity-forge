@@ -26,6 +26,9 @@ const CollectionProfile = () => {
   useEffect(() => {
     if (!collectionAddress) return;
 
+    console.log(`🔍 Collection Profile - Looking for: ${collectionAddress}`);
+    console.log(`📊 Total listings available: ${allListings?.length || 0}`);
+
     // Find the collection from stats
     if (allCollections && allCollections.length > 0) {
       const found = allCollections.find(
@@ -33,20 +36,37 @@ const CollectionProfile = () => {
       );
       if (found) {
         setCollection(found);
-        setImageError(false); // Reset image error when collection changes
+        setImageError(false);
+        console.log(`✅ Found collection: ${found.collection_name}`);
       } else {
         setCollection(null);
+        console.log(`❌ Collection not found in stats`);
       }
     }
 
     // Filter marketplace listings for this collection
     if (allListings && allListings.length > 0) {
-      const filtered = allListings.filter(
-        (listing: any) => listing.collection.toLowerCase() === collectionAddress.toLowerCase()
+      console.log(`🔎 Filtering listings. Sample listing addresses:`, 
+        allListings.slice(0, 3).map((l: any) => ({
+          collection: l.collection,
+          tokenId: l.tokenId?.toString()
+        }))
       );
+      
+      const filtered = allListings.filter(
+        (listing: any) => {
+          const matches = listing.collection.toLowerCase() === collectionAddress.toLowerCase();
+          if (!matches && listing.collection) {
+            console.log(`❌ No match: ${listing.collection} !== ${collectionAddress}`);
+          }
+          return matches;
+        }
+      );
+      
       console.log(`📦 Filtered ${filtered.length} listings for collection ${collectionAddress}`);
       setListedNFTs(filtered);
     } else {
+      console.log(`⚠️ No listings to filter`);
       setListedNFTs([]);
     }
   }, [collectionAddress, allCollections, allListings]);
