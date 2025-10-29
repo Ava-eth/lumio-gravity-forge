@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { ExternalLink, Copy, Settings, TrendingUp, Globe, Loader2 } from "lucide-react";
+import { ExternalLink, Copy, Settings, TrendingUp, Globe, Loader2, CheckCircle, Clock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { UserContract } from "@/hooks/useUserContracts";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,8 +11,10 @@ import { useState, useEffect } from "react";
 import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useNavigate } from "react-router-dom";
 import { useReadContract } from "wagmi";
-import { NFT_COLLECTION_ABI } from "@/config/contracts";
+import { NFT_COLLECTION_ABI, MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from "@/config/contracts";
 import { SyncMetadataButton } from "./SyncMetadataButton";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useWallet } from "@/hooks/useWallet";
 interface ContractManagementCardProps {
   contract: UserContract;
   onManage?: (contractAddress: string) => void;
@@ -23,10 +25,74 @@ export function ContractManagementCard({
 }: ContractManagementCardProps) {
   const { toast } = useToast();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { address } = useWallet();
   const [isPublic, setIsPublic] = useState(contract.is_public || false);
   const [isTogglingPublic, setIsTogglingPublic] = useState(false);
   
   const { toggleMinting, isPending, isConfirming, isSuccess, error } = useNFTCollection(contract.contract_address);
+
+  // Check if collection is allowed in marketplace
+  const { data: isCollectionAllowed } = useReadContract({
+    address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+    abi: MARKETPLACE_ABI,
+    functionName: 'allowedCollections',
+    args: [contract.contract_address as `0x${string}`],
+  });
+
+  // Check existing verification request
+  const { data: existingRequest } = useQuery({
+    queryKey: ['verification-request', contract.contract_address],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('collection_verification_requests')
+        .select('*')
+        .eq('contract_address', contract.contract_address.toLowerCase())
+        .eq('owner_wallet', address?.toLowerCase())
+        .order('requested_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (error && error.code !== 'PGRST116') throw error;
+      return data;
+    },
+    enabled: !!address
+  });
+
+  // Request verification mutation
+  const requestVerificationMutation = useMutation({
+    mutationFn: async () => {
+      if (!address) throw new Error('Wallet not connected');
+
+      const { error } = await supabase
+        .from('collection_verification_requests')
+        .insert({
+          contract_address: contract.contract_address.toLowerCase(),
+          contract_name: contract.contract_name,
+          contract_symbol: contract.contract_symbol,
+          owner_wallet: address.toLowerCase(),
+          mint_price: contract.mint_price,
+          total_supply: contract.max_supply,
+          status: 'pending'
+        });
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['verification-request'] });
+      toast({
+        title: "Verification Requested",
+        description: "Your collection has been submitted for verification. An admin will review it soon.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Request Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
 
   // Read paused state from blockchain
   const { data: paused, refetch: refetchPaused } = useReadContract({
@@ -252,6 +318,64 @@ export function ContractManagementCard({
               </span>
             )}
           </Button>
+        </div>
+
+        {/* Marketplace Verification Status */}
+        <div className="mt-4 pt-4 border-t">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-sm font-medium">Marketplace Verification</span>
+            {isCollectionAllowed ? (
+              <div className="flex items-center text-green-500 text-sm">
+                <CheckCircle className="w-4 h-4 mr-1" />
+                Verified
+              </div>
+            ) : existingRequest?.status === 'pending' ? (
+              <div className="flex items-center text-yellow-500 text-sm">
+                <Clock className="w-4 h-4 mr-1" />
+                Pending Review
+              </div>
+            ) : existingRequest?.status === 'rejected' ? (
+              <div className="text-red-500 text-sm">
+                Rejected
+              </div>
+            ) : null}
+          </div>
+          
+          {!isCollectionAllowed && (
+            <div className="space-y-2">
+              {existingRequest?.status === 'rejected' && existingRequest.admin_notes && (
+                <p className="text-xs text-red-400 bg-red-500/10 p-2 rounded">
+                  Reason: {existingRequest.admin_notes}
+                </p>
+              )}
+              
+              {existingRequest?.status === 'pending' ? (
+                <p className="text-xs text-muted-foreground">
+                  Your verification request is under review.
+                </p>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  onClick={() => requestVerificationMutation.mutate()}
+                  disabled={requestVerificationMutation.isPending}
+                >
+                  {requestVerificationMutation.isPending ? (
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  ) : null}
+                  Request Verification
+                </Button>
+              )}
+              
+              <p className="text-xs text-muted-foreground">
+                {isCollectionAllowed ? 
+                  'This collection is verified for marketplace listings.' :
+                  'Verify your collection to enable marketplace listings for NFTs from this collection.'
+                }
+              </p>
+            </div>
+          )}
         </div>
       </CardContent>
     </Card>;
