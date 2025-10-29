@@ -95,13 +95,46 @@ export function useContractEventListeners() {
       address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
       abi: MARKETPLACE_ABI,
       eventName: 'NFTSold',
-      onLogs: (logs) => {
-        logs.forEach((log: any) => {
+      onLogs: async (logs) => {
+        for (const log of logs) {
           const { collection, tokenId, buyer, price } = log.args;
           
-          // Record activity (seller will be tracked via stats updater)
-          toast.success('NFT sold successfully!');
-        });
+          // Get seller from listing to record complete activity
+          try {
+            const listing: any = await publicClient.readContract({
+              address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+              abi: MARKETPLACE_ABI,
+              functionName: 'listings',
+              args: [collection, tokenId],
+            } as any);
+            
+            const seller = listing?.seller || '0x0000000000000000000000000000000000000000';
+            const priceInG = Number(price) / 1e18;
+            
+            // Record sale activity for seller
+            activityRecorder.recordSale({
+              collection_address: collection,
+              token_id: Number(tokenId),
+              price: priceInG,
+              buyer_address: buyer,
+              transaction_hash: log.transactionHash,
+            });
+            
+            // Record purchase activity for buyer
+            activityRecorder.recordPurchase({
+              collection_address: collection,
+              token_id: Number(tokenId),
+              price: priceInG,
+              seller_address: seller,
+              transaction_hash: log.transactionHash,
+            });
+            
+            toast.success('NFT sold successfully!');
+          } catch (error) {
+            console.error('Error recording NFT sale activity:', error);
+            toast.success('NFT sold successfully!');
+          }
+        }
       },
     });
 
@@ -145,6 +178,26 @@ export function useContractEventListeners() {
       onLogs: (logs) => {
         logs.forEach((log: any) => {
           const { collection, tokenId, seller, offeror, amount } = log.args;
+          const priceInG = Number(amount) / 1e18;
+          
+          // Record sale activity for seller
+          activityRecorder.recordSale({
+            collection_address: collection,
+            token_id: Number(tokenId),
+            price: priceInG,
+            buyer_address: offeror,
+            transaction_hash: log.transactionHash,
+          });
+          
+          // Record purchase activity for buyer
+          activityRecorder.recordPurchase({
+            collection_address: collection,
+            token_id: Number(tokenId),
+            price: priceInG,
+            seller_address: seller,
+            transaction_hash: log.transactionHash,
+          });
+          
           toast.success('Offer accepted - NFT sold!');
         });
       },
@@ -201,16 +254,50 @@ export function useContractEventListeners() {
       address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
       abi: MARKETPLACE_ABI,
       eventName: 'AuctionEnded',
-      onLogs: (logs) => {
-        logs.forEach((log: any) => {
+      onLogs: async (logs) => {
+        for (const log of logs) {
           const { collection, tokenId, winner, amount } = log.args;
           
           if (winner !== '0x0000000000000000000000000000000000000000') {
-            toast.success('Auction ended - NFT sold!');
+            // Get seller from auction to record complete activity
+            try {
+              const auction: any = await publicClient.readContract({
+                address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+                abi: MARKETPLACE_ABI,
+                functionName: 'auctions',
+                args: [collection, tokenId],
+              } as any);
+              
+              const seller = auction?.seller || '0x0000000000000000000000000000000000000000';
+              const priceInG = Number(amount) / 1e18;
+              
+              // Record sale activity for seller
+              activityRecorder.recordSale({
+                collection_address: collection,
+                token_id: Number(tokenId),
+                price: priceInG,
+                buyer_address: winner,
+                transaction_hash: log.transactionHash,
+              });
+              
+              // Record purchase activity for buyer
+              activityRecorder.recordPurchase({
+                collection_address: collection,
+                token_id: Number(tokenId),
+                price: priceInG,
+                seller_address: seller,
+                transaction_hash: log.transactionHash,
+              });
+              
+              toast.success('Auction ended - NFT sold!');
+            } catch (error) {
+              console.error('Error recording auction end activity:', error);
+              toast.success('Auction ended - NFT sold!');
+            }
           } else {
             toast.info('Auction ended with no winner');
           }
-        });
+        }
       },
     });
 
