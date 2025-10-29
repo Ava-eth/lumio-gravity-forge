@@ -1,10 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPublicClient, http, formatEther } from "viem";
-import {
-  MARKETPLACE_ABI,
-  MARKETPLACE_CONTRACT_ADDRESS,
-  NFT_COLLECTION_ABI,
-} from "@/config/contracts";
+import { MARKETPLACE_ABI, MARKETPLACE_CONTRACT_ADDRESS, NFT_COLLECTION_ABI } from "@/config/contracts";
 import { supabase } from "@/integrations/supabase/client";
 import { gravityChain } from "@/config/wagmi";
 
@@ -44,23 +40,23 @@ export function useBlockchainCollectionStats() {
       setError(null);
 
       try {
-        console.log('🔍 Fetching collection stats from database...');
+        console.log("🔍 Fetching collection stats from database...");
 
         const { data: contracts, error: contractsError } = await supabase
-          .from('user_contracts')
-          .select('contract_address, contract_name, display_image, max_supply')
-          .eq('is_public', true)
-          .order('deployed_at', { ascending: false });
+          .from("user_contracts")
+          .select("contract_address, contract_name, display_image, max_supply")
+          .eq("is_public", true)
+          .order("deployed_at", { ascending: false });
 
         if (contractsError) {
-          console.error('Error fetching contracts:', contractsError);
+          console.error("Error fetching contracts:", contractsError);
           throw contractsError;
         }
 
         if (!isMounted) return; // Prevent state update if unmounted
 
         if (!contracts || contracts.length === 0) {
-          console.log('❌ No collections found in database');
+          console.log("❌ No collections found in database");
           setStats([]);
           // setLoading(false); // Only set loading false at the end
           return;
@@ -79,11 +75,11 @@ export function useBlockchainCollectionStats() {
           try {
             console.log(`📊 Fetching stats for: ${contract.contract_name} (${collectionAddress})`);
 
-            const tokenCounter = await publicClient.readContract({
+            const tokenCounter = (await publicClient.readContract({
               address: collectionAddress as `0x${string}`,
               abi: NFT_COLLECTION_ABI,
               functionName: "tokenCounter",
-            } as any) as bigint;
+            } as any)) as bigint;
 
             console.log(`  Tokens minted: ${tokenCounter}`);
 
@@ -102,7 +98,7 @@ export function useBlockchainCollectionStats() {
 
             if (currentSupply > 0) {
               const listingPromises = [];
-              const checkLimit = Math.min(currentSupply, 100);
+              const checkLimit = Math.min(currentSupply, 10000);
 
               for (let i = 0; i < checkLimit; i++) {
                 listingPromises.push(
@@ -121,7 +117,8 @@ export function useBlockchainCollectionStats() {
               const activePrices: number[] = [];
 
               listings.forEach((listing: any) => {
-                if (listing && listing[4]) { // active = index 4
+                if (listing && listing[4]) {
+                  // active = index 4
                   listedCount++;
                   const price = Number(formatEther(listing[3])); // price = index 3
                   activePrices.push(price);
@@ -156,8 +153,8 @@ export function useBlockchainCollectionStats() {
               .filter((s) => !sales24h.includes(s))
               .reduce((sum, s) => sum + Number(s.price), 0);
 
-            const volume_change_24h = volume24hTo48h > 0 ? ((volume24h - volume24hTo48h) / volume24hTo48h) * 100 : volume24h > 0 ? Infinity : 0; // Handle case where previous period had 0 volume
-
+            const volume_change_24h =
+              volume24hTo48h > 0 ? ((volume24h - volume24hTo48h) / volume24hTo48h) * 100 : volume24h > 0 ? Infinity : 0; // Handle case where previous period had 0 volume
 
             // REMOVED Floor price change calculations
 
@@ -167,9 +164,9 @@ export function useBlockchainCollectionStats() {
               .select("owner_address")
               .eq("collection_address", collectionAddress.toLowerCase())
               .not("owner_address", "is", null);
-            
+
             // Count unique owner addresses
-            const uniqueOwners = new Set(ownersData?.map(o => o.owner_address.toLowerCase()) || []);
+            const uniqueOwners = new Set(ownersData?.map((o) => o.owner_address.toLowerCase()) || []);
             const totalHolders = uniqueOwners.size;
 
             const avgPrice =
@@ -230,14 +227,16 @@ export function useBlockchainCollectionStats() {
 
         setStats(validStats);
       } catch (err: any) {
-        console.error('❌ Error in fetchCollectionStats:', err);
-         if (isMounted) { // Check if mounted before setting error
-           setError(err.message || 'Failed to fetch collection stats');
-         }
+        console.error("❌ Error in fetchCollectionStats:", err);
+        if (isMounted) {
+          // Check if mounted before setting error
+          setError(err.message || "Failed to fetch collection stats");
+        }
       } finally {
-         if (isMounted) { // Check if mounted before setting loading state
-           setLoading(false);
-         }
+        if (isMounted) {
+          // Check if mounted before setting loading state
+          setLoading(false);
+        }
       }
     };
 
@@ -248,13 +247,13 @@ export function useBlockchainCollectionStats() {
 
     // Cleanup function
     return () => {
-        isMounted = false; // Set flag to false when component unmounts
-        clearInterval(interval);
-    }
+      isMounted = false; // Set flag to false when component unmounts
+      clearInterval(interval);
+    };
   }, []); // Empty dependency array means run once on mount, plus interval cleanup
 
-   // Add RPC function in Supabase SQL Editor:
-   /*
+  // Add RPC function in Supabase SQL Editor:
+  /*
    CREATE OR REPLACE FUNCTION get_distinct_owners(_collection_address TEXT)
    RETURNS TABLE(owner_address TEXT) AS $$
    BEGIN
