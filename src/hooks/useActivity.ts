@@ -44,7 +44,7 @@ export function useActivity() {
       
       // Get user's activities using the database function
       const { data, error } = await supabase.rpc('get_user_activities', { 
-        user_wallet: address 
+        p_user_wallet: address 
       });
       
       if (error) {

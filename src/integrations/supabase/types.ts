@@ -1445,6 +1445,27 @@ export type Database = {
           total_bids: number
         }[]
       }
+      get_collection_statistics: {
+        Args: never
+        Returns: {
+          avg_price: number
+          collection_address: string
+          collection_image: string
+          collection_name: string
+          floor_change_12h: number
+          floor_change_24h: number
+          floor_change_3h: number
+          floor_price: number
+          highest_sale: number
+          listed_count: number
+          total_holders: number
+          total_sales: number
+          total_supply: number
+          total_volume: number
+          volume_24h: number
+          volume_change_24h: number
+        }[]
+      }
       get_collection_stats: {
         Args: { collection_addr: string }
         Returns: {
