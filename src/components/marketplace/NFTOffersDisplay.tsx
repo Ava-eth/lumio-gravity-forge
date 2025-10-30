@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useMarketplace } from '@/hooks/useMarketplace';
-import { useReadContract } from 'wagmi';
+import { useReadContract, useAccount } from 'wagmi';
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
 import { formatEther } from 'viem';
 import { Clock, User, CheckCircle, XCircle } from 'lucide-react';
@@ -23,6 +23,7 @@ interface Offer {
 }
 
 export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOffersDisplayProps) {
+  const { address } = useAccount();
   const { acceptOffer, cancelOffer } = useMarketplace();
   const [offers, setOffers] = useState<readonly Offer[]>([]);
 
@@ -119,7 +120,7 @@ export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOff
                 </Button>
               )}
 
-              {!isOwner && offer.offeror.toLowerCase() === (window as any).ethereum?.selectedAddress?.toLowerCase() && (
+              {!isOwner && address && offer.offeror.toLowerCase() === address.toLowerCase() && (
                 <Button
                   onClick={() => handleCancelOffer(index)}
                   variant="outline"
