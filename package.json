@@ -44,6 +44,7 @@
     "@wagmi/connectors": "^4.3.10",
     "@wagmi/core": "^2.21.1",
     "@walletconnect/modal": "^2.7.0",
+    "canvas-confetti": "^1.9.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
