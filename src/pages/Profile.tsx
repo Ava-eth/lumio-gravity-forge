@@ -652,7 +652,7 @@ export default function Profile() {
                         <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">
                           {profileUser?.display_name || `${String(targetAddress || "").substring(0, 8)}...`}
                         </h1>
-                        {profileUser?.is_verified_creator && <img src="/src/assets/verified.png" alt="Verified Creator" className="h-5 w-5 sm:h-6 sm:w-6" />}
+                        {profileUser?.is_verified_creator && <img src="https://imgur.com/XnJjBmi.png" alt="Verified Creator" className="h-5 w-5 sm:h-6 sm:w-6" />}
                       </div>
                       
                       {/* .G Domain Badge */}
