@@ -596,6 +596,11 @@ export const useMarketplace = () => {
     try {
       await ensureGravityChain()
       
+      toast({
+        title: "Accepting Offer",
+        description: "Processing your transaction...",
+      })
+      
       await writeContractAsync({
         abi: MARKETPLACE_ABI,
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
@@ -604,6 +609,7 @@ export const useMarketplace = () => {
         chain: gravityChain,
         account: address,
       })
+      
       toast({
         title: "Offer Accepted",
         description: "You've successfully accepted the offer",
@@ -612,7 +618,7 @@ export const useMarketplace = () => {
       console.error('Accept offer error:', error)
       toast({
         title: "Failed to Accept",
-        description: error.message || "Failed to accept offer",
+        description: error.shortMessage || error.message || "Failed to accept offer",
         variant: "destructive",
       })
     }
@@ -620,6 +626,13 @@ export const useMarketplace = () => {
 
   const cancelOffer = async (collectionAddress: string, tokenId: bigint, offerIndex: bigint) => {
     try {
+      await ensureGravityChain()
+      
+      toast({
+        title: "Cancelling Offer",
+        description: "Processing your transaction...",
+      })
+      
       await writeContractAsync({
         abi: MARKETPLACE_ABI,
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
@@ -628,6 +641,7 @@ export const useMarketplace = () => {
         chain: gravityChain,
         account: address,
       })
+      
       toast({
         title: "Offer Cancelled",
         description: "Your offer has been cancelled and refunded",
@@ -636,7 +650,7 @@ export const useMarketplace = () => {
       console.error('Cancel offer error:', error)
       toast({
         title: "Cancellation Failed",
-        description: error.message || "Failed to cancel offer",
+        description: error.shortMessage || error.message || "Failed to cancel offer",
         variant: "destructive",
       })
     }
