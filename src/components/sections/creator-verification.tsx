@@ -27,6 +27,7 @@ export function CreatorVerification() {
     display_name: '',
     bio: '',
     avatar_url: '',
+    banner_url: '',
     website_url: '',
     twitter_url: '',
     instagram_url: ''
@@ -38,6 +39,7 @@ export function CreatorVerification() {
         display_name: user.display_name || '',
         bio: user.bio || '',
         avatar_url: user.avatar_url || '',
+        banner_url: user.banner_url || '',
         website_url: user.website_url || '',
         twitter_url: user.twitter_url || '',
         instagram_url: user.instagram_url || ''
@@ -110,10 +112,11 @@ export function CreatorVerification() {
     );
   }
 
+  // Must match database trigger requirements exactly
   const isProfileComplete = !!(
     profileData.display_name.trim() &&
-    profileData.bio.trim() &&
-    profileData.avatar_url.trim()
+    profileData.avatar_url.trim() &&
+    profileData.banner_url.trim()
   );
 
   return (
@@ -211,7 +214,17 @@ export function CreatorVerification() {
           </div>
           
           <div>
-            <Label htmlFor="bio">Bio *</Label>
+            <Label htmlFor="banner_url">Banner URL *</Label>
+            <Input
+              id="banner_url"
+              value={profileData.banner_url}
+              onChange={(e) => setProfileData(prev => ({ ...prev, banner_url: e.target.value }))}
+              placeholder="https://example.com/banner.jpg"
+            />
+          </div>
+          
+          <div>
+            <Label htmlFor="bio">Bio</Label>
             <Textarea
               id="bio"
               value={profileData.bio}
