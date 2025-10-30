@@ -8,10 +8,11 @@ export function useCreatorVerification() {
   const { user } = useWallet();
 
   const checkProfileCompletion = (userData: any) => {
+    // Must match database trigger requirements exactly
     return !!(
       userData?.display_name?.trim() &&
-      userData?.bio?.trim() &&
-      userData?.avatar_url?.trim()
+      userData?.avatar_url?.trim() &&
+      userData?.banner_url?.trim()
     );
   };
 

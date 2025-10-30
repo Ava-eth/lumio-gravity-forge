@@ -22,7 +22,7 @@ export default function VerificationPanel() {
       
       const { data, error } = await supabase
         .from('users')
-        .select('galxe_passport_verified, collections_deployed, discord_username, display_name, avatar_url, banner_url, is_verified_creator')
+        .select('galxe_passport_verified, collections_deployed, discord_username, discord_id, display_name, avatar_url, banner_url, is_verified_creator, profile_completed')
         .eq('wallet_address', address)
         .single();
 
@@ -32,76 +32,47 @@ export default function VerificationPanel() {
     enabled: !!address
   });
 
-  // Check if all requirements are met and auto-verify
+  // Poll verification status after requirements are met
   useEffect(() => {
-    const checkAndVerify = async () => {
-      if (!userData || !address) return;
+    if (!userData || userData.is_verified_creator) return;
 
-      const allRequirementsMet = 
-        userData.display_name && 
-        userData.avatar_url && 
-        userData.banner_url &&
-        userData.galxe_passport_verified &&
-        (userData.collections_deployed || 0) >= 5 &&
-        userData.discord_username;
+    const allRequirementsMet = 
+      userData.profile_completed &&
+      userData.galxe_passport_verified &&
+      (userData.collections_deployed || 0) >= 5 &&
+      userData.discord_username &&
+      userData.discord_id;
 
-      // If all requirements met but not yet verified, verify them
-      if (allRequirementsMet && !userData.is_verified_creator) {
-        try {
-          const { error } = await supabase
-            .from('users')
-            .update({ 
-              is_verified_creator: true,
-              verification_date: new Date().toISOString()
-            })
-            .eq('wallet_address', address);
-
-          if (!error) {
-            // Trigger confetti
-            const duration = 3000;
-            const animationEnd = Date.now() + duration;
-            const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 9999 };
-
-            const randomInRange = (min: number, max: number) => {
-              return Math.random() * (max - min) + min;
-            };
-
-            const interval: any = setInterval(() => {
-              const timeLeft = animationEnd - Date.now();
-
-              if (timeLeft <= 0) {
-                return clearInterval(interval);
-              }
-
-              const particleCount = 50 * (timeLeft / duration);
-
-              confetti({
-                ...defaults,
-                particleCount,
-                origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 }
-              });
-              confetti({
-                ...defaults,
-                particleCount,
-                origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 }
-              });
-            }, 250);
-
-            toast({
-              title: "🎉 Congratulations!",
-              description: "You are now a verified creator! Your badge is now visible on your profile and collections.",
-            });
-
-            refetch();
-          }
-        } catch (error) {
-          console.error('Error auto-verifying user:', error);
+    if (allRequirementsMet) {
+      // Poll for verification status update from the database trigger
+      const pollInterval = setInterval(async () => {
+        const result = await refetch();
+        
+        if (result.data?.is_verified_creator) {
+          confetti({
+            particleCount: 100,
+            spread: 70,
+            origin: { y: 0.6 }
+          });
+          
+          toast({
+            title: "🎉 Congratulations!",
+            description: "You are now a verified creator!",
+          });
+          
+          clearInterval(pollInterval);
         }
-      }
-    };
+      }, 2000); // Poll every 2 seconds
 
-    checkAndVerify();
-  }, [userData, address, toast, refetch]);
+      // Clean up after 30 seconds
+      const timeout = setTimeout(() => clearInterval(pollInterval), 30000);
+      
+      return () => {
+        clearInterval(pollInterval);
+        clearTimeout(timeout);
+      };
+    }
+  }, [userData, refetch, toast]);
 
   // Verify Galxe Passport
   const verifyGalxePassport = async () => {
@@ -189,14 +160,13 @@ export default function VerificationPanel() {
       return;
     }
 
-    // Check all requirements
+    // Check all requirements (must match database trigger exactly)
     const allRequirementsMet = 
-      userData.display_name && 
-      userData.avatar_url && 
-      userData.banner_url &&
+      userData.profile_completed &&
       userData.galxe_passport_verified &&
       (userData.collections_deployed || 0) >= 5 &&
-      userData.discord_username;
+      userData.discord_username &&
+      userData.discord_id;
 
     if (!allRequirementsMet) {
       toast({
@@ -209,52 +179,45 @@ export default function VerificationPanel() {
 
     setIsVerifying(true);
     try {
+      // Trigger a simple update to fire the database trigger
+      // The trigger will automatically set is_verified_creator=true
       const { error } = await supabase
         .from('users')
         .update({ 
-          is_verified_creator: true,
-          verification_date: new Date().toISOString()
+          updated_at: new Date().toISOString()
         })
         .eq('wallet_address', address);
 
       if (error) throw error;
 
-      // Trigger confetti celebration
-      const duration = 3000;
-      const animationEnd = Date.now() + duration;
-      const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 9999 };
-
-      const randomInRange = (min: number, max: number) => {
-        return Math.random() * (max - min) + min;
-      };
-
-      const interval: any = setInterval(() => {
-        const timeLeft = animationEnd - Date.now();
-
-        if (timeLeft <= 0) {
-          return clearInterval(interval);
+      // Poll for verification to complete
+      let verified = false;
+      for (let i = 0; i < 10; i++) {
+        await new Promise(resolve => setTimeout(resolve, 500));
+        const result = await refetch();
+        if (result.data?.is_verified_creator) {
+          verified = true;
+          break;
         }
+      }
 
-        const particleCount = 50 * (timeLeft / duration);
-
+      if (verified) {
         confetti({
-          ...defaults,
-          particleCount,
-          origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 }
+          particleCount: 100,
+          spread: 70,
+          origin: { y: 0.6 }
         });
-        confetti({
-          ...defaults,
-          particleCount,
-          origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 }
+
+        toast({
+          title: "🎉 Congratulations!",
+          description: "You are now a verified creator!",
         });
-      }, 250);
-
-      toast({
-        title: "🎉 Congratulations!",
-        description: "You are now a verified creator! Your badge is now visible on your profile and collections.",
-      });
-
-      refetch();
+      } else {
+        toast({
+          title: "Processing",
+          description: "Your verification is being processed. Please refresh in a moment.",
+        });
+      }
     } catch (error: any) {
       console.error('Error applying for verification:', error);
       toast({
@@ -274,8 +237,10 @@ export default function VerificationPanel() {
   }> = [
     {
       title: "Complete your profile",
-      met: !!(userData?.display_name && userData?.avatar_url && userData?.banner_url),
-      note: "Add username, profile picture, and banner image"
+      met: !!userData?.profile_completed,
+      note: userData?.profile_completed 
+        ? "Profile completed" 
+        : "Add display name, avatar URL, and banner URL"
     },
     {
       title: "Verify your Galxe Passport",
@@ -291,10 +256,10 @@ export default function VerificationPanel() {
     },
     {
       title: "Connect Discord account",
-      met: !!userData?.discord_username,
-      note: userData?.discord_username 
+      met: !!(userData?.discord_username && userData?.discord_id),
+      note: userData?.discord_username && userData?.discord_id
         ? `Connected as ${userData.discord_username}` 
-        : "Connect your Discord account from Profile Settings"
+        : "Connect both Discord username and ID from Profile Settings"
     }
   ];
   return <div className="space-y-6 w-full max-w-4xl mx-auto">
