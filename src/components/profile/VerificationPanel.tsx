@@ -177,6 +177,95 @@ export default function VerificationPanel() {
       setIsVerifying(false);
     }
   };
+
+  // Apply for Verification - Manual trigger
+  const applyForVerification = async () => {
+    if (!address || !userData) {
+      toast({
+        title: "Error",
+        description: "Please connect your wallet first",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Check all requirements
+    const allRequirementsMet = 
+      userData.display_name && 
+      userData.avatar_url && 
+      userData.banner_url &&
+      userData.galxe_passport_verified &&
+      (userData.collections_deployed || 0) >= 5 &&
+      userData.discord_username;
+
+    if (!allRequirementsMet) {
+      toast({
+        title: "Requirements not met",
+        description: "Please complete all verification requirements first",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsVerifying(true);
+    try {
+      const { error } = await supabase
+        .from('users')
+        .update({ 
+          is_verified_creator: true,
+          verification_date: new Date().toISOString()
+        })
+        .eq('wallet_address', address);
+
+      if (error) throw error;
+
+      // Trigger confetti celebration
+      const duration = 3000;
+      const animationEnd = Date.now() + duration;
+      const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 9999 };
+
+      const randomInRange = (min: number, max: number) => {
+        return Math.random() * (max - min) + min;
+      };
+
+      const interval: any = setInterval(() => {
+        const timeLeft = animationEnd - Date.now();
+
+        if (timeLeft <= 0) {
+          return clearInterval(interval);
+        }
+
+        const particleCount = 50 * (timeLeft / duration);
+
+        confetti({
+          ...defaults,
+          particleCount,
+          origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 }
+        });
+        confetti({
+          ...defaults,
+          particleCount,
+          origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 }
+        });
+      }, 250);
+
+      toast({
+        title: "🎉 Congratulations!",
+        description: "You are now a verified creator! Your badge is now visible on your profile and collections.",
+      });
+
+      refetch();
+    } catch (error: any) {
+      console.error('Error applying for verification:', error);
+      toast({
+        title: "Verification failed",
+        description: error.message || "Failed to apply for verification",
+        variant: "destructive"
+      });
+    } finally {
+      setIsVerifying(false);
+    }
+  };
   const requirements: Array<{
     title: string;
     met: boolean;
@@ -274,6 +363,7 @@ export default function VerificationPanel() {
             <Button 
               onClick={verifyGalxePassport} 
               disabled={isVerifying || !address}
+              variant="outline"
             >
               {isVerifying ? (
                 <>
@@ -282,6 +372,25 @@ export default function VerificationPanel() {
                 </>
               ) : (
                 "Verify Galxe Passport"
+              )}
+            </Button>
+
+            <Button 
+              onClick={applyForVerification} 
+              disabled={isVerifying || !address || userData?.is_verified_creator}
+            >
+              {isVerifying ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Processing...
+                </>
+              ) : userData?.is_verified_creator ? (
+                <>
+                  <CheckCircle className="w-4 h-4 mr-2" />
+                  Verified Creator
+                </>
+              ) : (
+                "Apply for Verification"
               )}
             </Button>
           </div>
