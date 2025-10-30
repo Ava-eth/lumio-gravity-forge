@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CheckCircle, XCircle, Loader2 } from "lucide-react";
@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import confetti from 'canvas-confetti';
+import VerifiedBadge from "@/components/ui/verified-badge";
 export default function VerificationPanel() {
   const { address } = useAccount();
   const { toast } = useToast();
@@ -21,7 +22,7 @@ export default function VerificationPanel() {
       
       const { data, error } = await supabase
         .from('users')
-        .select('galxe_passport_verified, collections_deployed, discord_username, display_name, avatar_url, banner_url')
+        .select('galxe_passport_verified, collections_deployed, discord_username, display_name, avatar_url, banner_url, is_verified_creator')
         .eq('wallet_address', address)
         .single();
 
@@ -30,6 +31,77 @@ export default function VerificationPanel() {
     },
     enabled: !!address
   });
+
+  // Check if all requirements are met and auto-verify
+  useEffect(() => {
+    const checkAndVerify = async () => {
+      if (!userData || !address) return;
+
+      const allRequirementsMet = 
+        userData.display_name && 
+        userData.avatar_url && 
+        userData.banner_url &&
+        userData.galxe_passport_verified &&
+        (userData.collections_deployed || 0) >= 5 &&
+        userData.discord_username;
+
+      // If all requirements met but not yet verified, verify them
+      if (allRequirementsMet && !userData.is_verified_creator) {
+        try {
+          const { error } = await supabase
+            .from('users')
+            .update({ 
+              is_verified_creator: true,
+              verification_date: new Date().toISOString()
+            })
+            .eq('wallet_address', address);
+
+          if (!error) {
+            // Trigger confetti
+            const duration = 3000;
+            const animationEnd = Date.now() + duration;
+            const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 9999 };
+
+            const randomInRange = (min: number, max: number) => {
+              return Math.random() * (max - min) + min;
+            };
+
+            const interval: any = setInterval(() => {
+              const timeLeft = animationEnd - Date.now();
+
+              if (timeLeft <= 0) {
+                return clearInterval(interval);
+              }
+
+              const particleCount = 50 * (timeLeft / duration);
+
+              confetti({
+                ...defaults,
+                particleCount,
+                origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 }
+              });
+              confetti({
+                ...defaults,
+                particleCount,
+                origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 }
+              });
+            }, 250);
+
+            toast({
+              title: "🎉 Congratulations!",
+              description: "You are now a verified creator! Your badge is now visible on your profile and collections.",
+            });
+
+            refetch();
+          }
+        } catch (error) {
+          console.error('Error auto-verifying user:', error);
+        }
+      }
+    };
+
+    checkAndVerify();
+  }, [userData, address, toast, refetch]);
 
   // Verify Galxe Passport
   const verifyGalxePassport = async () => {
@@ -138,7 +210,14 @@ export default function VerificationPanel() {
   ];
   return <div className="space-y-6 w-full max-w-4xl mx-auto">
       <Card className="border border-border/50">
-        
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            Creator Verification
+            {userData?.is_verified_creator && (
+              <VerifiedBadge size="lg" showText />
+            )}
+          </CardTitle>
+        </CardHeader>
 
         <CardContent className="space-y-5">
           <p className="text-sm text-muted-foreground">
