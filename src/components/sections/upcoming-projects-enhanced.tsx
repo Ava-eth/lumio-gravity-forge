@@ -217,8 +217,10 @@ export function UpcomingProjects() {
 
   const handleMintNow = (project: UpcomingProject) => {
     if (project.contract_address) {
+      console.log('Navigating to live mint page:', `/live/${project.contract_address}`);
       navigate(`/live/${project.contract_address}`);
     } else {
+      console.log('No contract address available for project:', project.title);
       toast({
         title: "Coming Soon",
         description: "Mint page will be available when the contract is deployed",
@@ -558,7 +560,7 @@ export function UpcomingProjects() {
                     onClick={() => handleMintNow(selectedProject)}
                   >
                     <ExternalLink className="w-4 h-4 mr-2" />
-                    {selectedProject.is_live ? 'Mint Now' : 'View Collection'}
+                    {selectedProject.is_live ? 'Mint Now' : 'View Mint Page'}
                   </Button>
                 )}
               </div>
