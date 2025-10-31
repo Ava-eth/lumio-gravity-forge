@@ -20,7 +20,8 @@ import {
   Users,
   Grid,
   Plus,
-  Rocket
+  Rocket,
+  GraduationCap
 } from "lucide-react";
 import {
   Sheet,
@@ -126,6 +127,15 @@ export function MobileMenu() {
             >
               <Rocket className="w-4 h-4 mr-3" />
               Live
+            </Button>
+
+            <Button
+              variant="ghost"
+              className="w-full justify-start"
+              onClick={() => handleNavigate('/bootcamp')}
+            >
+              <GraduationCap className="w-4 h-4 mr-3" />
+              Bootcamp
             </Button>
 
             {isConnected && user && (
