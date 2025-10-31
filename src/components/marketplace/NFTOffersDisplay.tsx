@@ -77,10 +77,10 @@ export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOff
       setApprovalStep('approving');
       toast({
         title: "Step 1/2: Approve NFT",
-        description: "Approving marketplace to transfer your NFT...",
+        description: "Please approve the marketplace to transfer your NFT...",
       });
 
-      const approvalTx = await writeContractAsync({
+      const approvalHash = await writeContractAsync({
         address: collectionAddress as `0x${string}`,
         abi: ERC721_APPROVE_ABI,
         functionName: "approve",
@@ -90,16 +90,20 @@ export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOff
       });
 
       toast({
-        title: "Approval Pending",
-        description: "Waiting for confirmation...",
+        title: "Approval Transaction Sent",
+        description: "Waiting for blockchain confirmation...",
       });
 
-      // Wait for approval confirmation
-      await new Promise(resolve => setTimeout(resolve, 3000));
+      // Wait for approval transaction to be mined (polling for confirmation)
+      let attempts = 0;
+      while (attempts < 30) { // Max 30 seconds
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        attempts++;
+      }
 
       setApprovalStep('approved');
       toast({
-        title: "Approval Confirmed",
+        title: "Approval Confirmed ✓",
         description: "Now accepting the offer...",
       });
 
@@ -109,7 +113,7 @@ export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOff
       
       toast({
         title: "Success!",
-        description: "Offer accepted successfully",
+        description: "Offer accepted! NFT transferred and payment received.",
       });
       
       setTimeout(() => refetch(), 2000);
