@@ -97,46 +97,48 @@ export function useActivity() {
   getUserId();
 }, [address, queryClient]);
 
-  // Record activity automatically
- // For sales, record activity for BOTH seller and buyer
-if (activityData.activity_type === 'sale' || activityData.activity_type === 'purchase') {
-  // Get both user IDs
-  const { data: sellerData } = await supabase
-    .from('users')
-    .select('id')
-    .eq('wallet_address', activityData.seller_address || activityData.from_address)
-    .single();
+  // Record activity mutation
+  const recordActivity = useMutation({
+    mutationFn: async (activityData: any) => {
+      // For sales, record activity for BOTH seller and buyer
+      if (activityData.activity_type === 'sale' || activityData.activity_type === 'purchase') {
+        // Get both user IDs
+        const { data: sellerData } = await supabase
+          .from('users')
+          .select('id')
+          .eq('wallet_address', activityData.seller_address || activityData.from_address)
+          .single();
 
-  const { data: buyerData } = await supabase
-    .from('users')
-    .select('id')
-    .eq('wallet_address', activityData.buyer_address || activityData.to_address)
-    .single();
+        const { data: buyerData } = await supabase
+          .from('users')
+          .select('id')
+          .eq('wallet_address', activityData.buyer_address || activityData.to_address)
+          .single();
 
-  // Create activity for seller
-  if (sellerData) {
-    await supabase.from('activities').insert({
-      user_id: sellerData.id,
-      activity_type: 'sale',
-      ...activityData
-    });
-  }
+        // Create activity for seller
+        if (sellerData) {
+          const { error: sellerError } = await supabase.from('activities').insert({
+            user_id: sellerData.id,
+            activity_type: 'sale',
+            ...activityData
+          });
+          if (sellerError) throw sellerError;
+        }
 
-  // Create activity for buyer
-  if (buyerData) {
-    await supabase.from('activities').insert({
-      user_id: buyerData.id,
-      activity_type: 'purchase',
-      ...activityData
-    });
-  }
-}
-      if (error) {
-        console.error('Activity recording error:', error);
-        throw error;
+        // Create activity for buyer
+        if (buyerData) {
+          const { error: buyerError } = await supabase.from('activities').insert({
+            user_id: buyerData.id,
+            activity_type: 'purchase',
+            ...activityData
+          });
+          if (buyerError) throw buyerError;
+        }
+      } else {
+        // Regular activity recording
+        const { error } = await supabase.from('activities').insert(activityData);
+        if (error) throw error;
       }
-
-      console.log('✅ Activity recorded successfully');
     },
     onSuccess: () => {
       // Activity will auto-update via real-time subscription
