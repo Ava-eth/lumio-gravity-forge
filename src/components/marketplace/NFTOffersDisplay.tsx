@@ -3,11 +3,27 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useMarketplace } from '@/hooks/useMarketplace';
-import { useReadContract, useAccount } from 'wagmi';
+import { useReadContract, useAccount, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
 import { formatEther } from 'viem';
-import { Clock, User, CheckCircle, XCircle } from 'lucide-react';
+import { Clock, User, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
+import { useToast } from '@/hooks/use-toast';
+import { gravityChain } from '@/config/wagmi';
+
+// ERC721 ABI for approval
+const ERC721_APPROVE_ABI = [
+  {
+    inputs: [
+      { name: "to", type: "address" },
+      { name: "tokenId", type: "uint256" }
+    ],
+    name: "approve",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+] as const;
 
 interface NFTOffersDisplayProps {
   collectionAddress: string;
@@ -24,8 +40,12 @@ interface Offer {
 
 export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOffersDisplayProps) {
   const { address } = useAccount();
+  const { toast } = useToast();
   const { acceptOffer, cancelOffer } = useMarketplace();
+  const { writeContractAsync } = useWriteContract();
   const [offers, setOffers] = useState<readonly Offer[]>([]);
+  const [acceptingOfferIndex, setAcceptingOfferIndex] = useState<number | null>(null);
+  const [approvalStep, setApprovalStep] = useState<'idle' | 'approving' | 'approved' | 'accepting'>('idle');
 
   const { data: offersData, refetch } = useReadContract({
     address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
@@ -41,8 +61,69 @@ export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOff
   }, [offersData]);
 
   const handleAcceptOffer = async (offerIndex: number) => {
-    await acceptOffer(collectionAddress, BigInt(tokenId), BigInt(offerIndex));
-    setTimeout(() => refetch(), 2000);
+    if (!address) {
+      toast({
+        title: "Error",
+        description: "Please connect your wallet",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setAcceptingOfferIndex(offerIndex);
+    
+    try {
+      // Step 1: Approve NFT to marketplace
+      setApprovalStep('approving');
+      toast({
+        title: "Step 1/2: Approve NFT",
+        description: "Approving marketplace to transfer your NFT...",
+      });
+
+      const approvalTx = await writeContractAsync({
+        address: collectionAddress as `0x${string}`,
+        abi: ERC721_APPROVE_ABI,
+        functionName: "approve",
+        args: [MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`, BigInt(tokenId)],
+        account: address as `0x${string}`,
+        chain: gravityChain,
+      });
+
+      toast({
+        title: "Approval Pending",
+        description: "Waiting for confirmation...",
+      });
+
+      // Wait for approval confirmation
+      await new Promise(resolve => setTimeout(resolve, 3000));
+
+      setApprovalStep('approved');
+      toast({
+        title: "Approval Confirmed",
+        description: "Now accepting the offer...",
+      });
+
+      // Step 2: Accept the offer
+      setApprovalStep('accepting');
+      await acceptOffer(collectionAddress, BigInt(tokenId), BigInt(offerIndex));
+      
+      toast({
+        title: "Success!",
+        description: "Offer accepted successfully",
+      });
+      
+      setTimeout(() => refetch(), 2000);
+    } catch (error: any) {
+      console.error('Error accepting offer:', error);
+      toast({
+        title: "Error",
+        description: error?.shortMessage || error?.message || "Failed to accept offer",
+        variant: "destructive",
+      });
+    } finally {
+      setAcceptingOfferIndex(null);
+      setApprovalStep('idle');
+    }
   };
 
   const handleCancelOffer = async (offerIndex: number) => {
@@ -114,9 +195,21 @@ export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOff
                   onClick={() => handleAcceptOffer(index)}
                   className="w-full"
                   size="sm"
+                  disabled={acceptingOfferIndex !== null}
                 >
-                  <CheckCircle className="w-4 h-4 mr-2" />
-                  Accept Offer
+                  {acceptingOfferIndex === index ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      {approvalStep === 'approving' && 'Approving NFT...'}
+                      {approvalStep === 'approved' && 'Approval Confirmed'}
+                      {approvalStep === 'accepting' && 'Accepting Offer...'}
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle className="w-4 h-4 mr-2" />
+                      Accept Offer
+                    </>
+                  )}
                 </Button>
               )}
 

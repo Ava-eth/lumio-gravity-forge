@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useReadContract, useAccount } from 'wagmi';
+import { useReadContract, useAccount, useWriteContract } from 'wagmi';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,7 +7,23 @@ import { Badge } from '@/components/ui/badge';
 import { useMarketplace } from '@/hooks/useMarketplace';
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
 import { formatDistanceToNow } from 'date-fns';
-import { DollarSign, Clock, User } from 'lucide-react';
+import { DollarSign, Clock, User, Loader2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { gravityChain } from '@/config/wagmi';
+
+// ERC721 ABI for approval
+const ERC721_APPROVE_ABI = [
+  {
+    inputs: [
+      { name: "to", type: "address" },
+      { name: "tokenId", type: "uint256" }
+    ],
+    name: "approve",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+] as const;
 
 interface NFTOffersPanelProps {
   collectionAddress: string;
@@ -26,9 +42,13 @@ interface Offer {
 
 export function NFTOffersPanel({ collectionAddress, tokenId, isOwner }: NFTOffersPanelProps) {
   const { address } = useAccount();
+  const { toast } = useToast();
   const { makeOffer, acceptOffer, cancelOffer } = useMarketplace();
+  const { writeContractAsync } = useWriteContract();
   const [offerAmount, setOfferAmount] = useState('');
   const [duration, setDuration] = useState('7'); // days
+  const [acceptingOfferIndex, setAcceptingOfferIndex] = useState<number | null>(null);
+  const [approvalStep, setApprovalStep] = useState<'idle' | 'approving' | 'approved' | 'accepting'>('idle');
 
   // Read offers for this NFT
   const { data: offers, refetch } = useReadContract({
@@ -54,8 +74,69 @@ export function NFTOffersPanel({ collectionAddress, tokenId, isOwner }: NFTOffer
   };
 
   const handleAcceptOffer = async (offerIndex: number) => {
-    await acceptOffer(collectionAddress, tokenId, BigInt(offerIndex));
-    setTimeout(() => refetch(), 2000);
+    if (!address) {
+      toast({
+        title: "Error",
+        description: "Please connect your wallet",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setAcceptingOfferIndex(offerIndex);
+    
+    try {
+      // Step 1: Approve NFT to marketplace
+      setApprovalStep('approving');
+      toast({
+        title: "Step 1/2: Approve NFT",
+        description: "Approving marketplace to transfer your NFT...",
+      });
+
+      await writeContractAsync({
+        address: collectionAddress as `0x${string}`,
+        abi: ERC721_APPROVE_ABI,
+        functionName: "approve",
+        args: [MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`, tokenId],
+        account: address as `0x${string}`,
+        chain: gravityChain,
+      });
+
+      toast({
+        title: "Approval Pending",
+        description: "Waiting for confirmation...",
+      });
+
+      // Wait for approval confirmation
+      await new Promise(resolve => setTimeout(resolve, 3000));
+
+      setApprovalStep('approved');
+      toast({
+        title: "Approval Confirmed",
+        description: "Now accepting the offer...",
+      });
+
+      // Step 2: Accept the offer
+      setApprovalStep('accepting');
+      await acceptOffer(collectionAddress, tokenId, BigInt(offerIndex));
+      
+      toast({
+        title: "Success!",
+        description: "Offer accepted successfully",
+      });
+      
+      setTimeout(() => refetch(), 2000);
+    } catch (error: any) {
+      console.error('Error accepting offer:', error);
+      toast({
+        title: "Error",
+        description: error?.shortMessage || error?.message || "Failed to accept offer",
+        variant: "destructive",
+      });
+    } finally {
+      setAcceptingOfferIndex(null);
+      setApprovalStep('idle');
+    }
   };
 
   const handleCancelOffer = async (offerIndex: number) => {
@@ -136,8 +217,21 @@ export function NFTOffersPanel({ collectionAddress, tokenId, isOwner }: NFTOffer
                   </div>
                   <div>
                     {isOwner && (
-                      <Button size="sm" onClick={() => handleAcceptOffer(index)}>
-                        Accept
+                      <Button 
+                        size="sm" 
+                        onClick={() => handleAcceptOffer(index)}
+                        disabled={acceptingOfferIndex !== null}
+                      >
+                        {acceptingOfferIndex === index ? (
+                          <>
+                            <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                            {approvalStep === 'approving' && 'Approving...'}
+                            {approvalStep === 'approved' && 'Confirmed'}
+                            {approvalStep === 'accepting' && 'Accepting...'}
+                          </>
+                        ) : (
+                          'Accept'
+                        )}
                       </Button>
                     )}
                     {isMyOffer && (
