@@ -28,7 +28,7 @@ import LumioBot from "./pages/LumioBot";
 import CollectionProfile from "./pages/CollectionProfile";
 
 // Set to true to enable maintenance mode
-const MAINTENANCE_MODE = true;
+const MAINTENANCE_MODE = false;
 
 const GlobalStatsSync = () => {
   useGlobalCollectionStats();
