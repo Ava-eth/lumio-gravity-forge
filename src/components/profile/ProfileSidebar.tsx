@@ -14,6 +14,7 @@ interface ProfileSidebarProps {
   userAddress?: string;
   hasGDomain?: boolean;
   hasDiscord?: boolean;
+  hasGalxePassport?: boolean;
 }
 export function ProfileSidebar({
   activeView,
@@ -22,7 +23,8 @@ export function ProfileSidebar({
   contractsCount = 0,
   userAddress,
   hasGDomain = false,
-  hasDiscord = false
+  hasDiscord = false,
+  hasGalxePassport = false
 }: ProfileSidebarProps) {
   const {
     gTokenBalance,
@@ -73,12 +75,14 @@ export function ProfileSidebar({
       icon: Coins,
       description: 'Manage your ERC20 tokens'
     }] : []),
+    // Only show Rewards if Galxe Passport is verified
+    ...(hasGalxePassport ? [{
+      id: 'commissions',
+      title: 'Rewards',
+      icon: Zap,
+      description: 'Track your earnings'
+    }] : []),
     {
-    id: 'commissions',
-    title: 'Rewards',
-    icon: Zap,
-    description: 'Track your earnings'
-  }, {
     id: 'settings',
     title: 'Settings',
     icon: Settings,

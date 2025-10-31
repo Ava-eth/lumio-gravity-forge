@@ -151,7 +151,7 @@ export default function Profile() {
 
   // Use blockchain data as primary, metadata as fallback
   // This ensures we always show real-time ownership from the blockchain
-  const walletNFTs = legacyWalletNFTs.length > 0 ? legacyWalletNFTs : metadataNFTs;
+  const rawWalletNFTs = legacyWalletNFTs.length > 0 ? legacyWalletNFTs : metadataNFTs;
 
   const {
     listings: userListings,
@@ -159,6 +159,25 @@ export default function Profile() {
     loading: isLoadingMarketplace,
     refetch: refreshListings
   } = useUserMarketplaceListings(targetAddress);
+
+  // Filter out listed NFTs from wallet view (emulating listed tab pattern)
+  const walletNFTs = rawWalletNFTs.filter(nft => {
+    // Type guard to access properties safely
+    const nftAddress = (nft as any).contract_address || (nft as any).collection_address || '';
+    const nftTokenId = (nft as any).token_id?.toString() || '';
+    
+    const isListed = userListings.some(
+      listing => 
+        listing.collection.toLowerCase() === nftAddress.toLowerCase() &&
+        listing.tokenId.toString() === nftTokenId
+    );
+    const isAuctioned = userAuctions.some(
+      auction => 
+        auction.collection.toLowerCase() === nftAddress.toLowerCase() &&
+        auction.tokenId.toString() === nftTokenId
+    );
+    return !isListed && !isAuctioned;
+  });
 
   const marketplace = useMarketplace();
   const publicClient = usePublicClient();
@@ -1303,6 +1322,7 @@ export default function Profile() {
             userAddress={targetAddress}
             hasGDomain={profileUser?.has_g_domain || false}
             hasDiscord={!!(profileUser?.discord_id && profileUser?.discord_username)}
+            hasGalxePassport={profileUser?.galxe_passport_verified || false}
           />
           <SidebarInset className="flex-1 w-full">
             <div className="sticky top-0 z-40 flex h-16 items-center gap-2 border-b bg-background px-4">
