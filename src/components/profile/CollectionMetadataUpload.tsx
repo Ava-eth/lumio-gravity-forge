@@ -107,7 +107,12 @@ export function CollectionMetadataUpload({ contractAddress, contractName }: Coll
       });
 
       // Call setBaseURI on the contract FIRST (verify ownership)
+      // IMPORTANT: Ensure baseURI ends with "/" for proper tokenURI resolution
+      // The contract will append "tokenId.json" to this base URI
+      // Example: ipfs://CID/ + 0.json = ipfs://CID/0.json
       const baseURI = `ipfs://${cid}/`;
+      
+      console.log(`📝 Setting base URI on contract: ${baseURI}`);
       
       writeContract({
         address: contractAddress as `0x${string}`,

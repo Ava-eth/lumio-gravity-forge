@@ -246,6 +246,42 @@ contract NFTCollection is ERC721, ERC2981, Ownable {
         return baseURI_;
     }
 
+    /// @notice Override tokenURI to append .json extension for proper IPFS metadata resolution
+    /// @dev Returns baseURI + tokenId + ".json" (e.g., ipfs://CID/0.json)
+    function tokenURI(uint256 tokenId) public view override returns (string memory) {
+        require(ownerOf(tokenId) != address(0), "Token does not exist");
+        
+        string memory base = _baseURI();
+        
+        // If baseURI is empty, return empty string
+        if (bytes(base).length == 0) {
+            return "";
+        }
+        
+        // Return baseURI + tokenId + ".json"
+        return string(abi.encodePacked(base, _toString(tokenId), ".json"));
+    }
+
+    /// @notice Helper function to convert uint256 to string
+    function _toString(uint256 value) internal pure returns (string memory) {
+        if (value == 0) {
+            return "0";
+        }
+        uint256 temp = value;
+        uint256 digits;
+        while (temp != 0) {
+            digits++;
+            temp /= 10;
+        }
+        bytes memory buffer = new bytes(digits);
+        while (value != 0) {
+            digits -= 1;
+            buffer[digits] = bytes1(uint8(48 + uint256(value % 10)));
+            value /= 10;
+        }
+        return string(buffer);
+    }
+
     // ============ Royalty + ERC721 Support ============
 
     function supportsInterface(bytes4 interfaceId) public view override(ERC721, ERC2981) returns (bool) {
