@@ -34,7 +34,7 @@ import { useUserStats } from "@/hooks/useUserStats";
 import { FollowersModal } from "@/components/profile/FollowersModal";
 import { useFollow } from "@/hooks/useFollow";
 import { useWalletNFTs } from "@/hooks/useWalletNFTs";
-import { useWalletNFTsFromMetadata } from "@/hooks/useWalletNFTsFromMetadata";
+import { useWalletNFTsHybrid } from "@/hooks/useWalletNFTsHybrid";
 import { useUserContracts } from "@/hooks/useUserContracts";
 import { useUserMarketplaceListings } from "@/hooks/useUserMarketplaceListings";
 import { useMarketplace } from "@/hooks/useMarketplace";
@@ -135,23 +135,17 @@ export default function Profile() {
     enabled: contracts.length > 0
   });
 
-  // Use blockchain-based hook as primary source (reads directly from chain)
+  // Use hybrid hook with IndexedDB → Supabase → Blockchain fallback
   const {
-    nfts: legacyWalletNFTs,
-    loading: isLoadingWalletNFTs,
-    refetch: refreshLegacyWalletNFTs
-  } = useWalletNFTs(targetAddress);
+    nfts: walletNFTsHybrid,
+    isLoading: isLoadingHybrid,
+    refresh: refreshHybrid,
+    dataSource,
+    stats: cacheStats,
+  } = useWalletNFTsHybrid(targetAddress);
 
-  // Fallback to nft_metadata table (database cache)
-  const {
-    nfts: metadataNFTs,
-    isLoading: isLoadingMetadataNFTs,
-    refetch: refetchMetadata
-  } = useWalletNFTsFromMetadata(targetAddress);
-
-  // Use blockchain data as primary, metadata as fallback
-  // This ensures we always show real-time ownership from the blockchain
-  const rawWalletNFTs = legacyWalletNFTs.length > 0 ? legacyWalletNFTs : metadataNFTs;
+  // Use hybrid data
+  const rawWalletNFTs = walletNFTsHybrid;
 
   const {
     listings: userListings,
@@ -198,14 +192,14 @@ export default function Profile() {
         () => {
           // Refresh both listings AND wallet NFTs when metadata changes
           refreshListings();
-          refreshLegacyWalletNFTs(); // Use blockchain-based refresh
+          refreshHybrid(); // Refresh hybrid cache
         }
       )
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [targetAddress, refreshListings, refreshLegacyWalletNFTs]);
+  }, [targetAddress, refreshListings, refreshHybrid]);
 
   // Auto-sync blockchain activities on profile load
   useEffect(() => {
@@ -585,8 +579,8 @@ export default function Profile() {
 
   // Update loading state when any data source is loading
   useEffect(() => {
-    setLoading(isLoadingProfile || isLoadingNFTs || isLoadingWalletNFTs);
-  }, [isLoadingProfile, isLoadingNFTs, isLoadingWalletNFTs]);
+    setLoading(isLoadingProfile || isLoadingNFTs || isLoadingHybrid);
+  }, [isLoadingProfile, isLoadingNFTs, isLoadingHybrid]);
 
   const {
     data: activities = [],
@@ -635,12 +629,11 @@ export default function Profile() {
         queryClient.invalidateQueries({ queryKey: ["g-domain", targetAddress, profileUser?.has_g_domain] }),
         // Include nft_metadata-based queries in case the hook uses that key
         queryClient.invalidateQueries({ queryKey: ["nft_metadata"] }),
+        queryClient.invalidateQueries({ queryKey: ["wallet-nfts-hybrid-supabase", targetAddress?.toLowerCase()] }),
       ]);
 
-      await Promise.all([
-        refetchMetadata(),       // nft_metadata-based hook
-        refreshLegacyWalletNFTs() // legacy fallback
-      ]);
+      // Refresh hybrid hook which will also invalidate IndexedDB
+      await refreshHybrid();
 
       toast({ title: "Done", description: "Wallet NFTs synced" });
     } catch (e: any) {
@@ -925,22 +918,22 @@ export default function Profile() {
                   {isOwnProfile && (
                     <Button
                       onClick={handleRefreshWalletNFTs}
-                      disabled={isRefreshingWalletNFTs || isLoadingMetadataNFTs || isLoadingWalletNFTs}
+                      disabled={isRefreshingWalletNFTs || isLoadingHybrid}
                       size="sm"
                       variant="outline"
                     >
                       {isRefreshingWalletNFTs
                         ? "Syncing..."
-                        : isLoadingMetadataNFTs || isLoadingWalletNFTs
+                        : isLoadingHybrid
                         ? "Loading..."
                         : "Refresh NFTs"}
                     </Button>
                   )}
                 </div>
-                {isLoadingMetadataNFTs || isLoadingWalletNFTs ? (
+                {isLoadingHybrid ? (
                   <div className="text-center py-16">
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-                    <p className="text-muted-foreground">Loading NFTs from blockchain...</p>
+                    <p className="text-muted-foreground">Loading NFTs ({dataSource})...</p>
                   </div>
                 ) : walletNFTs.length > 0 ? (
                   <div className="space-y-4">
@@ -972,9 +965,10 @@ export default function Profile() {
                             showActions={isOwnProfile}
                             canSell={isOwnProfile}
                             onUpdate={async () => {
-                              // Refresh wallet NFTs from blockchain and listings after listing/delisting
+                              // Refresh wallet NFTs and listings after listing/delisting
+                              // Database + IndexedDB cache updates immediately via marketplace hook
                               await Promise.all([
-                                refreshLegacyWalletNFTs(), // Read directly from blockchain
+                                refreshHybrid(), // Invalidates IndexedDB and refetches
                                 refreshListings(),
                               ]);
                             }}

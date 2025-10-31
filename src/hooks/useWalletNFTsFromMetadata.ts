@@ -56,8 +56,11 @@ export function useWalletNFTsFromMetadata(walletAddress?: string) {
       }));
     },
     enabled: !!walletAddress,
-    staleTime: 0, // Don't cache - always fetch fresh data
-    gcTime: 0, // Don't keep in cache after component unmounts
+    // Optimized caching: 30 seconds cache, but can be invalidated manually
+    staleTime: 30000, // Consider data fresh for 30 seconds
+    gcTime: 300000, // Keep in cache for 5 minutes after unmount
+    refetchOnWindowFocus: false, // Don't refetch when user switches tabs
+    refetchOnMount: true, // Refetch when component mounts
   });
 
   return {
