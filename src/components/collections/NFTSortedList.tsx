@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useTopNFTs } from "@/hooks/useTopNFTs";
 import { useAllMarketplaceListings } from "@/hooks/useAllMarketplaceListings";
 import { NFTCard } from "@/components/ui/nft-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Grid, List } from "lucide-react";
+import { Grid, List, ChevronRight, ChevronLeft } from "lucide-react";
 import { formatEther } from "viem";
 import { Clock } from "lucide-react";
 import { useAuctionTimer } from "@/hooks/useAuctionTimer";
@@ -13,6 +13,8 @@ import { AuctionListItem } from "./AuctionListItem";
 
 type SortOption = "most_liked" | "most_viewed" | "most_bought" | "recent";
 type ViewMode = "grid" | "list";
+
+const ITEMS_PER_PAGE = 12;
 
 const sortOptions: {
   value: SortOption;
@@ -39,15 +41,60 @@ const sortOptions: {
 export function NFTSortedList() {
   const [sortBy, setSortBy] = useState<SortOption>("recent");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
+  const [currentPage, setCurrentPage] = useState(1);
   const { data: nfts, isLoading: topNFTsLoading } = useTopNFTs(sortBy, 50);
   const { listings, auctions, loading: listingsLoading } = useAllMarketplaceListings();
 
   const isLoading = topNFTsLoading || listingsLoading;
 
   // Combine top NFTs and marketplace listings
-  const displayNFTs = nfts?.length ? nfts : [];
-  const hasListedNFTs = listings.length > 0;
+  const allNFTs = useMemo(() => {
+    const displayNFTs = nfts?.length ? nfts : [];
+    const listingsAsNFTs = listings.map((listing) => ({
+      nft_id: `listing-${listing.collection}-${listing.tokenId.toString()}`,
+      nft_name: listing.metadata?.name || `NFT #${listing.tokenId.toString()}`,
+      nft_image_url: listing.metadata?.image || "",
+      creator_display_name: `${listing.seller.slice(0, 6)}...${listing.seller.slice(-4)}`,
+      creator_wallet: listing.seller,
+      price: formatEther(listing.price),
+      is_listed: true,
+      metric_value: 0,
+      collection_address: listing.collection,
+      token_id: listing.tokenId,
+      seller: listing.seller,
+      isMarketplaceListing: true,
+    }));
+    
+    return [...displayNFTs, ...listingsAsNFTs];
+  }, [nfts, listings]);
+
   const hasAuctions = auctions.length > 0;
+
+  // Pagination calculations
+  const totalPages = Math.ceil(allNFTs.length / ITEMS_PER_PAGE);
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const endIndex = startIndex + ITEMS_PER_PAGE;
+  const currentNFTs = allNFTs.slice(startIndex, endIndex);
+
+  const handleNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage((prev) => prev + 1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const handlePrevPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage((prev) => prev - 1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  // Reset to page 1 when sort changes
+  const handleSortChange = (value: SortOption) => {
+    setSortBy(value);
+    setCurrentPage(1);
+  };
 
   if (isLoading) {
     return (
@@ -79,7 +126,7 @@ export function NFTSortedList() {
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold text-foreground">Explore</h2>
         <div className="flex items-center gap-4">
-          <Select value={sortBy} onValueChange={(value: SortOption) => setSortBy(value)}>
+          <Select value={sortBy} onValueChange={handleSortChange}>
             <SelectTrigger className="w-40">
               <SelectValue />
             </SelectTrigger>
@@ -113,23 +160,22 @@ export function NFTSortedList() {
         </div>
       </div>
 
-      {!displayNFTs?.length && !hasListedNFTs && !hasAuctions ? (
+      {!allNFTs?.length && !hasAuctions ? (
         <div className="text-center py-12">
           <p className="text-muted-foreground">No NFTs found</p>
         </div>
       ) : (
         <>
-          {/* Top/Sorted NFTs */}
-          {displayNFTs?.length > 0 && (
+          {/* Paginated NFTs */}
+          {currentNFTs.length > 0 && (
             <div
               className={
                 viewMode === "grid"
-                  ? // --- 2. UPDATED GRID COLS FOR DISPLAY NFTS ---
-                    "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-8"
+                  ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-8"
                   : "space-y-4"
               }
             >
-              {displayNFTs.map((nft) => (
+              {currentNFTs.map((nft: any) => (
                 <div key={nft.nft_id} className={viewMode === "list" ? "w-full" : ""}>
                   <NFTCard
                     id={nft.nft_id}
@@ -139,49 +185,72 @@ export function NFTSortedList() {
                     price={nft.price}
                     isListed={nft.is_listed}
                     variant={viewMode === "list" ? "horizontal" : "default"}
-                    showMetric={true}
+                    showMetric={!nft.isMarketplaceListing}
                     metricValue={nft.metric_value}
                     metricType={sortBy}
+                    collectionAddress={nft.collection_address}
+                    tokenId={nft.token_id}
+                    seller={nft.seller}
+                    isMarketplaceListing={nft.isMarketplaceListing}
+                    currency={nft.isMarketplaceListing ? "G" : undefined}
                   />
                 </div>
               ))}
             </div>
           )}
 
-          {/* Marketplace Listings (when no top NFTs) */}
-          {!displayNFTs?.length && (hasListedNFTs || hasAuctions) && (
-            <div
-              className={
-                viewMode === "grid"
-                  ? // --- 3. UPDATED GRID COLS FOR MARKETPLACE LISTINGS ---
-                    "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-8"
-                  : "space-y-4"
-              }
-            >
-              {/* Buy Now Listings */}
-              {listings.map((listing) => (
-                <NFTCard
-                  key={`listing-${listing.collection}-${listing.tokenId.toString()}`}
-                  image={listing.metadata?.image || ""}
-                  name={listing.metadata?.name || `NFT #${listing.tokenId.toString()}`}
-                  creator={`${listing.seller.slice(0, 6)}...${listing.seller.slice(-4)}`}
-                  price={formatEther(listing.price)}
-                  currency="G"
-                  variant={viewMode === "list" ? "horizontal" : "default"}
-                  collectionAddress={listing.collection}
-                  tokenId={listing.tokenId}
-                  seller={listing.seller}
-                  isMarketplaceListing={true}
-                />
-              ))}
+          {/* Auctions */}
+          {hasAuctions && currentPage === 1 && (
+            <div className="mt-8">
+              <h3 className="text-xl font-bold text-foreground mb-4">Active Auctions</h3>
+              <div
+                className={
+                  viewMode === "grid"
+                    ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-8"
+                    : "space-y-4"
+                }
+              >
+                {auctions.slice(0, ITEMS_PER_PAGE).map((auction) => (
+                  <AuctionListItem
+                    key={`auction-${auction.collection}-${auction.tokenId.toString()}`}
+                    auction={auction}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
 
-              {/* Auctions */}
-              {auctions.map((auction) => (
-                <AuctionListItem
-                  key={`auction-${auction.collection}-${auction.tokenId.toString()}`}
-                  auction={auction}
-                />
-              ))}
+          {/* Pagination Controls */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-center gap-4 mt-8">
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={handlePrevPage}
+                disabled={currentPage === 1}
+                className="gap-2"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                Previous
+              </Button>
+              
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">
+                  Page <span className="font-semibold text-foreground">{currentPage}</span> of{" "}
+                  <span className="font-semibold text-foreground">{totalPages}</span>
+                </span>
+              </div>
+
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={handleNextPage}
+                disabled={currentPage === totalPages}
+                className="gap-2"
+              >
+                Next
+                <ChevronRight className="w-4 h-4" />
+              </Button>
             </div>
           )}
         </>
