@@ -433,6 +433,13 @@ export const NFT_COLLECTION_ABI = [
   },
   {
     "inputs": [],
+    "name": "baseURI",
+    "outputs": [{"internalType": "string", "name": "", "type": "string"}],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
     "name": "tokenCounter",
     "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
     "stateMutability": "view",
