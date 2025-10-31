@@ -132,37 +132,60 @@ export function useBlockchainCollectionStats() {
             }
 
             // Get sales data from activities table
-            const { data: sales } = await supabase
-              .from("activities")
-              .select("price, created_at")
-              .eq("collection_address", collectionAddress.toLowerCase())
-              .in("activity_type", ["purchase", "sale"])
-              .not("price", "is", null)
-              .order("created_at", { ascending: false });
+          const { data: sales } = await supabase
+  .from("activities")
+  .select("price, created_at, transaction_hash")  // Add transaction_hash
+  .eq("collection_address", collectionAddress.toLowerCase())
+  .eq("activity_type", "sale")  // Only count "sale", not both
+  .not("price", "is", null)
+  .order("created_at", { ascending: false });
 
             console.log(`  Sales found: ${sales?.length || 0}`);
 
-            const now = Date.now();
-            const sales24h = sales?.filter((s) => now - new Date(s.created_at).getTime() < 24 * 60 * 60 * 1000) || [];
-            const sales48h = sales?.filter((s) => now - new Date(s.created_at).getTime() < 48 * 60 * 60 * 1000) || [];
-            const sales7d = sales?.filter((s) => now - new Date(s.created_at).getTime() < 7 * 24 * 60 * 60 * 1000) || [];
-            const sales14d = sales?.filter((s) => now - new Date(s.created_at).getTime() < 14 * 24 * 60 * 60 * 1000) || [];
+           const now = Date.now();
+const oneDayAgo = now - (24 * 60 * 60 * 1000);
+const twoDaysAgo = now - (48 * 60 * 60 * 1000);
+const sevenDaysAgo = now - (7 * 24 * 60 * 60 * 1000);
+const fourteenDaysAgo = now - (14 * 24 * 60 * 60 * 1000);
 
-            const totalVolume = sales?.reduce((sum, s) => sum + Number(s.price), 0) || 0;
-            const volume24h = sales24h.reduce((sum, s) => sum + Number(s.price), 0);
-            const volume7d = sales7d.reduce((sum, s) => sum + Number(s.price), 0);
-            const volume24hTo48h = sales48h
-              .filter((s) => !sales24h.includes(s))
-              .reduce((sum, s) => sum + Number(s.price), 0);
-            const volume7dTo14d = sales14d
-              .filter((s) => !sales7d.includes(s))
-              .reduce((sum, s) => sum + Number(s.price), 0);
+// Filter by timestamp directly
+const sales24h = sales?.filter((s) => {
+  const saleTime = new Date(s.created_at).getTime();
+  return saleTime >= oneDayAgo;
+}) || [];
 
-            const volume_change_24h =
-              volume24hTo48h > 0 ? ((volume24h - volume24hTo48h) / volume24hTo48h) * 100 : volume24h > 0 ? Infinity : 0;
-            const volume_change_7d =
-              volume7dTo14d > 0 ? ((volume7d - volume7dTo14d) / volume7dTo14d) * 100 : volume7d > 0 ? Infinity : 0;
+const sales24hTo48h = sales?.filter((s) => {
+  const saleTime = new Date(s.created_at).getTime();
+  return saleTime >= twoDaysAgo && saleTime < oneDayAgo;
+}) || [];
 
+const sales7d = sales?.filter((s) => {
+  const saleTime = new Date(s.created_at).getTime();
+  return saleTime >= sevenDaysAgo;
+}) || [];
+
+const sales7dTo14d = sales?.filter((s) => {
+  const saleTime = new Date(s.created_at).getTime();
+  return saleTime >= fourteenDaysAgo && saleTime < sevenDaysAgo;
+}) || [];
+
+// Calculate volumes correctly
+const totalVolume = sales?.reduce((sum, s) => sum + Number(s.price), 0) || 0;
+const volume24h = sales24h.reduce((sum, s) => sum + Number(s.price), 0);
+const volume7d = sales7d.reduce((sum, s) => sum + Number(s.price), 0);
+const volume24hTo48h = sales24hTo48h.reduce((sum, s) => sum + Number(s.price), 0);
+const volume7dTo14d = sales7dTo14d.reduce((sum, s) => sum + Number(s.price), 0);
+
+// Calculate volume change percentages
+const volume_change_24h =
+  volume24hTo48h > 0 
+    ? ((volume24h - volume24hTo48h) / volume24hTo48h) * 100 
+    : volume24h > 0 ? 100 : 0;  // Changed Infinity to 100 for new collections
+    
+const volume_change_7d =
+  volume7dTo14d > 0 
+    ? ((volume7d - volume7dTo14d) / volume7dTo14d) * 100 
+    : volume7d > 0 ? 100 : 0;  // Changed Infinity to 100 for new collections
             // REMOVED Floor price change calculations
 
             // Get unique holders count from nft_metadata
