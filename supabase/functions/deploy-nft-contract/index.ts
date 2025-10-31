@@ -246,6 +246,11 @@ contract NFTCollection is ERC721, ERC2981, Ownable {
         return baseURI_;
     }
 
+    /// @notice Public getter for baseURI (for explorers to read)
+    function baseURI() public view returns (string memory) {
+        return baseURI_;
+    }
+
     /// @notice Override tokenURI to append .json extension for proper IPFS metadata resolution
     /// @dev Returns baseURI + tokenId + ".json" (e.g., ipfs://CID/0.json)
     function tokenURI(uint256 tokenId) public view override returns (string memory) {

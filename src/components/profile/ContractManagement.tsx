@@ -14,6 +14,7 @@ import { useWallet } from "@/hooks/useWallet";
 import { ContractMetadataManager } from "./ContractMetadataManager";
 import { ContractWhitelistManager } from "./ContractWhitelistManager";
 import { MetadataFolderUpload } from "./MetadataFolderUpload";
+import { MetadataExplorerFix } from "./MetadataExplorerFix";
 import { useSyncMetadata } from "@/hooks/useNFTMetadata";
 
 export function ContractManagement() {
@@ -220,6 +221,9 @@ export function ContractManagement() {
                   <MetadataFolderUpload
                     contractAddress={contract.contract_address}
                     contractName={contract.contract_name}
+                  />
+                  <MetadataExplorerFix
+                    contractAddress={contract.contract_address}
                   />
                   <ContractMetadataManager
                     contractAddress={contract.contract_address}
