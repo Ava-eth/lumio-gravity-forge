@@ -142,9 +142,9 @@ const About = () => {
           
           {content.content && (
             <div
-              className={`${contentSize} text-${content.content_color || 'foreground'} leading-relaxed`}
-              dangerouslySetInnerHTML={{ __html: content.content }}
-            />
+  className={`${contentSize} text-${content.content_color || 'foreground'} max-w-2xl ${textAlign === 'text-center' ? 'mx-auto' : ''} [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_li]:mb-1`}
+  dangerouslySetInnerHTML={{ __html: content.content }}
+/>
           )}
 
           <div className="grid gap-8">
@@ -177,9 +177,9 @@ const About = () => {
 
           {content.content && (
             <div
-              className={`${contentSize} text-${content.content_color || 'foreground'}`}
-              dangerouslySetInnerHTML={{ __html: content.content }}
-            />
+  className={`${contentSize} text-${content.content_color || 'foreground'} max-w-2xl ${textAlign === 'text-center' ? 'mx-auto' : ''} [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_li]:mb-1`}
+  dangerouslySetInnerHTML={{ __html: content.content }}
+/>
           )}
 
           <Card className="rounded-xl border-primary/20">
@@ -210,9 +210,9 @@ const About = () => {
 
           {content.content && (
             <div
-              className={`${contentSize} text-${content.content_color || 'foreground'}`}
-              dangerouslySetInnerHTML={{ __html: content.content }}
-            />
+  className={`${contentSize} text-${content.content_color || 'foreground'} max-w-2xl ${textAlign === 'text-center' ? 'mx-auto' : ''} [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_li]:mb-1`}
+  dangerouslySetInnerHTML={{ __html: content.content }}
+/>
           )}
 
           <ul className="list-disc list-inside text-muted-foreground space-y-1">
@@ -237,7 +237,7 @@ const About = () => {
 
         {content.content && (
           <div
-  className={`${contentSize} text-${content.content_color || 'foreground'} max-w-2xl ${textAlign === 'text-center' ? 'mx-auto' : ''} prose prose-ul:list-disc prose-ol:list-decimal prose-li:ml-4`}
+  className={`${contentSize} text-${content.content_color || 'foreground'} max-w-2xl ${textAlign === 'text-center' ? 'mx-auto' : ''} [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_li]:mb-1`}
   dangerouslySetInnerHTML={{ __html: content.content }}
 />
         )}
