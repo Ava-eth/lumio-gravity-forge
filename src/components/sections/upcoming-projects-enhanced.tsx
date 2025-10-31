@@ -45,6 +45,7 @@ interface UpcomingProject {
   followers: number;
   is_live: boolean;
   contract_address?: string;
+  custom_mint_url?: string;
   mint_price: number;
   currency: string;
   category?: string;
@@ -216,11 +217,15 @@ export function UpcomingProjects() {
   };
 
   const handleMintNow = (project: UpcomingProject) => {
-    if (project.contract_address) {
+    // Priority: custom_mint_url > contract_address route
+    if (project.custom_mint_url) {
+      console.log('Navigating to custom mint URL:', project.custom_mint_url);
+      window.open(project.custom_mint_url, '_blank');
+    } else if (project.contract_address) {
       console.log('Navigating to live mint page:', `/live/${project.contract_address}`);
       navigate(`/live/${project.contract_address}`);
     } else {
-      console.log('No contract address available for project:', project.title);
+      console.log('No contract address or custom URL available for project:', project.title);
       toast({
         title: "Coming Soon",
         description: "Mint page will be available when the contract is deployed",
@@ -554,7 +559,7 @@ export function UpcomingProjects() {
                   {followedProjects.has(selectedProject.id) ? 'Following' : 'Follow Project'}
                 </Button>
 
-                {selectedProject.contract_address && (
+                {(selectedProject.custom_mint_url || selectedProject.contract_address) && (
                   <Button
                     className="flex-1 bg-gradient-to-r from-primary to-accent"
                     onClick={() => handleMintNow(selectedProject)}
