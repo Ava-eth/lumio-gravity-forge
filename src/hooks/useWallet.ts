@@ -151,9 +151,16 @@ export const useWalletConnection = () => {
   };
 
   const disconnectWallet = () => {
-    disconnect();
-    setUser(null);
-  };
+  // Clear all wallet state
+  disconnect();
+  setUser(null);
+  setLoading(false);
+  
+  // Clear any cached data (optional but recommended)
+  if (typeof window !== 'undefined') {
+    sessionStorage.clear();
+  }
+};
 
   const refreshUser = async () => {
     if (address) {
