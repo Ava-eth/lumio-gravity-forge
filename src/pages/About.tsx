@@ -237,9 +237,9 @@ const About = () => {
 
         {content.content && (
           <div
-            className={`${contentSize} text-${content.content_color || 'foreground'} max-w-2xl ${textAlign === 'text-center' ? 'mx-auto' : ''}`}
-            dangerouslySetInnerHTML={{ __html: content.content }}
-          />
+  className={`${contentSize} text-${content.content_color || 'foreground'} max-w-2xl ${textAlign === 'text-center' ? 'mx-auto' : ''} prose prose-ul:list-disc prose-ol:list-decimal prose-li:ml-4`}
+  dangerouslySetInnerHTML={{ __html: content.content }}
+/>
         )}
       </section>
     );
