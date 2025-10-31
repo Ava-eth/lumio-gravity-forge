@@ -77,7 +77,7 @@ export function useHistoricalActivities(walletAddress?: string) {
           client.getLogs({
             address: MARKETPLACE_CONTRACT_ADDRESS,
             event: parseAbiItem('event NFTListed(address indexed seller, address indexed collection, uint256 indexed tokenId, uint256 price, bool isPrivate, address allowedBuyer)'),
-            args: { seller: walletAddress },
+            args: { seller: walletAddress as `0x${string}` },
             fromBlock,
             toBlock: 'latest',
           }),
@@ -92,7 +92,7 @@ export function useHistoricalActivities(walletAddress?: string) {
           client.getLogs({
             address: MARKETPLACE_CONTRACT_ADDRESS,
             event: parseAbiItem('event NFTDelisted(address indexed seller, address indexed collection, uint256 indexed tokenId)'),
-            args: { seller: walletAddress },
+            args: { seller: walletAddress as `0x${string}` },
             fromBlock,
             toBlock: 'latest',
           }),
@@ -100,7 +100,7 @@ export function useHistoricalActivities(walletAddress?: string) {
           client.getLogs({
             address: MARKETPLACE_CONTRACT_ADDRESS,
             event: parseAbiItem('event OfferMade(address indexed buyer, address indexed collection, uint256 indexed tokenId, uint256 offerAmount, uint256 expiresAt)'),
-            args: { buyer: walletAddress },
+            args: { buyer: walletAddress as `0x${string}` },
             fromBlock,
             toBlock: 'latest',
           }),
@@ -115,7 +115,7 @@ export function useHistoricalActivities(walletAddress?: string) {
           client.getLogs({
             address: MARKETPLACE_CONTRACT_ADDRESS,
             event: parseAbiItem('event AuctionCreated(address indexed seller, address indexed collection, uint256 indexed tokenId, uint256 startingBid, uint256 duration)'),
-            args: { seller: walletAddress },
+            args: { seller: walletAddress as `0x${string}` },
             fromBlock,
             toBlock: 'latest',
           }),
@@ -137,7 +137,7 @@ export function useHistoricalActivities(walletAddress?: string) {
           client.getLogs({
             address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
             event: parseAbiItem('event CollectionDeployed(address indexed deployer, address indexed collection, string name, string symbol)'),
-            args: { deployer: walletAddress },
+            args: { deployer: walletAddress as `0x${string}` },
             fromBlock,
             toBlock: 'latest',
           }),
@@ -168,7 +168,7 @@ export function useHistoricalActivities(walletAddress?: string) {
 
         // Get user_id for this wallet
         const { data: userData } = await supabase
-          .from('user_profiles')
+          .from('users')
           .select('id')
           .eq('wallet_address', walletAddress.toLowerCase())
           .single();

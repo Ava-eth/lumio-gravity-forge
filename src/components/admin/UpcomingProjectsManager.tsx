@@ -150,7 +150,7 @@ export function UpcomingProjectsManager() {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setProjects(data || []);
+      setProjects((data || []) as UpcomingProject[]);
     } catch (error) {
       console.error('Error fetching projects:', error);
       toast({
