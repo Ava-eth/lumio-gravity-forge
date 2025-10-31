@@ -27,7 +27,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   Plus, Edit, Trash2, Calendar, Users, Loader2, Search, 
   Upload, Eye, BarChart3, Twitter, Globe, MessageCircle,
-  Image as ImageIcon, X, Check, Clock, TrendingUp, Heart
+  Image as ImageIcon, X, Check, Clock, TrendingUp, Heart, ExternalLink
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -45,6 +45,7 @@ interface UpcomingProject {
   is_live: boolean;
   creator_wallet: string;
   contract_address?: string;
+  custom_mint_url?: string;
   mint_price: number;
   currency: string;
   category?: string;
@@ -67,6 +68,7 @@ interface ProjectFormData {
   currency: string;
   category: string;
   contract_address: string;
+  custom_mint_url: string;
   is_live: boolean;
   featured: boolean;
   twitter: string;
@@ -100,6 +102,7 @@ export function UpcomingProjectsManagerEnhanced() {
     currency: 'G',
     category: '',
     contract_address: '',
+    custom_mint_url: '',
     is_live: false,
     featured: false,
     twitter: '',
@@ -243,6 +246,7 @@ export function UpcomingProjectsManagerEnhanced() {
         currency: formData.currency,
         category: formData.category || null,
         contract_address: formData.contract_address || null,
+        custom_mint_url: formData.custom_mint_url || null,
         is_live: formData.is_live,
         featured: formData.featured,
         social_links: socialLinks,
@@ -402,6 +406,7 @@ export function UpcomingProjectsManagerEnhanced() {
       currency: project.currency,
       category: project.category || '',
       contract_address: project.contract_address || '',
+      custom_mint_url: project.custom_mint_url || '',
       is_live: project.is_live,
       featured: project.featured,
       twitter: project.social_links?.twitter || '',
@@ -719,6 +724,23 @@ export function UpcomingProjectsManagerEnhanced() {
                           onChange={(e) => setFormData(prev => ({ ...prev, website: e.target.value }))}
                         />
                       </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="custom_mint_url">Custom Mint Page URL (Optional)</Label>
+                      <div className="flex items-center gap-2">
+                        <ExternalLink className="w-4 h-4 text-muted-foreground" />
+                        <Input
+                          id="custom_mint_url"
+                          type="url"
+                          placeholder="https://your-custom-mint-page.com"
+                          value={formData.custom_mint_url}
+                          onChange={(e) => setFormData(prev => ({ ...prev, custom_mint_url: e.target.value }))}
+                        />
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        If provided, this URL will open instead of the default /live/:contractAddress page
+                      </p>
                     </div>
 
                     <div className="pt-4 border-t">
