@@ -176,14 +176,16 @@ export default function Profile() {
           table: "nft_metadata"
         },
         () => {
+          // Refresh both listings AND wallet NFTs when metadata changes
           refreshListings();
+          refetchMetadata();
         }
       )
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [targetAddress, refreshListings]);
+  }, [targetAddress, refreshListings, refetchMetadata]);
 
   // Auto-sync blockchain activities on profile load
   useEffect(() => {
@@ -949,7 +951,14 @@ export default function Profile() {
                             }}
                             showActions={isOwnProfile}
                             canSell={isOwnProfile}
-                            onUpdate={() => {}}
+                            onUpdate={async () => {
+                              // Refresh wallet NFTs and listings after listing/delisting
+                              await Promise.all([
+                                refetchMetadata(),
+                                refreshListings(),
+                                queryClient.invalidateQueries({ queryKey: ["wallet-nfts-metadata", targetAddress?.toLowerCase()] })
+                              ]);
+                            }}
                           />
                         </div>
                       ))}

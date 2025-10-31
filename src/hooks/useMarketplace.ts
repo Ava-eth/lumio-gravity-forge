@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react'
 import { useWriteContract, useWaitForTransactionReceipt, useAccount, useReadContract, useSwitchChain } from 'wagmi'
+import { useQueryClient } from '@tanstack/react-query'
 import { gravityChain } from '@/config/wagmi'
 import { useToast } from '@/components/ui/use-toast'
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts'
 
 export const useMarketplace = () => {
   const { toast } = useToast()
+  const queryClient = useQueryClient()
   const { address, chain } = useAccount()
   const { switchChainAsync } = useSwitchChain()
   const { writeContractAsync, data: hash, isPending } = useWriteContract()
@@ -79,6 +81,7 @@ export const useMarketplace = () => {
       
       // Sync ownership to database after successful listing
       const { supabase } = await import('@/integrations/supabase/client')
+      
       await supabase
         .from('nft_metadata')
         .update({ 
@@ -89,6 +92,13 @@ export const useMarketplace = () => {
         })
         .eq('collection_address', collectionAddress.toLowerCase())
         .eq('token_id', Number(tokenId))
+      
+      // Invalidate wallet NFTs cache to trigger refresh
+      if (address) {
+        queryClient.invalidateQueries({ 
+          queryKey: ['wallet-nfts-metadata', address.toLowerCase()] 
+        })
+      }
       
       toast({
         title: "NFT Listed",
@@ -153,6 +163,11 @@ export const useMarketplace = () => {
           transaction_hash: txHash,
           nft_name: metadata?.name,
           nft_image_url: metadata?.image_url
+        })
+        
+        // Invalidate wallet NFTs cache to trigger refresh
+        queryClient.invalidateQueries({ 
+          queryKey: ['wallet-nfts-metadata', userAddress.toLowerCase()] 
         })
       }
       
