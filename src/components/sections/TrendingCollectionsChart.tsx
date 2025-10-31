@@ -1,11 +1,37 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { TrendingUp } from "lucide-react";
+import { TrendingUp, ChevronRight, ChevronLeft } from "lucide-react";
 import { useBlockchainCollectionStats } from "@/hooks/useBlockchainCollectionStats";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+
+const COLLECTIONS_PER_PAGE = 5;
 
 export default function TrendingCollectionsChart() {
   const navigate = useNavigate();
+  const [currentPage, setCurrentPage] = useState(1);
   const { data: collections, isLoading, error } = useBlockchainCollectionStats();
+
+  // Pagination calculations
+  const totalPages = collections ? Math.ceil(collections.length / COLLECTIONS_PER_PAGE) : 0;
+  const startIndex = (currentPage - 1) * COLLECTIONS_PER_PAGE;
+  const endIndex = startIndex + COLLECTIONS_PER_PAGE;
+  const currentCollections = collections?.slice(startIndex, endIndex) || [];
+
+  const handleNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage((prev) => prev + 1);
+      // Smooth scroll to section
+      document.getElementById("collection-stats")?.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
+  const handlePrevPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage((prev) => prev - 1);
+      document.getElementById("collection-stats")?.scrollIntoView({ behavior: "smooth" });
+    }
+  };
 
   if (isLoading) {
     return (
@@ -54,7 +80,7 @@ export default function TrendingCollectionsChart() {
   }
 
   return (
-    <section className="relative py-6 px-[16px] space-y-4">
+    <section id="collection-stats" className="relative py-6 px-[16px] space-y-4">
       <div className="text-left mb-6">
         <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
           <TrendingUp className="w-6 h-6" />
@@ -75,6 +101,13 @@ export default function TrendingCollectionsChart() {
               Live Stats (updates every 5 min)
             </span>
           </div>
+          
+          {/* Page indicator */}
+          {totalPages > 1 && (
+            <span className="text-xs text-muted-foreground">
+              Showing {startIndex + 1}-{Math.min(endIndex, collections?.length || 0)} of {collections?.length || 0}
+            </span>
+          )}
         </div>
         <table className="min-w-full text-sm">
           <thead className="bg-accent/50 text-muted-foreground uppercase text-xs border-b border-border">
@@ -87,7 +120,8 @@ export default function TrendingCollectionsChart() {
             </tr>
           </thead>
           <tbody className="bg-background/50">
-            {collections.map((col, i) => {
+            {currentCollections.map((col, i) => {
+              const globalIndex = startIndex + i;
               return (
                 <tr
                   key={col.collection_address}
@@ -112,7 +146,7 @@ export default function TrendingCollectionsChart() {
                       </div>
                       <div>
                         <span className="font-semibold text-foreground block">{col.collection_name}</span>
-                        <span className="text-xs text-muted-foreground">#{i + 1}</span>
+                        <span className="text-xs text-muted-foreground">#{globalIndex + 1}</span>
                       </div>
                     </div>
                   </td>
@@ -142,6 +176,40 @@ export default function TrendingCollectionsChart() {
           </tbody>
         </table>
       </div>
+
+      {/* Pagination Controls */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-4 mt-6">
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={handlePrevPage}
+            disabled={currentPage === 1}
+            className="gap-2"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            Previous
+          </Button>
+          
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">
+              Page <span className="font-semibold text-foreground">{currentPage}</span> of{" "}
+              <span className="font-semibold text-foreground">{totalPages}</span>
+            </span>
+          </div>
+
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={handleNextPage}
+            disabled={currentPage === totalPages}
+            className="gap-2"
+          >
+            Next
+            <ChevronRight className="w-4 h-4" />
+          </Button>
+        </div>
+      )}
     </section>
   );
 }
