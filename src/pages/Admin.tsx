@@ -1,5 +1,5 @@
 import { useAdminPrivileges } from '@/hooks/useAdminPrivileges';
-import { UpcomingProjectsManager } from '@/components/admin/UpcomingProjectsManager';
+import { UpcomingProjectsManagerEnhanced } from '@/components/admin/UpcomingProjectsManagerEnhanced';
 import { SpotlightManager } from '@/components/admin/SpotlightManager';
 import { ContractsManager } from '@/components/admin/ContractsManager';
 import { AdminManager } from '@/components/admin/AdminManager';
@@ -113,7 +113,7 @@ export default function Admin() {
           </TabsList>
 
           <TabsContent value="projects">
-            <UpcomingProjectsManager />
+            <UpcomingProjectsManagerEnhanced />
           </TabsContent>
 
           <TabsContent value="spotlight">
