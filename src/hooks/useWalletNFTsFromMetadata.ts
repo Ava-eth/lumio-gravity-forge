@@ -32,6 +32,7 @@ export function useWalletNFTsFromMetadata(walletAddress?: string) {
         .from('nft_metadata')
         .select('*')
         .eq('owner_address', walletAddress.toLowerCase())
+        .eq('is_listed', false) // Explicitly filter out listed NFTs
         .order('last_synced_at', { ascending: false });
 
       if (error) throw error;
@@ -55,7 +56,8 @@ export function useWalletNFTsFromMetadata(walletAddress?: string) {
       }));
     },
     enabled: !!walletAddress,
-    staleTime: 1000 * 30, // Cache for 30 seconds
+    staleTime: 0, // Don't cache - always fetch fresh data
+    gcTime: 0, // Don't keep in cache after component unmounts
   });
 
   return {
