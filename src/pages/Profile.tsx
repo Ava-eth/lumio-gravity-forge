@@ -135,22 +135,23 @@ export default function Profile() {
     enabled: contracts.length > 0
   });
 
-  // Use nft_metadata as primary source (real blockchain data)
-  const {
-    nfts: metadataNFTs,
-    isLoading: isLoadingMetadataNFTs,
-    refetch: refetchMetadata
-  } = useWalletNFTsFromMetadata(targetAddress);
-
-  // Fallback to legacy wallet NFTs hook
+  // Use blockchain-based hook as primary source (reads directly from chain)
   const {
     nfts: legacyWalletNFTs,
     loading: isLoadingWalletNFTs,
     refetch: refreshLegacyWalletNFTs
   } = useWalletNFTs(targetAddress);
 
-  // Combine metadata NFTs (primary) with legacy NFTs (fallback)
-  const walletNFTs = metadataNFTs.length > 0 ? metadataNFTs : legacyWalletNFTs;
+  // Fallback to nft_metadata table (database cache)
+  const {
+    nfts: metadataNFTs,
+    isLoading: isLoadingMetadataNFTs,
+    refetch: refetchMetadata
+  } = useWalletNFTsFromMetadata(targetAddress);
+
+  // Use blockchain data as primary, metadata as fallback
+  // This ensures we always show real-time ownership from the blockchain
+  const walletNFTs = legacyWalletNFTs.length > 0 ? legacyWalletNFTs : metadataNFTs;
 
   const {
     listings: userListings,
@@ -178,14 +179,14 @@ export default function Profile() {
         () => {
           // Refresh both listings AND wallet NFTs when metadata changes
           refreshListings();
-          refetchMetadata();
+          refreshLegacyWalletNFTs(); // Use blockchain-based refresh
         }
       )
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [targetAddress, refreshListings, refetchMetadata]);
+  }, [targetAddress, refreshListings, refreshLegacyWalletNFTs]);
 
   // Auto-sync blockchain activities on profile load
   useEffect(() => {
@@ -952,11 +953,10 @@ export default function Profile() {
                             showActions={isOwnProfile}
                             canSell={isOwnProfile}
                             onUpdate={async () => {
-                              // Refresh wallet NFTs and listings after listing/delisting
+                              // Refresh wallet NFTs from blockchain and listings after listing/delisting
                               await Promise.all([
-                                refetchMetadata(),
+                                refreshLegacyWalletNFTs(), // Read directly from blockchain
                                 refreshListings(),
-                                queryClient.invalidateQueries({ queryKey: ["wallet-nfts-metadata", targetAddress?.toLowerCase()] })
                               ]);
                             }}
                           />
