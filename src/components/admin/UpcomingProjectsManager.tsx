@@ -25,16 +25,11 @@ import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  Plus, Edit, Trash2, Calendar, Users, Loader2, Search, 
-  Upload, Eye, BarChart3, Twitter, Globe, MessageCircle,
-  Image as ImageIcon, X, Check, Clock, TrendingUp, Heart, ExternalLink
-} from 'lucide-react';
+import { Plus, Edit, Trash2, Calendar, Users, Loader2, Search, Upload, Eye, BarChart3, Twitter, Globe, MessageCircle, Image as ImageIcon, X, Check, Clock, TrendingUp, Heart, ExternalLink } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAdminPrivileges } from '@/hooks/useAdminPrivileges';
 import { useWallet } from '@/hooks/useWallet';
-
 interface UpcomingProject {
   id: string;
   title: string;
@@ -58,7 +53,6 @@ interface UpcomingProject {
   };
   created_at: string;
 }
-
 interface ProjectFormData {
   title: string;
   description: string;
@@ -76,7 +70,6 @@ interface ProjectFormData {
   discord: string;
   website: string;
 }
-
 export function UpcomingProjectsManager() {
   const [projects, setProjects] = useState<UpcomingProject[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -90,10 +83,16 @@ export function UpcomingProjectsManager() {
   const [selectedProjects, setSelectedProjects] = useState<Set<string>>(new Set());
   const [activeTab, setActiveTab] = useState("basic");
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { toast } = useToast();
-  const { canManageUpcoming, isAdmin } = useAdminPrivileges();
-  const { address } = useWallet();
-
+  const {
+    toast
+  } = useToast();
+  const {
+    canManageUpcoming,
+    isAdmin
+  } = useAdminPrivileges();
+  const {
+    address
+  } = useWallet();
   const [formData, setFormData] = useState<ProjectFormData>({
     title: '',
     description: '',
@@ -109,46 +108,38 @@ export function UpcomingProjectsManager() {
     featured: false,
     twitter: '',
     discord: '',
-    website: '',
+    website: ''
   });
-
-  const categories = [
-    'Art', 'Gaming', 'PFP', 'Music', 'Utility', 'Collectibles', 'Metaverse', 'Sports', 'Photography', 'Other'
-  ];
-
+  const categories = ['Art', 'Gaming', 'PFP', 'Music', 'Utility', 'Collectibles', 'Metaverse', 'Sports', 'Photography', 'Other'];
   useEffect(() => {
     if (canManageUpcoming) {
       fetchProjects();
     }
   }, [canManageUpcoming]);
-
   const searchContracts = async (search: string) => {
     if (search.length < 3) {
       setUserContracts([]);
       return;
     }
-
     try {
-      const { data, error } = await supabase
-        .from('user_contracts')
-        .select('*, users!user_contracts_user_id_fkey(display_name, wallet_address)')
-        .or(`contract_address.ilike.%${search}%,contract_name.ilike.%${search}%`)
-        .limit(20);
-
+      const {
+        data,
+        error
+      } = await supabase.from('user_contracts').select('*, users!user_contracts_user_id_fkey(display_name, wallet_address)').or(`contract_address.ilike.%${search}%,contract_name.ilike.%${search}%`).limit(20);
       if (error) throw error;
       setUserContracts(data || []);
     } catch (error) {
       console.error('Error searching contracts:', error);
     }
   };
-
   const fetchProjects = async () => {
     try {
-      const { data, error } = await supabase
-        .from('upcoming_projects')
-        .select('*')
-        .order('created_at', { ascending: false });
-
+      const {
+        data,
+        error
+      } = await supabase.from('upcoming_projects').select('*').order('created_at', {
+        ascending: false
+      });
       if (error) throw error;
       setProjects((data || []) as UpcomingProject[]);
     } catch (error) {
@@ -156,13 +147,12 @@ export function UpcomingProjectsManager() {
       toast({
         title: 'Error',
         description: 'Failed to load upcoming projects',
-        variant: 'destructive',
+        variant: 'destructive'
       });
     } finally {
       setIsLoading(false);
     }
   };
-
   const handleImageUpload = async (file: File) => {
     if (!file) return;
 
@@ -171,7 +161,7 @@ export function UpcomingProjectsManager() {
       toast({
         title: 'Invalid file',
         description: 'Please upload an image file',
-        variant: 'destructive',
+        variant: 'destructive'
       });
       return;
     }
@@ -181,36 +171,39 @@ export function UpcomingProjectsManager() {
       toast({
         title: 'File too large',
         description: 'Please upload an image smaller than 5MB',
-        variant: 'destructive',
+        variant: 'destructive'
       });
       return;
     }
-
     setIsUploading(true);
     try {
       // Convert file to base64
       const reader = new FileReader();
       reader.readAsDataURL(file);
-      
       reader.onload = async () => {
         const base64 = reader.result as string;
-        
+
         // Upload to IPFS via edge function
-        const { data, error } = await supabase.functions.invoke('upload-to-ipfs', {
-          body: { file: base64, filename: file.name }
+        const {
+          data,
+          error
+        } = await supabase.functions.invoke('upload-to-ipfs', {
+          body: {
+            file: base64,
+            filename: file.name
+          }
         });
-
         if (error) throw error;
-
         const ipfsUrl = `https://ipfs.io/ipfs/${data.cid}`;
-        setFormData(prev => ({ ...prev, image_url: ipfsUrl }));
-
+        setFormData(prev => ({
+          ...prev,
+          image_url: ipfsUrl
+        }));
         toast({
           title: 'Success',
-          description: 'Image uploaded to IPFS',
+          description: 'Image uploaded to IPFS'
         });
       };
-
       reader.onerror = () => {
         throw new Error('Failed to read file');
       };
@@ -219,25 +212,22 @@ export function UpcomingProjectsManager() {
       toast({
         title: 'Upload failed',
         description: error.message || 'Failed to upload image',
-        variant: 'destructive',
+        variant: 'destructive'
       });
     } finally {
       setIsUploading(false);
     }
   };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!address || !canManageUpcoming) return;
-
     setIsSubmitting(true);
     try {
       const socialLinks = {
         twitter: formData.twitter || undefined,
         discord: formData.discord || undefined,
-        website: formData.website || undefined,
+        website: formData.website || undefined
       };
-
       const projectData = {
         title: formData.title,
         description: formData.description,
@@ -253,32 +243,27 @@ export function UpcomingProjectsManager() {
         featured: formData.featured,
         social_links: socialLinks,
         creator_wallet: address,
-        followers: editingProject?.followers || 0,
+        followers: editingProject?.followers || 0
       };
-
       if (editingProject) {
-        const { error } = await supabase
-          .from('upcoming_projects')
-          .update(projectData)
-          .eq('id', editingProject.id);
-
+        const {
+          error
+        } = await supabase.from('upcoming_projects').update(projectData).eq('id', editingProject.id);
         if (error) throw error;
         toast({
           title: 'Success',
-          description: 'Project updated successfully',
+          description: 'Project updated successfully'
         });
       } else {
-        const { error } = await supabase
-          .from('upcoming_projects')
-          .insert([projectData]);
-
+        const {
+          error
+        } = await supabase.from('upcoming_projects').insert([projectData]);
         if (error) throw error;
         toast({
           title: 'Success',
-          description: 'Project created successfully',
+          description: 'Project created successfully'
         });
       }
-
       setIsDialogOpen(false);
       resetForm();
       fetchProjects();
@@ -287,29 +272,23 @@ export function UpcomingProjectsManager() {
       toast({
         title: 'Error',
         description: error.message || 'Failed to save project',
-        variant: 'destructive',
+        variant: 'destructive'
       });
     } finally {
       setIsSubmitting(false);
     }
   };
-
   const handleDelete = async (projectId: string) => {
     if (!canManageUpcoming) return;
-
     if (!confirm('Are you sure you want to delete this project?')) return;
-
     try {
-      const { error } = await supabase
-        .from('upcoming_projects')
-        .delete()
-        .eq('id', projectId);
-
+      const {
+        error
+      } = await supabase.from('upcoming_projects').delete().eq('id', projectId);
       if (error) throw error;
-      
       toast({
         title: 'Success',
-        description: 'Project deleted successfully',
+        description: 'Project deleted successfully'
       });
       fetchProjects();
     } catch (error: any) {
@@ -317,27 +296,21 @@ export function UpcomingProjectsManager() {
       toast({
         title: 'Error',
         description: error.message || 'Failed to delete project',
-        variant: 'destructive',
+        variant: 'destructive'
       });
     }
   };
-
   const handleBulkDelete = async () => {
     if (selectedProjects.size === 0) return;
-
     if (!confirm(`Delete ${selectedProjects.size} selected projects?`)) return;
-
     try {
-      const { error } = await supabase
-        .from('upcoming_projects')
-        .delete()
-        .in('id', Array.from(selectedProjects));
-
+      const {
+        error
+      } = await supabase.from('upcoming_projects').delete().in('id', Array.from(selectedProjects));
       if (error) throw error;
-
       toast({
         title: 'Success',
-        description: `Deleted ${selectedProjects.size} projects`,
+        description: `Deleted ${selectedProjects.size} projects`
       });
       setSelectedProjects(new Set());
       fetchProjects();
@@ -345,25 +318,22 @@ export function UpcomingProjectsManager() {
       toast({
         title: 'Error',
         description: 'Failed to delete projects',
-        variant: 'destructive',
+        variant: 'destructive'
       });
     }
   };
-
   const handleBulkFeature = async (featured: boolean) => {
     if (selectedProjects.size === 0) return;
-
     try {
-      const { error } = await supabase
-        .from('upcoming_projects')
-        .update({ featured })
-        .in('id', Array.from(selectedProjects));
-
+      const {
+        error
+      } = await supabase.from('upcoming_projects').update({
+        featured
+      }).in('id', Array.from(selectedProjects));
       if (error) throw error;
-
       toast({
         title: 'Success',
-        description: `${featured ? 'Featured' : 'Unfeatured'} ${selectedProjects.size} projects`,
+        description: `${featured ? 'Featured' : 'Unfeatured'} ${selectedProjects.size} projects`
       });
       setSelectedProjects(new Set());
       fetchProjects();
@@ -371,11 +341,10 @@ export function UpcomingProjectsManager() {
       toast({
         title: 'Error',
         description: 'Failed to update projects',
-        variant: 'destructive',
+        variant: 'destructive'
       });
     }
   };
-
   const resetForm = () => {
     setFormData({
       title: '',
@@ -392,12 +361,11 @@ export function UpcomingProjectsManager() {
       featured: false,
       twitter: '',
       discord: '',
-      website: '',
+      website: ''
     });
     setEditingProject(null);
     setActiveTab('basic');
   };
-
   const openEditDialog = (project: UpcomingProject) => {
     setEditingProject(project);
     setActiveTab('basic');
@@ -416,43 +384,34 @@ export function UpcomingProjectsManager() {
       featured: project.featured,
       twitter: project.social_links?.twitter || '',
       discord: project.social_links?.discord || '',
-      website: project.social_links?.website || '',
+      website: project.social_links?.website || ''
     });
     setIsDialogOpen(true);
   };
-
   const getTimeUntilMint = (mintDate: string) => {
     const diff = new Date(mintDate).getTime() - Date.now();
     if (diff < 0) return 'Minting now';
-    
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
     if (days > 0) return `${days}d`;
-    
     const hours = Math.floor(diff / (1000 * 60 * 60));
     return `${hours}h`;
   };
-
   if (!isAdmin) {
-    return (
-      <Card>
+    return <Card>
         <CardContent className="p-6">
           <p className="text-center text-muted-foreground">
             Access denied. Admin privileges required.
           </p>
         </CardContent>
-      </Card>
-    );
+      </Card>;
   }
-
   const stats = {
     total: projects.length,
     live: projects.filter(p => p.is_live).length,
     featured: projects.filter(p => p.featured).length,
-    totalFollowers: projects.reduce((sum, p) => sum + (p.followers || 0), 0),
+    totalFollowers: projects.reduce((sum, p) => sum + (p.followers || 0), 0)
   };
-
-  return (
-    <div className="space-y-6">
+  return <div className="space-y-6">
       {/* Header & Stats */}
       <div>
         <div className="flex items-center justify-between mb-4">
@@ -485,91 +444,56 @@ export function UpcomingProjectsManager() {
                   <TabsContent value="basic" className="space-y-4">
                     <div className="space-y-2">
                       <Label htmlFor="title">Project Title *</Label>
-                      <Input
-                        id="title"
-                        value={formData.title}
-                        onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                        placeholder="e.g., Lumio Punks"
-                        required
-                      />
+                      <Input id="title" value={formData.title} onChange={e => setFormData(prev => ({
+                      ...prev,
+                      title: e.target.value
+                    }))} placeholder="e.g., Lumio Punks" required />
                     </div>
 
                     <div className="space-y-2">
                       <Label htmlFor="description">Description</Label>
-                      <Textarea
-                        id="description"
-                        value={formData.description}
-                        onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                        placeholder="Describe the project..."
-                        rows={4}
-                      />
+                      <Textarea id="description" value={formData.description} onChange={e => setFormData(prev => ({
+                      ...prev,
+                      description: e.target.value
+                    }))} placeholder="Describe the project..." rows={4} />
                     </div>
 
                     <div className="space-y-2">
                       <Label>Banner Image</Label>
                       <div className="flex gap-2">
-                        <Input
-                          type="url"
-                          value={formData.image_url}
-                          onChange={(e) => setFormData(prev => ({ ...prev, image_url: e.target.value }))}
-                          placeholder="https://... or ipfs://..."
-                        />
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) handleImageUpload(file);
-                          }}
-                        />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => fileInputRef.current?.click()}
-                          disabled={isUploading}
-                        >
-                          {isUploading ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                          ) : (
-                            <Upload className="w-4 h-4" />
-                          )}
+                        <Input type="url" value={formData.image_url} onChange={e => setFormData(prev => ({
+                        ...prev,
+                        image_url: e.target.value
+                      }))} placeholder="https://... or ipfs://..." />
+                        <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={e => {
+                        const file = e.target.files?.[0];
+                        if (file) handleImageUpload(file);
+                      }} />
+                        <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isUploading}>
+                          {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
                         </Button>
                       </div>
-                      {formData.image_url && (
-                        <img
-                          src={formData.image_url}
-                          alt="Preview"
-                          className="w-full h-32 object-cover rounded-lg mt-2"
-                        />
-                      )}
+                      {formData.image_url && <img src={formData.image_url} alt="Preview" className="w-full h-32 object-cover rounded-lg mt-2" />}
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label htmlFor="category">Category</Label>
-                        <select
-                          id="category"
-                          value={formData.category}
-                          onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}
-                          className="w-full px-3 py-2 border rounded-md"
-                        >
+                        <select id="category" value={formData.category} onChange={e => setFormData(prev => ({
+                        ...prev,
+                        category: e.target.value
+                      }))} className="w-full px-3 py-2 border rounded-md bg-slate-900">
                           <option value="">Select category...</option>
-                          {categories.map(cat => (
-                            <option key={cat} value={cat}>{cat}</option>
-                          ))}
+                          {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
                         </select>
                       </div>
 
                       <div className="space-y-2">
                         <Label htmlFor="currency">Currency</Label>
-                        <select
-                          id="currency"
-                          value={formData.currency}
-                          onChange={(e) => setFormData(prev => ({ ...prev, currency: e.target.value }))}
-                          className="w-full px-3 py-2 border rounded-md"
-                        >
+                        <select id="currency" value={formData.currency} onChange={e => setFormData(prev => ({
+                        ...prev,
+                        currency: e.target.value
+                      }))} className="w-full px-3 py-2 border rounded-md bg-slate-900">
                           <option value="G">G</option>
                           <option value="ETH">ETH</option>
                           <option value="USDC">USDC</option>
@@ -584,104 +508,78 @@ export function UpcomingProjectsManager() {
                       <Label htmlFor="contract_search">Search Contract</Label>
                       <div className="relative">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="contract_search"
-                          placeholder="Search by address or name..."
-                          value={searchTerm}
-                          onChange={(e) => {
-                            setSearchTerm(e.target.value);
-                            searchContracts(e.target.value);
-                          }}
-                          className="pl-9"
-                        />
+                        <Input id="contract_search" placeholder="Search by address or name..." value={searchTerm} onChange={e => {
+                        setSearchTerm(e.target.value);
+                        searchContracts(e.target.value);
+                      }} className="pl-9" />
                       </div>
-                      {searchTerm.length > 2 && userContracts.length > 0 && (
-                        <div className="max-h-40 overflow-y-auto border rounded-md">
-                          {userContracts.map((contract: any) => (
-                            <div
-                              key={contract.id}
-                              className="p-3 hover:bg-muted cursor-pointer border-b last:border-0"
-                              onClick={() => {
-                                setFormData(prev => ({
-                                  ...prev,
-                                  contract_address: contract.contract_address,
-                                  title: prev.title || contract.contract_name,
-                                  total_supply: contract.max_supply.toString(),
-                                  mint_price: contract.mint_price.toString(),
-                                }));
-                                setSearchTerm(contract.contract_name);
-                                setUserContracts([]);
-                              }}
-                            >
+                      {searchTerm.length > 2 && userContracts.length > 0 && <div className="max-h-40 overflow-y-auto border rounded-md">
+                          {userContracts.map((contract: any) => <div key={contract.id} className="p-3 hover:bg-muted cursor-pointer border-b last:border-0" onClick={() => {
+                        setFormData(prev => ({
+                          ...prev,
+                          contract_address: contract.contract_address,
+                          title: prev.title || contract.contract_name,
+                          total_supply: contract.max_supply.toString(),
+                          mint_price: contract.mint_price.toString()
+                        }));
+                        setSearchTerm(contract.contract_name);
+                        setUserContracts([]);
+                      }}>
                               <div className="font-medium">{contract.contract_name}</div>
                               <div className="text-xs text-muted-foreground font-mono">
                                 {contract.contract_address.slice(0, 10)}...{contract.contract_address.slice(-8)}
                               </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
+                            </div>)}
+                        </div>}
                     </div>
 
                     <div className="space-y-2">
                       <Label htmlFor="contract_address">Contract Address (Manual)</Label>
-                      <Input
-                        id="contract_address"
-                        placeholder="0x..."
-                        value={formData.contract_address}
-                        onChange={(e) => setFormData(prev => ({ ...prev, contract_address: e.target.value }))}
-                        className="font-mono text-sm"
-                      />
+                      <Input id="contract_address" placeholder="0x..." value={formData.contract_address} onChange={e => setFormData(prev => ({
+                      ...prev,
+                      contract_address: e.target.value
+                    }))} className="font-mono text-sm" />
                     </div>
 
                     <div className="grid grid-cols-3 gap-4">
                       <div className="space-y-2">
                         <Label htmlFor="mint_date">Mint Date & Time</Label>
-                        <Input
-                          id="mint_date"
-                          type="datetime-local"
-                          value={formData.mint_date}
-                          onChange={(e) => setFormData(prev => ({ ...prev, mint_date: e.target.value }))}
-                        />
+                        <Input id="mint_date" type="datetime-local" value={formData.mint_date} onChange={e => setFormData(prev => ({
+                        ...prev,
+                        mint_date: e.target.value
+                      }))} />
                       </div>
 
                       <div className="space-y-2">
                         <Label htmlFor="total_supply">Total Supply</Label>
-                        <Input
-                          id="total_supply"
-                          type="number"
-                          value={formData.total_supply}
-                          onChange={(e) => setFormData(prev => ({ ...prev, total_supply: e.target.value }))}
-                        />
+                        <Input id="total_supply" type="number" value={formData.total_supply} onChange={e => setFormData(prev => ({
+                        ...prev,
+                        total_supply: e.target.value
+                      }))} />
                       </div>
 
                       <div className="space-y-2">
                         <Label htmlFor="mint_price">Mint Price</Label>
-                        <Input
-                          id="mint_price"
-                          type="number"
-                          step="0.001"
-                          value={formData.mint_price}
-                          onChange={(e) => setFormData(prev => ({ ...prev, mint_price: e.target.value }))}
-                        />
+                        <Input id="mint_price" type="number" step="0.001" value={formData.mint_price} onChange={e => setFormData(prev => ({
+                        ...prev,
+                        mint_price: e.target.value
+                      }))} />
                       </div>
                     </div>
 
                     <div className="flex items-center gap-6">
                       <div className="flex items-center space-x-2">
-                        <Switch
-                          id="is_live"
-                          checked={formData.is_live}
-                          onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_live: checked }))}
-                        />
+                        <Switch id="is_live" checked={formData.is_live} onCheckedChange={checked => setFormData(prev => ({
+                        ...prev,
+                        is_live: checked
+                      }))} />
                         <Label htmlFor="is_live">Live Now</Label>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <Switch
-                          id="featured"
-                          checked={formData.featured}
-                          onCheckedChange={(checked) => setFormData(prev => ({ ...prev, featured: checked }))}
-                        />
+                        <Switch id="featured" checked={formData.featured} onCheckedChange={checked => setFormData(prev => ({
+                        ...prev,
+                        featured: checked
+                      }))} />
                         <Label htmlFor="featured">Featured</Label>
                       </div>
                     </div>
@@ -693,13 +591,10 @@ export function UpcomingProjectsManager() {
                       <Label htmlFor="twitter">Twitter URL</Label>
                       <div className="flex items-center gap-2">
                         <Twitter className="w-4 h-4 text-muted-foreground" />
-                        <Input
-                          id="twitter"
-                          type="url"
-                          placeholder="https://twitter.com/..."
-                          value={formData.twitter}
-                          onChange={(e) => setFormData(prev => ({ ...prev, twitter: e.target.value }))}
-                        />
+                        <Input id="twitter" type="url" placeholder="https://twitter.com/..." value={formData.twitter} onChange={e => setFormData(prev => ({
+                        ...prev,
+                        twitter: e.target.value
+                      }))} />
                       </div>
                     </div>
 
@@ -707,13 +602,10 @@ export function UpcomingProjectsManager() {
                       <Label htmlFor="discord">Discord Invite URL</Label>
                       <div className="flex items-center gap-2">
                         <MessageCircle className="w-4 h-4 text-muted-foreground" />
-                        <Input
-                          id="discord"
-                          type="url"
-                          placeholder="https://discord.gg/..."
-                          value={formData.discord}
-                          onChange={(e) => setFormData(prev => ({ ...prev, discord: e.target.value }))}
-                        />
+                        <Input id="discord" type="url" placeholder="https://discord.gg/..." value={formData.discord} onChange={e => setFormData(prev => ({
+                        ...prev,
+                        discord: e.target.value
+                      }))} />
                       </div>
                     </div>
 
@@ -721,13 +613,10 @@ export function UpcomingProjectsManager() {
                       <Label htmlFor="website">Website URL</Label>
                       <div className="flex items-center gap-2">
                         <Globe className="w-4 h-4 text-muted-foreground" />
-                        <Input
-                          id="website"
-                          type="url"
-                          placeholder="https://..."
-                          value={formData.website}
-                          onChange={(e) => setFormData(prev => ({ ...prev, website: e.target.value }))}
-                        />
+                        <Input id="website" type="url" placeholder="https://..." value={formData.website} onChange={e => setFormData(prev => ({
+                        ...prev,
+                        website: e.target.value
+                      }))} />
                       </div>
                     </div>
 
@@ -735,13 +624,10 @@ export function UpcomingProjectsManager() {
                       <Label htmlFor="custom_mint_url">Custom Mint Page URL (Optional)</Label>
                       <div className="flex items-center gap-2">
                         <ExternalLink className="w-4 h-4 text-muted-foreground" />
-                        <Input
-                          id="custom_mint_url"
-                          type="url"
-                          placeholder="https://your-custom-mint-page.com"
-                          value={formData.custom_mint_url}
-                          onChange={(e) => setFormData(prev => ({ ...prev, custom_mint_url: e.target.value }))}
-                        />
+                        <Input id="custom_mint_url" type="url" placeholder="https://your-custom-mint-page.com" value={formData.custom_mint_url} onChange={e => setFormData(prev => ({
+                        ...prev,
+                        custom_mint_url: e.target.value
+                      }))} />
                       </div>
                       <p className="text-xs text-muted-foreground">
                         If provided, this URL will open instead of the default /live/:contractAddress page
@@ -749,35 +635,31 @@ export function UpcomingProjectsManager() {
                     </div>
 
                     <div className="pt-4 border-t">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => {
-                          const preview: UpcomingProject = {
-                            id: 'preview',
-                            title: formData.title,
-                            description: formData.description,
-                            image_url: formData.image_url,
-                            mint_date: formData.mint_date,
-                            total_supply: parseInt(formData.total_supply) || 0,
-                            mint_price: parseFloat(formData.mint_price) || 0,
-                            currency: formData.currency,
-                            category: formData.category,
-                            contract_address: formData.contract_address,
-                            is_live: formData.is_live,
-                            featured: formData.featured,
-                            followers: 0,
-                            creator_wallet: address || '',
-                            social_links: {
-                              twitter: formData.twitter || undefined,
-                              discord: formData.discord || undefined,
-                              website: formData.website || undefined,
-                            },
-                            created_at: new Date().toISOString(),
-                          };
-                          setPreviewProject(preview);
-                        }}
-                      >
+                      <Button type="button" variant="outline" onClick={() => {
+                      const preview: UpcomingProject = {
+                        id: 'preview',
+                        title: formData.title,
+                        description: formData.description,
+                        image_url: formData.image_url,
+                        mint_date: formData.mint_date,
+                        total_supply: parseInt(formData.total_supply) || 0,
+                        mint_price: parseFloat(formData.mint_price) || 0,
+                        currency: formData.currency,
+                        category: formData.category,
+                        contract_address: formData.contract_address,
+                        is_live: formData.is_live,
+                        featured: formData.featured,
+                        followers: 0,
+                        creator_wallet: address || '',
+                        social_links: {
+                          twitter: formData.twitter || undefined,
+                          discord: formData.discord || undefined,
+                          website: formData.website || undefined
+                        },
+                        created_at: new Date().toISOString()
+                      };
+                      setPreviewProject(preview);
+                    }}>
                         <Eye className="w-4 h-4 mr-2" />
                         Preview Project
                       </Button>
@@ -786,25 +668,17 @@ export function UpcomingProjectsManager() {
 
                   {/* Submit Buttons */}
                   <div className="flex justify-end gap-3 pt-6 border-t mt-4">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setIsDialogOpen(false)}
-                    >
+                    <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                       Cancel
                     </Button>
                     <Button type="submit" disabled={isSubmitting}>
-                      {isSubmitting ? (
-                        <>
+                      {isSubmitting ? <>
                           <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                           Saving...
-                        </>
-                      ) : (
-                        <>
+                        </> : <>
                           <Check className="w-4 h-4 mr-2" />
                           {editingProject ? 'Update' : 'Create'} Project
-                        </>
-                      )}
+                        </>}
                     </Button>
                   </div>
                 </form>
@@ -865,50 +739,29 @@ export function UpcomingProjectsManager() {
         </div>
 
         {/* Bulk Actions */}
-        {selectedProjects.size > 0 && (
-          <div className="flex items-center gap-2 mb-4 p-3 bg-primary/10 rounded-lg">
+        {selectedProjects.size > 0 && <div className="flex items-center gap-2 mb-4 p-3 bg-primary/10 rounded-lg">
             <span className="text-sm font-medium">
               {selectedProjects.size} selected
             </span>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => handleBulkFeature(true)}
-            >
+            <Button size="sm" variant="outline" onClick={() => handleBulkFeature(true)}>
               Feature All
             </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => handleBulkFeature(false)}
-            >
+            <Button size="sm" variant="outline" onClick={() => handleBulkFeature(false)}>
               Unfeature All
             </Button>
-            <Button
-              size="sm"
-              variant="destructive"
-              onClick={handleBulkDelete}
-            >
+            <Button size="sm" variant="destructive" onClick={handleBulkDelete}>
               Delete All
             </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => setSelectedProjects(new Set())}
-            >
+            <Button size="sm" variant="ghost" onClick={() => setSelectedProjects(new Set())}>
               Clear Selection
             </Button>
-          </div>
-        )}
+          </div>}
       </div>
 
       {/* Projects Grid */}
-      {isLoading ? (
-        <div className="flex justify-center p-8">
+      {isLoading ? <div className="flex justify-center p-8">
           <Loader2 className="w-8 h-8 animate-spin" />
-        </div>
-      ) : projects.length === 0 ? (
-        <Card>
+        </div> : projects.length === 0 ? <Card>
           <CardContent className="p-12 text-center">
             <ImageIcon className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
             <h3 className="text-lg font-semibold mb-2">No projects yet</h3>
@@ -916,61 +769,38 @@ export function UpcomingProjectsManager() {
               Create your first upcoming project to showcase on the homepage
             </p>
             <Button onClick={() => {
-              resetForm();
-              setIsDialogOpen(true);
-            }}>
+          resetForm();
+          setIsDialogOpen(true);
+        }}>
               <Plus className="w-4 h-4 mr-2" />
               Add First Project
             </Button>
           </CardContent>
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {projects.map((project) => (
-            <Card 
-              key={project.id}
-              className={`transition-all ${selectedProjects.has(project.id) ? 'ring-2 ring-primary' : ''}`}
-            >
+        </Card> : <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {projects.map(project => <Card key={project.id} className={`transition-all ${selectedProjects.has(project.id) ? 'ring-2 ring-primary' : ''}`}>
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-2 flex-1">
-                    <input
-                      type="checkbox"
-                      checked={selectedProjects.has(project.id)}
-                      onChange={(e) => {
-                        const newSelected = new Set(selectedProjects);
-                        if (e.target.checked) {
-                          newSelected.add(project.id);
-                        } else {
-                          newSelected.delete(project.id);
-                        }
-                        setSelectedProjects(newSelected);
-                      }}
-                      className="rounded"
-                    />
+                    <input type="checkbox" checked={selectedProjects.has(project.id)} onChange={e => {
+                const newSelected = new Set(selectedProjects);
+                if (e.target.checked) {
+                  newSelected.add(project.id);
+                } else {
+                  newSelected.delete(project.id);
+                }
+                setSelectedProjects(newSelected);
+              }} className="rounded" />
                     <CardTitle className="text-lg line-clamp-1">{project.title}</CardTitle>
                   </div>
                   <div className="flex gap-1 flex-wrap justify-end">
-                    {project.featured && (
-                      <Badge variant="default" className="text-xs">Featured</Badge>
-                    )}
-                    {project.is_live && (
-                      <Badge variant="default" className="bg-green-600 text-xs">Live</Badge>
-                    )}
-                    {project.category && (
-                      <Badge variant="secondary" className="text-xs">{project.category}</Badge>
-                    )}
+                    {project.featured && <Badge variant="default" className="text-xs">Featured</Badge>}
+                    {project.is_live && <Badge variant="default" className="bg-green-600 text-xs">Live</Badge>}
+                    {project.category && <Badge variant="secondary" className="text-xs">{project.category}</Badge>}
                   </div>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
-                {project.image_url && (
-                  <img
-                    src={project.image_url}
-                    alt={project.title}
-                    className="w-full h-32 object-cover rounded-lg"
-                  />
-                )}
+                {project.image_url && <img src={project.image_url} alt={project.title} className="w-full h-32 object-cover rounded-lg" />}
                 
                 <p className="text-sm text-muted-foreground line-clamp-2">
                   {project.description || 'No description'}
@@ -994,104 +824,54 @@ export function UpcomingProjectsManager() {
                       {project.followers} followers
                     </span>
                   </div>
-                  {project.contract_address && (
-                    <div className="text-xs text-muted-foreground font-mono">
+                  {project.contract_address && <div className="text-xs text-muted-foreground font-mono">
                       {project.contract_address.slice(0, 8)}...{project.contract_address.slice(-6)}
-                    </div>
-                  )}
+                    </div>}
                 </div>
 
                 {/* Social Links */}
-                {project.social_links && (
-                  <div className="flex gap-1">
-                    {project.social_links.twitter && (
-                      <a
-                        href={project.social_links.twitter}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-1 hover:bg-muted rounded"
-                      >
+                {project.social_links && <div className="flex gap-1">
+                    {project.social_links.twitter && <a href={project.social_links.twitter} target="_blank" rel="noopener noreferrer" className="p-1 hover:bg-muted rounded">
                         <Twitter className="w-3 h-3" />
-                      </a>
-                    )}
-                    {project.social_links.discord && (
-                      <a
-                        href={project.social_links.discord}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-1 hover:bg-muted rounded"
-                      >
+                      </a>}
+                    {project.social_links.discord && <a href={project.social_links.discord} target="_blank" rel="noopener noreferrer" className="p-1 hover:bg-muted rounded">
                         <MessageCircle className="w-3 h-3" />
-                      </a>
-                    )}
-                    {project.social_links.website && (
-                      <a
-                        href={project.social_links.website}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-1 hover:bg-muted rounded"
-                      >
+                      </a>}
+                    {project.social_links.website && <a href={project.social_links.website} target="_blank" rel="noopener noreferrer" className="p-1 hover:bg-muted rounded">
                         <Globe className="w-3 h-3" />
-                      </a>
-                    )}
-                  </div>
-                )}
+                      </a>}
+                  </div>}
 
                 <div className="flex justify-end gap-2 pt-2 border-t">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPreviewProject(project)}
-                  >
+                  <Button variant="outline" size="sm" onClick={() => setPreviewProject(project)}>
                     <Eye className="w-4 h-4" />
                   </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => openEditDialog(project)}
-                  >
+                  <Button variant="outline" size="sm" onClick={() => openEditDialog(project)}>
                     <Edit className="w-4 h-4" />
                   </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleDelete(project.id)}
-                  >
+                  <Button variant="outline" size="sm" onClick={() => handleDelete(project.id)}>
                     <Trash2 className="w-4 h-4" />
                   </Button>
                 </div>
               </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+            </Card>)}
+        </div>}
 
       {/* Preview Dialog */}
-      {previewProject && (
-        <Dialog open={!!previewProject} onOpenChange={() => setPreviewProject(null)}>
+      {previewProject && <Dialog open={!!previewProject} onOpenChange={() => setPreviewProject(null)}>
           <DialogContent className="max-w-4xl">
             <DialogHeader>
               <DialogTitle>Preview: {previewProject.title}</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
               <div className="aspect-[2.6/1] relative rounded-lg overflow-hidden">
-                <img
-                  src={previewProject.image_url || '/placeholder-project.png'}
-                  alt={previewProject.title}
-                  className="w-full h-full object-cover"
-                />
+                <img src={previewProject.image_url || '/placeholder-project.png'} alt={previewProject.title} className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
                 <div className="absolute bottom-4 left-4 right-4 text-white">
                   <div className="flex items-center gap-2 mb-2">
-                    {previewProject.featured && (
-                      <Badge className="bg-yellow-500">Featured</Badge>
-                    )}
-                    {previewProject.is_live && (
-                      <Badge className="bg-green-500">Live</Badge>
-                    )}
-                    {previewProject.category && (
-                      <Badge variant="secondary">{previewProject.category}</Badge>
-                    )}
+                    {previewProject.featured && <Badge className="bg-yellow-500">Featured</Badge>}
+                    {previewProject.is_live && <Badge className="bg-green-500">Live</Badge>}
+                    {previewProject.category && <Badge variant="secondary">{previewProject.category}</Badge>}
                   </div>
                   <h3 className="text-2xl font-bold mb-2">{previewProject.title}</h3>
                   <p className="text-sm mb-2">{previewProject.description}</p>
@@ -1107,8 +887,6 @@ export function UpcomingProjectsManager() {
               </div>
             </div>
           </DialogContent>
-        </Dialog>
-      )}
-    </div>
-  );
+        </Dialog>}
+    </div>;
 }
