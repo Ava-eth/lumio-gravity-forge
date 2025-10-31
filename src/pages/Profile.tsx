@@ -44,6 +44,7 @@ import { SyncMetadataButton } from "@/components/contract/SyncMetadataButton";
 import { usePublicClient } from "wagmi";
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
 import { useActivityRecorder } from "@/hooks/useActivityRecorder";
+import { useHistoricalActivities } from "@/hooks/useHistoricalActivities";
 import { CommissionDashboard } from "@/components/profile/CommissionDashboard";
 import { UserERC20Manager } from "@/components/contract/UserERC20Manager";
 
@@ -111,6 +112,20 @@ export default function Profile() {
   // Only fetch contracts for own profile
   const { contracts } = useUserContracts();
   const displayedContracts = isOwnProfile ? contracts : [];
+
+  // Fetch historical activities on profile load
+  const historicalSyncStatus = useHistoricalActivities(targetAddress);
+
+  // Log sync status
+  useEffect(() => {
+    if (historicalSyncStatus.isSyncing) {
+      console.log('🔄 Syncing historical activities...');
+    } else if (historicalSyncStatus.lastSyncedBlock) {
+      console.log(`✅ Historical sync complete up to block ${historicalSyncStatus.lastSyncedBlock}`);
+    } else if (historicalSyncStatus.error) {
+      console.error('❌ Historical sync error:', historicalSyncStatus.error);
+    }
+  }, [historicalSyncStatus]);
 
   // Get NFT counts from nft_metadata for each contract
   const { data: nftCounts = {} } = useQuery({
