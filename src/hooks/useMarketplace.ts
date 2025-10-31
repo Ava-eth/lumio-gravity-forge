@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { gravityChain } from '@/config/wagmi'
 import { useToast } from '@/components/ui/use-toast'
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts'
+import { nftCache } from '@/lib/indexeddb-cache'
 
 export const useMarketplace = () => {
   const { toast } = useToast()
@@ -93,11 +94,14 @@ export const useMarketplace = () => {
         .eq('collection_address', collectionAddress.toLowerCase())
         .eq('token_id', Number(tokenId))
       
-      // Invalidate wallet NFTs cache to trigger refresh
+      // Invalidate all caches to trigger refresh
       if (address) {
+        // Invalidate React Query cache
         queryClient.invalidateQueries({ 
           queryKey: ['wallet-nfts-metadata', address.toLowerCase()] 
         })
+        // Invalidate IndexedDB cache
+        await nftCache.invalidateWallet(address)
       }
       
       toast({
@@ -165,10 +169,11 @@ export const useMarketplace = () => {
           nft_image_url: metadata?.image_url
         })
         
-        // Invalidate wallet NFTs cache to trigger refresh
+        // Invalidate all caches to trigger refresh
         queryClient.invalidateQueries({ 
           queryKey: ['wallet-nfts-metadata', userAddress.toLowerCase()] 
         })
+        await nftCache.invalidateWallet(userAddress)
       }
       
       toast({
