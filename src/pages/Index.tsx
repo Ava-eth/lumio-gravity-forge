@@ -35,10 +35,10 @@ const Index = () => {
                  bg-cover bg-center bg-fixed bg-no-repeat"
     >
       <Navbar />
-      
+
       {/* Onboarding Dialog for new users */}
       <OnboardingDialog />
-      
+
       <div className="flex-1 space-y-16">
         <Spotlight />
 
@@ -46,7 +46,9 @@ const Index = () => {
           <NFTSortedList />
         </div>
 
-        <UpcomingProjects />
+        <div className="container px-6 mx-auto">
+          <UpcomingProjects />
+        </div>
 
         <div id="StakeNFT">
           <FunctionalStakingSection />
