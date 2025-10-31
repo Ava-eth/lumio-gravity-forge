@@ -75,7 +75,7 @@ export function NFTSortedList() {
 
   return (
     // Added container here to constrain content while section is full-width
-    <div className="space-y-6 w-full container mx-auto px-6 py-12">
+    <div className="space-y-6 w-full container px-4 py-12">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold text-foreground">Explore</h2>
         <div className="flex items-center gap-4">
