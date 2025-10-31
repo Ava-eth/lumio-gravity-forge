@@ -87,6 +87,7 @@ export function UpcomingProjectsManagerEnhanced() {
   const [searchTerm, setSearchTerm] = useState("");
   const [userContracts, setUserContracts] = useState<any[]>([]);
   const [selectedProjects, setSelectedProjects] = useState<Set<string>>(new Set());
+  const [activeTab, setActiveTab] = useState("basic");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const { canManageUpcoming, isAdmin } = useAdminPrivileges();
@@ -385,6 +386,7 @@ export function UpcomingProjectsManagerEnhanced() {
       currency: 'G',
       category: '',
       contract_address: '',
+      custom_mint_url: '',
       is_live: false,
       featured: false,
       twitter: '',
@@ -392,10 +394,12 @@ export function UpcomingProjectsManagerEnhanced() {
       website: '',
     });
     setEditingProject(null);
+    setActiveTab('basic');
   };
 
   const openEditDialog = (project: UpcomingProject) => {
     setEditingProject(project);
+    setActiveTab('basic');
     setFormData({
       title: project.title,
       description: project.description || '',
@@ -468,7 +472,7 @@ export function UpcomingProjectsManagerEnhanced() {
                   {editingProject ? 'Edit Project' : 'Add New Project'}
                 </DialogTitle>
               </DialogHeader>
-              <Tabs defaultValue="basic" className="w-full">
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                 <TabsList className="grid w-full grid-cols-3">
                   <TabsTrigger value="basic">Basic Info</TabsTrigger>
                   <TabsTrigger value="details">Details</TabsTrigger>
