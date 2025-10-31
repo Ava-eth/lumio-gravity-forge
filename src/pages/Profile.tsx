@@ -456,10 +456,6 @@ export default function Profile() {
   };
 
   useEffect(() => {
-    setLoading(isLoadingProfile || isLoadingNFTs || isLoadingWalletNFTs);
-  }, [isLoadingProfile, isLoadingNFTs, isLoadingWalletNFTs]);
-
-  useEffect(() => {
     if (targetAddress && targetAddress !== "undefined") fetchCollections();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [targetAddress]);
@@ -564,6 +560,11 @@ export default function Profile() {
       supabase.removeChannel(channel);
     };
   }, [profileUser?.id, refetchNFTs]);
+
+  // Update loading state when any data source is loading
+  useEffect(() => {
+    setLoading(isLoadingProfile || isLoadingNFTs || isLoadingWalletNFTs);
+  }, [isLoadingProfile, isLoadingNFTs, isLoadingWalletNFTs]);
 
   const {
     data: activities = [],
