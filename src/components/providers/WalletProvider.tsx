@@ -82,15 +82,15 @@ function WalletMonitor({ children }: { children: ReactNode }) {
         }
       });
     }
+  }, [isConnected, chain, switchChain, toast, address]);
 
-   // In WalletMonitor component, update the reset logic:
-useEffect(() => {
-  // Reset ALL flags when disconnected OR when address changes
-  if (!isConnected || !address) {
-    hasCheckedNetwork.current = false;
-    hasCheckedGDomain.current = false;
-  }
-}, [isConnected, address]);
+  // Reset flags when disconnected
+  useEffect(() => {
+    if (!isConnected || !address) {
+      hasCheckedNetwork.current = false;
+      hasCheckedGDomain.current = false;
+    }
+  }, [isConnected, address]);
 
   return <>{children}</>;
 }
