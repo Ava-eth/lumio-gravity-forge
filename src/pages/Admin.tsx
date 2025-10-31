@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useAdminPrivileges } from '@/hooks/useAdminPrivileges';
 import { UpcomingProjectsManager } from '@/components/admin/UpcomingProjectsManager';
 import { SpotlightManager } from '@/components/admin/SpotlightManager';
@@ -6,15 +7,181 @@ import { AdminManager } from '@/components/admin/AdminManager';
 import { PublicContractsManager } from '@/components/admin/PublicContractsManager';
 import { SupportTicketsManager } from '@/components/admin/SupportTicketsManager';
 import { ERC20TokensManager } from '@/components/admin/ERC20TokensManager';
+import { AdminBootcamp } from '@/components/admin/AdminBootcamp';
 import CollectionVerificationManager from '@/components/admin/CollectionVerificationManager';
 import { Card, CardContent } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { Loader2, Shield, ShieldCheck, Sparkles, FileText, Code, Users, Globe, BookOpen, MessageCircle, Coins, CheckCircle2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { 
+  Loader2, 
+  Shield, 
+  ShieldCheck, 
+  Sparkles, 
+  FileText, 
+  Code, 
+  Users, 
+  Globe, 
+  BookOpen, 
+  MessageCircle, 
+  Coins, 
+  CheckCircle2,
+  LayoutDashboard,
+  GraduationCap,
+  Settings,
+  BarChart3,
+  Menu,
+  X,
+  Home,
+  DollarSign
+} from 'lucide-react';
 import { AboutUsEditor } from '@/components/admin/AboutUsEditor';
+
+type AdminView = 
+  | 'dashboard'
+  | 'projects' 
+  | 'spotlight'
+  | 'bootcamp'
+  | 'fees'
+  | 'users'
+  | 'analytics'
+  | 'verification'
+  | 'support'
+  | 'public'
+  | 'contracts'
+  | 'tokens'
+  | 'about'
+  | 'settings';
 
 export default function Admin() {
   const { isAdmin, isLoading } = useAdminPrivileges();
+  const [activeView, setActiveView] = useState<AdminView>('dashboard');
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+
+  const menuItems = [
+    { id: 'dashboard' as AdminView, label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'projects' as AdminView, label: 'Upcoming Projects', icon: FileText },
+    { id: 'spotlight' as AdminView, label: 'Spotlight', icon: Sparkles },
+    { id: 'bootcamp' as AdminView, label: 'Bootcamp', icon: GraduationCap },
+    { id: 'fees' as AdminView, label: 'Platform Fees', icon: DollarSign },
+    { id: 'users' as AdminView, label: 'Users & Admins', icon: Users },
+    { id: 'verification' as AdminView, label: 'Verification', icon: CheckCircle2 },
+    { id: 'support' as AdminView, label: 'Support Tickets', icon: MessageCircle },
+    { id: 'public' as AdminView, label: 'Public Contracts', icon: Globe },
+    { id: 'tokens' as AdminView, label: 'ERC20 Tokens', icon: Coins },
+    { id: 'about' as AdminView, label: 'About Us', icon: BookOpen },
+    { id: 'contracts' as AdminView, label: 'Contracts', icon: Code },
+    { id: 'settings' as AdminView, label: 'Settings', icon: Settings },
+  ];
+
+  const renderView = () => {
+    switch (activeView) {
+      case 'dashboard':
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">Dashboard</h2>
+              <p className="text-muted-foreground mt-1">
+                Welcome to the admin control center
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <Card>
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">
+                        Total Projects
+                      </p>
+                      <p className="text-2xl font-bold mt-2">24</p>
+                    </div>
+                    <FileText className="w-8 h-8 text-muted-foreground" />
+                  </div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">
+                        Active Users
+                      </p>
+                      <p className="text-2xl font-bold mt-2">1,284</p>
+                    </div>
+                    <Users className="w-8 h-8 text-muted-foreground" />
+                  </div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">
+                        Support Tickets
+                      </p>
+                      <p className="text-2xl font-bold mt-2">12</p>
+                    </div>
+                    <MessageCircle className="w-8 h-8 text-muted-foreground" />
+                  </div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-muted-foreground">
+                        Bootcamp Classes
+                      </p>
+                      <p className="text-2xl font-bold mt-2">24</p>
+                    </div>
+                    <GraduationCap className="w-8 h-8 text-muted-foreground" />
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        );
+      case 'projects':
+        return <UpcomingProjectsManager />;
+      case 'spotlight':
+        return <SpotlightManager />;
+      case 'bootcamp':
+        return <AdminBootcamp />;
+      case 'fees':
+        return (
+          <div>
+            <h2 className="text-3xl font-bold mb-4">Platform Fees</h2>
+            <p className="text-muted-foreground">
+              Configure marketplace fees and commissions
+            </p>
+          </div>
+        );
+      case 'users':
+        return <AdminManager />;
+      case 'verification':
+        return <CollectionVerificationManager />;
+      case 'support':
+        return <SupportTicketsManager />;
+      case 'public':
+        return <PublicContractsManager />;
+      case 'contracts':
+        return <ContractsManager />;
+      case 'tokens':
+        return <ERC20TokensManager />;
+      case 'about':
+        return <AboutUsEditor />;
+      case 'settings':
+        return (
+          <div>
+            <h2 className="text-3xl font-bold mb-4">Settings</h2>
+            <p className="text-muted-foreground">
+              Platform configuration and preferences
+            </p>
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
 
   if (isLoading) {
     return (
@@ -41,109 +208,94 @@ export default function Admin() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b">
-        <div className="container mx-auto px-4 py-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <ShieldCheck className="w-8 h-8 text-primary" />
-              <div>
-                <h1 className="text-3xl font-bold">Admin Dashboard</h1>
-                <p className="text-muted-foreground">Platform administration and management</p>
+    <div className="min-h-screen bg-background flex">
+      {/* Sidebar */}
+      <aside
+        className={cn(
+          'fixed left-0 top-0 z-40 h-screen transition-all duration-300 bg-card border-r',
+          isSidebarOpen ? 'w-64' : 'w-0 lg:w-16'
+        )}
+      >
+        <div className="flex flex-col h-full">
+          {/* Header */}
+          <div className="p-4 border-b flex items-center justify-between">
+            {isSidebarOpen && (
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-6 h-6 text-primary" />
+                <span className="font-bold text-lg">Admin</span>
               </div>
-            </div>
-            <Button 
-              variant="outline" 
-              onClick={() => window.location.href = '/'}
-              className="gap-2"
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+              className={cn(!isSidebarOpen && 'mx-auto')}
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-              </svg>
-              Back to Home
+              {isSidebarOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </Button>
+          </div>
+
+          {/* Navigation */}
+          <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
+            {menuItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveView(item.id)}
+                  className={cn(
+                    'w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-colors',
+                    activeView === item.id
+                      ? 'bg-primary text-primary-foreground'
+                      : 'hover:bg-accent text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  <Icon className="w-5 h-5 flex-shrink-0" />
+                  {isSidebarOpen && (
+                    <span className="text-sm font-medium truncate">
+                      {item.label}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Footer */}
+          <div className="p-2 border-t">
+            <Button
+              variant="ghost"
+              className="w-full justify-start gap-3"
+              onClick={() => (window.location.href = '/')}
+            >
+              <Home className="w-5 h-5 flex-shrink-0" />
+              {isSidebarOpen && <span className="text-sm">Back to Home</span>}
             </Button>
           </div>
         </div>
-      </header>
+      </aside>
 
-      <main className="container mx-auto px-4 py-8">
-        <Tabs defaultValue="projects" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-9 lg:w-auto">
-            <TabsTrigger value="projects" className="gap-2">
-              <FileText className="h-4 w-4" />
-              Projects
-            </TabsTrigger>
-            <TabsTrigger value="spotlight" className="gap-2">
-              <Sparkles className="h-4 w-4" />
-              Spotlight
-            </TabsTrigger>
-            <TabsTrigger value="public" className="gap-2">
-              <Globe className="h-4 w-4" />
-              Public
-            </TabsTrigger>
-            <TabsTrigger value="support" className="gap-2">
-              <MessageCircle className="h-4 w-4" />
-              Support
-            </TabsTrigger>
-            <TabsTrigger value="verification" className="gap-2">
-              <CheckCircle2 className="h-4 w-4" />
-              Verification
-            </TabsTrigger>
-            <TabsTrigger value="contracts" className="gap-2">
-              <Code className="h-4 w-4" />
-              Contracts
-            </TabsTrigger>
-            <TabsTrigger value="tokens" className="gap-2">
-              <Coins className="h-4 w-4" />
-              ERC20
-            </TabsTrigger>
-            <TabsTrigger value="about" className="gap-2">
-              <BookOpen className="h-4 w-4" />
-              About Us
-            </TabsTrigger>
-            <TabsTrigger value="admins" className="gap-2">
-              <Users className="h-4 w-4" />
-              Admins
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="projects">
-            <UpcomingProjectsManager />
-          </TabsContent>
-
-          <TabsContent value="spotlight">
-            <SpotlightManager />
-          </TabsContent>
-
-          <TabsContent value="public">
-            <PublicContractsManager />
-          </TabsContent>
-
-          <TabsContent value="support">
-            <SupportTicketsManager />
-          </TabsContent>
-
-          <TabsContent value="verification">
-            <CollectionVerificationManager />
-          </TabsContent>
-
-          <TabsContent value="contracts">
-            <ContractsManager />
-          </TabsContent>
-
-          <TabsContent value="tokens">
-            <ERC20TokensManager />
-          </TabsContent>
-
-          <TabsContent value="about">
-            <AboutUsEditor />
-          </TabsContent>
-
-          <TabsContent value="admins">
-            <AdminManager />
-          </TabsContent>
-        </Tabs>
+      {/* Main Content */}
+      <main
+        className={cn(
+          'flex-1 transition-all duration-300',
+          isSidebarOpen ? 'lg:ml-64' : 'lg:ml-16'
+        )}
+      >
+        <div className="container mx-auto px-4 py-8 lg:px-8">
+          {renderView()}
+        </div>
       </main>
+
+      {/* Mobile Menu Toggle */}
+      <Button
+        variant="outline"
+        size="sm"
+        className="fixed bottom-4 left-4 lg:hidden z-50 shadow-lg"
+        onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+      >
+        <Menu className="w-4 h-4" />
+      </Button>
     </div>
   );
 }
