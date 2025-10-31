@@ -42,19 +42,21 @@ const Index = () => {
       <div className="flex-1 space-y-16">
         <Spotlight />
 
-        <div className="container px-6 mx-auto">
+        <div className="container px-4 mx-auto">
           <NFTSortedList />
         </div>
 
-        <div className="container px-6 mx-auto">
+        <div className="container px-4 mx-auto">
           <UpcomingProjects />
         </div>
 
         <div id="StakeNFT">
           <FunctionalStakingSection />
         </div>
-
-        <TrendingCollectionsChart />
+<div className="container px-4 mx-auto">
+            <TrendingCollectionsChart />
+        </div>
+      
       </div>
       <Footer />
       <ChatBubble />
