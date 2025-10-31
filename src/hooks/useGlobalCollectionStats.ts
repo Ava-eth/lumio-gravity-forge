@@ -85,7 +85,7 @@ export function useGlobalCollectionStats() {
 
         // Fetch user profiles for these addresses
         const { data: userProfiles } = await supabase
-          .from('user_profiles')
+          .from('users')
           .select('id, wallet_address')
           .in('wallet_address', allAddresses);
 

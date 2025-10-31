@@ -120,7 +120,7 @@ export function UpcomingProjects() {
         .limit(12);
 
       if (error) throw error;
-      setProjects(data || []);
+      setProjects((data || []) as UpcomingProject[]);
     } catch (err) {
       console.error("Error fetching projects:", err);
     } finally {

@@ -1,3 +1,8 @@
+/**
+ * DEPRECATED: Use upcoming-projects-enhanced.tsx instead
+ * This is kept for backward compatibility only
+ */
+
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
