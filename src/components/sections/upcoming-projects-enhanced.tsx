@@ -1,6 +1,6 @@
 /**
  * Enhanced Upcoming Projects Component
- * 
+ *
  * Features:
  * - Live countdown timers to mint
  * - Follow/unfollow functionality
@@ -21,17 +21,17 @@ import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWallet } from "@/hooks/useWallet";
 import { useToast } from "@/hooks/use-toast";
-import { 
-  Calendar, 
-  Users, 
-  Heart, 
-  Clock, 
-  Twitter, 
-  Globe, 
+import {
+  Calendar,
+  Users,
+  Heart,
+  Clock,
+  Twitter,
+  Globe,
   MessageCircle,
   ExternalLink,
   Sparkles,
-  TrendingUp
+  TrendingUp,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -80,18 +80,18 @@ export function UpcomingProjects() {
 
     // Set up real-time subscription
     const channel = supabase
-      .channel('upcoming-projects-changes')
+      .channel("upcoming-projects-changes")
       .on(
-        'postgres_changes',
+        "postgres_changes",
         {
-          event: '*',
-          schema: 'public',
-          table: 'upcoming_projects'
+          event: "*",
+          schema: "public",
+          table: "upcoming_projects",
         },
         () => {
-          console.log('Upcoming projects changed, refetching...');
+          console.log("Upcoming projects changed, refetching...");
           fetchProjects();
-        }
+        },
       )
       .subscribe();
 
@@ -141,18 +141,16 @@ export function UpcomingProjects() {
     const isFollowing = followedProjects.has(projectId);
 
     try {
-      const project = projects.find(p => p.id === projectId);
+      const project = projects.find((p) => p.id === projectId);
       if (!project) return;
 
-      const newFollowerCount = isFollowing 
-        ? Math.max(0, project.followers - 1)
-        : project.followers + 1;
+      const newFollowerCount = isFollowing ? Math.max(0, project.followers - 1) : project.followers + 1;
 
       // Update database
       const { error } = await supabase
-        .from('upcoming_projects')
+        .from("upcoming_projects")
         .update({ followers: newFollowerCount })
-        .eq('id', projectId);
+        .eq("id", projectId);
 
       if (error) throw error;
 
@@ -166,26 +164,17 @@ export function UpcomingProjects() {
       setFollowedProjects(newFollowed);
 
       // Save to localStorage
-      localStorage.setItem(
-        `followed_projects_${address}`,
-        JSON.stringify(Array.from(newFollowed))
-      );
+      localStorage.setItem(`followed_projects_${address}`, JSON.stringify(Array.from(newFollowed)));
 
       // Update projects list
-      setProjects(prev => prev.map(p => 
-        p.id === projectId 
-          ? { ...p, followers: newFollowerCount }
-          : p
-      ));
+      setProjects((prev) => prev.map((p) => (p.id === projectId ? { ...p, followers: newFollowerCount } : p)));
 
       toast({
         title: isFollowing ? "Unfollowed" : "Following!",
-        description: isFollowing 
-          ? `You unfollowed ${project.title}` 
-          : `You're now following ${project.title}`,
+        description: isFollowing ? `You unfollowed ${project.title}` : `You're now following ${project.title}`,
       });
     } catch (error) {
-      console.error('Error updating follow:', error);
+      console.error("Error updating follow:", error);
       toast({
         title: "Error",
         description: "Failed to update follow status",
@@ -219,13 +208,13 @@ export function UpcomingProjects() {
   const handleMintNow = (project: UpcomingProject) => {
     // Priority: custom_mint_url > contract_address route
     if (project.custom_mint_url) {
-      console.log('Navigating to custom mint URL:', project.custom_mint_url);
-      window.open(project.custom_mint_url, '_blank');
+      console.log("Navigating to custom mint URL:", project.custom_mint_url);
+      window.open(project.custom_mint_url, "_blank");
     } else if (project.contract_address) {
-      console.log('Navigating to live mint page:', `/live/${project.contract_address}`);
+      console.log("Navigating to live mint page:", `/live/${project.contract_address}`);
       navigate(`/live/${project.contract_address}`);
     } else {
-      console.log('No contract address or custom URL available for project:', project.title);
+      console.log("No contract address or custom URL available for project:", project.title);
       toast({
         title: "Coming Soon",
         description: "Mint page will be available when the contract is deployed",
@@ -237,12 +226,8 @@ export function UpcomingProjects() {
     return (
       <section className="relative px-4 py-12 pb-16">
         <div className="text-center mb-10">
-          <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-            Coming to Lumio
-          </h2>
-          <p className="text-muted-foreground mt-2">
-            Discover the next generation of NFT drops
-          </p>
+          <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Coming to Lumio</h2>
+          <p className="text-muted-foreground mt-2">Discover the next generation of NFT drops</p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {[1, 2, 3, 4].map((i) => (
@@ -276,10 +261,10 @@ export function UpcomingProjects() {
         <div className="text-center mb-10">
           <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl flex items-center justify-center gap-2">
             <Sparkles className="w-8 h-8 text-primary" />
-            Newest on Lumio
+            Hot off the Pad
           </h2>
           <p className="text-muted-foreground mt-2">
-            Discover the next generation of NFT drops • {projects.length} projects launching
+            Find what's ;aunching next • {projects.length} projects coming in hot
           </p>
         </div>
 
@@ -352,7 +337,7 @@ export function UpcomingProjects() {
 
                     {/* Background Image */}
                     <img
-                      src={project.image_url || '/placeholder-project.png'}
+                      src={project.image_url || "/placeholder-project.png"}
                       alt={project.title}
                       className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                     />
@@ -364,12 +349,8 @@ export function UpcomingProjects() {
                     <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
                       <div className="flex items-end justify-between">
                         <div className="flex-1">
-                          <h3 className="text-xl font-bold drop-shadow-lg mb-2">
-                            {project.title}
-                          </h3>
-                          <p className="text-sm text-gray-200 line-clamp-1 mb-3">
-                            {project.description}
-                          </p>
+                          <h3 className="text-xl font-bold drop-shadow-lg mb-2">{project.title}</h3>
+                          <p className="text-sm text-gray-200 line-clamp-1 mb-3">{project.description}</p>
 
                           {/* Stats */}
                           <div className="flex flex-wrap gap-4 text-xs text-gray-300 mb-3">
@@ -408,8 +389,8 @@ export function UpcomingProjects() {
                               handleFollow(project.id);
                             }}
                           >
-                            <Heart className={`w-3 h-3 mr-1 ${isFollowing ? 'fill-current' : ''}`} />
-                            {isFollowing ? 'Following' : 'Follow'}
+                            <Heart className={`w-3 h-3 mr-1 ${isFollowing ? "fill-current" : ""}`} />
+                            {isFollowing ? "Following" : "Follow"}
                           </Button>
                           {(project.is_live || countdown?.live) && (
                             <Button
@@ -446,9 +427,7 @@ export function UpcomingProjects() {
               <DialogTitle className="text-2xl flex items-center gap-2">
                 {selectedProject.title}
                 {selectedProject.featured && (
-                  <Badge className="bg-gradient-to-r from-yellow-500 to-orange-500">
-                    Featured
-                  </Badge>
+                  <Badge className="bg-gradient-to-r from-yellow-500 to-orange-500">Featured</Badge>
                 )}
               </DialogTitle>
             </DialogHeader>
@@ -456,7 +435,7 @@ export function UpcomingProjects() {
             <div className="space-y-4">
               {/* Image */}
               <img
-                src={selectedProject.image_url || '/placeholder-project.png'}
+                src={selectedProject.image_url || "/placeholder-project.png"}
                 alt={selectedProject.title}
                 className="w-full h-64 object-cover rounded-lg"
               />
@@ -472,9 +451,7 @@ export function UpcomingProjects() {
                     Mint Date
                   </div>
                   <div className="font-semibold">
-                    {selectedProject.mint_date 
-                      ? new Date(selectedProject.mint_date).toLocaleString()
-                      : 'TBA'}
+                    {selectedProject.mint_date ? new Date(selectedProject.mint_date).toLocaleString() : "TBA"}
                   </div>
                 </div>
 
@@ -483,9 +460,7 @@ export function UpcomingProjects() {
                     <Users className="w-4 h-4" />
                     Total Supply
                   </div>
-                  <div className="font-semibold">
-                    {selectedProject.total_supply?.toLocaleString()}
-                  </div>
+                  <div className="font-semibold">{selectedProject.total_supply?.toLocaleString()}</div>
                 </div>
 
                 <div className="space-y-1">
@@ -500,9 +475,7 @@ export function UpcomingProjects() {
                     <Heart className="w-4 h-4" />
                     Followers
                   </div>
-                  <div className="font-semibold">
-                    {selectedProject.followers?.toLocaleString()}
-                  </div>
+                  <div className="font-semibold">{selectedProject.followers?.toLocaleString()}</div>
                 </div>
               </div>
 
@@ -510,48 +483,24 @@ export function UpcomingProjects() {
               {selectedProject.social_links && (
                 <div className="flex gap-2">
                   {selectedProject.social_links.twitter && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      asChild
-                    >
-                      <a
-                        href={selectedProject.social_links.twitter}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
+                    <Button variant="outline" size="sm" asChild>
+                      <a href={selectedProject.social_links.twitter} target="_blank" rel="noopener noreferrer">
                         <Twitter className="w-4 h-4 mr-2" />
                         Twitter
                       </a>
                     </Button>
                   )}
                   {selectedProject.social_links.discord && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      asChild
-                    >
-                      <a
-                        href={selectedProject.social_links.discord}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
+                    <Button variant="outline" size="sm" asChild>
+                      <a href={selectedProject.social_links.discord} target="_blank" rel="noopener noreferrer">
                         <MessageCircle className="w-4 h-4 mr-2" />
                         Discord
                       </a>
                     </Button>
                   )}
                   {selectedProject.social_links.website && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      asChild
-                    >
-                      <a
-                        href={selectedProject.social_links.website}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
+                    <Button variant="outline" size="sm" asChild>
+                      <a href={selectedProject.social_links.website} target="_blank" rel="noopener noreferrer">
                         <Globe className="w-4 h-4 mr-2" />
                         Website
                       </a>
@@ -567,8 +516,8 @@ export function UpcomingProjects() {
                   variant={followedProjects.has(selectedProject.id) ? "secondary" : "default"}
                   onClick={() => handleFollow(selectedProject.id)}
                 >
-                  <Heart className={`w-4 h-4 mr-2 ${followedProjects.has(selectedProject.id) ? 'fill-current' : ''}`} />
-                  {followedProjects.has(selectedProject.id) ? 'Following' : 'Follow Project'}
+                  <Heart className={`w-4 h-4 mr-2 ${followedProjects.has(selectedProject.id) ? "fill-current" : ""}`} />
+                  {followedProjects.has(selectedProject.id) ? "Following" : "Follow Project"}
                 </Button>
 
                 {(selectedProject.custom_mint_url || selectedProject.contract_address) && (
@@ -577,7 +526,7 @@ export function UpcomingProjects() {
                     onClick={() => handleMintNow(selectedProject)}
                   >
                     <ExternalLink className="w-4 h-4 mr-2" />
-                    {selectedProject.is_live ? 'Mint Now' : 'View Mint Page'}
+                    {selectedProject.is_live ? "Mint Now" : "View Mint Page"}
                   </Button>
                 )}
               </div>
