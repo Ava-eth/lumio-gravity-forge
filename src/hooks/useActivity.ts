@@ -59,21 +59,31 @@ export function useActivity() {
   });
 
   // Real-time subscription for activity updates
-  useEffect(() => {
-    if (!address) return;
+ useEffect(() => {
+  if (!address) return;
 
-    console.log('🔴 Setting up real-time activity listener for:', address);
+  console.log('🔴 Setting up real-time activity listener for:', address);
 
+  // Get user_id first
+  const getUserId = async () => {
+    const { data: userData } = await supabase
+      .from('users')
+      .select('id')
+      .eq('wallet_address', address)
+      .single();
+    
+    if (!userData) return;
+
+    // Subscribe to activities where this user is the actor
     const channel = supabase
       .channel('user-activities-realtime')
       .on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',
         table: 'activities',
-        filter: `from_address=eq.${address},to_address=eq.${address}`
+        filter: `user_id=eq.${userData.id}`  // ✅ Filter by user_id
       }, (payload) => {
         console.log('🔴 New activity detected:', payload);
-        // Immediately refetch activities
         queryClient.invalidateQueries({ queryKey: ['user-activity', address] });
       })
       .subscribe();
@@ -82,63 +92,45 @@ export function useActivity() {
       console.log('🔴 Cleaning up activity listener');
       supabase.removeChannel(channel);
     };
-  }, [address, queryClient]);
+  };
+
+  getUserId();
+}, [address, queryClient]);
 
   // Record activity automatically
-  const recordActivity = useMutation({
-    mutationFn: async (activityData: {
-      activity_type: Activity['activity_type'];
-      nft_id?: string;
-      collection_id?: string;
-      from_address?: string;
-      to_address?: string;
-      price?: number;
-      currency?: string;
-      transaction_hash?: string;
-      nft_name?: string;
-      nft_image_url?: string;
-      collection_address?: string;
-      token_id?: number;
-      buyer_address?: string;
-      seller_address?: string;
-    }) => {
-      if (!address) {
-        throw new Error('Wallet not connected');
-      }
+ // For sales, record activity for BOTH seller and buyer
+if (activityData.activity_type === 'sale' || activityData.activity_type === 'purchase') {
+  // Get both user IDs
+  const { data: sellerData } = await supabase
+    .from('users')
+    .select('id')
+    .eq('wallet_address', activityData.seller_address || activityData.from_address)
+    .single();
 
-      // First, get the user ID
-      const { data: userData } = await supabase
-        .from('users')
-        .select('id')
-        .eq('wallet_address', address)
-        .single();
+  const { data: buyerData } = await supabase
+    .from('users')
+    .select('id')
+    .eq('wallet_address', activityData.buyer_address || activityData.to_address)
+    .single();
 
-      if (!userData) {
-        throw new Error('User not found');
-      }
+  // Create activity for seller
+  if (sellerData) {
+    await supabase.from('activities').insert({
+      user_id: sellerData.id,
+      activity_type: 'sale',
+      ...activityData
+    });
+  }
 
-      console.log('📝 Recording activity:', activityData.activity_type);
-
-      const { error } = await supabase
-        .from('activities')
-        .insert({
-          user_id: userData.id,
-          activity_type: activityData.activity_type,
-          nft_id: activityData.nft_id,
-          collection_id: activityData.collection_id,
-          from_address: activityData.from_address || address,
-          to_address: activityData.to_address,
-          price: activityData.price,
-          currency: activityData.currency || 'G',
-          transaction_hash: activityData.transaction_hash,
-          nft_name: activityData.nft_name,
-          nft_image_url: activityData.nft_image_url,
-          collection_address: activityData.collection_address,
-          token_id: activityData.token_id,
-          buyer_address: activityData.buyer_address,
-          seller_address: activityData.seller_address
-        });
-      
+  // Create activity for buyer
+  if (buyerData) {
+    await supabase.from('activities').insert({
+      user_id: buyerData.id,
+      activity_type: 'purchase',
+      ...activityData
+    });
+  }
+}
       if (error) {
         console.error('Activity recording error:', error);
         throw error;
