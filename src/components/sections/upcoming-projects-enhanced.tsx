@@ -242,7 +242,7 @@ export function UpcomingProjects() {
             Hot off the Pad
           </h2>
           <p className="text-muted-foreground mt-2">
-            Find what's Launching next • {projects.length} projects coming in hot
+            Find what's ;aunching next • {projects.length} projects coming in hot
           </p>
         </div>
 
