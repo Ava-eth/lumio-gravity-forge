@@ -13,6 +13,10 @@ export interface SpotlightCollection {
   spotlight_url?: string | null;
   spotlight_action?: string | null;
   spotlight_image?: string | null;
+  spotlight_type?: string;
+  spotlight_title?: string | null;
+  spotlight_description?: string | null;
+  spotlight_button_text?: string | null;
   users?: {
     display_name: string | null;
     wallet_address: string;
@@ -37,6 +41,10 @@ export function useSpotlightCollections() {
           spotlight_url,
           spotlight_action,
           spotlight_image,
+          spotlight_type,
+          spotlight_title,
+          spotlight_description,
+          spotlight_button_text,
           users!user_contracts_user_id_fkey (
             display_name,
             wallet_address
