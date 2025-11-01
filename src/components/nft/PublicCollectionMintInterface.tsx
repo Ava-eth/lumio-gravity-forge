@@ -32,6 +32,7 @@ export function PublicCollectionMintInterface({
     mintEnabled,
     whitelistEnabled,
     isWhitelisted,
+    isOwner,
     mint,
     isLoading,
     isSuccess,
@@ -141,25 +142,41 @@ export function PublicCollectionMintInterface({
 
         {/* Cost Breakdown */}
         <div className="space-y-3 py-4">
-            <div className="flex justify-between items-center text-base">
-              <span className="text-foreground">Mint Price</span>
-              <span className="font-semibold">{totalMintCost.toFixed(4)} G</span>
-            </div>
-            <div className="flex justify-between items-center text-base">
-              <span className="text-foreground">Platform Fee</span>
-              <span className="font-semibold">{totalPlatformFee.toFixed(2)} G</span>
-            </div>
-            <div className="border-t border-border pt-4">
+          {isOwner ? (
+            <div className="bg-green-500/10 border-2 border-green-500 rounded-lg p-4">
               <div className="flex justify-between items-center">
-                <span className="font-bold text-xl text-foreground">Total Cost</span>
-                <div className="text-right">
-                  <div className="font-bold text-3xl text-primary">{totalCost.toFixed(4)} G</div>
-                  <div className="text-xs text-muted-foreground mt-1">
-                    {mintPriceNum.toFixed(4)} G × {quantity} + {totalPlatformFee.toFixed(2)} G fee
+                <span className="font-bold text-xl text-foreground">Owner Mint</span>
+                <Badge variant="default" className="bg-green-600 text-white text-lg px-4 py-1">
+                  FREE
+                </Badge>
+              </div>
+              <p className="text-sm text-muted-foreground text-center mt-2">
+                You're the collection owner - mint for free! 🎉
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="flex justify-between items-center text-base">
+                <span className="text-foreground">Mint Price</span>
+                <span className="font-semibold">{totalMintCost.toFixed(4)} G</span>
+              </div>
+              <div className="flex justify-between items-center text-base">
+                <span className="text-foreground">Platform Fee</span>
+                <span className="font-semibold">{totalPlatformFee.toFixed(2)} G</span>
+              </div>
+              <div className="border-t border-border pt-4">
+                <div className="flex justify-between items-center">
+                  <span className="font-bold text-xl text-foreground">Total Cost</span>
+                  <div className="text-right">
+                    <div className="font-bold text-3xl text-primary">{totalCost.toFixed(4)} G</div>
+                    <div className="text-xs text-muted-foreground mt-1">
+                      {mintPriceNum.toFixed(4)} G × {quantity} + {totalPlatformFee.toFixed(2)} G fee
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            </>
+          )}
         </div>
 
         {/* Mint Button */}
