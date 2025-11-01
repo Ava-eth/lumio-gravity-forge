@@ -21,8 +21,7 @@ import { nftCache } from '@/lib/indexeddb-cache';
 import { useWalletNFTs } from './useWalletNFTs';
 import { usePublicClient } from 'wagmi';
 import { toast } from 'sonner';
-import { FACTORY_CONTRACT_ADDRESS, NFT_COLLECTION_ABI } from '@/config/contracts';
-import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
+import { NFT_COLLECTION_ABI, MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
 
 interface NFT {
   collection_address: string;
@@ -172,125 +171,22 @@ export function useWalletNFTsHybrid(walletAddress?: string) {
     };
   }, [walletAddress, refetchSupabase]);
 
-  const publicClient = usePublicClient();
-
-  // Manual refresh function that forces blockchain sync
+  // Manual refresh function that invalidates all caches
   const refresh = async () => {
-    if (!walletAddress || !publicClient) {
-      toast.error('Unable to refresh: wallet not connected');
-      return;
-    }
-
-    console.log('🔄 Force blockchain sync triggered');
-    toast.loading('Syncing NFTs from blockchain...', { id: 'nft-sync' });
-
-    try {
-      // Get all user contracts
-      const { data: contracts } = await supabase
-        .from('user_contracts')
-        .select('contract_address, base_uri')
-        .eq('creator_address', walletAddress.toLowerCase());
-
-      if (!contracts?.length) {
-        toast.info('No contracts found for this wallet', { id: 'nft-sync' });
-        return;
-      }
-
-      // Sync each contract
-      for (const contract of contracts) {
-        try {
-          const balance = await publicClient.readContract({
-            address: contract.contract_address as `0x${string}`,
-            abi: NFT_COLLECTION_ABI,
-            functionName: 'balanceOf',
-            args: [walletAddress as `0x${string}`],
-          }) as bigint;
-
-          const balanceNum = Number(balance);
-          console.log(`📦 Contract ${contract.contract_address}: ${balanceNum} NFTs`);
-
-          // Fetch each NFT
-          for (let i = 0; i < balanceNum; i++) {
-            try {
-              const tokenId = await publicClient.readContract({
-                address: contract.contract_address as `0x${string}`,
-                abi: NFT_COLLECTION_ABI,
-                functionName: 'tokenOfOwnerByIndex',
-                args: [walletAddress as `0x${string}`, BigInt(i)],
-              }) as bigint;
-
-              // Check if listed on marketplace
-              const listing = await publicClient.readContract({
-                address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-                abi: MARKETPLACE_ABI,
-                functionName: 'listings',
-                args: [contract.contract_address as `0x${string}`, tokenId],
-              }) as any;
-
-              const isListed = listing && listing.active;
-
-              // Get metadata
-              let metadataUrl = '';
-              try {
-                metadataUrl = await publicClient.readContract({
-                  address: contract.contract_address as `0x${string}`,
-                  abi: NFT_COLLECTION_ABI,
-                  functionName: 'tokenURI',
-                  args: [tokenId],
-                }) as string;
-              } catch {
-                metadataUrl = `${contract.base_uri}${tokenId}`;
-              }
-
-              // Fetch metadata
-              let metadata: any = {};
-              if (metadataUrl) {
-                try {
-                  const url = metadataUrl.replace('ipfs://', 'https://ipfs.io/ipfs/');
-                  const res = await fetch(url);
-                  metadata = await res.json();
-                } catch (err) {
-                  console.error('Metadata fetch error:', err);
-                }
-              }
-
-              // Upsert to database
-              await supabase.from('nft_metadata').upsert({
-                collection_address: contract.contract_address.toLowerCase(),
-                token_id: Number(tokenId),
-                owner_address: walletAddress.toLowerCase(),
-                name: metadata.name || `NFT #${tokenId}`,
-                description: metadata.description || '',
-                image_url: metadata.image?.replace('ipfs://', 'https://ipfs.io/ipfs/') || '',
-                metadata_url: metadataUrl,
-                is_listed: isListed,
-                price: isListed ? Number(listing.price) : null,
-                last_synced_at: new Date().toISOString(),
-              }, {
-                onConflict: 'collection_address,token_id',
-              });
-
-            } catch (tokenErr) {
-              console.error('Token sync error:', tokenErr);
-            }
-          }
-        } catch (contractErr) {
-          console.error('Contract sync error:', contractErr);
-        }
-      }
-
-      // Clear all caches
+    console.log('🔄 Manual refresh triggered');
+    
+    if (walletAddress) {
+      // Clear IndexedDB
       await nftCache.invalidateWallet(walletAddress);
       setIndexedDBNFTs(null);
-
-      // Refetch from Supabase to get fresh data
-      await refetchSupabase();
-      
-      toast.success('NFTs synced from blockchain!', { id: 'nft-sync' });
-      
-    } catch (error) {
-      console.error('Refresh error:', error);
-      toast.error('Failed to sync NFTs from blockchain', { id: 'nft-sync' });
+    }
+    
+    // Refetch from Supabase
+    await refetchSupabase();
+    
+    // If needed, also refetch from blockchain
+    if (blockchainNFTs.length === 0) {
+      refetchBlockchain();
     }
   };
 

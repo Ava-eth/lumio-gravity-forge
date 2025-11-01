@@ -7,7 +7,6 @@ import { AdminManager } from '@/components/admin/AdminManager';
 import { PublicContractsManager } from '@/components/admin/PublicContractsManager';
 import { SupportTicketsManager } from '@/components/admin/SupportTicketsManager';
 import { ERC20TokensManager } from '@/components/admin/ERC20TokensManager';
-import { AdminBootcamp } from '@/components/admin/AdminBootcamp';
 import CollectionVerificationManager from '@/components/admin/CollectionVerificationManager';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -40,7 +39,6 @@ type AdminView =
   | 'dashboard'
   | 'projects' 
   | 'spotlight'
-  | 'bootcamp'
   | 'fees'
   | 'users'
   | 'analytics'
@@ -61,7 +59,6 @@ export default function Admin() {
     { id: 'dashboard' as AdminView, label: 'Dashboard', icon: LayoutDashboard },
     { id: 'projects' as AdminView, label: 'Upcoming Projects', icon: FileText },
     { id: 'spotlight' as AdminView, label: 'Spotlight', icon: Sparkles },
-    { id: 'bootcamp' as AdminView, label: 'Bootcamp', icon: GraduationCap },
     { id: 'fees' as AdminView, label: 'Platform Fees', icon: DollarSign },
     { id: 'users' as AdminView, label: 'Users & Admins', icon: Users },
     { id: 'verification' as AdminView, label: 'Verification', icon: CheckCircle2 },
@@ -144,8 +141,6 @@ export default function Admin() {
         return <UpcomingProjectsManager />;
       case 'spotlight':
         return <SpotlightManager />;
-      case 'bootcamp':
-        return <AdminBootcamp />;
       case 'fees':
         return (
           <div>
