@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Globe, CheckCircle } from "lucide-react";
 import { usePublicLiveContracts } from "@/hooks/usePublicLiveContracts";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
+import { UpcomingProjectsCarousel } from "@/components/sections/upcoming-projects-carousel";
 const Live = () => {
   const {
     contractAddress
@@ -99,6 +100,9 @@ const Live = () => {
   }
   return <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
+
+      {/* Upcoming Projects Carousel */}
+      <UpcomingProjectsCarousel />
 
       {/* Public Live Contracts Section */}
       <section className="py-8 sm:py-12 md:py-16 bg-background flex-1">
