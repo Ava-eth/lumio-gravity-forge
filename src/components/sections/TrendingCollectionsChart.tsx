@@ -89,7 +89,10 @@ export default function TrendingCollectionsChart() {
   const [timeframe, setTimeframe] = useState<Timeframe>('24h');
   const { data: collections, isLoading, error } = useBlockchainCollectionStats();
 
-  // Pagination calculations
+  // Limit to 5 collections on mobile, show all on desktop
+  const displayedCollections = collections?.slice(0, 5) || [];
+  
+  // Pagination calculations (for desktop - if needed in future)
   const totalPages = collections ? Math.ceil(collections.length / COLLECTIONS_PER_PAGE) : 0;
   const startIndex = (currentPage - 1) * COLLECTIONS_PER_PAGE;
   const endIndex = startIndex + COLLECTIONS_PER_PAGE;
@@ -278,7 +281,7 @@ export default function TrendingCollectionsChart() {
         </table>
       </div>
 
-      {/* Collections Cards - Mobile View */}
+      {/* Collections Cards - Mobile View (Limited to 5) */}
       <div className="md:hidden space-y-3">
         {/* Live Stats Indicator */}
         <div className="flex items-center justify-between bg-card/80 backdrop-blur-sm px-4 py-2 rounded-lg border border-border">
@@ -289,16 +292,13 @@ export default function TrendingCollectionsChart() {
             </span>
             Live Stats
           </span>
-          {totalPages > 1 && (
-            <span className="text-xs text-muted-foreground">
-              {startIndex + 1}-{Math.min(endIndex, collections?.length || 0)} of {collections?.length || 0}
-            </span>
-          )}
+          <span className="text-xs text-muted-foreground">
+            Top {displayedCollections.length} Collections
+          </span>
         </div>
 
         {/* Collection Cards */}
-        {currentCollections.map((col, i) => {
-          const globalIndex = startIndex + i;
+        {displayedCollections.map((col, i) => {
           return (
             <div
               key={col.collection_address}
@@ -323,7 +323,7 @@ export default function TrendingCollectionsChart() {
                 </div>
                 <div className="flex-1">
                   <h3 className="font-semibold text-foreground">{col.collection_name}</h3>
-                  <span className="text-xs text-muted-foreground">Rank #{globalIndex + 1}</span>
+                  <span className="text-xs text-muted-foreground">Rank #{i + 1}</span>
                 </div>
               </div>
 
