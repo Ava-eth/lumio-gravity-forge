@@ -8,6 +8,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
 import verifiedBadge from "@/assets/verified.png";
+import { CreatorsCarousel } from "@/components/sections/creators-carousel";
 
 interface Creator {
   id: string;
@@ -68,6 +69,11 @@ export default function Creators() {
             
           </div>
         </div>
+      </div>
+
+      {/* Featured Creators Carousel */}
+      <div className="container mx-auto">
+        <CreatorsCarousel />
       </div>
 
       {/* Creators List */}
