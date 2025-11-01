@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAccount, useWriteContract, useReadContract, useWaitForTransactionReceipt } from 'wagmi';
 import { parseEther, formatEther } from 'viem';
 import { NFT_COLLECTION_ABI } from '@/config/contracts';
 import { useToast } from '@/hooks/use-toast';
+import { useQueryClient } from '@tanstack/react-query';
+import { nftCache } from '@/lib/indexeddb-cache';
 
 export interface MintParams {
   amount: number;
@@ -22,6 +24,7 @@ export interface AdminUpdateParams {
 export const useNFTCollection = (collectionAddress?: string) => {
   const { address } = useAccount();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [isLoading, setIsLoading] = useState(false);
   
   // Contract write hook
@@ -34,6 +37,39 @@ export const useNFTCollection = (collectionAddress?: string) => {
 
   const contractAddr = collectionAddress as `0x${string}`;
   const enabled = !!collectionAddress;
+
+  // Listen for successful transaction and refresh cache
+  useEffect(() => {
+    if (isSuccess && hash) {
+      // Clear NFT cache for the minter's wallet
+      if (address) {
+        nftCache.invalidateWallet(address).then(() => {
+          console.log('✅ NFT cache cleared after mint');
+        });
+        
+        // Invalidate React Query caches
+        queryClient.invalidateQueries({
+          queryKey: ['wallet-nfts', address.toLowerCase()]
+        });
+        queryClient.invalidateQueries({
+          queryKey: ['wallet-nfts-hybrid-supabase', address.toLowerCase()]
+        });
+        queryClient.invalidateQueries({
+          queryKey: ['nft_metadata']
+        });
+        queryClient.invalidateQueries({
+          queryKey: ['contract-nft-counts']
+        });
+      }
+      
+      toast({
+        title: "Mint successful!",
+        description: "Your NFT has been minted. Refreshing your wallet...",
+      });
+      
+      setIsLoading(false);
+    }
+  }, [isSuccess, hash, address, toast, queryClient]);
 
   // Read collection data
   const { data: mintPrice } = useReadContract({
@@ -122,9 +158,11 @@ export const useNFTCollection = (collectionAddress?: string) => {
       } as any);
 
       toast({
-        title: "Minting initiated",
-        description: `Minting ${params.amount} NFT${params.amount > 1 ? 's' : ''}. Total cost: ${formatEther(totalCost)}G`,
+        title: "Transaction submitted",
+        description: `Minting ${params.amount} NFT${params.amount > 1 ? 's' : ''}. Please wait for confirmation...`,
       });
+      
+      // Don't set isLoading to false here - let the useEffect handle it after confirmation
     } catch (error: any) {
       console.error('Mint error:', error);
       toast({
@@ -132,8 +170,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
         description: error.message || "Failed to mint NFTs",
         variant: "destructive",
       });
-    } finally {
-      setIsLoading(false);
+      setIsLoading(false); // Only set to false on error
     }
   };
 
@@ -159,9 +196,11 @@ export const useNFTCollection = (collectionAddress?: string) => {
       } as any);
 
       toast({
-        title: "Owner mint initiated",
-        description: `Minting ${params.amount} NFT${params.amount > 1 ? 's' : ''} to ${params.to}`,
+        title: "Transaction submitted",
+        description: `Minting ${params.amount} NFT${params.amount > 1 ? 's' : ''} to ${params.to}. Please wait for confirmation...`,
       });
+      
+      // Don't set isLoading to false here - let the useEffect handle it after confirmation
     } catch (error: any) {
       console.error('Owner mint error:', error);
       toast({
@@ -169,8 +208,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
         description: error.message || "Failed to mint NFTs",
         variant: "destructive",
       });
-    } finally {
-      setIsLoading(false);
+      setIsLoading(false); // Only set to false on error
     }
   };
 

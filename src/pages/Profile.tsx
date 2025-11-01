@@ -47,6 +47,7 @@ import { useActivityRecorder } from "@/hooks/useActivityRecorder";
 import { useHistoricalActivities } from "@/hooks/useHistoricalActivities";
 import { CommissionDashboard } from "@/components/profile/CommissionDashboard";
 import { UserERC20Manager } from "@/components/contract/UserERC20Manager";
+import { nftCache } from "@/lib/indexeddb-cache";
 
 /* Types */
 interface NFTMetadata {
@@ -579,46 +580,70 @@ export default function Profile() {
       setIsRefreshingWalletNFTs(true);
       toast({
         title: "Syncing...",
-        description: "Syncing NFTs from blockchain"
+        description: "Clearing cache and fetching fresh data from blockchain"
       });
 
-      // Call Edge Function to sync wallet-owned NFTs + metadata into DB
-      await supabase.functions.invoke("get-wallet-nfts", {
-        body: {
-          walletAddress: targetAddress
-        }
-      });
+      // Step 1: Clear ALL cached data for this wallet
+      console.log('🧹 Clearing all caches for wallet:', targetAddress);
+      
+      // Clear IndexedDB cache
+      await nftCache.invalidateWallet(targetAddress);
+      await nftCache.clearAll(); // Nuclear option to ensure clean state
+      
+      // Step 2: Delete stale nft_metadata entries for this wallet from database
+      // This ensures we don't show old NFTs from previous contracts
+      console.log('🗑️ Removing stale database entries...');
+      const { error: deleteError } = await supabase
+        .from('nft_metadata')
+        .delete()
+        .eq('owner_address', targetAddress.toLowerCase());
+      
+      if (deleteError) {
+        console.warn('⚠️ Error deleting stale entries:', deleteError);
+      } else {
+        console.log('✅ Stale database entries cleared');
+      }
 
-      // Invalidate likely caches, then refetch hooks
-      await Promise.all([queryClient.invalidateQueries({
-        queryKey: ["wallet-nfts-optimized", targetAddress.toLowerCase?.() || targetAddress]
-      }), queryClient.invalidateQueries({
-        queryKey: ["wallet-nfts", targetAddress?.toLowerCase?.() || targetAddress]
-      }), queryClient.invalidateQueries({
-        queryKey: ["contract-nft-counts"]
-      }), queryClient.invalidateQueries({
-        queryKey: ["userNFTs", targetAddress]
-      }), queryClient.invalidateQueries({
-        queryKey: ["g-domain", targetAddress, profileUser?.has_g_domain]
-      }),
-      // Include nft_metadata-based queries in case the hook uses that key
-      queryClient.invalidateQueries({
-        queryKey: ["nft_metadata"]
-      }), queryClient.invalidateQueries({
-        queryKey: ["wallet-nfts-hybrid-supabase", targetAddress?.toLowerCase()]
-      })]);
+      // Step 3: Invalidate ALL query caches
+      console.log('🔄 Invalidating React Query caches...');
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["wallet-nfts-optimized", targetAddress.toLowerCase?.() || targetAddress]
+        }), 
+        queryClient.invalidateQueries({
+          queryKey: ["wallet-nfts", targetAddress?.toLowerCase?.() || targetAddress]
+        }), 
+        queryClient.invalidateQueries({
+          queryKey: ["contract-nft-counts"]
+        }), 
+        queryClient.invalidateQueries({
+          queryKey: ["userNFTs", targetAddress]
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["nft_metadata"]
+        }), 
+        queryClient.invalidateQueries({
+          queryKey: ["wallet-nfts-hybrid-supabase", targetAddress?.toLowerCase()]
+        }),
+        // Clear listing caches too
+        queryClient.invalidateQueries({
+          queryKey: ["user-marketplace-listings"]
+        })
+      ]);
 
-      // Refresh hybrid hook which will also invalidate IndexedDB
+      // Step 4: Force refresh from blockchain (this will repopulate the database)
+      console.log('⛓️ Fetching fresh data from blockchain...');
       await refreshHybrid();
+      
       toast({
-        title: "Done",
-        description: "Wallet NFTs synced"
+        title: "Success!",
+        description: "NFTs refreshed from blockchain. Database updated with current holdings."
       });
     } catch (e: any) {
-      console.error("NFT sync failed:", e);
+      console.error("NFT refresh failed:", e);
       toast({
-        title: "Sync failed",
-        description: e?.message || "Could not sync NFTs from blockchain",
+        title: "Refresh failed",
+        description: e?.message || "Could not refresh NFTs from blockchain",
         variant: "destructive"
       });
     } finally {
