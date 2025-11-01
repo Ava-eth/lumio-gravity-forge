@@ -100,7 +100,7 @@ export function Spotlight() {
   }
 
   return (
-    <section className="relative mb-12 px-4 sm:px-6 lg:px-8">
+    <section className="relative mb-12 px-4 sm:px-6 lg:px-8 pt-8 md:pt-12">
       <div className="relative rounded-2xl overflow-hidden">
         <div className="relative h-[400px] md:h-[500px]">
           {cards.map((card, index) => (
@@ -117,38 +117,10 @@ export function Spotlight() {
                   alt={card.title} 
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
               </div>
 
-              {/* Default Content - Bottom Left */}
-              <div className="absolute bottom-0 left-0 right-0 p-6 md:p-8 text-white transition-opacity duration-300 hover:opacity-0">
-                {/* Featured Badge */}
-                <span className="inline-block bg-yellow-500 text-black text-xs font-semibold px-3 py-1.5 rounded-full mb-3">
-                  {card.tag}
-                </span>
-
-                {/* Title with Verification */}
-                <div className="flex items-center gap-2 mb-2">
-                  <h2 className="text-2xl md:text-4xl lg:text-5xl font-bold">{card.title}</h2>
-                  {!card.isAdvertisement && card.isVerifiedCollection && (
-                    <CheckCircle className="h-5 w-5 md:h-7 md:w-7 text-white shrink-0" fill="white" />
-                  )}
-                </div>
-
-                {/* Creator with Verification */}
-                <div className="flex items-center gap-2 mb-1">
-                  <p className="text-sm md:text-lg opacity-90">{card.price}</p>
-                  {card.isVerifiedCreator && (
-                    <img 
-                      src="https://imgur.com/XnJjBmi.png" 
-                      alt="Verified Creator" 
-                      className="h-4 w-4 md:h-5 md:w-5 shrink-0" 
-                    />
-                  )}
-                </div>
-              </div>
-
-              {/* Hover Content - Bottom Left with Description & CTA */}
+              {/* Hover Content - Bottom Left with Full Details */}
               <div className="absolute bottom-0 left-0 right-0 p-6 md:p-8 lg:p-10 text-white opacity-0 hover:opacity-100 transition-opacity duration-300 bg-gradient-to-t from-black/95 via-black/80 to-transparent">
                 {/* Featured Badge */}
                 <span className="inline-block bg-yellow-500 text-black text-xs font-semibold px-3 py-1.5 rounded-full mb-3">
