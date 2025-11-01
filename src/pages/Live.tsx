@@ -101,8 +101,10 @@ const Live = () => {
   return <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
 
-  {/* Upcoming Projects (reuse homepage enhanced component for parity) */}
-  <UpcomingProjects />
+      {/* Upcoming Projects (reuse homepage enhanced component for parity) */}
+      <div className="container px-4 mx-auto">
+        <UpcomingProjects />
+      </div>
 
       {/* Public Live Contracts Section */}
       <section className="py-8 sm:py-12 md:py-16 bg-background flex-1">
