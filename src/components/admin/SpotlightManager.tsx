@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Plus, Trash2, Star, Search } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useWallet } from "@/hooks/useWallet";
 import { z } from "zod";
 const spotlightSchema = z.object({
   collection_id: z.string().uuid().optional(),
@@ -24,6 +25,7 @@ export function SpotlightManager() {
     toast
   } = useToast();
   const queryClient = useQueryClient();
+  const { address } = useWallet();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedCollection, setSelectedCollection] = useState("");
   const [manualContractAddress, setManualContractAddress] = useState("");
@@ -155,18 +157,26 @@ export function SpotlightManager() {
         if (error) throw error;
       } else if (spotlightType === "advertisement") {
         // Insert new advertisement row
-        const { data: userData, error: authError } = await supabase.auth.getUser();
-        
-        if (authError) {
-          console.error('Auth error:', authError);
-          throw new Error(`Authentication failed: ${authError.message}`);
+        // Get user_id from database using wallet address
+        if (!address) {
+          throw new Error("Wallet not connected");
         }
+
+        console.log('=== Getting user ID for wallet:', address);
         
-        const userId = userData.user?.id;
+        const { data: userData, error: userError } = await supabase
+          .from('users')
+          .select('id')
+          .eq('wallet_address', address.toLowerCase())
+          .single();
         
-        if (!userId) {
-          throw new Error("User not authenticated");
+        if (userError || !userData) {
+          console.error('User lookup error:', userError);
+          throw new Error("User not found in database. Please ensure your wallet is registered.");
         }
+
+        const userId = userData.id;
+        console.log('=== Found user ID:', userId);
 
         // Generate unique contract address for advertisement
         const uniqueId = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
