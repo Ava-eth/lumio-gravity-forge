@@ -15,6 +15,7 @@ export interface PublicLiveContract {
   creator_wallet: string;
   creator_name: string;
   creator_avatar: string;
+  is_verified_creator: boolean;
   display_image?: string | null;
   first_nft_image?: string;
 }
