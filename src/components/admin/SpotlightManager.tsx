@@ -155,7 +155,13 @@ export function SpotlightManager() {
         if (error) throw error;
       } else if (spotlightType === "advertisement") {
         // Insert new advertisement row
-        const { data: userData } = await supabase.auth.getUser();
+        const { data: userData, error: authError } = await supabase.auth.getUser();
+        
+        if (authError) {
+          console.error('Auth error:', authError);
+          throw new Error(`Authentication failed: ${authError.message}`);
+        }
+        
         const userId = userData.user?.id;
         
         if (!userId) {
@@ -175,31 +181,38 @@ export function SpotlightManager() {
           deployed_at: new Date().toISOString(),
           total_minted: 0,
           max_supply: 0,
-          base_uri: null,
+          base_uri: '',
           is_spotlight: true,
           spotlight_priority: priority,
-          spotlight_url: url,
-          spotlight_action: action,
-          spotlight_image: customImage,
+          spotlight_url: url || '',
+          spotlight_action: action || 'custom_url',
+          spotlight_image: customImage || '',
           spotlight_type: spotlightType,
-          spotlight_title: title,
-          spotlight_description: description,
-          spotlight_button_text: buttonText
+          spotlight_title: title || '',
+          spotlight_description: description || '',
+          spotlight_button_text: buttonText || ''
         };
 
-        console.log('Inserting advertisement:', insertData);
+        console.log('=== Attempting to insert advertisement ===');
+        console.log('Insert data:', JSON.stringify(insertData, null, 2));
 
-        const { data, error } = await supabase
+        const { data: insertedData, error } = await supabase
           .from('user_contracts')
           .insert(insertData)
           .select();
           
         if (error) {
-          console.error('Advertisement insert error:', error);
-          throw error;
+          console.error('=== Advertisement insert error ===');
+          console.error('Error object:', error);
+          console.error('Error code:', error.code);
+          console.error('Error message:', error.message);
+          console.error('Error details:', error.details);
+          console.error('Error hint:', error.hint);
+          throw new Error(error.message || 'Failed to insert advertisement');
         }
         
-        console.log('Advertisement inserted successfully:', data);
+        console.log('=== Advertisement inserted successfully ===');
+        console.log('Inserted data:', insertedData);
       }
     },
     onSuccess: () => {
@@ -230,9 +243,11 @@ export function SpotlightManager() {
       setCustomDescription("");
       setCustomButtonText("");
     },
-    onError: () => {
+    onError: (error: any) => {
+      console.error('Add to spotlight error:', error);
       toast({
         title: "Failed to add to spotlight",
+        description: error?.message || "Please check console for details",
         variant: "destructive"
       });
     }
