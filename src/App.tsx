@@ -26,7 +26,6 @@ import Games from "./pages/Games";
 import AuthCallback from "./pages/AuthCallback";
 import LumioBot from "./pages/LumioBot";
 import CollectionProfile from "./pages/CollectionProfile";
-import { BootcampPage } from "./pages/Bootcamp";
 
 // Set to true to enable maintenance mode
 const MAINTENANCE_MODE = false;
@@ -68,7 +67,6 @@ const App = () => {
               <Route path="/collections" element={<Collections />} />
               <Route path="/collection/:collectionAddress" element={<CollectionProfile />} />
               <Route path="/following" element={<Following />} />
-              <Route path="/bootcamp" element={<BootcampPage />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/about" element={<About />} />
