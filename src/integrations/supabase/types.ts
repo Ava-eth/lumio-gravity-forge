@@ -150,6 +150,89 @@ export type Database = {
         }
         Relationships: []
       }
+      bootcamp_attendance: {
+        Row: {
+          attended_at: string
+          class_id: string
+          duration_minutes: number | null
+          id: string
+          user_address: string
+        }
+        Insert: {
+          attended_at?: string
+          class_id: string
+          duration_minutes?: number | null
+          id?: string
+          user_address: string
+        }
+        Update: {
+          attended_at?: string
+          class_id?: string
+          duration_minutes?: number | null
+          id?: string
+          user_address?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bootcamp_attendance_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "bootcamp_classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bootcamp_classes: {
+        Row: {
+          category: string | null
+          created_at: string
+          description: string | null
+          difficulty: string | null
+          id: string
+          instructor_name: string | null
+          is_published: boolean
+          scheduled_date: string
+          thumbnail_url: string | null
+          title: string
+          updated_at: string
+          video_duration: number | null
+          video_url: string
+          xp_reward: number
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          difficulty?: string | null
+          id?: string
+          instructor_name?: string | null
+          is_published?: boolean
+          scheduled_date: string
+          thumbnail_url?: string | null
+          title: string
+          updated_at?: string
+          video_duration?: number | null
+          video_url: string
+          xp_reward?: number
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          difficulty?: string | null
+          id?: string
+          instructor_name?: string | null
+          is_published?: boolean
+          scheduled_date?: string
+          thumbnail_url?: string | null
+          title?: string
+          updated_at?: string
+          video_duration?: number | null
+          video_url?: string
+          xp_reward?: number
+        }
+        Relationships: []
+      }
       chat_messages: {
         Row: {
           created_at: string
@@ -1096,6 +1179,50 @@ export type Database = {
         }
         Relationships: []
       }
+      user_bootcamp_progress: {
+        Row: {
+          class_id: string
+          completed: boolean
+          completed_at: string | null
+          id: string
+          started_at: string
+          updated_at: string
+          user_address: string
+          watch_progress: number
+          xp_earned: number
+        }
+        Insert: {
+          class_id: string
+          completed?: boolean
+          completed_at?: string | null
+          id?: string
+          started_at?: string
+          updated_at?: string
+          user_address: string
+          watch_progress?: number
+          xp_earned?: number
+        }
+        Update: {
+          class_id?: string
+          completed?: boolean
+          completed_at?: string | null
+          id?: string
+          started_at?: string
+          updated_at?: string
+          user_address?: string
+          watch_progress?: number
+          xp_earned?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_bootcamp_progress_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "bootcamp_classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_commissions: {
         Row: {
           claimed_engagement_rewards: number | null
@@ -1311,6 +1438,30 @@ export type Database = {
           user_email?: string | null
           user_name?: string | null
           user_wallet?: string
+        }
+        Relationships: []
+      }
+      user_xp_totals: {
+        Row: {
+          classes_completed: number
+          current_level: number
+          total_xp: number
+          updated_at: string
+          user_address: string
+        }
+        Insert: {
+          classes_completed?: number
+          current_level?: number
+          total_xp?: number
+          updated_at?: string
+          user_address: string
+        }
+        Update: {
+          classes_completed?: number
+          current_level?: number
+          total_xp?: number
+          updated_at?: string
+          user_address?: string
         }
         Relationships: []
       }
