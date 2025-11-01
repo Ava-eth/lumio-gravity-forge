@@ -34,6 +34,12 @@ export function SpotlightManager() {
   const [customImage, setCustomImage] = useState("");
   const [imageInputType, setImageInputType] = useState<"url" | "file">("url");
   const [uploadingImage, setUploadingImage] = useState(false);
+  
+  // New state for spotlight type
+  const [spotlightType, setSpotlightType] = useState<"collection" | "advertisement">("collection");
+  const [customTitle, setCustomTitle] = useState("");
+  const [customDescription, setCustomDescription] = useState("");
+  const [customButtonText, setCustomButtonText] = useState("");
 
   // Fetch all user contracts (for manual contract address search)
   const {
@@ -112,24 +118,54 @@ export function SpotlightManager() {
       priority,
       url,
       action,
-      customImage
+      customImage,
+      spotlightType,
+      title,
+      description,
+      buttonText
     }: {
-      collectionId: string;
+      collectionId?: string;
       priority: number;
       url?: string;
       action: string;
       customImage?: string;
+      spotlightType: string;
+      title?: string;
+      description?: string;
+      buttonText?: string;
     }) => {
-      const {
-        error
-      } = await supabase.from('user_contracts').update({
+      const updateData: any = {
         is_spotlight: true,
         spotlight_priority: priority,
         spotlight_url: url || null,
         spotlight_action: action,
-        spotlight_image: customImage || null
-      }).eq('id', collectionId);
-      if (error) throw error;
+        spotlight_image: customImage || null,
+        spotlight_type: spotlightType,
+        spotlight_title: title || null,
+        spotlight_description: description || null,
+        spotlight_button_text: buttonText || null
+      };
+
+      if (spotlightType === "collection" && collectionId) {
+        // Update existing collection
+        const { error } = await supabase
+          .from('user_contracts')
+          .update(updateData)
+          .eq('id', collectionId);
+        if (error) throw error;
+      } else if (spotlightType === "advertisement") {
+        // Insert new advertisement row
+        const { error } = await supabase
+          .from('user_contracts')
+          .insert({
+            ...updateData,
+            contract_address: `ad-${Date.now()}`, // Dummy address for advertisement
+            contract_name: title || 'Advertisement',
+            is_public: true,
+            user_id: (await supabase.auth.getUser()).data.user?.id
+          });
+        if (error) throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -154,6 +190,10 @@ export function SpotlightManager() {
       setSpotlightAction("view_creator");
       setCustomImage("");
       setImageInputType("url");
+      setSpotlightType("collection");
+      setCustomTitle("");
+      setCustomDescription("");
+      setCustomButtonText("");
     },
     onError: () => {
       toast({
@@ -228,21 +268,39 @@ export function SpotlightManager() {
   };
   const handleAdd = () => {
     try {
-      spotlightSchema.parse({
-        collection_id: selectedCollection || undefined,
-        contract_address: manualContractAddress || undefined,
-        priority: priority
-      });
+      if (spotlightType === "collection") {
+        spotlightSchema.parse({
+          collection_id: selectedCollection || undefined,
+          contract_address: manualContractAddress || undefined,
+          priority: priority
+        });
+      } else {
+        // For advertisements, validate custom fields
+        if (!customTitle || !customImage) {
+          toast({
+            title: "Please provide title and image for advertisement",
+            variant: "destructive"
+          });
+          return;
+        }
+      }
+      
       addMutation.mutate({
         collectionId: selectedCollection,
         priority,
         url: spotlightUrl,
         action: spotlightAction,
-        customImage: customImage || undefined
+        customImage: customImage || undefined,
+        spotlightType,
+        title: customTitle || undefined,
+        description: customDescription || undefined,
+        buttonText: customButtonText || undefined
       });
     } catch (error) {
       toast({
-        title: "Please select a collection and set priority",
+        title: spotlightType === "collection" 
+          ? "Please select a collection and set priority"
+          : "Please fill required fields",
         variant: "destructive"
       });
     }
@@ -264,41 +322,102 @@ export function SpotlightManager() {
                 Add to Spotlight
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="max-h-[90vh] overflow-y-auto">
               <DialogHeader>
-                <DialogTitle>Add Collection to Spotlight</DialogTitle>
+                <DialogTitle>Add to Spotlight</DialogTitle>
               </DialogHeader>
               <div className="space-y-4">
+                {/* Spotlight Type Toggle */}
                 <div>
-                  <Label>Search Contract Address or Collection</Label>
-                  <div className="relative mt-2">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input placeholder="Search by contract address or name..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="pl-9" />
+                  <Label>Spotlight Type</Label>
+                  <div className="flex gap-2 mt-2">
+                    <Button
+                      type="button"
+                      variant={spotlightType === "collection" ? "default" : "outline"}
+                      onClick={() => setSpotlightType("collection")}
+                      className="flex-1"
+                    >
+                      Collection
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={spotlightType === "advertisement" ? "default" : "outline"}
+                      onClick={() => setSpotlightType("advertisement")}
+                      className="flex-1"
+                    >
+                      Advertisement
+                    </Button>
                   </div>
-                  {searchTerm.length > 2 && userContracts.length > 0 && <div className="mt-2 max-h-60 overflow-y-auto border rounded-md">
-                      {userContracts.map((contract: any) => <div key={contract.id} className="p-3 hover:bg-muted cursor-pointer border-b last:border-0" onClick={() => {
-                    setManualContractAddress(contract.contract_address);
-                    setSearchTerm(contract.contract_name);
-                  }}>
-                          <div className="font-medium">{contract.contract_name}</div>
-                          <div className="text-xs text-muted-foreground font-mono">
-                            {contract.contract_address}
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            By: {contract.users?.display_name || 'Unknown'}
-                          </div>
-                        </div>)}
-                    </div>}
                 </div>
-                <div>
-                  <Label>Or Select from Collections</Label>
-                  <select value={selectedCollection} onChange={e => setSelectedCollection(e.target.value)} className="w-full mt-2 p-2 border rounded-md bg-slate-900">
-                    <option value="">Select a collection</option>
-                    {availableCollections.map((col: any) => <option key={col.id} value={col.id}>
-                        {col.contract_name}
-                      </option>)}
-                  </select>
-                </div>
+
+                {/* Conditional Fields Based on Type */}
+                {spotlightType === "collection" ? (
+                  <>
+                    <div>
+                      <Label>Search Contract Address or Collection</Label>
+                      <div className="relative mt-2">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input placeholder="Search by contract address or name..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="pl-9" />
+                      </div>
+                      {searchTerm.length > 2 && userContracts.length > 0 && <div className="mt-2 max-h-60 overflow-y-auto border rounded-md">
+                          {userContracts.map((contract: any) => <div key={contract.id} className="p-3 hover:bg-muted cursor-pointer border-b last:border-0" onClick={() => {
+                        setManualContractAddress(contract.contract_address);
+                        setSearchTerm(contract.contract_name);
+                        setSelectedCollection(contract.id);
+                      }}>
+                              <div className="font-medium">{contract.contract_name}</div>
+                              <div className="text-xs text-muted-foreground font-mono">
+                                {contract.contract_address}
+                              </div>
+                              <div className="text-xs text-muted-foreground">
+                                By: {contract.users?.display_name || 'Unknown'}
+                              </div>
+                            </div>)}
+                        </div>}
+                    </div>
+                    <div>
+                      <Label>Or Select from Collections</Label>
+                      <select value={selectedCollection} onChange={e => setSelectedCollection(e.target.value)} className="w-full mt-2 p-2 border rounded-md bg-slate-900">
+                        <option value="">Select a collection</option>
+                        {availableCollections.map((col: any) => <option key={col.id} value={col.id}>
+                            {col.contract_name}
+                          </option>)}
+                      </select>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    {/* Advertisement Custom Fields */}
+                    <div>
+                      <Label>Advertisement Title *</Label>
+                      <Input
+                        placeholder="Enter custom title"
+                        value={customTitle}
+                        onChange={e => setCustomTitle(e.target.value)}
+                        className="mt-2"
+                      />
+                    </div>
+                    <div>
+                      <Label>Description (Optional)</Label>
+                      <Textarea
+                        placeholder="Enter custom description"
+                        value={customDescription}
+                        onChange={e => setCustomDescription(e.target.value)}
+                        className="mt-2"
+                        rows={3}
+                      />
+                    </div>
+                    <div>
+                      <Label>Button Text (Optional)</Label>
+                      <Input
+                        placeholder="e.g., Learn More, Join Now"
+                        value={customButtonText}
+                        onChange={e => setCustomButtonText(e.target.value)}
+                        className="mt-2"
+                      />
+                    </div>
+                  </>
+                )}
                 <div>
                   <Label>Priority (higher = shown first)</Label>
                   <Input type="number" min="0" max="1000" value={priority} onChange={e => setPriority(parseInt(e.target.value))} className="mt-2" />
@@ -346,42 +465,56 @@ export function SpotlightManager() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Collection</TableHead>
-              <TableHead>Creator</TableHead>
-              <TableHead>Link Type</TableHead>
+              <TableHead>Collection/Title</TableHead>
+              <TableHead>Type</TableHead>
+              <TableHead>Creator/Link</TableHead>
               <TableHead>Priority</TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {spotlightCollections.length === 0 ? <TableRow>
-                <TableCell colSpan={4} className="text-center text-muted-foreground">
+                <TableCell colSpan={5} className="text-center text-muted-foreground">
                   No collections in spotlight
                 </TableCell>
-              </TableRow> : spotlightCollections.map((col: any) => <TableRow key={col.id}>
+              </TableRow> : spotlightCollections.map((col: any) => {
+                const isAdvertisement = col.spotlight_type === "advertisement";
+                return <TableRow key={col.id}>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      {col.display_image && <img src={col.display_image} alt="" className="w-10 h-10 rounded object-cover" />}
+                      {(col.spotlight_image || col.display_image) && <img src={col.spotlight_image || col.display_image} alt="" className="w-10 h-10 rounded object-cover" />}
                       <div>
-                        <div className="font-medium">{col.contract_name}</div>
-                        <div className="text-sm text-muted-foreground line-clamp-1 font-mono text-xs">
-                          {col.contract_address}
+                        <div className="font-medium">
+                          {isAdvertisement && col.spotlight_title ? col.spotlight_title : col.contract_name}
                         </div>
+                        {!isAdvertisement && (
+                          <div className="text-sm text-muted-foreground line-clamp-1 font-mono text-xs">
+                            {col.contract_address}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </TableCell>
                   <TableCell>
-                    <div className="text-sm">
-                      {col.users?.display_name || 'Unknown'}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {col.users?.wallet_address?.slice(0, 6)}...{col.users?.wallet_address?.slice(-4)}
-                    </div>
+                    <Badge variant={isAdvertisement ? "default" : "secondary"} className="text-xs">
+                      {isAdvertisement ? "📢 Ad" : "📦 Collection"}
+                    </Badge>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline" className="text-xs">
-                      {col.spotlight_url ? '🔗 Custom URL' : '👤 Creator Profile'}
-                    </Badge>
+                    {isAdvertisement ? (
+                      <Badge variant="outline" className="text-xs">
+                        {col.spotlight_url ? '🔗 Custom URL' : '👤 Creator Profile'}
+                      </Badge>
+                    ) : (
+                      <div>
+                        <div className="text-sm">
+                          {col.users?.display_name || 'Unknown'}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {col.users?.wallet_address?.slice(0, 6)}...{col.users?.wallet_address?.slice(-4)}
+                        </div>
+                      </div>
+                    )}
                   </TableCell>
                   <TableCell>
                     <Badge variant="secondary">
@@ -394,7 +527,8 @@ export function SpotlightManager() {
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </TableCell>
-                </TableRow>)}
+                </TableRow>;
+              })}
           </TableBody>
         </Table>
       </CardContent>

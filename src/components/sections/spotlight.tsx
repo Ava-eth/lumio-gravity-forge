@@ -13,11 +13,25 @@ export function Spotlight() {
   const cards = spotlightCollections.map((collection) => {
     const isCustomUrl = collection.spotlight_action === "custom_url" && collection.spotlight_url;
     const link = isCustomUrl ? collection.spotlight_url! : `/profile/${collection.users?.wallet_address || "#"}`;
-    const buttonText = isCustomUrl ? "Learn More" : "View Creator";
+    
+    // Check if this is an advertisement or collection
+    const isAdvertisement = collection.spotlight_type === "advertisement";
+    
+    // Use custom fields for advertisements, fall back to collection data
+    const title = isAdvertisement && collection.spotlight_title 
+      ? collection.spotlight_title 
+      : collection.contract_name;
+    
+    const description = isAdvertisement && collection.spotlight_description
+      ? collection.spotlight_description
+      : `${collection.total_minted} / ${collection.max_supply} minted`;
+    
+    const buttonText = collection.spotlight_button_text 
+      || (isCustomUrl ? "Learn More" : "View Creator");
 
     return {
-      title: collection.contract_name,
-      desc: `${collection.total_minted} / ${collection.max_supply} minted`,
+      title,
+      desc: description,
       tag: "Featured",
       price: collection.users?.display_name || "Creator",
       img: collection.spotlight_image || collection.display_image || "https://i.imgur.com/H1yanNv.gif",
