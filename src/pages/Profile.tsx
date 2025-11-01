@@ -28,7 +28,7 @@ import { ProfileSidebar } from "@/components/profile/ProfileSidebar";
 import { ProfileSettings } from "@/components/profile/ProfileSettings";
 import { UnifiedNFTCreationInterface } from "@/components/nft/UnifiedNFTCreationInterface";
 import { DeployedContracts } from "@/components/profile/DeployedContracts";
-import { Edit, Globe, Twitter, Instagram } from "lucide-react";
+import { Edit, Globe, Twitter, Instagram, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useUserStats } from "@/hooks/useUserStats";
 import { FollowersModal } from "@/components/profile/FollowersModal";
@@ -903,12 +903,14 @@ export default function Profile() {
                           </div>
                           <CardContent className="p-4 space-y-3">
                             <div className="flex items-start justify-between">
-                              <h3 className="font-semibold truncate flex-1">
-                                {contract.contract_name}
-                              </h3>
-                              {contract.is_verified && <Badge variant="default" className="text-xs ml-2">
-                                  Verified
-                                </Badge>}
+                              <div className="flex items-center gap-2 flex-1">
+                                <h3 className="font-semibold truncate">
+                                  {contract.contract_name}
+                                </h3>
+                                {contract.is_verified && (
+                                  <CheckCircle className="h-4 w-4 text-white shrink-0" fill="white" />
+                                )}
+                              </div>
                             </div>
 
                             <p className="text-xs text-muted-foreground">

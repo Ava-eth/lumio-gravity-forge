@@ -39,7 +39,13 @@ export function CopyableAddress({
       <code className="relative rounded bg-muted px-[0.3rem] py-[0.2rem] font-mono text-sm font-semibold">
         {truncatedAddress}
       </code>
-      {isVerified}
+      {isVerified && (
+        <img 
+          src="https://imgur.com/XnJjBmi.png" 
+          alt="Verified Creator" 
+          className="h-4 w-4 shrink-0" 
+        />
+      )}
       <Button variant="ghost" size="sm" onClick={copyToClipboard} className="h-8 w-8 p-0">
         {copied ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
       </Button>

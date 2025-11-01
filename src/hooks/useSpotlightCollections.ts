@@ -17,9 +17,11 @@ export interface SpotlightCollection {
   spotlight_title?: string | null;
   spotlight_description?: string | null;
   spotlight_button_text?: string | null;
+  is_verified?: boolean;
   users?: {
     display_name: string | null;
     wallet_address: string;
+    is_verified_creator?: boolean;
   };
 }
 
@@ -45,9 +47,11 @@ export function useSpotlightCollections() {
           spotlight_title,
           spotlight_description,
           spotlight_button_text,
+          is_verified,
           users!user_contracts_user_id_fkey (
             display_name,
-            wallet_address
+            wallet_address,
+            is_verified_creator
           )
         `)
         .eq('is_spotlight', true)

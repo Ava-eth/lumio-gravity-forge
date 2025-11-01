@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { TrendingUp, ChevronRight, ChevronLeft, TrendingDown } from "lucide-react";
+import { TrendingUp, ChevronRight, ChevronLeft, TrendingDown, CheckCircle } from "lucide-react";
 import { useBlockchainCollectionStats } from "@/hooks/useBlockchainCollectionStats";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -237,7 +237,12 @@ export default function TrendingCollectionsChart() {
                         <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full border-2 border-background"></div>
                       </div>
                       <div>
-                        <span className="font-semibold text-foreground block">{col.collection_name}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-foreground block">{col.collection_name}</span>
+                          {col.is_verified && (
+                            <CheckCircle className="h-4 w-4 text-white shrink-0" fill="white" />
+                          )}
+                        </div>
                         <span className="text-xs text-muted-foreground">#{globalIndex + 1}</span>
                       </div>
                     </div>
