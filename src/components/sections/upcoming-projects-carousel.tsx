@@ -66,7 +66,8 @@ export function UpcomingProjectsCarousel() {
 
   const fetchProjects = async () => {
     try {
-      const { data, error } = await supabase
+      // First try to fetch featured projects
+      let { data, error } = await supabase
         .from("upcoming_projects")
         .select("*")
         .eq("featured", true)
@@ -74,6 +75,19 @@ export function UpcomingProjectsCarousel() {
         .limit(6);
 
       if (error) throw error;
+      
+      // If no featured projects, fetch any upcoming projects
+      if (!data || data.length === 0) {
+        const fallbackQuery = await supabase
+          .from("upcoming_projects")
+          .select("*")
+          .order("mint_date", { ascending: true })
+          .limit(6);
+        
+        if (fallbackQuery.error) throw fallbackQuery.error;
+        data = fallbackQuery.data;
+      }
+      
       setProjects(data || []);
     } catch (error) {
       console.error("Error fetching upcoming projects:", error);
