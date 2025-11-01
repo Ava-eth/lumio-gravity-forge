@@ -34,7 +34,6 @@ import { useUserStats } from "@/hooks/useUserStats";
 import { FollowersModal } from "@/components/profile/FollowersModal";
 import { useFollow } from "@/hooks/useFollow";
 import { useWalletNFTs } from "@/hooks/useWalletNFTs";
-import { useWalletNFTsHybrid } from "@/hooks/useWalletNFTsHybrid";
 import { useUserContracts } from "@/hooks/useUserContracts";
 import { useUserMarketplaceListings } from "@/hooks/useUserMarketplaceListings";
 import { useMarketplace } from "@/hooks/useMarketplace";
@@ -167,17 +166,16 @@ export default function Profile() {
     enabled: contracts.length > 0
   });
 
-  // Use hybrid hook with IndexedDB → Supabase → Blockchain fallback
+  // Use 100% LEGACY (Direct Blockchain) - No caching, always fresh
   const {
-    nfts: walletNFTsHybrid,
-    isLoading: isLoadingHybrid,
-    refresh: refreshHybrid,
-    dataSource,
-    stats: cacheStats
-  } = useWalletNFTsHybrid(targetAddress);
+    nfts: legacyWalletNFTs,
+    loading: isLoadingLegacy,
+    refetch: refetchLegacy,
+  } = useWalletNFTs(targetAddress);
 
-  // Use hybrid data
-  const rawWalletNFTs = walletNFTsHybrid;
+  // Use legacy data directly - 100% blockchain
+  const rawWalletNFTs = legacyWalletNFTs;
+
   const {
     listings: userListings,
     auctions: userAuctions,
@@ -190,8 +188,17 @@ export default function Profile() {
     // Type guard to access properties safely
     const nftAddress = (nft as any).contract_address || (nft as any).collection_address || '';
     const nftTokenId = (nft as any).token_id?.toString() || '';
-    const isListed = userListings.some(listing => listing.collection.toLowerCase() === nftAddress.toLowerCase() && listing.tokenId.toString() === nftTokenId);
-    const isAuctioned = userAuctions.some(auction => auction.collection.toLowerCase() === nftAddress.toLowerCase() && auction.tokenId.toString() === nftTokenId);
+    
+    const isListed = userListings.some(
+      listing => 
+        listing.collection.toLowerCase() === nftAddress.toLowerCase() &&
+        listing.tokenId.toString() === nftTokenId
+    );
+    const isAuctioned = userAuctions.some(
+      auction => 
+        auction.collection.toLowerCase() === nftAddress.toLowerCase() &&
+        auction.tokenId.toString() === nftTokenId
+    );
     return !isListed && !isAuctioned;
   });
   const marketplace = useMarketplace();
@@ -208,12 +215,12 @@ export default function Profile() {
     }, () => {
       // Refresh both listings AND wallet NFTs when metadata changes
       refreshListings();
-      refreshHybrid(); // Refresh hybrid cache
+      refetchLegacy(); // Refresh legacy blockchain data
     }).subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [targetAddress, refreshListings, refreshHybrid]);
+  }, [targetAddress, refreshListings, refetchLegacy]);
 
   // Auto-sync blockchain activities on profile load
   useEffect(() => {
@@ -548,8 +555,8 @@ export default function Profile() {
 
   // Update loading state when any data source is loading
   useEffect(() => {
-    setLoading(isLoadingProfile || isLoadingNFTs || isLoadingHybrid);
-  }, [isLoadingProfile, isLoadingNFTs, isLoadingHybrid]);
+    setLoading(isLoadingProfile || isLoadingNFTs || isLoadingLegacy);
+  }, [isLoadingProfile, isLoadingNFTs, isLoadingLegacy]);
   const {
     data: activities = [],
     isLoading: isLoadingActivity,
@@ -620,8 +627,7 @@ export default function Profile() {
       console.log('⛓️ FORCING direct blockchain read (bypassing cache layers)...');
       
       // This will force the useWalletNFTs hook to fetch fresh from blockchain
-      // by completely clearing the hybrid cache sources
-      await refreshHybrid();
+      await refetchLegacy();
       
       // Optional: Delete stale DB entries and let them be repopulated from blockchain
       console.log('🗑️ Clearing stale database entries...');
@@ -843,13 +849,13 @@ export default function Profile() {
               <TabsContent value="nfts" className="mt-4 sm:mt-6">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-4">
                   <h3 className="text-base sm:text-lg font-semibold">Wallet NFTs</h3>
-                  {isOwnProfile && <Button onClick={handleRefreshWalletNFTs} disabled={isRefreshingWalletNFTs || isLoadingHybrid} size="sm" variant="outline" className="w-full sm:w-auto">
-                      {isRefreshingWalletNFTs ? "Syncing..." : isLoadingHybrid ? "Loading..." : "Refresh NFTs"}
+                  {isOwnProfile && <Button onClick={handleRefreshWalletNFTs} disabled={isRefreshingWalletNFTs || isLoadingLegacy} size="sm" variant="outline" className="w-full sm:w-auto">
+                      {isRefreshingWalletNFTs ? "Syncing..." : isLoadingLegacy ? "Loading..." : "Refresh NFTs"}
                     </Button>}
                 </div>
-                {isLoadingHybrid ? <div className="text-center py-12 sm:py-16">
+                {isLoadingLegacy ? <div className="text-center py-12 sm:py-16">
                     <div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-primary mx-auto mb-3 sm:mb-4"></div>
-                    <p className="text-sm sm:text-base text-muted-foreground">Loading NFTs ({dataSource})...</p>
+                    <p className="text-sm sm:text-base text-muted-foreground">Loading NFTs from blockchain...</p>
                   </div> : walletNFTs.length > 0 ? <div className="space-y-3 sm:space-y-4">
                     <p className="text-xs sm:text-sm text-muted-foreground">
                       Showing {walletNFTs.length} NFT{walletNFTs.length !== 1 ? "s" : ""} from wallet
@@ -871,16 +877,17 @@ export default function Profile() {
                       created_at: new Date().toISOString()
                     }} showActions={isOwnProfile} canSell={isOwnProfile} onUpdate={async () => {
                       // Refresh wallet NFTs and listings after listing/delisting
-                      // Database + IndexedDB cache updates immediately via marketplace hook
-                      await Promise.all([refreshHybrid(),
-                      // Invalidates IndexedDB and refetches
-                      refreshListings()]);
+                      await Promise.all([
+                        refetchLegacy(), // Refetch from blockchain
+                        refreshListings()
+                      ]);
                     }} />
                         </div>)}
                     </div>
                   </div> : <div className="text-center py-12 sm:py-16">
                     <p className="text-sm sm:text-base text-muted-foreground">No NFTs found in wallet</p>
                   </div>}
+
               </TabsContent>
 
               {/* Collections tab */}
