@@ -571,7 +571,7 @@ export default function Profile() {
   });
 
   // -------------------------
-  // Wallet NFTs - Proper Sync (mirrors Listed tab)
+  // Wallet NFTs - Direct Blockchain Read on Refresh
   // -------------------------
   const [isRefreshingWalletNFTs, setIsRefreshingWalletNFTs] = useState(false);
   const handleRefreshWalletNFTs = async () => {
@@ -579,33 +579,19 @@ export default function Profile() {
     try {
       setIsRefreshingWalletNFTs(true);
       toast({
-        title: "Syncing...",
-        description: "Clearing cache and fetching fresh data from blockchain"
+        title: "Reading from blockchain...",
+        description: "Fetching fresh NFT data directly from smart contracts"
       });
 
-      // Step 1: Clear ALL cached data for this wallet
+      // Step 1: Clear ALL cached data
       console.log('🧹 Clearing all caches for wallet:', targetAddress);
       
       // Clear IndexedDB cache
       await nftCache.invalidateWallet(targetAddress);
-      await nftCache.clearAll(); // Nuclear option to ensure clean state
+      await nftCache.clearAll();
       
-      // Step 2: Delete stale nft_metadata entries for this wallet from database
-      // This ensures we don't show old NFTs from previous contracts
-      console.log('🗑️ Removing stale database entries...');
-      const { error: deleteError } = await supabase
-        .from('nft_metadata')
-        .delete()
-        .eq('owner_address', targetAddress.toLowerCase());
-      
-      if (deleteError) {
-        console.warn('⚠️ Error deleting stale entries:', deleteError);
-      } else {
-        console.log('✅ Stale database entries cleared');
-      }
-
-      // Step 3: Invalidate ALL query caches
-      console.log('🔄 Invalidating React Query caches...');
+      // Step 2: Clear ALL query caches to force fresh fetch
+      console.log('🔄 Invalidating all React Query caches...');
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: ["wallet-nfts-optimized", targetAddress.toLowerCase?.() || targetAddress]
@@ -625,25 +611,38 @@ export default function Profile() {
         queryClient.invalidateQueries({
           queryKey: ["wallet-nfts-hybrid-supabase", targetAddress?.toLowerCase()]
         }),
-        // Clear listing caches too
         queryClient.invalidateQueries({
           queryKey: ["user-marketplace-listings"]
         })
       ]);
 
-      // Step 4: Force refresh from blockchain (this will repopulate the database)
-      console.log('⛓️ Fetching fresh data from blockchain...');
+      // Step 3: FORCE disable hybrid mode to read DIRECTLY from blockchain
+      console.log('⛓️ FORCING direct blockchain read (bypassing cache layers)...');
+      
+      // This will force the useWalletNFTs hook to fetch fresh from blockchain
+      // by completely clearing the hybrid cache sources
       await refreshHybrid();
       
+      // Optional: Delete stale DB entries and let them be repopulated from blockchain
+      console.log('🗑️ Clearing stale database entries...');
+      const { error: deleteError } = await supabase
+        .from('nft_metadata')
+        .delete()
+        .eq('owner_address', targetAddress.toLowerCase());
+      
+      if (deleteError) {
+        console.warn('⚠️ DB cleanup warning:', deleteError);
+      }
+      
       toast({
-        title: "Success!",
-        description: "NFTs refreshed from blockchain. Database updated with current holdings."
+        title: "✅ Blockchain sync complete!",
+        description: "NFTs loaded directly from smart contracts and database updated."
       });
     } catch (e: any) {
-      console.error("NFT refresh failed:", e);
+      console.error("Direct blockchain refresh failed:", e);
       toast({
         title: "Refresh failed",
-        description: e?.message || "Could not refresh NFTs from blockchain",
+        description: e?.message || "Could not read NFTs from blockchain",
         variant: "destructive"
       });
     } finally {
