@@ -705,28 +705,28 @@ export default function Profile() {
       case "commissions":
         return <CommissionDashboard />;
       default:
-        return <div className="space-y-8 w-full">
+        return <div className="space-y-6 sm:space-y-8 w-full max-w-7xl mx-auto">
             {/* Profile header */}
             <div className="relative">
-              <div className="h-48 md:h-64 w-[500] bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-lg mb-6 relative overflow-hidden">
+              <div className="h-32 sm:h-48 md:h-64 w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-lg mb-6 relative overflow-hidden">
                 {profileUser?.banner_url ? <img src={profileUser.banner_url} alt="Profile banner" className="w-full h-full object-cover object-center" /> : <div className="w-full h-full bg-gradient-to-br from-lumio-primary/20 to-lumio-secondary/20" />}
               </div>
 
-              <div className="flex flex-col sm:flex-row items-start sm:items-end gap-4 sm:gap-6 -mt-16 relative z-10 px-4 sm:px-0">
-                <div className="w-24 h-24 sm:w-32 sm:h-32 bg-lumio-surface border-4 border-background rounded-full overflow-hidden">
-                  {profileUser?.avatar_url ? <img src={profileUser.avatar_url} alt="Profile avatar" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-lumio-primary/10 to-lumio-secondary/10 text-3xl font-bold">
+              <div className="flex flex-col sm:flex-row items-start sm:items-end gap-3 sm:gap-4 md:gap-6 -mt-12 sm:-mt-16 relative z-10 px-2 sm:px-4 md:px-0">
+                <div className="w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 bg-lumio-surface border-4 border-background rounded-full overflow-hidden shrink-0">
+                  {profileUser?.avatar_url ? <img src={profileUser.avatar_url} alt="Profile avatar" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-lumio-primary/10 to-lumio-secondary/10 text-2xl sm:text-3xl font-bold">
                       {profileUser?.display_name?.[0] || "U"}
                     </div>}
                 </div>
 
-                <div className="flex-1 w-full">
-                  <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-                    <div>
-                      <div className="flex items-center gap-2 mb-2">
-                        <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">
+                <div className="flex-1 w-full min-w-0">
+                  <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 sm:gap-4">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 mb-1 sm:mb-2">
+                        <h1 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold truncate">
                           {profileUser?.display_name || `${String(targetAddress || "").substring(0, 8)}...`}
                         </h1>
-                        {profileUser?.is_verified_creator && <img src="https://imgur.com/XnJjBmi.png" alt="Verified Creator" className="h-5 w-5 sm:h-6 sm:w-6" />}
+                        {profileUser?.is_verified_creator && <img src="https://imgur.com/XnJjBmi.png" alt="Verified Creator" className="h-4 w-4 sm:h-5 sm:w-5 md:h-6 md:w-6 shrink-0" />}
                       </div>
 
                       {/* .G Domain Badge */}
@@ -736,22 +736,22 @@ export default function Profile() {
                           </Badge>
                         </div>}
 
-                      {profileUser?.wallet_address && <p className="text-muted-foreground mb-2 font-mono text-sm">
+                      {profileUser?.wallet_address && <p className="text-muted-foreground mb-1 sm:mb-2 font-mono text-xs sm:text-sm truncate">
                           {profileUser.wallet_address.substring(0, 6)}...
                           {profileUser.wallet_address.substring(profileUser.wallet_address.length - 4)}
                         </p>}
-                      {profileUser?.bio && <p className="text-foreground max-w-2xl mb-3">{profileUser.bio}</p>}
+                      {profileUser?.bio && <p className="text-sm sm:text-base text-foreground max-w-2xl mb-2 sm:mb-3 line-clamp-3">{profileUser.bio}</p>}
 
                       {/* Social Links */}
-                      {(profileUser?.website_url || profileUser?.twitter_url || profileUser?.instagram_url) && <div className="flex items-center gap-3 mt-3">
+                      {(profileUser?.website_url || profileUser?.twitter_url || profileUser?.instagram_url) && <div className="flex items-center gap-2 sm:gap-3 mt-2 sm:mt-3">
                           {profileUser?.website_url && <a href={profileUser.website_url} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors" title="Website">
-                              <Globe className="h-5 w-5" />
+                              <Globe className="h-4 w-4 sm:h-5 sm:w-5" />
                             </a>}
                           {profileUser?.twitter_url && <a href={profileUser.twitter_url} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors" title="Twitter">
-                              <Twitter className="h-5 w-5" />
+                              <Twitter className="h-4 w-4 sm:h-5 sm:w-5" />
                             </a>}
                           {profileUser?.instagram_url && <a href={profileUser.instagram_url} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors" title="Instagram">
-                              <Instagram className="h-5 w-5" />
+                              <Instagram className="h-4 w-4 sm:h-5 sm:w-5" />
                             </a>}
                         </div>}
                     </div>
@@ -761,30 +761,30 @@ export default function Profile() {
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-3 md:grid-cols-5 gap-4">
+            <div className="grid grid-cols-3 md:grid-cols-5 gap-2 sm:gap-3 md:gap-4 px-2 sm:px-0">
               <Card>
-                <CardContent className="p-4 text-center">
-                  <div className="text-2xl font-bold text-lumio-primary">
+                <CardContent className="p-3 sm:p-4 text-center">
+                  <div className="text-lg sm:text-xl md:text-2xl font-bold text-lumio-primary">
                     {walletNFTs.length || userStats?.totalNFTs || nfts.length}
                   </div>
-                  <div className="text-sm text-muted-foreground">NFTs</div>
+                  <div className="text-xs sm:text-sm text-muted-foreground">NFTs</div>
                 </CardContent>
               </Card>
 
               <Card>
-                <CardContent className="p-4 text-center">
-                  <div className="text-2xl font-bold text-lumio-primary">{contracts.length}</div>
-                  <div className="text-sm text-muted-foreground">Collections</div>
+                <CardContent className="p-3 sm:p-4 text-center">
+                  <div className="text-lg sm:text-xl md:text-2xl font-bold text-lumio-primary">{contracts.length}</div>
+                  <div className="text-xs sm:text-sm text-muted-foreground">Collections</div>
                 </CardContent>
               </Card>
 
               <FollowersModal userAddress={targetAddress || ""}>
                 <Card className="cursor-pointer hover:shadow-md transition-shadow">
-                  <CardContent className="p-4 text-center">
-                    <div className="text-2xl font-bold text-lumio-primary">
+                  <CardContent className="p-3 sm:p-4 text-center">
+                    <div className="text-lg sm:text-xl md:text-2xl font-bold text-lumio-primary">
                       {userStats?.followers || 0}
                     </div>
-                    <div className="text-sm text-muted-foreground">Followers</div>
+                    <div className="text-xs sm:text-sm text-muted-foreground">Followers</div>
                   </CardContent>
                 </Card>
               </FollowersModal>
@@ -793,38 +793,44 @@ export default function Profile() {
             </div>
 
             {/* Tabs */}
-            <Tabs defaultValue="nfts" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
-                <TabsTrigger value="nfts" className="text-xs sm:text-sm">
-                  NFTs ({walletNFTs.length})
+            <Tabs defaultValue="nfts" className="w-full px-2 sm:px-0">
+              <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto">
+                <TabsTrigger value="nfts" className="text-xs sm:text-sm py-2 sm:py-2.5">
+                  <span className="hidden sm:inline">NFTs </span>
+                  <span className="sm:hidden">NFTs</span>
+                  <span className="ml-1">({walletNFTs.length})</span>
                 </TabsTrigger>
-                <TabsTrigger value="collections" className="text-xs sm:text-sm">
-                  Collections ({contracts.length})
+                <TabsTrigger value="collections" className="text-xs sm:text-sm py-2 sm:py-2.5">
+                  <span className="hidden sm:inline">Collections </span>
+                  <span className="sm:hidden">Collections</span>
+                  <span className="ml-1">({contracts.length})</span>
                 </TabsTrigger>
-                <TabsTrigger value="listed" className="text-xs sm:text-sm">
-                  Listed ({localUserListings?.length || 0})
+                <TabsTrigger value="listed" className="text-xs sm:text-sm py-2 sm:py-2.5">
+                  <span className="hidden sm:inline">Listed </span>
+                  <span className="sm:hidden">Listed</span>
+                  <span className="ml-1">({localUserListings?.length || 0})</span>
                 </TabsTrigger>
-                <TabsTrigger value="activity" className="text-xs sm:text-sm">
+                <TabsTrigger value="activity" className="text-xs sm:text-sm py-2 sm:py-2.5">
                   Activity
                 </TabsTrigger>
               </TabsList>
 
               {/* NFTs Tab */}
-              <TabsContent value="nfts" className="mt-6">
-                <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-lg font-semibold">Wallet NFTs</h3>
-                  {isOwnProfile && <Button onClick={handleRefreshWalletNFTs} disabled={isRefreshingWalletNFTs || isLoadingHybrid} size="sm" variant="outline">
+              <TabsContent value="nfts" className="mt-4 sm:mt-6">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-4">
+                  <h3 className="text-base sm:text-lg font-semibold">Wallet NFTs</h3>
+                  {isOwnProfile && <Button onClick={handleRefreshWalletNFTs} disabled={isRefreshingWalletNFTs || isLoadingHybrid} size="sm" variant="outline" className="w-full sm:w-auto">
                       {isRefreshingWalletNFTs ? "Syncing..." : isLoadingHybrid ? "Loading..." : "Refresh NFTs"}
                     </Button>}
                 </div>
-                {isLoadingHybrid ? <div className="text-center py-16">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-                    <p className="text-muted-foreground">Loading NFTs ({dataSource})...</p>
-                  </div> : walletNFTs.length > 0 ? <div className="space-y-4">
-                    <p className="text-sm text-muted-foreground">
+                {isLoadingHybrid ? <div className="text-center py-12 sm:py-16">
+                    <div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-primary mx-auto mb-3 sm:mb-4"></div>
+                    <p className="text-sm sm:text-base text-muted-foreground">Loading NFTs ({dataSource})...</p>
+                  </div> : walletNFTs.length > 0 ? <div className="space-y-3 sm:space-y-4">
+                    <p className="text-xs sm:text-sm text-muted-foreground">
                       Showing {walletNFTs.length} NFT{walletNFTs.length !== 1 ? "s" : ""} from wallet
                     </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
                       {walletNFTs.map((walletNft: any) => <div key={`${walletNft.contract_address}-${walletNft.token_id}`} className="aspect-square">
                           <ProfileNFTCard nft={{
                       id: `${walletNft.contract_address}-${walletNft.token_id}`,
@@ -848,14 +854,14 @@ export default function Profile() {
                     }} />
                         </div>)}
                     </div>
-                  </div> : <div className="text-center py-16">
-                    <p className="text-muted-foreground">No NFTs found in wallet</p>
+                  </div> : <div className="text-center py-12 sm:py-16">
+                    <p className="text-sm sm:text-base text-muted-foreground">No NFTs found in wallet</p>
                   </div>}
               </TabsContent>
 
               {/* Collections tab */}
-              <TabsContent value="collections" className="mt-6">
-                {displayedContracts.length > 0 ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+              <TabsContent value="collections" className="mt-4 sm:mt-6">
+                {displayedContracts.length > 0 ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-6">
                     {displayedContracts.map((contract: any) => {
                   const nftCount = nftCounts[contract.contract_address.toLowerCase()] || 0;
                   return <Card key={contract.contract_id} className="overflow-hidden bg-lumio-surface border-border">
@@ -921,17 +927,17 @@ export default function Profile() {
               </TabsContent>
 
               {/* Listed tab (enriched with DB/on-chain metadata) */}
-              <TabsContent value="listed" className="mt-6">
-                <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-lg font-semibold">Listed NFTs</h3>
-                  {isOwnProfile && <Button onClick={refreshListings} disabled={isLoadingMarketplace} size="sm" variant="outline">
+              <TabsContent value="listed" className="mt-4 sm:mt-6">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-4">
+                  <h3 className="text-base sm:text-lg font-semibold">Listed NFTs</h3>
+                  {isOwnProfile && <Button onClick={refreshListings} disabled={isLoadingMarketplace} size="sm" variant="outline" className="w-full sm:w-auto">
                       {isLoadingMarketplace ? "Loading..." : "Refresh Listings"}
                     </Button>}
                 </div>
-                {isLoadingMarketplace ? <div className="text-center py-16">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-                    <p className="text-muted-foreground">Loading marketplace listings...</p>
-                  </div> : localUserListings.length > 0 ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+                {isLoadingMarketplace ? <div className="text-center py-12 sm:py-16">
+                    <div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-primary mx-auto mb-3 sm:mb-4"></div>
+                    <p className="text-sm sm:text-base text-muted-foreground">Loading marketplace listings...</p>
+                  </div> : localUserListings.length > 0 ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
                     {localUserListings.map((listing: any, idx: number) => {
                   const key = `${listing.collection}-${String(listing.tokenId)}`;
                   const isOwner = currentAddress && listing.seller && currentAddress.toLowerCase() === String(listing.seller).toLowerCase();
@@ -999,18 +1005,18 @@ export default function Profile() {
                           </div>
                         </div>;
                 })}
-                  </div> : <div className="text-center py-16">
-                    <p className="text-muted-foreground mb-4">No active marketplace listings</p>
-                    {isOwnProfile && <p className="text-sm text-muted-foreground">
+                  </div> : <div className="text-center py-12 sm:py-16">
+                    <p className="text-sm sm:text-base text-muted-foreground mb-4">No active marketplace listings</p>
+                    {isOwnProfile && <p className="text-xs sm:text-sm text-muted-foreground">
                         List your NFTs on the marketplace to see them here
                       </p>}
                   </div>}
               </TabsContent>
 
               {/* Activity - Real-time */}
-              <TabsContent value="activity" className="mt-6">
-                <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-lg font-semibold">Activity</h3>
+              <TabsContent value="activity" className="mt-4 sm:mt-6">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-4">
+                  <h3 className="text-base sm:text-lg font-semibold">Activity</h3>
                   <Badge variant="outline" className="flex items-center gap-2">
                     <span className="relative flex h-2 w-2">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
@@ -1019,28 +1025,28 @@ export default function Profile() {
                     Live
                   </Badge>
                 </div>
-                {profileUser?.privacy_settings?.show_activity === false && !isOwnProfile ? <div className="text-center py-16">
-                    <p className="text-muted-foreground">Activity hidden by user</p>
-                  </div> : <div className="space-y-4">
-                    {activities.length > 0 ? activities.map((activity: any) => <div key={activity.id} className="flex items-center gap-4 p-4 bg-card rounded-lg border hover:border-primary/50 transition-colors">
-                          {activity.nft_image_url && <img src={activity.nft_image_url} alt={activity.nft_name || "NFT"} className="w-16 h-16 rounded-lg object-cover" />}
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-1">
-                              <Badge variant="outline" className="capitalize">
+                {profileUser?.privacy_settings?.show_activity === false && !isOwnProfile ? <div className="text-center py-12 sm:py-16">
+                    <p className="text-sm sm:text-base text-muted-foreground">Activity hidden by user</p>
+                  </div> : <div className="space-y-3 sm:space-y-4">
+                    {activities.length > 0 ? activities.map((activity: any) => <div key={activity.id} className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-card rounded-lg border hover:border-primary/50 transition-colors">
+                          {activity.nft_image_url && <img src={activity.nft_image_url} alt={activity.nft_name || "NFT"} className="w-12 h-12 sm:w-16 sm:h-16 rounded-lg object-cover shrink-0" />}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2 mb-1">
+                              <Badge variant="outline" className="capitalize text-xs">
                                 {activity.activity_type.replace(/_/g, " ")}
                               </Badge>
-                              {activity.nft_name && <span className="text-sm font-medium">{activity.nft_name}</span>}
+                              {activity.nft_name && <span className="text-xs sm:text-sm font-medium truncate">{activity.nft_name}</span>}
                             </div>
-                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs text-muted-foreground">
                               {activity.collection_address && <>
-                                  <span>
+                                  <span className="truncate">
                                     Collection:{" "}
                                     {activity.collection_address.slice(0, 6)}...
                                     {activity.collection_address.slice(-4)}
                                   </span>
-                                  <span>•</span>
+                                  <span className="hidden sm:inline">•</span>
                                 </>}
-                              {activity.transaction_hash && <a href={`https://explorer.gravity.xyz/tx/${activity.transaction_hash}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                              {activity.transaction_hash && <a href={`https://explorer.gravity.xyz/tx/${activity.transaction_hash}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline whitespace-nowrap">
                                   View TX
                                 </a>}
                             </div>
@@ -1049,13 +1055,13 @@ export default function Profile() {
                               {new Date(activity.created_at).toLocaleTimeString()}
                             </p>
                           </div>
-                          {activity.price && <div className="text-right">
-                              <p className="font-medium text-lg">
+                          {activity.price && <div className="text-right shrink-0">
+                              <p className="font-medium text-sm sm:text-base md:text-lg whitespace-nowrap">
                                 {activity.price} {activity.currency || "G"}
                               </p>
                             </div>}
-                        </div>) : <div className="text-center py-16">
-                        <p className="text-muted-foreground mb-2">No activity found</p>
+                        </div>) : <div className="text-center py-12 sm:py-16">
+                        <p className="text-sm sm:text-base text-muted-foreground mb-2">No activity found</p>
                         {isOwnProfile}
                       </div>}
                   </div>}
@@ -1067,18 +1073,19 @@ export default function Profile() {
   return <div className="min-h-screen bg-background w-full">
       <Navbar />
       <SidebarProvider>
-        <div className="flex w-full">
+        <div className="flex w-full min-h-[calc(100vh-4rem)]">
           <ProfileSidebar activeView={activeView} onViewChange={setActiveView} isOwnProfile={isOwnProfile} contractsCount={displayedContracts.length} userAddress={targetAddress} hasGDomain={profileUser?.has_g_domain || false} hasDiscord={!!(profileUser?.discord_id && profileUser?.discord_username)} hasGalxePassport={profileUser?.galxe_passport_verified || false} />
-          <SidebarInset className="flex-1 w-full">
-            <div className="sticky top-0 z-40 flex h-16 items-center gap-2 border-b bg-background px-4">
-              <SidebarTrigger className="-ml-1" />
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-semibold">
+          <SidebarInset className="flex-1 w-full overflow-x-hidden">
+            {/* Mobile sticky header with sidebar trigger */}
+            <div className="sticky top-0 z-50 flex h-14 sm:h-16 items-center gap-3 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-3 sm:px-4">
+              <SidebarTrigger className="md:hidden -ml-1 shrink-0" />
+              <div className="flex items-center gap-2 min-w-0">
+                <h2 className="text-base sm:text-lg font-semibold truncate">
                   {activeView === "overview" ? "Profile" : activeView === "settings" ? "Settings" : activeView === "contracts" ? "Contracts" : activeView === "erc20" ? "ERC20 Tokens" : activeView === "verification" ? "Verification" : activeView === "commissions" ? "Commissions" : activeView === "auction" ? "Auctions" : "Profile"}
                 </h2>
               </div>
             </div>
-            <div className="w-full flex-1 p-4 sm:p-6 lg:p-8">{renderContent()}</div>
+            <div className="w-full flex-1 p-3 sm:p-4 md:p-6 lg:p-8">{renderContent()}</div>
           </SidebarInset>
         </div>
       </SidebarProvider>

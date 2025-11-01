@@ -3,27 +3,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useMarketplace } from '@/hooks/useMarketplace';
-import { useReadContract, useAccount, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
+import { useReadContract, useAccount } from 'wagmi';
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
 import { formatEther } from 'viem';
 import { Clock, User, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import { gravityChain } from '@/config/wagmi';
-
-// ERC721 ABI for approval
-const ERC721_APPROVE_ABI = [
-  {
-    inputs: [
-      { name: "to", type: "address" },
-      { name: "tokenId", type: "uint256" }
-    ],
-    name: "approve",
-    outputs: [],
-    stateMutability: "nonpayable",
-    type: "function",
-  },
-] as const;
 
 interface NFTOffersDisplayProps {
   collectionAddress: string;
@@ -42,10 +27,8 @@ export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOff
   const { address } = useAccount();
   const { toast } = useToast();
   const { acceptOffer, cancelOffer } = useMarketplace();
-  const { writeContractAsync } = useWriteContract();
   const [offers, setOffers] = useState<readonly Offer[]>([]);
   const [acceptingOfferIndex, setAcceptingOfferIndex] = useState<number | null>(null);
-  const [approvalStep, setApprovalStep] = useState<'idle' | 'approving' | 'approved' | 'accepting'>('idle');
 
   const { data: offersData, refetch } = useReadContract({
     address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
@@ -73,42 +56,15 @@ export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOff
     setAcceptingOfferIndex(offerIndex);
     
     try {
-      // Step 1: Approve NFT to marketplace
-      setApprovalStep('approving');
       toast({
-        title: "Step 1/2: Approve NFT",
-        description: "Please approve the marketplace to transfer your NFT...",
+        title: "Accepting Offer",
+        description: "Processing your transaction...",
       });
 
-      const approvalHash = await writeContractAsync({
-        address: collectionAddress as `0x${string}`,
-        abi: ERC721_APPROVE_ABI,
-        functionName: "approve",
-        args: [MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`, BigInt(tokenId)],
-        account: address as `0x${string}`,
-        chain: gravityChain,
-      });
-
-      toast({
-        title: "Approval Transaction Sent",
-        description: "Waiting for blockchain confirmation...",
-      });
-
-      // Wait for approval transaction to be mined (polling for confirmation)
-      let attempts = 0;
-      while (attempts < 30) { // Max 30 seconds
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        attempts++;
-      }
-
-      setApprovalStep('approved');
-      toast({
-        title: "Approval Confirmed ✓",
-        description: "Now accepting the offer...",
-      });
-
-      // Step 2: Accept the offer
-      setApprovalStep('accepting');
+      // The smart contract handles everything:
+      // - If NFT is listed: transfers from marketplace to buyer
+      // - If NFT is unlisted: transfers from seller (msg.sender) to buyer
+      // Note: For unlisted NFTs, you must have approved the marketplace first
       await acceptOffer(collectionAddress, BigInt(tokenId), BigInt(offerIndex));
       
       toast({
@@ -119,14 +75,23 @@ export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOff
       setTimeout(() => refetch(), 2000);
     } catch (error: any) {
       console.error('Error accepting offer:', error);
-      toast({
-        title: "Error",
-        description: error?.shortMessage || error?.message || "Failed to accept offer",
-        variant: "destructive",
-      });
+      
+      const errorMessage = error?.shortMessage || error?.message || "";
+      if (errorMessage.toLowerCase().includes("approval") || errorMessage.toLowerCase().includes("not approved")) {
+        toast({
+          title: "Approval Required",
+          description: "Please approve the marketplace to transfer your NFT first. You can do this from the NFT details page.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Error",
+          description: errorMessage || "Failed to accept offer",
+          variant: "destructive",
+        });
+      }
     } finally {
       setAcceptingOfferIndex(null);
-      setApprovalStep('idle');
     }
   };
 
@@ -204,9 +169,7 @@ export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOff
                   {acceptingOfferIndex === index ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      {approvalStep === 'approving' && 'Approving NFT...'}
-                      {approvalStep === 'approved' && 'Approval Confirmed'}
-                      {approvalStep === 'accepting' && 'Accepting Offer...'}
+                      Accepting Offer...
                     </>
                   ) : (
                     <>
