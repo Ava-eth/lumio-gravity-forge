@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserContracts, type UserContract } from "@/hooks/useUserContracts";
-import { Settings, Trash2, Edit, ExternalLink, Upload, List, Shield, Database, Loader2 } from "lucide-react";
+import { Settings, Trash2, Edit, ExternalLink, Upload, List, Shield, Database, Loader2, ArrowLeft } from "lucide-react";
 import { useWallet } from "@/hooks/useWallet";
 import { ContractMetadataManager } from "./ContractMetadataManager";
 import { ContractWhitelistManager } from "./ContractWhitelistManager";
@@ -24,6 +24,7 @@ export function ContractManagement() {
   const [editingContract, setEditingContract] = useState<UserContract | null>(null);
   const [editForm, setEditForm] = useState({ name: "", symbol: "", display_image: "" });
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [selectedContract, setSelectedContract] = useState<UserContract | null>(null);
 
   const handleEdit = (contract: UserContract) => {
     setEditingContract(contract);
@@ -214,19 +215,54 @@ export function ContractManagement() {
           <TabsContent value="upload" className="space-y-4">
             {contracts.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">No contracts found. Deploy a contract first.</div>
-            ) : (
-              contracts.map((contract) => (
-                <div key={contract.contract_address} className="space-y-4">
+            ) : selectedContract ? (
+              // Show selected collection's upload form
+              <div className="space-y-4">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setSelectedContract(null)}
+                  className="mb-4"
+                >
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  Back to Collections
+                </Button>
+                <div className="space-y-4">
                   <MetadataFolderUpload
-                    contractAddress={contract.contract_address}
-                    contractName={contract.contract_name}
+                    contractAddress={selectedContract.contract_address}
+                    contractName={selectedContract.contract_name}
                   />
                   <ContractMetadataManager
-                    contractAddress={contract.contract_address}
-                    contractName={contract.contract_name}
+                    contractAddress={selectedContract.contract_address}
+                    contractName={selectedContract.contract_name}
                   />
                 </div>
-              ))
+              </div>
+            ) : (
+              // Show collection selection cards
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {contracts.map((contract) => (
+                  <Card 
+                    key={contract.contract_address}
+                    className="cursor-pointer hover:border-primary transition-colors"
+                    onClick={() => setSelectedContract(contract)}
+                  >
+                    <CardHeader>
+                      <CardTitle className="text-lg flex items-center gap-2">
+                        <Database className="w-5 h-5 text-primary" />
+                        {contract.contract_name}
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-2">
+                      <div className="space-y-1">
+                        <p className="text-xs text-muted-foreground">Contract Address</p>
+                        <p className="text-sm font-mono break-all">{contract.contract_address}</p>
+                      </div>
+                      <Badge variant="secondary">{contract.contract_symbol}</Badge>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
             )}
           </TabsContent>
 
