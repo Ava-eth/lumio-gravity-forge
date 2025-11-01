@@ -155,16 +155,31 @@ export function SpotlightManager() {
         if (error) throw error;
       } else if (spotlightType === "advertisement") {
         // Insert new advertisement row
+        const { data: userData } = await supabase.auth.getUser();
+        const userId = userData.user?.id;
+        
+        if (!userId) {
+          throw new Error("User not authenticated");
+        }
+
         const { error } = await supabase
           .from('user_contracts')
           .insert({
             ...updateData,
-            contract_address: `ad-${Date.now()}`, // Dummy address for advertisement
+            contract_address: `ad-${Date.now()}`,
             contract_name: title || 'Advertisement',
+            contract_symbol: 'AD',
             is_public: true,
-            user_id: (await supabase.auth.getUser()).data.user?.id
+            user_id: userId,
+            deployed_at: new Date().toISOString(),
+            total_minted: 0,
+            max_supply: 0,
+            base_uri: null
           });
-        if (error) throw error;
+        if (error) {
+          console.error('Advertisement insert error:', error);
+          throw error;
+        }
       }
     },
     onSuccess: () => {
