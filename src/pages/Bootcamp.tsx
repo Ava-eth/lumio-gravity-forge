@@ -10,15 +10,15 @@ export function BootcampPage() {
   const { address } = useWallet();
   const { classes, loading: loadingClasses } = useBootcampClasses();
   const { progress, loading: loadingProgress } = useUserProgress(address);
-  const { xpData } = useUserXP(address);
-  const { completeClass } = useBootcampActions(address);
+  const { xp } = useUserXP(address);
+  const { updateProgress } = useBootcampActions(address);
 
   const getProgressForClass = (classId: string) => {
     return progress.find((p) => p.class_id === classId);
   };
 
   const handleCompleteClass = async (classId: string, xpReward: number) => {
-    await completeClass(classId, xpReward);
+    await updateProgress(classId, 100, xpReward);
   };
 
   if (loadingClasses || loadingProgress) {
@@ -43,19 +43,19 @@ export function BootcampPage() {
           </p>
         </div>
 
-        {address && xpData && (
+        {address && xp && (
           <Card className="w-64">
             <CardHeader className="pb-3">
               <CardTitle className="text-sm">Your Progress</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-2xl font-bold">{xpData.total_xp} XP</span>
-                <Badge variant="secondary">Level {xpData.current_level}</Badge>
+                <span className="text-2xl font-bold">{xp.total_xp} XP</span>
+                <Badge variant="secondary">Level {xp.current_level}</Badge>
               </div>
-              <Progress value={(xpData.total_xp % 100)} className="h-2" />
+              <Progress value={(xp.total_xp % 100)} className="h-2" />
               <p className="text-xs text-muted-foreground">
-                {xpData.classes_completed} classes completed
+                {xp.classes_completed} classes completed
               </p>
             </CardContent>
           </Card>
