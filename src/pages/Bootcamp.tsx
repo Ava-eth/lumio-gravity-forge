@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Navbar } from "@/components/layout/navbar";
+import { Footer } from "@/components/layout/footer";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -107,17 +109,23 @@ export function BootcampPage() {
 
   if (classesLoading) {
     return (
-      <div className="container mx-auto px-4 py-12">
-        <div className="text-center">
-          <GraduationCap className="w-16 h-16 mx-auto mb-4 animate-pulse text-primary" />
-          <p className="text-muted-foreground">Loading Bootcamp...</p>
+      <div className="min-h-screen bg-background flex flex-col">
+        <Navbar />
+        <div className="container mx-auto px-4 py-12 flex-1">
+          <div className="text-center">
+            <GraduationCap className="w-16 h-16 mx-auto mb-4 animate-pulse text-primary" />
+            <p className="text-muted-foreground">Loading Bootcamp...</p>
+          </div>
         </div>
+        <Footer />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-accent/5">
+    <div className="min-h-screen bg-background flex flex-col">
+      <Navbar />
+      <div className="min-h-screen bg-gradient-to-b from-background to-accent/5 flex-1">
       <div className="container mx-auto px-4 py-12">
         {/* Header */}
         <div className="mb-12 text-center">
@@ -367,6 +375,8 @@ export function BootcampPage() {
           </DialogContent>
         </Dialog>
       )}
+      </div>
+      <Footer />
     </div>
   );
 }
