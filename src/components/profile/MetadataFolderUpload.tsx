@@ -317,82 +317,177 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
 
   return (
     <div className="space-y-6">
-      <div className="p-4 border rounded-lg">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center">1</div>
-          <h3 className="font-semibold">Upload Images</h3>
-        </div>
-        <p className="text-sm text-muted-foreground mb-2">Upload the images for your metadata folder.</p>
-        <Label>Images folder</Label>
-
-        <input type="file" multiple onChange={onImageFilesChange} {...({ webkitdirectory: true } as any)} className="block w-full mt-2" />
-
-        <div className="mt-3">
-          <Button onClick={handleImagesUpload} disabled={uploadingImages || !imageFiles}>
-            {uploadingImages ? (
-              <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Uploading...
-              </>
-            ) : (
-              <>
-                <Upload className="w-4 h-4 mr-2" /> Upload Images
-              </>
-            )}
-          </Button>
-        </div>
-        {imagesIpfsCID && (
-          <div className="mt-2 text-sm">
-            Uploaded:{" "}
-            <a href={`https://gateway.pinata.cloud/ipfs/${imagesIpfsCID}`} target="_blank" rel="noreferrer" className="text-primary hover:underline">
-              View images on IPFS <ExternalLink className="inline-block ml-1" />
-            </a>
-          </div>
-        )}
+      {/* Header Info */}
+      <div className="bg-muted/50 p-4 rounded-lg border">
+        <h3 className="font-semibold mb-2">NFT Collection Metadata Upload</h3>
+        <p className="text-sm text-muted-foreground">
+          Upload your NFT assets and metadata to IPFS. Images first, then metadata JSON files.
+        </p>
       </div>
 
-      <div className="p-4 border rounded-lg">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center">2</div>
-          <h3 className="font-semibold">Upload Metadata Folder and Set Base URI</h3>
-        </div>
-        <p className="text-sm text-muted-foreground mb-2">Metadata files must be named by token id (e.g., 1.json, 2.json, ...).</p>
-        <Label>Metadata folder</Label>
-
-        <input type="file" multiple onChange={onMetadataFilesChange} {...({ webkitdirectory: true } as any)} className="block w-full mt-2" />
-
-        <div className="mt-3 flex gap-2">
-          <Button onClick={handleMetadataUploadAndSetBaseURI} disabled={uploadingMetadata || !metadataFiles || isSettingBaseURI}>
-            {uploadingMetadata || isSettingBaseURI ? (
-              <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing...
-              </>
-            ) : (
-              <>
-                <FileJson className="w-4 h-4 mr-2" /> Upload & Set Base URI
-              </>
-            )}
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() =>
-              toast({
-                title: "Tip",
-                description: "If you're not the contract owner, ask the owner to run 'Set Collection Base URI' with the IPFS CID you just uploaded.",
-              })
-            }
-          >
-            How to set base URI
-          </Button>
-        </div>
-
-        {metadataIpfsCID && (
-          <div className="mt-2 text-sm">
-            Metadata CID:{" "}
-            <a href={`https://gateway.pinata.cloud/ipfs/${metadataIpfsCID}`} target="_blank" rel="noreferrer" className="text-primary hover:underline">
-              View on IPFS <ExternalLink className="inline-block ml-1" />
-            </a>
+      {/* Step 1: Images Upload */}
+      <div className="border rounded-lg overflow-hidden">
+        <div className="bg-primary/5 px-4 py-3 border-b">
+          <div className="flex items-center gap-3">
+            <div className="w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-semibold">
+              1
+            </div>
+            <div>
+              <h3 className="font-semibold">Upload Images</h3>
+              <p className="text-xs text-muted-foreground">Upload the image assets for your NFT collection</p>
+            </div>
           </div>
-        )}
+        </div>
+
+        <div className="p-4 space-y-4">
+          <div>
+            <Label className="text-sm font-medium">Select Images Folder</Label>
+            <p className="text-xs text-muted-foreground mt-1 mb-2">
+              Choose a folder containing all your NFT images
+            </p>
+            <input
+              type="file"
+              multiple
+              onChange={onImageFilesChange}
+              {...({ webkitdirectory: true } as any)}
+              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-medium"
+            />
+            {imageFiles && imageFiles.length > 0 && (
+              <p className="text-xs text-muted-foreground mt-2">
+                ✓ {imageFiles.length} file{imageFiles.length !== 1 ? 's' : ''} selected
+              </p>
+            )}
+          </div>
+
+          <div className="flex gap-2">
+            <Button 
+              onClick={handleImagesUpload} 
+              disabled={uploadingImages || !imageFiles}
+              className="flex-1"
+            >
+              {uploadingImages ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Uploading to IPFS...
+                </>
+              ) : (
+                <>
+                  <Upload className="w-4 h-4 mr-2" /> Upload Images to IPFS
+                </>
+              )}
+            </Button>
+          </div>
+
+          {imagesIpfsCID && (
+            <div className="bg-green-50 dark:bg-green-950/20 p-3 rounded-md border border-green-200 dark:border-green-800">
+              <div className="flex items-start gap-2">
+                <div className="text-green-600 dark:text-green-400 mt-0.5">✓</div>
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-green-900 dark:text-green-100">Images uploaded successfully!</p>
+                  <p className="text-xs text-green-700 dark:text-green-300 mt-1 break-all">
+                    IPFS CID: {imagesIpfsCID}
+                  </p>
+                  <a
+                    href={`https://gateway.pinata.cloud/ipfs/${imagesIpfsCID}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs text-green-600 dark:text-green-400 hover:underline inline-flex items-center gap-1 mt-2"
+                  >
+                    View on IPFS <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Step 2: Metadata Upload */}
+      <div className="border rounded-lg overflow-hidden">
+        <div className="bg-primary/5 px-4 py-3 border-b">
+          <div className="flex items-center gap-3">
+            <div className="w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-semibold">
+              2
+            </div>
+            <div>
+              <h3 className="font-semibold">Upload Metadata & Set Base URI</h3>
+              <p className="text-xs text-muted-foreground">Upload JSON metadata and configure on-chain base URI</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="p-4 space-y-4">
+          <div className="bg-blue-50 dark:bg-blue-950/20 p-3 rounded-md border border-blue-200 dark:border-blue-800">
+            <p className="text-xs text-blue-900 dark:text-blue-100">
+              <strong>Important:</strong> Metadata files must be named by token ID (e.g., 0.json, 1.json, 2.json, etc.)
+            </p>
+          </div>
+
+          <div>
+            <Label className="text-sm font-medium">Select Metadata Folder</Label>
+            <p className="text-xs text-muted-foreground mt-1 mb-2">
+              Choose a folder containing all your NFT metadata JSON files
+            </p>
+            <input
+              type="file"
+              multiple
+              onChange={onMetadataFilesChange}
+              {...({ webkitdirectory: true } as any)}
+              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-medium"
+            />
+            {metadataFiles && metadataFiles.length > 0 && (
+              <p className="text-xs text-muted-foreground mt-2">
+                ✓ {metadataFiles.length} file{metadataFiles.length !== 1 ? 's' : ''} selected
+              </p>
+            )}
+          </div>
+
+          <div className="flex gap-2">
+            <Button
+              onClick={handleMetadataUploadAndSetBaseURI}
+              disabled={uploadingMetadata || !metadataFiles || isSettingBaseURI}
+              className="flex-1"
+            >
+              {uploadingMetadata || isSettingBaseURI ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing...
+                </>
+              ) : (
+                <>
+                  <FileJson className="w-4 h-4 mr-2" /> Upload & Set Base URI
+                </>
+              )}
+            </Button>
+          </div>
+
+          {metadataIpfsCID && (
+            <div className="bg-green-50 dark:bg-green-950/20 p-3 rounded-md border border-green-200 dark:border-green-800">
+              <div className="flex items-start gap-2">
+                <div className="text-green-600 dark:text-green-400 mt-0.5">✓</div>
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-green-900 dark:text-green-100">Metadata uploaded successfully!</p>
+                  <p className="text-xs text-green-700 dark:text-green-300 mt-1 break-all">
+                    IPFS CID: {metadataIpfsCID}
+                  </p>
+                  <a
+                    href={`https://gateway.pinata.cloud/ipfs/${metadataIpfsCID}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs text-green-600 dark:text-green-400 hover:underline inline-flex items-center gap-1 mt-2"
+                  >
+                    View on IPFS <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="bg-amber-50 dark:bg-amber-950/20 p-3 rounded-md border border-amber-200 dark:border-amber-800">
+            <p className="text-xs text-amber-900 dark:text-amber-100">
+              <strong>Note:</strong> If you're not the contract owner, you won't be able to set the base URI on-chain. 
+              Ask the collection owner to set it manually using the IPFS CID above.
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   );

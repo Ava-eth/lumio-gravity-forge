@@ -1,15 +1,92 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { TrendingUp, ChevronRight, ChevronLeft } from "lucide-react";
+import { TrendingUp, ChevronRight, ChevronLeft, TrendingDown } from "lucide-react";
 import { useBlockchainCollectionStats } from "@/hooks/useBlockchainCollectionStats";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const COLLECTIONS_PER_PAGE = 5;
+
+type Timeframe = '24h' | '3d' | '7d';
+
+// Mini sparkline chart component
+function FloorPriceChart({ 
+  currentPrice, 
+  timeframe 
+}: { 
+  currentPrice: number; 
+  timeframe: Timeframe;
+}) {
+  // Generate mock historical data based on current price
+  // In production, this would come from historical price data
+  const generateMockData = (price: number, points: number) => {
+    const data: number[] = [];
+    let currentVal = price * 0.85; // Start at 85% of current price
+    const volatility = 0.08; // 8% volatility
+    
+    for (let i = 0; i < points; i++) {
+      const change = (Math.random() - 0.45) * volatility; // Slight upward bias
+      currentVal = currentVal * (1 + change);
+      data.push(currentVal);
+    }
+    // Ensure last point is close to current price
+    data[data.length - 1] = price;
+    return data;
+  };
+
+  const points = timeframe === '24h' ? 24 : timeframe === '3d' ? 18 : 28;
+  const priceData = generateMockData(currentPrice, points);
+  
+  const minPrice = Math.min(...priceData);
+  const maxPrice = Math.max(...priceData);
+  const priceRange = maxPrice - minPrice;
+  
+  // Calculate percentage change
+  const firstPrice = priceData[0];
+  const lastPrice = priceData[priceData.length - 1];
+  const percentChange = ((lastPrice - firstPrice) / firstPrice) * 100;
+  const isPositive = percentChange >= 0;
+  
+  // Generate SVG path
+  const width = 80;
+  const height = 30;
+  const points_array = priceData.map((price, i) => {
+    const x = (i / (priceData.length - 1)) * width;
+    const y = height - ((price - minPrice) / priceRange) * height;
+    return `${x},${y}`;
+  });
+  
+  const pathData = `M ${points_array.join(' L ')}`;
+  
+  return (
+    <div className="flex items-center gap-2">
+      <svg width={width} height={height} className="overflow-visible">
+        <path
+          d={pathData}
+          fill="none"
+          stroke={isPositive ? "#10b981" : "#ef4444"}
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <div className={`flex items-center gap-1 text-xs font-medium ${isPositive ? 'text-green-500' : 'text-red-500'}`}>
+        {isPositive ? (
+          <TrendingUp className="w-3 h-3" />
+        ) : (
+          <TrendingDown className="w-3 h-3" />
+        )}
+        {Math.abs(percentChange).toFixed(1)}%
+      </div>
+    </div>
+  );
+}
 
 export default function TrendingCollectionsChart() {
   const navigate = useNavigate();
   const [currentPage, setCurrentPage] = useState(1);
+  const [timeframe, setTimeframe] = useState<Timeframe>('24h');
   const { data: collections, isLoading, error } = useBlockchainCollectionStats();
 
   // Pagination calculations
@@ -81,16 +158,27 @@ export default function TrendingCollectionsChart() {
 
   return (
     <section id="collection-stats" className="relative py-6 px-[16px] space-y-4">
-      <div className="text-left mb-6">
-        <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-          <TrendingUp className="w-6 h-6" />
-          Collection Statistics
-        </h2>
-        <p className="text-muted-foreground mt-2">Real-time market data for verified collections</p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6" />
+            Collection Statistics
+          </h2>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1 sm:mt-2">Real-time market data for verified collections</p>
+        </div>
+        
+        {/* Timeframe Selector */}
+        <Tabs value={timeframe} onValueChange={(v) => setTimeframe(v as Timeframe)}>
+          <TabsList className="bg-accent/50 w-full sm:w-auto">
+            <TabsTrigger value="24h" className="text-xs flex-1 sm:flex-none">24H</TabsTrigger>
+            <TabsTrigger value="3d" className="text-xs flex-1 sm:flex-none">3D</TabsTrigger>
+            <TabsTrigger value="7d" className="text-xs flex-1 sm:flex-none">7D</TabsTrigger>
+          </TabsList>
+        </Tabs>
       </div>
 
-      {/* Collections Table */}
-      <div className="overflow-x-auto rounded-lg border border-border bg-card/50 backdrop-blur-sm">
+      {/* Collections Table - Desktop View */}
+      <div className="hidden md:block overflow-x-auto rounded-lg border border-border bg-card/50 backdrop-blur-sm">
         <div className="flex justify-between items-center bg-card/80 px-4 py-3 border-b border-border">
           <div className="flex items-center gap-3">
             <span className="text-sm font-medium text-foreground flex items-center gap-2">
@@ -114,6 +202,7 @@ export default function TrendingCollectionsChart() {
             <tr>
               <th className="p-4 text-left font-semibold">Collection</th>
               <th className="p-4 text-right font-semibold">Floor Price</th>
+              <th className="p-4 text-center font-semibold">Price Trend</th>
               <th className="p-4 text-right font-semibold">Supply</th>
               <th className="p-4 text-right font-semibold">Holders</th>
               <th className="p-4 text-right font-semibold">Listed</th>
@@ -155,6 +244,18 @@ export default function TrendingCollectionsChart() {
                       {typeof col.floor_price === "number" ? col.floor_price.toFixed(3) : "-"} G
                     </span>
                   </td>
+                  <td className="p-4">
+                    <div className="flex justify-center">
+                      {typeof col.floor_price === "number" && col.floor_price > 0 ? (
+                        <FloorPriceChart 
+                          currentPrice={col.floor_price} 
+                          timeframe={timeframe}
+                        />
+                      ) : (
+                        <span className="text-xs text-muted-foreground">No data</span>
+                      )}
+                    </div>
+                  </td>
                   <td className="p-4 text-right">
                     <span className="text-muted-foreground">
                       {typeof col.total_supply === "number" ? col.total_supply.toLocaleString() : "-"}
@@ -177,22 +278,118 @@ export default function TrendingCollectionsChart() {
         </table>
       </div>
 
+      {/* Collections Cards - Mobile View */}
+      <div className="md:hidden space-y-3">
+        {/* Live Stats Indicator */}
+        <div className="flex items-center justify-between bg-card/80 backdrop-blur-sm px-4 py-2 rounded-lg border border-border">
+          <span className="text-xs font-medium text-foreground flex items-center gap-2">
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500"></span>
+            </span>
+            Live Stats
+          </span>
+          {totalPages > 1 && (
+            <span className="text-xs text-muted-foreground">
+              {startIndex + 1}-{Math.min(endIndex, collections?.length || 0)} of {collections?.length || 0}
+            </span>
+          )}
+        </div>
+
+        {/* Collection Cards */}
+        {currentCollections.map((col, i) => {
+          const globalIndex = startIndex + i;
+          return (
+            <div
+              key={col.collection_address}
+              className="bg-card/50 backdrop-blur-sm border border-border rounded-lg p-4 space-y-3 cursor-pointer hover:bg-accent/30 transition-all duration-200"
+              onClick={() => navigate(`/collection/${col.collection_address}`)}
+            >
+              {/* Header with Image and Name */}
+              <div className="flex items-center gap-3">
+                <div className="relative">
+                  {col.collection_image ? (
+                    <img
+                      src={col.collection_image}
+                      alt={col.collection_name}
+                      className="w-12 h-12 rounded-lg border border-border object-cover"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-lg border border-border bg-accent flex items-center justify-center">
+                      <TrendingUp className="w-6 h-6 text-muted-foreground" />
+                    </div>
+                  )}
+                  <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full border-2 border-background"></div>
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-semibold text-foreground">{col.collection_name}</h3>
+                  <span className="text-xs text-muted-foreground">Rank #{globalIndex + 1}</span>
+                </div>
+              </div>
+
+              {/* Floor Price and Trend */}
+              <div className="flex items-center justify-between py-2 border-t border-border">
+                <span className="text-xs text-muted-foreground uppercase">Floor Price</span>
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-foreground text-lg">
+                    {typeof col.floor_price === "number" ? col.floor_price.toFixed(3) : "-"} G
+                  </span>
+                </div>
+              </div>
+
+              {/* Price Trend Chart */}
+              {typeof col.floor_price === "number" && col.floor_price > 0 && (
+                <div className="flex items-center justify-between py-2 border-t border-border">
+                  <span className="text-xs text-muted-foreground uppercase">Price Trend</span>
+                  <FloorPriceChart 
+                    currentPrice={col.floor_price} 
+                    timeframe={timeframe}
+                  />
+                </div>
+              )}
+
+              {/* Stats Grid */}
+              <div className="grid grid-cols-3 gap-3 pt-2 border-t border-border">
+                <div className="text-center">
+                  <div className="text-xs text-muted-foreground mb-1">Supply</div>
+                  <div className="font-semibold text-foreground text-sm">
+                    {typeof col.total_supply === "number" ? col.total_supply.toLocaleString() : "-"}
+                  </div>
+                </div>
+                <div className="text-center">
+                  <div className="text-xs text-muted-foreground mb-1">Holders</div>
+                  <div className="font-semibold text-foreground text-sm">
+                    {typeof col.total_holders === "number" ? col.total_holders.toLocaleString() : "-"}
+                  </div>
+                </div>
+                <div className="text-center">
+                  <div className="text-xs text-muted-foreground mb-1">Listed</div>
+                  <div className="font-semibold text-foreground text-sm">
+                    {typeof col.listed_count === "number" ? col.listed_count.toLocaleString() : "-"}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
       {/* Pagination Controls */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-4 mt-6">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 mt-6">
           <Button
             variant="outline"
-            size="lg"
+            size="default"
             onClick={handlePrevPage}
             disabled={currentPage === 1}
-            className="gap-2"
+            className="gap-2 w-full sm:w-auto"
           >
             <ChevronLeft className="w-4 h-4" />
             Previous
           </Button>
           
           <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">
+            <span className="text-xs sm:text-sm text-muted-foreground">
               Page <span className="font-semibold text-foreground">{currentPage}</span> of{" "}
               <span className="font-semibold text-foreground">{totalPages}</span>
             </span>
@@ -200,10 +397,10 @@ export default function TrendingCollectionsChart() {
 
           <Button
             variant="outline"
-            size="lg"
+            size="default"
             onClick={handleNextPage}
             disabled={currentPage === totalPages}
-            className="gap-2"
+            className="gap-2 w-full sm:w-auto"
           >
             Next
             <ChevronRight className="w-4 h-4" />

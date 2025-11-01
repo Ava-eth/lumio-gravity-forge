@@ -1,7 +1,7 @@
 // NFT Collection Factory Configuration
 // Deployed on Gravity Chain with Timelock Governance
 export const NFT_COLLECTION_FACTORY_CONFIG = {
-  address: "0x7Eb9E8EFc71A798B9526903A6d583AB1559B86d2",
+  address: "0xB1d1143d1b693b348c3b60936b27F4B24D68D131",
   abi: [
     {
       "inputs": [{"internalType": "address", "name": "_initialTreasury", "type": "address"}],
@@ -34,6 +34,13 @@ export const NFT_COLLECTION_FACTORY_CONFIG = {
       "inputs": [],
       "name": "getDeployedCollections",
       "outputs": [{"internalType": "address[]", "name": "", "type": "address[]"}],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "getDeployedCollectionsCount",
+      "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
       "stateMutability": "view",
       "type": "function"
     },
@@ -692,7 +699,7 @@ export const PLATFORM_FEES = {
 } as const;
 
 // Marketplace Contract Configuration with V2 Features (Offers, Royalty Splitting)
-export const MARKETPLACE_CONTRACT_ADDRESS = '0xCdB75a964181ee1Cd0658afB247663E13BD02448' as const;
+export const MARKETPLACE_CONTRACT_ADDRESS = '0x15639Cf7ACbe8dc49B7B8d6595A10dfF2fd3F473' as const;
 
 export const MARKETPLACE_ABI = [
   // Constructor
@@ -1270,6 +1277,40 @@ export const MARKETPLACE_ABI = [
     name: "offerCount",
     outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
     stateMutability: "view",
+    type: "function"
+  },
+  // V2: Original Owners Tracking (for escrowed NFTs)
+  {
+    inputs: [
+      { internalType: "address", name: "", type: "address" },
+      { internalType: "uint256", name: "", type: "uint256" }
+    ],
+    name: "originalOwners",
+    outputs: [{ internalType: "address", name: "", type: "address" }],
+    stateMutability: "view",
+    type: "function"
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "collection", type: "address" },
+      { internalType: "uint256", name: "tokenId", type: "uint256" },
+      { internalType: "address", name: "account", type: "address" }
+    ],
+    name: "canAcceptOffer",
+    outputs: [{ internalType: "bool", name: "", type: "bool" }],
+    stateMutability: "view",
+    type: "function"
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "", type: "address" },
+      { internalType: "address", name: "", type: "address" },
+      { internalType: "uint256", name: "", type: "uint256" },
+      { internalType: "bytes", name: "", type: "bytes" }
+    ],
+    name: "onERC721Received",
+    outputs: [{ internalType: "bytes4", name: "", type: "bytes4" }],
+    stateMutability: "pure",
     type: "function"
   },
   // V2 Events
