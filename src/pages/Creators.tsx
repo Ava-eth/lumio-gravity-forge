@@ -59,22 +59,9 @@ export default function Creators() {
   }, []);
   return <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
-      {/* Header */}
-      <div className="bg-[url('')] bg-cover bg-center py-12 bg-blue-950 sm:py-0">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center">
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-4 bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-blue-500">
-              Creators
-            </h1>
-            
-          </div>
-        </div>
-      </div>
-
-      {/* Featured Creators Carousel */}
-      <div className="container mx-auto">
-        <CreatorsCarousel />
-      </div>
+      
+      {/* Featured Creators Carousel - Replaces Header */}
+      <CreatorsCarousel />
 
       {/* Creators List */}
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 flex-1">
