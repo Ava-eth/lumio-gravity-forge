@@ -7,7 +7,7 @@ import { Footer } from "@/components/layout/footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Globe } from "lucide-react";
+import { ArrowLeft, Globe, CheckCircle } from "lucide-react";
 import { usePublicLiveContracts } from "@/hooks/usePublicLiveContracts";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
 const Live = () => {
@@ -42,9 +42,9 @@ const Live = () => {
                       <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold break-words">
                         {selectedContract.contract_name}
                       </h1>
-                      {selectedContract.is_verified && <Badge variant="default" className="text-xs sm:text-sm whitespace-nowrap">
-                          ✓ Verified
-                        </Badge>}
+                      {selectedContract.is_verified && (
+                        <CheckCircle className="h-5 w-5 text-white shrink-0" fill="white" />
+                      )}
                       <Badge className="bg-green-500 text-white text-xs sm:text-sm whitespace-nowrap">
                         <Globe className="w-3 h-3 mr-1" />
                         Public
@@ -55,9 +55,18 @@ const Live = () => {
                       {selectedContract.creator_avatar && <img src={selectedContract.creator_avatar} alt={selectedContract.creator_name} className="w-6 h-6 sm:w-8 sm:h-8 rounded-full border-2 border-primary flex-shrink-0" />}
                       <div className="min-w-0">
                         <p className="text-xs text-muted-foreground">Created by</p>
-                        <p className="text-sm font-medium truncate">
-                          {selectedContract.creator_name || selectedContract.creator_wallet.slice(0, 6) + "..."}
-                        </p>
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-sm font-medium truncate">
+                            {selectedContract.creator_name || selectedContract.creator_wallet.slice(0, 6) + "..."}
+                          </p>
+                          {selectedContract.is_verified_creator && (
+                            <img 
+                              src="https://imgur.com/XnJjBmi.png" 
+                              alt="Verified Creator" 
+                              className="h-4 w-4 shrink-0"
+                            />
+                          )}
+                        </div>
                       </div>
                     </div>
 
@@ -136,13 +145,25 @@ const Live = () => {
                   </div>
 
                   <CardContent className="p-3">
-                    <h3 className="font-semibold text-base mb-1 truncate">{contract.contract_name}</h3>
+                    <div className="flex items-center gap-2 mb-1">
+                      <h3 className="font-semibold text-base truncate">{contract.contract_name}</h3>
+                      {contract.is_verified && (
+                        <CheckCircle className="h-4 w-4 text-white shrink-0" fill="white" />
+                      )}
+                    </div>
 
                     <div className="flex items-center gap-1.5 mb-2">
                       {contract.creator_avatar ? <img src={contract.creator_avatar} alt={contract.creator_name} className="w-4 h-4 rounded-full" /> : <div className="w-4 h-4 rounded-full bg-primary/20" />}
                       <span className="text-xs text-muted-foreground truncate">
                         {contract.creator_name || contract.creator_wallet.slice(0, 6) + "..."}
                       </span>
+                      {contract.is_verified_creator && (
+                        <img 
+                          src="https://imgur.com/XnJjBmi.png" 
+                          alt="Verified Creator" 
+                          className="h-3 w-3 shrink-0"
+                        />
+                      )}
                     </div>
 
                     <div className="space-y-1.5 mb-3">
