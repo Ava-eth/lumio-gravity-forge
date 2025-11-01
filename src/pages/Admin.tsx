@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAdminPrivileges } from '@/hooks/useAdminPrivileges';
 import { UpcomingProjectsManager } from '@/components/admin/UpcomingProjectsManager';
 import { SpotlightManager } from '@/components/admin/SpotlightManager';
@@ -12,6 +12,7 @@ import CollectionVerificationManager from '@/components/admin/CollectionVerifica
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { supabase } from '@/integrations/supabase/client';
 import { 
   Loader2, 
   Shield, 
@@ -56,6 +57,55 @@ export default function Admin() {
   const { isAdmin, isLoading } = useAdminPrivileges();
   const [activeView, setActiveView] = useState<AdminView>('dashboard');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [dashboardStats, setDashboardStats] = useState({
+    totalProjects: 0,
+    activeUsers: 0,
+    supportTickets: 0,
+    bootcampClasses: 0,
+    loading: true,
+  });
+
+  // Fetch real dashboard statistics
+  useEffect(() => {
+    const fetchDashboardStats = async () => {
+      try {
+        // Get total upcoming projects
+        const { count: projectsCount } = await supabase
+          .from('upcoming_projects')
+          .select('*', { count: 'exact', head: true });
+
+        // Get active users from users table
+        const { count: usersCount } = await supabase
+          .from('users')
+          .select('*', { count: 'exact', head: true });
+
+        // Get support tickets
+        const { count: ticketsCount } = await supabase
+          .from('support_tickets')
+          .select('*', { count: 'exact', head: true });
+
+        // Get bootcamp classes
+        const { count: classesCount } = await supabase
+          .from('bootcamp_classes')
+          .select('*', { count: 'exact', head: true });
+
+        setDashboardStats({
+          totalProjects: projectsCount || 0,
+          activeUsers: usersCount || 0,
+          supportTickets: ticketsCount || 0,
+          bootcampClasses: classesCount || 0,
+          loading: false,
+        });
+      } catch (error) {
+        console.error('Error fetching dashboard stats:', error);
+        setDashboardStats(prev => ({ ...prev, loading: false }));
+      }
+    };
+
+    if (isAdmin && activeView === 'dashboard') {
+      fetchDashboardStats();
+    }
+  }, [isAdmin, activeView]);
 
   const menuItems = [
     { id: 'dashboard' as AdminView, label: 'Dashboard', icon: LayoutDashboard },
@@ -92,7 +142,9 @@ export default function Admin() {
                       <p className="text-sm font-medium text-muted-foreground">
                         Total Projects
                       </p>
-                      <p className="text-2xl font-bold mt-2">24</p>
+                      <p className="text-2xl font-bold mt-2">
+                        {dashboardStats.loading ? '...' : dashboardStats.totalProjects}
+                      </p>
                     </div>
                     <FileText className="w-8 h-8 text-muted-foreground" />
                   </div>
@@ -105,7 +157,9 @@ export default function Admin() {
                       <p className="text-sm font-medium text-muted-foreground">
                         Active Users
                       </p>
-                      <p className="text-2xl font-bold mt-2">1,284</p>
+                      <p className="text-2xl font-bold mt-2">
+                        {dashboardStats.loading ? '...' : dashboardStats.activeUsers.toLocaleString()}
+                      </p>
                     </div>
                     <Users className="w-8 h-8 text-muted-foreground" />
                   </div>
@@ -118,7 +172,9 @@ export default function Admin() {
                       <p className="text-sm font-medium text-muted-foreground">
                         Support Tickets
                       </p>
-                      <p className="text-2xl font-bold mt-2">12</p>
+                      <p className="text-2xl font-bold mt-2">
+                        {dashboardStats.loading ? '...' : dashboardStats.supportTickets}
+                      </p>
                     </div>
                     <MessageCircle className="w-8 h-8 text-muted-foreground" />
                   </div>
@@ -131,7 +187,9 @@ export default function Admin() {
                       <p className="text-sm font-medium text-muted-foreground">
                         Bootcamp Classes
                       </p>
-                      <p className="text-2xl font-bold mt-2">24</p>
+                      <p className="text-2xl font-bold mt-2">
+                        {dashboardStats.loading ? '...' : dashboardStats.bootcampClasses}
+                      </p>
                     </div>
                     <GraduationCap className="w-8 h-8 text-muted-foreground" />
                   </div>
