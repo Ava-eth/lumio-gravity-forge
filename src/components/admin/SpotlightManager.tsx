@@ -162,24 +162,44 @@ export function SpotlightManager() {
           throw new Error("User not authenticated");
         }
 
-        const { error } = await supabase
+        // Generate unique contract address for advertisement
+        const uniqueId = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+        const adContractAddress = `0xAD${uniqueId.replace(/[^0-9]/g, '').substring(0, 38)}`;
+
+        const insertData = {
+          contract_address: adContractAddress,
+          contract_name: title || 'Advertisement',
+          contract_symbol: 'AD',
+          is_public: true,
+          user_id: userId,
+          deployed_at: new Date().toISOString(),
+          total_minted: 0,
+          max_supply: 0,
+          base_uri: null,
+          is_spotlight: true,
+          spotlight_priority: priority,
+          spotlight_url: url,
+          spotlight_action: action,
+          spotlight_image: customImage,
+          spotlight_type: spotlightType,
+          spotlight_title: title,
+          spotlight_description: description,
+          spotlight_button_text: buttonText
+        };
+
+        console.log('Inserting advertisement:', insertData);
+
+        const { data, error } = await supabase
           .from('user_contracts')
-          .insert({
-            ...updateData,
-            contract_address: `ad-${Date.now()}`,
-            contract_name: title || 'Advertisement',
-            contract_symbol: 'AD',
-            is_public: true,
-            user_id: userId,
-            deployed_at: new Date().toISOString(),
-            total_minted: 0,
-            max_supply: 0,
-            base_uri: null
-          });
+          .insert(insertData)
+          .select();
+          
         if (error) {
           console.error('Advertisement insert error:', error);
           throw error;
         }
+        
+        console.log('Advertisement inserted successfully:', data);
       }
     },
     onSuccess: () => {
@@ -291,9 +311,9 @@ export function SpotlightManager() {
         });
       } else {
         // For advertisements, validate custom fields
-        if (!customTitle || !customImage) {
+        if (!customTitle || !customImage || !spotlightUrl) {
           toast({
-            title: "Please provide title and image for advertisement",
+            title: "Please provide title, image, and URL for advertisement",
             variant: "destructive"
           });
           return;
@@ -304,7 +324,7 @@ export function SpotlightManager() {
         collectionId: selectedCollection,
         priority,
         url: spotlightUrl,
-        action: spotlightAction,
+        action: spotlightType === "advertisement" ? "custom_url" : spotlightAction,
         customImage: customImage || undefined,
         spotlightType,
         title: customTitle || undefined,
@@ -437,17 +457,40 @@ export function SpotlightManager() {
                   <Label>Priority (higher = shown first)</Label>
                   <Input type="number" min="0" max="1000" value={priority} onChange={e => setPriority(parseInt(e.target.value))} className="mt-2" />
                 </div>
-                <div>
-                  <Label>Action Type</Label>
-                  <select value={spotlightAction} onChange={e => setSpotlightAction(e.target.value)} className="w-full mt-2 p-2 border rounded-md bg-slate-900">
-                    <option value="view_creator">View Creator Profile</option>
-                    <option value="custom_url">Custom URL</option>
-                  </select>
-                </div>
-                {spotlightAction === 'custom_url' && <div>
-                    <Label>Custom URL</Label>
-                    <Input type="url" placeholder="https://example.com" value={spotlightUrl} onChange={e => setSpotlightUrl(e.target.value)} className="mt-2" />
-                  </div>}
+                
+                {/* Action Type - Different for Collection vs Advertisement */}
+                {spotlightType === "collection" ? (
+                  <>
+                    <div>
+                      <Label>Action Type</Label>
+                      <select value={spotlightAction} onChange={e => setSpotlightAction(e.target.value)} className="w-full mt-2 p-2 border rounded-md bg-slate-900">
+                        <option value="view_creator">View Creator Profile</option>
+                        <option value="custom_url">Custom URL</option>
+                      </select>
+                    </div>
+                    {spotlightAction === 'custom_url' && <div>
+                        <Label>Custom URL</Label>
+                        <Input type="url" placeholder="https://example.com" value={spotlightUrl} onChange={e => setSpotlightUrl(e.target.value)} className="mt-2" />
+                      </div>}
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <Label>Custom URL *</Label>
+                      <Input 
+                        type="url" 
+                        placeholder="https://example.com" 
+                        value={spotlightUrl} 
+                        onChange={e => setSpotlightUrl(e.target.value)} 
+                        className="mt-2"
+                        required
+                      />
+                      <p className="text-xs text-muted-foreground mt-1">
+                        URL where users will be directed when clicking the advertisement
+                      </p>
+                    </div>
+                  </>
+                )}
                 <div>
                   <Label>Custom Spotlight Image (Optional)</Label>
                   <div className="mt-2 space-y-3">
