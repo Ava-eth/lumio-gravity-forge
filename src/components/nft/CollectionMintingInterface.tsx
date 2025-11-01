@@ -44,6 +44,7 @@ export function CollectionMintingInterface({
     mintEnabled,
     whitelistEnabled,
     isWhitelisted,
+    isOwner,
     mint,
     isLoading,
     error
@@ -194,23 +195,37 @@ export function CollectionMintingInterface({
 
           <div className="bg-muted p-3 rounded-lg">
             <div className="space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-sm">NFT Cost</span>
-                <span className="font-medium">{totalCost} G</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-sm">Platform Fee</span>
-                <span className="font-medium">{platformFee} G</span>
-              </div>
-              <div className="border-t pt-2">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm font-bold">Total Cost</span>
-                  <span className="font-bold text-lg">{totalWithPlatformFee} G</span>
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground text-center">
-                {mintPrice} G per NFT + 50G platform fee each
-              </p>
+              {isOwner ? (
+                <>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm font-bold">Owner Mint</span>
+                    <Badge variant="default" className="bg-green-600">FREE</Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground text-center">
+                    You're the collection owner - mint for free! 🎉
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">NFT Cost</span>
+                    <span className="font-medium">{totalCost} G</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">Platform Fee</span>
+                    <span className="font-medium">{platformFee} G</span>
+                  </div>
+                  <div className="border-t pt-2">
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm font-bold">Total Cost</span>
+                      <span className="font-bold text-lg">{totalWithPlatformFee} G</span>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground text-center">
+                    {mintPrice} G per NFT + 50G platform fee each
+                  </p>
+                </>
+              )}
             </div>
           </div>
 

@@ -144,23 +144,41 @@ export const useNFTCollection = (collectionAddress?: string) => {
     try {
       setIsLoading(true);
       
-      // Calculate total cost: (mintPrice * amount) + (NFT_FEE * amount)
-      const price = mintPrice ? mintPrice as bigint : parseEther("0");
-      const nftFee = parseEther("50"); // 50 G per NFT
-      const totalCost = (price * BigInt(params.amount)) + (nftFee * BigInt(params.amount));
+      // Check if the user is the collection owner
+      const isCollectionOwner = owner && address && (owner as string).toLowerCase() === address.toLowerCase();
       
-      writeContract({
-        address: params.collectionAddress as `0x${string}`,
-        abi: NFT_COLLECTION_ABI,
-        functionName: 'mint',
-        args: [BigInt(params.amount)],
-        value: totalCost,
-      } as any);
+      if (isCollectionOwner) {
+        // Owner mints for free
+        writeContract({
+          address: params.collectionAddress as `0x${string}`,
+          abi: NFT_COLLECTION_ABI,
+          functionName: 'ownerMint',
+          args: [address as `0x${string}`, BigInt(params.amount)],
+        } as any);
 
-      toast({
-        title: "Transaction submitted",
-        description: `Minting ${params.amount} NFT${params.amount > 1 ? 's' : ''}. Please wait for confirmation...`,
-      });
+        toast({
+          title: "Transaction submitted",
+          description: `Minting ${params.amount} NFT${params.amount > 1 ? 's' : ''} for FREE as collection owner. Please wait for confirmation...`,
+        });
+      } else {
+        // Regular users pay mint price + platform fee
+        const price = mintPrice ? mintPrice as bigint : parseEther("0");
+        const nftFee = parseEther("50"); // 50 G per NFT
+        const totalCost = (price * BigInt(params.amount)) + (nftFee * BigInt(params.amount));
+        
+        writeContract({
+          address: params.collectionAddress as `0x${string}`,
+          abi: NFT_COLLECTION_ABI,
+          functionName: 'mint',
+          args: [BigInt(params.amount)],
+          value: totalCost,
+        } as any);
+
+        toast({
+          title: "Transaction submitted",
+          description: `Minting ${params.amount} NFT${params.amount > 1 ? 's' : ''}. Please wait for confirmation...`,
+        });
+      }
       
       // Don't set isLoading to false here - let the useEffect handle it after confirmation
     } catch (error: any) {
