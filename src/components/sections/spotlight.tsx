@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, CheckCircle } from "lucide-react";
 import { useSpotlightCollections } from "@/hooks/useSpotlightCollections";
 import { useNavigate } from "react-router-dom";
 
@@ -39,6 +39,9 @@ export function Spotlight() {
       link: link,
       collection_id: collection.id,
       contract_address: collection.contract_address,
+      isVerifiedCreator: collection.users?.is_verified_creator || false,
+      isVerifiedCollection: collection.is_verified || false,
+      isAdvertisement: isAdvertisement,
     };
   });
 
@@ -150,8 +153,22 @@ export function Spotlight() {
                 {card.tag}
               </span>
               <div className="absolute bottom-0 left-0 right-0 p-5 text-white bg-gradient-to-t from-black/80 via-black/20 to-transparent z-10 transition-all duration-300 group-hover:opacity-0">
-                <h3 className="text-xl font-bold">{card.title}</h3>
-                <p className="text-sm text-gray-300">{card.price}</p>
+                <div className="flex items-center gap-2 mb-1">
+                  <h3 className="text-xl font-bold">{card.title}</h3>
+                  {!card.isAdvertisement && card.isVerifiedCollection && (
+                    <CheckCircle className="h-5 w-5 text-white shrink-0" fill="white" />
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <p className="text-sm text-gray-300">{card.price}</p>
+                  {card.isVerifiedCreator && (
+                    <img 
+                      src="https://imgur.com/XnJjBmi.png" 
+                      alt="Verified Creator" 
+                      className="h-4 w-4 shrink-0" 
+                    />
+                  )}
+                </div>
               </div>
               <div className="absolute bottom-[-100%] left-0 w-full h-full bg-black/85 backdrop-blur-md p-8 flex flex-col justify-end text-center text-white transition-all duration-500 ease-out group-hover:bottom-0">
                 <p className="text-white/80 text-base mb-6 leading-relaxed">{card.desc}</p>
