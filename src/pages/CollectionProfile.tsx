@@ -119,7 +119,7 @@ const CollectionProfile = () => {
 
   // Calculate floor price directly from listed NFTs
   const listedNFTs = collectionNFTs.filter((nft) => (nft.isListed || nft.isAuction) && nft.price > 0);
-  const calculatedFloorPrice = listedNFTs.length > 0 ? Math.min(...listedNFTs.map((nft) => Number(nft.price))) : 0;
+  const calculatedFloorPrice = listedNFTs.length > 0 ? Math.min(...listedNFTs.map(Number(nft) => Number(nft.price))) : 0;
 
   // Pagination
   const totalPages = Math.ceil(filteredNFTs.length / ITEMS_PER_PAGE);
