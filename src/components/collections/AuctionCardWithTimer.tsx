@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { useAuctionTimer } from "@/hooks/useAuctionTimer";
 import { useReadContract } from "wagmi";
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
+import { useWallet } from "@/hooks/useWallet";
 
 interface AuctionCardWithTimerProps {
   auction: any;
@@ -33,8 +34,10 @@ export function AuctionCardWithTimer({
   handlePlaceBid,
   isPending
 }: AuctionCardWithTimerProps) {
+  const { address } = useWallet();
   const timeLeft = useAuctionTimer(auction.endTime);
   const isEnded = timeLeft === "Ended";
+  const isOwner = address && auction.seller && address.toLowerCase() === auction.seller.toLowerCase();
 
   // Fetch royalty info
   const { data: royaltyData } = useReadContract({
@@ -101,10 +104,10 @@ export function AuctionCardWithTimer({
                   className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90 py-6" 
                   size="lg"
                   onClick={() => onBidClick(auction)}
-                  disabled={isEnded}
+                  disabled={isEnded || isOwner}
                 >
                   <Gavel className="w-5 h-5 mr-2" />
-                  {isEnded ? "Auction Ended" : "Place Bid"}
+                  {isOwner ? "Your Auction" : isEnded ? "Auction Ended" : "Place Bid"}
                 </Button>
               </DialogTrigger>
               <DialogContent>
