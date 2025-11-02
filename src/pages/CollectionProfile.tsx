@@ -7,11 +7,13 @@ import { useCollectionNFTs } from "@/hooks/useCollectionNFTs";
 import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, Users, Package, TrendingUp, Eye, RefreshCw, CheckCircle } from "lucide-react";
+import { ArrowLeft, Users, Package, TrendingUp, Eye, RefreshCw, CheckCircle, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
+
+const ITEMS_PER_PAGE = 8;
 
 const CollectionProfile = () => {
   const { collectionAddress } = useParams<{ collectionAddress: string }>();
@@ -24,6 +26,7 @@ const CollectionProfile = () => {
   const [filterMode, setFilterMode] = useState<"all" | "listed" | "unlisted">("all");
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [collectionImage, setCollectionImage] = useState<string>("");
+  const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     if (!collectionAddress) return;
@@ -80,6 +83,17 @@ const CollectionProfile = () => {
 
   const listedCount = collectionNFTs.filter(nft => nft.isListed || nft.isAuction).length;
   const isLoading = statsLoading || nftsLoading;
+
+  // Pagination
+  const totalPages = Math.ceil(filteredNFTs.length / ITEMS_PER_PAGE);
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const endIndex = startIndex + ITEMS_PER_PAGE;
+  const paginatedNFTs = filteredNFTs.slice(startIndex, endIndex);
+
+  // Reset to page 1 when filter changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filterMode]);
 
   if (isLoading) {
     return (
@@ -227,7 +241,7 @@ const CollectionProfile = () => {
             <div>
               <h2 className="text-2xl font-bold text-foreground">Collection NFTs</h2>
               <span className="text-muted-foreground text-sm">
-                {filteredNFTs.length} of {collectionNFTs.length} {filteredNFTs.length === 1 ? "item" : "items"}
+                Showing {filteredNFTs.length === 0 ? 0 : startIndex + 1}-{Math.min(endIndex, filteredNFTs.length)} of {filteredNFTs.length} {filteredNFTs.length === 1 ? "item" : "items"}
               </span>
             </div>
 
@@ -287,40 +301,75 @@ const CollectionProfile = () => {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {filteredNFTs.map((nft) => (
-                <div key={`${nft.collection_address}-${nft.token_id}`} className="relative">
-                  {!nft.isListed && !nft.isAuction && (
-                    <Badge className="absolute top-2 right-2 z-10" variant="secondary">
-                      Not Listed
-                    </Badge>
-                  )}
-                  {nft.isAuction && (
-                    <Badge className="absolute top-2 right-2 z-10" variant="default">
-                      Auction
-                    </Badge>
-                  )}
-                  <NFTMarketplaceCard 
-                    listing={{
-                      collection: nft.collection_address,
-                      tokenId: BigInt(nft.token_id),
-                      seller: nft.seller || nft.owner_address,
-                      price: nft.price || 0n,
-                      active: nft.isListed,
-                      isPrivate: nft.isPrivate || false,
-                      allowedBuyer: nft.allowedBuyer || "",
-                    }}
-                    collectionAddress={nft.collection_address}
-                    metadata={{
-                      name: nft.name || `NFT #${nft.token_id}`,
-                      description: nft.description || "",
-                      image: nft.image_url || "",
-                      attributes: Array.isArray(nft.attributes) ? nft.attributes : [],
-                    }}
-                  />
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {paginatedNFTs.map((nft) => (
+                  <div key={`${nft.collection_address}-${nft.token_id}`} className="relative">
+                    {!nft.isListed && !nft.isAuction && (
+                      <div className="absolute top-4 right-4 z-10">
+                        <Badge variant="secondary">
+                          Not Listed
+                        </Badge>
+                      </div>
+                    )}
+                    {nft.isAuction && (
+                      <div className="absolute top-4 right-4 z-10">
+                        <Badge variant="default">
+                          Auction
+                        </Badge>
+                      </div>
+                    )}
+                    <NFTMarketplaceCard 
+                      listing={{
+                        collection: nft.collection_address,
+                        tokenId: BigInt(nft.token_id),
+                        seller: nft.seller || nft.owner_address,
+                        price: BigInt(Math.floor((nft.price || 0) * 1e18)),
+                        active: nft.isListed || nft.isAuction,
+                        isPrivate: nft.isPrivate || false,
+                        allowedBuyer: nft.allowedBuyer || "",
+                      }}
+                      collectionAddress={nft.collection_address}
+                      metadata={{
+                        name: nft.name || `NFT #${nft.token_id}`,
+                        description: nft.description || "",
+                        image: nft.image_url || "",
+                        attributes: Array.isArray(nft.attributes) ? nft.attributes : [],
+                      }}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {/* Pagination Controls */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between pt-6 border-t border-border">
+                  <div className="text-sm text-muted-foreground">
+                    Page {currentPage} of {totalPages}
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                      disabled={currentPage === 1}
+                    >
+                      <ChevronLeft className="w-4 h-4 mr-1" />
+                      Previous
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                      disabled={currentPage === totalPages}
+                    >
+                      Next
+                      <ChevronRight className="w-4 h-4 ml-1" />
+                    </Button>
+                  </div>
                 </div>
-              ))}
-            </div>
+              )}
+            </>
           )}
         </Card>
       </main>
