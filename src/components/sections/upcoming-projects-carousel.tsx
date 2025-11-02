@@ -1,30 +1,10 @@
 import { useState, useEffect } from "react";
-import { ChevronLeft, ChevronRight, Calendar, Clock, Heart } from "lucide-react";
+import { ChevronLeft, ChevronRight, Calendar, Clock, Heart, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
+import { Database } from "@/integrations/supabase/types";
 
-interface UpcomingProject {
-  id: string;
-  title: string;
-  description: string;
-  image_url: string;
-  mint_date: string;
-  total_supply: number;
-  followers: number;
-  is_live: boolean;
-  contract_address?: string;
-  custom_mint_url?: string;
-  mint_price: number;
-  currency: string;
-  category?: string;
-  featured: boolean;
-  social_links?: {
-    twitter?: string;
-    discord?: string;
-    website?: string;
-  };
-  minted_count?: number;
-}
+type UpcomingProject = Database['public']['Tables']['upcoming_projects']['Row'];
 
 export function UpcomingProjectsCarousel() {
   const [projects, setProjects] = useState<UpcomingProject[]>([]);
@@ -134,8 +114,6 @@ export function UpcomingProjectsCarousel() {
   const handleProjectClick = (project: UpcomingProject) => {
     if (project.is_live && project.contract_address) {
       navigate(`/live/${project.contract_address}`);
-    } else if (project.custom_mint_url) {
-      window.open(project.custom_mint_url, "_blank");
     }
   };
 
