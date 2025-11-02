@@ -142,7 +142,8 @@ export const useMarketplaceListingsOptimized = (userAddress?: string) => {
       // Get all contracts
       const { data: contracts } = await supabase
         .from('user_contracts')
-        .select('contract_address, base_uri');
+        .select('contract_address, base_uri')
+        .neq('spotlight_type', 'advertisement');
 
       if (!contracts) {
         toast.warning('No contracts found');

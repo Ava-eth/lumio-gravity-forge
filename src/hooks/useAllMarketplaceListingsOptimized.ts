@@ -157,7 +157,8 @@ export const useAllMarketplaceListingsOptimized = () => {
     try {
       const { data: contracts } = await supabase
         .from('user_contracts')
-        .select('contract_address, contract_name, base_uri');
+        .select('contract_address, contract_name, base_uri')
+        .neq('spotlight_type', 'advertisement');
 
       if (!contracts) {
         toast.warning('No contracts found');

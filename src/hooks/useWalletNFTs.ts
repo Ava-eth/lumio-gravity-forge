@@ -63,6 +63,7 @@ export const useWalletNFTs = (walletAddress?: string) => {
         const { data: allContracts } = await supabase
           .from('user_contracts')
           .select('contract_address, contract_name, contract_symbol, base_uri')
+          .neq('spotlight_type', 'advertisement')
           .order('deployed_at', { ascending: false });
         
         console.log(`📋 Found ${allContracts?.length || 0} total factory contracts to scan`);
