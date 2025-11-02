@@ -43,9 +43,7 @@ const Live = () => {
                       <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold break-words">
                         {selectedContract.contract_name}
                       </h1>
-                      {selectedContract.is_verified && (
-                        <CheckCircle className="h-5 w-5 text-white shrink-0" fill="white" />
-                      )}
+                      {selectedContract.is_verified && <CheckCircle className="h-5 w-5 text-white shrink-0" fill="white" />}
                       <Badge className="bg-green-500 text-white text-xs sm:text-sm whitespace-nowrap">
                         <Globe className="w-3 h-3 mr-1" />
                         Public
@@ -60,13 +58,7 @@ const Live = () => {
                           <p className="text-sm font-medium truncate">
                             {selectedContract.creator_name || selectedContract.creator_wallet.slice(0, 6) + "..."}
                           </p>
-                          {selectedContract.is_verified_creator && (
-                            <img 
-                              src="https://imgur.com/XnJjBmi.png" 
-                              alt="Verified Creator" 
-                              className="h-4 w-4 shrink-0"
-                            />
-                          )}
+                          {selectedContract.is_verified_creator && <img src="https://imgur.com/XnJjBmi.png" alt="Verified Creator" className="h-4 w-4 shrink-0" />}
                         </div>
                       </div>
                     </div>
@@ -103,7 +95,7 @@ const Live = () => {
 
       {/* Upcoming Projects (reuse homepage enhanced component for parity) */}
       <div className="container px-4 mx-auto">
-        <UpcomingProjects />
+        <UpcomingProjects className="py-[5px]" />
       </div>
 
       {/* Public Live Contracts Section */}
@@ -153,9 +145,7 @@ const Live = () => {
                   <CardContent className="p-3">
                     <div className="flex items-center gap-2 mb-1">
                       <h3 className="font-semibold text-base truncate">{contract.contract_name}</h3>
-                      {contract.is_verified && (
-                        <CheckCircle className="h-4 w-4 text-white shrink-0" fill="white" />
-                      )}
+                      {contract.is_verified && <CheckCircle className="h-4 w-4 text-white shrink-0" fill="white" />}
                     </div>
 
                     <div className="flex items-center gap-1.5 mb-2">
@@ -163,13 +153,7 @@ const Live = () => {
                       <span className="text-xs text-muted-foreground truncate">
                         {contract.creator_name || contract.creator_wallet.slice(0, 6) + "..."}
                       </span>
-                      {contract.is_verified_creator && (
-                        <img 
-                          src="https://imgur.com/XnJjBmi.png" 
-                          alt="Verified Creator" 
-                          className="h-3 w-3 shrink-0"
-                        />
-                      )}
+                      {contract.is_verified_creator && <img src="https://imgur.com/XnJjBmi.png" alt="Verified Creator" className="h-3 w-3 shrink-0" />}
                     </div>
 
                     <div className="space-y-1.5 mb-3">
