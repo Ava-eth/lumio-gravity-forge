@@ -10,7 +10,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
-import { Loader2, Save, ChevronUp, ChevronDown, Trash2 } from 'lucide-react';
+import { 
+  Loader2, Save, ChevronUp, ChevronDown, Trash2, Plus, Image as ImageIcon,
+  Smile, Type, Box, AlertCircle, Info, CheckCircle, AlertTriangle,
+  Code, Link as LinkIcon, List, ListOrdered, Quote, Columns
+} from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Switch } from '@/components/ui/switch';
 import ReactQuill from 'react-quill';
@@ -20,22 +24,39 @@ import { useWallet } from '@/hooks/useWallet';
 const quillModules = {
   toolbar: [
     [{ header: [1, 2, 3, 4, 5, false] }],
-    ['bold', 'italic', 'underline', 'strike'],
+    ['bold', 'italic', 'underline', 'strike', 'blockquote', 'code-block'],
     [{ color: [] }, { background: [] }],
     [{ align: [] }],
-    [{ list: 'ordered' }, { list: 'bullet' }],
-    ['link', 'clean']
+    [{ list: 'ordered' }, { list: 'bullet' }, { indent: '-1' }, { indent: '+1' }],
+    ['link', 'image', 'video'],
+    ['clean']
   ]
 };
 
 const quillFormats = [
   'header',
-  'bold', 'italic', 'underline', 'strike',
+  'bold', 'italic', 'underline', 'strike', 'blockquote', 'code-block',
   'color', 'background',
   'align',
-  'list', 'bullet',
-  'link'
+  'list', 'bullet', 'indent',
+  'link', 'image', 'video'
 ];
+
+// Emoji picker data
+const emojiCategories = {
+  'Smileys': ['😀', '😃', '😄', '😁', '😅', '😂', '🤣', '😊', '😇', '🙂', '🙃', '😉', '😌', '😍', '🥰', '😘', '😗', '😙', '😚'],
+  'Gestures': ['👍', '👎', '👌', '✌️', '🤞', '🤟', '🤘', '🤙', '👈', '👉', '👆', '👇', '☝️', '✋', '🤚', '🖐️', '🖖', '👋', '🤝', '🙏'],
+  'Objects': ['💻', '📱', '⌨️', '🖱️', '🖨️', '💾', '💿', '📀', '🎮', '🎯', '🎨', '🎭', '🎪', '🎬', '🎤', '🎧', '🎼', '🎹', '🎺', '🎸'],
+  'Symbols': ['❤️', '💙', '💚', '💛', '🧡', '💜', '🖤', '🤍', '🤎', '💔', '❣️', '💕', '💞', '💓', '💗', '💖', '💘', '💝', '⭐', '✨'],
+  'Nature': ['🌟', '🌞', '🌝', '🌛', '🌜', '🌚', '🌕', '🌖', '🌗', '🌘', '🌑', '🌒', '🌓', '🌔', '🌙', '🌎', '🌍', '🌏', '🪐', '💫']
+};
+
+interface ContentBlock {
+  id: string;
+  type: 'text' | 'image' | 'container' | 'emoji' | 'divider' | 'code' | 'quote' | 'columns';
+  content: any;
+  order: number;
+}
 
 interface AboutSection {
   id: string;
