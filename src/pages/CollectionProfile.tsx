@@ -7,7 +7,7 @@ import { useCollectionNFTs } from "@/hooks/useCollectionNFTs";
 import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, Users, Package, TrendingUp, Eye, RefreshCw } from "lucide-react";
+import { ArrowLeft, Users, Package, TrendingUp, Eye, RefreshCw, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
 import { Badge } from "@/components/ui/badge";
@@ -156,9 +156,14 @@ const CollectionProfile = () => {
 
               {/* Collection Info */}
               <div className="flex-1 space-y-4">
-                <h1 className="text-4xl font-bold text-foreground">
-                  {collection.collection_name}
-                </h1>
+                <div className="flex items-center gap-3">
+                  <h1 className="text-4xl font-bold text-foreground">
+                    {collection.collection_name}
+                  </h1>
+                  {collection.is_verified && (
+                    <CheckCircle className="h-8 w-8 text-white shrink-0" fill="white" />
+                  )}
+                </div>
                 <p className="text-sm text-muted-foreground font-mono break-all">
                   {collectionAddress}
                 </p>
