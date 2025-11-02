@@ -28,7 +28,7 @@ import { ProfileSidebar } from "@/components/profile/ProfileSidebar";
 import { ProfileSettings } from "@/components/profile/ProfileSettings";
 import { UnifiedNFTCreationInterface } from "@/components/nft/UnifiedNFTCreationInterface";
 import { DeployedContracts } from "@/components/profile/DeployedContracts";
-import { Edit, Globe, Twitter, Instagram, CheckCircle } from "lucide-react";
+import { Edit, Globe, Twitter, Instagram, CheckCircle, Package, Folder, Image as ImageIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useUserStats } from "@/hooks/useUserStats";
 import { FollowersModal } from "@/components/profile/FollowersModal";
@@ -719,6 +719,201 @@ export default function Profile() {
 
   // renderContent
   const renderContent = () => {
+    // For public profiles (not own), only show overview
+    if (!isOwnProfile) {
+      return <div className="space-y-6 sm:space-y-8 w-full max-w-7xl mx-auto">
+            {/* Profile header with banner and avatar */}
+            <div className="relative">
+              <div className="h-48 sm:h-64 md:h-80 w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-xl mb-6 relative overflow-hidden shadow-lg">
+                {profileUser?.banner_url ? <img src={profileUser.banner_url} alt="Profile banner" className="w-full h-full object-cover object-center" /> : <div className="w-full h-full bg-gradient-to-br from-primary/30 via-secondary/20 to-accent/30" />}
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 sm:gap-6 -mt-20 sm:-mt-24 relative z-10 px-4">
+                <div className="w-32 h-32 sm:w-36 sm:h-36 md:w-40 md:h-40 bg-background border-4 border-background rounded-full overflow-hidden shrink-0 shadow-xl">
+                  {profileUser?.avatar_url ? <img src={profileUser.avatar_url} alt="Profile avatar" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/20 to-secondary/20 text-4xl sm:text-5xl font-bold">
+                      {profileUser?.display_name?.[0] || "U"}
+                    </div>}
+                </div>
+
+                <div className="flex-1 w-full min-w-0 text-center sm:text-left mb-4 sm:mb-0">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-center sm:justify-between gap-3 sm:gap-4">
+                    <div className="min-w-0">
+                      <div className="flex items-center justify-center sm:justify-start gap-2 mb-2">
+                        <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold truncate">
+                          {profileUser?.display_name || `${String(targetAddress || "").substring(0, 8)}...`}
+                        </h1>
+                        {profileUser?.is_verified_creator && <img src="https://imgur.com/XnJjBmi.png" alt="Verified Creator" className="h-6 w-6 sm:h-7 sm:w-7 shrink-0" />}
+                      </div>
+                      <p className="text-sm sm:text-base text-muted-foreground font-mono mb-1">
+                        {gDomainName || `${String(targetAddress || "").substring(0, 8)}...${String(targetAddress || "").substring(String(targetAddress || "").length - 6)}`}
+                      </p>
+                      {profileUser?.bio && <p className="text-sm sm:text-base text-muted-foreground mt-2 max-w-2xl mx-auto sm:mx-0">
+                          {profileUser.bio}
+                        </p>}
+                    </div>
+                    
+                    {/* Follow button */}
+                    <div className="flex justify-center sm:justify-end">
+                      <Button 
+                        onClick={() => {
+                          // Follow functionality - you can implement this later
+                          toast({
+                            title: "Coming Soon",
+                            description: "Follow functionality will be available soon!",
+                          });
+                        }}
+                        size="lg" 
+                        className="min-w-[120px]"
+                      >
+                        Follow
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Social links */}
+                  {(profileUser?.website_url || profileUser?.twitter_url || profileUser?.instagram_url) && <div className="flex items-center justify-center sm:justify-start gap-3 mt-3">
+                      {profileUser.website_url && <a href={profileUser.website_url} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground transition-colors">
+                          <Globe className="w-5 h-5" />
+                        </a>}
+                      {profileUser.twitter_url && <a href={profileUser.twitter_url} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground transition-colors">
+                          <Twitter className="w-5 h-5" />
+                        </a>}
+                      {profileUser.instagram_url && <a href={profileUser.instagram_url} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground transition-colors">
+                          <Instagram className="w-5 h-5" />
+                        </a>}
+                    </div>}
+                </div>
+              </div>
+            </div>
+
+            {/* Stats cards */}
+            <div className="grid grid-cols-3 gap-3 sm:gap-4 md:gap-6 max-w-3xl mx-auto">
+              <Card className="hover:shadow-lg transition-shadow">
+                <CardContent className="p-4 sm:p-6 text-center">
+                  <div className="text-2xl sm:text-3xl md:text-4xl font-bold text-lumio-primary">{walletNFTs.length}</div>
+                  <div className="text-sm sm:text-base text-muted-foreground mt-1">NFTs</div>
+                </CardContent>
+              </Card>
+
+              <Card className="hover:shadow-lg transition-shadow">
+                <CardContent className="p-4 sm:p-6 text-center">
+                  <div className="text-2xl sm:text-3xl md:text-4xl font-bold text-lumio-primary">{contracts.length}</div>
+                  <div className="text-sm sm:text-base text-muted-foreground mt-1">Collections</div>
+                </CardContent>
+              </Card>
+
+              <Card className="hover:shadow-lg transition-shadow">
+                <CardContent className="p-4 sm:p-6 text-center">
+                  <div className="text-2xl sm:text-3xl md:text-4xl font-bold text-lumio-primary">
+                    {userStats?.followers || 0}
+                  </div>
+                  <div className="text-sm sm:text-base text-muted-foreground mt-1">Followers</div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Tabs for NFTs and Collections only */}
+            <Tabs defaultValue="listed" className="w-full">
+              <TabsList className="grid w-full grid-cols-3 max-w-2xl mx-auto h-auto">
+                <TabsTrigger value="listed" className="text-sm sm:text-base py-2.5 sm:py-3">
+                  Listed ({localUserListings?.length || 0})
+                </TabsTrigger>
+                <TabsTrigger value="collections" className="text-sm sm:text-base py-2.5 sm:py-3">
+                  Collections ({contracts.length})
+                </TabsTrigger>
+                <TabsTrigger value="nfts" className="text-sm sm:text-base py-2.5 sm:py-3">
+                  All NFTs ({walletNFTs.length})
+                </TabsTrigger>
+              </TabsList>
+
+              {/* Listed NFTs Tab (default for public view) */}
+              <TabsContent value="listed" className="mt-6 sm:mt-8">
+                <div className="mb-6">
+                  <h3 className="text-xl sm:text-2xl font-bold mb-2">Available for Purchase</h3>
+                  <p className="text-muted-foreground">NFTs currently listed on the marketplace</p>
+                </div>
+                {localUserListings && localUserListings.length > 0 ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+                    {localUserListings.map(listing => <ProfileNFTCard key={`listing-${listing.nft_id}-${listing.listing_id}`} nft={listing.nft} listing={listing} showActions={false} canSell={false} onUpdate={async () => {}} />)}
+                  </div> : <div className="text-center py-16 sm:py-20">
+                    <Package className="w-16 h-16 sm:w-20 sm:h-20 text-muted-foreground mx-auto mb-4 opacity-50" />
+                    <p className="text-lg sm:text-xl font-medium mb-2">No listings yet</p>
+                    <p className="text-sm sm:text-base text-muted-foreground">This creator hasn't listed any NFTs for sale</p>
+                  </div>}
+              </TabsContent>
+
+              {/* Collections tab */}
+              <TabsContent value="collections" className="mt-6 sm:mt-8">
+                <div className="mb-6">
+                  <h3 className="text-xl sm:text-2xl font-bold mb-2">Collections</h3>
+                  <p className="text-muted-foreground">Explore collections created by this artist</p>
+                </div>
+                {displayedContracts.length > 0 ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                    {displayedContracts.map((contract: any) => {
+                  const nftCount = nftCounts[contract.contract_address.toLowerCase()] || 0;
+                  return <Card key={contract.contract_id} className="overflow-hidden bg-card border-border hover:shadow-xl transition-all duration-300 group">
+                          <div className="aspect-video bg-gradient-to-br from-primary/20 via-secondary/10 to-accent/20 relative flex items-center justify-center overflow-hidden">
+                            <div className="text-center text-foreground p-6 z-10">
+                              <h3 className="text-2xl font-bold mb-2">{contract.name}</h3>
+                              <p className="text-sm text-muted-foreground">{nftCount} NFTs</p>
+                            </div>
+                            <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                          </div>
+                          <CardContent className="p-5">
+                            <div className="space-y-3">
+                              <div>
+                                <p className="text-xs text-muted-foreground mb-1">Contract Address</p>
+                                <p className="font-mono text-xs break-all">{contract.contract_address}</p>
+                              </div>
+                              {contract.description && <p className="text-sm text-muted-foreground line-clamp-2">{contract.description}</p>}
+                              <Button variant="outline" className="w-full group-hover:bg-primary group-hover:text-primary-foreground transition-colors" onClick={() => window.location.href = `/collection/${contract.contract_address}`}>
+                                View Collection
+                              </Button>
+                            </div>
+                          </CardContent>
+                        </Card>;
+                })}
+                  </div> : <div className="text-center py-16 sm:py-20">
+                    <Folder className="w-16 h-16 sm:w-20 sm:h-20 text-muted-foreground mx-auto mb-4 opacity-50" />
+                    <p className="text-lg sm:text-xl font-medium mb-2">No collections yet</p>
+                    <p className="text-sm sm:text-base text-muted-foreground">This creator hasn't deployed any collections</p>
+                  </div>}
+              </TabsContent>
+
+              {/* All NFTs Tab */}
+              <TabsContent value="nfts" className="mt-6 sm:mt-8">
+                <div className="mb-6">
+                  <h3 className="text-xl sm:text-2xl font-bold mb-2">All NFTs</h3>
+                  <p className="text-muted-foreground">Complete NFT collection owned by this user</p>
+                </div>
+                {isLoadingLegacy ? <div className="text-center py-16 sm:py-20">
+                    <div className="animate-spin rounded-full h-10 w-10 sm:h-12 sm:w-12 border-b-2 border-primary mx-auto mb-4"></div>
+                    <p className="text-base sm:text-lg text-muted-foreground">Loading NFTs...</p>
+                  </div> : walletNFTs.length > 0 ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+                      {walletNFTs.map((walletNft: any) => <ProfileNFTCard key={`${walletNft.contract_address}-${walletNft.token_id}`} nft={{
+                      id: `${walletNft.contract_address}-${walletNft.token_id}`,
+                      name: walletNft.name,
+                      description: walletNft.description,
+                      image_url: walletNft.image_url || walletNft.image,
+                      token_id: parseInt(walletNft.token_id),
+                      contract_address: walletNft.contract_address || walletNft.collection_address,
+                      owner_id: profileUser?.id || "",
+                      creator_id: profileUser?.id || "",
+                      attributes: walletNft.attributes,
+                      price: null,
+                      is_listed: false,
+                      created_at: new Date().toISOString()
+                    }} showActions={false} canSell={false} onUpdate={async () => {}} />)}
+                    </div> : <div className="text-center py-16 sm:py-20">
+                      <ImageIcon className="w-16 h-16 sm:w-20 sm:h-20 text-muted-foreground mx-auto mb-4 opacity-50" />
+                      <p className="text-lg sm:text-xl font-medium mb-2">No NFTs found</p>
+                      <p className="text-sm sm:text-base text-muted-foreground">This user doesn't own any NFTs yet</p>
+                    </div>}
+              </TabsContent>
+            </Tabs>
+          </div>;
+    }
+
+    // For own profile, show full sidebar functionality
     switch (activeView) {
       case "contracts":
         return <DeployedContracts walletAddress={targetAddress} />;
@@ -1109,23 +1304,34 @@ export default function Profile() {
   };
   return <div className="min-h-screen bg-background w-full">
       <Navbar />
-      <SidebarProvider>
-        <div className="flex w-full min-h-[calc(100vh-4rem)]">
-          <ProfileSidebar activeView={activeView} onViewChange={setActiveView} isOwnProfile={isOwnProfile} contractsCount={displayedContracts.length} userAddress={targetAddress} hasGDomain={profileUser?.has_g_domain || false} hasDiscord={!!(profileUser?.discord_id && profileUser?.discord_username)} hasGalxePassport={profileUser?.galxe_passport_verified || false} />
-          <SidebarInset className="flex-1 w-full overflow-x-hidden">
-            {/* Mobile sticky header with sidebar trigger */}
-            <div className="sticky top-0 z-50 flex h-14 sm:h-16 items-center gap-3 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-3 sm:px-4">
-              <SidebarTrigger className="md:hidden -ml-1 shrink-0" />
-              <div className="flex items-center gap-2 min-w-0">
-                <h2 className="text-base sm:text-lg font-semibold truncate">
-                  {activeView === "overview" ? "Profile" : activeView === "settings" ? "Settings" : activeView === "contracts" ? "Contracts" : activeView === "erc20" ? "ERC20 Tokens" : activeView === "verification" ? "Verification" : activeView === "commissions" ? "Commissions" : activeView === "auction" ? "Auctions" : "Profile"}
-                </h2>
+      
+      {/* Different layout based on whether viewing own profile or someone else's */}
+      {isOwnProfile ? (
+        // Own Profile: Sidebar layout with all features
+        <SidebarProvider>
+          <div className="flex w-full min-h-[calc(100vh-4rem)]">
+            <ProfileSidebar activeView={activeView} onViewChange={setActiveView} isOwnProfile={isOwnProfile} contractsCount={displayedContracts.length} userAddress={targetAddress} hasGDomain={profileUser?.has_g_domain || false} hasDiscord={!!(profileUser?.discord_id && profileUser?.discord_username)} hasGalxePassport={profileUser?.galxe_passport_verified || false} />
+            <SidebarInset className="flex-1 w-full overflow-x-hidden">
+              {/* Mobile sticky header with sidebar trigger */}
+              <div className="sticky top-0 z-50 flex h-14 sm:h-16 items-center gap-3 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-3 sm:px-4">
+                <SidebarTrigger className="md:hidden -ml-1 shrink-0" />
+                <div className="flex items-center gap-2 min-w-0">
+                  <h2 className="text-base sm:text-lg font-semibold truncate">
+                    {activeView === "overview" ? "Profile" : activeView === "settings" ? "Settings" : activeView === "contracts" ? "Contracts" : activeView === "erc20" ? "ERC20 Tokens" : activeView === "verification" ? "Verification" : activeView === "commissions" ? "Commissions" : activeView === "auction" ? "Auctions" : "Profile"}
+                  </h2>
+                </div>
               </div>
-            </div>
-            <div className="w-full flex-1 p-3 sm:p-4 md:p-6 lg:p-8">{renderContent()}</div>
-          </SidebarInset>
+              <div className="w-full flex-1 p-3 sm:p-4 md:p-6 lg:p-8">{renderContent()}</div>
+            </SidebarInset>
+          </div>
+        </SidebarProvider>
+      ) : (
+        // Public Profile: Clean layout without sidebar
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 max-w-7xl">
+          {renderContent()}
         </div>
-      </SidebarProvider>
+      )}
+      
       <Footer />
     </div>;
 }
