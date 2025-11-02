@@ -71,6 +71,29 @@ export const useNFTCollection = (collectionAddress?: string) => {
     }
   }, [isSuccess, hash, address, toast, queryClient]);
 
+  // Listen for errors (including user rejections) and reset loading state
+  useEffect(() => {
+    if (error) {
+      console.error('Transaction error:', error);
+      setIsLoading(false);
+      
+      // Check if it's a user rejection
+      const errorMessage = error.message || '';
+      if (errorMessage.includes('User rejected') || errorMessage.includes('user rejected') || errorMessage.includes('User denied')) {
+        toast({
+          title: "Transaction cancelled",
+          description: "You cancelled the transaction in your wallet",
+        });
+      } else {
+        toast({
+          title: "Transaction failed",
+          description: errorMessage || "An error occurred during the transaction",
+          variant: "destructive",
+        });
+      }
+    }
+  }, [error, toast]);
+
   // Read collection data
   const { data: mintPrice } = useReadContract({
     address: contractAddr,

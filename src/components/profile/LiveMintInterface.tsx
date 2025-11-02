@@ -21,7 +21,7 @@ export function LiveMintInterface() {
   const [amount, setAmount] = useState('1');
   const [loading, setLoading] = useState(false);
 
-  const { writeContract, data: hash, isPending } = useWriteContract();
+  const { writeContract, data: hash, isPending, error } = useWriteContract();
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({
     hash,
   });
@@ -78,8 +78,32 @@ export function LiveMintInterface() {
   useEffect(() => {
     if (isSuccess && hash && selectedContract && address) {
       recordMintedNFTs();
+      setLoading(false); // Reset loading state on success
     }
   }, [isSuccess, hash]);
+
+  // Handle errors (including user rejections)
+  useEffect(() => {
+    if (error) {
+      console.error('Transaction error:', error);
+      setLoading(false);
+      
+      // Check if it's a user rejection
+      const errorMessage = error.message || '';
+      if (errorMessage.includes('User rejected') || errorMessage.includes('user rejected') || errorMessage.includes('User denied')) {
+        toast({
+          title: "Transaction cancelled",
+          description: "You cancelled the transaction in your wallet",
+        });
+      } else {
+        toast({
+          title: "Transaction failed",
+          description: errorMessage || "An error occurred during the transaction",
+          variant: "destructive",
+        });
+      }
+    }
+  }, [error, toast]);
 
   const recordMintedNFTs = async () => {
     try {
@@ -216,14 +240,14 @@ export function LiveMintInterface() {
       }
     } catch (error: any) {
       console.error('Live mint error:', error);
+      setLoading(false); // Only set to false on error
       toast({
         title: "Minting failed",
         description: error.message || "Failed to mint from contract",
         variant: "destructive",
       });
-    } finally {
-      setLoading(false);
     }
+    // Don't set loading to false here - let the useEffect handle it after confirmation
   };
 
   const isLoading = loading || isPending || isConfirming;
