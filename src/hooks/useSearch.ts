@@ -126,6 +126,7 @@ export function useSearch() {
         )
       `)
       .ilike('contract_name', `%${searchQuery}%`)
+      .neq('spotlight_type', 'advertisement')
       .limit(10);
 
     return contracts?.map(contract => ({

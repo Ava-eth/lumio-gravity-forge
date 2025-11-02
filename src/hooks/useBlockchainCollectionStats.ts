@@ -46,6 +46,7 @@ export function useBlockchainCollectionStats() {
           .from("user_contracts")
           .select("contract_address, contract_name, display_image, max_supply, is_verified")
           .eq("is_public", true)
+          .neq("spotlight_type", "advertisement") // Exclude advertisements
           .order("deployed_at", { ascending: false });
 
         if (contractsError) {
