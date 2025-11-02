@@ -8,6 +8,7 @@ import { formatEther } from "viem";
 import { useAuctionTimer } from "@/hooks/useAuctionTimer";
 import { useReadContract } from "wagmi";
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
+import { useWallet } from "@/hooks/useWallet";
 
 interface MarketplaceAuctionCardProps {
   auction: any;
@@ -34,8 +35,10 @@ export function MarketplaceAuctionCard({
   handlePlaceBid,
   isPending
 }: MarketplaceAuctionCardProps) {
+  const { address } = useWallet();
   const timeLeft = useAuctionTimer(auction.endTime);
   const isEnded = timeLeft === "Ended";
+  const isOwner = address && auction.seller && address.toLowerCase() === auction.seller.toLowerCase();
 
   // Fetch royalty info
   const { data: royaltyData } = useReadContract({
@@ -117,10 +120,10 @@ export function MarketplaceAuctionCard({
               className="w-full mt-4" 
               size="sm"
               onClick={() => onBidClick(auction)}
-              disabled={isEnded}
+              disabled={isEnded || isOwner}
             >
               <Gavel className="w-4 h-4 mr-2" />
-              {isEnded ? "Auction Ended" : "Place Bid"}
+              {isOwner ? "Your Auction" : isEnded ? "Auction Ended" : "Place Bid"}
             </Button>
           </DialogTrigger>
           <DialogContent>
