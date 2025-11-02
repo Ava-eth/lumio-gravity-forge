@@ -7,6 +7,7 @@ export interface PublicUserData {
   id: string;
   display_name: string | null;
   avatar_url: string | null;
+  banner_url: string | null;
   is_verified_creator: boolean;
   created_at: string;
 }

@@ -4,6 +4,7 @@ SELECT
   id,
   display_name,
   avatar_url,
+  banner_url,
   is_verified_creator,
   created_at
 FROM users;
@@ -39,11 +40,12 @@ BEGIN
     FROM users u
     WHERE u.id = target_user_id;
   ELSE
-    -- Return only public data for others
+    -- Return only public data for others (including banner_url for profile display)
     SELECT json_build_object(
       'id', u.id,
       'display_name', u.display_name,
       'avatar_url', u.avatar_url,
+      'banner_url', u.banner_url,
       'is_verified_creator', u.is_verified_creator,
       'created_at', u.created_at
     ) INTO user_data
