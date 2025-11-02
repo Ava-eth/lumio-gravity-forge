@@ -908,7 +908,11 @@ export default function Profile() {
                                   {contract.contract_name}
                                 </h3>
                                 {contract.is_verified && (
-                                  <CheckCircle className="h-4 w-4 text-white shrink-0" fill="white" />
+                                  <img 
+                                    src="https://imgur.com/2OGgRaf.png" 
+                                    alt="Verified Collection" 
+                                    className="h-4 w-4 shrink-0" 
+                                  />
                                 )}
                               </div>
                             </div>

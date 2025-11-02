@@ -43,7 +43,13 @@ const Live = () => {
                       <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold break-words">
                         {selectedContract.contract_name}
                       </h1>
-                      {selectedContract.is_verified && <CheckCircle className="h-5 w-5 text-white shrink-0" fill="white" />}
+                      {selectedContract.is_verified && (
+                        <img 
+                          src="https://imgur.com/2OGgRaf.png" 
+                          alt="Verified Collection" 
+                          className="h-5 w-5 shrink-0" 
+                        />
+                      )}
                       <Badge className="bg-green-500 text-white text-xs sm:text-sm whitespace-nowrap">
                         <Globe className="w-3 h-3 mr-1" />
                         Public
@@ -145,7 +151,13 @@ const Live = () => {
                   <CardContent className="p-3">
                     <div className="flex items-center gap-2 mb-1">
                       <h3 className="font-semibold text-base truncate">{contract.contract_name}</h3>
-                      {contract.is_verified && <CheckCircle className="h-4 w-4 text-white shrink-0" fill="white" />}
+                      {contract.is_verified && (
+                        <img 
+                          src="https://imgur.com/2OGgRaf.png" 
+                          alt="Verified Collection" 
+                          className="h-4 w-4 shrink-0" 
+                        />
+                      )}
                     </div>
 
                     <div className="flex items-center gap-1.5 mb-2">

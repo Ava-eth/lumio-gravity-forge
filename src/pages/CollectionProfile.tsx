@@ -161,7 +161,11 @@ const CollectionProfile = () => {
                     {collection.collection_name}
                   </h1>
                   {collection.is_verified && (
-                    <CheckCircle className="h-8 w-8 text-white shrink-0" fill="white" />
+                    <img 
+                      src="https://imgur.com/2OGgRaf.png" 
+                      alt="Verified Collection" 
+                      className="h-8 w-8 shrink-0" 
+                    />
                   )}
                 </div>
                 <p className="text-sm text-muted-foreground font-mono break-all">

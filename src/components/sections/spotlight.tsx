@@ -131,7 +131,11 @@ export function Spotlight() {
                 <div className="flex items-center gap-2 mb-2">
                   <h2 className="text-2xl md:text-4xl lg:text-5xl font-bold">{card.title}</h2>
                   {!card.isAdvertisement && card.isVerifiedCollection && (
-                    <CheckCircle className="h-5 w-5 md:h-7 md:w-7 text-white shrink-0" fill="white" />
+                    <img 
+                      src="https://imgur.com/2OGgRaf.png" 
+                      alt="Verified Collection" 
+                      className="h-5 w-5 md:h-7 md:w-7 shrink-0" 
+                    />
                   )}
                 </div>
 
