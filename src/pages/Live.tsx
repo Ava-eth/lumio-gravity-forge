@@ -95,7 +95,7 @@ const Live = () => {
 
       {/* Upcoming Projects (reuse homepage enhanced component for parity) */}
       <div className="container px-4 mx-auto">
-        <UpcomingProjects className="py-[5px]" />
+        <UpcomingProjects />
       </div>
 
       {/* Public Live Contracts Section */}

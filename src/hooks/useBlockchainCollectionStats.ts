@@ -20,7 +20,7 @@ export interface BlockchainCollectionStats {
   listed_count: number;
   avg_price: number;
   highest_sale: number;
-  is_verified?: boolean;
+  is_verified: boolean;
 }
 
 // Increased refresh interval to 5 minutes
@@ -254,7 +254,9 @@ const volume_change_7d =
 
         if (!isMounted) return; // Prevent state update if unmounted
 
-        const validStats = results.filter((s): s is BlockchainCollectionStats => s !== null);
+        const validStats = results.filter((s): s is BlockchainCollectionStats => 
+          s !== null && s.is_verified !== undefined
+        );
 
         console.log(`📊 Final stats count: ${validStats.length}`);
 

@@ -41,64 +41,12 @@ export function useCreatorsWithStats() {
             .eq("user_id", user.id)
             .eq("is_public", true);
 
-          // Get floor price trend for all their collections
-          const { data: collections } = await supabase
-            .from("user_contracts")
-            .select("contract_address")
-            .eq("user_id", user.id)
-            .eq("is_public", true);
-
-          let floorPrices: number[] = [];
-          let trend: "up" | "down" | "neutral" = "neutral";
-
-          if (collections && collections.length > 0) {
-            // Get the most recent collection's floor prices
-            const mainCollection = collections[0].contract_address;
-
-            // Fetch last 3 floor prices from cache
-            const { data: cachedPrices } = await supabase
-              .from("collection_floor_price_cache")
-              .select("floor_price, recorded_at")
-              .eq("collection_address", mainCollection.toLowerCase())
-              .order("recorded_at", { ascending: false })
-              .limit(3);
-
-            if (cachedPrices && cachedPrices.length >= 2) {
-              floorPrices = cachedPrices.map((p) => parseFloat(p.floor_price.toString())).reverse();
-              
-              // Determine trend based on most recent vs oldest in last 3
-              const oldest = floorPrices[0];
-              const newest = floorPrices[floorPrices.length - 1];
-              
-              if (newest > oldest) {
-                trend = "up";
-              } else if (newest < oldest) {
-                trend = "down";
-              }
-            } else {
-              // If no cached data, fetch current floor price from listings
-              const { data: listings } = await supabase
-                .from("marketplace_listings")
-                .select("price")
-                .eq("collection_address", mainCollection.toLowerCase())
-                .eq("status", "active")
-                .order("price", { ascending: true })
-                .limit(1);
-
-              if (listings && listings.length > 0) {
-                const currentFloor = parseFloat(listings[0].price);
-                floorPrices = [currentFloor];
-                
-                // Store in cache for future reference
-                await supabase
-                  .from("collection_floor_price_cache")
-                  .insert({
-                    collection_address: mainCollection.toLowerCase(),
-                    floor_price: currentFloor,
-                  });
-              }
-            }
-          }
+            // Get floor price trend - simplified without missing tables
+            let floorPrices: number[] = [];
+            let trend: "up" | "down" | "neutral" = "neutral";
+            
+            // For now, just use neutral trend since the required tables don't exist
+            // TODO: Implement floor price tracking when tables are available
 
           return {
             id: user.id,
