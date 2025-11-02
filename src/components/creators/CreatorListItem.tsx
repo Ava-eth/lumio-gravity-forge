@@ -1,8 +1,11 @@
 import React, { MouseEvent } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import verifiedBadge from "@/assets/verified.png";
-import { Trophy, Eye } from "lucide-react";
+import { Trophy, Eye, UserPlus, UserMinus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { useFollow } from "@/hooks/useFollow";
+import { useWallet } from "@/hooks/useWallet";
 
 /**
  * Compact list item for a creator with a ripple effect on pointer down.
@@ -34,12 +37,28 @@ interface Props {
 
 export default function CreatorListItem({ creator, onClick }: Props) {
   const navigate = useNavigate();
+  const { address } = useWallet();
+  const { followCreator, unfollowCreator, isFollowing, isFollowingMutation, isUnfollowing } = useFollow();
+
+  const isFollowingCreator = isFollowing(creator.wallet_address);
+  const isOwnProfile = address?.toLowerCase() === creator.wallet_address.toLowerCase();
 
   // Navigate handler (fallback to provided onClick)
   const handleActivate = () => {
     if (onClick) return onClick();
     // default behavior: go to profile by wallet
     navigate(`/profile/${creator.wallet_address}`);
+  };
+
+  // Handle follow/unfollow
+  const handleFollowToggle = async (e: MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation(); // Prevent card click
+    
+    if (isFollowingCreator) {
+      unfollowCreator.mutate(creator.wallet_address);
+    } else {
+      followCreator.mutate(creator.wallet_address);
+    }
   };
 
   // Ripple effect: create a span positioned at click coordinates and animate it
@@ -120,6 +139,29 @@ export default function CreatorListItem({ creator, onClick }: Props) {
           <div className="text-xs text-muted-foreground">Collections</div>
           <div className="text-sm font-medium">{creator.collection_count ?? creator.stats?.totalNFTs ?? "—"}</div>
         </div>
+
+        {/* Follow/Unfollow Button */}
+        {!isOwnProfile && address && (
+          <Button
+            variant={isFollowingCreator ? "outline" : "default"}
+            size="sm"
+            onClick={handleFollowToggle}
+            disabled={isFollowingMutation || isUnfollowing}
+            className="ml-2"
+          >
+            {isFollowingCreator ? (
+              <>
+                <UserMinus className="w-4 h-4 mr-1" />
+                Unfollow
+              </>
+            ) : (
+              <>
+                <UserPlus className="w-4 h-4 mr-1" />
+                Follow
+              </>
+            )}
+          </Button>
+        )}
       </button>
     </li>
   );
