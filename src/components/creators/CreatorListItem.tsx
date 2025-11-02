@@ -111,6 +111,7 @@ export default function CreatorListItem({ creator, onClick }: Props) {
                 <img src={verifiedBadge} alt="Verified" className="w-4 h-4" />
               </span>
             )}
+          </div>
           <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{creator.bio}</p>
         </div>
 
@@ -122,5 +123,4 @@ export default function CreatorListItem({ creator, onClick }: Props) {
       </button>
     </li>
   );
-} );
 }
