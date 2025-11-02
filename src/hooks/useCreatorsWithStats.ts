@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { createPublicClient, http, formatEther } from "viem";
+import { MARKETPLACE_ABI, MARKETPLACE_CONTRACT_ADDRESS } from "@/config/contracts";
+import { gravityChain } from "@/config/wagmi";
 
 export interface CreatorWithStats {
   id: string;
@@ -31,6 +34,11 @@ export function useCreatorsWithStats() {
 
       if (usersError) throw usersError;
 
+      const publicClient = createPublicClient({
+        chain: gravityChain,
+        transport: http(),
+      });
+
       // For each creator, fetch their collection count and floor price trend
       const creatorsWithStats = await Promise.all(
         (users || []).map(async (user: any) => {
@@ -46,7 +54,7 @@ export function useCreatorsWithStats() {
           let trend: "up" | "down" | "neutral" = "neutral";
           
           if (collections && collections.length > 0) {
-            // Get floor prices from collection_floor_price_cache for each collection
+            // Get historical floor prices from cache for trend analysis
             const { data: floorData } = await supabase
               .from("collection_floor_price_cache")
               .select("floor_price, recorded_at")
@@ -67,24 +75,65 @@ export function useCreatorsWithStats() {
                 else if (change < -5) trend = "down";
                 else trend = "neutral";
               }
-            } else {
-              // If no cached data, get current floor prices from nft_metadata
-              for (const collection of collections) {
-                const { data: listedNFTs } = await supabase
-                  .from("nft_metadata")
-                  .select("price")
-                  .eq("collection_address", collection.contract_address.toLowerCase())
-                  .eq("is_listed", true)
-                  .gt("price", 0)
-                  .order("price", { ascending: true })
-                  .limit(1);
+            }
+            
+            // Always get current floor prices from blockchain for accuracy
+            const currentFloorPrices = await Promise.all(
+              collections.map(async (collection) => {
+                try {
+                  // Get all NFTs for this collection
+                  const { data: allNFTs } = await supabase
+                    .from("nft_metadata")
+                    .select("token_id")
+                    .eq("collection_address", collection.contract_address.toLowerCase());
 
-                if (listedNFTs && listedNFTs.length > 0) {
-                  floorPrices.push(Number(listedNFTs[0].price));
+                  if (!allNFTs || allNFTs.length === 0) {
+                    return 0;
+                  }
+
+                  // Check marketplace listings for each NFT
+                  const listingPromises = allNFTs.map((nft) =>
+                    publicClient
+                      .readContract({
+                        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+                        abi: MARKETPLACE_ABI,
+                        functionName: "listings",
+                        args: [collection.contract_address as `0x${string}`, BigInt(nft.token_id)],
+                      } as any)
+                      .catch(() => null) as Promise<any>
+                  );
+
+                  const listings = await Promise.all(listingPromises);
+
+                  const activePrices: number[] = [];
+                  listings.forEach((listing: any) => {
+                    if (listing && listing[4]) {
+                      // active = index 4
+                      const price = Number(formatEther(listing[3])); // price = index 3
+                      if (price > 0) {
+                        activePrices.push(price);
+                      }
+                    }
+                  });
+
+                  return activePrices.length > 0 ? Math.min(...activePrices) : 0;
+                } catch (err) {
+                  console.error(`Error fetching floor price for ${collection.contract_address}:`, err);
+                  return 0;
                 }
+              })
+            );
+
+            // Add current floor prices to the array for display
+            const validCurrentPrices = currentFloorPrices.filter(p => p > 0);
+            if (validCurrentPrices.length > 0) {
+              // If we have cache data, append current prices for more complete sparkline
+              if (floorPrices.length > 0) {
+                floorPrices = [...floorPrices, ...validCurrentPrices];
+              } else {
+                // If no cache data, use current prices only
+                floorPrices = validCurrentPrices;
               }
-              // With only current data, can't determine trend
-              trend = "neutral";
             }
           }
 
