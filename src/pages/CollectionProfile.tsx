@@ -7,19 +7,23 @@ import { useCollectionNFTs } from "@/hooks/useCollectionNFTs";
 import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, Users, Package, TrendingUp, Eye, RefreshCw, CheckCircle, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, Users, Package, TrendingUp, Eye, RefreshCw, CheckCircle, ChevronLeft, ChevronRight, UserPlus, UserMinus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
+import { useCollectionFollow } from "@/hooks/useCollectionFollow";
+import { useWallet } from "@/hooks/useWallet";
 
 const ITEMS_PER_PAGE = 8;
 
 const CollectionProfile = () => {
   const { collectionAddress } = useParams<{ collectionAddress: string }>();
   const navigate = useNavigate();
+  const { address } = useWallet();
   const { data: allCollections, isLoading: statsLoading } = useBlockchainCollectionStats();
   const { data: collectionNFTs = [], isLoading: nftsLoading, refetch: refetchNFTs } = useCollectionNFTs(collectionAddress);
+  const { followCollection, unfollowCollection, isFollowingCollection, isFollowingMutation, isUnfollowing } = useCollectionFollow();
 
   const [collection, setCollection] = useState<any>(null);
   const [imageError, setImageError] = useState(false);
@@ -27,6 +31,18 @@ const CollectionProfile = () => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [collectionImage, setCollectionImage] = useState<string>("");
   const [currentPage, setCurrentPage] = useState(1);
+
+  const isFollowing = collectionAddress ? isFollowingCollection(collectionAddress) : false;
+
+  const handleFollowToggle = () => {
+    if (!collectionAddress) return;
+    
+    if (isFollowing) {
+      unfollowCollection.mutate(collectionAddress);
+    } else {
+      followCollection.mutate(collectionAddress);
+    }
+  };
 
   useEffect(() => {
     if (!collectionAddress) return;
@@ -191,6 +207,29 @@ const CollectionProfile = () => {
                 <p className="text-sm text-muted-foreground font-mono break-all">
                   {collectionAddress}
                 </p>
+                
+                {/* Follow Button */}
+                {address && (
+                  <Button
+                    variant={isFollowing ? "outline" : "default"}
+                    size="default"
+                    onClick={handleFollowToggle}
+                    disabled={isFollowingMutation || isUnfollowing}
+                    className="mt-4"
+                  >
+                    {isFollowing ? (
+                      <>
+                        <UserMinus className="w-4 h-4 mr-2" />
+                        Unfollow Collection
+                      </>
+                    ) : (
+                      <>
+                        <UserPlus className="w-4 h-4 mr-2" />
+                        Follow Collection
+                      </>
+                    )}
+                  </Button>
+                )}
               </div>
             </div>
           </div>
