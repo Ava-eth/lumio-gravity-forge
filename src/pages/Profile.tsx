@@ -28,7 +28,7 @@ import { ProfileSidebar } from "@/components/profile/ProfileSidebar";
 import { ProfileSettings } from "@/components/profile/ProfileSettings";
 import { UnifiedNFTCreationInterface } from "@/components/nft/UnifiedNFTCreationInterface";
 import { DeployedContracts } from "@/components/profile/DeployedContracts";
-import { Edit, Globe, Twitter, Instagram, CheckCircle, Package, Folder, Image as ImageIcon } from "lucide-react";
+import { Edit, Globe, Twitter, Instagram, CheckCircle, Package, Folder, Image as ImageIcon, UserPlus, UserMinus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useUserStats } from "@/hooks/useUserStats";
 import { FollowersModal } from "@/components/profile/FollowersModal";
@@ -88,7 +88,12 @@ export default function Profile() {
     data: userStats
   } = useUserStats(targetAddress || "");
   const {
-    following
+    following,
+    followCreator,
+    unfollowCreator,
+    isFollowing,
+    isFollowingMutation,
+    isUnfollowing
   } = useFollow();
 
   // Secure hooks
@@ -752,22 +757,38 @@ export default function Profile() {
                         </p>}
                     </div>
                     
-                    {/* Follow button */}
-                    <div className="flex justify-center sm:justify-end">
-                      <Button 
-                        onClick={() => {
-                          // Follow functionality - you can implement this later
-                          toast({
-                            title: "Coming Soon",
-                            description: "Follow functionality will be available soon!",
-                          });
-                        }}
-                        size="lg" 
-                        className="min-w-[120px]"
-                      >
-                        Follow
-                      </Button>
-                    </div>
+                    {/* Follow button - only show for verified creators when viewing others' profiles */}
+                    {!isOwnProfile && profileUser?.is_verified_creator && currentAddress && (
+                      <div className="flex justify-center sm:justify-end">
+                        <Button 
+                          onClick={() => {
+                            if (targetAddress) {
+                              if (isFollowing(targetAddress)) {
+                                unfollowCreator.mutate(targetAddress);
+                              } else {
+                                followCreator.mutate(targetAddress);
+                              }
+                            }
+                          }}
+                          disabled={isFollowingMutation || isUnfollowing}
+                          variant={isFollowing(targetAddress || "") ? "outline" : "default"}
+                          size="lg" 
+                          className="min-w-[120px]"
+                        >
+                          {isFollowing(targetAddress || "") ? (
+                            <>
+                              <UserMinus className="w-4 h-4 mr-2" />
+                              Unfollow
+                            </>
+                          ) : (
+                            <>
+                              <UserPlus className="w-4 h-4 mr-2" />
+                              Follow
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    )}
                   </div>
 
                   {/* Social links */}
