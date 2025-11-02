@@ -36,7 +36,7 @@ import {
   Home,
   DollarSign
 } from 'lucide-react';
-import { AboutUsEditor } from '@/components/admin/AboutUsEditor';
+import { AboutUsEditorNew } from '@/components/admin/AboutUsEditorNew';
 
 type AdminView = 
   | 'dashboard'
@@ -231,7 +231,7 @@ export default function Admin() {
       case 'tokens':
         return <ERC20TokensManager />;
       case 'about':
-        return <AboutUsEditor />;
+        return <AboutUsEditorNew />;
       case 'settings':
         return (
           <div>

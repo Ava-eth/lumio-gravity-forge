@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { Card, CardContent } from "@/components/ui/card";
-import { Rocket, Users, Shield, Zap, Target, Heart, Code, Coins, Globe } from "lucide-react";
+import { Rocket, Users, Shield, Zap, Target, Heart, Code, Coins, Globe, Info, AlertTriangle, CheckCircle, AlertCircle } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
@@ -64,7 +64,16 @@ const About = () => {
       const contentSections = data?.filter(s => s.section_id !== 'banner') || [];
 
       if (bannerSection && typeof bannerSection.content === 'object') {
-        setBanner(bannerSection.content as { image_url: string; alt_text: string });
+        // Handle block-based banner
+        if (bannerSection.content.blocks && Array.isArray(bannerSection.content.blocks)) {
+          const imageBlock = bannerSection.content.blocks.find((b: any) => b.type === 'image');
+          if (imageBlock) {
+            setBanner({ image_url: imageBlock.content.url, alt_text: imageBlock.content.alt });
+          }
+        } else {
+          // Old format
+          setBanner(bannerSection.content as { image_url: string; alt_text: string });
+        }
       }
 
       setSections(contentSections);
@@ -79,8 +88,122 @@ const About = () => {
     }
   };
 
+  const getContainerStyles = (type: string) => {
+    switch (type) {
+      case 'info':
+        return { bg: 'bg-blue-50 dark:bg-blue-950', border: 'border-blue-200 dark:border-blue-800', icon: <Info className="w-5 h-5 text-blue-600" /> };
+      case 'warning':
+        return { bg: 'bg-yellow-50 dark:bg-yellow-950', border: 'border-yellow-200 dark:border-yellow-800', icon: <AlertTriangle className="w-5 h-5 text-yellow-600" /> };
+      case 'success':
+        return { bg: 'bg-green-50 dark:bg-green-950', border: 'border-green-200 dark:border-green-800', icon: <CheckCircle className="w-5 h-5 text-green-600" /> };
+      case 'error':
+        return { bg: 'bg-red-50 dark:bg-red-950', border: 'border-red-200 dark:border-red-800', icon: <AlertCircle className="w-5 h-5 text-red-600" /> };
+      default:
+        return { bg: 'bg-gray-50 dark:bg-gray-950', border: 'border-gray-200 dark:border-gray-800', icon: <Info className="w-5 h-5 text-gray-600" /> };
+    }
+  };
+
+  const renderBlock = (block: any, index: number) => {
+    switch (block.type) {
+      case 'text':
+        const textAlign = block.content.text_align === 'center' ? 'text-center' : block.content.text_align === 'right' ? 'text-right' : 'text-left';
+        return (
+          <div key={block.id || index} className={`space-y-4 ${textAlign}`}>
+            {block.content.title && (
+              <h3 className={`${block.content.title_size || 'text-2xl'} font-bold`}>
+                {block.content.title}
+              </h3>
+            )}
+            {block.content.text && (
+              <div
+                className={`${block.content.text_size || 'text-base'} max-w-2xl ${textAlign === 'text-center' ? 'mx-auto' : ''} [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_li]:mb-1 [&_a]:text-primary [&_a]:underline hover:[&_a]:no-underline`}
+                dangerouslySetInnerHTML={{ __html: block.content.text }}
+              />
+            )}
+          </div>
+        );
+
+      case 'image':
+        return (
+          <div key={block.id || index} className="space-y-2">
+            <img 
+              src={block.content.url} 
+              alt={block.content.alt || ''} 
+              className="w-full rounded-lg max-h-96 object-cover"
+            />
+            {block.content.caption && (
+              <p className="text-sm text-muted-foreground text-center italic">
+                {block.content.caption}
+              </p>
+            )}
+          </div>
+        );
+
+      case 'container':
+        const styles = getContainerStyles(block.content.type);
+        return (
+          <div key={block.id || index} className={`${styles.bg} ${styles.border} border-2 rounded-lg p-4 flex gap-3`}>
+            {styles.icon}
+            <p className="text-sm flex-1">{block.content.content}</p>
+          </div>
+        );
+
+      case 'code':
+        return (
+          <div key={block.id || index} className="space-y-2">
+            <div className="bg-muted rounded-lg p-4 overflow-x-auto">
+              <div className="text-xs text-muted-foreground mb-2 uppercase">
+                {block.content.language || 'code'}
+              </div>
+              <pre className="text-sm font-mono whitespace-pre-wrap">
+                <code>{block.content.code}</code>
+              </pre>
+            </div>
+          </div>
+        );
+
+      case 'quote':
+        return (
+          <div key={block.id || index} className="border-l-4 border-primary pl-6 py-2 italic my-6">
+            <p className="text-lg">{block.content.text}</p>
+            {block.content.author && (
+              <p className="text-sm text-muted-foreground mt-2">— {block.content.author}</p>
+            )}
+          </div>
+        );
+
+      case 'divider':
+        return (
+          <hr key={block.id || index} className="my-8 border-t-2 border-border" />
+        );
+
+      case 'emoji':
+        return (
+          <div key={block.id || index} className="text-6xl text-center my-6">
+            {block.content.emoji || '😀'}
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  };
+
   const renderSection = (section: any) => {
     const content = section.content || {};
+    
+    // NEW: Check if content has blocks (new format)
+    if (content.blocks && Array.isArray(content.blocks)) {
+      return (
+        <section className="space-y-8">
+          {content.blocks
+            .sort((a: any, b: any) => a.order - b.order)
+            .map((block: any, index: number) => renderBlock(block, index))}
+        </section>
+      );
+    }
+
+    // OLD FORMAT: Keep existing rendering logic for backward compatibility
     const Icon = content.icon ? iconMap[content.icon] : null;
     const titleSize = `text-${content.title_size || '3xl'}`;
     const contentSize = `text-${content.content_size || 'base'}`;
