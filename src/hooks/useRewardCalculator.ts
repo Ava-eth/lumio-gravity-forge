@@ -8,6 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
  * - Likes: 100 likes = 2 G → 1 like = 0.02 G
  * - Views: 100 views = 1 G → 1 view = 0.01 G  
  * - Staking: 5 NFTs/month = 1 G → 1 NFT/month = 0.2 G
+ * - Bootcamp: Variable XP per class (converted to G at 1:1 ratio)
  * 
  * All calculations are real-time and encrypted in the UI
  */
@@ -15,12 +16,14 @@ import { supabase } from '@/integrations/supabase/client';
 export interface RewardBreakdown {
   engagement_rewards: number;
   staking_rewards: number;
+  bootcamp_rewards: number;
   total_pending: number;
   lifetime_total: number;
   // Detailed breakdown
   likes_count: number;
   views_count: number;
   staked_nfts_count: number;
+  classes_completed: number;
   likes_rewards: number;
   views_rewards: number;
 }
@@ -33,11 +36,13 @@ export function useRewardCalculator(userAddress?: string) {
   const [rewards, setRewards] = useState<RewardBreakdown>({
     engagement_rewards: 0,
     staking_rewards: 0,
+    bootcamp_rewards: 0,
     total_pending: 0,
     lifetime_total: 0,
     likes_count: 0,
     views_count: 0,
     staked_nfts_count: 0,
+    classes_completed: 0,
     likes_rewards: 0,
     views_rewards: 0,
   });
@@ -116,7 +121,19 @@ export function useRewardCalculator(userAddress?: string) {
         const viewsRewards = totalViews * VIEW_REWARD_RATE;
         const engagementRewards = likesRewards + viewsRewards;
 
-        // 5. Get lifetime claimed from user_commissions (if exists)
+        // 5. Get bootcamp XP (converted to G at 1:1 ratio)
+        const { data: bootcampData } = await supabase
+          .from('user_xp_totals')
+          .select('total_xp, classes_completed')
+          .eq('user_address', userAddress.toLowerCase())
+          .maybeSingle();
+
+        const bootcampXP = bootcampData?.total_xp || 0;
+        const classesCompleted = bootcampData?.classes_completed || 0;
+        // Convert XP to G (1 XP = 0.1 G for balanced rewards)
+        const bootcampRewards = bootcampXP * 0.1;
+
+        // 6. Get lifetime claimed from user_commissions (if exists)
         const { data: commissionData } = await supabase
           .from('user_commissions')
           .select('lifetime_claimed')
@@ -125,23 +142,25 @@ export function useRewardCalculator(userAddress?: string) {
 
         const lifetimeClaimed = commissionData?.lifetime_claimed || 0;
 
-        // 6. Calculate totals
-        const totalPending = engagementRewards + totalStakingRewards;
+        // 7. Calculate totals
+        const totalPending = engagementRewards + totalStakingRewards + bootcampRewards;
         const lifetimeTotal = totalPending + lifetimeClaimed;
 
         setRewards({
           engagement_rewards: engagementRewards,
           staking_rewards: totalStakingRewards,
+          bootcamp_rewards: bootcampRewards,
           total_pending: totalPending,
           lifetime_total: lifetimeTotal,
           likes_count: totalLikes,
           views_count: totalViews,
           staked_nfts_count: stakedCount,
+          classes_completed: classesCompleted,
           likes_rewards: likesRewards,
           views_rewards: viewsRewards,
         });
 
-        // 7. Update user_commissions table for persistence
+        // 8. Update user_commissions table for persistence
         await supabase
           .from('user_commissions')
           .upsert(
