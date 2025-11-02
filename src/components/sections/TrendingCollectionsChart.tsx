@@ -240,7 +240,11 @@ export default function TrendingCollectionsChart() {
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-foreground block">{col.collection_name}</span>
                           {col.is_verified && (
-                            <CheckCircle className="h-4 w-4 text-white shrink-0" fill="white" />
+                            <img 
+                              src="https://imgur.com/2OGgRaf.png" 
+                              alt="Verified Collection" 
+                              className="h-4 w-4 shrink-0" 
+                            />
                           )}
                         </div>
                         <span className="text-xs text-muted-foreground">#{globalIndex + 1}</span>
