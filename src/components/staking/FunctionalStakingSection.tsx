@@ -1,15 +1,13 @@
 import { useState, useEffect } from "react";
-import { Lock, Trophy, Coins, TrendingUp, Loader2, Zap } from "lucide-react";
+import { Lock, Trophy, Coins, TrendingUp, Loader2, Zap, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { useWallet } from "@/hooks/useWallet";
 import { useWalletNFTsOptimized } from "@/hooks/useWalletNFTsOptimized";
 import { useNFTStaking } from "@/hooks/useNFTStaking";
 import { useRewardCalculator } from "@/hooks/useRewardCalculator";
 import { StakeNFTDialog } from "./StakeNFTDialog";
-import { StakedNFTCard } from "./StakedNFTCard";
 import { StakedNFTsPanel } from "./StakedNFTsPanel";
 
 interface FunctionalStakingSectionProps {
@@ -21,10 +19,10 @@ export function FunctionalStakingSection({ className }: FunctionalStakingSection
   const { nfts, loading: loadingNFTs } = useWalletNFTsOptimized(address);
   const { userStakeCount, autoUnlockFee } = useNFTStaking();
   const { rewards, loading: loadingRewards } = useRewardCalculator(address);
-  const [showStakingPanel, setShowStakingPanel] = useState(false);
+  const [isFlipped, setIsFlipped] = useState(false);
   const [selectedNFT, setSelectedNFT] = useState<any>(null);
   const [stakeDialogOpen, setStakeDialogOpen] = useState(false);
-  const [stakedNFTs, setStakedNFTs] = useState<any[]>([]);
+  const hasStakedNFTs = userStakeCount > 0;
 
   const stats = [
     {
@@ -60,6 +58,17 @@ export function FunctionalStakingSection({ className }: FunctionalStakingSection
   const handleStakeClick = (nft: any) => {
     setSelectedNFT(nft);
     setStakeDialogOpen(true);
+  };
+
+  const handleFlipCard = () => {
+    if (address) {
+      setIsFlipped(!isFlipped);
+    }
+  };
+
+  const handleStakeSuccess = () => {
+    // After successful stake, flip back to front
+    setIsFlipped(false);
   };
 
   return (
@@ -105,82 +114,231 @@ export function FunctionalStakingSection({ className }: FunctionalStakingSection
               ))}
             </div>
 
-            {/* Tabs for Staking Interface */}
+            {/* Flip Card Container */}
             {address ? (
-              <Tabs defaultValue="stake" className="w-full">
-                <TabsList className="grid w-full max-w-md mx-auto grid-cols-2 mb-8">
-                  <TabsTrigger value="stake" className="text-base">
-                    <Trophy className="w-4 h-4 mr-2" />
-                    Stake NFTs
-                  </TabsTrigger>
-                  <TabsTrigger value="staked" className="text-base">
-                    <Lock className="w-4 h-4 mr-2" />
-                    Staked ({userStakeCount})
-                  </TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="stake" className="mt-0">
-                  <Card className="border-primary/20">
-                    <div className="p-6">
-                      <h3 className="text-xl font-semibold mb-4">Your Available NFTs</h3>
-                      <p className="text-muted-foreground mb-6">
-                        Select an NFT to stake. Your NFT stays in your wallet during staking (non-custodial).
-                      </p>
-
-                      {loadingNFTs ? (
-                        <div className="flex items-center justify-center py-12">
-                          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+              <div className="relative w-full" style={{ perspective: '1500px' }}>
+                <div
+                  className={cn(
+                    "relative w-full transition-transform duration-700 ease-in-out",
+                    "transform-style-3d"
+                  )}
+                  style={{
+                    transformStyle: 'preserve-3d',
+                    transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+                  }}
+                >
+                  {/* Front Side - Details & Stats */}
+                  <div
+                    className="w-full"
+                    style={{
+                      backfaceVisibility: 'hidden',
+                      WebkitBackfaceVisibility: 'hidden',
+                    }}
+                  >
+                    <Card className="border-primary/20">
+                      <div className="p-8">
+                        <div className="flex items-center justify-between mb-6">
+                          <h3 className="text-2xl font-bold">Staking Overview</h3>
+                          <Button
+                            onClick={handleFlipCard}
+                            size="lg"
+                            className="bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90"
+                          >
+                            {hasStakedNFTs ? (
+                              <>
+                                <Settings className="w-5 h-5 mr-2" />
+                                Manage
+                              </>
+                            ) : (
+                              <>
+                                <Lock className="w-5 h-5 mr-2" />
+                                Stake
+                              </>
+                            )}
+                          </Button>
                         </div>
-                      ) : nfts.length === 0 ? (
-                        <div className="text-center py-12">
-                          <Trophy className="w-16 h-16 text-muted-foreground mx-auto mb-4 opacity-50" />
-                          <p className="text-muted-foreground">No NFTs found in your wallet</p>
-                          <p className="text-xs text-muted-foreground mt-2">
-                            Mint or purchase NFTs to start staking
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                          {nfts.map((nft) => (
-                            <Card
-                              key={`${nft.contract_address}-${nft.token_id}`}
-                              className="group hover:shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer overflow-hidden"
-                              onClick={() => handleStakeClick(nft)}
-                            >
-                              <div className="aspect-square overflow-hidden">
-                                <img
-                                  src={nft.image_url || '/placeholder.svg'}
-                                  alt={nft.name || `NFT #${nft.token_id}`}
-                                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                                />
+
+                        <div className="space-y-8">
+                          {/* Staking Info */}
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="space-y-4">
+                              <div className="flex items-center gap-3">
+                                <div className="p-3 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-500">
+                                  <Lock className="w-6 h-6 text-white" />
+                                </div>
+                                <div>
+                                  <p className="text-sm text-muted-foreground">Total Staked</p>
+                                  <p className="text-2xl font-bold">{userStakeCount} NFTs</p>
+                                </div>
                               </div>
-                              <div className="p-4 space-y-3">
-                                <h4 className="font-semibold truncate">
-                                  {nft.name || `NFT #${nft.token_id}`}
-                                </h4>
-                                <p className="text-xs text-muted-foreground">
-                                  Token ID: #{nft.token_id}
+                              <div className="flex items-center gap-3">
+                                <div className="p-3 rounded-lg bg-gradient-to-br from-yellow-500 to-orange-500">
+                                  <Zap className="w-6 h-6 text-white" />
+                                </div>
+                                <div>
+                                  <p className="text-sm text-muted-foreground">Monthly Rate</p>
+                                  <p className="text-2xl font-bold">{(userStakeCount * 0.2).toFixed(2)} G</p>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="space-y-4">
+                              <div className="flex items-center gap-3">
+                                <div className="p-3 rounded-lg bg-gradient-to-br from-primary to-secondary">
+                                  <Coins className="w-6 h-6 text-white" />
+                                </div>
+                                <div>
+                                  <p className="text-sm text-muted-foreground">Staking Rewards</p>
+                                  <p className="text-2xl font-bold">
+                                    {loadingRewards ? "..." : rewards.staking_rewards.toFixed(4)} G
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-3">
+                                <div className="p-3 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500">
+                                  <Trophy className="w-6 h-6 text-white" />
+                                </div>
+                                <div>
+                                  <p className="text-sm text-muted-foreground">Available NFTs</p>
+                                  <p className="text-2xl font-bold">{nfts.length}</p>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Features */}
+                          <div className="border-t border-border/50 pt-6">
+                            <h4 className="font-semibold text-lg mb-4">Staking Features</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                              <div className="flex items-start gap-3 p-4 rounded-lg bg-accent/30">
+                                <Lock className="w-5 h-5 text-primary mt-0.5" />
+                                <div>
+                                  <p className="font-medium text-sm mb-1">Non-Custodial</p>
+                                  <p className="text-xs text-muted-foreground">NFTs stay in your wallet</p>
+                                </div>
+                              </div>
+                              <div className="flex items-start gap-3 p-4 rounded-lg bg-accent/30">
+                                <Coins className="w-5 h-5 text-primary mt-0.5" />
+                                <div>
+                                  <p className="font-medium text-sm mb-1">Earn Rewards</p>
+                                  <p className="text-xs text-muted-foreground">0.2 G per NFT/month</p>
+                                </div>
+                              </div>
+                              <div className="flex items-start gap-3 p-4 rounded-lg bg-accent/30">
+                                <TrendingUp className="w-5 h-5 text-primary mt-0.5" />
+                                <div>
+                                  <p className="font-medium text-sm mb-1">Real-time</p>
+                                  <p className="text-xs text-muted-foreground">Track rewards live</p>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          {hasStakedNFTs && (
+                            <div className="text-center pt-4">
+                              <p className="text-sm text-muted-foreground mb-3">
+                                You have {userStakeCount} NFT{userStakeCount !== 1 ? 's' : ''} staked
+                              </p>
+                              <Button
+                                onClick={handleFlipCard}
+                                variant="outline"
+                                size="sm"
+                                className="border-primary/50 hover:bg-primary/10"
+                              >
+                                View Staked NFTs
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </Card>
+                  </div>
+
+                  {/* Back Side - Available NFTs or Staked NFTs */}
+                  <div
+                    className="absolute top-0 left-0 w-full"
+                    style={{
+                      backfaceVisibility: 'hidden',
+                      WebkitBackfaceVisibility: 'hidden',
+                      transform: 'rotateY(180deg)',
+                    }}
+                  >
+                    <Card className="border-primary/20">
+                      <div className="p-6">
+                        <div className="flex items-center justify-between mb-6">
+                          <h3 className="text-xl font-semibold">
+                            {hasStakedNFTs ? 'Your Staked NFTs' : 'Available NFTs'}
+                          </h3>
+                          <Button
+                            onClick={handleFlipCard}
+                            variant="outline"
+                            size="sm"
+                          >
+                            Back to Details
+                          </Button>
+                        </div>
+
+                        {hasStakedNFTs ? (
+                          <StakedNFTsPanel userAddress={address} />
+                        ) : (
+                          <>
+                            <p className="text-muted-foreground mb-6">
+                              Select an NFT to stake. Your NFT stays in your wallet during staking (non-custodial).
+                            </p>
+
+                            {loadingNFTs ? (
+                              <div className="flex items-center justify-center py-12">
+                                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                              </div>
+                            ) : nfts.length === 0 ? (
+                              <div className="text-center py-12">
+                                <Trophy className="w-16 h-16 text-muted-foreground mx-auto mb-4 opacity-50" />
+                                <p className="text-muted-foreground">No NFTs found in your wallet</p>
+                                <p className="text-xs text-muted-foreground mt-2">
+                                  Mint or purchase NFTs to start staking
                                 </p>
-                                <Button
-                                  className="w-full bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90"
-                                  size="sm"
-                                >
-                                  <Lock className="w-3 h-3 mr-2" />
-                                  Stake NFT
-                                </Button>
                               </div>
-                            </Card>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </Card>
-                </TabsContent>
-
-                <TabsContent value="staked" className="mt-0">
-                  <StakedNFTsPanel userAddress={address} />
-                </TabsContent>
-              </Tabs>
+                            ) : (
+                              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                {nfts.map((nft) => (
+                                  <Card
+                                    key={`${nft.contract_address}-${nft.token_id}`}
+                                    className="group hover:shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer overflow-hidden"
+                                    onClick={() => handleStakeClick(nft)}
+                                  >
+                                    <div className="aspect-square overflow-hidden">
+                                      <img
+                                        src={nft.image_url || '/placeholder.svg'}
+                                        alt={nft.name || `NFT #${nft.token_id}`}
+                                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                                      />
+                                    </div>
+                                    <div className="p-4 space-y-3">
+                                      <h4 className="font-semibold truncate">
+                                        {nft.name || `NFT #${nft.token_id}`}
+                                      </h4>
+                                      <p className="text-xs text-muted-foreground">
+                                        Token ID: #{nft.token_id}
+                                      </p>
+                                      <Button
+                                        className="w-full bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90"
+                                        size="sm"
+                                      >
+                                        <Lock className="w-3 h-3 mr-2" />
+                                        Stake NFT
+                                      </Button>
+                                    </div>
+                                  </Card>
+                                ))}
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </Card>
+                  </div>
+                </div>
+              </div>
             ) : (
               <div className="text-center mt-12">
                 <Card className="max-w-md mx-auto border-primary/30">
