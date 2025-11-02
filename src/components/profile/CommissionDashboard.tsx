@@ -188,12 +188,6 @@ export function CommissionDashboard() {
             </h4>
             <div className="bg-black/80 rounded-lg p-4 font-mono text-xs text-green-400 space-y-1">
               <p>// Zero-Knowledge Proof Algorithm</p>
-              <p className="text-gray-500">// Calculations are encrypted and verified on-chain</p>
-              <p className="mt-2">
-                <span className="text-blue-400">const</span> totalXP = <span className="text-yellow-400">calculateRewards</span>(
-              </p>
-              <p className="ml-4 text-gray-400">zkp.verify(engagement + staking)</p>
-              <p>);</p>
               <p className="mt-2 text-purple-400">
                 hash: {zkpHash}
               </p>
@@ -214,21 +208,9 @@ export function CommissionDashboard() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-1">
-              <p className="text-sm text-muted-foreground">Staked NFTs</p>
-              <p className="text-2xl font-bold text-primary">{rewards.staked_nfts_count}</p>
-            </div>
-            <div className="space-y-1">
-              <p className="text-sm text-muted-foreground">Monthly Rate</p>
-              <p className="text-sm font-mono">1 NFT = 0.2 G/month</p>
-            </div>
-            <div className="space-y-1">
-              <p className="text-sm text-muted-foreground">Est. Monthly</p>
-              <p className="text-sm font-semibold">
-                {(rewards.staked_nfts_count * 0.2).toFixed(2)} G
-              </p>
-            </div>
+          <div className="space-y-1">
+            <p className="text-sm text-muted-foreground">Staked NFTs</p>
+            <p className="text-2xl font-bold text-primary">{rewards.staked_nfts_count}</p>
           </div>
         </CardContent>
       </Card>
