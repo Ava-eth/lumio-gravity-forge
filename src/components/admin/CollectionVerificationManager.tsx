@@ -66,14 +66,17 @@ export default function CollectionVerificationManager() {
       requestId, 
       status, 
       notes,
-      reviewerWallet 
+      reviewerWallet,
+      contractAddress
     }: { 
       requestId: string; 
       status: 'approved' | 'rejected';
       notes: string;
       reviewerWallet: string;
+      contractAddress: string;
     }) => {
-      const { error } = await supabase
+      // Update verification request status
+      const { error: requestError } = await supabase
         .from('collection_verification_requests')
         .update({
           status,
@@ -83,7 +86,21 @@ export default function CollectionVerificationManager() {
         })
         .eq('id', requestId);
 
-      if (error) throw error;
+      if (requestError) throw requestError;
+
+      // If approved, update user_contracts to set is_verified = true
+      if (status === 'approved') {
+        const { error: contractError } = await supabase
+          .from('user_contracts')
+          .update({ is_verified: true })
+          .eq('contract_address', contractAddress.toLowerCase());
+
+        if (contractError) {
+          console.error('Failed to update user_contracts:', contractError);
+          throw contractError;
+        }
+      }
+
       return { status };
     },
     onSuccess: (data) => {
@@ -182,7 +199,8 @@ export default function CollectionVerificationManager() {
       requestId,
       status,
       notes: adminNotes,
-      reviewerWallet: userData.wallet_address
+      reviewerWallet: userData.wallet_address,
+      contractAddress: selectedRequest?.contract_address || rejectRequest?.contract_address || ''
     });
   };
 
@@ -190,6 +208,7 @@ export default function CollectionVerificationManager() {
   useEffect(() => {
     if (isSuccess && selectedRequest && !updateStatusMutation.isPending) {
       handleStatusUpdate(selectedRequest.id, 'approved');
+      setSelectedRequest(null);
     }
   }, [isSuccess]);
 
@@ -337,7 +356,12 @@ export default function CollectionVerificationManager() {
                 </Button>
                 <Button
                   variant="destructive"
-                  onClick={() => rejectRequest && handleStatusUpdate(rejectRequest.id, 'rejected')}
+                  onClick={() => {
+                    if (rejectRequest) {
+                      handleStatusUpdate(rejectRequest.id, 'rejected');
+                      setRejectRequest(null);
+                    }
+                  }}
                   disabled={!adminNotes.trim() || updateStatusMutation.isPending}
                 >
                   {updateStatusMutation.isPending ? (
