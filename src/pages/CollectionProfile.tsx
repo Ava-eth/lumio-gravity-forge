@@ -84,6 +84,12 @@ const CollectionProfile = () => {
   const listedCount = collectionNFTs.filter(nft => nft.isListed || nft.isAuction).length;
   const isLoading = statsLoading || nftsLoading;
 
+  // Calculate floor price directly from listed NFTs
+  const listedNFTs = collectionNFTs.filter(nft => (nft.isListed || nft.isAuction) && nft.price > 0);
+  const calculatedFloorPrice = listedNFTs.length > 0 
+    ? Math.min(...listedNFTs.map(nft => nft.price))
+    : 0;
+
   // Pagination
   const totalPages = Math.ceil(filteredNFTs.length / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
@@ -198,8 +204,8 @@ const CollectionProfile = () => {
               Floor Price
             </div>
             <div className="text-2xl font-bold text-foreground">
-              {collection.floor_price && collection.floor_price > 0 
-                ? `${collection.floor_price.toFixed(3)} G` 
+              {calculatedFloorPrice > 0 
+                ? `${calculatedFloorPrice.toFixed(3)} G` 
                 : "Not Listed"}
             </div>
           </Card>
