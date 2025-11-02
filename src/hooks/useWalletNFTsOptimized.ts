@@ -87,7 +87,6 @@ export const useWalletNFTsOptimized = (walletAddress?: string) => {
       const { data: contracts } = await supabase
         .from('user_contracts')
         .select('contract_address, contract_name, base_uri')
-        .neq('spotlight_type', 'advertisement')
         .order('deployed_at', { ascending: false });
 
       if (!contracts || contracts.length === 0) {
