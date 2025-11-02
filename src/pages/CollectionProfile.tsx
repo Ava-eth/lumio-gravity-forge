@@ -7,7 +7,19 @@ import { useCollectionNFTs } from "@/hooks/useCollectionNFTs";
 import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, Users, Package, TrendingUp, Eye, RefreshCw, CheckCircle, ChevronLeft, ChevronRight, UserPlus, UserMinus } from "lucide-react";
+import {
+  ArrowLeft,
+  Users,
+  Package,
+  TrendingUp,
+  Eye,
+  RefreshCw,
+  CheckCircle,
+  ChevronLeft,
+  ChevronRight,
+  UserPlus,
+  UserMinus,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
 import { Badge } from "@/components/ui/badge";
@@ -22,8 +34,13 @@ const CollectionProfile = () => {
   const navigate = useNavigate();
   const { address } = useWallet();
   const { data: allCollections, isLoading: statsLoading } = useBlockchainCollectionStats();
-  const { data: collectionNFTs = [], isLoading: nftsLoading, refetch: refetchNFTs } = useCollectionNFTs(collectionAddress);
-  const { followCollection, unfollowCollection, isFollowingCollection, isFollowingMutation, isUnfollowing } = useCollectionFollow();
+  const {
+    data: collectionNFTs = [],
+    isLoading: nftsLoading,
+    refetch: refetchNFTs,
+  } = useCollectionNFTs(collectionAddress);
+  const { followCollection, unfollowCollection, isFollowingCollection, isFollowingMutation, isUnfollowing } =
+    useCollectionFollow();
 
   const [collection, setCollection] = useState<any>(null);
   const [imageError, setImageError] = useState(false);
@@ -36,7 +53,7 @@ const CollectionProfile = () => {
 
   const handleFollowToggle = () => {
     if (!collectionAddress) return;
-    
+
     if (isFollowing) {
       unfollowCollection.mutate(collectionAddress);
     } else {
@@ -63,7 +80,7 @@ const CollectionProfile = () => {
       // Find the collection from stats
       if (allCollections && allCollections.length > 0) {
         const found = allCollections.find(
-          (c) => c.collection_address.toLowerCase() === collectionAddress.toLowerCase()
+          (c) => c.collection_address.toLowerCase() === collectionAddress.toLowerCase(),
         );
         if (found) {
           setCollection(found);
@@ -91,20 +108,18 @@ const CollectionProfile = () => {
   };
 
   // Filter NFTs based on mode
-  const filteredNFTs = collectionNFTs.filter(nft => {
+  const filteredNFTs = collectionNFTs.filter((nft) => {
     if (filterMode === "listed") return nft.isListed || nft.isAuction;
     if (filterMode === "unlisted") return !nft.isListed && !nft.isAuction;
     return true; // "all"
   });
 
-  const listedCount = collectionNFTs.filter(nft => nft.isListed || nft.isAuction).length;
+  const listedCount = collectionNFTs.filter((nft) => nft.isListed || nft.isAuction).length;
   const isLoading = statsLoading || nftsLoading;
 
   // Calculate floor price directly from listed NFTs
-  const listedNFTs = collectionNFTs.filter(nft => (nft.isListed || nft.isAuction) && nft.price > 0);
-  const calculatedFloorPrice = listedNFTs.length > 0 
-    ? Math.min(...listedNFTs.map(nft => Number(nft.price)))
-    : 0;
+  const listedNFTs = collectionNFTs.filter((nft) => (nft.isListed || nft.isAuction) && nft.price > 0);
+  const calculatedFloorPrice = listedNFTs.length > 0 ? Math.min(...listedNFTs.map((nft) => Number(nft.price))) : 0;
 
   // Pagination
   const totalPages = Math.ceil(filteredNFTs.length / ITEMS_PER_PAGE);
@@ -157,11 +172,7 @@ const CollectionProfile = () => {
 
       <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 flex-1">
         {/* Back Button */}
-        <Button
-          onClick={() => navigate(-1)}
-          variant="ghost"
-          className="mb-4"
-        >
+        <Button onClick={() => navigate(-1)} variant="ghost" className="mb-4">
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back
         </Button>
@@ -179,7 +190,7 @@ const CollectionProfile = () => {
                     className="w-full h-full object-cover"
                     crossOrigin="anonymous"
                     onError={(e) => {
-                      console.error('Failed to load collection image:', collectionImage);
+                      console.error("Failed to load collection image:", collectionImage);
                       setImageError(true);
                     }}
                   />
@@ -193,21 +204,13 @@ const CollectionProfile = () => {
               {/* Collection Info */}
               <div className="flex-1 space-y-4">
                 <div className="flex items-center gap-3">
-                  <h1 className="text-4xl font-bold text-foreground">
-                    {collection.collection_name}
-                  </h1>
+                  <h1 className="text-4xl font-bold text-foreground">{collection.collection_name}</h1>
                   {collection.is_verified && (
-                    <img 
-                      src="https://imgur.com/2OGgRaf.png" 
-                      alt="Verified Collection" 
-                      className="h-8 w-8 shrink-0" 
-                    />
+                    <img src="https://imgur.com/2OGgRaf.png" alt="Verified Collection" className="h-8 w-8 shrink-0" />
                   )}
                 </div>
-                <p className="text-sm text-muted-foreground font-mono break-all">
-                  {collectionAddress}
-                </p>
-                
+                <p className="text-sm text-muted-foreground font-mono break-all">{collectionAddress}</p>
+
                 {/* Follow Button */}
                 {address && (
                   <Button
@@ -243,9 +246,7 @@ const CollectionProfile = () => {
               Floor Price
             </div>
             <div className="text-2xl font-bold text-foreground">
-              {calculatedFloorPrice > 0 
-                ? `${calculatedFloorPrice.toFixed(3)} G` 
-                : "Not Listed"}
+              {calculatedFloorPrice > 0 ? `${calculatedFloorPrice.toFixed(3)} G` : "Not Listed"}
             </div>
           </Card>
 
@@ -254,9 +255,7 @@ const CollectionProfile = () => {
               <Users className="w-4 h-4" />
               Holders
             </div>
-            <div className="text-2xl font-bold text-foreground">
-              {collection.total_holders ?? 0}
-            </div>
+            <div className="text-2xl font-bold text-foreground">{collection.total_holders ?? 0}</div>
           </Card>
 
           <Card className="p-6 space-y-2 bg-card/50 backdrop-blur">
@@ -264,9 +263,7 @@ const CollectionProfile = () => {
               <Package className="w-4 h-4" />
               Total Supply
             </div>
-            <div className="text-2xl font-bold text-foreground">
-              {collection.total_supply ?? 0}
-            </div>
+            <div className="text-2xl font-bold text-foreground">{collection.total_supply ?? 0}</div>
           </Card>
 
           <Card className="p-6 space-y-2 bg-card/50 backdrop-blur">
@@ -274,9 +271,7 @@ const CollectionProfile = () => {
               <Eye className="w-4 h-4" />
               Listed
             </div>
-            <div className="text-2xl font-bold text-foreground">
-              {listedCount}
-            </div>
+            <div className="text-2xl font-bold text-foreground">{listedCount}</div>
           </Card>
         </div>
 
@@ -286,7 +281,8 @@ const CollectionProfile = () => {
             <div>
               <h2 className="text-2xl font-bold text-foreground">Collection NFTs</h2>
               <span className="text-muted-foreground text-sm">
-                Showing {filteredNFTs.length === 0 ? 0 : startIndex + 1}-{Math.min(endIndex, filteredNFTs.length)} of {filteredNFTs.length} {filteredNFTs.length === 1 ? "item" : "items"}
+                Showing {filteredNFTs.length === 0 ? 0 : startIndex + 1}-{Math.min(endIndex, filteredNFTs.length)} of{" "}
+                {filteredNFTs.length} {filteredNFTs.length === 1 ? "item" : "items"}
               </span>
             </div>
 
@@ -317,13 +313,8 @@ const CollectionProfile = () => {
               </div>
 
               {/* Refresh button */}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleRefresh}
-                disabled={isRefreshing}
-              >
-                <RefreshCw className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+              <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isRefreshing}>
+                <RefreshCw className={`w-4 h-4 mr-2 ${isRefreshing ? "animate-spin" : ""}`} />
                 Refresh
               </Button>
             </div>
@@ -335,15 +326,13 @@ const CollectionProfile = () => {
             <div className="text-center py-12 text-muted-foreground">
               <Package className="w-12 h-12 mx-auto mb-4 opacity-50" />
               <p className="text-lg font-medium">
-                {filterMode === "listed" 
-                  ? "No NFTs currently listed for sale" 
+                {filterMode === "listed"
+                  ? "No NFTs currently listed for sale"
                   : filterMode === "unlisted"
-                  ? "No unlisted NFTs in this collection"
-                  : "No NFTs in this collection"}
+                    ? "No unlisted NFTs in this collection"
+                    : "No NFTs in this collection"}
               </p>
-              <p className="text-sm mt-2">
-                {filterMode !== "all" && "Try changing the filter to see more NFTs."}
-              </p>
+              <p className="text-sm mt-2">{filterMode !== "all" && "Try changing the filter to see more NFTs."}</p>
             </div>
           ) : (
             <>
@@ -352,24 +341,20 @@ const CollectionProfile = () => {
                   <div key={`${nft.collection_address}-${nft.token_id}`} className="relative">
                     {!nft.isListed && !nft.isAuction && (
                       <div className="absolute top-4 right-4 z-10">
-                        <Badge variant="secondary">
-                          Not Listed
-                        </Badge>
+                        <Badge variant="secondary">Not Listed</Badge>
                       </div>
                     )}
                     {nft.isAuction && (
                       <div className="absolute top-4 right-4 z-10">
-                        <Badge variant="default">
-                          Auction
-                        </Badge>
+                        <Badge variant="default">Auction</Badge>
                       </div>
                     )}
-                    <NFTMarketplaceCard 
+                    <NFTMarketplaceCard
                       listing={{
                         collection: nft.collection_address,
                         tokenId: BigInt(nft.token_id),
                         seller: nft.seller || nft.owner_address,
-                        price: BigInt(Math.floor((nft.price || 0) * 1e18)),
+                        price: BigInt(Math.floor(Number(nft.price || 0) * 1e18)),
                         active: nft.isListed || nft.isAuction,
                         isPrivate: nft.isPrivate || false,
                         allowedBuyer: nft.allowedBuyer || "",
@@ -396,7 +381,7 @@ const CollectionProfile = () => {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                       disabled={currentPage === 1}
                     >
                       <ChevronLeft className="w-4 h-4 mr-1" />
@@ -405,7 +390,7 @@ const CollectionProfile = () => {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                       disabled={currentPage === totalPages}
                     >
                       Next
