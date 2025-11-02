@@ -15,10 +15,11 @@ interface Creator {
   id: string;
   wallet_address: string;
   display_name: string;
-  bio: string;
   avatar_url: string;
-  banner_url?: string;
   is_verified_creator: boolean;
+  collection_count?: number;
+  bio?: string;
+  banner_url?: string;
   stats?: {
     totalSales?: string;
     totalNFTs?: number;
@@ -110,16 +111,16 @@ export default function CreatorListItem({ creator, onClick }: Props) {
                 <img src={verifiedBadge} alt="Verified" className="w-4 h-4" />
               </span>
             )}
-          </div>
           <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{creator.bio}</p>
         </div>
 
         {/* Compact stats */}
         <div className="flex flex-col items-end justify-center text-right ml-3">
-          <div className="text-xs text-muted-foreground">NFTs</div>
-          <div className="text-sm font-medium">{creator.stats?.totalNFTs ?? "—"}</div>
+          <div className="text-xs text-muted-foreground">Collections</div>
+          <div className="text-sm font-medium">{creator.collection_count ?? creator.stats?.totalNFTs ?? "—"}</div>
         </div>
       </button>
     </li>
   );
+} );
 }

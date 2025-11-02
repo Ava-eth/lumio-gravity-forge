@@ -1,60 +1,20 @@
 import { Loader2 } from "lucide-react";
 import CreatorListItem from "@/components/creators/CreatorListItem";
 import { useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { useUserStats } from "@/hooks/useUserStats";
+import { useEffect } from "react";
+import { useCreatorsWithStats } from "@/hooks/useCreatorsWithStats";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
-import verifiedBadge from "@/assets/verified.png";
 import { CreatorsCarousel } from "@/components/sections/creators-carousel";
-interface Creator {
-  id: string;
-  wallet_address: string;
-  display_name: string;
-  bio: string;
-  avatar_url: string;
-  banner_url?: string;
-  is_verified_creator: boolean;
-}
+
 export default function Creators() {
   const navigate = useNavigate();
-  const [creators, setCreators] = useState<Creator[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { creators, loading: isLoading } = useCreatorsWithStats();
 
   // Scroll to top when component mounts
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, []);
-  useEffect(() => {
-    const fetchCreators = async () => {
-      try {
-        // Fetch verified creators using secure function
-        const {
-          data: users,
-          error
-        } = await supabase.rpc("get_verified_creators");
-        if (error) throw error;
-
-        // Transform data without adding fallback values
-        const creatorsWithStats: Creator[] = (users || []).map((user: any) => ({
-          id: user.id,
-          wallet_address: user.wallet_address,
-          display_name: user.display_name,
-          bio: user.bio,
-          avatar_url: user.avatar_url,
-          banner_url: user.banner_url,
-          is_verified_creator: !!user.is_verified_creator
-        }));
-        setCreators(creatorsWithStats);
-      } catch (error) {
-        console.error("Error fetching creators:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchCreators();
   }, []);
   return <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
