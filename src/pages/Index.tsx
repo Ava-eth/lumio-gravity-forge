@@ -9,31 +9,24 @@ import { NFTSortedList } from "@/components/collections/NFTSortedList";
 import { OnboardingDialog } from "@/components/onboarding/OnboardingDialog";
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
-
 const Index = () => {
   const location = useLocation();
-
   useEffect(() => {
     if (location.hash) {
       const id = location.hash.substring(1);
       const element = document.getElementById(id);
-
       if (element) {
         element.scrollIntoView({
-          behavior: "smooth",
+          behavior: "smooth"
         });
       }
     } else {
       window.scrollTo(0, 0);
     }
   }, [location]);
-
-  return (
-    <div
-      className="min-h-screen flex flex-col
+  return <div className="min-h-screen flex flex-col
                  bg-[url('https://i.imgur.com/QurjZcO.gif')] 
-                 bg-cover bg-center bg-fixed bg-no-repeat"
-    >
+                 bg-cover bg-center bg-fixed bg-no-repeat">
       <Navbar />
 
       {/* Onboarding Dialog for new users */}
@@ -47,20 +40,19 @@ const Index = () => {
         </div>
 
         <div className="container px-4 mx-auto">
-          <UpcomingProjects />
+          
         </div>
 
         <div id="StakeNFT">
-          <FunctionalStakingSection />
+          <FunctionalStakingSection className="bg-transparent" />
         </div>
-<div className="container px-4 mx-auto">
+      <div className="container px-4 mx-auto">
             <TrendingCollectionsChart />
         </div>
       
       </div>
       <Footer />
       <ChatBubble />
-    </div>
-  );
+    </div>;
 };
 export default Index;
