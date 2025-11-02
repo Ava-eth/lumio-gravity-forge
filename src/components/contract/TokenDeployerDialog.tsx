@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAccount, useWriteContract, useWaitForTransactionReceipt, useConfig } from 'wagmi';
 import { parseEther, parseUnits } from 'viem';
 import { gravityChain } from '@/config/wagmi';
@@ -37,8 +37,37 @@ export function TokenDeployerDialog({ open, onOpenChange }: TokenDeployerDialogP
   const [isBurnable, setIsBurnable] = useState(false);
   const [isPausable, setIsPausable] = useState(false);
 
-  const { writeContract, data: hash, isPending } = useWriteContract();
-  const { isLoading: isConfirming } = useWaitForTransactionReceipt({ hash });
+  const { writeContract, data: hash, isPending, error } = useWriteContract();
+  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
+
+  // Handle successful deployment
+  useEffect(() => {
+    if (isSuccess && hash) {
+      toast.success('Token deployed successfully!', {
+        description: 'Your token has been deployed to the network. You can manage it in your profile.'
+      });
+      resetForm();
+      onOpenChange(false);
+    }
+  }, [isSuccess, hash]);
+
+  // Handle errors (including user rejections)
+  useEffect(() => {
+    if (error) {
+      console.error('Token deployment error:', error);
+      
+      const errorMessage = error.message || '';
+      if (errorMessage.includes('User rejected') || errorMessage.includes('user rejected') || errorMessage.includes('User denied')) {
+        toast.info('Transaction cancelled', {
+          description: 'You cancelled the token deployment'
+        });
+      } else {
+        toast.error('Deployment failed', {
+          description: errorMessage || 'Failed to deploy token'
+        });
+      }
+    }
+  }, [error]);
 
   const handleDeploy = async () => {
     if (!isConnected) {
