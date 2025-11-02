@@ -34,6 +34,7 @@ import { useUserStats } from "@/hooks/useUserStats";
 import { FollowersModal } from "@/components/profile/FollowersModal";
 import { useFollow } from "@/hooks/useFollow";
 import { useWalletNFTs } from "@/hooks/useWalletNFTs";
+import { useUserNFTsEnriched } from "@/hooks/useUserNFTsEnriched";
 import { useUserContracts } from "@/hooks/useUserContracts";
 import { useUserMarketplaceListings } from "@/hooks/useUserMarketplaceListings";
 import { useMarketplace } from "@/hooks/useMarketplace";
@@ -178,8 +179,12 @@ export default function Profile() {
     refetch: refetchLegacy,
   } = useWalletNFTs(targetAddress);
 
-  // Use legacy data directly - 100% blockchain
-  const rawWalletNFTs = legacyWalletNFTs;
+  // NEW: Use enriched NFTs from database with marketplace data (like CollectionProfile)
+  const {
+    data: enrichedNFTs = [],
+    isLoading: isLoadingEnriched,
+    refetch: refetchEnriched,
+  } = useUserNFTsEnriched(targetAddress);
 
   const {
     listings: userListings,
@@ -188,24 +193,9 @@ export default function Profile() {
     refetch: refreshListings
   } = useUserMarketplaceListings(targetAddress);
 
-  // Filter out listed NFTs from wallet view (emulating listed tab pattern)
-  const walletNFTs = rawWalletNFTs.filter(nft => {
-    // Type guard to access properties safely
-    const nftAddress = (nft as any).contract_address || (nft as any).collection_address || '';
-    const nftTokenId = (nft as any).token_id?.toString() || '';
-    
-    const isListed = userListings.some(
-      listing => 
-        listing.collection.toLowerCase() === nftAddress.toLowerCase() &&
-        listing.tokenId.toString() === nftTokenId
-    );
-    const isAuctioned = userAuctions.some(
-      auction => 
-        auction.collection.toLowerCase() === nftAddress.toLowerCase() &&
-        auction.tokenId.toString() === nftTokenId
-    );
-    return !isListed && !isAuctioned;
-  });
+  // Use enriched NFTs which already have marketplace data
+  const walletNFTs = enrichedNFTs;
+
   const marketplace = useMarketplace();
   const publicClient = usePublicClient();
   const activityRecorder = useActivityRecorder();
@@ -220,7 +210,7 @@ export default function Profile() {
     }, () => {
       // Refresh both listings AND wallet NFTs when metadata changes
       refreshListings();
-      refetchLegacy(); // Refresh legacy blockchain data
+      refetchEnriched(); // Refresh enriched NFT data
     }).subscribe();
     return () => {
       supabase.removeChannel(channel);
@@ -583,7 +573,7 @@ export default function Profile() {
   });
 
   // -------------------------
-  // Wallet NFTs - Direct Blockchain Read on Refresh
+  // Wallet NFTs - Refresh with enriched data
   // -------------------------
   const [isRefreshingWalletNFTs, setIsRefreshingWalletNFTs] = useState(false);
   const handleRefreshWalletNFTs = async () => {
@@ -591,69 +581,30 @@ export default function Profile() {
     try {
       setIsRefreshingWalletNFTs(true);
       toast({
-        title: "Reading from blockchain...",
-        description: "Fetching fresh NFT data directly from smart contracts"
+        title: "Refreshing NFTs...",
+        description: "Fetching latest data from blockchain and database"
       });
 
-      // Step 1: Clear ALL cached data
-      console.log('🧹 Clearing all caches for wallet:', targetAddress);
+      // Clear caches and refetch enriched data
+      await queryClient.invalidateQueries({
+        queryKey: ["user-nfts-enriched", targetAddress]
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["user-marketplace-listings", targetAddress]
+      });
       
-      // Clear IndexedDB cache
-      await nftCache.invalidateWallet(targetAddress);
-      await nftCache.clearAll();
-      
-      // Step 2: Clear ALL query caches to force fresh fetch
-      console.log('🔄 Invalidating all React Query caches...');
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: ["wallet-nfts-optimized", targetAddress.toLowerCase?.() || targetAddress]
-        }), 
-        queryClient.invalidateQueries({
-          queryKey: ["wallet-nfts", targetAddress?.toLowerCase?.() || targetAddress]
-        }), 
-        queryClient.invalidateQueries({
-          queryKey: ["contract-nft-counts"]
-        }), 
-        queryClient.invalidateQueries({
-          queryKey: ["userNFTs", targetAddress]
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["nft_metadata"]
-        }), 
-        queryClient.invalidateQueries({
-          queryKey: ["wallet-nfts-hybrid-supabase", targetAddress?.toLowerCase()]
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["user-marketplace-listings"]
-        })
-      ]);
-
-      // Step 3: FORCE disable hybrid mode to read DIRECTLY from blockchain
-      console.log('⛓️ FORCING direct blockchain read (bypassing cache layers)...');
-      
-      // This will force the useWalletNFTs hook to fetch fresh from blockchain
-      await refetchLegacy();
-      
-      // Optional: Delete stale DB entries and let them be repopulated from blockchain
-      console.log('🗑️ Clearing stale database entries...');
-      const { error: deleteError } = await supabase
-        .from('nft_metadata')
-        .delete()
-        .eq('owner_address', targetAddress.toLowerCase());
-      
-      if (deleteError) {
-        console.warn('⚠️ DB cleanup warning:', deleteError);
-      }
+      // Refetch enriched NFTs
+      await refetchEnriched();
       
       toast({
-        title: "✅ Blockchain sync complete!",
-        description: "NFTs loaded directly from smart contracts and database updated."
+        title: "✅ Refresh complete!",
+        description: "NFT data updated successfully."
       });
     } catch (e: any) {
-      console.error("Direct blockchain refresh failed:", e);
+      console.error("NFT refresh failed:", e);
       toast({
         title: "Refresh failed",
-        description: e?.message || "Could not read NFTs from blockchain",
+        description: e?.message || "Could not refresh NFTs",
         variant: "destructive"
       });
     } finally {
@@ -914,24 +865,35 @@ export default function Profile() {
                       : "All NFTs owned by this user from blockchain - includes listed, unlisted, and unverified NFTs"}
                   </p>
                 </div>
-                {isLoadingLegacy ? <div className="text-center py-16 sm:py-20">
+                {isLoadingEnriched ? <div className="text-center py-16 sm:py-20">
                     <div className="animate-spin rounded-full h-10 w-10 sm:h-12 sm:w-12 border-b-2 border-primary mx-auto mb-4"></div>
                     <p className="text-base sm:text-lg text-muted-foreground">Loading NFTs from blockchain...</p>
                   </div> : walletNFTs.length > 0 ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-                      {walletNFTs.map((walletNft: any) => <ProfileNFTCard key={`${walletNft.contract_address}-${walletNft.token_id}`} nft={{
-                      id: `${walletNft.contract_address}-${walletNft.token_id}`,
-                      name: walletNft.name,
-                      description: walletNft.description,
-                      image_url: walletNft.image_url || walletNft.image,
-                      token_id: parseInt(walletNft.token_id),
-                      contract_address: walletNft.contract_address || walletNft.collection_address,
-                      owner_id: profileUser?.id || "",
-                      creator_id: profileUser?.id || "",
-                      attributes: walletNft.attributes,
-                      price: null,
-                      is_listed: false,
-                      created_at: new Date().toISOString()
-                    }} showActions={false} canSell={false} onUpdate={async () => {}} />)}
+                      {walletNFTs.map((nft) => {
+                        const priceInG = nft.price ? (Number(nft.price) / 1e18).toFixed(4) : null;
+                        return (
+                          <ProfileNFTCard 
+                            key={`${nft.collection_address}-${nft.token_id}`} 
+                            nft={{
+                              id: `${nft.collection_address}-${nft.token_id}`,
+                              name: nft.name || `NFT #${nft.token_id}`,
+                              description: nft.description,
+                              image_url: nft.image_url,
+                              token_id: nft.token_id,
+                              contract_address: nft.collection_address,
+                              owner_id: profileUser?.id || "",
+                              creator_id: profileUser?.id || "",
+                              attributes: nft.attributes,
+                              price: priceInG,
+                              is_listed: nft.isListed || nft.isAuction,
+                              created_at: new Date().toISOString()
+                            }} 
+                            showActions={false} 
+                            canSell={false} 
+                            onUpdate={async () => {}} 
+                          />
+                        );
+                      })}
                     </div> : <div className="text-center py-16 sm:py-20">
                       <ImageIcon className="w-16 h-16 sm:w-20 sm:h-20 text-muted-foreground mx-auto mb-4 opacity-50" />
                       <p className="text-lg sm:text-xl font-medium mb-2">No NFTs found</p>
@@ -1075,8 +1037,8 @@ export default function Profile() {
               <TabsContent value="nfts" className="mt-4 sm:mt-6">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-4">
                   <h3 className="text-base sm:text-lg font-semibold">Wallet NFTs</h3>
-                  {isOwnProfile && <Button onClick={handleRefreshWalletNFTs} disabled={isRefreshingWalletNFTs || isLoadingLegacy} size="sm" variant="outline" className="w-full sm:w-auto">
-                      {isRefreshingWalletNFTs ? "Syncing..." : isLoadingLegacy ? "Loading..." : "Refresh NFTs"}
+                  {isOwnProfile && <Button onClick={handleRefreshWalletNFTs} disabled={isRefreshingWalletNFTs || isLoadingEnriched} size="sm" variant="outline" className="w-full sm:w-auto">
+                      {isRefreshingWalletNFTs ? "Syncing..." : isLoadingEnriched ? "Loading..." : "Refresh NFTs"}
                     </Button>}
                 </div>
                 {isLoadingLegacy ? <div className="text-center py-12 sm:py-16">
