@@ -854,7 +854,7 @@ export default function Profile() {
                   <p className="text-muted-foreground">NFTs currently listed on the marketplace</p>
                 </div>
                 {localUserListings && localUserListings.length > 0 ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-                    {localUserListings.map(listing => <ProfileNFTCard key={`listing-${listing.nft_id}-${listing.listing_id}`} nft={listing.nft} listing={listing} showActions={false} canSell={false} onUpdate={async () => {}} />)}
+                    {localUserListings.filter(listing => listing?.nft).map(listing => <ProfileNFTCard key={`listing-${listing.nft_id}-${listing.listing_id}`} nft={listing.nft} listing={listing} showActions={false} canSell={false} onUpdate={async () => {}} />)}
                   </div> : <div className="text-center py-16 sm:py-20">
                     <Package className="w-16 h-16 sm:w-20 sm:h-20 text-muted-foreground mx-auto mb-4 opacity-50" />
                     <p className="text-lg sm:text-xl font-medium mb-2">No listings yet</p>
@@ -1190,8 +1190,8 @@ export default function Profile() {
                 {isLoadingMarketplace ? <div className="text-center py-12 sm:py-16">
                     <div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-primary mx-auto mb-3 sm:mb-4"></div>
                     <p className="text-sm sm:text-base text-muted-foreground">Loading marketplace listings...</p>
-                  </div> : localUserListings.length > 0 ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
-                    {localUserListings.map((listing: any, idx: number) => {
+                  </div> : localUserListings.filter(listing => listing?.collection && listing?.tokenId !== undefined).length > 0 ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
+                    {localUserListings.filter(listing => listing?.collection && listing?.tokenId !== undefined).map((listing: any, idx: number) => {
                   const key = `${listing.collection}-${String(listing.tokenId)}`;
                   const isOwner = currentAddress && listing.seller && currentAddress.toLowerCase() === String(listing.seller).toLowerCase();
                   const priceG = listing.price ? (Number(listing.price) / 1e18).toFixed(4) : "0.0000";

@@ -57,12 +57,21 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
   const [isUpdating, setIsUpdating] = useState(false);
   const [approvalStep, setApprovalStep] = useState<'idle' | 'approving' | 'approved' | 'listing'>('idle');
 
+  // Early return if nft is not provided
+  if (!nft) {
+    console.warn('ProfileNFTCard: nft prop is undefined');
+    return null;
+  }
+
   // Check if collection is allowed in marketplace
   const { data: isCollectionAllowed } = useReadContract({
     address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
     abi: MARKETPLACE_ABI,
     functionName: 'allowedCollections',
-    args: nft.contract_address ? [nft.contract_address as `0x${string}`] : undefined,
+    args: nft?.contract_address ? [nft.contract_address as `0x${string}`] : undefined,
+    query: {
+      enabled: !!nft?.contract_address,
+    },
   });
 
   const handleListNFT = async () => {
