@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { TrendingUp, ChevronRight, ChevronLeft, TrendingDown, CheckCircle } from "lucide-react";
 import { useBlockchainCollectionStats } from "@/hooks/useBlockchainCollectionStats";
@@ -13,39 +13,76 @@ type Timeframe = '24h' | '3d' | '7d';
 // Mini sparkline chart component
 function FloorPriceChart({ 
   currentPrice, 
-  timeframe 
+  timeframe,
+  collectionAddress
 }: { 
   currentPrice: number; 
   timeframe: Timeframe;
+  collectionAddress?: string;
 }) {
-  // Generate mock historical data based on current price
-  // In production, this would come from historical price data
+  const [historicalPrices, setHistoricalPrices] = useState<number[]>([]);
+
+  // Fetch historical price data from cache
+  useEffect(() => {
+    if (!collectionAddress) {
+      // Fallback to mock data if no address provided
+      setHistoricalPrices(generateMockData(currentPrice, timeframe === '24h' ? 24 : timeframe === '3d' ? 18 : 28));
+      return;
+    }
+
+    const fetchHistoricalPrices = async () => {
+      const { supabase } = await import('@/integrations/supabase/client');
+      
+      const hoursBack = timeframe === '24h' ? 24 : timeframe === '3d' ? 72 : 168;
+      const { data } = await supabase
+        .from('collection_floor_price_cache')
+        .select('floor_price, recorded_at')
+        .eq('collection_address', collectionAddress.toLowerCase())
+        .gte('recorded_at', new Date(Date.now() - hoursBack * 60 * 60 * 1000).toISOString())
+        .order('recorded_at', { ascending: true });
+
+      if (data && data.length > 0) {
+        const prices = data.map(d => Number(d.floor_price));
+        // Ensure current price is the last point
+        if (prices[prices.length - 1] !== currentPrice) {
+          prices.push(currentPrice);
+        }
+        setHistoricalPrices(prices);
+      } else {
+        // Fallback to mock data
+        const points = timeframe === '24h' ? 24 : timeframe === '3d' ? 18 : 28;
+        setHistoricalPrices(generateMockData(currentPrice, points));
+      }
+    };
+
+    fetchHistoricalPrices();
+  }, [collectionAddress, currentPrice, timeframe]);
+
+  // Generate mock historical data as fallback
   const generateMockData = (price: number, points: number) => {
     const data: number[] = [];
-    let currentVal = price * 0.85; // Start at 85% of current price
-    const volatility = 0.08; // 8% volatility
+    let currentVal = price * 0.85;
+    const volatility = 0.08;
     
     for (let i = 0; i < points; i++) {
-      const change = (Math.random() - 0.45) * volatility; // Slight upward bias
+      const change = (Math.random() - 0.45) * volatility;
       currentVal = currentVal * (1 + change);
       data.push(currentVal);
     }
-    // Ensure last point is close to current price
     data[data.length - 1] = price;
     return data;
   };
 
-  const points = timeframe === '24h' ? 24 : timeframe === '3d' ? 18 : 28;
-  const priceData = generateMockData(currentPrice, points);
+  const priceData = historicalPrices.length > 0 ? historicalPrices : [currentPrice];
   
   const minPrice = Math.min(...priceData);
   const maxPrice = Math.max(...priceData);
-  const priceRange = maxPrice - minPrice;
+  const priceRange = maxPrice - minPrice || 1; // Avoid division by zero
   
   // Calculate percentage change
   const firstPrice = priceData[0];
   const lastPrice = priceData[priceData.length - 1];
-  const percentChange = ((lastPrice - firstPrice) / firstPrice) * 100;
+  const percentChange = firstPrice > 0 ? ((lastPrice - firstPrice) / firstPrice) * 100 : 0;
   const isPositive = percentChange >= 0;
   
   // Generate SVG path
@@ -262,6 +299,7 @@ export default function TrendingCollectionsChart() {
                         <FloorPriceChart 
                           currentPrice={col.floor_price} 
                           timeframe={timeframe}
+                          collectionAddress={col.collection_address}
                         />
                       ) : (
                         <span className="text-xs text-muted-foreground">No data</span>
@@ -353,6 +391,7 @@ export default function TrendingCollectionsChart() {
                   <FloorPriceChart 
                     currentPrice={col.floor_price} 
                     timeframe={timeframe}
+                    collectionAddress={col.collection_address}
                   />
                 </div>
               )}

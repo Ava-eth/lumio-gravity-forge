@@ -34,19 +34,59 @@ export function useCreatorsWithStats() {
       // For each creator, fetch their collection count and floor price trend
       const creatorsWithStats = await Promise.all(
         (users || []).map(async (user: any) => {
-          // Get collection count
-          const { count } = await supabase
+          // Get collection count and addresses
+          const { data: collections, count } = await supabase
             .from("user_contracts")
-            .select("*", { count: "exact", head: true })
+            .select("contract_address", { count: "exact" })
             .eq("user_id", user.id)
             .eq("is_public", true);
 
-            // Get floor price trend - simplified without missing tables
-            let floorPrices: number[] = [];
-            let trend: "up" | "down" | "neutral" = "neutral";
-            
-            // For now, just use neutral trend since the required tables don't exist
-            // TODO: Implement floor price tracking when tables are available
+          // Calculate floor price trend across all creator's collections
+          let floorPrices: number[] = [];
+          let trend: "up" | "down" | "neutral" = "neutral";
+          
+          if (collections && collections.length > 0) {
+            // Get floor prices from collection_floor_price_cache for each collection
+            const { data: floorData } = await supabase
+              .from("collection_floor_price_cache")
+              .select("floor_price, recorded_at")
+              .in("collection_address", collections.map(c => c.contract_address.toLowerCase()))
+              .order("recorded_at", { ascending: true })
+              .limit(10); // Last 10 data points
+
+            if (floorData && floorData.length > 0) {
+              floorPrices = floorData.map(d => Number(d.floor_price));
+              
+              // Determine trend from first to last
+              if (floorPrices.length >= 2) {
+                const firstPrice = floorPrices[0];
+                const lastPrice = floorPrices[floorPrices.length - 1];
+                const change = ((lastPrice - firstPrice) / firstPrice) * 100;
+                
+                if (change > 5) trend = "up";
+                else if (change < -5) trend = "down";
+                else trend = "neutral";
+              }
+            } else {
+              // If no cached data, get current floor prices from nft_metadata
+              for (const collection of collections) {
+                const { data: listedNFTs } = await supabase
+                  .from("nft_metadata")
+                  .select("price")
+                  .eq("collection_address", collection.contract_address.toLowerCase())
+                  .eq("is_listed", true)
+                  .gt("price", 0)
+                  .order("price", { ascending: true })
+                  .limit(1);
+
+                if (listedNFTs && listedNFTs.length > 0) {
+                  floorPrices.push(Number(listedNFTs[0].price));
+                }
+              }
+              // With only current data, can't determine trend
+              trend = "neutral";
+            }
+          }
 
           return {
             id: user.id,
