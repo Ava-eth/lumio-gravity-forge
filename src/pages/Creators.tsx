@@ -9,7 +9,6 @@ import { Footer } from "@/components/layout/footer";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
 import verifiedBadge from "@/assets/verified.png";
 import { CreatorsCarousel } from "@/components/sections/creators-carousel";
-
 interface Creator {
   id: string;
   wallet_address: string;
@@ -61,23 +60,17 @@ export default function Creators() {
       <Navbar />
       
       {/* Featured Creators Carousel - Replaces Header */}
-      <CreatorsCarousel />
+      <CreatorsCarousel className="py-[2px]" />
 
       {/* Creators List */}
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 flex-1">
-        {isLoading ? (
-          <ShimmerGrid count={6} variant="creator" columns={2} />
-        ) : creators.length === 0 ? (
-          <div className="text-center py-12">
+        {isLoading ? <ShimmerGrid count={6} variant="creator" columns={2} /> : creators.length === 0 ? <div className="text-center py-12">
             <p className="text-muted-foreground">No verified creators found.</p>
-          </div>
-        ) : (
-          <div className="max-w-4xl mx-auto">
+          </div> : <div className="max-w-4xl mx-auto">
             <ul className="space-y-3">
               {creators.map(c => <CreatorListItem key={c.id} creator={c} />)}
             </ul>
-          </div>
-        )}
+          </div>}
       </div>
 
       <Footer />
