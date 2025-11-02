@@ -2,7 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useRewardCalculator, generateEncryptedFormula } from '@/hooks/useRewardCalculator';
-import { Coins, TrendingUp, Heart, Eye, Lock, Zap, Loader2 } from 'lucide-react';
+import { Coins, TrendingUp, Heart, Eye, Lock, Zap, Loader2, GraduationCap } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useWallet } from '@/hooks/useWallet';
 import { useState, useEffect } from 'react';
@@ -53,6 +53,15 @@ export function CommissionDashboard() {
       color: 'text-blue-500',
       bgColor: 'bg-blue-500/10',
       description: `${rewards.staked_nfts_count} NFTs staked`,
+      pulse: true,
+    },
+    {
+      label: 'Bootcamp XP',
+      value: rewards.bootcamp_rewards,
+      icon: GraduationCap,
+      color: 'text-purple-500',
+      bgColor: 'bg-purple-500/10',
+      description: `${rewards.classes_completed} classes completed`,
       pulse: true,
     },
   ];
@@ -109,7 +118,7 @@ export function CommissionDashboard() {
       </Card>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {stats.map((stat) => (
           <Card
             key={stat.label}
