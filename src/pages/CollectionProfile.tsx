@@ -354,7 +354,7 @@ const CollectionProfile = () => {
                         collection: nft.collection_address,
                         tokenId: BigInt(nft.token_id),
                         seller: nft.seller || nft.owner_address,
-                        price: BigInt(Math.floor(Number(nft.price || 0) * 1e18)),
+                        price: BigInt(Math.floor(Number(nft.price || 0))),
                         active: nft.isListed || nft.isAuction,
                         isPrivate: nft.isPrivate || false,
                         allowedBuyer: nft.allowedBuyer || "",
