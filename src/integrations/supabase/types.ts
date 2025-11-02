@@ -1295,8 +1295,12 @@ export type Database = {
           mint_price: number
           royalty_fee: number
           spotlight_action: string | null
+          spotlight_button_text: string | null
+          spotlight_description: string | null
           spotlight_image: string | null
           spotlight_priority: number | null
+          spotlight_title: string | null
+          spotlight_type: string | null
           spotlight_url: string | null
           total_minted: number | null
           updated_at: string
@@ -1319,8 +1323,12 @@ export type Database = {
           mint_price?: number
           royalty_fee?: number
           spotlight_action?: string | null
+          spotlight_button_text?: string | null
+          spotlight_description?: string | null
           spotlight_image?: string | null
           spotlight_priority?: number | null
+          spotlight_title?: string | null
+          spotlight_type?: string | null
           spotlight_url?: string | null
           total_minted?: number | null
           updated_at?: string
@@ -1343,8 +1351,12 @@ export type Database = {
           mint_price?: number
           royalty_fee?: number
           spotlight_action?: string | null
+          spotlight_button_text?: string | null
+          spotlight_description?: string | null
           spotlight_image?: string | null
           spotlight_priority?: number | null
+          spotlight_title?: string | null
+          spotlight_type?: string | null
           spotlight_url?: string | null
           total_minted?: number | null
           updated_at?: string
