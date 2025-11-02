@@ -238,7 +238,24 @@ contract NFTCollection is ERC721, ERC2981, Ownable {
 
     function setMintPrice(uint256 newPrice) external onlyOwner {
         mintPrice = newPrice;
-    } 
+    }
+
+    /// @notice Withdraw contract balance to owner
+    /// @dev Allows owner to withdraw any accumulated funds (mint revenue)
+    function withdraw() external onlyOwner {
+        uint256 balance = address(this).balance;
+        require(balance > 0, "No funds to withdraw");
+        
+        (bool success, ) = payable(owner()).call{value: balance}("");
+        require(success, "Withdrawal failed");
+        
+        emit Withdrawn(owner(), balance);
+    }
+
+    /// @notice Get contract balance
+    function getBalance() external view returns (uint256) {
+        return address(this).balance;
+    }
 
     // ============ Metadata ============
 

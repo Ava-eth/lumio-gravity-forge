@@ -9,12 +9,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserContracts, type UserContract } from "@/hooks/useUserContracts";
-import { Settings, Trash2, Edit, ExternalLink, Upload, List, Shield, Database, Loader2, ArrowLeft } from "lucide-react";
+import { Settings, Trash2, Edit, ExternalLink, Upload, List, Shield, Database, Loader2, ArrowLeft, Wallet } from "lucide-react";
 import { useWallet } from "@/hooks/useWallet";
 import { ContractMetadataManager } from "./ContractMetadataManager";
 import { ContractWhitelistManager } from "./ContractWhitelistManager";
 import { MetadataFolderUpload } from "./MetadataFolderUpload";
 import { useSyncMetadata } from "@/hooks/useNFTMetadata";
+import { CollectionWithdrawal } from "../contract/CollectionWithdrawal";
 
 export function ContractManagement() {
   const { toast } = useToast();
@@ -146,7 +147,7 @@ export function ContractManagement() {
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="list" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-4">
+          <TabsList className="grid w-full grid-cols-4 mb-4">
             <TabsTrigger value="list" className="flex items-center gap-2">
               <List className="w-4 h-4" />
               Contract List
@@ -158,6 +159,10 @@ export function ContractManagement() {
             <TabsTrigger value="whitelist" className="flex items-center gap-2">
               <Shield className="w-4 h-4" />
               Whitelist
+            </TabsTrigger>
+            <TabsTrigger value="funds" className="flex items-center gap-2">
+              <Wallet className="w-4 h-4" />
+              Funds
             </TabsTrigger>
           </TabsList>
 
@@ -274,6 +279,28 @@ export function ContractManagement() {
                 contractName={contract.contract_name}
               />
             ))}
+          </TabsContent>
+
+          <TabsContent value="funds" className="space-y-4">
+            {contracts.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">No contracts found. Deploy a contract first.</div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {contracts.map((contract) => (
+                  <CollectionWithdrawal
+                    key={contract.contract_address}
+                    contractAddress={contract.contract_address as `0x${string}`}
+                    collectionName={contract.contract_name}
+                    onWithdrawSuccess={() => {
+                      toast({
+                        title: "Withdrawal Successful",
+                        description: "Funds have been transferred to your wallet.",
+                      });
+                    }}
+                  />
+                ))}
+              </div>
+            )}
           </TabsContent>
         </Tabs>
 
