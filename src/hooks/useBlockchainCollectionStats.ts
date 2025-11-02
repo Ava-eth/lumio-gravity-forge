@@ -90,47 +90,20 @@ export function useBlockchainCollectionStats() {
               .limit(1)
               .maybeSingle();
 
-            // Calculate floor price and listed count
-            // NOTE: Limited to checking first 100 tokens for performance. May be inaccurate.
-            let floorPrice = 0;
-            let listedCount = 0;
-            const currentSupply = Number(tokenCounter);
+            // Calculate floor price and listed count from nft_metadata table
+            // This matches the calculation in get_collection_statistics RPC for consistency
+            const { data: listedNFTs } = await supabase
+              .from("nft_metadata")
+              .select("price")
+              .eq("collection_address", collectionAddress.toLowerCase())
+              .eq("is_listed", true)
+              .gt("price", 0)
+              .order("price", { ascending: true });
 
-            if (currentSupply > 0) {
-              const listingPromises = [];
-              const checkLimit = Math.min(currentSupply, 10000);
+            const floorPrice = listedNFTs && listedNFTs.length > 0 ? Number(listedNFTs[0].price) : 0;
+            const listedCount = listedNFTs?.length || 0;
 
-              for (let i = 0; i < checkLimit; i++) {
-                listingPromises.push(
-                  publicClient
-                    .readContract({
-                      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-                      abi: MARKETPLACE_ABI,
-                      functionName: "listings",
-                      args: [collectionAddress as `0x${string}`, BigInt(i)],
-                    } as any)
-                    .catch(() => null) as Promise<any>,
-                );
-              }
-
-              const listings = await Promise.all(listingPromises);
-              const activePrices: number[] = [];
-
-              listings.forEach((listing: any) => {
-                if (listing && listing[4]) {
-                  // active = index 4
-                  listedCount++;
-                  const price = Number(formatEther(listing[3])); // price = index 3
-                  activePrices.push(price);
-                }
-              });
-
-              if (activePrices.length > 0) {
-                floorPrice = Math.min(...activePrices);
-              }
-
-              console.log(`  Listed: ${listedCount}, Floor: ${floorPrice} G`);
-            }
+            console.log(`  Listed: ${listedCount}, Floor: ${floorPrice} G`);
 
             // Get sales data from activities table
           const { data: sales } = await supabase

@@ -183,6 +183,15 @@ export function useGlobalCollectionStats() {
           }
         }
 
+        // Cache floor prices for trend tracking
+        console.log('💾 Caching floor prices...');
+        const { error: cacheError } = await supabase.rpc('cache_floor_prices');
+        if (cacheError) {
+          console.error('Error caching floor prices:', cacheError);
+        } else {
+          console.log('✅ Floor prices cached');
+        }
+
         // Mark sync as complete
         localStorage.setItem(lastSyncKey, Date.now().toString());
 
