@@ -833,12 +833,14 @@ export default function Profile() {
               </Card>
             </div>
 
-            {/* Tabs for NFTs and Collections only */}
-            <Tabs defaultValue="listed" className="w-full">
-              <TabsList className="grid w-full grid-cols-3 max-w-2xl mx-auto h-auto">
-                <TabsTrigger value="listed" className="text-sm sm:text-base py-2.5 sm:py-3">
-                  Listed ({localUserListings?.length || 0})
-                </TabsTrigger>
+            {/* Tabs for NFTs and Collections */}
+            <Tabs defaultValue={isOwnProfile ? "listed" : "nfts"} className="w-full">
+              <TabsList className={`grid w-full ${isOwnProfile ? 'grid-cols-3' : 'grid-cols-2'} max-w-2xl mx-auto h-auto`}>
+                {isOwnProfile && (
+                  <TabsTrigger value="listed" className="text-sm sm:text-base py-2.5 sm:py-3">
+                    Listed ({localUserListings?.length || 0})
+                  </TabsTrigger>
+                )}
                 <TabsTrigger value="collections" className="text-sm sm:text-base py-2.5 sm:py-3">
                   Collections ({contracts.length})
                 </TabsTrigger>
@@ -847,20 +849,22 @@ export default function Profile() {
                 </TabsTrigger>
               </TabsList>
 
-              {/* Listed NFTs Tab (default for public view) */}
-              <TabsContent value="listed" className="mt-6 sm:mt-8">
-                <div className="mb-6">
-                  <h3 className="text-xl sm:text-2xl font-bold mb-2">Available for Purchase</h3>
-                  <p className="text-muted-foreground">NFTs currently listed on the marketplace</p>
-                </div>
-                {localUserListings && localUserListings.length > 0 ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-                    {localUserListings.filter(listing => listing?.nft).map(listing => <ProfileNFTCard key={`listing-${listing.nft_id}-${listing.listing_id}`} nft={listing.nft} listing={listing} showActions={false} canSell={false} onUpdate={async () => {}} />)}
-                  </div> : <div className="text-center py-16 sm:py-20">
-                    <Package className="w-16 h-16 sm:w-20 sm:h-20 text-muted-foreground mx-auto mb-4 opacity-50" />
-                    <p className="text-lg sm:text-xl font-medium mb-2">No listings yet</p>
-                    <p className="text-sm sm:text-base text-muted-foreground">This creator hasn't listed any NFTs for sale</p>
-                  </div>}
-              </TabsContent>
+              {/* Listed NFTs Tab (only for own profile) */}
+              {isOwnProfile && (
+                <TabsContent value="listed" className="mt-6 sm:mt-8">
+                  <div className="mb-6">
+                    <h3 className="text-xl sm:text-2xl font-bold mb-2">Available for Purchase</h3>
+                    <p className="text-muted-foreground">NFTs currently listed on the marketplace</p>
+                  </div>
+                  {localUserListings && localUserListings.length > 0 ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+                      {localUserListings.filter(listing => listing?.nft).map(listing => <ProfileNFTCard key={`listing-${listing.nft_id}-${listing.listing_id}`} nft={listing.nft} listing={listing} showActions={false} canSell={false} onUpdate={async () => {}} />)}
+                    </div> : <div className="text-center py-16 sm:py-20">
+                      <Package className="w-16 h-16 sm:w-20 sm:h-20 text-muted-foreground mx-auto mb-4 opacity-50" />
+                      <p className="text-lg sm:text-xl font-medium mb-2">No listings yet</p>
+                      <p className="text-sm sm:text-base text-muted-foreground">You haven't listed any NFTs for sale</p>
+                    </div>}
+                </TabsContent>
+              )}
 
               {/* Collections tab */}
               <TabsContent value="collections" className="mt-6 sm:mt-8">
@@ -904,11 +908,15 @@ export default function Profile() {
               <TabsContent value="nfts" className="mt-6 sm:mt-8">
                 <div className="mb-6">
                   <h3 className="text-xl sm:text-2xl font-bold mb-2">All NFTs</h3>
-                  <p className="text-muted-foreground">Complete NFT collection owned by this user</p>
+                  <p className="text-muted-foreground">
+                    {isOwnProfile 
+                      ? "Complete NFT collection from your wallet - includes listed, unlisted, and unverified NFTs" 
+                      : "All NFTs owned by this user from blockchain - includes listed, unlisted, and unverified NFTs"}
+                  </p>
                 </div>
                 {isLoadingLegacy ? <div className="text-center py-16 sm:py-20">
                     <div className="animate-spin rounded-full h-10 w-10 sm:h-12 sm:w-12 border-b-2 border-primary mx-auto mb-4"></div>
-                    <p className="text-base sm:text-lg text-muted-foreground">Loading NFTs...</p>
+                    <p className="text-base sm:text-lg text-muted-foreground">Loading NFTs from blockchain...</p>
                   </div> : walletNFTs.length > 0 ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
                       {walletNFTs.map((walletNft: any) => <ProfileNFTCard key={`${walletNft.contract_address}-${walletNft.token_id}`} nft={{
                       id: `${walletNft.contract_address}-${walletNft.token_id}`,
@@ -927,7 +935,9 @@ export default function Profile() {
                     </div> : <div className="text-center py-16 sm:py-20">
                       <ImageIcon className="w-16 h-16 sm:w-20 sm:h-20 text-muted-foreground mx-auto mb-4 opacity-50" />
                       <p className="text-lg sm:text-xl font-medium mb-2">No NFTs found</p>
-                      <p className="text-sm sm:text-base text-muted-foreground">This user doesn't own any NFTs yet</p>
+                      <p className="text-sm sm:text-base text-muted-foreground">
+                        {isOwnProfile ? "You don't own any NFTs yet" : "This user doesn't own any NFTs yet"}
+                      </p>
                     </div>}
               </TabsContent>
             </Tabs>
