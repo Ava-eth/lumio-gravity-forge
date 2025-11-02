@@ -2,15 +2,22 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useRewardCalculator, generateEncryptedFormula } from '@/hooks/useRewardCalculator';
-import { Coins, TrendingUp, Heart, Eye, Lock, Zap, Loader2, GraduationCap } from 'lucide-react';
+import { Coins, TrendingUp, Heart, Eye, Lock, Zap, Loader2, GraduationCap, AlertCircle, CheckCircle2, Clock } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useWallet } from '@/hooks/useWallet';
 import { useState, useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import { formatDistanceToNow } from 'date-fns';
 
 export function CommissionDashboard() {
   const { address } = useWallet();
   const { rewards, loading } = useRewardCalculator(address);
+  const { toast } = useToast();
   const [zkpHash, setZkpHash] = useState(generateEncryptedFormula());
+  const [claiming, setClaiming] = useState(false);
+  const [lastClaimDate, setLastClaimDate] = useState<Date | null>(null);
+  const [pendingClaim, setPendingClaim] = useState<any>(null);
 
   // Regenerate ZKP hash every 5 seconds for that "secure" feel
   useEffect(() => {
@@ -19,6 +26,109 @@ export function CommissionDashboard() {
     }, 5000);
     return () => clearInterval(interval);
   }, []);
+
+  // Fetch last claim date and pending claim status
+  useEffect(() => {
+    if (!address) return;
+
+    const fetchClaimInfo = async () => {
+      try {
+        // Get last claim date
+        const { data: commissionData } = await supabase
+          .from('user_commissions')
+          .select('last_claim_date')
+          .eq('user_wallet', address.toLowerCase())
+          .maybeSingle();
+
+        if (commissionData?.last_claim_date) {
+          setLastClaimDate(new Date(commissionData.last_claim_date));
+        }
+
+        // Check for pending claim
+        const { data: claimData } = await supabase
+          .from('reward_claims')
+          .select('*')
+          .eq('user_wallet', address.toLowerCase())
+          .in('status', ['pending', 'approved'])
+          .order('requested_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        setPendingClaim(claimData);
+      } catch (error) {
+        console.error('Error fetching claim info:', error);
+      }
+    };
+
+    fetchClaimInfo();
+    
+    // Refresh every 30 seconds
+    const interval = setInterval(fetchClaimInfo, 30000);
+    return () => clearInterval(interval);
+  }, [address]);
+
+  const handleClaim = async () => {
+    if (!address || rewards.total_pending < 2000) {
+      toast({
+        title: 'Cannot Claim',
+        description: 'You need at least 2000 G to submit a claim request.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    if (pendingClaim) {
+      toast({
+        title: 'Claim Already Pending',
+        description: 'You already have a claim request in progress.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    try {
+      setClaiming(true);
+
+      const { error } = await supabase.from('reward_claims').insert({
+        user_wallet: address.toLowerCase(),
+        claim_amount: rewards.total_pending,
+        engagement_amount: rewards.engagement_rewards,
+        staking_amount: rewards.staking_rewards,
+        bootcamp_amount: rewards.bootcamp_rewards,
+        status: 'pending',
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: '✅ Claim Request Submitted!',
+        description: 'Your claim is pending admin review. You\'ll be notified once processed.',
+      });
+
+      // Refresh to show pending status
+      const { data: newClaim } = await supabase
+        .from('reward_claims')
+        .select('*')
+        .eq('user_wallet', address.toLowerCase())
+        .eq('status', 'pending')
+        .order('requested_at', { ascending: false })
+        .limit(1)
+        .single();
+
+      setPendingClaim(newClaim);
+    } catch (error: any) {
+      console.error('Error submitting claim:', error);
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to submit claim request',
+        variant: 'destructive',
+      });
+    } finally {
+      setClaiming(false);
+    }
+  };
+
+  const canClaim = rewards.total_pending >= 2000 && !pendingClaim;
 
   if (loading) {
     return (
@@ -90,8 +200,8 @@ export function CommissionDashboard() {
       {/* Total Pending Card - Prominent Display */}
       <Card className="border-2 border-primary/30 bg-gradient-to-br from-primary/5 via-background to-secondary/5 shadow-lg">
         <CardContent className="pt-6">
-          <div className="flex items-center justify-between">
-            <div className="space-y-1">
+          <div className="flex items-center justify-between mb-4">
+            <div className="space-y-1 flex-1">
               <p className="text-sm text-muted-foreground font-medium">Total Pending XP</p>
               <div className="flex items-baseline gap-2">
                 <p className="text-5xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
@@ -108,11 +218,81 @@ export function CommissionDashboard() {
               <Coins className="w-16 h-16 text-primary relative" />
             </div>
           </div>
-          {rewards.total_pending > 0 && (
-            <Button className="w-full mt-4 bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90" size="lg">
-              <Coins className="w-4 h-4 mr-2" />
-              Claim {rewards.total_pending.toFixed(4)} G
-            </Button>
+
+          {/* Last Claim Info */}
+          {lastClaimDate && (
+            <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3 pb-3 border-b border-border/50">
+              <CheckCircle2 className="w-4 h-4 text-green-500" />
+              <span>Last claimed {formatDistanceToNow(lastClaimDate, { addSuffix: true })}</span>
+            </div>
+          )}
+
+          {/* Pending Claim Status */}
+          {pendingClaim && (
+            <div className="mb-4 p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30">
+              <div className="flex items-start gap-2">
+                <Clock className="w-5 h-5 text-yellow-500 mt-0.5" />
+                <div className="flex-1">
+                  <p className="font-semibold text-sm text-yellow-600 dark:text-yellow-400">
+                    Claim Request Pending
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Amount: {parseFloat(pendingClaim.claim_amount).toFixed(4)} G
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Status: {pendingClaim.status === 'approved' ? 'Approved - Payment Processing' : 'Under Review'}
+                  </p>
+                  {pendingClaim.requested_at && (
+                    <p className="text-xs text-muted-foreground">
+                      Requested {formatDistanceToNow(new Date(pendingClaim.requested_at), { addSuffix: true })}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Claim Button */}
+          {!pendingClaim && (
+            <>
+              {canClaim ? (
+                <Button
+                  onClick={handleClaim}
+                  disabled={claiming}
+                  className="w-full bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90"
+                  size="lg"
+                >
+                  {claiming ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Submitting Claim...
+                    </>
+                  ) : (
+                    <>
+                      <Coins className="w-4 h-4 mr-2" />
+                      Request Claim - {rewards.total_pending.toFixed(4)} G
+                    </>
+                  )}
+                </Button>
+              ) : (
+                <div className="space-y-2">
+                  <Button
+                    disabled
+                    className="w-full"
+                    size="lg"
+                    variant="outline"
+                  >
+                    <AlertCircle className="w-4 h-4 mr-2" />
+                    Claim Unavailable
+                  </Button>
+                  <p className="text-xs text-center text-muted-foreground">
+                    {rewards.total_pending < 2000
+                      ? `Need ${(2000 - rewards.total_pending).toFixed(2)} more G (minimum 2000 G)`
+                      : 'Claim request already pending'}
+                  </p>
+                </div>
+              )}
+            </>
           )}
         </CardContent>
       </Card>
