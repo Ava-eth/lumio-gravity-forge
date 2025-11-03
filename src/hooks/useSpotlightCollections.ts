@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { createPublicClient, http } from 'viem';
-import { gravityAlphaMainnet } from '@/config/wagmi';
+import { gravityChain } from '@/config/wagmi';
 import { NFT_COLLECTION_ABI } from '@/config/contracts';
 
 export interface SpotlightCollection {
@@ -66,7 +66,7 @@ export function useSpotlightCollections() {
       
       // Create public client for blockchain reads
       const publicClient = createPublicClient({
-        chain: gravityAlphaMainnet,
+        chain: gravityChain,
         transport: http()
       });
       
