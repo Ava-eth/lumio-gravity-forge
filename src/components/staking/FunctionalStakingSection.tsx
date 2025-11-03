@@ -12,53 +12,45 @@ import { StakedNFTsPanel } from "./StakedNFTsPanel";
 interface FunctionalStakingSectionProps {
   className?: string;
 }
-export function FunctionalStakingSection({
-  className
-}: FunctionalStakingSectionProps) {
-  const {
-    address
-  } = useWallet();
-  const {
-    nfts,
-    loading: loadingNFTs
-  } = useWalletNFTsOptimized(address);
-  const {
-    userStakeCount,
-    autoUnlockFee
-  } = useNFTStaking();
-  const {
-    rewards,
-    loading: loadingRewards
-  } = useRewardCalculator(address);
+export function FunctionalStakingSection({ className }: FunctionalStakingSectionProps) {
+  const { address } = useWallet();
+  const { nfts, loading: loadingNFTs } = useWalletNFTsOptimized(address);
+  const { userStakeCount, autoUnlockFee } = useNFTStaking();
+  const { rewards, loading: loadingRewards } = useRewardCalculator(address);
   const [isFlipped, setIsFlipped] = useState(false);
   const [selectedNFT, setSelectedNFT] = useState<any>(null);
   const [stakeDialogOpen, setStakeDialogOpen] = useState(false);
   const hasStakedNFTs = userStakeCount > 0;
-  const stats = [{
-    icon: Lock,
-    label: "Staked NFTs",
-    value: userStakeCount.toString(),
-    suffix: "NFTs",
-    color: "from-blue-500 to-cyan-500"
-  }, {
-    icon: Coins,
-    label: "Staking Rewards",
-    value: loadingRewards ? "..." : rewards.staking_rewards.toFixed(4),
-    suffix: "G",
-    color: "from-primary to-secondary"
-  }, {
-    icon: Trophy,
-    label: "Available",
-    value: nfts.length.toString(),
-    suffix: "NFTs",
-    color: "from-purple-500 to-pink-500"
-  }, {
-    icon: Zap,
-    label: "Monthly Rate",
-    value: (userStakeCount * 0.2).toFixed(2),
-    suffix: "G",
-    color: "from-yellow-500 to-orange-500"
-  }];
+  const stats = [
+    {
+      icon: Lock,
+      label: "Staked NFTs",
+      value: userStakeCount.toString(),
+      suffix: "NFTs",
+      color: "from-blue-500 to-cyan-500",
+    },
+    {
+      icon: Coins,
+      label: "Staking Rewards",
+      value: loadingRewards ? "..." : rewards.staking_rewards.toFixed(4),
+      suffix: "G",
+      color: "from-primary to-secondary",
+    },
+    {
+      icon: Trophy,
+      label: "Available",
+      value: nfts.length.toString(),
+      suffix: "NFTs",
+      color: "from-purple-500 to-pink-500",
+    },
+    {
+      icon: Zap,
+      label: "Monthly Rate",
+      value: (userStakeCount * 0.2).toFixed(2),
+      suffix: "G",
+      color: "from-yellow-500 to-orange-500",
+    },
+  ];
   const handleStakeClick = (nft: any) => {
     setSelectedNFT(nft);
     setStakeDialogOpen(true);
@@ -72,8 +64,14 @@ export function FunctionalStakingSection({
     // After successful stake, flip back to front
     setIsFlipped(false);
   };
-  return <>
-      <section className={cn("relative px-[16px] py-20 bg-gradient-to-b from-background via-accent/5 to-background", className)}>
+  return (
+    <>
+      <section
+        className={cn(
+          "relative px-[16px] py-20 bg-gradient-to-b from-background via-accent/5 to-background",
+          className,
+        )}
+      >
         <div className="container mx-auto max-w-7xl">
           <div id="StakeNFT">
             {/* Header */}
@@ -88,8 +86,14 @@ export function FunctionalStakingSection({
 
             {/* Stats Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-              {stats.map((stat, index) => <Card key={index} className="relative overflow-hidden group hover:shadow-xl transition-all duration-300 hover:scale-105 border-border/50 bg-gradient-to-br from-background to-accent/20">
-                  <div className={`absolute inset-0 bg-gradient-to-br ${stat.color} opacity-0 group-hover:opacity-10 transition-opacity duration-300`} />
+              {stats.map((stat, index) => (
+                <Card
+                  key={index}
+                  className="relative overflow-hidden group hover:shadow-xl transition-all duration-300 hover:scale-105 border-border/50 bg-gradient-to-br from-background to-accent/20"
+                >
+                  <div
+                    className={`absolute inset-0 bg-gradient-to-br ${stat.color} opacity-0 group-hover:opacity-10 transition-opacity duration-300`}
+                  />
                   <div className="p-6 relative z-10">
                     <div className="flex items-center gap-4">
                       <div className={`p-4 rounded-xl bg-gradient-to-br ${stat.color} shadow-lg`}>
@@ -98,42 +102,59 @@ export function FunctionalStakingSection({
                       <div className="flex-1">
                         <p className="text-sm text-muted-foreground font-medium mb-1">{stat.label}</p>
                         <div className="flex items-baseline gap-2">
-                          <p className="text-3xl font-bold text-foreground">
-                            {stat.value}
-                          </p>
+                          <p className="text-3xl font-bold text-foreground">{stat.value}</p>
                           <span className="text-sm text-muted-foreground font-semibold">{stat.suffix}</span>
                         </div>
                       </div>
                     </div>
                   </div>
-                </Card>)}
+                </Card>
+              ))}
             </div>
 
             {/* Flip Card Container */}
-            {address ? <div className="relative w-full" style={{
-            perspective: '1500px'
-          }}>
-                <div className={cn("relative w-full transition-transform duration-700 ease-in-out", "transform-style-3d")} style={{
-              transformStyle: 'preserve-3d',
-              transform: isFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)'
-            }}>
+            {address ? (
+              <div
+                className="relative w-full"
+                style={{
+                  perspective: "1500px",
+                }}
+              >
+                <div
+                  className={cn("relative w-full transition-transform duration-700 ease-in-out", "transform-style-3d")}
+                  style={{
+                    transformStyle: "preserve-3d",
+                    transform: isFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
+                  }}
+                >
                   {/* Front Side - Details & Stats */}
-                  <div className="w-full" style={{
-                backfaceVisibility: 'hidden',
-                WebkitBackfaceVisibility: 'hidden'
-              }}>
+                  <div
+                    className="w-full"
+                    style={{
+                      backfaceVisibility: "hidden",
+                      WebkitBackfaceVisibility: "hidden",
+                    }}
+                  >
                     <Card className="border-primary/20">
                       <div className="p-8">
                         <div className="flex items-center justify-between mb-6">
                           <h3 className="text-2xl font-bold">Staking Overview</h3>
-                          <Button onClick={handleFlipCard} size="lg" className="bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90">
-                            {hasStakedNFTs ? <>
+                          <Button
+                            onClick={handleFlipCard}
+                            size="lg"
+                            className="bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90"
+                          >
+                            {hasStakedNFTs ? (
+                              <>
                                 <Settings className="w-5 h-5 mr-2" />
                                 Manage
-                              </> : <>
+                              </>
+                            ) : (
+                              <>
                                 <Lock className="w-5 h-5 mr-2" />
                                 Stake
-                              </>}
+                              </>
+                            )}
                           </Button>
                         </div>
 
@@ -174,7 +195,7 @@ export function FunctionalStakingSection({
                                 </div>
                               </div>
                               <div className="flex items-center gap-3">
-                                <div className="p-3 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500 bg-slate-900">
+                                <div className="p-3 rounded-lg bg-gradient-to-br from-purple-500 to-blue-500 bg-slate-900">
                                   <Trophy className="w-6 h-6 text-white" />
                                 </div>
                                 <div>
@@ -213,74 +234,105 @@ export function FunctionalStakingSection({
                             </div>
                           </div>
 
-                          {hasStakedNFTs && <div className="text-center pt-4">
+                          {hasStakedNFTs && (
+                            <div className="text-center pt-4">
                               <p className="text-sm text-muted-foreground mb-3">
-                                You have {userStakeCount} NFT{userStakeCount !== 1 ? 's' : ''} staked
+                                You have {userStakeCount} NFT{userStakeCount !== 1 ? "s" : ""} staked
                               </p>
-                              <Button onClick={handleFlipCard} variant="outline" size="sm" className="border-primary/50 hover:bg-primary/10">
+                              <Button
+                                onClick={handleFlipCard}
+                                variant="outline"
+                                size="sm"
+                                className="border-primary/50 hover:bg-primary/10"
+                              >
                                 View Staked NFTs
                               </Button>
-                            </div>}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </Card>
                   </div>
 
                   {/* Back Side - Available NFTs or Staked NFTs */}
-                  <div className="absolute top-0 left-0 w-full" style={{
-                backfaceVisibility: 'hidden',
-                WebkitBackfaceVisibility: 'hidden',
-                transform: 'rotateY(180deg)'
-              }}>
+                  <div
+                    className="absolute top-0 left-0 w-full"
+                    style={{
+                      backfaceVisibility: "hidden",
+                      WebkitBackfaceVisibility: "hidden",
+                      transform: "rotateY(180deg)",
+                    }}
+                  >
                     <Card className="border-primary/20">
                       <div className="p-6">
                         <div className="flex items-center justify-between mb-6">
                           <h3 className="text-xl font-semibold">
-                            {hasStakedNFTs ? 'Your Staked NFTs' : 'Available NFTs'}
+                            {hasStakedNFTs ? "Your Staked NFTs" : "Available NFTs"}
                           </h3>
                           <Button onClick={handleFlipCard} variant="outline" size="sm">
                             Back to Details
                           </Button>
                         </div>
 
-                        {hasStakedNFTs ? <StakedNFTsPanel userAddress={address} /> : <>
+                        {hasStakedNFTs ? (
+                          <StakedNFTsPanel userAddress={address} />
+                        ) : (
+                          <>
                             <p className="text-muted-foreground mb-6">
                               Select an NFT to stake. Your NFT stays in your wallet during staking (non-custodial).
                             </p>
 
-                            {loadingNFTs ? <div className="flex items-center justify-center py-12">
+                            {loadingNFTs ? (
+                              <div className="flex items-center justify-center py-12">
                                 <Loader2 className="w-8 h-8 animate-spin text-primary" />
-                              </div> : nfts.length === 0 ? <div className="text-center py-12">
+                              </div>
+                            ) : nfts.length === 0 ? (
+                              <div className="text-center py-12">
                                 <Trophy className="w-16 h-16 text-muted-foreground mx-auto mb-4 opacity-50" />
                                 <p className="text-muted-foreground">No NFTs found in your wallet</p>
                                 <p className="text-xs text-muted-foreground mt-2">
                                   Mint or purchase NFTs to start staking
                                 </p>
-                              </div> : <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                {nfts.map(nft => <Card key={`${nft.contract_address}-${nft.token_id}`} className="group hover:shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer overflow-hidden" onClick={() => handleStakeClick(nft)}>
+                              </div>
+                            ) : (
+                              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                {nfts.map((nft) => (
+                                  <Card
+                                    key={`${nft.contract_address}-${nft.token_id}`}
+                                    className="group hover:shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer overflow-hidden"
+                                    onClick={() => handleStakeClick(nft)}
+                                  >
                                     <div className="aspect-square overflow-hidden">
-                                      <img src={nft.image_url || '/placeholder.svg'} alt={nft.name || `NFT #${nft.token_id}`} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300" />
+                                      <img
+                                        src={nft.image_url || "/placeholder.svg"}
+                                        alt={nft.name || `NFT #${nft.token_id}`}
+                                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                                      />
                                     </div>
                                     <div className="p-4 space-y-3">
-                                      <h4 className="font-semibold truncate">
-                                        {nft.name || `NFT #${nft.token_id}`}
-                                      </h4>
-                                      <p className="text-xs text-muted-foreground">
-                                        Token ID: #{nft.token_id}
-                                      </p>
-                                      <Button className="w-full bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90" size="sm">
+                                      <h4 className="font-semibold truncate">{nft.name || `NFT #${nft.token_id}`}</h4>
+                                      <p className="text-xs text-muted-foreground">Token ID: #{nft.token_id}</p>
+                                      <Button
+                                        className="w-full bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90"
+                                        size="sm"
+                                      >
                                         <Lock className="w-3 h-3 mr-2" />
                                         Stake NFT
                                       </Button>
                                     </div>
-                                  </Card>)}
-                              </div>}
-                          </>}
+                                  </Card>
+                                ))}
+                              </div>
+                            )}
+                          </>
+                        )}
                       </div>
                     </Card>
                   </div>
                 </div>
-              </div> : <div className="text-center mt-12">
+              </div>
+            ) : (
+              <div className="text-center mt-12">
                 <Card className="max-w-md mx-auto border-primary/30">
                   <div className="p-8 space-y-4">
                     <Lock className="w-16 h-16 text-primary mx-auto" />
@@ -288,22 +340,33 @@ export function FunctionalStakingSection({
                     <p className="text-muted-foreground text-sm">
                       Connect your wallet to start staking NFTs and earning rewards
                     </p>
-                    <Button onClick={() => {}} className="w-full bg-gradient-to-r from-primary to-secondary text-white text-lg font-semibold py-6 hover:shadow-lg transition-all">
+                    <Button
+                      onClick={() => {}}
+                      className="w-full bg-gradient-to-r from-primary to-secondary text-white text-lg font-semibold py-6 hover:shadow-lg transition-all"
+                    >
                       Connect Wallet
                     </Button>
                   </div>
                 </Card>
-              </div>}
+              </div>
+            )}
           </div>
         </div>
       </section>
 
       {/* Stake Dialog */}
-      {selectedNFT && <StakeNFTDialog open={stakeDialogOpen} onOpenChange={setStakeDialogOpen} nft={{
-      collectionAddress: selectedNFT.contract_address,
-      tokenId: Number(selectedNFT.token_id),
-      name: selectedNFT.name || `NFT #${selectedNFT.token_id}`,
-      image: selectedNFT.image_url || '/placeholder.svg'
-    }} />}
-    </>;
+      {selectedNFT && (
+        <StakeNFTDialog
+          open={stakeDialogOpen}
+          onOpenChange={setStakeDialogOpen}
+          nft={{
+            collectionAddress: selectedNFT.contract_address,
+            tokenId: Number(selectedNFT.token_id),
+            name: selectedNFT.name || `NFT #${selectedNFT.token_id}`,
+            image: selectedNFT.image_url || "/placeholder.svg",
+          }}
+        />
+      )}
+    </>
+  );
 }
