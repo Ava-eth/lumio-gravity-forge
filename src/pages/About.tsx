@@ -64,15 +64,16 @@ const About = () => {
       const contentSections = data?.filter(s => s.section_id !== 'banner') || [];
 
       if (bannerSection && typeof bannerSection.content === 'object') {
+        const content = bannerSection.content as any;
         // Handle block-based banner
-        if (bannerSection.content.blocks && Array.isArray(bannerSection.content.blocks)) {
-          const imageBlock = bannerSection.content.blocks.find((b: any) => b.type === 'image');
+        if (content.blocks && Array.isArray(content.blocks)) {
+          const imageBlock = content.blocks.find((b: any) => b.type === 'image');
           if (imageBlock) {
             setBanner({ image_url: imageBlock.content.url, alt_text: imageBlock.content.alt });
           }
         } else {
           // Old format
-          setBanner(bannerSection.content as { image_url: string; alt_text: string });
+          setBanner(content as { image_url: string; alt_text: string });
         }
       }
 

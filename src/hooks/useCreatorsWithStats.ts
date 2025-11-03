@@ -57,9 +57,9 @@ export function useCreatorsWithStats() {
             // Get historical floor prices from cache for trend analysis
             const { data: floorData } = await supabase
               .from("collection_floor_price_cache")
-              .select("floor_price, recorded_at")
+              .select("floor_price, timestamp")
               .in("collection_address", collections.map(c => c.contract_address.toLowerCase()))
-              .order("recorded_at", { ascending: true })
+              .order("timestamp", { ascending: true })
               .limit(10); // Last 10 data points
 
             if (floorData && floorData.length > 0) {
