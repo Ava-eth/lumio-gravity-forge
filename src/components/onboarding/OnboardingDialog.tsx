@@ -4,45 +4,74 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "wagmi";
-import { X, ChevronLeft, ChevronRight } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Sparkles, Palette, TrendingUp, DollarSign, Award } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+import { Card } from "@/components/ui/card";
 
 const onboardingSteps = [
   {
     title: "Welcome to Lumio Markets",
-    description: "Your gateway to the next generation of NFT trading and creation on Gravity Alpha Mainnet",
+    description: "Your gateway to the next generation of NFT trading on Gravity Alpha Mainnet",
+    icon: Sparkles,
     image: "https://imgur.com/EKyQF7E.png",
-    content: "Discover a seamless platform where creators and collectors unite to trade, stake, and showcase digital art.",
+    content: "Discover a seamless platform where creators and collectors unite to trade, stake, and showcase digital art. Join our thriving community and start your NFT journey today.",
+    highlights: [
+      "Create and deploy your own NFT collections",
+      "Trade NFTs with zero gas fees",
+      "Earn rewards through staking",
+      "Join a vibrant creator community"
+    ]
   },
   {
-    title: "How to Mint NFTs",
-    description: "Navigate to the LIVE page from the header to mint from collections that are live and public.",
+    title: "Mint from Live Collections",
+    description: "Browse and mint NFTs from live public collections",
+    icon: Palette,
     image: "https://imgur.com/EKyQF7E.png",
-    content: "Browse live collections, select your favorite NFTs, and mint them directly on the blockchain.",
+    steps: [
+      { label: "Navigate to LIVE page", detail: "Click 'Live' in the header navigation" },
+      { label: "Browse collections", detail: "Explore available NFTs from verified creators" },
+      { label: "Select & mint", detail: "Choose your favorite NFT and mint directly" },
+      { label: "View in wallet", detail: "See your new NFT in your profile" }
+    ]
   },
   {
     title: "Deploy Your Collection",
     description: "Launch your own ERC-721 or ERC-1155 smart contract in minutes",
+    icon: Award,
     image: "https://imgur.com/5A49DBg.png",
     steps: [
-      "Connect your wallet",
-      "Go to your Profile from the Circular Avatar",
-      "Complete the Galxe Passport Verification",
-      "Deploy your collection (1500 G token fee)",
-      "1000G Deployment + 500G Mint Fee",
+      { label: "Connect wallet", detail: "Use MetaMask or WalletConnect" },
+      { label: "Access profile", detail: "Click your avatar in the header" },
+      { label: "Complete verification", detail: "Verify through Galxe Passport" },
+      { label: "Deploy collection", detail: "1500 G fee (1000G deploy + 500G mint)" }
     ],
+    notice: "💡 Deployment fee: 1500 G tokens"
   },
   {
     title: "Trade & Auction",
     description: "List your NFTs for sale or create exciting auctions",
+    icon: TrendingUp,
     image: "https://imgur.com/pwNm4fy.png",
-    content: "From your profile Overview, list or auction your collectibles for the community to acquire. Let the highest bidder win!",
+    content: "From your profile Overview, list or auction your collectibles. Set your own prices or let the community decide through competitive bidding.",
+    highlights: [
+      "Fixed price listings with instant buy",
+      "Timed auctions with automatic settlement",
+      "Low platform fees",
+      "Real-time bidding notifications"
+    ]
   },
   {
     title: "Earn Commissions",
-    description: "You earn commissions based on your engagement and sales",
+    description: "Get rewarded for your engagement and sales",
+    icon: DollarSign,
     image: "https://imgur.com/xoa6HSG.png",
-    content: "Active participation in the platform rewards you with commissions from your artwork's success.",
+    content: "Active creators and traders earn commissions based on their platform activity. The more you engage, the more you earn!",
+    highlights: [
+      "Sales commission on your artwork",
+      "Referral bonuses for new creators",
+      "Staking rewards for NFT holders",
+      "Special creator incentives"
+    ]
   },
 ];
 
@@ -58,15 +87,22 @@ export function OnboardingDialog() {
       if (!address) return;
 
       try {
-        const { data: user } = await supabase
+        // Check if user exists and get their onboarding status
+        const { data: user, error } = await supabase
           .from("users")
           .select("dismissed_onboarding")
-          .eq("wallet_address", address)
-          .single();
+          .eq("wallet_address", address.toLowerCase())
+          .maybeSingle();
 
-        // Show dialog if user exists and hasn't dismissed onboarding
-        if (user && !user.dismissed_onboarding) {
-          setOpen(true);
+        if (error && error.code !== 'PGRST116') {
+          console.error("Error checking onboarding status:", error);
+          return;
+        }
+
+        // Show dialog if user exists and hasn't dismissed onboarding, or if user doesn't exist yet
+        if (!user || (user && !user.dismissed_onboarding)) {
+          // Small delay for better UX
+          setTimeout(() => setOpen(true), 500);
         }
       } catch (error) {
         console.error("Error checking onboarding status:", error);
@@ -80,10 +116,19 @@ export function OnboardingDialog() {
     if (dontShowAgain && address) {
       setLoading(true);
       try {
+        // Upsert user with dismissed_onboarding = true
         const { error } = await supabase
           .from("users")
-          .update({ dismissed_onboarding: true })
-          .eq("wallet_address", address);
+          .upsert(
+            { 
+              wallet_address: address.toLowerCase(), 
+              dismissed_onboarding: true 
+            },
+            { 
+              onConflict: 'wallet_address',
+              ignoreDuplicates: false 
+            }
+          );
 
         if (error) throw error;
 
@@ -103,6 +148,7 @@ export function OnboardingDialog() {
       }
     }
     setOpen(false);
+    setCurrentStep(0);
   };
 
   const handleNext = () => {
@@ -123,91 +169,131 @@ export function OnboardingDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="max-w-2xl p-0 gap-0 bg-gradient-to-br from-card via-card/95 to-primary/5 border-2 border-primary/20">
+      <DialogContent className="max-w-3xl p-0 gap-0 bg-gradient-to-br from-background via-background to-primary/5 border-2 border-primary/30 overflow-hidden">
         {/* Header */}
-        <DialogHeader className="relative p-6 pb-4 border-b border-border/50">
+        <DialogHeader className="relative p-6 pb-4 border-b border-border/50 bg-gradient-to-r from-primary/5 to-secondary/5">
           <button
             onClick={() => setOpen(false)}
-            className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none"
+            className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none z-10"
           >
             <X className="h-4 w-4" />
             <span className="sr-only">Close</span>
           </button>
           
           {/* Progress indicators */}
-          <div className="flex gap-2 mb-4">
+          <div className="flex gap-2 mb-6">
             {onboardingSteps.map((_, index) => (
               <div
                 key={index}
-                className={`h-1 flex-1 rounded-full transition-all duration-300 ${
+                className={`h-1.5 flex-1 rounded-full transition-all duration-500 ${
                   index === currentStep
-                    ? "bg-primary"
+                    ? "bg-gradient-to-r from-primary to-secondary scale-y-125"
                     : index < currentStep
-                    ? "bg-primary/50"
+                    ? "bg-primary/60"
                     : "bg-border"
                 }`}
               />
             ))}
           </div>
 
-          <div className="flex items-center gap-4">
-            {currentStepData.image && (
-              <img
-                src={currentStepData.image}
-                alt={currentStepData.title}
-                className="w-16 h-16 rounded-full object-cover ring-2 ring-primary/20"
-              />
+          <div className="flex items-start gap-4">
+            {currentStepData.icon && (
+              <div className="flex-shrink-0 w-16 h-16 rounded-2xl bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center ring-2 ring-primary/30">
+                <currentStepData.icon className="w-8 h-8 text-primary" />
+              </div>
             )}
-            <div>
-              <DialogTitle className="text-2xl font-bold text-foreground">
+            <div className="flex-1">
+              <DialogTitle className="text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
                 {currentStepData.title}
               </DialogTitle>
-              <DialogDescription className="text-muted-foreground mt-1">
+              <DialogDescription className="text-muted-foreground mt-2 text-base">
                 {currentStepData.description}
               </DialogDescription>
+              <div className="text-xs text-muted-foreground mt-2 font-medium">
+                Step {currentStep + 1} of {onboardingSteps.length}
+              </div>
             </div>
           </div>
         </DialogHeader>
 
         {/* Content */}
-        <div className="p-6 min-h-[250px]">
+        <div className="p-8 min-h-[320px] max-h-[450px] overflow-y-auto">
+          {/* Image preview */}
+          {currentStepData.image && (
+            <div className="mb-6 rounded-xl overflow-hidden border border-border/50 shadow-lg">
+              <img
+                src={currentStepData.image}
+                alt={currentStepData.title}
+                className="w-full h-48 object-cover"
+              />
+            </div>
+          )}
+
+          {/* Text content */}
           {currentStepData.content && (
-            <p className="text-foreground/90 leading-relaxed text-base">
+            <p className="text-foreground leading-relaxed text-base mb-6">
               {currentStepData.content}
             </p>
           )}
 
-          {currentStepData.steps && (
-            <ul className="space-y-3 mt-4">
-              {currentStepData.steps.map((step, index) => (
-                <li
-                  key={index}
-                  className="flex items-start gap-3 text-muted-foreground"
-                >
-                  <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-semibold">
-                    {index + 1}
-                  </span>
-                  <span className="leading-relaxed">{step}</span>
-                </li>
+          {/* Highlights */}
+          {currentStepData.highlights && (
+            <div className="grid gap-3 mb-6">
+              {currentStepData.highlights.map((highlight, index) => (
+                <Card key={index} className="p-4 bg-accent/30 border-primary/10 hover:border-primary/30 transition-colors">
+                  <div className="flex items-start gap-3">
+                    <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <div className="w-2 h-2 rounded-full bg-primary" />
+                    </div>
+                    <span className="text-sm leading-relaxed text-foreground">{highlight}</span>
+                  </div>
+                </Card>
               ))}
-            </ul>
+            </div>
+          )}
+
+          {/* Steps with details */}
+          {currentStepData.steps && (
+            <div className="space-y-4 mb-6">
+              {currentStepData.steps.map((step, index) => (
+                <Card key={index} className="p-4 bg-gradient-to-r from-accent/30 to-accent/10 border-primary/10 hover:border-primary/30 transition-all hover:shadow-md">
+                  <div className="flex items-start gap-4">
+                    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-primary to-secondary text-primary-foreground flex items-center justify-center text-sm font-bold shadow-lg">
+                      {index + 1}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-foreground mb-1">{step.label}</p>
+                      <p className="text-sm text-muted-foreground leading-relaxed">{step.detail}</p>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+
+          {/* Notice */}
+          {currentStepData.notice && (
+            <Card className="p-4 bg-primary/10 border-primary/30">
+              <p className="text-sm text-foreground font-medium">{currentStepData.notice}</p>
+            </Card>
           )}
         </div>
 
         {/* Footer */}
-        <div className="p-6 pt-4 border-t border-border/50 space-y-4">
+        <div className="p-6 pt-4 border-t border-border/50 bg-accent/20 space-y-4">
           {/* Don't show again checkbox */}
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center space-x-3 p-3 rounded-lg bg-background/50 border border-border/50">
             <Checkbox
               id="dontShowAgain"
               checked={dontShowAgain}
               onCheckedChange={(checked) => setDontShowAgain(checked as boolean)}
+              className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
             />
             <label
               htmlFor="dontShowAgain"
-              className="text-sm text-muted-foreground cursor-pointer"
+              className="text-sm text-foreground cursor-pointer font-medium select-none flex-1"
             >
-              Don't show this again
+              Don't show this onboarding again
             </label>
           </div>
 
@@ -217,7 +303,7 @@ export function OnboardingDialog() {
               variant="outline"
               onClick={handlePrevious}
               disabled={currentStep === 0}
-              className="gap-2"
+              className="gap-2 min-w-[120px]"
             >
               <ChevronLeft className="w-4 h-4" />
               Previous
@@ -226,10 +312,20 @@ export function OnboardingDialog() {
             <Button
               onClick={handleNext}
               disabled={loading}
-              className="gap-2"
+              className="gap-2 min-w-[120px] bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90"
             >
               {currentStep === onboardingSteps.length - 1 ? (
-                loading ? "Saving..." : "Get Started"
+                loading ? (
+                  <>
+                    <Sparkles className="w-4 h-4 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4" />
+                    Get Started
+                  </>
+                )
               ) : (
                 <>
                   Next
