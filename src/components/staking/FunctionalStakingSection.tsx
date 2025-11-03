@@ -195,7 +195,7 @@ export function FunctionalStakingSection({ className }: FunctionalStakingSection
                                 </div>
                               </div>
                               <div className="flex items-center gap-3">
-                                <div className="p-3 rounded-lg bg-gradient-to-br from-purple-500 to-blue-500 bg-slate-900">
+                                <div className="p-3 rounded-lg bg-gradient-to-br from-yellow-500 to-blue-500 bg-slate-900">
                                   <Trophy className="w-6 h-6 text-white" />
                                 </div>
                                 <div>
