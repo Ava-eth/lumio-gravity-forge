@@ -9,6 +9,7 @@ import { useNFTStaking } from "@/hooks/useNFTStaking";
 import { useRewardCalculator } from "@/hooks/useRewardCalculator";
 import { StakeNFTDialog } from "./StakeNFTDialog";
 import { StakedNFTsPanel } from "./StakedNFTsPanel";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 interface FunctionalStakingSectionProps {
   className?: string;
 }
@@ -290,33 +291,46 @@ export function FunctionalStakingSection({ className }: FunctionalStakingSection
                                 </p>
                               </div>
                             ) : (
-                              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                                {nfts.map((nft) => (
-                                  <Card
-                                    key={`${nft.contract_address}-${nft.token_id}`}
-                                    className="group hover:shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer overflow-hidden"
-                                    onClick={() => handleStakeClick(nft)}
-                                  >
-                                    <div className="aspect-square overflow-hidden">
-                                      <img
-                                        src={nft.image_url || "/placeholder.svg"}
-                                        alt={nft.name || `NFT #${nft.token_id}`}
-                                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                                      />
-                                    </div>
-                                    <div className="p-4 space-y-3">
-                                      <h4 className="font-semibold truncate">{nft.name || `NFT #${nft.token_id}`}</h4>
-                                      <p className="text-xs text-muted-foreground">Token ID: #{nft.token_id}</p>
-                                      <Button
-                                        className="w-full bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90"
-                                        size="sm"
-                                      >
-                                        <Lock className="w-3 h-3 mr-2" />
-                                        Stake NFT
-                                      </Button>
-                                    </div>
-                                  </Card>
-                                ))}
+                              <div className="relative px-12">
+                                <Carousel
+                                  opts={{
+                                    align: "start",
+                                    loop: false,
+                                  }}
+                                  className="w-full"
+                                >
+                                  <CarouselContent className="-ml-4">
+                                    {nfts.map((nft) => (
+                                      <CarouselItem key={`${nft.contract_address}-${nft.token_id}`} className="pl-4 basis-full sm:basis-1/2 md:basis-1/3 lg:basis-1/4">
+                                        <Card
+                                          className="group hover:shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer overflow-hidden"
+                                          onClick={() => handleStakeClick(nft)}
+                                        >
+                                          <div className="aspect-square overflow-hidden">
+                                            <img
+                                              src={nft.image_url || "/placeholder.svg"}
+                                              alt={nft.name || `NFT #${nft.token_id}`}
+                                              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                                            />
+                                          </div>
+                                          <div className="p-4 space-y-3">
+                                            <h4 className="font-semibold truncate">{nft.name || `NFT #${nft.token_id}`}</h4>
+                                            <p className="text-xs text-muted-foreground">Token ID: #{nft.token_id}</p>
+                                            <Button
+                                              className="w-full bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90"
+                                              size="sm"
+                                            >
+                                              <Lock className="w-3 h-3 mr-2" />
+                                              Stake NFT
+                                            </Button>
+                                          </div>
+                                        </Card>
+                                      </CarouselItem>
+                                    ))}
+                                  </CarouselContent>
+                                  <CarouselPrevious className="absolute left-0 top-1/2 -translate-y-1/2" />
+                                  <CarouselNext className="absolute right-0 top-1/2 -translate-y-1/2" />
+                                </Carousel>
                               </div>
                             )}
                           </>
