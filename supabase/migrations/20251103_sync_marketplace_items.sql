@@ -3,7 +3,22 @@
 -- ============================================================================
 -- This migration ensures marketplace_items table is automatically populated
 -- when NFTs are listed via nft_metadata.is_listed changes
+-- 
+-- KEY CONCEPT:
+-- - seller_wallet_address = marketplace contract (escrow)
+-- - seller_id = actual user who owns/lists the NFT (UUID from users table)
 -- ============================================================================
+
+-- ============================================================================
+-- ADD SELLER_ADDRESS COLUMN TO NFT_METADATA
+-- ============================================================================
+-- Track the original seller when NFT is listed (before transfer to escrow)
+ALTER TABLE nft_metadata ADD COLUMN IF NOT EXISTS seller_address TEXT;
+
+CREATE INDEX IF NOT EXISTS idx_nft_metadata_seller ON nft_metadata(seller_address);
+
+COMMENT ON COLUMN nft_metadata.seller_address IS 
+'Original owner wallet address when NFT was listed (before transfer to marketplace escrow contract)';
 
 -- ============================================================================
 -- FIX: Make nft_id nullable in marketplace_items
@@ -24,22 +39,31 @@ AS $$
 DECLARE
   v_nft_id uuid;
   v_seller_wallet text;
+  v_seller_id uuid;
+  v_listing_type text;
 BEGIN
-  -- Get seller wallet from owner_address before listing (OLD.owner_address)
-  -- When listed, owner_address changes to marketplace contract
-  -- So we need to track the original owner
+  -- Get seller wallet from owner_address BEFORE listing (OLD.owner_address)
+  -- When listed, owner_address changes to marketplace contract (escrow)
+  -- So we need to track the ORIGINAL owner who is listing the NFT
   
   IF TG_OP = 'UPDATE' THEN
     -- NFT is being LISTED (is_listed changes to true)
     IF NEW.is_listed = true AND (OLD.is_listed = false OR OLD.is_listed IS NULL) THEN
       
-      -- Get the original owner (before transfer to marketplace contract)
-      -- If owner_address is already marketplace contract, use OLD.owner_address
-      v_seller_wallet := CASE 
-        WHEN LOWER(NEW.owner_address) LIKE '%marketplace%' OR LOWER(NEW.owner_address) = LOWER('0xYOUR_MARKETPLACE_CONTRACT')
-        THEN OLD.owner_address
-        ELSE NEW.owner_address
-      END;
+      -- Store the ORIGINAL owner's wallet (before transfer to marketplace contract)
+      -- This is the actual seller
+      v_seller_wallet := OLD.owner_address;
+      
+      -- Update nft_metadata to track the original seller
+      UPDATE nft_metadata
+      SET seller_address = v_seller_wallet
+      WHERE collection_address = NEW.collection_address
+      AND token_id = NEW.token_id;
+      
+      -- Get seller's user ID from users table
+      SELECT id INTO v_seller_id
+      FROM users
+      WHERE LOWER(wallet_address) = LOWER(v_seller_wallet);
       
       -- Try to get nft_id from nfts table (if it exists)
       SELECT id INTO v_nft_id
@@ -48,9 +72,14 @@ BEGIN
       AND token_id = NEW.token_id
       LIMIT 1;
       
+      -- Determine listing type (check if it's an auction)
+      -- You can add auction detection logic here based on your contract
+      v_listing_type := 'fixed_price'; -- Default, modify if you have auction detection
+      
       -- Insert or update marketplace_items
       INSERT INTO marketplace_items (
         nft_id,
+        seller_id,
         seller_wallet_address,
         price,
         currency,
@@ -62,10 +91,11 @@ BEGIN
         updated_at
       ) VALUES (
         v_nft_id, -- May be NULL if nft doesn't exist in nfts table
-        COALESCE(v_seller_wallet, OLD.owner_address),
+        v_seller_id, -- The actual seller's user ID
+        NEW.owner_address, -- Marketplace contract address (escrow)
         COALESCE(NEW.price, 0),
         'G', -- Default currency
-        'fixed_price',
+        v_listing_type,
         true,
         NEW.token_id,
         NEW.collection_address,
@@ -75,6 +105,8 @@ BEGIN
       ON CONFLICT (token_id, contract_address) 
       WHERE is_active = true
       DO UPDATE SET
+        seller_id = EXCLUDED.seller_id,
+        seller_wallet_address = EXCLUDED.seller_wallet_address,
         price = EXCLUDED.price,
         is_active = true,
         updated_at = NOW();
@@ -125,8 +157,14 @@ COMMENT ON INDEX idx_marketplace_items_active_listing IS
 -- BACKFILL EXISTING LISTINGS
 -- ============================================================================
 
+-- First, update nft_metadata to set seller_address for currently listed NFTs
+-- We'll use a subquery to find the historical owner before listing
+-- Since we don't have history, we'll need to handle this carefully
+
 -- Populate marketplace_items with currently listed NFTs from nft_metadata
 INSERT INTO marketplace_items (
+  nft_id,
+  seller_id,
   seller_wallet_address,
   price,
   currency,
@@ -138,7 +176,9 @@ INSERT INTO marketplace_items (
   updated_at
 )
 SELECT 
-  nm.owner_address,
+  NULL, -- nft_id: NULL since most NFTs are in nft_metadata, not nfts table
+  NULL, -- seller_id: NULL for backfill since we don't have historical seller data
+  nm.owner_address, -- seller_wallet_address: marketplace contract (escrow)
   COALESCE(nm.price, 0),
   'G', -- Default currency
   'fixed_price',
@@ -156,6 +196,9 @@ DO UPDATE SET
   seller_wallet_address = EXCLUDED.seller_wallet_address,
   is_active = true,
   updated_at = NOW();
+
+-- Note: Existing listings won't have seller_id populated
+-- New listings (from now on) will have seller_id properly set by the trigger
 
 -- ============================================================================
 -- VERIFICATION QUERIES
