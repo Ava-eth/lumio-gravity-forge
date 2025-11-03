@@ -1,4 +1,4 @@
-import { useQuery } from '@tantml:parameter>
+import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { createPublicClient, http } from 'viem';
 import { gravityAlphaMainnet } from '@/config/wagmi';
