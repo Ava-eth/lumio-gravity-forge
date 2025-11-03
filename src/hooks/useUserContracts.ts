@@ -2,6 +2,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useWallet } from './useWallet';
 import { useToast } from './use-toast';
+import { createPublicClient, http } from 'viem';
+import { gravityAlphaMainnet } from '@/config/wagmi';
+import { NFT_COLLECTION_ABI } from '@/config/contracts';
 
 export interface UserContract {
   contract_id: string;
@@ -45,9 +48,40 @@ export function useUserContracts() {
       }
       
       console.log('useUserContracts: Fetched contracts:', data);
-      return data as UserContract[];
+      
+      // Create public client to read token counters from blockchain
+      const publicClient = createPublicClient({
+        chain: gravityAlphaMainnet,
+        transport: http()
+      });
+
+      // Read token counter from blockchain for each contract
+      const contractsWithBlockchainData = await Promise.all(
+        (data as UserContract[]).map(async (contract) => {
+          let totalMinted = contract.total_minted; // Fallback to DB value
+          
+          try {
+            const tokenCounter = await publicClient.readContract({
+              address: contract.contract_address as `0x${string}`,
+              abi: NFT_COLLECTION_ABI,
+              functionName: 'tokenCounter'
+            });
+            totalMinted = Number(tokenCounter);
+          } catch (err) {
+            console.error(`Failed to read tokenCounter for ${contract.contract_address}:`, err);
+          }
+          
+          return {
+            ...contract,
+            total_minted: totalMinted
+          };
+        })
+      );
+      
+      return contractsWithBlockchainData;
     },
-    enabled: !!address
+    enabled: !!address,
+    refetchInterval: 30000
   });
 
   // Get contract details by address (normalize to lowercase)
