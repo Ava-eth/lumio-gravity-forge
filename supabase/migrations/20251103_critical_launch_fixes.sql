@@ -36,12 +36,13 @@ CHECK (activity_type IN (
 -- ============================================================================
 -- Add unique index to prevent duplicate activity inserts
 -- Allows NULL transaction_hash for activities without blockchain tx
+-- Note: token_id is INTEGER/BIGINT, so we use -1 as sentinel instead of ''
 CREATE UNIQUE INDEX IF NOT EXISTS idx_activities_unique_tx 
 ON activities(
   COALESCE(transaction_hash, ''), 
   activity_type, 
   COALESCE(collection_address, ''),
-  COALESCE(token_id, ''),
+  COALESCE(token_id, -1),
   user_id,
   created_at
 )
