@@ -58,7 +58,7 @@ BEGIN
         v_nft_id, -- May be NULL if nft doesn't exist in nfts table
         COALESCE(v_seller_wallet, OLD.owner_address),
         COALESCE(NEW.price, 0),
-        COALESCE(NEW.currency, 'G'),
+        'G', -- Default currency
         'fixed_price',
         true,
         NEW.token_id,
@@ -134,7 +134,7 @@ INSERT INTO marketplace_items (
 SELECT 
   nm.owner_address,
   COALESCE(nm.price, 0),
-  COALESCE(nm.currency, 'G'),
+  'G', -- Default currency
   'fixed_price',
   true,
   nm.token_id,
