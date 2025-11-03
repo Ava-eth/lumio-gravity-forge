@@ -16,23 +16,33 @@ export default function Creators() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
-  return <div className="min-h-screen bg-background flex flex-col">
+  return (
+    <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
-      
+
       {/* Featured Creators Carousel - Replaces Header */}
       <CreatorsCarousel />
 
       {/* Creators List */}
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 flex-1">
-        {isLoading ? <ShimmerGrid count={6} variant="creator" columns={2} /> : creators.length === 0 ? <div className="text-center py-12">
+        {isLoading ? (
+          <ShimmerGrid count={6} variant="creator" columns={1} />
+        ) : creators.length === 0 ? (
+          <div className="text-center py-12">
             <p className="text-muted-foreground">No verified creators found.</p>
-          </div> : <div className="max-w-4xl mx-auto">
+          </div>
+        ) : (
+          <div className="max-w-4xl mx-auto">
             <ul className="space-y-3">
-              {creators.map(c => <CreatorListItem key={c.id} creator={c} />)}
+              {creators.map((c) => (
+                <CreatorListItem key={c.id} creator={c} />
+              ))}
             </ul>
-          </div>}
+          </div>
+        )}
       </div>
 
       <Footer />
-    </div>;
+    </div>
+  );
 }
