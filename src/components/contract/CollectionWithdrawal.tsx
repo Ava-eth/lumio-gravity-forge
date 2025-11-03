@@ -71,7 +71,7 @@ export function CollectionWithdrawal({ contractAddress, collectionName, onWithdr
         return;
       }
 
-      await writeContractAsync({
+      const hash = await writeContractAsync({
         address: contractAddress as `0x${string}`,
         abi: NFT_COLLECTION_ABI,
         functionName: 'withdraw',
