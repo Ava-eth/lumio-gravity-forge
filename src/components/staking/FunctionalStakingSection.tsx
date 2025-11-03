@@ -41,7 +41,7 @@ export function FunctionalStakingSection({ className }: FunctionalStakingSection
       label: "Available",
       value: nfts.length.toString(),
       suffix: "NFTs",
-      color: "from-purple-500 to-pink-500",
+      color: "from-purple-500 to-blue-500",
     },
     {
       icon: Zap,
