@@ -6,6 +6,12 @@
 -- ============================================================================
 
 -- ============================================================================
+-- FIX: Make nft_id nullable in marketplace_items
+-- ============================================================================
+-- The app uses nft_metadata, not nfts table, so nft_id may not exist
+ALTER TABLE marketplace_items ALTER COLUMN nft_id DROP NOT NULL;
+
+-- ============================================================================
 -- CREATE TRIGGER TO SYNC LISTINGS TO MARKETPLACE_ITEMS
 -- ============================================================================
 
