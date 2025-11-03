@@ -27,28 +27,28 @@ export function FunctionalStakingSection({ className }: FunctionalStakingSection
       label: "Staked NFTs",
       value: userStakeCount.toString(),
       suffix: "NFTs",
-      color: "from-blue-500 to-cyan-500",
+      color: "from-blue-500 to-blue-600",
     },
     {
       icon: Coins,
       label: "Staking Rewards",
       value: loadingRewards ? "..." : rewards.staking_rewards.toFixed(4),
       suffix: "G",
-      color: "from-primary to-secondary",
+      color: "from-blue-600 to-blue-700",
     },
     {
       icon: Trophy,
       label: "Available",
       value: nfts.length.toString(),
       suffix: "NFTs",
-      color: "from-purple-500 to-blue-500",
+      color: "from-blue-500 to-blue-600",
     },
     {
       icon: Zap,
       label: "Monthly Rate",
       value: (userStakeCount * 0.2).toFixed(2),
       suffix: "G",
-      color: "from-yellow-500 to-orange-500",
+      color: "from-amber-500 to-amber-600",
     },
   ];
   const handleStakeClick = (nft: any) => {
@@ -158,7 +158,7 @@ export function FunctionalStakingSection({ className }: FunctionalStakingSection
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="space-y-4">
                               <div className="flex items-center gap-3">
-                                <div className="p-3 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-500">
+                                <div className="p-3 rounded-lg bg-gradient-to-br from-blue-500 to-blue-600">
                                   <Lock className="w-6 h-6 text-white" />
                                 </div>
                                 <div>
@@ -167,7 +167,7 @@ export function FunctionalStakingSection({ className }: FunctionalStakingSection
                                 </div>
                               </div>
                               <div className="flex items-center gap-3">
-                                <div className="p-3 rounded-lg bg-gradient-to-br from-yellow-500 to-orange-500">
+                                <div className="p-3 rounded-lg bg-gradient-to-br from-amber-500 to-amber-600">
                                   <Zap className="w-6 h-6 text-white" />
                                 </div>
                                 <div>
@@ -179,7 +179,7 @@ export function FunctionalStakingSection({ className }: FunctionalStakingSection
 
                             <div className="space-y-4">
                               <div className="flex items-center gap-3">
-                                <div className="p-3 rounded-lg bg-gradient-to-br from-primary to-secondary">
+                                <div className="p-3 rounded-lg bg-gradient-to-br from-blue-600 to-blue-700">
                                   <Coins className="w-6 h-6 text-white" />
                                 </div>
                                 <div>
@@ -190,7 +190,7 @@ export function FunctionalStakingSection({ className }: FunctionalStakingSection
                                 </div>
                               </div>
                               <div className="flex items-center gap-3">
-                                <div className="p-3 rounded-lg bg-gradient-to-br from-purple-500 to-blue-500 bg-slate-900">
+                                <div className="p-3 rounded-lg bg-gradient-to-br from-blue-500 to-blue-600">
                                   <Trophy className="w-6 h-6 text-white" />
                                 </div>
                                 <div>
