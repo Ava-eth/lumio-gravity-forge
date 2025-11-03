@@ -66,12 +66,7 @@ export function FunctionalStakingSection({ className }: FunctionalStakingSection
   };
   return (
     <>
-      <section
-        className={cn(
-          "relative px-[16px] py-20 bg-gradient-to-b from-background via-accent/5 to-background",
-          className,
-        )}
-      >
+      <section className={cn("relative px-[16px] py-20 ", className)}>
         <div className="container mx-auto max-w-7xl">
           <div id="StakeNFT">
             {/* Header */}
