@@ -808,7 +808,10 @@ export default function Profile() {
                     <p className="text-muted-foreground">NFTs currently listed on the marketplace</p>
                   </div>
                   {localUserListings && localUserListings.length > 0 ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
-                      {localUserListings.filter(listing => listing?.nft).map(listing => <ProfileNFTCard key={`listing-${listing.nft_id}-${listing.listing_id}`} nft={listing.nft} showActions={false} canSell={false} onUpdate={async () => {}} />)}
+                       {localUserListings.filter(listing => listing?.nft).map(listing => <ProfileNFTCard key={`listing-${listing.nft_id}-${listing.listing_id}`} nft={listing.nft} showActions={false} canSell={false} onUpdate={async () => {
+                        await refetchNFTs();
+                        await refreshListings();
+                      }} />)}
                     </div> : <div className="text-center py-16 sm:py-20">
                       <Package className="w-16 h-16 sm:w-20 sm:h-20 text-muted-foreground mx-auto mb-4 opacity-50" />
                       <p className="text-lg sm:text-xl font-medium mb-2">No listings yet</p>

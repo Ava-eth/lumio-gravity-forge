@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useWallet } from '@/hooks/useWallet';
-import { useWriteContract, useWaitForTransactionReceipt, useReadContract } from 'wagmi';
+import { useWriteContract, useWaitForTransactionReceipt, useReadContract, useAccount } from 'wagmi';
 import { formatEther } from 'viem';
 import { Loader2, Wallet, ArrowDownToLine } from 'lucide-react';
 import { NFT_COLLECTION_ABI } from '@/config/contracts';
@@ -17,6 +17,7 @@ interface CollectionWithdrawalProps {
 export function CollectionWithdrawal({ contractAddress, collectionName, onWithdrawSuccess }: CollectionWithdrawalProps) {
   const { toast } = useToast();
   const { address } = useWallet();
+  const { chain } = useAccount();
   const [isWithdrawing, setIsWithdrawing] = useState(false);
 
   const { writeContractAsync } = useWriteContract();
@@ -61,11 +62,22 @@ export function CollectionWithdrawal({ contractAddress, collectionName, onWithdr
     setIsWithdrawing(true);
 
     try {
+      if (!chain) {
+        toast({
+          title: 'Connection Error',
+          description: 'Please connect to the correct network.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
       await writeContractAsync({
         address: contractAddress as `0x${string}`,
         abi: NFT_COLLECTION_ABI,
         functionName: 'withdraw',
-      } as any);
+        account: address as `0x${string}`,
+        chain: chain,
+      });
 
       toast({
         title: 'Transaction Submitted',
