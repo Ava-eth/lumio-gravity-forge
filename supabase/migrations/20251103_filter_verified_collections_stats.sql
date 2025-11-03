@@ -63,33 +63,33 @@ BEGIN
       (SELECT floor_price 
        FROM collection_floor_price_cache 
        WHERE LOWER(collection_address) = LOWER(cfpc.collection_address)
-         AND recorded_at >= NOW() - INTERVAL '1.5 hours' 
-         AND recorded_at <= NOW() - INTERVAL '0.5 hours'
-       ORDER BY ABS(EXTRACT(EPOCH FROM (recorded_at - (NOW() - INTERVAL '1 hour'))))
+         AND timestamp >= NOW() - INTERVAL '1.5 hours' 
+         AND timestamp <= NOW() - INTERVAL '0.5 hours'
+       ORDER BY ABS(EXTRACT(EPOCH FROM (timestamp - (NOW() - INTERVAL '1 hour'))))
        LIMIT 1) as floor_1h_ago,
       -- 24 hours ago
       (SELECT floor_price 
        FROM collection_floor_price_cache 
        WHERE LOWER(collection_address) = LOWER(cfpc.collection_address)
-         AND recorded_at >= NOW() - INTERVAL '25 hours' 
-         AND recorded_at <= NOW() - INTERVAL '23 hours'
-       ORDER BY ABS(EXTRACT(EPOCH FROM (recorded_at - (NOW() - INTERVAL '24 hours'))))
+         AND timestamp >= NOW() - INTERVAL '25 hours' 
+         AND timestamp <= NOW() - INTERVAL '23 hours'
+       ORDER BY ABS(EXTRACT(EPOCH FROM (timestamp - (NOW() - INTERVAL '24 hours'))))
        LIMIT 1) as floor_24h_ago,
       -- 7 days ago
       (SELECT floor_price 
        FROM collection_floor_price_cache 
        WHERE LOWER(collection_address) = LOWER(cfpc.collection_address)
-         AND recorded_at >= NOW() - INTERVAL '7.5 days' 
-         AND recorded_at <= NOW() - INTERVAL '6.5 days'
-       ORDER BY ABS(EXTRACT(EPOCH FROM (recorded_at - (NOW() - INTERVAL '7 days'))))
+         AND timestamp >= NOW() - INTERVAL '7.5 days' 
+         AND timestamp <= NOW() - INTERVAL '6.5 days'
+       ORDER BY ABS(EXTRACT(EPOCH FROM (timestamp - (NOW() - INTERVAL '7 days'))))
        LIMIT 1) as floor_7d_ago,
       -- 30 days ago
       (SELECT floor_price 
        FROM collection_floor_price_cache 
        WHERE LOWER(collection_address) = LOWER(cfpc.collection_address)
-         AND recorded_at >= NOW() - INTERVAL '31 days' 
-         AND recorded_at <= NOW() - INTERVAL '29 days'
-       ORDER BY ABS(EXTRACT(EPOCH FROM (recorded_at - (NOW() - INTERVAL '30 days'))))
+         AND timestamp >= NOW() - INTERVAL '31 days' 
+         AND timestamp <= NOW() - INTERVAL '29 days'
+       ORDER BY ABS(EXTRACT(EPOCH FROM (timestamp - (NOW() - INTERVAL '30 days'))))
        LIMIT 1) as floor_30d_ago
     FROM (SELECT DISTINCT collection_address FROM collection_floor_price_cache) cfpc
     WHERE EXISTS (
@@ -187,7 +187,7 @@ BEGIN
 
   -- Insert floor price snapshot
   IF new_floor_price IS NOT NULL THEN
-    INSERT INTO collection_floor_price_cache (collection_address, floor_price, recorded_at)
+    INSERT INTO collection_floor_price_cache (collection_address, floor_price, timestamp)
     VALUES (
       COALESCE(NEW.collection_address, OLD.collection_address),
       new_floor_price,
@@ -219,11 +219,11 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 AS $$
 BEGIN
-  INSERT INTO collection_floor_price_cache (collection_address, floor_price, recorded_at)
+  INSERT INTO collection_floor_price_cache (collection_address, floor_price, timestamp)
   SELECT 
     nm.collection_address,
     MIN(nm.price) as floor_price,
-    NOW() as recorded_at
+    NOW() as timestamp
   FROM nft_metadata nm
   INNER JOIN user_contracts uc ON LOWER(nm.collection_address) = LOWER(uc.contract_address)
   WHERE uc.is_verified = true
@@ -234,7 +234,7 @@ BEGIN
   
   -- Clean up old snapshots (keep only last 31 days for 30d calculations)
   DELETE FROM collection_floor_price_cache
-  WHERE recorded_at < NOW() - INTERVAL '31 days';
+  WHERE timestamp < NOW() - INTERVAL '31 days';
 END;
 $$;
 
