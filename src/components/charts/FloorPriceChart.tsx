@@ -34,10 +34,10 @@ export function FloorPriceChart({
       const hoursBack = timeframe === '24h' ? 24 : timeframe === '3d' ? 72 : 168;
       const { data } = await supabase
         .from('collection_floor_price_cache')
-        .select('floor_price, recorded_at')
+        .select('floor_price, timestamp')
         .eq('collection_address', collectionAddress.toLowerCase())
-        .gte('recorded_at', new Date(Date.now() - hoursBack * 60 * 60 * 1000).toISOString())
-        .order('recorded_at', { ascending: true });
+        .gte('timestamp', new Date(Date.now() - hoursBack * 60 * 60 * 1000).toISOString())
+        .order('timestamp', { ascending: true });
 
       if (data && data.length > 0) {
         const prices = data.map(d => Number(d.floor_price));

@@ -26,9 +26,6 @@ export function CollectionWithdrawal({ contractAddress, collectionName, onWithdr
     address: contractAddress as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'getBalance',
-    query: {
-      refetchInterval: 10000, // Refetch every 10 seconds
-    },
   });
 
   // Get owner
@@ -64,12 +61,11 @@ export function CollectionWithdrawal({ contractAddress, collectionName, onWithdr
     setIsWithdrawing(true);
 
     try {
-      const hash = await writeContractAsync({
+      await writeContractAsync({
         address: contractAddress as `0x${string}`,
         abi: NFT_COLLECTION_ABI,
         functionName: 'withdraw',
-        args: [],
-      });
+      } as any);
 
       toast({
         title: 'Transaction Submitted',
