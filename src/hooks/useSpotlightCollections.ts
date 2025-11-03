@@ -1,5 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tantml:parameter>
 import { supabase } from '@/integrations/supabase/client';
+import { createPublicClient, http } from 'viem';
+import { gravityAlphaMainnet } from '@/config/wagmi';
+import { NFT_COLLECTION_ABI } from '@/config/contracts';
 
 export interface SpotlightCollection {
   id: string;
@@ -60,7 +63,36 @@ export function useSpotlightCollections() {
         .limit(10);
       
       if (error) throw error;
-      return data || [];
+      
+      // Create public client for blockchain reads
+      const publicClient = createPublicClient({
+        chain: gravityAlphaMainnet,
+        transport: http()
+      });
+      
+      // Read total minted from blockchain for each collection
+      const collectionsWithBlockchainData = await Promise.all(
+        (data || []).map(async (collection) => {
+          let totalMinted = collection.total_minted; // fallback to DB value
+          try {
+            const tokenCounter = await publicClient.readContract({
+              address: collection.contract_address as `0x${string}`,
+              abi: NFT_COLLECTION_ABI,
+              functionName: 'tokenCounter'
+            });
+            totalMinted = Number(tokenCounter);
+          } catch (err) {
+            console.error(`Failed to read tokenCounter for ${collection.contract_address}:`, err);
+          }
+          
+          return {
+            ...collection,
+            total_minted: totalMinted
+          };
+        })
+      );
+      
+      return collectionsWithBlockchainData;
     },
     refetchInterval: 30000,
   });
