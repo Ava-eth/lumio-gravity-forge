@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useWallet } from './useWallet';
 import { useToast } from './use-toast';
 import { createPublicClient, http } from 'viem';
-import { gravityAlphaMainnet } from '@/config/wagmi';
+import { gravityChain } from '@/config/wagmi';
 import { NFT_COLLECTION_ABI } from '@/config/contracts';
 
 export interface UserContract {
@@ -51,7 +51,7 @@ export function useUserContracts() {
       
       // Create public client to read token counters from blockchain
       const publicClient = createPublicClient({
-        chain: gravityAlphaMainnet,
+        chain: gravityChain,
         transport: http()
       });
 
