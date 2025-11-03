@@ -160,6 +160,14 @@ DECLARE
   new_floor_price NUMERIC;
   is_verified BOOLEAN;
 BEGIN
+  -- Only proceed if this is a relevant change
+  IF TG_OP = 'UPDATE' THEN
+    -- Skip if neither is_listed nor price changed
+    IF (OLD.is_listed = NEW.is_listed AND OLD.price = NEW.price) THEN
+      RETURN NEW;
+    END IF;
+  END IF;
+
   -- Check if collection is verified
   SELECT is_verified INTO is_verified
   FROM user_contracts
@@ -199,10 +207,6 @@ CREATE TRIGGER trigger_update_floor_price_on_listing
   AFTER INSERT OR UPDATE OF is_listed, price
   ON nft_metadata
   FOR EACH ROW
-  WHEN (
-    (TG_OP = 'INSERT' AND NEW.is_listed = true AND NEW.price > 0) OR
-    (TG_OP = 'UPDATE' AND (OLD.is_listed != NEW.is_listed OR OLD.price != NEW.price))
-  )
   EXECUTE FUNCTION update_floor_price_on_listing();
 
 -- ============================================================================
