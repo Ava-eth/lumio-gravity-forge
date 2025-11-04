@@ -384,7 +384,16 @@ export const useMarketplace = () => {
     try {
       await ensureGravityChain()
       
-      await writeContractAsync({
+      // Get NFT metadata before creating auction
+      const { supabase } = await import('@/integrations/supabase/client')
+      const { data: metadata } = await supabase
+        .from('nft_metadata')
+        .select('name, image_url')
+        .eq('collection_address', collectionAddress.toLowerCase())
+        .eq('token_id', Number(tokenId))
+        .maybeSingle()
+      
+      const txHash = await writeContractAsync({
         abi: MARKETPLACE_ABI,
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
         functionName: 'createAuction',
@@ -392,6 +401,23 @@ export const useMarketplace = () => {
         chain: gravityChain,
         account: address,
       })
+      
+      // Record auction_start activity
+      if (address) {
+        await supabase.from('activities').insert({
+          activity_type: 'auction_start',
+          from_address: address.toLowerCase(),
+          seller_address: address.toLowerCase(),
+          collection_address: collectionAddress.toLowerCase(),
+          token_id: Number(tokenId),
+          price: Number(minBid) / 1e18, // Starting bid price
+          currency: 'G',
+          transaction_hash: txHash,
+          nft_name: metadata?.name,
+          nft_image_url: metadata?.image_url
+        })
+      }
+      
       toast({
         title: "Auction Created",
         description: "Your auction has been created successfully",
@@ -418,7 +444,16 @@ export const useMarketplace = () => {
         description: `Bidding ${bidInG.toFixed(4)} G. If you win: Platform fee: ${platformFeeAmount.toFixed(4)} G (2.5%) + collection royalty will be deducted.`,
       })
       
-      await writeContractAsync({
+      // Get NFT metadata before bidding
+      const { supabase } = await import('@/integrations/supabase/client')
+      const { data: metadata } = await supabase
+        .from('nft_metadata')
+        .select('name, image_url')
+        .eq('collection_address', collectionAddress.toLowerCase())
+        .eq('token_id', Number(tokenId))
+        .maybeSingle()
+      
+      const txHash = await writeContractAsync({
         abi: MARKETPLACE_ABI,
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
         functionName: 'placeBid',
@@ -427,6 +462,23 @@ export const useMarketplace = () => {
         chain: gravityChain,
         account: address,
       })
+      
+      // Record auction_bid activity
+      if (address) {
+        await supabase.from('activities').insert({
+          activity_type: 'auction_bid',
+          from_address: address.toLowerCase(),
+          buyer_address: address.toLowerCase(),
+          collection_address: collectionAddress.toLowerCase(),
+          token_id: Number(tokenId),
+          price: bidInG,
+          currency: 'G',
+          transaction_hash: txHash,
+          nft_name: metadata?.name,
+          nft_image_url: metadata?.image_url
+        })
+      }
+      
       toast({
         title: "Bid Placed",
         description: "Your bid has been placed successfully",
