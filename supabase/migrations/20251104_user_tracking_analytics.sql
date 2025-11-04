@@ -165,6 +165,8 @@ WHERE (
 );
 
 -- Create indexes on the materialized view
+-- UNIQUE index is required for CONCURRENT refresh
+CREATE UNIQUE INDEX idx_user_tracking_user_id ON user_tracking_analytics(user_id);
 CREATE INDEX idx_user_tracking_wallet ON user_tracking_analytics(wallet_address);
 CREATE INDEX idx_user_tracking_last_activity ON user_tracking_analytics(last_activity_time DESC);
 CREATE INDEX idx_user_tracking_total_collections ON user_tracking_analytics(total_collections_deployed DESC);
