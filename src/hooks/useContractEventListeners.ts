@@ -289,6 +289,20 @@ export function useContractEventListeners() {
                 transaction_hash: log.transactionHash,
               });
               
+              // Record auction_completed activity (for tracking auctions won)
+              await supabase.from('activities').insert({
+                activity_type: 'auction_completed',
+                from_address: seller.toLowerCase(),
+                to_address: winner.toLowerCase(),
+                buyer_address: winner.toLowerCase(),
+                seller_address: seller.toLowerCase(),
+                collection_address: collection.toLowerCase(),
+                token_id: Number(tokenId),
+                price: priceInG,
+                currency: 'G',
+                transaction_hash: log.transactionHash,
+              });
+              
               toast.success('Auction ended - NFT sold!');
             } catch (error) {
               console.error('Error recording auction end activity:', error);

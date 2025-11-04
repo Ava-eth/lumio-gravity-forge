@@ -56,9 +56,9 @@ CREATE POLICY "Admins can view all bootcamp signups"
   FOR SELECT
   USING (
     EXISTS (
-      SELECT 1 FROM users
-      WHERE users.id = auth.uid()
-      AND ((users.privileges ->> 'platform_admin')::boolean = true)
+      SELECT 1 FROM admin_wallets
+      WHERE wallet_address = current_setting('request.jwt.claim.wallet_address'::text, true)
+      AND ((privileges ->> 'platform_admin')::boolean = true)
     )
   );
 
@@ -68,9 +68,9 @@ CREATE POLICY "Admins can update bootcamp signups"
   FOR UPDATE
   USING (
     EXISTS (
-      SELECT 1 FROM users
-      WHERE users.id = auth.uid()
-      AND ((users.privileges ->> 'platform_admin')::boolean = true)
+      SELECT 1 FROM admin_wallets
+      WHERE wallet_address = current_setting('request.jwt.claim.wallet_address'::text, true)
+      AND ((privileges ->> 'platform_admin')::boolean = true)
     )
   );
 
