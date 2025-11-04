@@ -10,6 +10,7 @@ import { ERC20TokensManager } from '@/components/admin/ERC20TokensManager';
 import { AdminBootcamp } from '@/components/admin/AdminBootcamp';
 import { AdminRewardClaims } from '@/components/admin/AdminRewardClaims';
 import CollectionVerificationManager from '@/components/admin/CollectionVerificationManager';
+import UserTracking from '@/components/admin/UserTracking';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -47,6 +48,7 @@ type AdminView =
   | 'fees'
   | 'users'
   | 'analytics'
+  | 'tracking'
   | 'verification'
   | 'support'
   | 'public'
@@ -117,6 +119,7 @@ export default function Admin() {
     { id: 'claims' as AdminView, label: 'Reward Claims', icon: Coins },
     { id: 'fees' as AdminView, label: 'Platform Fees', icon: DollarSign },
     { id: 'users' as AdminView, label: 'Users & Admins', icon: Users },
+    { id: 'tracking' as AdminView, label: 'User Tracking', icon: BarChart3 },
     { id: 'verification' as AdminView, label: 'Verification', icon: CheckCircle2 },
     { id: 'support' as AdminView, label: 'Support Tickets', icon: MessageCircle },
     { id: 'public' as AdminView, label: 'Public Contracts', icon: Globe },
@@ -220,6 +223,8 @@ export default function Admin() {
         );
       case 'users':
         return <AdminManager />;
+      case 'tracking':
+        return <UserTracking />;
       case 'verification':
         return <CollectionVerificationManager />;
       case 'support':
