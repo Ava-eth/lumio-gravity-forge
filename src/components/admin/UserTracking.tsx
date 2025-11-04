@@ -43,8 +43,38 @@ export default function UserTracking() {
       return;
     }
 
+    // Filter users based on active tab
+    let filteredData = trackingData;
+    switch (activeTab) {
+      case 'collections':
+        filteredData = trackingData.filter(user => user.total_collections_deployed > 0);
+        break;
+      case 'mints':
+        filteredData = trackingData.filter(user => user.total_mints > 0);
+        break;
+      case 'listings':
+        filteredData = trackingData.filter(user => user.total_listings > 0);
+        break;
+      case 'purchases':
+        filteredData = trackingData.filter(user => user.total_purchases > 0);
+        break;
+      case 'sales':
+        filteredData = trackingData.filter(user => user.total_sales > 0);
+        break;
+      case 'auctions':
+        filteredData = trackingData.filter(user => 
+          user.total_auctions_started > 0 || user.total_auctions_won > 0
+        );
+        break;
+    }
+
+    if (filteredData.length === 0) {
+      alert(`No users found for ${activeTab}`);
+      return;
+    }
+
     const filename = `user-tracking-wallets-${activeTab}-${new Date().toISOString().split('T')[0]}.csv`;
-    exportWalletAddressesCSV(trackingData, filename);
+    exportWalletAddressesCSV(filteredData, filename);
   };
 
   const handleRefresh = () => {
