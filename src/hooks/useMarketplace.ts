@@ -567,6 +567,22 @@ export const useMarketplace = () => {
           nft_name: metadata?.name,
           nft_image_url: metadata?.image_url
         })
+        
+        // Record auction_completed activity (for auction tracking)
+        await supabase.from('activities').insert({
+          activity_type: 'auction_completed',
+          from_address: sellerAddress.toLowerCase(),
+          to_address: address.toLowerCase(),
+          buyer_address: address.toLowerCase(),
+          seller_address: sellerAddress.toLowerCase(),
+          collection_address: collectionAddress.toLowerCase(),
+          token_id: Number(tokenId),
+          price: auctionPrice,
+          currency: 'G',
+          transaction_hash: txHash,
+          nft_name: metadata?.name,
+          nft_image_url: metadata?.image_url
+        })
       }
       
       toast({
