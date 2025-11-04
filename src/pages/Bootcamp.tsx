@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useBootcampClasses, useUserProgress, useUserXP, useBootcampActions } from "@/hooks/useBootcamp";
 import { useWallet } from "@/hooks/useWallet";
+import BootcampSignupDialog from "@/components/bootcamp/BootcampSignupDialog";
+import FloatingVideoButton from "@/components/bootcamp/FloatingVideoButton";
 import {
   GraduationCap,
   Trophy,
@@ -55,6 +57,7 @@ export function BootcampPage() {
   const { updateProgress } = useBootcampActions(address);
   const [selectedClass, setSelectedClass] = useState<BootcampClass | null>(null);
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [showSignupDialog, setShowSignupDialog] = useState(false);
 
   // Carousel slides data
   const carouselSlides = [
@@ -206,6 +209,31 @@ export function BootcampPage() {
               ))}
             </div>
           </div>
+
+          {/* Signup Call-to-Action Banner */}
+          <Card className="mb-12 border-primary/30 bg-gradient-to-r from-primary/10 via-purple-500/10 to-pink-500/10">
+            <CardContent className="py-8">
+              <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+                <div className="text-center md:text-left flex-1">
+                  <h3 className="text-2xl font-bold mb-2 flex items-center gap-2 justify-center md:justify-start">
+                    <Users className="w-6 h-6 text-primary" />
+                    Join the Bootcamp!
+                  </h3>
+                  <p className="text-muted-foreground">
+                    Sign up now to track your progress and connect with other creators building on Gravity Chain
+                  </p>
+                </div>
+                <Button 
+                  size="lg" 
+                  onClick={() => setShowSignupDialog(true)}
+                  className="bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90"
+                >
+                  <Sparkles className="w-5 h-5 mr-2" />
+                  Sign Up for Free
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Bootcamp Overview */}
           <Card className="mb-12 border-primary/20 bg-gradient-to-br from-primary/5 to-accent/5">
@@ -704,6 +732,21 @@ export function BootcampPage() {
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Bootcamp Signup Dialog */}
+      <BootcampSignupDialog 
+        open={showSignupDialog} 
+        onOpenChange={setShowSignupDialog}
+      />
+
+      {/* Floating Video Button */}
+      {selectedClass && (
+        <FloatingVideoButton 
+          videoUrl={selectedClass.video_url}
+          onOpenVideoPanel={() => setSelectedClass(selectedClass)}
+        />
+      )}
+
       <Footer />
     </div>
   );

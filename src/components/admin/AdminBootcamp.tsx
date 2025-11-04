@@ -8,6 +8,8 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { Plus, Edit, Trash2, Eye, EyeOff } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import AdminBootcampSignups from "./AdminBootcampSignups";
 
 interface BootcampClass {
   id: string;
@@ -25,6 +27,7 @@ interface BootcampClass {
 }
 
 export function AdminBootcamp() {
+  const [activeTab, setActiveTab] = useState("classes");
   const [classes, setClasses] = useState<BootcampClass[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingClass, setEditingClass] = useState<BootcampClass | null>(null);
@@ -214,11 +217,18 @@ export function AdminBootcamp() {
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>{editingClass ? "Edit Class" : "Add New Class"}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="classes">Classes</TabsTrigger>
+          <TabsTrigger value="participants">Participants</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="classes" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>{editingClass ? "Edit Class" : "Add New Class"}</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label>Title</Label>
@@ -364,6 +374,12 @@ export function AdminBootcamp() {
           </div>
         </CardContent>
       </Card>
+        </TabsContent>
+
+        <TabsContent value="participants">
+          <AdminBootcampSignups />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
