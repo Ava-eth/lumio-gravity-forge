@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { usePublicClient } from 'wagmi';
 import { parseAbiItem } from 'viem';
 import { useActivityRecorder } from './useActivityRecorder';
+import { supabase } from '@/integrations/supabase/client';
 import { 
   NFT_COLLECTION_FACTORY_CONFIG, 
   MARKETPLACE_CONTRACT_ADDRESS, 
@@ -220,19 +221,42 @@ export function useContractEventListeners() {
       address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
       abi: MARKETPLACE_ABI,
       eventName: 'AuctionCreated',
-      onLogs: (logs) => {
-        logs.forEach((log: any) => {
-          const { collection, tokenId, minBid } = log.args;
+      onLogs: async (logs) => {
+        for (const log of logs) {
+          const { collection, tokenId, minBid, duration, seller } = log.args;
+          const minBidInG = Number(minBid) / 1e18;
           
           activityRecorder.recordList({
             collection_address: collection,
             token_id: Number(tokenId),
-            price: Number(minBid) / 1e18,
+            price: minBidInG,
             transaction_hash: log.transactionHash,
           });
 
+          // Update marketplace_items with auction details
+          try {
+            const endTime = new Date(Date.now() + Number(duration) * 1000);
+            
+            await supabase
+              .from('marketplace_items')
+              .update({
+                listing_type: 'auction',
+                start_price: minBidInG,
+                auction_start_time: new Date().toISOString(),
+                auction_end_time: endTime.toISOString(),
+                highest_bid: minBidInG,
+                highest_bidder_wallet: null,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('contract_address', collection.toLowerCase())
+              .eq('token_id', Number(tokenId))
+              .eq('is_active', true);
+          } catch (error) {
+            console.error('Error updating auction details:', error);
+          }
+
           toast.info('Auction created successfully!');
-        });
+        }
       },
     });
 
@@ -241,11 +265,41 @@ export function useContractEventListeners() {
       address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
       abi: MARKETPLACE_ABI,
       eventName: 'BidPlaced',
-      onLogs: (logs) => {
-        logs.forEach((log: any) => {
+      onLogs: async (logs) => {
+        for (const log of logs) {
           const { collection, tokenId, bidder, bid } = log.args;
-          toast.info(`New bid placed: ${Number(bid) / 1e18} G`);
-        });
+          const bidInG = Number(bid) / 1e18;
+          
+          // Update marketplace_items with new highest bid
+          try {
+            await supabase
+              .from('marketplace_items')
+              .update({
+                highest_bid: bidInG,
+                highest_bidder_wallet: bidder,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('contract_address', collection.toLowerCase())
+              .eq('token_id', Number(tokenId))
+              .eq('is_active', true);
+            
+            // Also update nft_metadata for consistency
+            await supabase
+              .from('nft_metadata')
+              .update({
+                price: bidInG,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('collection_address', collection.toLowerCase())
+              .eq('token_id', Number(tokenId))
+              .eq('is_listed', true);
+              
+            toast.info(`New bid placed: ${bidInG.toFixed(4)} G`);
+          } catch (error) {
+            console.error('Error updating bid in database:', error);
+            toast.info(`New bid placed: ${bidInG.toFixed(4)} G`);
+          }
+        }
       },
     });
 
@@ -303,13 +357,95 @@ export function useContractEventListeners() {
                 transaction_hash: log.transactionHash,
               });
               
+              // Mark marketplace item as inactive (auction ended)
+              await supabase
+                .from('marketplace_items')
+                .update({
+                  is_active: false,
+                  updated_at: new Date().toISOString(),
+                })
+                .eq('contract_address', collection.toLowerCase())
+                .eq('token_id', Number(tokenId));
+              
+              // Mark NFT as not listed
+              await supabase
+                .from('nft_metadata')
+                .update({
+                  is_listed: false,
+                  updated_at: new Date().toISOString(),
+                })
+                .eq('collection_address', collection.toLowerCase())
+                .eq('token_id', Number(tokenId));
+              
               toast.success('Auction ended - NFT sold!');
             } catch (error) {
               console.error('Error recording auction end activity:', error);
               toast.success('Auction ended - NFT sold!');
             }
           } else {
+            // Auction ended with no winner - mark as inactive
+            try {
+              await supabase
+                .from('marketplace_items')
+                .update({
+                  is_active: false,
+                  updated_at: new Date().toISOString(),
+                })
+                .eq('contract_address', collection.toLowerCase())
+                .eq('token_id', Number(tokenId));
+              
+              await supabase
+                .from('nft_metadata')
+                .update({
+                  is_listed: false,
+                  updated_at: new Date().toISOString(),
+                })
+                .eq('collection_address', collection.toLowerCase())
+                .eq('token_id', Number(tokenId));
+            } catch (error) {
+              console.error('Error updating auction end in database:', error);
+            }
+            
             toast.info('Auction ended with no winner');
+          }
+        }
+      },
+    });
+
+    // Listen to Marketplace - AuctionCancelled events
+    const unwatchAuctionCancelled = publicClient.watchContractEvent({
+      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+      abi: MARKETPLACE_ABI,
+      eventName: 'AuctionCancelled',
+      onLogs: async (logs) => {
+        for (const log of logs) {
+          const { collection, tokenId } = log.args;
+          
+          try {
+            // Mark marketplace item as inactive
+            await supabase
+              .from('marketplace_items')
+              .update({
+                is_active: false,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('contract_address', collection.toLowerCase())
+              .eq('token_id', Number(tokenId));
+            
+            // Mark NFT as not listed
+            await supabase
+              .from('nft_metadata')
+              .update({
+                is_listed: false,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('collection_address', collection.toLowerCase())
+              .eq('token_id', Number(tokenId));
+            
+            toast.info('Auction cancelled');
+          } catch (error) {
+            console.error('Error updating cancelled auction:', error);
+            toast.info('Auction cancelled');
           }
         }
       },
@@ -329,6 +465,7 @@ export function useContractEventListeners() {
       unwatchAuctionCreated();
       unwatchBidPlaced();
       unwatchAuctionEnded();
+      unwatchAuctionCancelled();
     };
   }, [publicClient, activityRecorder]);
 }
