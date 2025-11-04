@@ -16,7 +16,7 @@ import {
   Gavel
 } from 'lucide-react';
 import { useUserTracking } from '@/hooks/useUserTracking';
-import { exportToCSV } from '@/lib/csv-export';
+import { exportWalletAddressesCSV } from '@/lib/csv-export';
 import CollectionsTab from './user-tracking/CollectionsTab';
 import MintsTab from './user-tracking/MintsTab';
 import ListingsTab from './user-tracking/ListingsTab';
@@ -43,8 +43,8 @@ export default function UserTracking() {
       return;
     }
 
-    const filename = `user-tracking-${activeTab}-${new Date().toISOString().split('T')[0]}.csv`;
-    exportToCSV(trackingData, filename);
+    const filename = `user-tracking-wallets-${activeTab}-${new Date().toISOString().split('T')[0]}.csv`;
+    exportWalletAddressesCSV(trackingData, filename);
   };
 
   const handleRefresh = () => {

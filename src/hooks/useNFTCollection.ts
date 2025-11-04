@@ -5,6 +5,7 @@ import { NFT_COLLECTION_ABI } from '@/config/contracts';
 import { useToast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { nftCache } from '@/lib/indexeddb-cache';
+import { supabase } from '@/integrations/supabase/client';
 
 export interface MintParams {
   amount: number;
@@ -60,6 +61,26 @@ export const useNFTCollection = (collectionAddress?: string) => {
         queryClient.invalidateQueries({
           queryKey: ['contract-nft-counts']
         });
+        
+        // Record mint activity in database
+        if (collectionAddress) {
+          supabase
+            .from('activities')
+            .insert({
+              activity_type: 'mint',
+              from_address: address.toLowerCase(),
+              collection_address: collectionAddress.toLowerCase(),
+              transaction_hash: hash,
+              currency: 'G'
+            })
+            .then(({ error }) => {
+              if (error) {
+                console.error('Failed to record mint activity:', error);
+              } else {
+                console.log('✅ Mint activity recorded');
+              }
+            });
+        }
       }
       
       toast({
@@ -69,7 +90,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
       
       setIsLoading(false);
     }
-  }, [isSuccess, hash, address, toast, queryClient]);
+  }, [isSuccess, hash, address, toast, queryClient, collectionAddress]);
 
   // Listen for errors (including user rejections) and reset loading state
   useEffect(() => {
