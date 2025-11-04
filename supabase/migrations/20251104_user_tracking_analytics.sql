@@ -31,12 +31,13 @@ WITH user_wallets AS (
 ),
 collections_deployed AS (
   SELECT 
-    LOWER(uc.creator_wallet) as wallet_address,
+    LOWER(u.wallet_address) as wallet_address,
     COUNT(DISTINCT uc.contract_address) as total_collections,
-    array_agg(DISTINCT uc.name) as collection_names,
+    array_agg(DISTINCT uc.contract_name) as collection_names,
     MAX(uc.deployed_at) as last_activity
   FROM user_contracts uc
-  GROUP BY LOWER(uc.creator_wallet)
+  JOIN users u ON uc.user_id = u.id
+  GROUP BY LOWER(u.wallet_address)
 ),
 mints AS (
   SELECT 
