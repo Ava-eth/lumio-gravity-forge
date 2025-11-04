@@ -64,6 +64,39 @@ export function exportToCSV<T extends Record<string, any>>(data: T[], filename: 
 }
 
 /**
+ * Export only wallet addresses to CSV (one per line)
+ * @param data Array of objects containing wallet_address
+ * @param filename Name of the CSV file
+ */
+export function exportWalletAddressesCSV<T extends { wallet_address: string }>(data: T[], filename: string) {
+  if (!data || data.length === 0) {
+    console.warn('No data to export');
+    return;
+  }
+
+  // Create CSV content with only wallet addresses
+  const csvContent = [
+    'wallet_address', // Header
+    ...data.map(row => row.wallet_address) // Just the addresses
+  ].join('\n');
+
+  // Create blob and download
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  
+  link.setAttribute('href', url);
+  link.setAttribute('download', filename);
+  link.style.visibility = 'hidden';
+  
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  
+  URL.revokeObjectURL(url);
+}
+
+/**
  * Format number as ETH with 4 decimals
  */
 export function formatEth(value: number | string): string {
