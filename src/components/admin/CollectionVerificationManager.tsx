@@ -112,8 +112,7 @@ export default function CollectionVerificationManager() {
           : "Verification request has been rejected",
         variant: data.status === 'approved' ? "default" : "destructive",
       });
-      setSelectedRequest(null);
-      setAdminNotes('');
+      // These will be cleared by the useEffect watching updateStatusMutation.isSuccess
     },
     onError: (error: any) => {
       toast({
@@ -208,9 +207,18 @@ export default function CollectionVerificationManager() {
   useEffect(() => {
     if (isSuccess && selectedRequest && !updateStatusMutation.isPending) {
       handleStatusUpdate(selectedRequest.id, 'approved');
-      setSelectedRequest(null);
+      // Clear selected request after successful update
+      // This will remove the spinning state and refresh the list
     }
   }, [isSuccess]);
+
+  // Clear selected request when mutation succeeds
+  useEffect(() => {
+    if (updateStatusMutation.isSuccess) {
+      setSelectedRequest(null);
+      setAdminNotes('');
+    }
+  }, [updateStatusMutation.isSuccess]);
 
   const getStatusBadge = (status: string) => {
     switch (status) {
