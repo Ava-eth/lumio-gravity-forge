@@ -263,11 +263,42 @@ export function useAdminSupportTickets() {
     },
   });
 
+  // Delete ticket (admin only, for closed tickets)
+  const deleteTicketMutation = useMutation({
+    mutationFn: async (ticketId: string) => {
+      // First delete all messages associated with the ticket
+      const { error: messagesError } = await supabase
+        .from('support_messages')
+        .delete()
+        .eq('ticket_id', ticketId);
+
+      if (messagesError) throw messagesError;
+
+      // Then delete the ticket
+      const { error: ticketError } = await supabase
+        .from('support_tickets')
+        .delete()
+        .eq('id', ticketId);
+
+      if (ticketError) throw ticketError;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-tickets'] });
+      queryClient.invalidateQueries({ queryKey: ['ticket-messages'] });
+      toast.success('Ticket deleted successfully');
+    },
+    onError: (error: any) => {
+      toast.error(error.message || 'Failed to delete ticket');
+    },
+  });
+
   return {
     allTickets,
     isLoading,
     sendAdminMessage: sendAdminMessageMutation.mutate,
     updateTicketStatus: updateTicketStatusMutation.mutate,
+    deleteTicket: deleteTicketMutation.mutate,
     isSendingMessage: sendAdminMessageMutation.isPending,
+    isDeletingTicket: deleteTicketMutation.isPending,
   };
 }

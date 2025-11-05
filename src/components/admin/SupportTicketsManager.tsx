@@ -7,14 +7,16 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAdminSupportTickets } from '@/hooks/useSupportTickets';
-import { MessageCircle, Send, Clock, User, Tag, AlertCircle } from 'lucide-react';
+import { MessageCircle, Send, Clock, User, Tag, AlertCircle, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useWallet } from '@/hooks/useWallet';
+import { useToast } from '@/hooks/use-toast';
 
 export function SupportTicketsManager() {
-  const { allTickets, isLoading, sendAdminMessage, updateTicketStatus, isSendingMessage } = useAdminSupportTickets();
+  const { allTickets, isLoading, sendAdminMessage, updateTicketStatus, deleteTicket, isSendingMessage, isDeletingTicket } = useAdminSupportTickets();
+  const { toast } = useToast();
   const { address } = useWallet();
   const [selectedTicket, setSelectedTicket] = useState<string | null>(null);
   const [replyMessage, setReplyMessage] = useState('');
@@ -44,6 +46,13 @@ export function SupportTicketsManager() {
 
   const handleUpdateStatus = (ticketId: string, status: 'open' | 'in_progress' | 'resolved' | 'closed') => {
     updateTicketStatus({ ticketId, status });
+  };
+
+  const handleDeleteTicket = (ticketId: string) => {
+    if (window.confirm('Are you sure you want to delete this ticket? This action cannot be undone.')) {
+      deleteTicket(ticketId);
+      setSelectedTicket(null); // Clear selection after delete
+    }
   };
 
   const getStatusColor = (status: string) => {
@@ -147,15 +156,29 @@ export function SupportTicketsManager() {
                       </div>
                     </CardDescription>
                   </div>
-                  <Select value={selectedTicketData.status} onValueChange={(value: any) => handleUpdateStatus(selectedTicketData.id, value)}>
-                    <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="open">Open</SelectItem>
-                      <SelectItem value="in_progress">In Progress</SelectItem>
-                      <SelectItem value="resolved">Resolved</SelectItem>
-                      <SelectItem value="closed">Closed</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <div className="flex items-center gap-2">
+                    <Select value={selectedTicketData.status} onValueChange={(value: any) => handleUpdateStatus(selectedTicketData.id, value)}>
+                      <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="open">Open</SelectItem>
+                        <SelectItem value="in_progress">In Progress</SelectItem>
+                        <SelectItem value="resolved">Resolved</SelectItem>
+                        <SelectItem value="closed">Closed</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {selectedTicketData.status === 'closed' && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        onClick={() => handleDeleteTicket(selectedTicketData.id)}
+                        disabled={isDeletingTicket}
+                        title="Delete ticket"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </CardHeader>
               <CardContent>
