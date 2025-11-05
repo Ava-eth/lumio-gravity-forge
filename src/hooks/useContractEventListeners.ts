@@ -226,12 +226,9 @@ export function useContractEventListeners() {
           const { collection, tokenId, minBid, duration, seller } = log.args;
           const minBidInG = Number(minBid) / 1e18;
           
-          activityRecorder.recordList({
-            collection_address: collection,
-            token_id: Number(tokenId),
-            price: minBidInG,
-            transaction_hash: log.transactionHash,
-          });
+          // For auctions, only record 'auction_start' activity (NOT 'list')
+          // This will be recorded in useMarketplace.ts createAuction function
+          // DO NOT call activityRecorder.recordList() here to avoid confusion
 
           // Update marketplace_items with auction details
           try {
