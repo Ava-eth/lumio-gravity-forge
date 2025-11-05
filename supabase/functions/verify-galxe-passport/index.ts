@@ -37,62 +37,42 @@ serve(async (req) => {
     console.log('Verifying Galxe Passport for wallet:', walletAddress);
     console.log('Checking BNB Chain (56) contract:', GALXE_CONTRACT);
 
-    // Use Etherscan v2 API which supports all EVM chains including BNB Chain
-    // Check ERC721 token balance for the wallet
-    const balanceUrl = `https://api.etherscan.io/v2/api?chainid=${BNB_CHAIN_ID}&module=account&action=tokenbalance&contractaddress=${GALXE_CONTRACT}&address=${walletAddress}&tag=latest&apikey=${ETHERSCAN_API_KEY}`;
+    // Simple check: Get NFT transactions for this ERC721 contract on BNB Chain
+    const txUrl = `https://api.etherscan.io/v2/api?chainid=${BNB_CHAIN_ID}&module=account&action=tokennfttx&address=${walletAddress}&contractaddress=${GALXE_CONTRACT}&page=1&offset=100&sort=asc&apikey=${ETHERSCAN_API_KEY}`;
     
-    console.log('Querying Etherscan v2 API for token balance...');
-    const balanceResponse = await fetch(balanceUrl);
-    const balanceData = await balanceResponse.json();
-    console.log('Etherscan v2 balance response:', JSON.stringify(balanceData));
+    console.log('Querying Etherscan v2 API for NFT transactions...');
+    const txResponse = await fetch(txUrl);
+    const txData = await txResponse.json();
+    console.log('Etherscan v2 response status:', txData.status, 'message:', txData.message);
 
     let hasPassport = false;
     
-    // For ERC721 NFTs, balance > 0 means wallet owns at least one token
-    if (balanceData.status === "1" && balanceData.result) {
-      const balance = parseInt(balanceData.result);
-      hasPassport = balance > 0;
-      console.log('✓ NFT Balance:', balance, '- Has Passport:', hasPassport);
-    } else if (balanceData.status === "0") {
-      // STATUS "0" can mean: no balance, error, or unsupported method
-      console.log('Balance check returned status 0:', balanceData.message || balanceData.result);
+    if (txData.status === "1" && txData.result && Array.isArray(txData.result) && txData.result.length > 0) {
+      // Track which token IDs the wallet currently owns
+      const ownedTokens = new Set<string>();
       
-      // Fallback: Use NFT transaction history to determine current ownership
-      const txUrl = `https://api.etherscan.io/v2/api?chainid=${BNB_CHAIN_ID}&module=account&action=tokennfttx&address=${walletAddress}&contractaddress=${GALXE_CONTRACT}&page=1&offset=100&sort=desc&apikey=${ETHERSCAN_API_KEY}`;
-      
-      console.log('Falling back to transaction history analysis...');
-      const txResponse = await fetch(txUrl);
-      const txData = await txResponse.json();
-      console.log('Etherscan v2 transaction response:', JSON.stringify(txData));
-      
-      if (txData.status === "1" && txData.result && Array.isArray(txData.result) && txData.result.length > 0) {
-        // Track which specific token IDs the wallet currently owns
-        // by analyzing all transfers (received vs sent)
-        const ownedTokens = new Set<string>();
+      // Process all transfers chronologically to track current ownership
+      for (const tx of txData.result) {
+        const tokenId = tx.tokenID;
         
-        // Process transactions chronologically (oldest first for accurate tracking)
-        const sortedTxs = [...txData.result].reverse();
-        
-        for (const tx of sortedTxs) {
-          const tokenId = tx.tokenID;
-          
-          if (tx.to?.toLowerCase() === walletAddress.toLowerCase()) {
-            // Wallet received this token
-            ownedTokens.add(tokenId);
-          } else if (tx.from?.toLowerCase() === walletAddress.toLowerCase()) {
-            // Wallet sent this token away
-            ownedTokens.delete(tokenId);
-          }
+        if (tx.to?.toLowerCase() === walletAddress.toLowerCase()) {
+          // Wallet received this token
+          ownedTokens.add(tokenId);
+          console.log(`✓ Received token ${tokenId} in tx ${tx.hash}`);
+        } else if (tx.from?.toLowerCase() === walletAddress.toLowerCase()) {
+          // Wallet sent this token away
+          ownedTokens.delete(tokenId);
+          console.log(`✗ Sent away token ${tokenId} in tx ${tx.hash}`);
         }
-        
-        hasPassport = ownedTokens.size > 0;
-        console.log(`✓ Analyzed ${txData.result.length} transactions`);
-        console.log(`✓ Currently owns ${ownedTokens.size} Galxe Passport token(s)`);
-      } else {
-        console.log('✗ No NFT transactions found for this wallet');
+      }
+      
+      hasPassport = ownedTokens.size > 0;
+      console.log(`Final result: ${ownedTokens.size} Galxe Passport token(s) owned`);
+      if (ownedTokens.size > 0) {
+        console.log('Owned token IDs:', Array.from(ownedTokens).join(', '));
       }
     } else {
-      console.error('Unexpected API response status:', balanceData.status);
+      console.log('No NFT transactions found or API error:', txData.message || txData.result);
     }
 
     // Update user in Supabase
