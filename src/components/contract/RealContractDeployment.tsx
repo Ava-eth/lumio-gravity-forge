@@ -119,16 +119,16 @@ const { data: deployedCollections, refetch } = useReadContract({
     if (chain?.id !== gravityChain.id) {
       toast({
         title: "Switching to Gravity Network",
-        description: "Please approve the network switch to continue deployment",
+        description: "Please approve the network switch in your wallet",
       });
       
       try {
         await switchChain({ chainId: gravityChain.id });
-        // Wait a moment for the network to switch, then continue
-        setTimeout(() => {
-          deployContract();
-        }, 1000);
-        return;
+        toast({
+          title: "Network Switched",
+          description: "You're now on Gravity network. Click Deploy again to continue.",
+        });
+        return; // Stop here - user needs to click Deploy button again
       } catch (error) {
         console.error('Failed to switch network:', error);
         toast({
