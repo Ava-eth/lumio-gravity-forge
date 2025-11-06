@@ -125,8 +125,8 @@ export default function VerificationPanel() {
         }, 250);
 
         toast({
-          title: "🎉 Congratulations!",
-          description: "You are now a verified creator! Your badge will appear immediately.",
+          title: "✅ Galxe Passport Verified!",
+          description: "Your Galxe passport has been verified successfully. Complete other requirements to become a verified creator.",
         });
       } else {
         toast({
