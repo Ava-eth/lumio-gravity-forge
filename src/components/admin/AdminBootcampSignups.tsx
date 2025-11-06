@@ -41,14 +41,14 @@ export default function AdminBootcampSignups() {
     try {
       const verifiedParam = filter === 'all' ? null : filter === 'verified';
       
-      const { data, error } = await supabase.rpc('get_bootcamp_signups', {
+      const { data, error } = await supabase.rpc('get_bootcamp_signups' as any, {
         p_limit: 1000,
         p_offset: 0,
         p_verified_only: verifiedParam
       });
 
       if (error) throw error;
-      setSignups(data || []);
+      setSignups((data as any) || []);
     } catch (error) {
       console.error('Error fetching bootcamp signups:', error);
     } finally {

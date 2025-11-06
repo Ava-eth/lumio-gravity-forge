@@ -41,7 +41,7 @@ export default function BootcampSignupDialog({ open, onOpenChange }: BootcampSig
       if (!user) return;
       
       const { data: signup } = await supabase
-        .from('bootcamp_signups')
+        .from('bootcamp_signups' as any)
         .select('*')
         .eq('user_id', user.id)
         .maybeSingle();
@@ -49,10 +49,10 @@ export default function BootcampSignupDialog({ open, onOpenChange }: BootcampSig
       if (signup) {
         setHasExistingSignup(true);
         setFormData({
-          fullName: signup.full_name,
-          discordLink: signup.discord_link || '',
-          projectName: signup.project_name,
-          collectionAddress: signup.collection_address
+          fullName: (signup as any).full_name,
+          discordLink: (signup as any).discord_link || '',
+          projectName: (signup as any).project_name,
+          collectionAddress: (signup as any).collection_address
         });
       }
     };
@@ -111,7 +111,7 @@ export default function BootcampSignupDialog({ open, onOpenChange }: BootcampSig
 
       // Verify collection ownership
       const { data: ownsCollection, error: verifyError } = await supabase
-        .rpc('verify_collection_ownership', {
+        .rpc('verify_collection_ownership' as any, {
           p_wallet_address: address.toLowerCase(),
           p_collection_address: formData.collectionAddress.toLowerCase()
         });
@@ -142,7 +142,7 @@ export default function BootcampSignupDialog({ open, onOpenChange }: BootcampSig
       };
 
       const { error: signupError } = await supabase
-        .from('bootcamp_signups')
+        .from('bootcamp_signups' as any)
         .upsert(signupData, { onConflict: 'user_id' });
 
       if (signupError) throw signupError;

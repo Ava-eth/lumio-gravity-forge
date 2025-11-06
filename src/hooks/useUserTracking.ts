@@ -60,7 +60,7 @@ export function useUserTracking({
   } = useQuery({
     queryKey: ['user-tracking', limit, offset, search, sortBy, sortOrder],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('get_user_tracking_analytics', {
+      const { data, error } = await supabase.rpc('get_user_tracking_analytics' as any, {
         p_limit: limit,
         p_offset: offset,
         p_search: search,
@@ -73,7 +73,7 @@ export function useUserTracking({
         throw error;
       }
 
-      return (data || []) as UserTrackingData[];
+      return ((data || []) as unknown) as UserTrackingData[];
     },
     enabled,
     staleTime: 30000, // Consider data fresh for 30 seconds
@@ -96,7 +96,7 @@ export function useUserTracking({
         console.log('🔴 New activity detected, refreshing tracking data:', payload);
         
         // Refresh the materialized view
-        await supabase.rpc('refresh_user_tracking_analytics');
+        await supabase.rpc('refresh_user_tracking_analytics' as any);
         
         // Refetch the data
         refetch();
@@ -109,7 +109,7 @@ export function useUserTracking({
         console.log('🔴 New contract deployed, refreshing tracking data:', payload);
         
         // Refresh the materialized view
-        await supabase.rpc('refresh_user_tracking_analytics');
+        await supabase.rpc('refresh_user_tracking_analytics' as any);
         
         // Refetch the data
         refetch();
@@ -124,7 +124,7 @@ export function useUserTracking({
 
   // Manual refresh function
   const refreshTracking = async () => {
-    await supabase.rpc('refresh_user_tracking_analytics');
+    await supabase.rpc('refresh_user_tracking_analytics' as any);
     await refetch();
   };
 
