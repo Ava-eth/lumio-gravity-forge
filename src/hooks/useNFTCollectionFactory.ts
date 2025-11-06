@@ -104,26 +104,30 @@ export const useNFTCollectionFactory = () => {
     // Check if user is on Gravity network
     if (chain?.id !== gravityChain.id) {
       toast({
-        title: "Wrong Network",
-        description: "Please switch to Gravity network to deploy your collection",
-        variant: "destructive",
+        title: "Switching to Gravity Network",
+        description: "Please approve the network switch in your wallet",
       });
       
       try {
         await switchChain({ chainId: gravityChain.id });
+        toast({
+          title: "Network Switched",
+          description: "You're now on Gravity network. Click Deploy again to continue.",
+        });
+        return; // Stop here and let user click deploy again
       } catch (error) {
         console.error('Failed to switch network:', error);
+        toast({
+          title: "Switch Failed",
+          description: "Please manually switch to Gravity network in your wallet",
+          variant: "destructive",
+        });
         return;
       }
     }
 
     try {
       setIsLoading(true);
-      
-      // Ensure we're on the correct network before proceeding
-      if (chain?.id !== gravityChain.id) {
-        throw new Error("Please switch to Gravity network first");
-      }
       
       // Validate factory address
       if (!NFT_COLLECTION_FACTORY_CONFIG.address) {
