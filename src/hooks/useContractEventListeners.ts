@@ -223,7 +223,9 @@ export function useContractEventListeners() {
       eventName: 'AuctionCreated',
       onLogs: async (logs) => {
         for (const log of logs) {
-          const { collection, tokenId, minBid, duration, seller } = log.args;
+          const { collection, tokenId, minBid, endTime } = log.args;
+          const duration = 0; // Duration no longer exists in ABI
+          const seller = '0x'; // Seller no longer exists in ABI
           const minBidInG = Number(minBid) / 1e18;
           
           // For auctions, only record 'auction_start' activity (NOT 'list')

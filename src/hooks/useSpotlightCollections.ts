@@ -79,7 +79,7 @@ export function useSpotlightCollections() {
               address: collection.contract_address as `0x${string}`,
               abi: NFT_COLLECTION_ABI,
               functionName: 'tokenCounter'
-            });
+            } as any);
             totalMinted = Number(tokenCounter);
           } catch (err) {
             console.error(`Failed to read tokenCounter for ${collection.contract_address}:`, err);
