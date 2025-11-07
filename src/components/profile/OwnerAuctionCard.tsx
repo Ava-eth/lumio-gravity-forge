@@ -67,7 +67,7 @@ export function OwnerAuctionCard({
         </div>
       </div>
       <div className="flex gap-2 mt-3">
-        {auction.highestBid === 0n && !isEnded ? (
+        {auction.highestBid === 0n ? (
           <Button
             variant="destructive"
             size="sm"
@@ -76,7 +76,7 @@ export function OwnerAuctionCard({
             disabled={isCancelling}
           >
             <X className="w-4 h-4 mr-2" />
-            {isCancelling ? "Cancelling..." : "Cancel Auction"}
+            {isCancelling ? "Cancelling..." : isEnded ? "Cancel Auction (No Bids)" : "Cancel Auction"}
           </Button>
         ) : canEnd ? (
           <Button
@@ -97,7 +97,7 @@ export function OwnerAuctionCard({
             disabled
           >
             <Clock className="w-4 h-4 mr-2" />
-            {isEnded ? "Waiting for bids to end" : "Auction in progress"}
+            Auction in progress
           </Button>
         )}
       </div>
