@@ -47,6 +47,20 @@ const ERC721_ABI = [
     stateMutability: "view",
     type: "function",
   },
+  {
+    inputs: [{ name: "owner", type: "address" }],
+    name: "balanceOf",
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [{ name: "owner", type: "address" }, { name: "index", type: "uint256" }],
+    name: "tokenOfOwnerByIndex",
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
 ] as const;
 
 // Generic ERC1155 ABI
@@ -70,6 +84,18 @@ const ERC1155_ABI = [
   },
 ] as const;
 
+// Known Gravity NFT contracts that users commonly hold
+// Add more as discovered
+const KNOWN_GRAVITY_CONTRACTS: `0x${string}`[] = [
+  '0x7b64d4cc248fd06b95899a9b74c3ec27cb2d94c0', // Galxe - Horizons
+  '0x474e8e9f3ca66ebd6338f70482a32f212d27efba', // The HI's
+  '0x7a6d4b0fdc6613f419233fd8a2181fd56700bc3e', // Lumio
+  '0x0db8e3fce764f45e828ef9eb47ac76d6b456a214', // Lumio Collection
+  '0x4fa716c2bf5eb2ed2464f5cde11cee9ebf77f694', // Number
+  '0x529e680ed9042765d1d3b306934193b7c6e8a924', // fresh collection
+  '0x74316de712d9db0eb8c2f247ff7689154def6c7b', // The Shard Awakening Begins...
+];
+
 export function useWalletAllNFTs(address: `0x${string}` | undefined) {
   const [nfts, setNfts] = useState<NFT[]>([]);
   const [loading, setLoading] = useState(false);
@@ -92,16 +118,109 @@ export function useWalletAllNFTs(address: `0x${string}` | undefined) {
 
       try {
         const currentBlock = await publicClient.getBlockNumber();
-        // Scan from a reasonable starting point
-        // Gravity chain launched around block 0, but NFTs started appearing later
-        // We'll scan from block 0 but with error handling for RPC limits
-        let fromBlock = 0n;
-        
-        // Alternative: If you know NFTs started at a certain block, set it here
-        // For example: fromBlock = 50000000n; // Adjust based on when NFTs started
-        
         console.log("Fetching NFT transfers for", address);
         console.log("Current block:", currentBlock.toString());
+        
+        const allNFTs: NFT[] = [];
+
+        // STEP 1: Check known Gravity contracts first (for old NFTs like Galxe)
+        console.log("Step 1: Checking", KNOWN_GRAVITY_CONTRACTS.length, "known contracts...");
+        
+        for (const contractAddress of KNOWN_GRAVITY_CONTRACTS) {
+          try {
+            // Check balance
+            const balance = await publicClient.readContract({
+              address: contractAddress,
+              abi: ERC721_ABI,
+              functionName: "balanceOf",
+              args: [address],
+            } as any);
+            
+            if ((balance as bigint) > 0n) {
+              console.log(`Found ${(balance as bigint).toString()} NFTs in`, contractAddress);
+              
+              // Get collection name
+              let collectionName = undefined;
+              try {
+                collectionName = await publicClient.readContract({
+                  address: contractAddress,
+                  abi: ERC721_ABI,
+                  functionName: "name",
+                } as any);
+              } catch (e) {
+                console.log("Failed to get collection name");
+              }
+              
+              // Try to get token IDs using tokenOfOwnerByIndex (ERC721Enumerable)
+              const tokenIds: bigint[] = [];
+              for (let i = 0; i < Number(balance as bigint) && i < 50; i++) { // Limit to 50 tokens per collection
+                try {
+                  const tokenId = await publicClient.readContract({
+                    address: contractAddress,
+                    abi: ERC721_ABI,
+                    functionName: "tokenOfOwnerByIndex",
+                    args: [address, BigInt(i)],
+                  } as any);
+                  tokenIds.push(tokenId as bigint);
+                } catch (e) {
+                  // Contract might not support ERC721Enumerable, break
+                  break;
+                }
+              }
+              
+              // If we got token IDs, fetch metadata for each
+              if (tokenIds.length > 0) {
+                for (const tokenId of tokenIds) {
+                  let name = undefined;
+                  let image = undefined;
+                  
+                  try {
+                    const tokenURI = await publicClient.readContract({
+                      address: contractAddress,
+                      abi: ERC721_ABI,
+                      functionName: "tokenURI",
+                      args: [tokenId],
+                    } as any);
+                    const metadata = await fetchMetadata(tokenURI as string);
+                    name = metadata?.name;
+                    image = metadata?.image;
+                  } catch (e) {
+                    console.log("Failed to get metadata for token", tokenId.toString());
+                  }
+                  
+                  allNFTs.push({
+                    contractAddress,
+                    tokenId: tokenId.toString(),
+                    name,
+                    image,
+                    collectionName,
+                    standard: "ERC721",
+                  });
+                }
+              } else {
+                // Couldn't enumerate, just show we have some NFTs
+                allNFTs.push({
+                  contractAddress,
+                  tokenId: "0", // Placeholder
+                  name: `${collectionName || "NFT"} (${(balance as bigint).toString()} owned)`,
+                  collectionName,
+                  standard: "ERC721",
+                });
+              }
+            }
+          } catch (e) {
+            console.log("Error checking contract", contractAddress, ":", e);
+          }
+        }
+
+        console.log("Found", allNFTs.length, "NFTs from known contracts");
+
+        // STEP 2: Scan recent blocks for new/unknown NFTs
+        console.log("Step 2: Scanning recent blocks for additional NFTs...");
+        
+        // Scan from a reasonable starting point
+        let fromBlock = 0n;
+        
         console.log("Scanning from block", fromBlock.toString());
 
         // Fetch ERC721 transfers TO this address
@@ -191,8 +310,8 @@ export function useWalletAllNFTs(address: `0x${string}` | undefined) {
         console.log("Unique ERC721 NFTs:", erc721NFTs.size);
         console.log("Unique ERC1155 NFTs:", erc1155NFTs.size);
 
-        // Verify ownership and fetch metadata
-        const allNFTs: NFT[] = [];
+        // Verify ownership and fetch metadata for recently transferred NFTs
+        // Merge with allNFTs from known contracts (avoiding duplicates)
 
         // Verify ERC721 ownership
         for (const [, nft] of erc721NFTs) {
