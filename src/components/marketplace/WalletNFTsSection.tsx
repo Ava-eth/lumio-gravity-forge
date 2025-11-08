@@ -50,7 +50,19 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
   if (error) {
     return (
       <div className="text-center py-12">
-        <p className="text-red-500">Error loading NFTs: {error}</p>
+        <Database className="w-16 h-16 mx-auto mb-4 text-yellow-500/50" />
+        <p className="text-yellow-600 dark:text-yellow-400 mb-2">{error}</p>
+        {error.includes("scan your wallet") && (
+          <div className="mt-4 p-4 bg-yellow-500/10 border border-yellow-500/20 rounded-lg max-w-md mx-auto text-left">
+            <p className="text-sm font-semibold mb-2">How to see your NFTs:</p>
+            <ol className="text-sm space-y-1 list-decimal list-inside text-muted-foreground">
+              <li>Scroll up to find the green "Scan My Wallet" card</li>
+              <li>Click the "Scan My Wallet" button</li>
+              <li>Wait for scan to complete (~5 seconds)</li>
+              <li>Come back to this tab to see your NFTs</li>
+            </ol>
+          </div>
+        )}
       </div>
     );
   }
@@ -60,9 +72,18 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
       <div className="text-center py-12">
         <Database className="w-16 h-16 mx-auto mb-4 text-muted-foreground/50" />
         <p className="text-muted-foreground mb-2">No NFTs found in indexed collections</p>
-        <p className="text-xs text-muted-foreground mt-2">
-          Try scanning your wallet above to discover and index your NFT collections
+        <p className="text-xs text-muted-foreground mt-2 mb-6">
+          Your NFT collections need to be indexed first
         </p>
+        <div className="max-w-md mx-auto p-4 bg-green-500/10 border border-green-500/20 rounded-lg">
+          <p className="text-sm font-semibold text-green-600 dark:text-green-400 mb-2">
+            👆 Scan Your Wallet Above
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Click the green "Scan My Wallet" button at the top of this page to discover and index your NFT collections. 
+            This only takes a few seconds!
+          </p>
+        </div>
       </div>
     );
   }

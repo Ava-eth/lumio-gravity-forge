@@ -305,9 +305,11 @@ export function usePublicContractsNFTs(walletAddress: Address | undefined) {
         }
 
         if (!contracts || contracts.length === 0) {
-          console.log("No contracts found in public_contracts table");
+          console.log("⚠️  No contracts found in public_contracts table");
+          console.log("💡 TIP: Click 'Scan My Wallet' button to discover and index your NFT collections");
           setNfts([]);
           setLoading(false);
+          setError("No NFT collections indexed yet. Please scan your wallet first.");
           return;
         }
 
