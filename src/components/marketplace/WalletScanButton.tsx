@@ -28,15 +28,22 @@ async function scanWalletForCollections(walletAddress: string) {
   for (let start = fromBlock; start <= latest; start += chunkSize) {
     const end = Math.min(start + chunkSize - 1, latest)
     
-    // Query ERC721 Transfer events
+    // Query ERC721 Transfer events TO this wallet
     const erc721Logs = await publicClient.getLogs({
       fromBlock: BigInt(start),
       toBlock: BigInt(end),
-      topics: [
-        ERC721_TRANSFER_TOPIC,
-        null,
-        `0x000000000000000000000000${walletAddress.slice(2).toLowerCase()}`
-      ]
+      event: {
+        type: 'event',
+        name: 'Transfer',
+        inputs: [
+          { type: 'address', indexed: true, name: 'from' },
+          { type: 'address', indexed: true, name: 'to' },
+          { type: 'uint256', indexed: true, name: 'tokenId' }
+        ]
+      },
+      args: {
+        to: walletAddress as `0x${string}`
+      }
     })
     
     for (const log of erc721Logs) {
@@ -45,16 +52,24 @@ async function scanWalletForCollections(walletAddress: string) {
       }
     }
     
-    // Query ERC1155 Transfer events
+    // Query ERC1155 TransferSingle events TO this wallet
     const erc1155Logs = await publicClient.getLogs({
       fromBlock: BigInt(start),
       toBlock: BigInt(end),
-      topics: [
-        ERC1155_TRANSFER_SINGLE_TOPIC,
-        null,
-        null,
-        `0x000000000000000000000000${walletAddress.slice(2).toLowerCase()}`
-      ]
+      event: {
+        type: 'event',
+        name: 'TransferSingle',
+        inputs: [
+          { type: 'address', indexed: true, name: 'operator' },
+          { type: 'address', indexed: true, name: 'from' },
+          { type: 'address', indexed: true, name: 'to' },
+          { type: 'uint256', indexed: false, name: 'id' },
+          { type: 'uint256', indexed: false, name: 'value' }
+        ]
+      },
+      args: {
+        to: walletAddress as `0x${string}`
+      }
     })
     
     for (const log of erc1155Logs) {
@@ -70,6 +85,12 @@ async function scanWalletForCollections(walletAddress: string) {
   // Upsert to database
   let newCollections = 0
   for (const addr of collectionsFound) {
+    const { data: existing } = await supabase
+      .from('public_contracts')
+      .select('contract_address')
+      .eq('contract_address', addr)
+      .single()
+    
     const { error } = await supabase
       .from('public_contracts')
       .upsert({
@@ -77,13 +98,16 @@ async function scanWalletForCollections(walletAddress: string) {
         contract_type: 'ERC721',
         metadata: {
           discoveredVia: 'user-wallet-scan',
-          walletAddress
+          walletAddress,
+          timestamp: new Date().toISOString()
         }
       }, {
         onConflict: 'contract_address'
       })
     
-    if (!error) newCollections++
+    if (!error && !existing) {
+      newCollections++
+    }
   }
   
   return {
