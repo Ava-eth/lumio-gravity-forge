@@ -1,9 +1,9 @@
-import { useBlockchainNFTDiscovery } from "@/hooks/useBlockchainNFTDiscovery";
+import { usePublicContractsNFTs } from "@/hooks/usePublicContractsNFTs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ExternalLink, Image as ImageIcon, Loader2, DollarSign, Gavel, Sparkles } from "lucide-react";
+import { ExternalLink, Image as ImageIcon, Loader2, DollarSign, Gavel, Sparkles, Database } from "lucide-react";
 import { ListNFTDialog } from "./ListNFTDialog";
 import { CreateAuctionDialog } from "./CreateAuctionDialog";
 
@@ -13,7 +13,7 @@ interface WalletNFTsSectionProps {
 }
 
 export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionProps) {
-  const { nfts, loading, error, progress } = useBlockchainNFTDiscovery(address);
+  const { nfts, loading, error, progress } = usePublicContractsNFTs(address);
 
   if (!isConnected) {
     return (
@@ -58,9 +58,11 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
   if (!loading && nfts.length === 0) {
     return (
       <div className="text-center py-12">
-        <ImageIcon className="w-16 h-16 mx-auto mb-4 text-muted-foreground/50" />
-        <p className="text-muted-foreground">No NFTs found in this wallet on Gravity Chain</p>
-        <p className="text-xs text-muted-foreground mt-2">Scanned recent blockchain events</p>
+        <Database className="w-16 h-16 mx-auto mb-4 text-muted-foreground/50" />
+        <p className="text-muted-foreground mb-2">No NFTs found in indexed collections</p>
+        <p className="text-xs text-muted-foreground mt-2">
+          Try scanning your wallet above to discover and index your NFT collections
+        </p>
       </div>
     );
   }
@@ -72,17 +74,22 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
         <p className="text-sm text-muted-foreground">
           {nfts.length > 0 ? (
             <>
-              <Sparkles className="w-4 h-4 inline mr-1" />
-              Found <strong>{nfts.length}</strong> NFT{nfts.length !== 1 ? "s" : ""} on-chain
-              {loading && <span className="ml-2">(discovering more...)</span>}
+              <Database className="w-4 h-4 inline mr-1" />
+              Found <strong>{nfts.length}</strong> NFT{nfts.length !== 1 ? "s" : ""} from indexed collections
+              {loading && <span className="ml-2">(loading more...)</span>}
+              {progress.total > 0 && (
+                <span className="text-xs ml-2">
+                  ({progress.current}/{progress.total} collections checked)
+                </span>
+              )}
             </>
           ) : (
             <span className="flex items-center gap-2">
               <Loader2 className="w-3 h-3 animate-spin" />
-              Scanning blockchain events...
+              Checking indexed collections...
               {progress.total > 0 && (
                 <span className="text-xs">
-                  ({Math.round((progress.current / progress.total) * 100)}%)
+                  ({progress.current}/{progress.total} collections)
                 </span>
               )}
             </span>
