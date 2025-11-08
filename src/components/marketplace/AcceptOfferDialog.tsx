@@ -50,10 +50,10 @@ export function AcceptOfferDialog({
 
   const handleAccept = async () => {
     writeContract({
-      ...OPEN_MARKET_CONFIG,
+      ...(OPEN_MARKET_CONFIG as any),
       functionName: "acceptOffer",
       args: [listingId, offerId],
-    });
+    } as any);
   };
 
   if (isSuccess) {
@@ -63,7 +63,7 @@ export function AcceptOfferDialog({
   }
 
   return (
-    <Dialog open={open} onValueChange={setOpen}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {children || (
           <Button variant="default" size="sm" className="gap-2">

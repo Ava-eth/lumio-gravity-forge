@@ -206,10 +206,10 @@ export async function discoverNFTsByEvents(
                 outputs: [{ name: '', type: 'address' }],
                 stateMutability: 'view',
                 type: 'function',
-              }] as any,
+              }] as const,
               functionName: 'ownerOf',
               args: [tokenId],
-            });
+            } as any) as `0x${string}`;
             
             if (owner.toLowerCase() === walletAddress.toLowerCase()) {
               ownedTokenIds.add(tokenId);
@@ -227,10 +227,10 @@ export async function discoverNFTsByEvents(
                 outputs: [{ name: '', type: 'uint256' }],
                 stateMutability: 'view',
                 type: 'function',
-              }] as any,
+              }] as const,
               functionName: 'balanceOf',
               args: [walletAddress, tokenId],
-            });
+            } as any) as bigint;
             
             if (balance > 0n) {
               ownedTokenIds.add(tokenId);
@@ -282,10 +282,10 @@ export async function fetchNFTMetadata(
         outputs: [{ name: '', type: 'string' }],
         stateMutability: 'view',
         type: 'function',
-      }],
+      }] as const,
       functionName: 'uri',
       args: [tokenId],
-    }) as string;
+    } as any) as string;
     
     // Fetch metadata from URI
     let metadataURI = tokenURI;
@@ -334,9 +334,9 @@ export async function getCollectionName(contractAddress: Address): Promise<strin
         outputs: [{ name: '', type: 'string' }],
         stateMutability: 'view',
         type: 'function',
-      }],
+      }] as const,
       functionName: 'name',
-    }) as string;
+    } as any) as string;
     
     return name;
   } catch (error) {
@@ -357,9 +357,9 @@ export async function getCollectionSymbol(contractAddress: Address): Promise<str
         outputs: [{ name: '', type: 'string' }],
         stateMutability: 'view',
         type: 'function',
-      }],
+      }] as const,
       functionName: 'symbol',
-    }) as string;
+    } as any) as string;
     
     return symbol;
   } catch (error) {

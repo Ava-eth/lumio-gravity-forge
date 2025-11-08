@@ -58,7 +58,7 @@ export function ListNFTDialog({ nftAddress, tokenId, isERC1155 = false, userBala
       : "0x..."; // Add USDC address here
 
     writeContract({
-      ...OPEN_MARKET_CONFIG,
+      ...(OPEN_MARKET_CONFIG as any),
       functionName: "listItem",
       args: [
         nftAddress as `0x${string}`,
@@ -71,7 +71,7 @@ export function ListNFTDialog({ nftAddress, tokenId, isERC1155 = false, userBala
         (isPrivate ? allowedBuyer : "0x0000000000000000000000000000000000000000") as `0x${string}`,
       ],
       value: listingFee,
-    });
+    } as any);
   };
 
   if (isSuccess) {
