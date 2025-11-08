@@ -54,7 +54,7 @@ export function CreateAuctionDialog({
     const endTime = BigInt(Math.floor(Date.now() / 1000) + parseInt(duration) * 24 * 60 * 60);
 
     writeContract({
-      ...(OPEN_MARKET_CONFIG as any),
+      ...OPEN_MARKET_CONFIG,
       functionName: "createAuction",
       args: [
         nftAddress as `0x${string}`,
@@ -67,7 +67,7 @@ export function CreateAuctionDialog({
         (isPrivate ? allowedBidder : "0x0000000000000000000000000000000000000000") as `0x${string}`,
       ],
       value: listingFee,
-    } as any);
+    });
   };
 
   if (isSuccess) {
@@ -79,7 +79,7 @@ export function CreateAuctionDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onValueChange={setOpen}>
       <DialogTrigger asChild>
         {children || (
           <Button variant="outline" className="w-full gap-2">

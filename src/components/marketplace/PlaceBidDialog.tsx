@@ -63,11 +63,11 @@ export function PlaceBidDialog({
     }
 
     writeContract({
-      ...(OPEN_MARKET_CONFIG as any),
+      ...OPEN_MARKET_CONFIG,
       functionName: "placeBid",
       args: [auctionId],
       value: bidAmountWei,
-    } as any);
+    });
   };
 
   if (isSuccess) {
@@ -78,7 +78,7 @@ export function PlaceBidDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onValueChange={setOpen}>
       <DialogTrigger asChild>
         {children || (
           <Button 
