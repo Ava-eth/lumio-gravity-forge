@@ -1,16 +1,46 @@
+import { useState } from "react";
 import { useWalletAllNFTs } from "@/hooks/useWalletAllNFTs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ExternalLink, Image as ImageIcon } from "lucide-react";
+import { ExternalLink, Image as ImageIcon, ChevronLeft, ChevronRight } from "lucide-react";
 
 interface WalletNFTsSectionProps {
   address: `0x${string}` | undefined;
   isConnected: boolean;
 }
 
+const ITEMS_PER_PAGE = 12; // Show 12 NFTs per page (3x4 grid)
+
 export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionProps) {
   const { nfts, loading, error } = useWalletAllNFTs(address);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  // Calculate pagination
+  const totalPages = Math.ceil(nfts.length / ITEMS_PER_PAGE);
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const endIndex = startIndex + ITEMS_PER_PAGE;
+  const currentNFTs = nfts.slice(startIndex, endIndex);
+
+  const goToNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(prev => prev + 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const goToPreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(prev => prev - 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const goToPage = (page: number) => {
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   if (!isConnected) {
     return (
@@ -55,17 +85,24 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
 
   return (
     <div>
+      {/* Header with pagination info */}
       <div className="mb-4 flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
           Found <strong>{nfts.length}</strong> NFT{nfts.length !== 1 ? "s" : ""} in wallet
+          {totalPages > 1 && (
+            <span className="ml-2">
+              (Page {currentPage} of {totalPages})
+            </span>
+          )}
         </p>
         <Badge variant="outline" className="font-mono text-xs">
           {address?.slice(0, 6)}...{address?.slice(-4)}
         </Badge>
       </div>
 
+      {/* NFT Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        {nfts.map((nft, index) => (
+        {currentNFTs.map((nft, index) => (
           <Card key={`${nft.contractAddress}-${nft.tokenId}-${index}`} className="group hover:border-lumio-primary/50 transition-all">
             <CardContent className="p-4">
               {/* NFT Image */}
@@ -131,6 +168,70 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
           </Card>
         ))}
       </div>
+
+      {/* Pagination Controls */}
+      {totalPages > 1 && (
+        <div className="mt-6 flex items-center justify-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={goToPreviousPage}
+            disabled={currentPage === 1}
+            className="gap-1"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            Previous
+          </Button>
+
+          {/* Page Numbers */}
+          <div className="flex items-center gap-1">
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
+              // Show first page, last page, current page, and adjacent pages
+              const showPage = 
+                page === 1 || 
+                page === totalPages || 
+                (page >= currentPage - 1 && page <= currentPage + 1);
+              
+              const showEllipsis = 
+                (page === 2 && currentPage > 3) || 
+                (page === totalPages - 1 && currentPage < totalPages - 2);
+
+              if (showEllipsis) {
+                return (
+                  <span key={page} className="px-2 text-muted-foreground">
+                    ...
+                  </span>
+                );
+              }
+
+              if (!showPage) return null;
+
+              return (
+                <Button
+                  key={page}
+                  variant={currentPage === page ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => goToPage(page)}
+                  className="min-w-[40px]"
+                >
+                  {page}
+                </Button>
+              );
+            })}
+          </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={goToNextPage}
+            disabled={currentPage === totalPages}
+            className="gap-1"
+          >
+            Next
+            <ChevronRight className="w-4 h-4" />
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
