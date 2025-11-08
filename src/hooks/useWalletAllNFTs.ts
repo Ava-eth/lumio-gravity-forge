@@ -92,36 +92,63 @@ export function useWalletAllNFTs(address: `0x${string}` | undefined) {
 
       try {
         const currentBlock = await publicClient.getBlockNumber();
-        const fromBlock = currentBlock - 1000000n; // Last ~1M blocks
-
+        // Scan from a reasonable starting point
+        // Gravity chain launched around block 0, but NFTs started appearing later
+        // We'll scan from block 0 but with error handling for RPC limits
+        let fromBlock = 0n;
+        
+        // Alternative: If you know NFTs started at a certain block, set it here
+        // For example: fromBlock = 50000000n; // Adjust based on when NFTs started
+        
         console.log("Fetching NFT transfers for", address);
+        console.log("Current block:", currentBlock.toString());
+        console.log("Scanning from block", fromBlock.toString());
 
         // Fetch ERC721 transfers TO this address
+        console.log("Querying ERC721 Transfer events...");
         const erc721Transfers = await publicClient.getLogs({
           event: ERC721_TRANSFER_EVENT,
           args: { to: address },
           fromBlock,
           toBlock: currentBlock,
+        }).catch((err) => {
+          console.error("Error fetching ERC721 transfers:", err.message);
+          // If scanning from 0 fails, try last 2M blocks
+          console.log("Retrying with smaller block range...");
+          return publicClient.getLogs({
+            event: ERC721_TRANSFER_EVENT,
+            args: { to: address },
+            fromBlock: currentBlock > 2000000n ? currentBlock - 2000000n : 0n,
+            toBlock: currentBlock,
+          });
         });
 
         console.log("Found ERC721 transfers:", erc721Transfers.length);
 
         // Fetch ERC1155 TransferSingle TO this address
+        console.log("Querying ERC1155 TransferSingle events...");
         const erc1155SingleTransfers = await publicClient.getLogs({
           event: ERC1155_TRANSFER_SINGLE_EVENT,
           args: { to: address },
           fromBlock,
           toBlock: currentBlock,
+        }).catch((err) => {
+          console.error("Error fetching ERC1155 single transfers:", err.message);
+          return [];
         });
 
         console.log("Found ERC1155 single transfers:", erc1155SingleTransfers.length);
 
         // Fetch ERC1155 TransferBatch TO this address
+        console.log("Querying ERC1155 TransferBatch events...");
         const erc1155BatchTransfers = await publicClient.getLogs({
           event: ERC1155_TRANSFER_BATCH_EVENT,
           args: { to: address },
           fromBlock,
           toBlock: currentBlock,
+        }).catch((err) => {
+          console.error("Error fetching ERC1155 batch transfers:", err.message);
+          return [];
         });
 
         console.log("Found ERC1155 batch transfers:", erc1155BatchTransfers.length);
