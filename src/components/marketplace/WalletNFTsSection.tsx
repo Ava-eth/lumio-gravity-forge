@@ -1,10 +1,9 @@
-import { useState } from "react";
-import { useWalletAllNFTs } from "@/hooks/useWalletAllNFTs";
+import { useWalletNFTsPaginated } from "@/hooks/useWalletNFTsPaginated";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ExternalLink, Image as ImageIcon, ChevronLeft, ChevronRight } from "lucide-react";
+import { ExternalLink, Image as ImageIcon, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 
 interface WalletNFTsSectionProps {
   address: `0x${string}` | undefined;
@@ -14,31 +13,23 @@ interface WalletNFTsSectionProps {
 const ITEMS_PER_PAGE = 12; // Show 12 NFTs per page (3x4 grid)
 
 export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionProps) {
-  const { nfts, loading, error } = useWalletAllNFTs(address);
-  const [currentPage, setCurrentPage] = useState(1);
+  const { nfts, loading, error, totalDiscovered, currentPage, hasMore, loadNextPage } = 
+    useWalletNFTsPaginated(address);
 
-  // Calculate pagination
-  const totalPages = Math.ceil(nfts.length / ITEMS_PER_PAGE);
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  const endIndex = startIndex + ITEMS_PER_PAGE;
-  const currentNFTs = nfts.slice(startIndex, endIndex);
+  const totalPages = Math.ceil(totalDiscovered / ITEMS_PER_PAGE);
 
   const goToNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(prev => prev + 1);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    loadNextPage();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const goToPreviousPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(prev => prev - 1);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    // Note: Previous page not supported yet - always forward only
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const goToPage = (page: number) => {
-    setCurrentPage(page);
+    // Note: Jump to page not supported yet - always forward only
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -50,18 +41,26 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
     );
   }
 
-  if (loading) {
+  if (loading && nfts.length === 0) {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        {[...Array(8)].map((_, i) => (
-          <Card key={i}>
-            <CardContent className="p-4">
-              <Skeleton className="w-full aspect-square rounded-lg mb-3" />
-              <Skeleton className="h-4 w-3/4 mb-2" />
-              <Skeleton className="h-3 w-1/2" />
-            </CardContent>
-          </Card>
-        ))}
+      <div>
+        <div className="mb-4 flex items-center justify-between">
+          <p className="text-sm text-muted-foreground flex items-center gap-2">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            Discovering NFTs... This may take a moment
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {[...Array(12)].map((_, i) => (
+            <Card key={i}>
+              <CardContent className="p-4">
+                <Skeleton className="w-full aspect-square rounded-lg mb-3" />
+                <Skeleton className="h-4 w-3/4 mb-2" />
+                <Skeleton className="h-3 w-1/2" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       </div>
     );
   }
@@ -74,7 +73,7 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
     );
   }
 
-  if (nfts.length === 0) {
+  if (!loading && nfts.length === 0 && totalDiscovered === 0) {
     return (
       <div className="text-center py-12">
         <ImageIcon className="w-16 h-16 mx-auto mb-4 text-muted-foreground/50" />
@@ -86,23 +85,47 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
   return (
     <div>
       {/* Header with pagination info */}
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex items-center justify-between flex-wrap gap-2">
         <p className="text-sm text-muted-foreground">
-          Found <strong>{nfts.length}</strong> NFT{nfts.length !== 1 ? "s" : ""} in wallet
-          {totalPages > 1 && (
-            <span className="ml-2">
-              (Page {currentPage} of {totalPages})
+          {totalDiscovered > 0 ? (
+            <>
+              Found <strong>{totalDiscovered}</strong> NFT{totalDiscovered !== 1 ? "s" : ""} total
+              {totalPages > 1 && (
+                <span className="ml-2">
+                  • Showing page {currentPage} of {totalPages}
+                </span>
+              )}
+            </>
+          ) : (
+            <span className="flex items-center gap-2">
+              <Loader2 className="w-3 h-3 animate-spin" />
+              Discovering NFTs...
             </span>
           )}
         </p>
-        <Badge variant="outline" className="font-mono text-xs">
-          {address?.slice(0, 6)}...{address?.slice(-4)}
-        </Badge>
+        {address && (
+          <Badge variant="outline" className="font-mono text-xs">
+            {address.slice(0, 6)}...{address.slice(-4)}
+          </Badge>
+        )}
       </div>
 
       {/* NFT Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-        {currentNFTs.map((nft, index) => (
+      {loading && nfts.length === 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {[...Array(12)].map((_, i) => (
+            <Card key={i}>
+              <CardContent className="p-4">
+                <Skeleton className="w-full aspect-square rounded-lg mb-3" />
+                <Skeleton className="h-4 w-3/4 mb-2" />
+                <Skeleton className="h-3 w-1/2" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {nfts.map((nft, index) => (
           <Card key={`${nft.contractAddress}-${nft.tokenId}-${index}`} className="group hover:border-lumio-primary/50 transition-all">
             <CardContent className="p-4">
               {/* NFT Image */}
@@ -168,6 +191,7 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
           </Card>
         ))}
       </div>
+      )}
 
       {/* Pagination Controls */}
       {totalPages > 1 && (
@@ -183,52 +207,31 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
             Previous
           </Button>
 
-          {/* Page Numbers */}
-          <div className="flex items-center gap-1">
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
-              // Show first page, last page, current page, and adjacent pages
-              const showPage = 
-                page === 1 || 
-                page === totalPages || 
-                (page >= currentPage - 1 && page <= currentPage + 1);
-              
-              const showEllipsis = 
-                (page === 2 && currentPage > 3) || 
-                (page === totalPages - 1 && currentPage < totalPages - 2);
-
-              if (showEllipsis) {
-                return (
-                  <span key={page} className="px-2 text-muted-foreground">
-                    ...
-                  </span>
-                );
-              }
-
-              if (!showPage) return null;
-
-              return (
-                <Button
-                  key={page}
-                  variant={currentPage === page ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => goToPage(page)}
-                  className="min-w-[40px]"
-                >
-                  {page}
-                </Button>
-              );
-            })}
+          {/* Current Page Indicator */}
+          <div className="flex items-center gap-2 px-4">
+            <span className="text-sm text-muted-foreground">
+              Page {currentPage} of {totalPages}
+            </span>
           </div>
 
           <Button
             variant="outline"
             size="sm"
             onClick={goToNextPage}
-            disabled={currentPage === totalPages}
+            disabled={!hasMore || loading}
             className="gap-1"
           >
-            Next
-            <ChevronRight className="w-4 h-4" />
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Loading...
+              </>
+            ) : (
+              <>
+                Next
+                <ChevronRight className="w-4 h-4" />
+              </>
+            )}
           </Button>
         </div>
       )}
