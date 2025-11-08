@@ -87,13 +87,27 @@ const ERC1155_ABI = [
 // Known Gravity NFT contracts that users commonly hold
 // Add more as discovered
 const KNOWN_GRAVITY_CONTRACTS: `0x${string}`[] = [
-  '0x7b64d4cc248fd06b95899a9b74c3ec27cb2d94c0', // Galxe - Horizons
+  // Galxe NFT Collections (most popular)
+  '0xcbe29f1a6685a90f68552988898baebb59ea4374', // Galxe - OAT (3.9M NFTs, 513K holders)
+  '0xf6b77432899d5c9c988c46742b2af9eb34352be3', // Galxe Web3 Score (500K NFTs)
+  '0x7b64d4cc248fd06b95899a9b74c3ec27cb2d94c0', // Galxe - Horizons (22K NFTs)
+  '0xca87f1f30fe4636b885401b301256cccf5912516', // Galxe - Genesis of Gravity Stargate Finance (66K NFTs)
+  '0x509badc4abe2d2e442d5c258123b55c7fc27481d', // Galxe - Genesis of Gravity Jumper (6K NFTs)
+  '0xfeeac5b657ad731d90d13dcd8f300607e6314433', // Galxe - Mission Web 3 (5.8K NFTs)
+  '0xf61e4ccc7220073e197a4d75dd96f9c9ea23ee32', // Galxe Art Campaign: Diaspora Dreamscape #8 (3.3K NFTs)
+  '0xefd9010fc626fc47fc8f291dcda7b2f486a59d6d', // Galxe - Genesis of Gravity Aspect Build Key (1.7K NFTs)
+  
+  // Other Popular Collections
   '0x474e8e9f3ca66ebd6338f70482a32f212d27efba', // The HI's
   '0x7a6d4b0fdc6613f419233fd8a2181fd56700bc3e', // Lumio
   '0x0db8e3fce764f45e828ef9eb47ac76d6b456a214', // Lumio Collection
   '0x4fa716c2bf5eb2ed2464f5cde11cee9ebf77f694', // Number
   '0x529e680ed9042765d1d3b306934193b7c6e8a924', // fresh collection
   '0x74316de712d9db0eb8c2f247ff7689154def6c7b', // The Shard Awakening Begins...
+  '0x46874edd92d5a33216fe2e151759ead76ff43747', // NomisScore (6.4K NFTs)
+  '0xed4ee325b1bbf7d7dd3fcf13ab2a61dfdbb71050', // Payment Id by SPACE ID (3K NFTs)
+  '0xafa5f9313f1f2b599173f24807a882f498be118c', // Merkly Hyperlane NFT (1.9K NFTs)
+  '0x00000000001594c61dd8a6804da9ab58ed2483ce', // NFTs2Me Owners (1.1K NFTs)
 ];
 
 export function useWalletAllNFTs(address: `0x${string}` | undefined) {
