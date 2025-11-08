@@ -1,0 +1,203 @@
+import { useState } from 'react';
+import { useAccount } from 'wagmi';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Scan, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { createPublicClient, http } from 'viem';
+import { gravityChain } from '@/config/wagmi';
+import { supabase } from '@/integrations/supabase/client';
+
+const ERC721_TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
+const ERC1155_TRANSFER_SINGLE_TOPIC = '0xc3d58168c5ae7397731d063d5bbf3d657854427343f4c083240f7aacaa2d0f62'
+
+const publicClient = createPublicClient({
+  chain: gravityChain,
+  transport: http()
+})
+
+async function scanWalletForCollections(walletAddress: string) {
+  const latest = Number(await publicClient.getBlockNumber())
+  const fromBlock = Math.max(0, latest - 100000)
+  
+  const collectionsFound = new Set<string>()
+  
+  // Query ERC721 Transfer events
+  const erc721Logs = await publicClient.getLogs({
+    fromBlock: BigInt(fromBlock),
+    toBlock: 'latest',
+    topics: [
+      ERC721_TRANSFER_TOPIC,
+      null,
+      `0x000000000000000000000000${walletAddress.slice(2).toLowerCase()}`
+    ]
+  })
+  
+  for (const log of erc721Logs) {
+    if (log.address) {
+      collectionsFound.add(log.address.toLowerCase())
+    }
+  }
+  
+  // Query ERC1155 Transfer events
+  const erc1155Logs = await publicClient.getLogs({
+    fromBlock: BigInt(fromBlock),
+    toBlock: 'latest',
+    topics: [
+      ERC1155_TRANSFER_SINGLE_TOPIC,
+      null,
+      null,
+      `0x000000000000000000000000${walletAddress.slice(2).toLowerCase()}`
+    ]
+  })
+  
+  for (const log of erc1155Logs) {
+    if (log.address) {
+      collectionsFound.add(log.address.toLowerCase())
+    }
+  }
+  
+  // Upsert to database
+  let newCollections = 0
+  for (const addr of collectionsFound) {
+    const { error } = await supabase
+      .from('public_contracts')
+      .upsert({
+        contract_address: addr,
+        contract_type: 'ERC721',
+        metadata: {
+          discoveredVia: 'user-wallet-scan',
+          walletAddress
+        }
+      }, {
+        onConflict: 'contract_address'
+      })
+    
+    if (!error) newCollections++
+  }
+  
+  return {
+    totalCollections: collectionsFound.size,
+    newCollections
+  }
+}
+
+export function WalletScanButton() {
+  const { address, isConnected } = useAccount();
+  const { toast } = useToast();
+  const [isScanning, setIsScanning] = useState(false);
+  const [scanResult, setScanResult] = useState<{
+    collections: number;
+    newCollections: number;
+  } | null>(null);
+
+  const handleScan = async () => {
+    if (!address) {
+      toast({
+        title: 'Wallet not connected',
+        description: 'Please connect your wallet first',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    setIsScanning(true);
+    setScanResult(null);
+
+    try {
+      const result = await scanWalletForCollections(address);
+      
+      setScanResult({
+        collections: result.totalCollections,
+        newCollections: result.newCollections
+      });
+
+      toast({
+        title: 'Wallet scan complete!',
+        description: `Found ${result.totalCollections} collections, added ${result.newCollections} new ones to the indexer`,
+      });
+    } catch (error) {
+      console.error('Error scanning wallet:', error);
+      toast({
+        title: 'Scan failed',
+        description: 'There was an error scanning your wallet. Please try again.',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsScanning(false);
+    }
+  };
+
+  return (
+    <Card className="border-green-500/20 bg-green-500/5">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Scan className="w-5 h-5 text-green-500" />
+          Contribute to Discovery
+        </CardTitle>
+        <CardDescription>
+          Help us find more NFT collections by scanning your wallet
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <p className="text-sm text-muted-foreground">
+          When you scan your wallet, we'll discover all the NFT collections you own and add them to our 
+          Open Market indexer. This helps everyone discover collections from across the Gravity ecosystem.
+        </p>
+
+        <Button 
+          onClick={handleScan} 
+          disabled={!isConnected || isScanning}
+          className="w-full"
+          size="lg"
+        >
+          {isScanning ? (
+            <>
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              Scanning your wallet...
+            </>
+          ) : (
+            <>
+              <Scan className="w-4 h-4 mr-2" />
+              Scan My Wallet
+            </>
+          )}
+        </Button>
+
+        {scanResult && (
+          <div className="mt-4 p-4 bg-green-500/10 border border-green-500/20 rounded-lg">
+            <div className="flex items-start gap-3">
+              <CheckCircle2 className="w-5 h-5 text-green-500 mt-0.5" />
+              <div className="flex-1 space-y-1">
+                <p className="text-sm font-medium text-green-600 dark:text-green-400">
+                  Scan successful!
+                </p>
+                <div className="text-xs text-muted-foreground space-y-1">
+                  <div className="flex justify-between">
+                    <span>Collections found:</span>
+                    <span className="font-mono font-semibold">{scanResult.collections}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>New collections added:</span>
+                    <span className="font-mono font-semibold text-green-600 dark:text-green-400">
+                      {scanResult.newCollections}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {!isConnected && (
+          <div className="flex items-start gap-2 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
+            <AlertCircle className="w-4 h-4 text-yellow-600 dark:text-yellow-400 mt-0.5" />
+            <p className="text-xs text-yellow-600 dark:text-yellow-400">
+              Connect your wallet to scan for NFT collections
+            </p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
