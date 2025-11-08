@@ -167,23 +167,26 @@ export function WalletScanButton() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Scan className="w-5 h-5 text-green-500" />
-          Contribute to Discovery
+          Scan Your Wallet
         </CardTitle>
         <CardDescription>
-          Help us find more NFT collections by scanning your wallet
+          Discover all NFT collections in your wallet and add them to the marketplace
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          When you scan your wallet, we'll discover all the NFT collections you own and add them to our 
-          Open Market indexer. This helps everyone discover collections from across the Gravity ecosystem.
-        </p>
+        <div className="p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg">
+          <p className="text-sm text-blue-600 dark:text-blue-400">
+            <strong>First time here?</strong> Click the button below to scan your wallet. 
+            This will discover all your NFT collections and make them visible in the "Wallet NFTs" tab.
+          </p>
+        </div>
 
         <Button 
           onClick={handleScan} 
           disabled={!isConnected || isScanning}
           className="w-full"
           size="lg"
+          variant={scanResult ? "outline" : "default"}
         >
           {isScanning ? (
             <>
@@ -193,7 +196,7 @@ export function WalletScanButton() {
           ) : (
             <>
               <Scan className="w-4 h-4 mr-2" />
-              Scan My Wallet
+              {scanResult ? 'Scan Again' : 'Scan My Wallet Now'}
             </>
           )}
         </Button>
