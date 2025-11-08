@@ -1,37 +1,19 @@
-import { useWalletNFTsPaginated } from "@/hooks/useWalletNFTsPaginated";
+import { useBlockchainNFTDiscovery } from "@/hooks/useBlockchainNFTDiscovery";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ExternalLink, Image as ImageIcon, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { ExternalLink, Image as ImageIcon, Loader2, DollarSign, Gavel, Sparkles } from "lucide-react";
+import { ListNFTDialog } from "./ListNFTDialog";
+import { CreateAuctionDialog } from "./CreateAuctionDialog";
 
 interface WalletNFTsSectionProps {
   address: `0x${string}` | undefined;
   isConnected: boolean;
 }
 
-const ITEMS_PER_PAGE = 12; // Show 12 NFTs per page (3x4 grid)
-
 export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionProps) {
-  const { nfts, loading, error, totalDiscovered, currentPage, hasMore, loadNextPage } = 
-    useWalletNFTsPaginated(address);
-
-  const totalPages = Math.ceil(totalDiscovered / ITEMS_PER_PAGE);
-
-  const goToNextPage = () => {
-    loadNextPage();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const goToPreviousPage = () => {
-    // Note: Previous page not supported yet - always forward only
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const goToPage = (page: number) => {
-    // Note: Jump to page not supported yet - always forward only
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const { nfts, loading, error, progress } = useBlockchainNFTDiscovery(address);
 
   if (!isConnected) {
     return (
@@ -73,33 +55,36 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
     );
   }
 
-  if (!loading && nfts.length === 0 && totalDiscovered === 0) {
+  if (!loading && nfts.length === 0) {
     return (
       <div className="text-center py-12">
         <ImageIcon className="w-16 h-16 mx-auto mb-4 text-muted-foreground/50" />
         <p className="text-muted-foreground">No NFTs found in this wallet on Gravity Chain</p>
+        <p className="text-xs text-muted-foreground mt-2">Scanned recent blockchain events</p>
       </div>
     );
   }
 
   return (
     <div>
-      {/* Header with pagination info */}
+      {/* Header with discovery info */}
       <div className="mb-4 flex items-center justify-between flex-wrap gap-2">
         <p className="text-sm text-muted-foreground">
-          {totalDiscovered > 0 ? (
+          {nfts.length > 0 ? (
             <>
-              Found <strong>{totalDiscovered}</strong> NFT{totalDiscovered !== 1 ? "s" : ""} total
-              {totalPages > 1 && (
-                <span className="ml-2">
-                  • Showing page {currentPage} of {totalPages}
-                </span>
-              )}
+              <Sparkles className="w-4 h-4 inline mr-1" />
+              Found <strong>{nfts.length}</strong> NFT{nfts.length !== 1 ? "s" : ""} on-chain
+              {loading && <span className="ml-2">(discovering more...)</span>}
             </>
           ) : (
             <span className="flex items-center gap-2">
               <Loader2 className="w-3 h-3 animate-spin" />
-              Discovering NFTs...
+              Scanning blockchain events...
+              {progress.total > 0 && (
+                <span className="text-xs">
+                  ({Math.round((progress.current / progress.total) * 100)}%)
+                </span>
+              )}
             </span>
           )}
         </p>
@@ -186,54 +171,38 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
                 <Badge variant="outline" className="text-xs">
                   {nft.standard}
                 </Badge>
+
+                {/* Marketplace Actions */}
+                <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t">
+                  <ListNFTDialog
+                    nftAddress={nft.contractAddress}
+                    tokenId={nft.tokenId}
+                    isERC1155={nft.standard === "ERC1155"}
+                    userBalance={nft.balance ? BigInt(nft.balance) : 1n}
+                  >
+                    <Button variant="outline" size="sm" className="w-full gap-1">
+                      <DollarSign className="w-3 h-3" />
+                      List
+                    </Button>
+                  </ListNFTDialog>
+
+                  <CreateAuctionDialog
+                    nftAddress={nft.contractAddress}
+                    tokenId={nft.tokenId}
+                    isERC1155={nft.standard === "ERC1155"}
+                    userBalance={nft.balance ? BigInt(nft.balance) : 1n}
+                  >
+                    <Button variant="outline" size="sm" className="w-full gap-1">
+                      <Gavel className="w-3 h-3" />
+                      Auction
+                    </Button>
+                  </CreateAuctionDialog>
+                </div>
               </div>
             </CardContent>
           </Card>
         ))}
       </div>
-      )}
-
-      {/* Pagination Controls */}
-      {totalPages > 1 && (
-        <div className="mt-6 flex items-center justify-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={goToPreviousPage}
-            disabled={currentPage === 1}
-            className="gap-1"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            Previous
-          </Button>
-
-          {/* Current Page Indicator */}
-          <div className="flex items-center gap-2 px-4">
-            <span className="text-sm text-muted-foreground">
-              Page {currentPage} of {totalPages}
-            </span>
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={goToNextPage}
-            disabled={!hasMore || loading}
-            className="gap-1"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Loading...
-              </>
-            ) : (
-              <>
-                Next
-                <ChevronRight className="w-4 h-4" />
-              </>
-            )}
-          </Button>
-        </div>
       )}
     </div>
   );
