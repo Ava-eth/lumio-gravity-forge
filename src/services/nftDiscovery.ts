@@ -52,12 +52,14 @@ export async function discoverNFTsByEvents(
   
   try {
     const latestBlock = await publicClient.getBlockNumber();
-    const fromBlock = options.fromBlock || latestBlock - 10000n; // Last ~10k blocks
+    const fromBlock = options.fromBlock || latestBlock - 100000n; // Last ~100k blocks (increased range)
     const toBlock = options.toBlock || latestBlock;
-    const blocksPerScan = options.blocksPerScan || 2000n; // Scan in chunks to avoid rate limits
+    const blocksPerScan = options.blocksPerScan || 5000n; // Scan in chunks to avoid rate limits
     
     let currentBlock = fromBlock;
     const totalBlocks = Number(toBlock - fromBlock);
+    
+    console.log(`🔍 Scanning blocks ${fromBlock} to ${toBlock} (${totalBlocks} blocks)`);
     
     while (currentBlock <= toBlock) {
       const endBlock = currentBlock + blocksPerScan > toBlock ? toBlock : currentBlock + blocksPerScan;
@@ -77,6 +79,8 @@ export async function discoverNFTsByEvents(
         fromBlock: currentBlock,
         toBlock: endBlock,
       });
+      
+      console.log(`  📦 Found ${erc721Logs.length} ERC721 transfers in blocks ${currentBlock}-${endBlock}`);
       
       // Process ERC721 transfers
       for (const log of erc721Logs) {
@@ -105,6 +109,8 @@ export async function discoverNFTsByEvents(
         toBlock: endBlock,
       });
       
+      console.log(`  📦 Found ${erc1155SingleLogs.length} ERC1155 transfers in blocks ${currentBlock}-${endBlock}`);
+      
       // Process ERC1155 single transfers
       for (const log of erc1155SingleLogs) {
         if (!log.address || !log.args.id) continue;
@@ -132,6 +138,9 @@ export async function discoverNFTsByEvents(
       
       currentBlock = endBlock + 1n;
     }
+    
+    console.log(`✅ Discovery complete! Found ${nftContracts.size} potential NFT contracts`);
+    console.log(`   Contracts:`, Array.from(nftContracts.keys()));
     
     // Now verify ownership by checking current balance for each token
     const verifiedContracts = new Map<Address, NFTContract>();

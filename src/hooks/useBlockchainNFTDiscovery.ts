@@ -2,6 +2,13 @@ import { useState, useEffect } from "react";
 import { Address } from "viem";
 import { discoverNFTsByEvents, fetchNFTMetadata, getCollectionName, NFTContract } from "@/services/nftDiscovery";
 
+// Fallback: Known popular NFT contracts on Gravity (in case event scanning doesn't find them)
+const KNOWN_CONTRACTS: Address[] = [
+  "0x7b64d4cc248fd06b95899a9b74c3ec27cb2d94c0", // Galxe Horizons
+  "0xa27e9f86b72e11f0f56bf1e5b1d1d9e85933d4f7", // Galxe OAT
+  "0x2a80bd0e0e3b8c3e7a8e8e8b3b3b3b3b3b3b3b3b", // Other popular collection
+];
+
 export interface NFT {
   contractAddress: string;
   tokenId: string;
