@@ -131,6 +131,13 @@ export type Database = {
             foreignKeyName: "activities_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
+            referencedRelation: "user_tracking_analytics"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "activities_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -239,6 +246,70 @@ export type Database = {
           xp_reward?: number
         }
         Relationships: []
+      }
+      bootcamp_signups: {
+        Row: {
+          collection_address: string
+          created_at: string | null
+          discord_link: string | null
+          full_name: string
+          id: string
+          is_verified: boolean | null
+          project_name: string
+          updated_at: string | null
+          user_id: string | null
+          verified_at: string | null
+          wallet_address: string
+        }
+        Insert: {
+          collection_address: string
+          created_at?: string | null
+          discord_link?: string | null
+          full_name: string
+          id?: string
+          is_verified?: boolean | null
+          project_name: string
+          updated_at?: string | null
+          user_id?: string | null
+          verified_at?: string | null
+          wallet_address: string
+        }
+        Update: {
+          collection_address?: string
+          created_at?: string | null
+          discord_link?: string | null
+          full_name?: string
+          id?: string
+          is_verified?: boolean | null
+          project_name?: string
+          updated_at?: string | null
+          user_id?: string | null
+          verified_at?: string | null
+          wallet_address?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bootcamp_signups_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "user_public_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bootcamp_signups_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "user_tracking_analytics"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "bootcamp_signups_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       chat_messages: {
         Row: {
@@ -472,6 +543,13 @@ export type Database = {
             foreignKeyName: "collections_creator_id_fkey"
             columns: ["creator_id"]
             isOneToOne: false
+            referencedRelation: "user_tracking_analytics"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "collections_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -592,6 +670,13 @@ export type Database = {
             foreignKeyName: "external_contracts_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
+            referencedRelation: "user_tracking_analytics"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "external_contracts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -653,7 +738,7 @@ export type Database = {
           id: string
           is_active: boolean
           listing_type: string
-          nft_id: string
+          nft_id: string | null
           platform_fee: number | null
           price: number
           reserve_price: number | null
@@ -679,7 +764,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           listing_type?: string
-          nft_id: string
+          nft_id?: string | null
           platform_fee?: number | null
           price: number
           reserve_price?: number | null
@@ -705,7 +790,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           listing_type?: string
-          nft_id?: string
+          nft_id?: string | null
           platform_fee?: number | null
           price?: number
           reserve_price?: number | null
@@ -729,6 +814,13 @@ export type Database = {
             foreignKeyName: "marketplace_items_buyer_id_fkey"
             columns: ["buyer_id"]
             isOneToOne: false
+            referencedRelation: "user_tracking_analytics"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "marketplace_items_buyer_id_fkey"
+            columns: ["buyer_id"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -745,6 +837,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "user_public_profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_items_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "user_tracking_analytics"
+            referencedColumns: ["user_id"]
           },
           {
             foreignKeyName: "marketplace_items_seller_id_fkey"
@@ -836,6 +935,7 @@ export type Database = {
           name: string | null
           owner_address: string
           price: number | null
+          seller_address: string | null
           token_id: number
           updated_at: string | null
         }
@@ -853,6 +953,7 @@ export type Database = {
           name?: string | null
           owner_address: string
           price?: number | null
+          seller_address?: string | null
           token_id: number
           updated_at?: string | null
         }
@@ -870,6 +971,7 @@ export type Database = {
           name?: string | null
           owner_address?: string
           price?: number | null
+          seller_address?: string | null
           token_id?: number
           updated_at?: string | null
         }
@@ -1072,6 +1174,13 @@ export type Database = {
             foreignKeyName: "nfts_creator_id_fkey"
             columns: ["creator_id"]
             isOneToOne: false
+            referencedRelation: "user_tracking_analytics"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "nfts_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -1081,6 +1190,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "user_public_profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nfts_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "user_tracking_analytics"
+            referencedColumns: ["user_id"]
           },
           {
             foreignKeyName: "nfts_owner_id_fkey"
@@ -1130,6 +1246,54 @@ export type Database = {
           total_sale_amount?: number | null
           transaction_hash?: string | null
           transaction_type?: string
+        }
+        Relationships: []
+      }
+      public_contracts: {
+        Row: {
+          contract_address: string
+          contract_name: string | null
+          contract_symbol: string | null
+          contract_type: string
+          created_at: string | null
+          first_seen_block: number | null
+          id: string
+          is_verified: boolean | null
+          last_synced_at: string | null
+          metadata: Json | null
+          owner_count: number | null
+          total_supply: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          contract_address: string
+          contract_name?: string | null
+          contract_symbol?: string | null
+          contract_type: string
+          created_at?: string | null
+          first_seen_block?: number | null
+          id?: string
+          is_verified?: boolean | null
+          last_synced_at?: string | null
+          metadata?: Json | null
+          owner_count?: number | null
+          total_supply?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          contract_address?: string
+          contract_name?: string | null
+          contract_symbol?: string | null
+          contract_type?: string
+          created_at?: string | null
+          first_seen_block?: number | null
+          id?: string
+          is_verified?: boolean | null
+          last_synced_at?: string | null
+          metadata?: Json | null
+          owner_count?: number | null
+          total_supply?: number | null
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -1525,6 +1689,13 @@ export type Database = {
             foreignKeyName: "user_contracts_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
+            referencedRelation: "user_tracking_analytics"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "user_contracts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -1561,6 +1732,13 @@ export type Database = {
             foreignKeyName: "user_follows_follower_id_fkey"
             columns: ["follower_id"]
             isOneToOne: false
+            referencedRelation: "user_tracking_analytics"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "user_follows_follower_id_fkey"
+            columns: ["follower_id"]
+            isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
@@ -1570,6 +1748,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "user_public_profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_follows_following_id_fkey"
+            columns: ["following_id"]
+            isOneToOne: false
+            referencedRelation: "user_tracking_analytics"
+            referencedColumns: ["user_id"]
           },
           {
             foreignKeyName: "user_follows_following_id_fkey"
@@ -1759,6 +1944,39 @@ export type Database = {
         }
         Relationships: []
       }
+      user_tracking_analytics: {
+        Row: {
+          collections_auctioned: number | null
+          collections_bought_from: number | null
+          collections_listed_from: number | null
+          collections_minted_from: number | null
+          collections_sold_from: number | null
+          deployed_collection_names: string[] | null
+          display_name: string | null
+          last_activity_time: string | null
+          last_auction_start_time: string | null
+          last_auction_won_time: string | null
+          last_deploy_time: string | null
+          last_list_time: string | null
+          last_mint_time: string | null
+          last_purchase_time: string | null
+          last_sale_time: string | null
+          total_auction_spent: number | null
+          total_auctions_started: number | null
+          total_auctions_won: number | null
+          total_collections_deployed: number | null
+          total_earned: number | null
+          total_listings: number | null
+          total_mints: number | null
+          total_purchases: number | null
+          total_sales: number | null
+          total_spent: number | null
+          user_id: string | null
+          user_joined_at: string | null
+          wallet_address: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       cache_floor_prices: { Args: never; Returns: undefined }
@@ -1815,27 +2033,39 @@ export type Database = {
           total_bids: number
         }[]
       }
+      get_bootcamp_signups: {
+        Args: { p_limit?: number; p_offset?: number; p_verified_only?: boolean }
+        Returns: {
+          avatar_url: string
+          collection_address: string
+          collection_name: string
+          created_at: string
+          discord_link: string
+          display_name: string
+          full_name: string
+          id: string
+          is_verified: boolean
+          project_name: string
+          user_id: string
+          verified_at: string
+          wallet_address: string
+        }[]
+      }
       get_collection_statistics: {
         Args: never
         Returns: {
-          avg_price: number
           collection_address: string
           collection_image: string
           collection_name: string
-          floor_change_12h: number
-          floor_change_24h: number
-          floor_change_3h: number
           floor_price: number
-          highest_sale: number
           listed_count: number
+          price_change_1h: number
+          price_change_24h: number
+          price_change_30d: number
+          price_change_7d: number
           total_holders: number
-          total_sales: number
           total_supply: number
           total_volume: number
-          volume_24h: number
-          volume_7d: number
-          volume_change_24h: number
-          volume_change_7d: number
         }[]
       }
       get_collection_stats: {
@@ -2119,6 +2349,45 @@ export type Database = {
           total_volume: number
         }[]
       }
+      get_user_tracking_analytics: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+          p_sort_by?: string
+          p_sort_order?: string
+        }
+        Returns: {
+          collections_auctioned: number
+          collections_bought_from: number
+          collections_listed_from: number
+          collections_minted_from: number
+          collections_sold_from: number
+          deployed_collection_names: string[]
+          display_name: string
+          last_activity_time: string
+          last_auction_start_time: string
+          last_auction_won_time: string
+          last_deploy_time: string
+          last_list_time: string
+          last_mint_time: string
+          last_purchase_time: string
+          last_sale_time: string
+          total_auction_spent: number
+          total_auctions_started: number
+          total_auctions_won: number
+          total_collections_deployed: number
+          total_earned: number
+          total_listings: number
+          total_mints: number
+          total_purchases: number
+          total_sales: number
+          total_spent: number
+          user_id: string
+          user_joined_at: string
+          wallet_address: string
+        }[]
+      }
       get_verified_creators: {
         Args: never
         Returns: {
@@ -2156,6 +2425,21 @@ export type Database = {
         Args: { contract_addr: string; wallet_addr: string }
         Returns: boolean
       }
+      log_user_activity: {
+        Args: {
+          p_activity_type: string
+          p_collection_address?: string
+          p_from_address?: string
+          p_nft_image_url?: string
+          p_nft_name?: string
+          p_price?: number
+          p_to_address?: string
+          p_token_id?: string
+          p_transaction_hash?: string
+          p_user_wallet: string
+        }
+        Returns: string
+      }
       recalculate_all_user_stats: {
         Args: never
         Returns: {
@@ -2174,6 +2458,8 @@ export type Database = {
           nfts_sold: number
         }[]
       }
+      refresh_user_tracking_analytics: { Args: never; Returns: undefined }
+      snapshot_floor_prices: { Args: never; Returns: undefined }
       update_nft_commission: {
         Args: {
           p_collection_address: string
@@ -2184,6 +2470,10 @@ export type Database = {
       }
       users_are_connected: {
         Args: { user1_wallet: string; user2_wallet: string }
+        Returns: boolean
+      }
+      verify_collection_ownership: {
+        Args: { p_collection_address: string; p_wallet_address: string }
         Returns: boolean
       }
     }

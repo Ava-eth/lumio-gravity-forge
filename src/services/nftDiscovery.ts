@@ -1,5 +1,6 @@
 import { createPublicClient, http, parseAbiItem, Address } from 'viem';
 import { defineChain } from 'viem';
+import { supabase } from '@/integrations/supabase/client';
 
 // Define Gravity Chain
 const gravityChain = defineChain({
@@ -33,6 +34,39 @@ export interface NFTContract {
   tokenIds: Set<bigint>;
   standard: 'ERC721' | 'ERC1155';
   balances?: Map<bigint, bigint>; // For ERC1155
+}
+
+/**
+ * Save discovered collection to database
+ */
+async function saveCollectionToDatabase(
+  contractAddress: Address,
+  standard: 'ERC721' | 'ERC1155',
+  name?: string,
+  symbol?: string
+) {
+  try {
+    const { error } = await supabase
+      .from('public_contracts')
+      .upsert({
+        contract_address: contractAddress.toLowerCase(),
+        contract_type: standard,
+        contract_name: name || 'Unknown Collection',
+        contract_symbol: symbol || '',
+        last_synced_at: new Date().toISOString(),
+      }, {
+        onConflict: 'contract_address',
+        ignoreDuplicates: false
+      });
+    
+    if (error) {
+      console.warn(`Failed to save collection ${contractAddress}:`, error);
+    } else {
+      console.log(`✅ Saved collection ${contractAddress} to database`);
+    }
+  } catch (err) {
+    console.warn(`Error saving collection ${contractAddress}:`, err);
+  }
 }
 
 /**
@@ -141,6 +175,17 @@ export async function discoverNFTsByEvents(
     
     console.log(`✅ Discovery complete! Found ${nftContracts.size} potential NFT contracts`);
     console.log(`   Contracts:`, Array.from(nftContracts.keys()));
+    
+    // Save discovered collections to database and get their names
+    for (const [address, contract] of nftContracts) {
+      try {
+        const name = await getCollectionName(address);
+        const symbol = await getCollectionSymbol(address);
+        await saveCollectionToDatabase(address, contract.standard, name, symbol);
+      } catch (err) {
+        console.warn(`Failed to fetch collection info for ${address}:`, err);
+      }
+    }
     
     // Now verify ownership by checking current balance for each token
     const verifiedContracts = new Map<Address, NFTContract>();
@@ -296,5 +341,28 @@ export async function getCollectionName(contractAddress: Address): Promise<strin
     return name;
   } catch (error) {
     return 'Unknown Collection';
+  }
+}
+
+/**
+ * Get collection symbol from contract
+ */
+export async function getCollectionSymbol(contractAddress: Address): Promise<string> {
+  try {
+    const symbol = await publicClient.readContract({
+      address: contractAddress,
+      abi: [{
+        inputs: [],
+        name: 'symbol',
+        outputs: [{ name: '', type: 'string' }],
+        stateMutability: 'view',
+        type: 'function',
+      }],
+      functionName: 'symbol',
+    }) as string;
+    
+    return symbol;
+  } catch (error) {
+    return '';
   }
 }
