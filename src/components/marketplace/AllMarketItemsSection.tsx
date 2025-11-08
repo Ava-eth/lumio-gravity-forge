@@ -1,13 +1,17 @@
 import { useOpenMarketAllItems } from "@/hooks/useOpenMarketAllItems";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ExternalLink, CheckCircle, XCircle, Clock, Pause } from "lucide-react";
+import { ExternalLink, CheckCircle, XCircle, Clock, Pause, ShoppingCart, DollarSign } from "lucide-react";
 import { formatEther } from "viem";
+import { BuyNFTDialog } from "./BuyNFTDialog";
+import { useAccount } from "wagmi";
 
 export function AllMarketItemsSection() {
   const { items, loading, error } = useOpenMarketAllItems();
+  const { address } = useAccount();
 
   if (loading) {
     return (
@@ -85,6 +89,7 @@ export function AllMarketItemsSection() {
               <TableHead>Seller</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Expires</TableHead>
+              <TableHead>Actions</TableHead>
               <TableHead className="w-[50px]"></TableHead>
             </TableRow>
           </TableHeader>
@@ -134,6 +139,27 @@ export function AllMarketItemsSection() {
                   {new Date(item.expiresAt).toLocaleDateString()}
                 </TableCell>
                 <TableCell>
+                  {item.status === "active" && item.seller.toLowerCase() !== address?.toLowerCase() && (
+                    <div className="flex gap-1">
+                      <BuyNFTDialog
+                        listingId={BigInt(item.listId)}
+                        price={BigInt(item.pricePerUnit)}
+                        maxQuantity={BigInt(item.quantity)}
+                        sellerAddress={item.seller}
+                        payToken={item.payToken as `0x${string}`}
+                      >
+                        <Button size="sm" variant="default" className="gap-1">
+                          <ShoppingCart className="w-3 h-3" />
+                          Buy
+                        </Button>
+                      </BuyNFTDialog>
+                    </div>
+                  )}
+                  {item.seller.toLowerCase() === address?.toLowerCase() && (
+                    <Badge variant="outline" className="text-xs">Your Listing</Badge>
+                  )}
+                </TableCell>
+                <TableCell>
                   <a
                     href={`https://explorer.gravity.xyz/tx/${item.transactionHash || ""}`}
                     target="_blank"
@@ -178,6 +204,27 @@ export function AllMarketItemsSection() {
               <div className="text-xs text-muted-foreground">
                 Expires: {new Date(item.expiresAt).toLocaleDateString()}
               </div>
+
+              {/* Actions */}
+              {item.status === "active" && item.seller.toLowerCase() !== address?.toLowerCase() && (
+                <div className="flex gap-2 pt-2">
+                  <BuyNFTDialog
+                    listingId={BigInt(item.listId)}
+                    price={BigInt(item.pricePerUnit)}
+                    maxQuantity={BigInt(item.quantity)}
+                    sellerAddress={item.seller}
+                    payToken={item.payToken as `0x${string}`}
+                  >
+                    <Button size="sm" variant="default" className="flex-1 gap-1">
+                      <ShoppingCart className="w-3 h-3" />
+                      Buy Now
+                    </Button>
+                  </BuyNFTDialog>
+                </div>
+              )}
+              {item.seller.toLowerCase() === address?.toLowerCase() && (
+                <Badge variant="outline" className="text-xs mt-2">Your Listing</Badge>
+              )}
             </div>
           </Card>
         ))}
