@@ -67,7 +67,7 @@ export function CreateAuctionDialog({
         (isPrivate ? allowedBidder : "0x0000000000000000000000000000000000000000") as `0x${string}`,
       ],
       value: listingFee,
-    });
+    } as any);
   };
 
   if (isSuccess) {
@@ -79,7 +79,7 @@ export function CreateAuctionDialog({
   }
 
   return (
-    <Dialog open={open} onValueChange={setOpen}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {children || (
           <Button variant="outline" className="w-full gap-2">
