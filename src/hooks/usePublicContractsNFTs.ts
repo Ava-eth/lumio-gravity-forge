@@ -120,11 +120,15 @@ async function getOwnedTokenIds(
   const tokenIds = new Set<bigint>();
 
   try {
-    // Scan last 20k blocks for Transfer events
+    console.log(`  📡 Scanning ${contractAddress} for tokens...`);
+    
+    // Scan last 50k blocks for Transfer events (increased range)
     const latest = await publicClient.getBlockNumber();
-    const scanRange = 20000n;
+    const scanRange = 50000n;
     const chunkSize = 2000n;
     const fromBlock = latest > scanRange ? latest - scanRange : 0n;
+
+    console.log(`  📊 Scanning blocks ${fromBlock} to ${latest}`);
 
     for (let start = fromBlock; start <= latest; start += chunkSize) {
       const end = start + chunkSize - 1n > latest ? latest : start + chunkSize - 1n;
@@ -151,6 +155,7 @@ async function getOwnedTokenIds(
           toBlock: end,
         });
 
+        console.log(`    Found ${logs.length} ERC1155 TransferSingle events in blocks ${start}-${end}`);
         for (const log of logs) {
           if (log.args.id) {
             tokenIds.add(log.args.id);
@@ -178,6 +183,7 @@ async function getOwnedTokenIds(
           toBlock: end,
         });
 
+        console.log(`    Found ${batchLogs.length} ERC1155 TransferBatch events in blocks ${start}-${end}`);
         for (const log of batchLogs) {
           if (log.args.ids) {
             for (const id of log.args.ids) {
@@ -205,6 +211,7 @@ async function getOwnedTokenIds(
           toBlock: end,
         });
 
+        console.log(`    Found ${logs.length} ERC721 Transfer events in blocks ${start}-${end}`);
         for (const log of logs) {
           if (log.args.tokenId) {
             tokenIds.add(log.args.tokenId);
@@ -214,8 +221,10 @@ async function getOwnedTokenIds(
 
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
+
+    console.log(`  ✅ Found ${tokenIds.size} potential token IDs (will verify ownership)`);
   } catch (error) {
-    console.error(`Error fetching token IDs for ${contractAddress}:`, error);
+    console.error(`  ❌ Error fetching token IDs for ${contractAddress}:`, error);
   }
 
   return tokenIds;
@@ -239,7 +248,9 @@ async function verifyOwnership(
         args: [walletAddress, tokenId],
       } as any) as bigint;
 
-      return { owned: balance > 0n, balance };
+      const owned = balance > 0n;
+      console.log(`    🔍 Token #${tokenId} balance: ${balance} (owned: ${owned})`);
+      return { owned, balance };
     } else {
       const owner = await publicClient.readContract({
         address: contractAddress,
@@ -248,9 +259,12 @@ async function verifyOwnership(
         args: [tokenId],
       } as any) as Address;
 
-      return { owned: owner.toLowerCase() === walletAddress.toLowerCase() };
+      const owned = owner.toLowerCase() === walletAddress.toLowerCase();
+      console.log(`    🔍 Token #${tokenId} owner: ${owner} (owned by us: ${owned})`);
+      return { owned };
     }
   } catch (error) {
+    console.log(`    ❌ Token #${tokenId} ownership check failed:`, error);
     return { owned: false };
   }
 }
@@ -310,6 +324,8 @@ export function usePublicContractsNFTs(walletAddress: Address | undefined) {
             const contractAddress = contract.contract_address as Address;
             const isERC1155 = contract.contract_type === "ERC1155";
 
+            console.log(`\n🔎 Processing contract: ${contractAddress} (${contract.contract_type})`);
+
             // Get collection name
             let collectionName = "Unknown Collection";
             try {
@@ -319,12 +335,15 @@ export function usePublicContractsNFTs(walletAddress: Address | undefined) {
                   abi: ERC721_ABI,
                   functionName: 'name'
                 } as any) as string;
+                console.log(`  📛 Collection name: ${collectionName}`);
               } else {
                 const metadata = contract.metadata as any;
                 collectionName = metadata?.name || "ERC1155 Collection";
+                console.log(`  📛 Collection name: ${collectionName} (from metadata)`);
               }
             } catch {
               collectionName = `Collection ${contractAddress.slice(0, 6)}...`;
+              console.log(`  ⚠️  Could not fetch collection name, using: ${collectionName}`);
             }
 
             // Get token IDs owned by this wallet
@@ -334,13 +353,20 @@ export function usePublicContractsNFTs(walletAddress: Address | undefined) {
               isERC1155
             );
 
-            console.log(
-              `Found ${tokenIds.size} tokens in ${collectionName} for wallet`
-            );
+            console.log(`  ✅ Found ${tokenIds.size} tokens in ${collectionName} for wallet`);
+
+            if (tokenIds.size === 0) {
+              console.log(`  ⏭️  Skipping contract (no tokens found)`);
+              processed++;
+              setProgress({ current: processed, total: contracts.length });
+              continue;
+            }
 
             // Fetch metadata for each owned token
             for (const tokenId of tokenIds) {
               if (isCancelled) break;
+
+              console.log(`  🔍 Checking ownership of token #${tokenId}...`);
 
               // Verify ownership
               const { owned, balance } = await verifyOwnership(
@@ -350,10 +376,15 @@ export function usePublicContractsNFTs(walletAddress: Address | undefined) {
                 isERC1155
               );
 
-              if (!owned) continue;
+              if (!owned) {
+                console.log(`  ⏭️  Token #${tokenId} not owned, skipping`);
+                continue;
+              }
 
               try {
                 let metadata: NFTMetadata | null = null;
+
+                console.log(`  📥 Fetching metadata for token #${tokenId}...`);
 
                 // Get token URI
                 if (isERC1155) {
@@ -363,6 +394,7 @@ export function usePublicContractsNFTs(walletAddress: Address | undefined) {
                     functionName: 'uri',
                     args: [tokenId]
                   } as any) as string;
+                  console.log(`    URI: ${uri}`);
                   metadata = await fetchMetadataFromURI(uri);
                 } else {
                   const uri = await publicClient.readContract({
@@ -371,8 +403,11 @@ export function usePublicContractsNFTs(walletAddress: Address | undefined) {
                     functionName: 'tokenURI',
                     args: [tokenId]
                   } as any) as string;
+                  console.log(`    URI: ${uri}`);
                   metadata = await fetchMetadataFromURI(uri);
                 }
+
+                console.log(`  ✅ Added NFT: ${metadata?.name || `Token #${tokenId}`}`);
 
                 allNFTs.push({
                   contractAddress,
