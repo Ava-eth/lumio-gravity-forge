@@ -2140,3 +2140,173 @@ export const NFT_STAKING_CONFIG = {
     },
   ],
 } as const;
+
+// Open Market Contract Configuration
+// Multi-standard NFT marketplace (ERC721 + ERC1155)
+// Supports listings, auctions, and offers
+export const OPEN_MARKET_CONFIG = {
+  address: "0x15485077f70c0d79C044623153D452F1f450bCA1",
+  abi: [
+    // Events
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "seller", type: "address" },
+        { indexed: true, internalType: "address", name: "token", type: "address" },
+        { indexed: true, internalType: "uint256", name: "tokenId", type: "uint256" },
+        { indexed: false, internalType: "address", name: "payToken", type: "address" },
+        { indexed: false, internalType: "uint256", name: "pricePerUnit", type: "uint256" },
+        { indexed: false, internalType: "uint256", name: "expiresAt", type: "uint256" },
+        { indexed: false, internalType: "bool", name: "verified", type: "bool" },
+      ],
+      name: "Listed",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "uint256", name: "listId", type: "uint256" },
+        { indexed: true, internalType: "address", name: "buyer", type: "address" },
+        { indexed: false, internalType: "uint256", name: "amount", type: "uint256" },
+      ],
+      name: "Bought",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "uint256", name: "listId", type: "uint256" },
+      ],
+      name: "Canceled",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "uint256", name: "listId", type: "uint256" },
+        { indexed: true, internalType: "address", name: "buyer", type: "address" },
+        { indexed: false, internalType: "address", name: "payToken", type: "address" },
+        { indexed: false, internalType: "uint256", name: "pricePerUnit", type: "uint256" },
+        { indexed: false, internalType: "uint256", name: "quantity", type: "uint256" },
+      ],
+      name: "OfferCreated",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "uint256", name: "listId", type: "uint256" },
+        { indexed: false, internalType: "uint256", name: "offerId", type: "uint256" },
+      ],
+      name: "OfferAccepted",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "uint256", name: "listId", type: "uint256" },
+        { indexed: false, internalType: "uint256", name: "offerId", type: "uint256" },
+      ],
+      name: "OfferCanceled",
+      type: "event",
+    },
+    // View functions
+    {
+      inputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      name: "listings",
+      outputs: [
+        { internalType: "address", name: "seller", type: "address" },
+        { internalType: "address", name: "token", type: "address" },
+        { internalType: "uint256", name: "tokenId", type: "uint256" },
+        { internalType: "address", name: "payToken", type: "address" },
+        { internalType: "uint256", name: "pricePerUnit", type: "uint256" },
+        { internalType: "uint256", name: "quantity", type: "uint256" },
+        { internalType: "uint256", name: "expiresAt", type: "uint256" },
+        { internalType: "bool", name: "verified", type: "bool" },
+        { internalType: "bool", name: "isPrivate", type: "bool" },
+        { internalType: "address", name: "allowedBuyer", type: "address" },
+      ],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "nextListId",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "address", name: "", type: "address" }],
+      name: "verifiedCollections",
+      outputs: [{ internalType: "bool", name: "", type: "bool" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    // Main functions
+    {
+      inputs: [
+        { internalType: "address", name: "token", type: "address" },
+        { internalType: "uint256", name: "tokenId", type: "uint256" },
+        { internalType: "address", name: "payToken", type: "address" },
+        { internalType: "uint256", name: "pricePerUnit", type: "uint256" },
+        { internalType: "uint256", name: "quantity", type: "uint256" },
+        { internalType: "uint256", name: "expiresAt", type: "uint256" },
+      ],
+      name: "list",
+      outputs: [],
+      stateMutability: "payable",
+      type: "function",
+    },
+    {
+      inputs: [
+        { internalType: "uint256", name: "listId", type: "uint256" },
+        { internalType: "uint256", name: "amount", type: "uint256" },
+      ],
+      name: "buy",
+      outputs: [],
+      stateMutability: "payable",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "uint256", name: "listId", type: "uint256" }],
+      name: "cancelListing",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
+      inputs: [
+        { internalType: "uint256", name: "listId", type: "uint256" },
+        { internalType: "address", name: "payToken", type: "address" },
+        { internalType: "uint256", name: "pricePerUnit", type: "uint256" },
+        { internalType: "uint256", name: "quantity", type: "uint256" },
+      ],
+      name: "makeOffer",
+      outputs: [],
+      stateMutability: "payable",
+      type: "function",
+    },
+    {
+      inputs: [
+        { internalType: "uint256", name: "listId", type: "uint256" },
+        { internalType: "uint256", name: "offerId", type: "uint256" },
+      ],
+      name: "acceptOffer",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
+      inputs: [
+        { internalType: "uint256", name: "listId", type: "uint256" },
+        { internalType: "uint256", name: "offerId", type: "uint256" },
+      ],
+      name: "cancelOffer",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+  ],
+} as const;
+
