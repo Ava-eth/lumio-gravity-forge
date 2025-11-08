@@ -27,6 +27,7 @@ import AuthCallback from "./pages/AuthCallback";
 import LumioBot from "./pages/LumioBot";
 import CollectionProfile from "./pages/CollectionProfile";
 import { BootcampPage } from "./pages/Bootcamp";
+import OpenMarketTest from "./pages/OpenMarketTest";
 
 // Set to true to enable maintenance mode
 const MAINTENANCE_MODE = false;
@@ -79,6 +80,7 @@ const App = () => {
               <Route path="/games" element={<Games />} />
               <Route path="/auth/callback" element={<AuthCallback />} />
               <Route path="/lumio-bot" element={<LumioBot />} />
+              <Route path="/omp-test" element={<OpenMarketTest />} />
 
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
