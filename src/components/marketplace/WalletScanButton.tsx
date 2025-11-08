@@ -18,43 +18,53 @@ const publicClient = createPublicClient({
 
 async function scanWalletForCollections(walletAddress: string) {
   const latest = Number(await publicClient.getBlockNumber())
-  const fromBlock = Math.max(0, latest - 100000)
+  const scanRange = 10000 // Last 10k blocks
+  const chunkSize = 2000 // RPC limit is 2K blocks per request
+  const fromBlock = Math.max(0, latest - scanRange)
   
   const collectionsFound = new Set<string>()
   
-  // Query ERC721 Transfer events
-  const erc721Logs = await publicClient.getLogs({
-    fromBlock: BigInt(fromBlock),
-    toBlock: 'latest',
-    topics: [
-      ERC721_TRANSFER_TOPIC,
-      null,
-      `0x000000000000000000000000${walletAddress.slice(2).toLowerCase()}`
-    ]
-  })
-  
-  for (const log of erc721Logs) {
-    if (log.address) {
-      collectionsFound.add(log.address.toLowerCase())
+  // Scan in chunks to avoid RPC limits
+  for (let start = fromBlock; start <= latest; start += chunkSize) {
+    const end = Math.min(start + chunkSize - 1, latest)
+    
+    // Query ERC721 Transfer events
+    const erc721Logs = await publicClient.getLogs({
+      fromBlock: BigInt(start),
+      toBlock: BigInt(end),
+      topics: [
+        ERC721_TRANSFER_TOPIC,
+        null,
+        `0x000000000000000000000000${walletAddress.slice(2).toLowerCase()}`
+      ]
+    })
+    
+    for (const log of erc721Logs) {
+      if (log.address) {
+        collectionsFound.add(log.address.toLowerCase())
+      }
     }
-  }
-  
-  // Query ERC1155 Transfer events
-  const erc1155Logs = await publicClient.getLogs({
-    fromBlock: BigInt(fromBlock),
-    toBlock: 'latest',
-    topics: [
-      ERC1155_TRANSFER_SINGLE_TOPIC,
-      null,
-      null,
-      `0x000000000000000000000000${walletAddress.slice(2).toLowerCase()}`
-    ]
-  })
-  
-  for (const log of erc1155Logs) {
-    if (log.address) {
-      collectionsFound.add(log.address.toLowerCase())
+    
+    // Query ERC1155 Transfer events
+    const erc1155Logs = await publicClient.getLogs({
+      fromBlock: BigInt(start),
+      toBlock: BigInt(end),
+      topics: [
+        ERC1155_TRANSFER_SINGLE_TOPIC,
+        null,
+        null,
+        `0x000000000000000000000000${walletAddress.slice(2).toLowerCase()}`
+      ]
+    })
+    
+    for (const log of erc1155Logs) {
+      if (log.address) {
+        collectionsFound.add(log.address.toLowerCase())
+      }
     }
+    
+    // Small delay to avoid rate limiting
+    await new Promise(resolve => setTimeout(resolve, 100))
   }
   
   // Upsert to database
