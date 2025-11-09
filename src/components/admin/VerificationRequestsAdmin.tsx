@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { CheckCircle, XCircle, Clock, ExternalLink, Shield, AlertTriangle } from 'lucide-react';
+import { CheckCircle, XCircle, Clock, ExternalLink, Shield, AlertTriangle, Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useWriteContract, useAccount, useReadContract } from 'wagmi';
 import { OPEN_MARKET_CONFIG } from '@/config/contracts';
@@ -256,6 +256,38 @@ export function VerificationRequestsAdmin() {
     }
   };
 
+  const handleDeleteRequest = async (requestId: string) => {
+    if (!confirm('Are you sure you want to delete this verification request? This action cannot be undone.')) {
+      return;
+    }
+
+    setIsProcessing(true);
+    try {
+      const { error } = await supabase
+        .from('collection_verification_requests')
+        .delete()
+        .eq('id', requestId);
+
+      if (error) throw error;
+
+      toast({
+        title: 'Request Deleted',
+        description: 'Verification request has been removed',
+      });
+
+      fetchRequests();
+    } catch (error: any) {
+      console.error('Error deleting request:', error);
+      toast({
+        title: 'Delete Failed',
+        description: error.message || 'Failed to delete request',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'pending':
@@ -347,6 +379,7 @@ export function VerificationRequestsAdmin() {
                 size="sm"
                 onClick={() => openReviewDialog(request, 'approve')}
                 className="flex-1"
+                disabled={isProcessing}
               >
                 <CheckCircle className="w-4 h-4 mr-2" />
                 Approve
@@ -356,6 +389,7 @@ export function VerificationRequestsAdmin() {
                 size="sm"
                 onClick={() => openReviewDialog(request, 'reject')}
                 className="flex-1"
+                disabled={isProcessing}
               >
                 <XCircle className="w-4 h-4 mr-2" />
                 Reject
@@ -363,16 +397,40 @@ export function VerificationRequestsAdmin() {
             </>
           )}
           {request.status === 'approved' && (
+            <div className="flex gap-2 w-full">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleVerifyOnChain(request)}
+                disabled={isProcessing || !isContractOwner}
+                className="flex-1"
+                title={!isContractOwner ? 'Only contract owner can verify on-chain' : 'Verify collection on blockchain'}
+              >
+                <Shield className="w-4 h-4 mr-2" />
+                {isProcessing ? 'Verifying...' : 'Verify On-Chain'}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => handleDeleteRequest(request.id)}
+                disabled={isProcessing}
+                className="text-destructive hover:text-destructive"
+                title="Delete this request"
+              >
+                <XCircle className="w-4 h-4" />
+              </Button>
+            </div>
+          )}
+          {(request.status === 'rejected') && (
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
-              onClick={() => handleVerifyOnChain(request)}
-              disabled={isProcessing || !isContractOwner}
-              className="w-full"
-              title={!isContractOwner ? 'Only contract owner can verify on-chain' : 'Verify collection on blockchain'}
+              onClick={() => handleDeleteRequest(request.id)}
+              disabled={isProcessing}
+              className="w-full text-destructive hover:text-destructive"
             >
-              <Shield className="w-4 h-4 mr-2" />
-              {isProcessing ? 'Verifying...' : 'Verify On-Chain'}
+              <XCircle className="w-4 h-4 mr-2" />
+              Delete Request
             </Button>
           )}
         </div>
@@ -502,11 +560,22 @@ export function VerificationRequestsAdmin() {
             </div>
 
             {actionType === 'approve' && (
-              <div className="text-sm bg-blue-500/10 border border-blue-500/20 rounded-md p-3">
-                <strong className="text-blue-600 dark:text-blue-400">Note:</strong>
-                <p className="text-muted-foreground mt-1">
-                  Approving this request will update the database and verify the collection on-chain.
-                </p>
+              <div className="text-sm bg-blue-500/10 border border-blue-500/20 rounded-md p-3 space-y-2">
+                <div>
+                  <strong className="text-blue-600 dark:text-blue-400">Open Marketplace Verification:</strong>
+                  <p className="text-muted-foreground mt-1">
+                    This will approve the collection for the <strong>Open Marketplace</strong> (external NFT collections).
+                  </p>
+                </div>
+                {isContractOwner ? (
+                  <p className="text-xs text-green-600 dark:text-green-400">
+                    ✓ You are the contract owner - Collection will be verified on-chain immediately
+                  </p>
+                ) : (
+                  <p className="text-xs text-orange-600 dark:text-orange-400">
+                    ⚠️ Request will be approved in database. Contract owner must verify on-chain separately.
+                  </p>
+                )}
               </div>
             )}
           </div>

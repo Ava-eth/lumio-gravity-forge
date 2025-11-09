@@ -122,7 +122,7 @@ export default function Admin() {
     { id: 'fees' as AdminView, label: 'Platform Fees', icon: DollarSign },
     { id: 'users' as AdminView, label: 'Users & Admins', icon: Users },
     { id: 'tracking' as AdminView, label: 'User Tracking', icon: BarChart3 },
-    { id: 'verification' as AdminView, label: 'Verification', icon: CheckCircle2 },
+    { id: 'verification' as AdminView, label: 'Lumio Verification', icon: CheckCircle2 },
     { id: 'open-marketplace-verification' as AdminView, label: 'Open Market Verify', icon: Shield },
     { id: 'support' as AdminView, label: 'Support Tickets', icon: MessageCircle },
     { id: 'public' as AdminView, label: 'Public Contracts', icon: Globe },
@@ -229,15 +229,31 @@ export default function Admin() {
       case 'tracking':
         return <UserTracking />;
       case 'verification':
-        return <CollectionVerificationManager />;
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">Lumio Marketplace Verification</h2>
+              <p className="text-muted-foreground mt-1">
+                Verify Lumio factory collections for the main marketplace
+              </p>
+            </div>
+            <CollectionVerificationManager />
+          </div>
+        );
       case 'open-marketplace-verification':
         return (
           <div className="space-y-6">
             <div>
               <h2 className="text-3xl font-bold">Open Marketplace Verification</h2>
               <p className="text-muted-foreground mt-1">
-                Review and approve collection verification requests for the Open Marketplace
+                Review and approve verification requests for <strong>external NFT collections</strong> on the Open Marketplace
               </p>
+              <div className="mt-3 p-3 bg-blue-500/10 border border-blue-500/20 rounded-md text-sm">
+                <p className="text-blue-600 dark:text-blue-400">
+                  <strong>Note:</strong> This is separate from the main Lumio Marketplace verification. 
+                  The Open Marketplace allows users to list NFTs from any external collection (not created through Lumio factory).
+                </p>
+              </div>
             </div>
             <VerificationRequestsAdmin />
           </div>
