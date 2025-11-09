@@ -43,15 +43,7 @@ export function VerificationRequestsAdmin() {
   // Check the contract owner
   const { data: contractOwner } = useReadContract({
     address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-    abi: [
-      {
-        inputs: [],
-        name: 'owner',
-        outputs: [{ internalType: 'address', name: '', type: 'address' }],
-        stateMutability: 'view',
-        type: 'function',
-      },
-    ] as const,
+    abi: OPEN_MARKET_CONFIG.abi,
     functionName: 'owner',
     chainId: gravityChain.id,
   });
