@@ -2307,6 +2307,17 @@ export const OPEN_MARKET_CONFIG = {
       stateMutability: "nonpayable",
       type: "function",
     },
+    // Admin functions
+    {
+      inputs: [
+        { internalType: "address", name: "token", type: "address" },
+        { internalType: "bool", name: "isVerified", type: "bool" },
+      ],
+      name: "setCollectionVerified",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
   ],
 } as const;
 

@@ -10,6 +10,7 @@ import { ERC20TokensManager } from '@/components/admin/ERC20TokensManager';
 import { AdminBootcamp } from '@/components/admin/AdminBootcamp';
 import { AdminRewardClaims } from '@/components/admin/AdminRewardClaims';
 import CollectionVerificationManager from '@/components/admin/CollectionVerificationManager';
+import { VerificationRequestsAdmin } from '@/components/admin/VerificationRequestsAdmin';
 import UserTracking from '@/components/admin/UserTracking';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -50,6 +51,7 @@ type AdminView =
   | 'analytics'
   | 'tracking'
   | 'verification'
+  | 'open-marketplace-verification'
   | 'support'
   | 'public'
   | 'contracts'
@@ -121,6 +123,7 @@ export default function Admin() {
     { id: 'users' as AdminView, label: 'Users & Admins', icon: Users },
     { id: 'tracking' as AdminView, label: 'User Tracking', icon: BarChart3 },
     { id: 'verification' as AdminView, label: 'Verification', icon: CheckCircle2 },
+    { id: 'open-marketplace-verification' as AdminView, label: 'Open Market Verify', icon: Shield },
     { id: 'support' as AdminView, label: 'Support Tickets', icon: MessageCircle },
     { id: 'public' as AdminView, label: 'Public Contracts', icon: Globe },
     { id: 'tokens' as AdminView, label: 'ERC20 Tokens', icon: Coins },
@@ -227,6 +230,18 @@ export default function Admin() {
         return <UserTracking />;
       case 'verification':
         return <CollectionVerificationManager />;
+      case 'open-marketplace-verification':
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">Open Marketplace Verification</h2>
+              <p className="text-muted-foreground mt-1">
+                Review and approve collection verification requests for the Open Marketplace
+              </p>
+            </div>
+            <VerificationRequestsAdmin />
+          </div>
+        );
       case 'support':
         return <SupportTicketsManager />;
       case 'public':
