@@ -135,8 +135,8 @@ export function VerificationRequestsAdmin() {
         description: `Request ${actionType === 'approve' ? 'approved' : 'rejected'} in database`,
       });
 
-      // If approving, also verify on-chain
-      if (actionType === 'approve') {
+      // If approving AND user is contract owner, also verify on-chain
+      if (actionType === 'approve' && isContractOwner) {
         toast({
           title: 'Verifying On-Chain',
           description: 'Please confirm the transaction to verify the collection on the blockchain...',
@@ -159,22 +159,19 @@ export function VerificationRequestsAdmin() {
         } catch (contractError: any) {
           console.error('Contract error:', contractError);
           
-          // Check if it's an ownership error
-          if (contractError.message?.includes('Ownable') || contractError.message?.includes('owner')) {
-            toast({
-              title: 'Permission Denied',
-              description: 'Only the Open Marketplace contract owner can verify collections. Your wallet is not the contract owner.',
-              variant: 'destructive',
-            });
-          } else {
-            toast({
-              title: 'On-Chain Verification Failed',
-              description: contractError.shortMessage || contractError.message || 'Failed to verify on-chain. The request is approved in database but needs manual on-chain verification.',
-              variant: 'destructive',
-            });
-          }
-          throw contractError;
+          toast({
+            title: 'On-Chain Verification Failed',
+            description: contractError.shortMessage || contractError.message || 'Failed to verify on-chain. The request is approved in database but needs manual on-chain verification.',
+            variant: 'destructive',
+          });
+          // Don't throw - allow dialog to close, request is approved in DB
         }
+      } else if (actionType === 'approve' && !isContractOwner) {
+        // Approved in database but not contract owner
+        toast({
+          title: 'Approved in Database',
+          description: 'Request approved. Contract owner needs to verify on-chain.',
+        });
       } else {
         toast({
           title: 'Request Rejected',
@@ -189,14 +186,11 @@ export function VerificationRequestsAdmin() {
       fetchRequests(); // Refresh the list
     } catch (error: any) {
       console.error('Error reviewing request:', error);
-      // Don't show another toast if we already showed one above
-      if (!error.message?.includes('Ownable') && !error.message?.includes('owner')) {
-        toast({
-          title: 'Error',
-          description: error.message || 'Failed to process request',
-          variant: 'destructive',
-        });
-      }
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to process request',
+        variant: 'destructive',
+      });
     } finally {
       setIsProcessing(false);
     }
