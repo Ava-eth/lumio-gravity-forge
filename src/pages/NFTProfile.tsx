@@ -15,13 +15,15 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { ArrowLeft, Share2, ShoppingCart, ExternalLink, Heart, DollarSign, Tag, Users } from "lucide-react";
 import { useMarketplace } from "@/hooks/useMarketplace";
+import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
+import { useIsLumioCollection } from "@/hooks/useIsLumioCollection";
 import { useWallet } from "@/hooks/useWallet";
 import { useMarketplaceListing } from "@/hooks/useMarketplaceListings";
 import { useToast } from "@/hooks/use-toast";
 import { formatEther, parseEther } from "viem";
 import { useNFTLike } from "@/hooks/useNFTLike";
 import { useNFTView } from "@/hooks/useNFTView";
-import { MARKETPLACE_CONTRACT_ADDRESS } from "@/config/contracts";
+import { MARKETPLACE_CONTRACT_ADDRESS, OPEN_MARKET_CONFIG } from "@/config/contracts";
 import { gravityChain } from "@/config/wagmi";
 import { MakeOfferDialog } from "@/components/marketplace/MakeOfferDialog";
 import { NFTOffersDisplay } from "@/components/marketplace/NFTOffersDisplay";
@@ -63,7 +65,18 @@ export default function NFTProfile() {
   const { toast } = useToast();
   const publicClient = usePublicClient();
   const { isConnected, address } = useWallet();
-  const { buyNFT, isPending, listNFT, createAuction } = useMarketplace();
+  
+  // Detect if collection is from Lumio factory or external
+  const { isLumioCollection, isLoading: isCheckingCollection } = useIsLumioCollection(collectionAddress || '');
+  
+  // Use appropriate marketplace based on collection type
+  const lumioMarketplace = useMarketplace();
+  const openMarketplace = useOpenMarketplace();
+  
+  // Select marketplace functions based on collection type
+  const { buyNFT, isPending: lumioIsPending, listNFT, createAuction } = lumioMarketplace;
+  const isPending = isLumioCollection ? lumioIsPending : openMarketplace.isPending;
+  
   const { writeContractAsync } = useWriteContract();
 
   const [metadata, setMetadata] = useState<any>(null);
@@ -155,7 +168,14 @@ export default function NFTProfile() {
 
   const handleBuy = async () => {
     if (!listing || !collectionAddress) return;
-    await buyNFT(collectionAddress as `0x${string}`, BigInt(tokenId!), listing.price);
+    
+    if (isLumioCollection) {
+      // Use Main Marketplace for Lumio collections
+      await buyNFT(collectionAddress as `0x${string}`, BigInt(tokenId!), listing.price);
+    } else {
+      // Use Open Marketplace for external collections
+      await buyNFT(collectionAddress as `0x${string}`, BigInt(tokenId!), listing.price);
+    }
   };
 
   const handleShare = async () => {
@@ -210,7 +230,10 @@ export default function NFTProfile() {
         address: collectionAddress as `0x${string}`,
         abi: ERC721_APPROVE_ABI,
         functionName: "approve",
-        args: [MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`, tokenIdBigInt],
+        args: [
+          (isLumioCollection ? MARKETPLACE_CONTRACT_ADDRESS : OPEN_MARKET_CONFIG.address) as `0x${string}`, 
+          tokenIdBigInt
+        ],
         account: address as `0x${string}`,
         chain: gravityChain,
       });
@@ -227,15 +250,23 @@ export default function NFTProfile() {
       setApprovalStep('listing');
       
       // Log exact values being sent to contract
+      const platformFee = isLumioCollection ? 0.025 : 0.10;
+      const listingFee = isLumioCollection ? 0 : 5;
+      
       console.log('📝 LISTING NFT:', {
+        collectionType: isLumioCollection ? 'Lumio Factory' : 'External Collection',
+        marketplace: isLumioCollection ? 'Main Marketplace' : 'Open Marketplace',
         priceInput: listingForm.price,
         priceInWei: price.toString(),
         priceInG: parseFloat(listingForm.price),
+        platformFeePercentage: `${platformFee * 100}%`,
+        listingFeeInG: listingFee,
         thisIsWhatBuyersWillPay: parseFloat(listingForm.price),
-        sellerWillReceive: parseFloat(listingForm.price) * 0.975
+        sellerWillReceive: parseFloat(listingForm.price) * (1 - platformFee)
       });
       
       if (listingForm.listing_type === "auction") {
+        // Auctions only supported for Lumio collections
         const duration = BigInt(parseInt(listingForm.auction_duration) * 3600);
         await createAuction(
           collectionAddress,
@@ -246,13 +277,24 @@ export default function NFTProfile() {
           listingForm.allowedAddress || "0x0000000000000000000000000000000000000000",
         );
       } else {
-        await listNFT(
-          collectionAddress,
-          tokenIdBigInt,
-          price,
-          listingForm.isPrivate,
-          listingForm.allowedAddress || "0x0000000000000000000000000000000000000000",
-        );
+        // Fixed price listing - use appropriate marketplace
+        if (isLumioCollection) {
+          await listNFT(
+            collectionAddress,
+            tokenIdBigInt,
+            price,
+            listingForm.isPrivate,
+            listingForm.allowedAddress || "0x0000000000000000000000000000000000000000",
+          );
+        } else {
+          // Open Marketplace: Takes priceInWei directly, no private listing support
+          await openMarketplace.listItem(
+            collectionAddress,
+            tokenIdBigInt,
+            price, // Already in wei
+            30 // 30 days default duration
+          );
+        }
       }
 
       toast({
@@ -542,15 +584,21 @@ export default function NFTProfile() {
               <Select
                 value={listingForm.listing_type}
                 onValueChange={(value) => setListingForm({ ...listingForm, listing_type: value })}
+                disabled={!isLumioCollection && listingForm.listing_type === 'auction'}
               >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="fixed_price">Fixed Price</SelectItem>
-                  <SelectItem value="auction">Auction</SelectItem>
+                  {isLumioCollection && <SelectItem value="auction">Auction</SelectItem>}
                 </SelectContent>
               </Select>
+              {!isLumioCollection && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  ℹ️ Auctions are only available for Lumio collections
+                </p>
+              )}
             </div>
 
             <div>
@@ -567,13 +615,31 @@ export default function NFTProfile() {
                 onClick={(e) => e.stopPropagation()}
               />
               <div className="mt-2 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-md">
-                <p className="text-xs font-semibold text-yellow-600 dark:text-yellow-400 mb-1">⚠️ IMPORTANT: Buyer Payment Amount</p>
+                <p className="text-xs font-semibold text-yellow-600 dark:text-yellow-400 mb-1">
+                  ⚠️ IMPORTANT: {isLumioCollection ? 'Lumio Collection' : 'External Collection'}
+                </p>
                 <p className="text-xs text-muted-foreground">
                   Enter the FULL price buyers will pay: <span className="font-bold">{listingForm.price || "0"} G</span>
                 </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  You'll receive: <span className="font-bold">{listingForm.price ? (parseFloat(listingForm.price) * 0.975).toFixed(4) : "0"} G</span> (after 2.5% platform fee)
-                </p>
+                {isLumioCollection ? (
+                  <>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      You'll receive: <span className="font-bold">{listingForm.price ? (parseFloat(listingForm.price) * 0.975).toFixed(4) : "0"} G</span> (after 2.5% platform fee)
+                    </p>
+                    <p className="text-xs text-green-600 dark:text-green-400 mt-1">
+                      ✓ No listing fee for Lumio collections
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      You'll receive: <span className="font-bold">{listingForm.price ? (parseFloat(listingForm.price) * 0.90).toFixed(4) : "0"} G</span> (after 10% platform fee)
+                    </p>
+                    <p className="text-xs text-orange-600 dark:text-orange-400 mt-1">
+                      ⚠️ Listing fee: 5 G (paid when listing)
+                    </p>
+                  </>
+                )}
               </div>
             </div>
 
