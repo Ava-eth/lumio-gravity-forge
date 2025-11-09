@@ -19,19 +19,21 @@ import { Loader2, ShoppingCart, Wallet } from "lucide-react";
 import { OPEN_MARKET_CONFIG } from "@/config/contracts";
 
 interface BuyNFTDialogProps {
-  listingId: bigint;
-  price: bigint;
-  payToken: `0x${string}`;
-  maxQuantity: bigint;
+  listId: string;
+  price: string;
+  payToken: string;
+  maxAmount: number;
+  isERC1155?: boolean;
   sellerAddress: string;
   children?: React.ReactNode;
 }
 
 export function BuyNFTDialog({ 
-  listingId,
-  price,
-  payToken,
-  maxQuantity,
+  listId, 
+  price, 
+  payToken, 
+  maxAmount, 
+  isERC1155 = false,
   sellerAddress,
   children 
 }: BuyNFTDialogProps) {
@@ -43,23 +45,19 @@ export function BuyNFTDialog({
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
 
   const isNative = payToken === "0x0000000000000000000000000000000000000000";
-  const pricePerUnit = Number(price) / 1e18; // Convert from wei to ether
-  const totalPrice = pricePerUnit * parseInt(quantity || "1");
+  const totalPrice = parseFloat(price) * parseInt(quantity || "1");
 
   const handleBuy = async () => {
     if (!quantity) return;
 
-    const config: any = {
+    const value = isNative ? parseEther((totalPrice).toString()) : 0n;
+
+    writeContract({
       ...OPEN_MARKET_CONFIG,
-      functionName: "buy",
-      args: [listingId, BigInt(quantity)],
-    };
-
-    if (isNative) {
-      config.value = price * BigInt(quantity);
-    }
-
-    writeContract(config);
+      functionName: "buyItem",
+      args: [BigInt(listId), BigInt(quantity)],
+      value,
+    });
   };
 
   if (isSuccess) {
@@ -89,19 +87,19 @@ export function BuyNFTDialog({
 
         <div className="space-y-4 py-4">
           {/* Quantity */}
-          {maxQuantity > 1n && (
+          {isERC1155 && maxAmount > 1 && (
             <div className="space-y-2">
               <Label htmlFor="quantity">
                 Quantity
                 <span className="ml-2 text-xs text-muted-foreground">
-                  (Max: {maxQuantity.toString()})
+                  (Max: {maxAmount})
                 </span>
               </Label>
               <Input
                 id="quantity"
                 type="number"
                 min="1"
-                max={maxQuantity.toString()}
+                max={maxAmount}
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
               />
@@ -113,7 +111,7 @@ export function BuyNFTDialog({
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Price per unit:</span>
               <span className="font-mono">
-                {pricePerUnit.toFixed(4)} {isNative ? "G" : "USDC"}
+                {price} {isNative ? "G" : "USDC"}
               </span>
             </div>
             {parseInt(quantity) > 1 && (

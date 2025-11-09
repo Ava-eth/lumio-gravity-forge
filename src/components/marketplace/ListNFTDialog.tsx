@@ -71,7 +71,7 @@ export function ListNFTDialog({ nftAddress, tokenId, isERC1155 = false, userBala
         (isPrivate ? allowedBuyer : "0x0000000000000000000000000000000000000000") as `0x${string}`,
       ],
       value: listingFee,
-    } as any);
+    });
   };
 
   if (isSuccess) {
