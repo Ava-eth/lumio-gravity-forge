@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useCollectionVerification } from '@/hooks/useCollectionVerification';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +8,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CheckCircle, XCircle, Clock, ExternalLink, Shield } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useWriteContract, useAccount } from 'wagmi';
+import { OPEN_MARKET_CONFIG } from '@/config/contracts';
+import { gravityChain } from '@/config/wagmi';
 
 interface VerificationRequest {
   id: string;
@@ -27,6 +29,8 @@ interface VerificationRequest {
 
 export function VerificationRequestsAdmin() {
   const { toast } = useToast();
+  const { address } = useAccount();
+  const { writeContractAsync } = useWriteContract();
   const [requests, setRequests] = useState<VerificationRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedRequest, setSelectedRequest] = useState<VerificationRequest | null>(null);
@@ -90,35 +94,50 @@ export function VerificationRequestsAdmin() {
   };
 
   const handleReview = async () => {
-    if (!selectedRequest || !actionType) return;
+    if (!selectedRequest || !actionType || !address) return;
 
     setIsProcessing(true);
     try {
-      const { updateVerificationRequest, verifyCollectionOnChain } = useCollectionVerification(
-        selectedRequest.contract_address
-      );
+      // Update database status
+      const { error: dbError } = await supabase
+        .from('collection_verification_requests')
+        .update({
+          status: actionType === 'approve' ? 'approved' : 'rejected',
+          admin_notes: adminNotes,
+          reviewed_at: new Date().toISOString(),
+          reviewed_by_wallet: address.toLowerCase(),
+        })
+        .eq('id', selectedRequest.id);
 
-      // Update database
-      await updateVerificationRequest(
-        selectedRequest.id,
-        actionType === 'approve' ? 'approved' : 'rejected',
-        adminNotes
-      );
+      if (dbError) throw dbError;
 
       // If approving, also verify on-chain
       if (actionType === 'approve') {
-        await verifyCollectionOnChain(true);
+        toast({
+          title: 'Approving...',
+          description: 'Verifying collection on-chain...',
+        });
+
+        await writeContractAsync({
+          address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+          abi: OPEN_MARKET_CONFIG.abi,
+          functionName: 'setCollectionVerified',
+          args: [selectedRequest.contract_address as `0x${string}`, true],
+          account: address as `0x${string}`,
+          chain: gravityChain,
+        });
       }
 
       toast({
         title: 'Success',
-        description: `Verification request ${actionType === 'approve' ? 'approved' : 'rejected'}`,
+        description: `Verification request ${actionType === 'approve' ? 'approved and verified on-chain' : 'rejected'}`,
       });
 
       setIsDialogOpen(false);
       setSelectedRequest(null);
       setAdminNotes('');
       setActionType(null);
+      fetchRequests(); // Refresh the list
     } catch (error: any) {
       console.error('Error reviewing request:', error);
       toast({
@@ -132,10 +151,30 @@ export function VerificationRequestsAdmin() {
   };
 
   const handleVerifyOnChain = async (request: VerificationRequest) => {
+    if (!address) {
+      toast({
+        title: 'Connect Wallet',
+        description: 'Please connect your wallet',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setIsProcessing(true);
     try {
-      const { verifyCollectionOnChain } = useCollectionVerification(request.contract_address);
-      await verifyCollectionOnChain(true);
+      toast({
+        title: 'Verifying Collection',
+        description: 'Sending transaction to blockchain...',
+      });
+
+      await writeContractAsync({
+        address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+        abi: OPEN_MARKET_CONFIG.abi,
+        functionName: 'setCollectionVerified',
+        args: [request.contract_address as `0x${string}`, true],
+        account: address as `0x${string}`,
+        chain: gravityChain,
+      });
       
       toast({
         title: 'Success',
