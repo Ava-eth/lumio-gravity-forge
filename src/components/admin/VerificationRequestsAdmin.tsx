@@ -6,11 +6,12 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { CheckCircle, XCircle, Clock, ExternalLink, Shield } from 'lucide-react';
+import { CheckCircle, XCircle, Clock, ExternalLink, Shield, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useWriteContract, useAccount } from 'wagmi';
+import { useWriteContract, useAccount, useReadContract } from 'wagmi';
 import { OPEN_MARKET_CONFIG } from '@/config/contracts';
 import { gravityChain } from '@/config/wagmi';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 interface VerificationRequest {
   id: string;
@@ -38,6 +39,24 @@ export function VerificationRequestsAdmin() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [actionType, setActionType] = useState<'approve' | 'reject' | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+
+  // Check the contract owner
+  const { data: contractOwner } = useReadContract({
+    address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+    abi: [
+      {
+        inputs: [],
+        name: 'owner',
+        outputs: [{ internalType: 'address', name: '', type: 'address' }],
+        stateMutability: 'view',
+        type: 'function',
+      },
+    ] as const,
+    functionName: 'owner',
+    chainId: gravityChain.id,
+  });
+
+  const isContractOwner = address && contractOwner && address.toLowerCase() === contractOwner.toLowerCase();
 
   // Fetch all verification requests
   useEffect(() => {
@@ -98,7 +117,7 @@ export function VerificationRequestsAdmin() {
 
     setIsProcessing(true);
     try {
-      // Update database status
+      // Update database status first
       const { error: dbError } = await supabase
         .from('collection_verification_requests')
         .update({
@@ -111,27 +130,57 @@ export function VerificationRequestsAdmin() {
 
       if (dbError) throw dbError;
 
+      toast({
+        title: 'Database Updated',
+        description: `Request ${actionType === 'approve' ? 'approved' : 'rejected'} in database`,
+      });
+
       // If approving, also verify on-chain
       if (actionType === 'approve') {
         toast({
-          title: 'Approving...',
-          description: 'Verifying collection on-chain...',
+          title: 'Verifying On-Chain',
+          description: 'Please confirm the transaction to verify the collection on the blockchain...',
         });
 
-        await writeContractAsync({
-          address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-          abi: OPEN_MARKET_CONFIG.abi,
-          functionName: 'setCollectionVerified',
-          args: [selectedRequest.contract_address as `0x${string}`, true],
-          account: address as `0x${string}`,
-          chain: gravityChain,
+        try {
+          const hash = await writeContractAsync({
+            address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+            abi: OPEN_MARKET_CONFIG.abi,
+            functionName: 'setCollectionVerified',
+            args: [selectedRequest.contract_address as `0x${string}`, true],
+            account: address as `0x${string}`,
+            chain: gravityChain,
+          });
+
+          toast({
+            title: 'Success!',
+            description: 'Collection approved and verified on-chain',
+          });
+        } catch (contractError: any) {
+          console.error('Contract error:', contractError);
+          
+          // Check if it's an ownership error
+          if (contractError.message?.includes('Ownable') || contractError.message?.includes('owner')) {
+            toast({
+              title: 'Permission Denied',
+              description: 'Only the Open Marketplace contract owner can verify collections. Your wallet is not the contract owner.',
+              variant: 'destructive',
+            });
+          } else {
+            toast({
+              title: 'On-Chain Verification Failed',
+              description: contractError.shortMessage || contractError.message || 'Failed to verify on-chain. The request is approved in database but needs manual on-chain verification.',
+              variant: 'destructive',
+            });
+          }
+          throw contractError;
+        }
+      } else {
+        toast({
+          title: 'Request Rejected',
+          description: 'Verification request has been rejected',
         });
       }
-
-      toast({
-        title: 'Success',
-        description: `Verification request ${actionType === 'approve' ? 'approved and verified on-chain' : 'rejected'}`,
-      });
 
       setIsDialogOpen(false);
       setSelectedRequest(null);
@@ -140,11 +189,14 @@ export function VerificationRequestsAdmin() {
       fetchRequests(); // Refresh the list
     } catch (error: any) {
       console.error('Error reviewing request:', error);
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to process request',
-        variant: 'destructive',
-      });
+      // Don't show another toast if we already showed one above
+      if (!error.message?.includes('Ownable') && !error.message?.includes('owner')) {
+        toast({
+          title: 'Error',
+          description: error.message || 'Failed to process request',
+          variant: 'destructive',
+        });
+      }
     } finally {
       setIsProcessing(false);
     }
@@ -164,10 +216,10 @@ export function VerificationRequestsAdmin() {
     try {
       toast({
         title: 'Verifying Collection',
-        description: 'Sending transaction to blockchain...',
+        description: 'Please confirm the transaction in your wallet...',
       });
 
-      await writeContractAsync({
+      const hash = await writeContractAsync({
         address: OPEN_MARKET_CONFIG.address as `0x${string}`,
         abi: OPEN_MARKET_CONFIG.abi,
         functionName: 'setCollectionVerified',
@@ -178,15 +230,33 @@ export function VerificationRequestsAdmin() {
       
       toast({
         title: 'Success',
-        description: 'Collection verified on-chain',
+        description: `Collection verified on-chain. Transaction: ${hash.slice(0, 10)}...`,
       });
+      
+      fetchRequests(); // Refresh to show updated status
     } catch (error: any) {
       console.error('Error verifying on-chain:', error);
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to verify on-chain',
-        variant: 'destructive',
-      });
+      
+      // Check if it's an ownership error
+      if (error.message?.includes('Ownable') || error.message?.includes('owner') || error.message?.includes('caller is not the owner')) {
+        toast({
+          title: 'Permission Denied',
+          description: `Only the Open Marketplace contract owner can verify collections. Connected wallet: ${address.slice(0, 6)}...${address.slice(-4)}`,
+          variant: 'destructive',
+        });
+      } else if (error.message?.includes('User rejected')) {
+        toast({
+          title: 'Transaction Rejected',
+          description: 'You rejected the transaction',
+          variant: 'destructive',
+        });
+      } else {
+        toast({
+          title: 'Verification Failed',
+          description: error.shortMessage || error.message || 'Failed to verify on-chain',
+          variant: 'destructive',
+        });
+      }
     } finally {
       setIsProcessing(false);
     }
@@ -303,8 +373,9 @@ export function VerificationRequestsAdmin() {
               variant="outline"
               size="sm"
               onClick={() => handleVerifyOnChain(request)}
-              disabled={isProcessing}
+              disabled={isProcessing || !isContractOwner}
               className="w-full"
+              title={!isContractOwner ? 'Only contract owner can verify on-chain' : 'Verify collection on blockchain'}
             >
               <Shield className="w-4 h-4 mr-2" />
               {isProcessing ? 'Verifying...' : 'Verify On-Chain'}
@@ -329,6 +400,40 @@ export function VerificationRequestsAdmin() {
 
   return (
     <>
+      {/* Contract Owner Warning */}
+      {!isContractOwner && address && (
+        <Alert className="mb-4 bg-orange-500/10 border-orange-500/20">
+          <AlertTriangle className="h-4 w-4 text-orange-500" />
+          <AlertTitle className="text-orange-600 dark:text-orange-400">Contract Owner Required</AlertTitle>
+          <AlertDescription className="text-sm text-muted-foreground">
+            <div className="mt-2 space-y-1">
+              <p>Only the Open Marketplace contract owner can verify collections on-chain.</p>
+              <p className="font-mono text-xs">
+                <strong>Your wallet:</strong> {address.slice(0, 10)}...{address.slice(-8)}
+              </p>
+              <p className="font-mono text-xs">
+                <strong>Contract owner:</strong> {contractOwner ? `${(contractOwner as string).slice(0, 10)}...${(contractOwner as string).slice(-8)}` : 'Loading...'}
+              </p>
+              <p className="mt-2 text-xs">
+                ℹ️ You can still approve/reject requests in the database, but on-chain verification requires the contract owner wallet.
+              </p>
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {isContractOwner && (
+        <Alert className="mb-4 bg-green-500/10 border-green-500/20">
+          <CheckCircle className="h-4 w-4 text-green-500" />
+          <AlertDescription className="text-sm">
+            <span className="font-semibold text-green-600 dark:text-green-400">Contract Owner Connected</span>
+            <span className="text-muted-foreground ml-2">
+              You can approve and verify collections on-chain
+            </span>
+          </AlertDescription>
+        </Alert>
+      )}
+
       <Tabs defaultValue="pending" className="w-full">
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="pending">
