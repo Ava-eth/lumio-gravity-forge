@@ -3,7 +3,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ExternalLink, Image as ImageIcon, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { ExternalLink, Image as ImageIcon, ChevronLeft, ChevronRight, Loader2, Eye } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 interface WalletNFTsSectionProps {
   address: `0x${string}` | undefined;
@@ -13,6 +14,7 @@ interface WalletNFTsSectionProps {
 const ITEMS_PER_PAGE = 12; // Show 12 NFTs per page (3x4 grid)
 
 export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionProps) {
+  const navigate = useNavigate();
   const { nfts, loading, error, totalDiscovered, currentPage, hasMore, loadNextPage } = 
     useWalletNFTsPaginated(address);
 
@@ -126,7 +128,11 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {nfts.map((nft, index) => (
-          <Card key={`${nft.contractAddress}-${nft.tokenId}-${index}`} className="group hover:border-lumio-primary/50 transition-all">
+          <Card 
+            key={`${nft.contractAddress}-${nft.tokenId}-${index}`} 
+            className="group hover:border-lumio-primary/50 transition-all cursor-pointer"
+            onClick={() => navigate(`/nft/${nft.contractAddress}/${nft.tokenId}`)}
+          >
             <CardContent className="p-4">
               {/* NFT Image */}
               <div className="relative aspect-square rounded-lg overflow-hidden mb-3 bg-muted">
@@ -144,6 +150,14 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
                     <ImageIcon className="w-12 h-12 text-muted-foreground/30" />
                   </div>
                 )}
+                
+                {/* Hover overlay with "View" indicator */}
+                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors duration-300 flex items-center justify-center">
+                  <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center gap-2">
+                    <Eye className="w-8 h-8 text-white" />
+                    <span className="text-white text-sm font-medium">View Details</span>
+                  </div>
+                </div>
               </div>
 
               {/* NFT Info */}
@@ -172,6 +186,7 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:text-lumio-primary"
+                    onClick={(e) => e.stopPropagation()}
                   >
                     <ExternalLink className="w-3 h-3" />
                   </a>
