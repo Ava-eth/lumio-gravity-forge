@@ -2243,6 +2243,13 @@ export const OPEN_MARKET_CONFIG = {
       stateMutability: "view",
       type: "function",
     },
+    {
+      inputs: [],
+      name: "owner",
+      outputs: [{ internalType: "address", name: "", type: "address" }],
+      stateMutability: "view",
+      type: "function",
+    },
     // Main functions
     {
       inputs: [
@@ -2309,11 +2316,39 @@ export const OPEN_MARKET_CONFIG = {
     },
     // Admin functions
     {
+      inputs: [{ internalType: "address", name: "_treasury", type: "address" }],
+      name: "initialize",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
       inputs: [
         { internalType: "address", name: "token", type: "address" },
         { internalType: "bool", name: "isVerified", type: "bool" },
       ],
       name: "setCollectionVerified",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "treasury",
+      outputs: [{ internalType: "address", name: "", type: "address" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "address", name: "newOwner", type: "address" }],
+      name: "transferOwnership",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "renounceOwnership",
       outputs: [],
       stateMutability: "nonpayable",
       type: "function",
