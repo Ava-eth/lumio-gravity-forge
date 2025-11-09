@@ -28,6 +28,7 @@ import { gravityChain } from "@/config/wagmi";
 import { MakeOfferDialog } from "@/components/marketplace/MakeOfferDialog";
 import { NFTOffersDisplay } from "@/components/marketplace/NFTOffersDisplay";
 import { RoyaltySplitConfig } from "@/components/marketplace/RoyaltySplitConfig";
+import { CollectionVerificationStatus } from "@/components/marketplace/CollectionVerificationStatus";
 
 const NFT_COLLECTION_ABI = [
   {
@@ -417,6 +418,16 @@ export default function NFTProfile() {
                 {collectionAddress?.slice(0, 6)}...{collectionAddress?.slice(-4)}
               </Badge>
             </div>
+
+            {/* Verification Status - Only for external collections */}
+            {!isLumioCollection && !isCheckingCollection && (
+              <CollectionVerificationStatus
+                collectionAddress={collectionAddress || ''}
+                collectionName={metadata?.name}
+                collectionSymbol=""
+                isOwner={isOwner}
+              />
+            )}
 
             <Separator />
 
