@@ -34,7 +34,7 @@ export function CancelListingDialog({
       ...OPEN_MARKET_CONFIG,
       functionName: "cancelListing",
       args: [listingId],
-    } as any);
+    });
   };
 
   if (isSuccess) {
@@ -44,7 +44,7 @@ export function CancelListingDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onValueChange={setOpen}>
       <DialogTrigger asChild>
         {children || (
           <Button variant="destructive" size="sm" className="gap-2">

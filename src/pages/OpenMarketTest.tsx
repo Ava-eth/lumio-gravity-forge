@@ -10,8 +10,6 @@ import { Wallet, ListOrdered, Store } from "lucide-react";
 import { WalletNFTsSection } from "@/components/marketplace/WalletNFTsSection";
 import { ActiveListingsSection } from "@/components/marketplace/ActiveListingsSection";
 import { AllMarketItemsSection } from "@/components/marketplace/AllMarketItemsSection";
-import { IndexerProgress } from "@/components/marketplace/IndexerProgress";
-import { WalletScanButton } from "@/components/marketplace/WalletScanButton";
 
 export default function OpenMarketTest() {
   const { address, isConnected } = useAccount();
@@ -43,16 +41,6 @@ export default function OpenMarketTest() {
               </p>
             </div>
           )}
-        </div>
-
-        {/* Indexer Progress */}
-        <div className="mb-6">
-          <IndexerProgress />
-        </div>
-
-        {/* Wallet Scan Button */}
-        <div className="mb-6">
-          <WalletScanButton />
         </div>
 
         {/* Main Content */}
