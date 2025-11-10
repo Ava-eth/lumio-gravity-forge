@@ -3,12 +3,15 @@ import { useTopNFTs } from "@/hooks/useTopNFTs";
 import { useAllMarketplaceListings } from "@/hooks/useAllMarketplaceListings";
 import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
 import { useOpenMarketAuctions } from "@/hooks/useOpenMarketAuctions";
+import { useMarketplace } from "@/hooks/useMarketplace";
+import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
 import { NFTCard } from "@/components/ui/nft-card";
+import { AuctionCardWithTimer } from "./AuctionCardWithTimer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Grid, List, ChevronRight, ChevronLeft } from "lucide-react";
-import { formatEther } from "viem";
+import { formatEther, parseEther } from "viem";
 import { Clock } from "lucide-react";
 import { useAuctionTimer } from "@/hooks/useAuctionTimer";
 import { AuctionListItem } from "./AuctionListItem";
@@ -44,15 +47,21 @@ export function NFTSortedList() {
   const [sortBy, setSortBy] = useState<SortOption>("recent");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [currentPage, setCurrentPage] = useState(1);
+  const [bidDialogOpen, setBidDialogOpen] = useState(false);
+  const [selectedAuction, setSelectedAuction] = useState<any>(null);
+  const [bidAmount, setBidAmount] = useState("");
+  
   const { data: nfts, isLoading: topNFTsLoading } = useTopNFTs(sortBy, 50);
   const { listings, auctions, loading: listingsLoading } = useAllMarketplaceListings();
   const { listings: openMarketListings, loading: openMarketLoading } = useOpenMarketListings();
   const { auctions: openMarketAuctions, loading: openAuctionsLoading } = useOpenMarketAuctions();
+  const { placeBid: placeLumioAuctionBid, isPending: isLumioPending } = useMarketplace();
+  const openMarketplace = useOpenMarketplace();
 
   const isLoading = topNFTsLoading || listingsLoading || openMarketLoading || openAuctionsLoading;
 
-  // Combine top NFTs and marketplace listings
-  const allNFTs = useMemo(() => {
+  // Combine top NFTs and marketplace listings (separate auctions from listings)
+  const { allListings, allAuctions } = useMemo(() => {
     const displayNFTs = nfts?.length ? nfts : [];
     
     // Main Marketplace fixed-price listings
@@ -69,24 +78,6 @@ export function NFTSortedList() {
       token_id: listing.tokenId,
       seller: listing.seller,
       isMarketplaceListing: true,
-      marketplace: 'lumio' as const,
-    }));
-    
-    // Main Marketplace auctions
-    const auctionsAsNFTs = auctions.map((auction) => ({
-      nft_id: `auction-${auction.collection}-${auction.tokenId.toString()}`,
-      nft_name: auction.metadata?.name || `NFT #${auction.tokenId.toString()}`,
-      nft_image_url: auction.metadata?.image || "",
-      creator_display_name: `${auction.seller.slice(0, 6)}...${auction.seller.slice(-4)}`,
-      creator_wallet: auction.seller,
-      price: formatEther(auction.highestBid > 0n ? auction.highestBid : auction.minBid),
-      is_listed: true,
-      metric_value: 0,
-      collection_address: auction.collection,
-      token_id: auction.tokenId,
-      seller: auction.seller,
-      isMarketplaceListing: true,
-      isAuction: true,
       marketplace: 'lumio' as const,
     }));
     
@@ -107,38 +98,80 @@ export function NFTSortedList() {
         seller: listing.seller,
         isMarketplaceListing: true,
         marketplace: 'openmarket' as const,
+        listId: listing.listId,
       }));
     
-    // Open Marketplace auctions
-    const openMarketAuctionsAsNFTs = openMarketAuctions
+    // Main Marketplace auctions - normalize to auction card format
+    const mainAuctions = auctions.map((auction) => ({
+      ...auction,
+      metadata: auction.metadata || { name: `NFT #${auction.tokenId.toString()}`, image: "" },
+      marketplace: 'lumio' as const,
+    }));
+    
+    // Open Marketplace auctions - normalize to auction card format
+    const openAuctions = openMarketAuctions
       .filter(a => a.isActive)
       .map((auction) => ({
-        nft_id: `openauction-${auction.token}-${auction.tokenId}`,
-        nft_name: auction.name || `NFT #${auction.tokenId}`,
-        nft_image_url: auction.image || "",
-        creator_display_name: `${auction.seller.slice(0, 6)}...${auction.seller.slice(-4)}`,
-        creator_wallet: auction.seller,
-        price: formatEther(BigInt(auction.highestBid !== '0' ? auction.highestBid : auction.minBid)),
-        is_listed: true,
-        metric_value: 0,
-        collection_address: auction.token,
-        token_id: BigInt(auction.tokenId),
+        collection: auction.token,
+        token: auction.token,
+        tokenId: BigInt(auction.tokenId),
         seller: auction.seller,
-        isMarketplaceListing: true,
-        isAuction: true,
+        minBid: BigInt(auction.minBid),
+        highestBid: BigInt(auction.highestBid),
+        highestBidder: auction.highestBidder,
+        endTime: BigInt(auction.endTime),
+        metadata: {
+          name: auction.name || `NFT #${auction.tokenId}`,
+          image: auction.image || "",
+          description: "",
+        },
         marketplace: 'openmarket' as const,
+        auctionId: auction.auctionId,
       }));
     
-    return [...displayNFTs, ...listingsAsNFTs, ...auctionsAsNFTs, ...openMarketListingsAsNFTs, ...openMarketAuctionsAsNFTs];
+    return {
+      allListings: [...displayNFTs, ...listingsAsNFTs, ...openMarketListingsAsNFTs],
+      allAuctions: [...mainAuctions, ...openAuctions],
+    };
   }, [nfts, listings, auctions, openMarketListings, openMarketAuctions]);
 
-  const hasAuctions = auctions.length > 0;
+  const hasAuctions = allAuctions.length > 0;
 
   // Pagination calculations
-  const totalPages = Math.ceil(allNFTs.length / ITEMS_PER_PAGE);
+  const totalPages = Math.ceil(allListings.length / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const endIndex = startIndex + ITEMS_PER_PAGE;
-  const currentNFTs = allNFTs.slice(startIndex, endIndex);
+  const currentNFTs = allListings.slice(startIndex, endIndex);
+  
+  // Bid handlers
+  const handleBidClick = (auction: any) => {
+    setSelectedAuction(auction);
+    setBidDialogOpen(true);
+  };
+
+  const handlePlaceBid = async () => {
+    if (!selectedAuction || !bidAmount) return;
+
+    try {
+      if (selectedAuction.marketplace === 'lumio') {
+        await placeLumioAuctionBid(
+          selectedAuction.collection,
+          selectedAuction.tokenId,
+          parseEther(bidAmount)
+        );
+      } else if (selectedAuction.marketplace === 'openmarket') {
+        await openMarketplace.placeBid(
+          selectedAuction.auctionId,
+          parseEther(bidAmount)
+        );
+      }
+      setBidDialogOpen(false);
+      setSelectedAuction(null);
+      setBidAmount("");
+    } catch (error) {
+      console.error("Error placing bid:", error);
+    }
+  };
 
   const handleNextPage = () => {
     if (currentPage < totalPages) {
@@ -224,13 +257,13 @@ export function NFTSortedList() {
         </div>
       </div>
 
-      {!allNFTs?.length && !hasAuctions ? (
+      {!allListings?.length && !hasAuctions ? (
         <div className="text-center py-12">
           <p className="text-muted-foreground">No NFTs found</p>
         </div>
       ) : (
         <>
-          {/* Paginated NFTs */}
+          {/* Paginated Listings */}
           {currentNFTs.length > 0 && (
             <div
               className={
@@ -256,6 +289,8 @@ export function NFTSortedList() {
                     tokenId={nft.token_id}
                     seller={nft.seller}
                     isMarketplaceListing={nft.isMarketplaceListing}
+                    marketplace={nft.marketplace}
+                    listId={nft.listId}
                     currency={nft.isMarketplaceListing ? "G" : undefined}
                   />
                 </div>
@@ -264,7 +299,7 @@ export function NFTSortedList() {
           )}
 
           {/* Auctions */}
-          {hasAuctions && currentPage === 1 && (
+          {hasAuctions && (
             <div className="mt-8">
               <h3 className="text-xl font-bold text-foreground mb-4">Active Auctions</h3>
               <div
@@ -274,10 +309,22 @@ export function NFTSortedList() {
                     : "space-y-4"
                 }
               >
-                {auctions.slice(0, ITEMS_PER_PAGE).map((auction) => (
-                  <AuctionListItem
-                    key={`auction-${auction.collection}-${auction.tokenId.toString()}`}
+                {allAuctions.slice(0, ITEMS_PER_PAGE).map((auction) => (
+                  <AuctionCardWithTimer
+                    key={auction.marketplace === 'openmarket' 
+                      ? `openauction-${auction.auctionId}` 
+                      : `auction-${auction.collection}-${auction.tokenId.toString()}`
+                    }
                     auction={auction}
+                    onBidClick={handleBidClick}
+                    bidDialogOpen={bidDialogOpen}
+                    selectedAuction={selectedAuction}
+                    setBidDialogOpen={setBidDialogOpen}
+                    setSelectedAuction={setSelectedAuction}
+                    bidAmount={bidAmount}
+                    setBidAmount={setBidAmount}
+                    handlePlaceBid={handlePlaceBid}
+                    isPending={isLumioPending || openMarketplace.isPending}
                   />
                 ))}
               </div>

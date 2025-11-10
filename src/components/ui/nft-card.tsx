@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { useMarketplace } from "@/hooks/useMarketplace";
+import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
 import { useWallet } from "@/hooks/useWallet";
 import { parseEther } from "viem";
 import { useNFTStats } from "@/hooks/useNFTStats";
@@ -32,6 +33,8 @@ interface NFTCardProps {
   tokenId?: bigint;
   seller?: string;
   isMarketplaceListing?: boolean;
+  marketplace?: 'lumio' | 'openmarket';
+  listId?: number;
 }
 
 export function NFTCard({
@@ -55,12 +58,15 @@ export function NFTCard({
   tokenId,
   seller,
   isMarketplaceListing = false,
+  marketplace = 'lumio',
+  listId,
 }: NFTCardProps) {
   const displayTitle = name || title || "Untitled";
   const displayPrice = typeof price === "number" ? price.toString() : price;
   const navigate = useNavigate();
 
   const { buyNFT, isPending } = useMarketplace();
+  const openMarketplace = useOpenMarketplace();
   const { isConnected, address } = useWallet();
 
   // Fetch actual listing price from blockchain
@@ -88,14 +94,21 @@ export function NFTCard({
 
   const handleBuyNFT = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (collectionAddress && tokenId !== undefined && listing?.active) {
-      // ✅ Use actual blockchain listing price, not display string
+    
+    if (marketplace === 'openmarket' && listId !== undefined) {
+      // Buy from Open Marketplace using listId
+      openMarketplace.buyItem(listId, parseEther(displayPrice));
+    } else if (collectionAddress && tokenId !== undefined && listing?.active) {
+      // Buy from Lumio Marketplace using collection/tokenId
       buyNFT(collectionAddress, tokenId, listing.price);
     }
   };
 
   const isOwner = seller && address?.toLowerCase() === seller.toLowerCase();
-  const canBuy = isMarketplaceListing && isConnected && !isOwner && collectionAddress && tokenId !== undefined;
+  const canBuy = isMarketplaceListing && isConnected && !isOwner && (
+    (marketplace === 'lumio' && collectionAddress && tokenId !== undefined) ||
+    (marketplace === 'openmarket' && listId !== undefined)
+  );
 
   const handleCardClick = () => {
     if (collectionAddress && tokenId !== undefined) {
@@ -195,9 +208,9 @@ export function NFTCard({
             </div>
 
             {canBuy && (
-              <Button onClick={handleBuyNFT} disabled={isPending} className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90 py-6" size="lg">
+              <Button onClick={handleBuyNFT} disabled={isPending || openMarketplace.isPending} className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90 py-6" size="lg">
                 <ShoppingCart className="w-5 h-5 mr-2" />
-                {isPending ? "Buying..." : "Buy Now"}
+                {(isPending || openMarketplace.isPending) ? "Buying..." : "Buy Now"}
               </Button>
             )}
 

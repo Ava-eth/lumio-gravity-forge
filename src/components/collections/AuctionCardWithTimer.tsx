@@ -156,27 +156,30 @@ export function AuctionCardWithTimer({
                   {bidAmount && parseFloat(bidAmount) > 0 && (
                     <div className="rounded-lg bg-muted p-4 space-y-2">
                       <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Your bid</span>
-                        <span className="font-medium">{parseFloat(bidAmount).toFixed(4)} G</span>
+                        <span className="text-muted-foreground">Your bid amount</span>
+                        <span className="font-bold text-primary">{parseFloat(bidAmount).toFixed(4)} G</span>
                       </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Platform fee (2.5%)</span>
-                        <span className="font-medium">{(parseFloat(bidAmount) * 0.025).toFixed(4)} G</span>
-                      </div>
-                      {parseFloat(royaltyPercentage) > 0 && (
-                        <div className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">Collection royalty ({royaltyPercentage}%)</span>
-                          <span className="font-medium">{(parseFloat(bidAmount) * (parseFloat(royaltyPercentage) / 100)).toFixed(4)} G</span>
+                      <div className="border-t pt-2 mt-2 space-y-1">
+                        <p className="text-xs text-muted-foreground font-medium">Payment breakdown (deducted from bid):</p>
+                        <div className="flex justify-between text-xs">
+                          <span className="text-muted-foreground">Platform fee (2.5%)</span>
+                          <span className="font-medium">-{(parseFloat(bidAmount) * 0.025).toFixed(4)} G</span>
                         </div>
-                      )}
-                      <div className="border-t pt-2 flex justify-between">
-                        <span className="font-medium">Seller receives</span>
-                        <span className="font-bold">
-                          {(parseFloat(bidAmount) * (1 - 0.025 - (parseFloat(royaltyPercentage) / 100))).toFixed(4)} G
-                        </span>
+                        {parseFloat(royaltyPercentage) > 0 && (
+                          <div className="flex justify-between text-xs">
+                            <span className="text-muted-foreground">Collection royalty ({royaltyPercentage}%)</span>
+                            <span className="font-medium">-{(parseFloat(bidAmount) * (parseFloat(royaltyPercentage) / 100)).toFixed(4)} G</span>
+                          </div>
+                        )}
+                        <div className="border-t pt-2 flex justify-between">
+                          <span className="font-medium text-sm">Seller receives</span>
+                          <span className="font-bold text-sm">
+                            {(parseFloat(bidAmount) * (1 - 0.025 - (parseFloat(royaltyPercentage) / 100))).toFixed(4)} G
+                          </span>
+                        </div>
                       </div>
-                      <p className="text-xs text-muted-foreground mt-2">
-                        If you win, the fees will be deducted from your bid and sent to platform & royalty receiver.
+                      <p className="text-xs text-muted-foreground mt-2 pt-2 border-t">
+                        💡 You only pay <span className="font-semibold text-foreground">{parseFloat(bidAmount).toFixed(4)} G</span>. Fees are deducted from your bid before sending to the seller.
                       </p>
                     </div>
                   )}
