@@ -19,7 +19,7 @@ export function Footer() {
             <a href="/about" className="text-muted-foreground hover:text-lumio-primary transition-colors">Help Center</a>
             <a href="/bootcamp" className="text-muted-foreground hover:text-lumio-primary transition-colors">Bootcamp</a>
             <a href="/lumio-bot" className="text-muted-foreground hover:text-lumio-primary transition-colors">Lumio BOT</a>
-            <a href="/omp-test" className="text-xs text-muted-foreground/50 hover:text-lumio-primary/70 transition-colors font-mono">omp</a>
+            
             {/* <a href="/terms" className="text-muted-foreground hover:text-lumio-primary transition-colors">
               Terms of Service
              </a>
