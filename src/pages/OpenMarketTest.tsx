@@ -10,10 +10,15 @@ import { Wallet, ListOrdered, Store } from "lucide-react";
 import { WalletNFTsSection } from "@/components/marketplace/WalletNFTsSection";
 import { ActiveListingsSection } from "@/components/marketplace/ActiveListingsSection";
 import { AllMarketItemsSection } from "@/components/marketplace/AllMarketItemsSection";
+import { OPEN_MARKET_CONFIG } from "@/config/contracts";
 
 export default function OpenMarketTest() {
   const { address, isConnected } = useAccount();
   const [activeTab, setActiveTab] = useState("wallet");
+
+  // Get contract address from config (shortened for display)
+  const contractAddress = OPEN_MARKET_CONFIG.address;
+  const shortAddress = `${contractAddress.slice(0, 6)}...${contractAddress.slice(-4)}`;
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -27,7 +32,7 @@ export default function OpenMarketTest() {
               Open Market Test
             </h1>
             <Badge variant="outline" className="font-mono text-xs">
-              0x1548...bCA1
+              {shortAddress}
             </Badge>
           </div>
           <p className="text-muted-foreground">
