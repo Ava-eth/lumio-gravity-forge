@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Grid, List, ShoppingCart, Gavel } from "lucide-react";
 import { useAllMarketplaceListingsOptimized } from "@/hooks/useAllMarketplaceListingsOptimized";
+import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { formatEther, parseEther } from "viem";
 import { Card } from "@/components/ui/card";
@@ -24,7 +25,37 @@ export default function Marketplace() {
   const [bidAmount, setBidAmount] = useState("");
   const [bidDialogOpen, setBidDialogOpen] = useState(false);
   
+  // Fetch from both marketplaces
   const { listings, auctions, loading, isRefreshing, refresh } = useAllMarketplaceListingsOptimized();
+  const { listings: openMarketListings, loading: openMarketLoading } = useOpenMarketListings();
+  
+  // Combine listings from both marketplaces
+  const combinedListings = [
+    ...listings.map(listing => ({ ...listing, marketplace: 'lumio' })),
+    ...openMarketListings
+      .filter(listing => listing.isActive)
+      .map(listing => ({
+        marketplace: 'openmarket',
+        collection: listing.token,
+        tokenId: BigInt(listing.tokenId),
+        seller: listing.seller,
+        price: BigInt(listing.pricePerUnit),
+        name: listing.name,
+        image: listing.image,
+        collectionName: listing.collectionName,
+        verified: listing.verified,
+        isPrivate: listing.isPrivate,
+        allowedBuyer: listing.allowedBuyer || '',
+        metadata: { 
+          name: listing.name || '', 
+          image: listing.image || '',
+          description: '',
+          attributes: []
+        },
+      }))
+  ];
+  
+  const isLoadingAll = loading || openMarketLoading;
   const marketplace = useMarketplace();
 
   const handlePlaceBid = async () => {
@@ -167,17 +198,17 @@ export default function Marketplace() {
         </div>
 
         {/* Content */}
-        {loading ? (
+        {isLoadingAll ? (
           <ShimmerGrid count={8} variant="nft" columns={4} />
-        ) : (listings.length > 0 || auctions.length > 0) ? (
+        ) : (combinedListings.length > 0 || auctions.length > 0) ? (
           <div className={viewMode === "grid" 
             ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" 
             : "flex flex-col gap-3 max-w-4xl mx-auto"
           }>
             {/* Show listings */}
-            {(activeTab === "all" || activeTab === "listings") && listings.map((listing) => (
+            {(activeTab === "all" || activeTab === "listings") && combinedListings.map((listing) => (
               <NFTMarketplaceCard 
-                key={`listing-${listing.collection}-${listing.tokenId}`}
+                key={`listing-${listing.marketplace}-${listing.collection}-${listing.tokenId}`}
                 listing={{
                   collection: listing.collection,
                   tokenId: listing.tokenId,

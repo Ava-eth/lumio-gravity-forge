@@ -3,6 +3,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { HorizontalNFTGrid } from "@/components/collections/HorizontalNFTGrid";
 import { useAllMarketplaceListings } from "@/hooks/useAllMarketplaceListings";
+import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
 import { formatEther } from "viem";
 import { Button } from "@/components/ui/button";
 import { Gavel, ShoppingCart, Clock } from "lucide-react";
@@ -17,7 +18,33 @@ import { ShimmerGrid } from "@/components/ui/shimmer-card";
 
 const Collections = () => {
   const { listings, auctions, loading } = useAllMarketplaceListings();
+  const { listings: openMarketListings, loading: openMarketLoading } = useOpenMarketListings();
   const marketplace = useMarketplace();
+  
+  // Combine listings from both marketplaces
+  const combinedListings = [
+    ...listings,
+    ...openMarketListings
+      .filter(listing => listing.isActive)
+      .map(listing => ({
+        collection: listing.token,
+        tokenId: BigInt(listing.tokenId),
+        seller: listing.seller,
+        price: BigInt(listing.pricePerUnit),
+        metadata: {
+          name: listing.name || '',
+          image: listing.image || '',
+          description: '',
+          attributes: []
+        },
+        collectionName: listing.collectionName,
+        verified: listing.verified,
+        isPrivate: listing.isPrivate,
+        allowedBuyer: listing.allowedBuyer || '',
+      }))
+  ];
+  
+  const isLoadingAll = loading || openMarketLoading;
   
   const [selectedAuction, setSelectedAuction] = useState<any>(null);
   const [bidAmount, setBidAmount] = useState("");
@@ -60,8 +87,8 @@ const Collections = () => {
     window.scrollTo(0, 0);
   }, []);
 
-  const hasListedNFTs = !loading && listings.length > 0;
-  const hasAuctions = !loading && auctions.length > 0;
+  const hasListedNFTs = !isLoadingAll && combinedListings.length > 0;
+  const hasAuctions = !isLoadingAll && auctions.length > 0;
 
   // ==============================
   // 🧱 UI
@@ -117,11 +144,11 @@ const Collections = () => {
             Buy Now Listings
           </h2>
 
-          {loading ? (
+          {isLoadingAll ? (
             <ShimmerGrid count={8} variant="nft" columns={4} />
           ) : hasListedNFTs ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {listings.map((listing) => (
+              {combinedListings.map((listing) => (
                 <div
                   key={`${listing.collection}-${listing.tokenId.toString()}`}
                   className="border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card"
