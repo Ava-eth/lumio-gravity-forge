@@ -110,11 +110,17 @@ export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOff
     offer.active && BigInt(Math.floor(Date.now() / 1000)) < offer.expiryTime
   );
   
+  // Create a map of active offers with their original indices
+  const activeOffersWithIndices = offers
+    .map((offer, originalIndex) => ({ offer, originalIndex }))
+    .filter(({ offer }) => offer.active && BigInt(Math.floor(Date.now() / 1000)) < offer.expiryTime);
+  
   console.log("NFTOffersDisplay - isOwner:", isOwner, "address:", address);
   console.log("NFTOffersDisplay - activeOffers:", activeOffers.length);
+  console.log("NFTOffersDisplay - activeOffersWithIndices:", activeOffersWithIndices);
   console.log("NFTOffersDisplay - offers:", offers);
 
-  if (activeOffers.length === 0) {
+  if (activeOffersWithIndices.length === 0) {
     return (
       <Card className="bg-card/50 border-border">
         <CardHeader>
@@ -128,20 +134,20 @@ export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOff
   return (
     <Card className="bg-card/50 border-border">
       <CardHeader>
-        <CardTitle className="text-lg">Active Offers ({activeOffers.length})</CardTitle>
+        <CardTitle className="text-lg">Active Offers ({activeOffersWithIndices.length})</CardTitle>
         <CardDescription>
           {isOwner ? 'Accept an offer to sell instantly' : 'Current offers on this NFT'}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        {activeOffers.map((offer, index) => {
+        {activeOffersWithIndices.map(({ offer, originalIndex }) => {
           const priceInG = formatEther(offer.offerPrice);
           const expiresIn = formatDistanceToNow(Number(offer.expiryTime) * 1000, { addSuffix: true });
           const sellerReceives = (parseFloat(priceInG) * 0.975).toFixed(4);
 
           return (
             <div
-              key={index}
+              key={originalIndex}
               className="p-4 rounded-lg border border-border bg-background/50 space-y-3"
             >
               <div className="flex justify-between items-start">
@@ -171,12 +177,12 @@ export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOff
 
               {isOwner && (
                 <Button
-                  onClick={() => handleAcceptOffer(index)}
+                  onClick={() => handleAcceptOffer(originalIndex)}
                   className="w-full"
                   size="sm"
                   disabled={acceptingOfferIndex !== null}
                 >
-                  {acceptingOfferIndex === index ? (
+                  {acceptingOfferIndex === originalIndex ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                       Accepting Offer...
@@ -193,8 +199,8 @@ export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOff
               {!isOwner && address && offer.offeror.toLowerCase() === address.toLowerCase() && (
                 <Button
                   onClick={() => {
-                    console.log("Cancel button clicked for offer", index, "from", offer.offeror);
-                    handleCancelOffer(index);
+                    console.log("Cancel button clicked for offer", originalIndex, "from", offer.offeror);
+                    handleCancelOffer(originalIndex);
                   }}
                   variant="outline"
                   className="w-full"
