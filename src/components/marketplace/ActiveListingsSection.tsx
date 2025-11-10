@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -9,11 +10,13 @@ import { formatEther } from "viem";
 import { BuyItemDialog } from "./BuyItemDialog";
 
 export function ActiveListingsSection() {
+  const navigate = useNavigate();
   const { listings, loading, error } = useOpenMarketListings();
   const [selectedListing, setSelectedListing] = useState<any>(null);
   const [isBuyDialogOpen, setIsBuyDialogOpen] = useState(false);
 
-  const handleBuyClick = (listing: any) => {
+  const handleBuyClick = (e: React.MouseEvent, listing: any) => {
+    e.stopPropagation(); // Prevent card click
     setSelectedListing({
       listId: BigInt(listing.listId),
       seller: listing.seller,
@@ -26,6 +29,11 @@ export function ActiveListingsSection() {
       image: listing.image,
     });
     setIsBuyDialogOpen(true);
+  };
+
+  const handleCardClick = (listing: any) => {
+    // Navigate to NFT profile page
+    navigate(`/nft/${listing.token}/${listing.tokenId}`);
   };
 
   if (loading) {
@@ -78,7 +86,11 @@ export function ActiveListingsSection() {
           const hoursLeft = Math.floor((timeLeft % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
 
           return (
-            <Card key={listing.listId} className="group hover:border-lumio-primary/50 transition-all">
+            <Card 
+              key={listing.listId} 
+              className="group hover:border-lumio-primary/50 transition-all cursor-pointer"
+              onClick={() => handleCardClick(listing)}
+            >
               <CardContent className="p-4">
                 {/* NFT Image */}
                 <div className="relative aspect-square rounded-lg overflow-hidden mb-3 bg-muted">
@@ -147,6 +159,7 @@ export function ActiveListingsSection() {
                       target="_blank"
                       rel="noopener noreferrer"
                       className="font-mono flex items-center gap-1 hover:text-lumio-primary"
+                      onClick={(e) => e.stopPropagation()}
                     >
                       {listing.seller.slice(0, 6)}...{listing.seller.slice(-4)}
                       <ExternalLink className="w-3 h-3" />
@@ -155,7 +168,7 @@ export function ActiveListingsSection() {
 
                   <Button 
                     className="w-full bg-lumio-primary hover:bg-lumio-primary/90"
-                    onClick={() => handleBuyClick(listing)}
+                    onClick={(e) => handleBuyClick(e, listing)}
                   >
                     Buy Now
                   </Button>
