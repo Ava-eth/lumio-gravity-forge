@@ -27,6 +27,8 @@ interface OpenMarketNFTOffersDisplayProps {
 }
 
 export function OpenMarketNFTOffersDisplay({ listId, isOwner }: OpenMarketNFTOffersDisplayProps) {
+  console.log("OpenMarketNFTOffersDisplay rendered with listId:", listId.toString(), "isOwner:", isOwner);
+  
   const { address } = useAccount();
   const { toast } = useToast();
   const publicClient = usePublicClient();
@@ -44,6 +46,8 @@ export function OpenMarketNFTOffersDisplay({ listId, isOwner }: OpenMarketNFTOff
       try {
         setLoading(true);
         
+        console.log("Fetching offers for listId:", listId.toString());
+        
         // Get all offer events for this listing
         const offerCreatedEvents = await publicClient.getLogs({
           address: OPEN_MARKET_CONFIG.address as `0x${string}`,
@@ -52,6 +56,8 @@ export function OpenMarketNFTOffersDisplay({ listId, isOwner }: OpenMarketNFTOff
           fromBlock: 0n,
           toBlock: 'latest',
         });
+        
+        console.log("OfferCreated events found:", offerCreatedEvents.length);
 
         const offerAcceptedEvents = await publicClient.getLogs({
           address: OPEN_MARKET_CONFIG.address as `0x${string}`,
@@ -85,6 +91,8 @@ export function OpenMarketNFTOffersDisplay({ listId, isOwner }: OpenMarketNFTOff
         // Process created offers
         const now = Date.now();
         const activeOffers: Offer[] = [];
+
+        console.log("Processing", offerCreatedEvents.length, "created events");
 
         for (const event of offerCreatedEvents) {
           const offerId = Number(event.args.offerId);
@@ -158,6 +166,7 @@ export function OpenMarketNFTOffersDisplay({ listId, isOwner }: OpenMarketNFTOff
           }
         }
 
+        console.log("Active offers found:", activeOffers.length, activeOffers);
         setOffers(activeOffers);
       } catch (error) {
         console.error("Error fetching offers:", error);

@@ -7,7 +7,7 @@ import { useAccount } from "wagmi";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
-import confetti from 'canvas-confetti';
+// import confetti from 'canvas-confetti';
 import VerifiedBadge from "@/components/ui/verified-badge";
 export default function VerificationPanel() {
   const { address } = useAccount();
@@ -49,11 +49,11 @@ export default function VerificationPanel() {
         const result = await refetch();
         
         if (result.data?.is_verified_creator) {
-          confetti({
-            particleCount: 100,
-            spread: 70,
-            origin: { y: 0.6 }
-          });
+          // confetti({
+          //   particleCount: 100,
+          //   spread: 70,
+          //   origin: { y: 0.6 }
+          // });
           
           toast({
             title: "🎉 Congratulations!",
@@ -112,16 +112,16 @@ export default function VerificationPanel() {
 
           const particleCount = 50 * (timeLeft / duration);
 
-          confetti({
-            ...defaults,
-            particleCount,
-            origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 }
-          });
-          confetti({
-            ...defaults,
-            particleCount,
-            origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 }
-          });
+          // confetti({
+          //   ...defaults,
+          //   particleCount,
+          //   origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 }
+          // });
+          // confetti({
+          //   ...defaults,
+          //   particleCount,
+          //   origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 }
+          // });
         }, 250);
 
         toast({
@@ -202,11 +202,11 @@ export default function VerificationPanel() {
       }
 
       if (verified) {
-        confetti({
-          particleCount: 100,
-          spread: 70,
-          origin: { y: 0.6 }
-        });
+        // confetti({
+        //   particleCount: 100,
+        //   spread: 70,
+        //   origin: { y: 0.6 }
+        // });
 
         toast({
           title: "🎉 Congratulations!",

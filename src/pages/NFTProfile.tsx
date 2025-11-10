@@ -95,6 +95,11 @@ export default function NFTProfile() {
     ? BigInt(currentOpenMarketListing.listId) 
     : undefined;
   
+  console.log("NFTProfile - isLumioCollection:", isLumioCollection);
+  console.log("NFTProfile - openMarketListings count:", openMarketListings.length);
+  console.log("NFTProfile - currentOpenMarketListing:", currentOpenMarketListing);
+  console.log("NFTProfile - openMarketListId:", openMarketListId?.toString());
+  
   const { writeContractAsync } = useWriteContract();
 
   const [metadata, setMetadata] = useState<any>(null);
