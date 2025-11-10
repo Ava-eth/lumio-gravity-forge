@@ -11,8 +11,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUserContracts, type UserContract } from "@/hooks/useUserContracts";
 import { Settings, Trash2, Edit, ExternalLink, Upload, List, Shield, Database, Loader2, ArrowLeft, Wallet } from "lucide-react";
 import { useWallet } from "@/hooks/useWallet";
-import { useWriteContract, useAccount } from 'wagmi';
-import { NFT_COLLECTION_ABI } from '@/config/contracts';
 import { ContractMetadataManager } from "./ContractMetadataManager";
 import { ContractWhitelistManager } from "./ContractWhitelistManager";
 import { MetadataFolderUpload } from "./MetadataFolderUpload";
@@ -22,15 +20,12 @@ import { CollectionWithdrawal } from "../contract/CollectionWithdrawal";
 export function ContractManagement() {
   const { toast } = useToast();
   const { address } = useWallet();
-  const { chain } = useAccount();
   const { contracts, isLoading } = useUserContracts();
   const { syncMetadata, isSyncing } = useSyncMetadata();
-  const { writeContractAsync } = useWriteContract();
   const [editingContract, setEditingContract] = useState<UserContract | null>(null);
   const [editForm, setEditForm] = useState({ name: "", symbol: "", display_image: "" });
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedContract, setSelectedContract] = useState<UserContract | null>(null);
-  const [isWithdrawingAll, setIsWithdrawingAll] = useState(false);
 
   const handleEdit = (contract: UserContract) => {
     setEditingContract(contract);
@@ -127,8 +122,7 @@ export function ContractManagement() {
             <Settings className="w-5 h-5" />
             Manage Contracts
           </CardTitle>
-          <div className="flex items-center gap-2">
-            <Button 
+          <Button 
             onClick={() => {
               contracts.forEach(contract => {
                 syncMetadata(contract.contract_address);
@@ -149,49 +143,6 @@ export function ContractManagement() {
               </>
             )}
           </Button>
-            <Button
-              onClick={async () => {
-                // Withdraw all will call withdraw() on each collection the user owns.
-                // This will require a separate transaction per collection and will prompt the wallet per tx.
-                if (!address) {
-                  toast({ title: 'Wallet not connected', description: 'Connect your wallet to withdraw funds', variant: 'destructive' });
-                  return;
-                }
-
-                if (contracts.length === 0) return;
-
-                const confirmed = window.confirm('Withdraw all funds from your collections? This will submit one transaction per collection and require multiple confirmations. Continue?');
-                if (!confirmed) return;
-
-                setIsWithdrawingAll(true);
-                for (const contract of contracts) {
-                  try {
-                    await writeContractAsync({
-                      address: contract.contract_address as `0x${string}`,
-                      abi: NFT_COLLECTION_ABI,
-                      functionName: 'withdraw',
-                      account: address as `0x${string}`,
-                      chain: chain,
-                    });
-
-                    toast({ title: 'Withdraw submitted', description: `Withdraw called for ${contract.contract_name}` });
-                  } catch (err: any) {
-                    console.error('Withdraw error for', contract.contract_address, err);
-                    const msg = err?.message || 'Failed to withdraw';
-                    toast({ title: `Withdraw failed: ${contract.contract_name}`, description: msg, variant: 'destructive' });
-                    // continue with next contract
-                  }
-                }
-
-                setIsWithdrawingAll(false);
-              }}
-              disabled={contracts.length === 0 || isWithdrawingAll}
-              size="sm"
-              variant="outline"
-            >
-              {isWithdrawingAll ? 'Withdrawing...' : 'Withdraw All'}
-            </Button>
-          </div>
         </div>
       </CardHeader>
       <CardContent>
