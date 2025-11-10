@@ -20,7 +20,9 @@ export function OwnerAuctionCard({
 }: OwnerAuctionCardProps) {
   const timeLeft = useAuctionTimer(auction.endTime);
   const isEnded = timeLeft === "Ended";
-  const canEnd = isEnded && auction.highestBid > 0n;
+  const hasBids = auction.highestBid > 0n;
+  const canEnd = isEnded && hasBids;
+  const canCancel = !hasBids; // Can only cancel if no bids
 
   return (
     <div className="border rounded-lg p-4">
@@ -67,7 +69,7 @@ export function OwnerAuctionCard({
         </div>
       </div>
       <div className="flex gap-2 mt-3">
-        {auction.highestBid === 0n ? (
+        {!hasBids && canCancel ? (
           <Button
             variant="destructive"
             size="sm"
@@ -76,18 +78,28 @@ export function OwnerAuctionCard({
             disabled={isCancelling}
           >
             <X className="w-4 h-4 mr-2" />
-            {isCancelling ? "Cancelling..." : isEnded ? "Cancel Auction (No Bids)" : "Cancel Auction"}
+            {isCancelling ? "Cancelling..." : "Cancel Auction"}
           </Button>
         ) : canEnd ? (
           <Button
             variant="default"
             size="sm"
-            className="flex-1"
+            className="flex-1 bg-gradient-to-r from-green-600 to-green-700"
             onClick={onEnd}
             disabled={isEnding}
           >
             <Gavel className="w-4 h-4 mr-2" />
-            {isEnding ? "Ending..." : "End Auction"}
+            {isEnding ? "Finalizing..." : "Finalize & Claim"}
+          </Button>
+        ) : hasBids && !isEnded ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="flex-1"
+            disabled
+          >
+            <Clock className="w-4 h-4 mr-2" />
+            Auction in progress
           </Button>
         ) : (
           <Button
@@ -97,7 +109,7 @@ export function OwnerAuctionCard({
             disabled
           >
             <Clock className="w-4 h-4 mr-2" />
-            Auction in progress
+            Waiting for bids...
           </Button>
         )}
       </div>
