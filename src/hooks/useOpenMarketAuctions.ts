@@ -83,7 +83,8 @@ export function useOpenMarketAuctions() {
         ] = result;
 
         const now = Math.floor(Date.now() / 1000);
-        const isActive = Number(endTime) > now && highestBidder !== '0x0000000000000000000000000000000000000000';
+        // Auction is active if: not ended AND seller is not zero address (indicating it exists)
+        const isActive = Number(endTime) > now && seller !== '0x0000000000000000000000000000000000000000';
 
         return {
           auctionId: index,
