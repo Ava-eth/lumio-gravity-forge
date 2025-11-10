@@ -177,17 +177,7 @@ export function DeployedContracts({
             </CardContent>
           </Card>
 
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">NFTs Created</p>
-                  <p className="text-2xl font-bold text-primary">{useWalletNFTs.length}</p>
-                </div>
-                <Plus className="w-8 h-8 text-muted-foreground" />
-              </div>
-            </CardContent>
-          </Card>
+          
         </div>}
 
       {contracts.length === 0 ? <Card>
