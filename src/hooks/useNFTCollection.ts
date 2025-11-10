@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useAccount, useWriteContract, useReadContract, useWaitForTransactionReceipt } from 'wagmi';
 import { parseEther, formatEther } from 'viem';
-import { NFT_COLLECTION_ABI } from '@/config/contracts';
+import { 
+  NFT_COLLECTION_ABI, 
+  NFT_COLLECTION_FACTORY_CONFIG 
+} from '@/config/contracts';
 import { useToast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { nftCache } from '@/lib/indexeddb-cache';
@@ -29,7 +32,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
   const [isLoading, setIsLoading] = useState(false);
   
   // Contract write hook
-  const { writeContract, data: hash, isPending, error } = useWriteContract();
+  const { writeContract, writeContractAsync, data: hash, isPending, error } = useWriteContract();
   
   // Wait for transaction
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({
@@ -205,22 +208,47 @@ export const useNFTCollection = (collectionAddress?: string) => {
           description: `Minting ${params.amount} NFT${params.amount > 1 ? 's' : ''} for FREE as collection owner. Please wait for confirmation...`,
         });
       } else {
-        // Regular users pay mint price + platform fee
+        // Regular users pay: mint price (to collection) + 50G platform fee (to factory)
         const price = mintPrice ? mintPrice as bigint : parseEther("0");
-        const nftFee = parseEther("50"); // 50 G per NFT
-        const totalCost = (price * BigInt(params.amount)) + (nftFee * BigInt(params.amount));
-        
+        const platformFee = parseEther("50"); // 50G platform fee
+        const mintCost = price * BigInt(params.amount);
+        const totalFee = platformFee * BigInt(params.amount);
+        const totalCost = mintCost + totalFee;
+
+        // First, pay platform fee to factory
+        try {
+          const factoryTx = await writeContractAsync({
+            address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
+            abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+            functionName: 'collectMintFees',
+            args: [BigInt(params.amount)],
+            value: totalFee,
+          } as any);
+
+          console.log('Platform fee paid to factory:', factoryTx);
+        } catch (feeError: any) {
+          console.error('Failed to pay platform fee:', feeError);
+          toast({
+            title: "Transaction failed",
+            description: "Failed to pay platform fee to factory",
+            variant: "destructive",
+          });
+          setIsLoading(false);
+          return;
+        }
+
+        // Then, mint NFTs (payment goes to collection contract, owner can withdraw)
         writeContract({
           address: params.collectionAddress as `0x${string}`,
           abi: NFT_COLLECTION_ABI,
           functionName: 'mint',
           args: [BigInt(params.amount)],
-          value: totalCost,
+          value: mintCost,
         } as any);
 
         toast({
-          title: "Transaction submitted",
-          description: `Minting ${params.amount} NFT${params.amount > 1 ? 's' : ''}. Please wait for confirmation...`,
+          title: "Transactions submitted",
+          description: `Paid 50G fee and minting ${params.amount} NFT${params.amount > 1 ? 's' : ''}. Please wait for confirmation...`,
         });
       }
       
