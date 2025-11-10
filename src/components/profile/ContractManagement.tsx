@@ -9,10 +9,22 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserContracts, type UserContract } from "@/hooks/useUserContracts";
-import { Settings, Trash2, Edit, ExternalLink, Upload, List, Shield, Database, Loader2, ArrowLeft, Wallet } from "lucide-react";
+import {
+  Settings,
+  Trash2,
+  Edit,
+  ExternalLink,
+  Upload,
+  List,
+  Shield,
+  Database,
+  Loader2,
+  ArrowLeft,
+  Wallet,
+} from "lucide-react";
 import { useWallet } from "@/hooks/useWallet";
-import { useWriteContract, useAccount } from 'wagmi';
-import { NFT_COLLECTION_ABI } from '@/config/contracts';
+import { useWriteContract, useAccount } from "wagmi";
+import { NFT_COLLECTION_ABI } from "@/config/contracts";
 import { ContractMetadataManager } from "./ContractMetadataManager";
 import { ContractWhitelistManager } from "./ContractWhitelistManager";
 import { MetadataFolderUpload } from "./MetadataFolderUpload";
@@ -128,39 +140,45 @@ export function ContractManagement() {
             Manage Contracts
           </CardTitle>
           <div className="flex items-center gap-2">
-            <Button 
-            onClick={() => {
-              contracts.forEach(contract => {
-                syncMetadata(contract.contract_address);
-              });
-            }}
-            disabled={isSyncing || contracts.length === 0}
-            size="sm"
-          >
-            {isSyncing ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Syncing...
-              </>
-            ) : (
-              <>
-                <Database className="h-4 w-4 mr-2" />
-                Sync All Metadata
-              </>
-            )}
-          </Button>
+            <Button
+              onClick={() => {
+                contracts.forEach((contract) => {
+                  syncMetadata(contract.contract_address);
+                });
+              }}
+              disabled={isSyncing || contracts.length === 0}
+              size="sm"
+            >
+              {isSyncing ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Syncing...
+                </>
+              ) : (
+                <>
+                  <Database className="h-4 w-4 mr-2" />
+                  Sync All Metadata
+                </>
+              )}
+            </Button>
             <Button
               onClick={async () => {
                 // Withdraw all will call withdraw() on each collection the user owns.
                 // This will require a separate transaction per collection and will prompt the wallet per tx.
                 if (!address) {
-                  toast({ title: 'Wallet not connected', description: 'Connect your wallet to withdraw funds', variant: 'destructive' });
+                  toast({
+                    title: "Wallet not connected",
+                    description: "Connect your wallet to withdraw funds",
+                    variant: "destructive",
+                  });
                   return;
                 }
 
                 if (contracts.length === 0) return;
 
-                const confirmed = window.confirm('Withdraw all funds from your collections? This will submit one transaction per collection and require multiple confirmations. Continue?');
+                const confirmed = window.confirm(
+                  "Withdraw all funds from your collections? This will submit one transaction per collection and require multiple confirmations. Continue?",
+                );
                 if (!confirmed) return;
 
                 setIsWithdrawingAll(true);
@@ -169,16 +187,23 @@ export function ContractManagement() {
                     await writeContractAsync({
                       address: contract.contract_address as `0x${string}`,
                       abi: NFT_COLLECTION_ABI,
-                      functionName: 'withdraw',
+                      functionName: "withdraw",
                       account: address as `0x${string}`,
                       chain: chain,
                     });
 
-                    toast({ title: 'Withdraw submitted', description: `Withdraw called for ${contract.contract_name}` });
+                    toast({
+                      title: "Withdraw submitted",
+                      description: `Withdraw called for ${contract.contract_name}`,
+                    });
                   } catch (err: any) {
-                    console.error('Withdraw error for', contract.contract_address, err);
-                    const msg = err?.message || 'Failed to withdraw';
-                    toast({ title: `Withdraw failed: ${contract.contract_name}`, description: msg, variant: 'destructive' });
+                    console.error("Withdraw error for", contract.contract_address, err);
+                    const msg = err?.message || "Failed to withdraw";
+                    toast({
+                      title: `Withdraw failed: ${contract.contract_name}`,
+                      description: msg,
+                      variant: "destructive",
+                    });
                     // continue with next contract
                   }
                 }
@@ -189,7 +214,7 @@ export function ContractManagement() {
               size="sm"
               variant="outline"
             >
-              {isWithdrawingAll ? 'Withdrawing...' : 'Withdraw All'}
+              {isWithdrawingAll ? "Withdrawing..." : "Withdraw All"}
             </Button>
           </div>
         </div>
@@ -208,10 +233,6 @@ export function ContractManagement() {
             <TabsTrigger value="whitelist" className="flex items-center gap-2">
               <Shield className="w-4 h-4" />
               Whitelist
-            </TabsTrigger>
-            <TabsTrigger value="funds" className="flex items-center gap-2">
-              <Wallet className="w-4 h-4" />
-              Funds
             </TabsTrigger>
           </TabsList>
 
@@ -272,12 +293,7 @@ export function ContractManagement() {
             ) : selectedContract ? (
               // Show selected collection's upload form
               <div className="space-y-4">
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  onClick={() => setSelectedContract(null)}
-                  className="mb-4"
-                >
+                <Button variant="outline" size="sm" onClick={() => setSelectedContract(null)} className="mb-4">
                   <ArrowLeft className="w-4 h-4 mr-2" />
                   Back to Collections
                 </Button>
@@ -296,7 +312,7 @@ export function ContractManagement() {
               // Show collection selection cards
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {contracts.map((contract) => (
-                  <Card 
+                  <Card
                     key={contract.contract_address}
                     className="cursor-pointer hover:border-primary transition-colors"
                     onClick={() => setSelectedContract(contract)}
@@ -328,28 +344,6 @@ export function ContractManagement() {
                 contractName={contract.contract_name}
               />
             ))}
-          </TabsContent>
-
-          <TabsContent value="funds" className="space-y-4">
-            {contracts.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">No contracts found. Deploy a contract first.</div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {contracts.map((contract) => (
-                  <CollectionWithdrawal
-                    key={contract.contract_address}
-                    contractAddress={contract.contract_address as `0x${string}`}
-                    collectionName={contract.contract_name}
-                    onWithdrawSuccess={() => {
-                      toast({
-                        title: "Withdrawal Successful",
-                        description: "Funds have been transferred to your wallet.",
-                      });
-                    }}
-                  />
-                ))}
-              </div>
-            )}
           </TabsContent>
         </Tabs>
 
