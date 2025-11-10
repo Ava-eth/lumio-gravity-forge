@@ -18,6 +18,8 @@ export interface Auction {
   amount: string;
   reserveMet: boolean;
   isActive: boolean;
+  hasEnded?: boolean;
+  needsClaiming?: boolean;
   name?: string;
   image?: string;
   collectionName?: string;
@@ -87,8 +89,19 @@ export function useOpenMarketAuctions() {
         ] = result;
 
         const now = Math.floor(Date.now() / 1000);
-        // Auction is active if: not ended AND seller is not zero address (indicating it exists)
-        const isActive = Number(endTime) > now && seller !== '0x0000000000000000000000000000000000000000';
+        // Auction is "active" if seller is not zero address (indicating it exists and hasn't been finalized)
+        // We include ended auctions here so owners can see and claim them
+        const hasEnded = Number(endTime) <= now;
+        const exists = seller !== '0x0000000000000000000000000000000000000000';
+        
+        // Consider auction as "active" if it exists (not finalized/claimed yet)
+        // This includes:
+        // - Active auctions (not ended yet)
+        // - Ended auctions that need to be claimed/finalized
+        const isActive = exists;
+        
+        // Track if auction has bids and has ended (needs claiming)
+        const needsClaiming = hasEnded && highestBid > 0n && exists;
 
         return {
           auctionId: index,
@@ -105,10 +118,12 @@ export function useOpenMarketAuctions() {
           amount: amount.toString(),
           reserveMet: reserveMet as boolean,
           isActive,
+          hasEnded,
+          needsClaiming,
         };
       });
 
-      // Filter only active auctions
+      // Filter only active/claimable auctions (exists in contract)
       const activeAuctions = auctions.filter(auction => auction.isActive);
       
       console.log('✅ Open Market Auctions fetched:', {
