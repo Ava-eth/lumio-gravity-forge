@@ -125,6 +125,12 @@ export default function NFTProfile() {
 
   // Determine the actual owner (seller if listed, blockchain owner otherwise)
   const actualOwner = isListed && listing?.seller ? listing.seller : owner;
+  
+  console.log("NFTProfile - owner (from blockchain):", owner);
+  console.log("NFTProfile - isListed:", isListed);
+  console.log("NFTProfile - listing seller:", listing?.seller);
+  console.log("NFTProfile - actualOwner:", actualOwner);
+  console.log("NFTProfile - connected address:", address);
 
   // Like and view functionality - use actual owner
   const {
