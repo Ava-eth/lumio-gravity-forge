@@ -261,12 +261,226 @@ export function useOpenMarketplace() {
     }
   };
 
+  /**
+   * Create an auction for an NFT
+   * @param nftAddress - Collection contract address
+   * @param tokenId - Token ID
+   * @param minBidInWei - Minimum bid price in wei
+   * @param durationHours - Auction duration in hours (default: 24)
+   * @param reservePriceInWei - Optional reserve price in wei (0 for no reserve)
+   */
+  const createAuction = async (
+    nftAddress: string,
+    tokenId: bigint,
+    minBidInWei: bigint,
+    durationHours: number = 24,
+    reservePriceInWei?: bigint
+  ) => {
+    try {
+      const listingFee = parseEther('2'); // 2 G listing fee
+      const duration = BigInt(durationHours * 60 * 60); // Convert hours to seconds
+      const payToken = '0x0000000000000000000000000000000000000000'; // Native G token
+      const amount = BigInt(1); // For ERC721, always 1
+
+      console.log('Creating auction on Open Marketplace:', {
+        nftAddress,
+        tokenId: tokenId.toString(),
+        payToken,
+        minBid: minBidInWei.toString(),
+        reservePrice: reservePriceInWei?.toString() || '0',
+        duration: duration.toString(),
+        amount: amount.toString(),
+        listingFee: listingFee.toString(),
+        durationHours
+      });
+
+      let hash: `0x${string}`;
+      
+      if (reservePriceInWei && reservePriceInWei > 0) {
+        // Create auction with reserve price
+        hash = await writeContractAsync({
+          address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+          abi: OPEN_MARKET_CONFIG.abi,
+          functionName: 'createAuctionWithReserve',
+          args: [
+            nftAddress as `0x${string}`,
+            tokenId,
+            payToken as `0x${string}`,
+            minBidInWei,
+            reservePriceInWei,
+            duration,
+            amount
+          ],
+          value: listingFee,
+          account: address as `0x${string}`,
+          chain: gravityChain,
+        });
+      } else {
+        // Create standard auction
+        hash = await writeContractAsync({
+          address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+          abi: OPEN_MARKET_CONFIG.abi,
+          functionName: 'createAuction',
+          args: [
+            nftAddress as `0x${string}`,
+            tokenId,
+            payToken as `0x${string}`,
+            minBidInWei,
+            duration,
+            amount
+          ],
+          value: listingFee,
+          account: address as `0x${string}`,
+          chain: gravityChain,
+        });
+      }
+
+      setTxHash(hash);
+
+      toast({
+        title: 'Creating Auction',
+        description: 'Transaction submitted. Waiting for confirmation...',
+      });
+
+      return hash;
+    } catch (error: any) {
+      console.error('Error creating auction:', error);
+      toast({
+        title: 'Auction Creation Failed',
+        description: error.message || 'Failed to create auction',
+        variant: 'destructive',
+      });
+      throw error;
+    }
+  };
+
+  /**
+   * Place a bid on an auction
+   * @param auctionId - The auction ID
+   * @param bidAmountInWei - Bid amount in wei (must be higher than current highest bid or minimum bid)
+   */
+  const placeBid = async (auctionId: bigint, bidAmountInWei: bigint) => {
+    try {
+      console.log('Placing bid on Open Marketplace auction:', {
+        auctionId: auctionId.toString(),
+        bidAmount: bidAmountInWei.toString()
+      });
+
+      const hash = await writeContractAsync({
+        address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+        abi: OPEN_MARKET_CONFIG.abi,
+        functionName: 'placeBid',
+        args: [auctionId],
+        value: bidAmountInWei,
+        account: address as `0x${string}`,
+        chain: gravityChain,
+      });
+
+      setTxHash(hash);
+
+      toast({
+        title: 'Placing Bid',
+        description: 'Transaction submitted. Waiting for confirmation...',
+      });
+
+      return hash;
+    } catch (error: any) {
+      console.error('Error placing bid:', error);
+      toast({
+        title: 'Bid Failed',
+        description: error.message || 'Failed to place bid',
+        variant: 'destructive',
+      });
+      throw error;
+    }
+  };
+
+  /**
+   * End an auction (can be called by anyone after auction ends)
+   * @param auctionId - The auction ID
+   */
+  const endAuction = async (auctionId: bigint) => {
+    try {
+      console.log('Ending auction on Open Marketplace:', {
+        auctionId: auctionId.toString()
+      });
+
+      const hash = await writeContractAsync({
+        address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+        abi: OPEN_MARKET_CONFIG.abi,
+        functionName: 'endAuction',
+        args: [auctionId],
+        account: address as `0x${string}`,
+        chain: gravityChain,
+      });
+
+      setTxHash(hash);
+
+      toast({
+        title: 'Ending Auction',
+        description: 'Transaction submitted. Waiting for confirmation...',
+      });
+
+      return hash;
+    } catch (error: any) {
+      console.error('Error ending auction:', error);
+      toast({
+        title: 'End Auction Failed',
+        description: error.message || 'Failed to end auction',
+        variant: 'destructive',
+      });
+      throw error;
+    }
+  };
+
+  /**
+   * Cancel your auction (only before any bids are placed)
+   * @param auctionId - The auction ID
+   */
+  const cancelAuction = async (auctionId: bigint) => {
+    try {
+      console.log('Canceling auction on Open Marketplace:', {
+        auctionId: auctionId.toString()
+      });
+
+      const hash = await writeContractAsync({
+        address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+        abi: OPEN_MARKET_CONFIG.abi,
+        functionName: 'cancelAuction',
+        args: [auctionId],
+        account: address as `0x${string}`,
+        chain: gravityChain,
+      });
+
+      setTxHash(hash);
+
+      toast({
+        title: 'Canceling Auction',
+        description: 'Transaction submitted. Waiting for confirmation...',
+      });
+
+      return hash;
+    } catch (error: any) {
+      console.error('Error canceling auction:', error);
+      toast({
+        title: 'Cancel Auction Failed',
+        description: error.message || 'Failed to cancel auction',
+        variant: 'destructive',
+      });
+      throw error;
+    }
+  };
+
   return {
     listItem,
     buyItem,
     makeOffer,
     acceptOffer,
     cancelListing,
+    createAuction,
+    placeBid,
+    endAuction,
+    cancelAuction,
     isPending,
     isConfirming,
   };
