@@ -4,6 +4,7 @@ import { Footer } from "@/components/layout/footer";
 import { HorizontalNFTGrid } from "@/components/collections/HorizontalNFTGrid";
 import { useAllMarketplaceListings } from "@/hooks/useAllMarketplaceListings";
 import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
+import { useOpenMarketAuctions } from "@/hooks/useOpenMarketAuctions";
 import { formatEther } from "viem";
 import { Button } from "@/components/ui/button";
 import { Gavel, ShoppingCart, Clock } from "lucide-react";
@@ -12,6 +13,7 @@ import { AuctionCardWithTimer } from "@/components/collections/AuctionCardWithTi
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useMarketplace } from "@/hooks/useMarketplace";
+import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
 import { parseEther } from "viem";
 import { toast } from "sonner";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
@@ -19,7 +21,9 @@ import { ShimmerGrid } from "@/components/ui/shimmer-card";
 const Collections = () => {
   const { listings, auctions, loading } = useAllMarketplaceListings();
   const { listings: openMarketListings, loading: openMarketLoading } = useOpenMarketListings();
+  const { auctions: openMarketAuctions, loading: openAuctionsLoading } = useOpenMarketAuctions();
   const marketplace = useMarketplace();
+  const openMarketplace = useOpenMarketplace();
   
   // Combine listings from both marketplaces
   const combinedListings = [
@@ -44,7 +48,33 @@ const Collections = () => {
       }))
   ];
   
-  const isLoadingAll = loading || openMarketLoading;
+  // Combine auctions from both marketplaces
+  const combinedAuctions = [
+    ...auctions.map(a => ({ ...a, marketplace: 'lumio' as const })),
+    ...openMarketAuctions
+      .filter(auction => auction.isActive)
+      .map(auction => ({
+        collection: auction.token,
+        tokenId: BigInt(auction.tokenId),
+        seller: auction.seller,
+        minBid: BigInt(auction.minBid),
+        highestBid: BigInt(auction.highestBid),
+        highestBidder: auction.highestBidder,
+        endTime: BigInt(auction.endTime),
+        metadata: {
+          name: auction.name || '',
+          image: auction.image || '',
+          description: '',
+          attributes: []
+        },
+        collectionName: auction.collectionName,
+        verified: auction.verified,
+        marketplace: 'openmarket' as const,
+        auctionId: auction.auctionId,
+      }))
+  ];
+  
+  const isLoadingAll = loading || openMarketLoading || openAuctionsLoading;
   
   const [selectedAuction, setSelectedAuction] = useState<any>(null);
   const [bidAmount, setBidAmount] = useState("");
@@ -67,11 +97,19 @@ const Collections = () => {
         return;
       }
 
-      await marketplace.placeBid(
-        selectedAuction.collection,
-        selectedAuction.tokenId,
-        bidInWei
-      );
+      // Use the appropriate marketplace based on where the auction is listed
+      if (selectedAuction.marketplace === 'openmarket') {
+        await openMarketplace.placeBid(
+          BigInt(selectedAuction.auctionId),
+          bidInWei
+        );
+      } else {
+        await marketplace.placeBid(
+          selectedAuction.collection,
+          selectedAuction.tokenId,
+          bidInWei
+        );
+      }
       
       toast.success("Bid placed successfully!");
       setBidDialogOpen(false);
@@ -88,7 +126,7 @@ const Collections = () => {
   }, []);
 
   const hasListedNFTs = !isLoadingAll && combinedListings.length > 0;
-  const hasAuctions = !isLoadingAll && auctions.length > 0;
+  const hasAuctions = !isLoadingAll && combinedAuctions.length > 0;
 
   // ==============================
   // 🧱 UI
@@ -188,9 +226,9 @@ const Collections = () => {
             <ShimmerGrid count={6} variant="auction" columns={4} />
           ) : hasAuctions ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-8">
-              {auctions.map((auction) => (
+              {combinedAuctions.map((auction) => (
                 <AuctionCardWithTimer
-                  key={`${auction.collection}-${auction.tokenId.toString()}`}
+                  key={`${auction.marketplace}-${auction.collection}-${auction.tokenId.toString()}`}
                   auction={auction}
                   onBidClick={(auction) => {
                     setSelectedAuction(auction);
@@ -203,7 +241,7 @@ const Collections = () => {
                   bidAmount={bidAmount}
                   setBidAmount={setBidAmount}
                   handlePlaceBid={handlePlaceBid}
-                  isPending={marketplace.isPending}
+                  isPending={marketplace.isPending || openMarketplace.isPending}
                 />
               ))}
             </div>

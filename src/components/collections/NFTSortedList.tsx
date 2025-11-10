@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { useTopNFTs } from "@/hooks/useTopNFTs";
 import { useAllMarketplaceListings } from "@/hooks/useAllMarketplaceListings";
 import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
+import { useOpenMarketAuctions } from "@/hooks/useOpenMarketAuctions";
 import { NFTCard } from "@/components/ui/nft-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -46,12 +47,15 @@ export function NFTSortedList() {
   const { data: nfts, isLoading: topNFTsLoading } = useTopNFTs(sortBy, 50);
   const { listings, auctions, loading: listingsLoading } = useAllMarketplaceListings();
   const { listings: openMarketListings, loading: openMarketLoading } = useOpenMarketListings();
+  const { auctions: openMarketAuctions, loading: openAuctionsLoading } = useOpenMarketAuctions();
 
-  const isLoading = topNFTsLoading || listingsLoading || openMarketLoading;
+  const isLoading = topNFTsLoading || listingsLoading || openMarketLoading || openAuctionsLoading;
 
   // Combine top NFTs and marketplace listings
   const allNFTs = useMemo(() => {
     const displayNFTs = nfts?.length ? nfts : [];
+    
+    // Main Marketplace fixed-price listings
     const listingsAsNFTs = listings.map((listing) => ({
       nft_id: `listing-${listing.collection}-${listing.tokenId.toString()}`,
       nft_name: listing.metadata?.name || `NFT #${listing.tokenId.toString()}`,
@@ -68,6 +72,25 @@ export function NFTSortedList() {
       marketplace: 'lumio' as const,
     }));
     
+    // Main Marketplace auctions
+    const auctionsAsNFTs = auctions.map((auction) => ({
+      nft_id: `auction-${auction.collection}-${auction.tokenId.toString()}`,
+      nft_name: auction.metadata?.name || `NFT #${auction.tokenId.toString()}`,
+      nft_image_url: auction.metadata?.image || "",
+      creator_display_name: `${auction.seller.slice(0, 6)}...${auction.seller.slice(-4)}`,
+      creator_wallet: auction.seller,
+      price: formatEther(auction.highestBid > 0n ? auction.highestBid : auction.minBid),
+      is_listed: true,
+      metric_value: 0,
+      collection_address: auction.collection,
+      token_id: auction.tokenId,
+      seller: auction.seller,
+      isMarketplaceListing: true,
+      isAuction: true,
+      marketplace: 'lumio' as const,
+    }));
+    
+    // Open Marketplace fixed-price listings
     const openMarketListingsAsNFTs = openMarketListings
       .filter(l => l.isActive)
       .map((listing) => ({
@@ -86,8 +109,28 @@ export function NFTSortedList() {
         marketplace: 'openmarket' as const,
       }));
     
-    return [...displayNFTs, ...listingsAsNFTs, ...openMarketListingsAsNFTs];
-  }, [nfts, listings, openMarketListings]);
+    // Open Marketplace auctions
+    const openMarketAuctionsAsNFTs = openMarketAuctions
+      .filter(a => a.isActive)
+      .map((auction) => ({
+        nft_id: `openauction-${auction.token}-${auction.tokenId}`,
+        nft_name: auction.name || `NFT #${auction.tokenId}`,
+        nft_image_url: auction.image || "",
+        creator_display_name: `${auction.seller.slice(0, 6)}...${auction.seller.slice(-4)}`,
+        creator_wallet: auction.seller,
+        price: formatEther(BigInt(auction.highestBid !== '0' ? auction.highestBid : auction.minBid)),
+        is_listed: true,
+        metric_value: 0,
+        collection_address: auction.token,
+        token_id: BigInt(auction.tokenId),
+        seller: auction.seller,
+        isMarketplaceListing: true,
+        isAuction: true,
+        marketplace: 'openmarket' as const,
+      }));
+    
+    return [...displayNFTs, ...listingsAsNFTs, ...auctionsAsNFTs, ...openMarketListingsAsNFTs, ...openMarketAuctionsAsNFTs];
+  }, [nfts, listings, auctions, openMarketListings, openMarketAuctions]);
 
   const hasAuctions = auctions.length > 0;
 
