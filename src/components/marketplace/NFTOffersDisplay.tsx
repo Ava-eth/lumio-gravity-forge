@@ -96,13 +96,23 @@ export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOff
   };
 
   const handleCancelOffer = async (offerIndex: number) => {
-    await cancelOffer(collectionAddress, BigInt(tokenId), BigInt(offerIndex));
-    setTimeout(() => refetch(), 2000);
+    console.log("Attempting to cancel offer:", offerIndex);
+    console.log("Collection:", collectionAddress, "TokenId:", tokenId);
+    try {
+      await cancelOffer(collectionAddress, BigInt(tokenId), BigInt(offerIndex));
+      setTimeout(() => refetch(), 2000);
+    } catch (error) {
+      console.error("Cancel offer failed:", error);
+    }
   };
 
   const activeOffers = offers.filter((offer) => 
     offer.active && BigInt(Math.floor(Date.now() / 1000)) < offer.expiryTime
   );
+  
+  console.log("NFTOffersDisplay - isOwner:", isOwner, "address:", address);
+  console.log("NFTOffersDisplay - activeOffers:", activeOffers.length);
+  console.log("NFTOffersDisplay - offers:", offers);
 
   if (activeOffers.length === 0) {
     return (
@@ -182,7 +192,10 @@ export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOff
 
               {!isOwner && address && offer.offeror.toLowerCase() === address.toLowerCase() && (
                 <Button
-                  onClick={() => handleCancelOffer(index)}
+                  onClick={() => {
+                    console.log("Cancel button clicked for offer", index, "from", offer.offeror);
+                    handleCancelOffer(index);
+                  }}
                   variant="outline"
                   className="w-full"
                   size="sm"
