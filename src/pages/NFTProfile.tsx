@@ -89,6 +89,7 @@ export default function NFTProfile() {
     price: "",
     listing_type: "fixed_price",
     auction_duration: "24",
+    listing_duration: "30", // Duration in days for Open Marketplace listings
     isPrivate: false,
     allowedAddress: "",
   });
@@ -293,7 +294,7 @@ export default function NFTProfile() {
             collectionAddress,
             tokenIdBigInt,
             price, // Already in wei
-            30 // 30 days default duration
+            parseInt(listingForm.listing_duration) // Use duration from form
           );
         }
       }
@@ -309,6 +310,7 @@ export default function NFTProfile() {
         price: "",
         listing_type: "fixed_price",
         auction_duration: "24",
+        listing_duration: "30",
         isPrivate: false,
         allowedAddress: "",
       });
@@ -653,6 +655,31 @@ export default function NFTProfile() {
                 )}
               </div>
             </div>
+
+            {/* Listing Duration for Open Marketplace fixed price listings */}
+            {!isLumioCollection && listingForm.listing_type === "fixed_price" && (
+              <div>
+                <label className="text-sm font-medium mb-2 block">Listing Duration</label>
+                <Select
+                  value={listingForm.listing_duration}
+                  onValueChange={(value) => setListingForm({ ...listingForm, listing_duration: value })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="7">7 days</SelectItem>
+                    <SelectItem value="14">14 days</SelectItem>
+                    <SelectItem value="30">30 days</SelectItem>
+                    <SelectItem value="60">60 days</SelectItem>
+                    <SelectItem value="90">90 days</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Your listing will expire after this period
+                </p>
+              </div>
+            )}
 
             {listingForm.listing_type === "auction" && (
               <div>
