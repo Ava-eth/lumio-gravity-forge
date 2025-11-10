@@ -31,7 +31,7 @@ Successfully integrated the Open Marketplace (TheOpenMarket contract) throughout
 
 ### 2. Gravity Collectibles Profile Section ✅
 
-Created new profile section below "Overview" with three tabs:
+Created new profile section below "Overview" with two tabs:
 
 #### Tab 1: My NFTs
 - Uses `WalletNFTsSection` from Open Market test page
@@ -47,18 +47,27 @@ Created new profile section below "Overview" with three tabs:
   - Auto-refreshes after successful delist
   - Only visible for listing owner
 
-#### Tab 3: Auctions
-- Shows user's active Open Marketplace auctions
-- Displays current/highest bid or minimum bid
-- Reserve price status indicator
-- Time remaining badge
-- **Cancel Auction Functionality**:
-  - "Cancel Auction" button (only if no bids yet)
-  - Calls `useOpenMarketplace.cancelAuction(auctionId)`
-  - Disabled once bids are placed (contract restriction)
-  - Auto-refreshes after successful cancel
+### 4. Auction Support ✅
 
-### 3. Auction Support ✅
+#### Profile Auction Section (AuctionInterface.tsx)
+Merged Open Marketplace and Main Marketplace auctions into a single professional interface:
+
+**Features**:
+- Combined display of auctions from both marketplaces
+- Purple "Open Market" badge to distinguish Open Marketplace auctions
+- Unified statistics: total auctions, total bids, highest bid across both platforms
+- Handles marketplace-specific operations:
+  - Main Marketplace: `cancelAuction(collection, tokenId)`, `endAuction(collection, tokenId)`
+  - Open Marketplace: `cancelAuction(auctionId)`, `endAuction(auctionId)`
+- Auto-refreshes after successful operations
+- Shows cancel button only when no bids exist (contract restriction)
+
+**Data Flow**:
+1. Fetches Main Marketplace auctions via `useUserMarketplaceListings`
+2. Fetches Open Marketplace auctions via `useOpenMarketAuctions`
+3. Filters Open Market auctions for current user
+4. Converts both to unified format with marketplace tag
+5. Displays in single list with appropriate badges and controls
 
 #### useOpenMarketplace Hook - New Functions
 ```typescript
@@ -145,12 +154,17 @@ Open Market uses different field names than Main Marketplace:
    - Collection-filtered combined view
 
 4. **GravityCollectibles.tsx** (NEW - Profile section)
-   - Three-tab layout
+   - Two-tab layout (NFTs, Listings)
    - Delist functionality on Listings tab
-   - Cancel auction functionality on Auctions tab
    - Responsive grid layout
 
-5. **ProfileSidebar.tsx**
+5. **AuctionInterface.tsx** (MODIFIED - Profile section)
+   - Merged Open Market and Main Marketplace auctions
+   - Unified display with marketplace badges
+   - Handles both marketplace-specific operations
+   - Combined statistics across both platforms
+
+6. **ProfileSidebar.tsx**
    - Added "Gravity Collectibles" menu item
    - Positioned below "Overview"
 
