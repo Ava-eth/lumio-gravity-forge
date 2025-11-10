@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -5,9 +6,27 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Clock, ExternalLink, Image as ImageIcon } from "lucide-react";
 import { formatEther } from "viem";
+import { BuyItemDialog } from "./BuyItemDialog";
 
 export function ActiveListingsSection() {
   const { listings, loading, error } = useOpenMarketListings();
+  const [selectedListing, setSelectedListing] = useState<any>(null);
+  const [isBuyDialogOpen, setIsBuyDialogOpen] = useState(false);
+
+  const handleBuyClick = (listing: any) => {
+    setSelectedListing({
+      listId: BigInt(listing.listId),
+      seller: listing.seller,
+      token: listing.token,
+      tokenId: BigInt(listing.tokenId),
+      pricePerUnit: BigInt(listing.pricePerUnit),
+      amount: BigInt(listing.quantity || 1),
+      collectionName: listing.collectionName,
+      tokenName: listing.name,
+      image: listing.image,
+    });
+    setIsBuyDialogOpen(true);
+  };
 
   if (loading) {
     return (
@@ -136,10 +155,7 @@ export function ActiveListingsSection() {
 
                   <Button 
                     className="w-full bg-lumio-primary hover:bg-lumio-primary/90"
-                    onClick={() => {
-                      // TODO: Implement buy functionality
-                      console.log("Buy listing", listing.listId);
-                    }}
+                    onClick={() => handleBuyClick(listing)}
                   >
                     Buy Now
                   </Button>
@@ -149,6 +165,18 @@ export function ActiveListingsSection() {
           );
         })}
       </div>
+
+      {/* Buy Dialog */}
+      {selectedListing && (
+        <BuyItemDialog
+          isOpen={isBuyDialogOpen}
+          onClose={() => {
+            setIsBuyDialogOpen(false);
+            setSelectedListing(null);
+          }}
+          listing={selectedListing}
+        />
+      )}
     </div>
   );
 }
