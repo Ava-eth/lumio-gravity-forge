@@ -27,8 +27,10 @@ import { MARKETPLACE_CONTRACT_ADDRESS, OPEN_MARKET_CONFIG } from "@/config/contr
 import { gravityChain } from "@/config/wagmi";
 import { MakeOfferDialog } from "@/components/marketplace/MakeOfferDialog";
 import { NFTOffersDisplay } from "@/components/marketplace/NFTOffersDisplay";
+import { OpenMarketNFTOffersDisplay } from "@/components/marketplace/OpenMarketNFTOffersDisplay";
 import { RoyaltySplitConfig } from "@/components/marketplace/RoyaltySplitConfig";
 import { CollectionVerificationStatus } from "@/components/marketplace/CollectionVerificationStatus";
+import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
 
 const NFT_COLLECTION_ABI = [
   {
@@ -77,6 +79,21 @@ export default function NFTProfile() {
   // Select marketplace functions based on collection type
   const { buyNFT, isPending: lumioIsPending, listNFT, createAuction } = lumioMarketplace;
   const isPending = isLumioCollection ? lumioIsPending : openMarketplace.isPending;
+  
+  // Fetch Open Market listings to find listId for this NFT
+  const { listings: openMarketListings } = useOpenMarketListings();
+  
+  // Find the active listing for this specific NFT in Open Market
+  const currentOpenMarketListing = openMarketListings.find(
+    (listing) => 
+      listing.token.toLowerCase() === collectionAddress?.toLowerCase() &&
+      listing.tokenId.toString() === tokenId &&
+      listing.isActive
+  );
+  
+  const openMarketListId = currentOpenMarketListing?.listId !== undefined 
+    ? BigInt(currentOpenMarketListing.listId) 
+    : undefined;
   
   const { writeContractAsync } = useWriteContract();
 
@@ -574,11 +591,22 @@ export default function NFTProfile() {
               </TabsContent>
 
               <TabsContent value="offers" className="mt-4">
-                <NFTOffersDisplay
-                  collectionAddress={collectionAddress || ''}
-                  tokenId={tokenId || ''}
-                  isOwner={isOwner}
-                />
+                {isLumioCollection ? (
+                  <NFTOffersDisplay
+                    collectionAddress={collectionAddress || ''}
+                    tokenId={tokenId || ''}
+                    isOwner={isOwner}
+                  />
+                ) : openMarketListId !== undefined ? (
+                  <OpenMarketNFTOffersDisplay
+                    listId={openMarketListId}
+                    isOwner={isOwner}
+                  />
+                ) : (
+                  <div className="text-center text-muted-foreground py-8">
+                    This NFT is not currently listed on the Open Marketplace.
+                  </div>
+                )}
               </TabsContent>
             </Tabs>
           </div>
