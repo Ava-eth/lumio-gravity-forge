@@ -60,7 +60,14 @@ export function ProfileSidebar({
     title: 'Overview',
     icon: User,
     description: 'Profile overview'
-  }, ...(isOwnProfile ? [
+  }, 
+  {
+    id: 'collectibles',
+    title: 'Gravity Collectibles',
+    icon: Package,
+    description: 'My NFTs and listings from Open Marketplace'
+  },
+  ...(isOwnProfile ? [
     // Only show contracts if user has contracts
     ...(contractsCount > 0 ? [{
       id: 'contracts',
