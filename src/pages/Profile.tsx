@@ -128,11 +128,32 @@ export default function Profile() {
   });
 
   // Wallet NFTs & Contracts & Marketplace
-  // Only fetch contracts for own profile
+  // Fetch contracts for the profile being viewed (not just own profile)
   const {
-    contracts
-  } = useUserContracts();
-  const displayedContracts = isOwnProfile ? contracts : [];
+    data: profileContracts = [],
+    isLoading: isLoadingContracts
+  } = useQuery({
+    queryKey: ['user-contracts', targetAddress],
+    queryFn: async () => {
+      if (!targetAddress) return [];
+      
+      console.log('Profile: Fetching contracts for address:', targetAddress);
+      
+      const { data, error } = await supabase
+        .rpc('get_user_contracts_with_stats', { user_wallet: targetAddress });
+      
+      if (error) {
+        console.error('Profile: Error fetching contracts:', error);
+        throw error;
+      }
+      
+      console.log('Profile: Fetched contracts:', data);
+      return data || [];
+    },
+    enabled: !!targetAddress
+  });
+  
+  const displayedContracts = profileContracts;
 
   // Fetch historical activities on profile load
   const historicalSyncStatus = useHistoricalActivities(targetAddress);
@@ -152,11 +173,11 @@ export default function Profile() {
   const {
     data: nftCounts = {}
   } = useQuery({
-    queryKey: ["contract-nft-counts", contracts],
+    queryKey: ["contract-nft-counts", targetAddress, profileContracts],
     queryFn: async () => {
-      if (!contracts || contracts.length === 0) return {};
+      if (!profileContracts || profileContracts.length === 0) return {};
       const counts: Record<string, number> = {};
-      for (const contract of contracts) {
+      for (const contract of profileContracts) {
         const {
           count,
           error
@@ -170,7 +191,7 @@ export default function Profile() {
       }
       return counts;
     },
-    enabled: contracts.length > 0
+    enabled: profileContracts.length > 0
   });
 
   // Use 100% LEGACY (Direct Blockchain) - No caching, always fresh
