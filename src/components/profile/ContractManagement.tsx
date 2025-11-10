@@ -11,7 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUserContracts, type UserContract } from "@/hooks/useUserContracts";
 import { Settings, Trash2, Edit, ExternalLink, Upload, List, Shield, Database, Loader2, ArrowLeft, Wallet } from "lucide-react";
 import { useWallet } from "@/hooks/useWallet";
-import { useWriteContract } from 'wagmi';
+import { useWriteContract, useAccount } from 'wagmi';
 import { NFT_COLLECTION_ABI } from '@/config/contracts';
 import { ContractMetadataManager } from "./ContractMetadataManager";
 import { ContractWhitelistManager } from "./ContractWhitelistManager";
@@ -22,6 +22,7 @@ import { CollectionWithdrawal } from "../contract/CollectionWithdrawal";
 export function ContractManagement() {
   const { toast } = useToast();
   const { address } = useWallet();
+  const { chain } = useAccount();
   const { contracts, isLoading } = useUserContracts();
   const { syncMetadata, isSyncing } = useSyncMetadata();
   const { writeContractAsync } = useWriteContract();
@@ -169,7 +170,8 @@ export function ContractManagement() {
                       address: contract.contract_address as `0x${string}`,
                       abi: NFT_COLLECTION_ABI,
                       functionName: 'withdraw',
-                      args: [],
+                      account: address as `0x${string}`,
+                      chain: chain,
                     });
 
                     toast({ title: 'Withdraw submitted', description: `Withdraw called for ${contract.contract_name}` });
