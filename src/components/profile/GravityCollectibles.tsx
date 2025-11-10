@@ -5,8 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Package, List, RefreshCw } from "lucide-react";
 import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
-import { useWalletNFTs } from "@/hooks/useWalletNFTs";
-import { ProfileNFTCard } from "@/components/ui/profile-nft-card";
+import { WalletNFTsSection } from "@/components/marketplace/WalletNFTsSection";
 import { formatEther } from "viem";
 import { useNavigate } from "react-router-dom";
 
@@ -18,26 +17,11 @@ interface GravityCollectiblesProps {
 export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityCollectiblesProps) {
   const navigate = useNavigate();
   const { listings: allListings, loading: listingsLoading } = useOpenMarketListings();
-  const { nfts: walletNFTs, loading: nftsLoading, refetch: refetchNFTs } = useWalletNFTs(walletAddress);
-  const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Filter listings for this user (seller)
   const userListings = allListings.filter(
     (listing) => listing.seller.toLowerCase() === walletAddress.toLowerCase() && listing.isActive
   );
-
-  // Filter wallet NFTs to show only external collections (non-Lumio factory NFTs)
-  // This would require checking against Lumio factory, for now show all
-  const openMarketNFTs = walletNFTs;
-
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    try {
-      await refetchNFTs();
-    } finally {
-      setIsRefreshing(false);
-    }
-  };
 
   return (
     <div className="space-y-6 w-full max-w-7xl mx-auto">
@@ -45,15 +29,9 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
         <div>
           <h2 className="text-2xl font-bold">Gravity Collectibles</h2>
           <p className="text-muted-foreground mt-1">
-            Your NFTs and active listings on the Open Marketplace
+            All your NFTs from Gravity Chain and active listings on the Open Marketplace
           </p>
         </div>
-        {isOwnProfile && (
-          <Button onClick={handleRefresh} disabled={isRefreshing} variant="outline" size="sm">
-            <RefreshCw className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-        )}
       </div>
 
       <Tabs defaultValue="nfts" className="w-full">
@@ -61,9 +39,6 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
           <TabsTrigger value="nfts" className="flex items-center gap-2">
             <Package className="w-4 h-4" />
             My NFTs
-            <Badge variant="secondary" className="ml-1">
-              {openMarketNFTs.length}
-            </Badge>
           </TabsTrigger>
           <TabsTrigger value="listings" className="flex items-center gap-2">
             <List className="w-4 h-4" />
@@ -74,56 +49,17 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
           </TabsTrigger>
         </TabsList>
 
-        {/* My NFTs Tab */}
+        {/* My NFTs Tab - Using WalletNFTsSection from Open Market test page */}
         <TabsContent value="nfts" className="mt-6">
           <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <h3 className="text-lg font-semibold">My NFTs from External Collections</h3>
-              <p className="text-sm text-muted-foreground">
-                {openMarketNFTs.length} NFT{openMarketNFTs.length !== 1 ? 's' : ''}
-              </p>
-            </div>
-
-            {nftsLoading ? (
-              <div className="text-center py-16">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-                <p className="text-muted-foreground">Loading NFTs...</p>
-              </div>
-            ) : openMarketNFTs.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {openMarketNFTs.map((nft: any) => (
-                  <div key={`${nft.contract_address}-${nft.token_id}`} className="aspect-square">
-                    <ProfileNFTCard
-                      nft={{
-                        id: `${nft.contract_address}-${nft.token_id}`,
-                        name: nft.name,
-                        description: nft.description,
-                        image_url: nft.image_url || nft.image,
-                        token_id: parseInt(nft.token_id),
-                        contract_address: nft.contract_address || nft.collection_address,
-                        owner_id: walletAddress,
-                        creator_id: walletAddress,
-                        attributes: nft.attributes,
-                        price: null,
-                        is_listed: false,
-                        created_at: new Date().toISOString()
-                      }}
-                      showActions={isOwnProfile}
-                      canSell={isOwnProfile}
-                      onUpdate={handleRefresh}
-                    />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-16 border-2 border-dashed rounded-lg">
-                <Package className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-                <p className="text-muted-foreground mb-2">No NFTs found</p>
-                <p className="text-sm text-muted-foreground">
-                  NFTs from external collections will appear here
-                </p>
-              </div>
-            )}
+            <h3 className="text-lg font-semibold">All NFTs in Your Wallet</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              Showing all NFTs from Gravity Chain, including external collections
+            </p>
+            <WalletNFTsSection 
+              address={walletAddress as `0x${string}`} 
+              isConnected={true}
+            />
           </div>
         </TabsContent>
 
