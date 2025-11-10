@@ -602,14 +602,28 @@ export default function NFTProfile() {
                     tokenId={tokenId || ''}
                     isOwner={isOwner}
                   />
-                ) : openMarketListId !== undefined ? (
-                  <OpenMarketNFTOffersDisplay
-                    listId={openMarketListId}
-                    isOwner={isOwner}
-                  />
                 ) : (
-                  <div className="text-center text-muted-foreground py-8">
-                    This NFT is not currently listed on the Open Marketplace.
+                  <div className="space-y-6">
+                    {/* Main Marketplace Offers (collection/tokenId based) */}
+                    <div>
+                      <h3 className="text-sm font-medium mb-3">Main Marketplace Offers</h3>
+                      <NFTOffersDisplay
+                        collectionAddress={collectionAddress || ''}
+                        tokenId={tokenId || ''}
+                        isOwner={isOwner}
+                      />
+                    </div>
+                    
+                    {/* Open Marketplace Offers (listId based) - only if listed */}
+                    {openMarketListId !== undefined && (
+                      <div>
+                        <h3 className="text-sm font-medium mb-3">Open Marketplace Offers</h3>
+                        <OpenMarketNFTOffersDisplay
+                          listId={openMarketListId}
+                          isOwner={isOwner}
+                        />
+                      </div>
+                    )}
                   </div>
                 )}
               </TabsContent>
