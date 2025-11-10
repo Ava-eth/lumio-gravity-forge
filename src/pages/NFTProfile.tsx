@@ -644,10 +644,10 @@ export default function NFTProfile() {
                 ) : (
                   <>
                     <p className="text-xs text-muted-foreground mt-1">
-                      You'll receive: <span className="font-bold">{listingForm.price ? (parseFloat(listingForm.price) * 0.90).toFixed(4) : "0"} G</span> (after 10% platform fee)
+                      You'll receive: <span className="font-bold">{listingForm.price ? (parseFloat(listingForm.price) * 0.95).toFixed(4) : "0"} G</span> (after 5% platform fee)
                     </p>
                     <p className="text-xs text-orange-600 dark:text-orange-400 mt-1">
-                      ⚠️ Listing fee: 5 G (paid when listing)
+                      ⚠️ Listing fee: 2 G (paid when listing)
                     </p>
                   </>
                 )}

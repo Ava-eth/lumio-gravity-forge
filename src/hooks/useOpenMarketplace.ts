@@ -6,11 +6,12 @@ import { OPEN_MARKET_CONFIG } from '@/config/contracts';
 import { gravityChain } from '@/config/wagmi';
 
 /**
- * Hook for Open Marketplace contract (for external/public NFT collections)
- * - Platform Fee: 10%
- * - Listing Fee: 5 G (paid upfront)
+ * Hook for Open Marketplace contract (TheOpenMarket - for external/public NFT collections)
+ * - Platform Fee: 5% (on sales, bids, and auctions)
+ * - Listing Fee: 2 G (paid upfront when listing)
  * - Uses list ID-based system (different from Main Marketplace)
- * - Functions: list (with 5G fee), buy (requires listId), makeOffer, acceptOffer, cancelListing, cancelOffer
+ * - Contract: TheOpenMarket at 0x8Aa4264b11dDceb272DE50CE5792D3B299845184
+ * - Functions: listItem (with 2G fee), buyItem, makeOffer, acceptOffer, cancelListing
  * 
  * NOTE: This marketplace uses a list ID system, so buy/offer operations require the listId
  * which must be obtained from marketplace listings query.
@@ -41,21 +42,21 @@ export function useOpenMarketplace() {
     durationDays: number = 30
   ) => {
     try {
-      const listingFee = parseEther('5'); // 5 G listing fee
+      const listingFee = parseEther('2'); // 2 G listing fee (updated from 5G)
       
       // Calculate expiration timestamp (current time + duration in seconds)
       const expiresAt = BigInt(Math.floor(Date.now() / 1000) + (durationDays * 24 * 60 * 60));
       
-      // For ERC721, quantity is always 1, payToken is 0x0 for native token (G)
+      // For ERC721, amount is always 1, payToken is 0x0 for native token (G)
       const payToken = '0x0000000000000000000000000000000000000000';
-      const quantity = BigInt(1);
+      const amount = BigInt(1);
 
       console.log('Listing on Open Marketplace:', {
         nftAddress,
         tokenId: tokenId.toString(),
         payToken,
-        priceInWei: priceInWei.toString(),
-        quantity: quantity.toString(),
+        pricePerUnit: priceInWei.toString(),
+        amount: amount.toString(),
         expiresAt: expiresAt.toString(),
         listingFee: listingFee.toString(),
         durationDays
@@ -64,9 +65,9 @@ export function useOpenMarketplace() {
       const hash = await writeContractAsync({
         address: OPEN_MARKET_CONFIG.address as `0x${string}`,
         abi: OPEN_MARKET_CONFIG.abi,
-        functionName: 'list',
-        args: [nftAddress as `0x${string}`, tokenId, payToken as `0x${string}`, priceInWei, quantity, expiresAt],
-        value: listingFee, // Pay 5 G listing fee
+        functionName: 'listItem',
+        args: [nftAddress as `0x${string}`, tokenId, payToken as `0x${string}`, priceInWei, amount, expiresAt],
+        value: listingFee, // Pay 2 G listing fee
         account: address as `0x${string}`,
         chain: gravityChain,
       });
@@ -107,7 +108,7 @@ export function useOpenMarketplace() {
       const hash = await writeContractAsync({
         address: OPEN_MARKET_CONFIG.address as `0x${string}`,
         abi: OPEN_MARKET_CONFIG.abi,
-        functionName: 'buy',
+        functionName: 'buyItem',
         args: [listId, amount],
         value: totalPrice,
         account: address as `0x${string}`,
@@ -137,26 +138,28 @@ export function useOpenMarketplace() {
    * Make an offer on a listing
    * @param listId - The listing ID
    * @param payToken - Token address (0x0 for native G)
-   * @param pricePerUnit - Offer price per unit in wei
+   * @param offerAmount - Total offer amount in wei
    * @param quantity - Number of units (usually 1 for ERC721)
+   * @param durationDays - Number of days until offer expires (default: 7)
    */
-  const makeOffer = async (listId: bigint, payToken: string, pricePerUnit: bigint, quantity: bigint) => {
+  const makeOffer = async (listId: bigint, payToken: string, offerAmount: bigint, quantity: bigint, durationDays: number = 7) => {
     try {
+      const duration = BigInt(durationDays * 24 * 60 * 60); // Convert days to seconds
+
       console.log('Making offer on Open Marketplace:', {
         listId: listId.toString(),
         payToken,
-        pricePerUnit: pricePerUnit.toString(),
-        quantity: quantity.toString()
+        offerAmount: offerAmount.toString(),
+        quantity: quantity.toString(),
+        duration: duration.toString()
       });
-
-      const totalValue = pricePerUnit * quantity;
 
       const hash = await writeContractAsync({
         address: OPEN_MARKET_CONFIG.address as `0x${string}`,
         abi: OPEN_MARKET_CONFIG.abi,
         functionName: 'makeOffer',
-        args: [listId, payToken as `0x${string}`, pricePerUnit, quantity],
-        value: totalValue,
+        args: [listId, payToken as `0x${string}`, offerAmount, quantity, duration],
+        value: payToken === '0x0000000000000000000000000000000000000000' ? offerAmount : BigInt(0),
         account: address as `0x${string}`,
         chain: gravityChain,
       });
@@ -258,53 +261,12 @@ export function useOpenMarketplace() {
     }
   };
 
-  /**
-   * Cancel your offer
-   * @param listId - The listing ID
-   * @param offerId - The offer ID to cancel
-   */
-  const cancelOffer = async (listId: bigint, offerId: bigint) => {
-    try {
-      console.log('Canceling offer on Open Marketplace:', {
-        listId: listId.toString(),
-        offerId: offerId.toString()
-      });
-
-      const hash = await writeContractAsync({
-        address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-        abi: OPEN_MARKET_CONFIG.abi,
-        functionName: 'cancelOffer',
-        args: [listId, offerId],
-        account: address as `0x${string}`,
-        chain: gravityChain,
-      });
-
-      setTxHash(hash);
-
-      toast({
-        title: 'Canceling Offer',
-        description: 'Transaction submitted. Waiting for confirmation...',
-      });
-
-      return hash;
-    } catch (error: any) {
-      console.error('Error canceling offer:', error);
-      toast({
-        title: 'Cancel Failed',
-        description: error.message || 'Failed to cancel offer',
-        variant: 'destructive',
-      });
-      throw error;
-    }
-  };
-
   return {
     listItem,
     buyItem,
     makeOffer,
     acceptOffer,
     cancelListing,
-    cancelOffer,
     isPending,
     isConfirming,
   };

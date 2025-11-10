@@ -8,7 +8,7 @@ import { useMemo } from 'react';
  * 
  * Usage:
  * - true  -> Use Main Marketplace (2.5% fee, no listing fee)
- * - false -> Use Open Marketplace (10% fee, 5G listing fee)
+ * - false -> Use Open Marketplace (5% fee, 2G listing fee)
  */
 export function useIsLumioCollection(collectionAddress: string | undefined) {
   const { data: deployedCollections, isLoading } = useReadContract({
