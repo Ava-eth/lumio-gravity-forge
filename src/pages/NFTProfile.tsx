@@ -296,16 +296,27 @@ export default function NFTProfile() {
       });
       
       if (listingForm.listing_type === "auction") {
-        // Auctions only supported for Lumio collections
-        const duration = BigInt(parseInt(listingForm.auction_duration) * 3600);
-        await createAuction(
-          collectionAddress,
-          tokenIdBigInt,
-          price,
-          duration,
-          listingForm.isPrivate,
-          listingForm.allowedAddress || "0x0000000000000000000000000000000000000000",
-        );
+        if (isLumioCollection) {
+          // Main Marketplace auction
+          const duration = BigInt(parseInt(listingForm.auction_duration) * 3600);
+          await createAuction(
+            collectionAddress,
+            tokenIdBigInt,
+            price,
+            duration,
+            listingForm.isPrivate,
+            listingForm.allowedAddress || "0x0000000000000000000000000000000000000000",
+          );
+        } else {
+          // Open Marketplace auction
+          const durationHours = parseInt(listingForm.auction_duration);
+          await openMarketplace.createAuction(
+            collectionAddress,
+            tokenIdBigInt,
+            price,
+            durationHours
+          );
+        }
       } else {
         // Fixed price listing - use appropriate marketplace
         if (isLumioCollection) {
@@ -650,21 +661,15 @@ export default function NFTProfile() {
               <Select
                 value={listingForm.listing_type}
                 onValueChange={(value) => setListingForm({ ...listingForm, listing_type: value })}
-                disabled={!isLumioCollection && listingForm.listing_type === 'auction'}
               >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="fixed_price">Fixed Price</SelectItem>
-                  {isLumioCollection && <SelectItem value="auction">Auction</SelectItem>}
+                  <SelectItem value="auction">Auction</SelectItem>
                 </SelectContent>
               </Select>
-              {!isLumioCollection && (
-                <p className="text-xs text-muted-foreground mt-1">
-                  ℹ️ Auctions are only available for Lumio collections
-                </p>
-              )}
             </div>
 
             <div>
@@ -680,33 +685,6 @@ export default function NFTProfile() {
                 min="0"
                 onClick={(e) => e.stopPropagation()}
               />
-              <div className="mt-2 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-md">
-                <p className="text-xs font-semibold text-yellow-600 dark:text-yellow-400 mb-1">
-                  ⚠️ IMPORTANT: {isLumioCollection ? 'Lumio Collection' : 'External Collection'}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Enter the FULL price buyers will pay: <span className="font-bold">{listingForm.price || "0"} G</span>
-                </p>
-                {isLumioCollection ? (
-                  <>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      You'll receive: <span className="font-bold">{listingForm.price ? (parseFloat(listingForm.price) * 0.975).toFixed(4) : "0"} G</span> (after 2.5% platform fee)
-                    </p>
-                    <p className="text-xs text-green-600 dark:text-green-400 mt-1">
-                      ✓ No listing fee for Lumio collections
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      You'll receive: <span className="font-bold">{listingForm.price ? (parseFloat(listingForm.price) * 0.95).toFixed(4) : "0"} G</span> (after 5% platform fee)
-                    </p>
-                    <p className="text-xs text-orange-600 dark:text-orange-400 mt-1">
-                      ⚠️ Listing fee: 2 G (paid when listing)
-                    </p>
-                  </>
-                )}
-              </div>
             </div>
 
             {/* Listing Duration for Open Marketplace fixed price listings */}
