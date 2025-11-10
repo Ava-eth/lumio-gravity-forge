@@ -39,17 +39,30 @@ export function AuctionCardWithTimer({
   const isEnded = timeLeft === "Ended";
   const isOwner = address && auction.seller && address.toLowerCase() === auction.seller.toLowerCase();
 
+  // Normalize fields so this component can accept both Lumio (main) auctions
+  // and Open Market auctions which may use different keys/types.
+  const collectionAddress: `0x${string}` | null = (auction.collection || auction.token) ?? null;
+  const tokenIdBig: bigint = auction.tokenId !== undefined
+    ? (typeof auction.tokenId === "string" ? BigInt(auction.tokenId) : auction.tokenId)
+    : 0n;
+  const minBidBig: bigint = auction.minBid !== undefined
+    ? (typeof auction.minBid === "string" ? BigInt(auction.minBid) : auction.minBid)
+    : 0n;
+  const highestBidBig: bigint = auction.highestBid !== undefined
+    ? (typeof auction.highestBid === "string" ? BigInt(auction.highestBid) : auction.highestBid)
+    : 0n;
+
   // Fetch royalty info
   const { data: royaltyData } = useReadContract({
-    address: auction.collection as `0x${string}`,
+    address: collectionAddress as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'royaltyInfo',
-    args: auction.highestBid > 0n ? [auction.tokenId, auction.highestBid] : [auction.tokenId, auction.minBid],
+    args: highestBidBig > 0n ? [tokenIdBig, highestBidBig] : [tokenIdBig, minBidBig],
   });
 
   // Calculate royalty percentage
   const royaltyAmount = royaltyData ? Number(royaltyData[1]) : 0;
-  const bidValue = auction.highestBid > 0n ? Number(auction.highestBid) : Number(auction.minBid);
+  const bidValue = highestBidBig > 0n ? Number(highestBidBig) : Number(minBidBig);
   const royaltyPercentage = bidValue > 0 ? ((royaltyAmount / bidValue) * 100).toFixed(2) : "0";
 
   return (
@@ -57,7 +70,7 @@ export function AuctionCardWithTimer({
       <div className="relative aspect-square overflow-hidden cursor-pointer">
         <img
           src={auction.metadata?.image || "/placeholder.svg"}
-          alt={auction.metadata?.name || `NFT #${auction.tokenId.toString()}`}
+          alt={auction.metadata?.name || `NFT #${tokenIdBig.toString()}`}
           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
         />
         
@@ -65,7 +78,7 @@ export function AuctionCardWithTimer({
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
           <div className="absolute inset-0 p-6 flex flex-col justify-end">
             <h3 className="font-semibold text-xl mb-2 text-white truncate">
-              {auction.metadata?.name || `NFT #${auction.tokenId.toString()}`}
+              {auction.metadata?.name || `NFT #${tokenIdBig.toString()}`}
             </h3>
             <p className="text-white/80 text-base mb-4 truncate">
               {auction.metadata?.description || "No description"}
@@ -81,18 +94,18 @@ export function AuctionCardWithTimer({
               
               <div className="text-right">
                 <p className="text-sm text-white/60 mb-1">
-                  {auction.highestBid > 0n ? "Current Bid" : "Min Bid"}
+                  {highestBidBig > 0n ? "Current Bid" : "Min Bid"}
                 </p>
                 <p className="font-bold text-lg text-white">
-                  {auction.highestBid > 0n 
-                    ? formatEther(auction.highestBid) 
-                    : formatEther(auction.minBid)
+                  {highestBidBig > 0n 
+                    ? formatEther(highestBidBig) 
+                    : formatEther(minBidBig)
                   } G
                 </p>
               </div>
             </div>
 
-            <Dialog open={bidDialogOpen && selectedAuction?.tokenId === auction.tokenId} onOpenChange={(open) => {
+            <Dialog open={bidDialogOpen && (auction.auctionId ? selectedAuction?.auctionId === auction.auctionId : selectedAuction?.tokenId === auction.tokenId)} onOpenChange={(open) => {
               setBidDialogOpen(open);
               if (!open) {
                 setSelectedAuction(null);
@@ -117,11 +130,11 @@ export function AuctionCardWithTimer({
                 <div className="space-y-4 py-4">
                   <div className="space-y-2">
                     <p className="text-sm text-muted-foreground">
-                      Minimum bid: <span className="font-semibold">{formatEther(auction.minBid)} G</span>
+                      Minimum bid: <span className="font-semibold">{formatEther(minBidBig)} G</span>
                     </p>
-                    {auction.highestBid > 0n && (
+                    {highestBidBig > 0n && (
                       <p className="text-sm text-muted-foreground">
-                        Current bid: <span className="font-semibold text-primary">{formatEther(auction.highestBid)} G</span>
+                        Current bid: <span className="font-semibold text-primary">{formatEther(highestBidBig)} G</span>
                       </p>
                     )}
                     <p className="text-sm flex items-center gap-2">
