@@ -51,23 +51,22 @@ export function CreateAuctionDialog({
     if (!minBid || !amount) return;
 
     const minBidAmount = parseEther(minBid);
-    const endTime = BigInt(Math.floor(Date.now() / 1000) + parseInt(duration) * 24 * 60 * 60);
+    const durationInSeconds = BigInt(parseInt(duration) * 24 * 60 * 60);
 
     writeContract({
-      ...OPEN_MARKET_CONFIG,
+      address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+      abi: OPEN_MARKET_CONFIG.abi,
       functionName: "createAuction",
       args: [
         nftAddress as `0x${string}`,
         BigInt(tokenId),
         "0x0000000000000000000000000000000000000000" as `0x${string}`, // Native token
         minBidAmount,
-        endTime,
+        durationInSeconds,
         BigInt(amount),
-        isPrivate,
-        (isPrivate ? allowedBidder : "0x0000000000000000000000000000000000000000") as `0x${string}`,
       ],
       value: listingFee,
-    });
+    } as any);
   };
 
   if (isSuccess) {
@@ -79,7 +78,7 @@ export function CreateAuctionDialog({
   }
 
   return (
-    <Dialog open={open} onValueChange={setOpen}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {children || (
           <Button variant="outline" className="w-full gap-2">
