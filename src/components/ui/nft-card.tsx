@@ -96,8 +96,8 @@ export function NFTCard({
     e.stopPropagation();
     
     if (marketplace === 'openmarket' && listId !== undefined) {
-      // Buy from Open Marketplace using listId
-      openMarketplace.buyItem(listId, parseEther(displayPrice));
+      // Buy from Open Marketplace using listId and quantity
+      openMarketplace.buyItem(BigInt(listId), 1n, parseEther(displayPrice));
     } else if (collectionAddress && tokenId !== undefined && listing?.active) {
       // Buy from Lumio Marketplace using collection/tokenId
       buyNFT(collectionAddress, tokenId, listing.price);

@@ -31,10 +31,11 @@ export function CancelListingDialog({
 
   const handleCancel = async () => {
     writeContract({
-      ...OPEN_MARKET_CONFIG,
+      address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+      abi: OPEN_MARKET_CONFIG.abi,
       functionName: "cancelListing",
       args: [listingId],
-    });
+    } as any);
   };
 
   if (isSuccess) {
@@ -44,7 +45,7 @@ export function CancelListingDialog({
   }
 
   return (
-    <Dialog open={open} onValueChange={setOpen}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {children || (
           <Button variant="destructive" size="sm" className="gap-2">

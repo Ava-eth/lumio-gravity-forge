@@ -53,11 +53,12 @@ export function BuyNFTDialog({
     const value = isNative ? parseEther((totalPrice).toString()) : 0n;
 
     writeContract({
-      ...OPEN_MARKET_CONFIG,
+      address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+      abi: OPEN_MARKET_CONFIG.abi,
       functionName: "buyItem",
       args: [BigInt(listId), BigInt(quantity)],
       value,
-    });
+    } as any);
   };
 
   if (isSuccess) {

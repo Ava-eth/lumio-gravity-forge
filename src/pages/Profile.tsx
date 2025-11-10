@@ -791,7 +791,7 @@ export default function Profile() {
 
               <Card className="hover:shadow-lg transition-shadow">
                 <CardContent className="p-4 sm:p-6 text-center">
-                  <div className="text-2xl sm:text-3xl md:text-4xl font-bold text-lumio-primary">{contracts.length}</div>
+                  <div className="text-2xl sm:text-3xl md:text-4xl font-bold text-lumio-primary">{profileContracts.length}</div>
                   <div className="text-sm sm:text-base text-muted-foreground mt-1">Collections</div>
                 </CardContent>
               </Card>
@@ -815,7 +815,7 @@ export default function Profile() {
                   </TabsTrigger>
                 )}
                 <TabsTrigger value="collections" className="text-sm sm:text-base py-2.5 sm:py-3">
-                  Collections ({contracts.length})
+                  Collections ({profileContracts.length})
                 </TabsTrigger>
                 <TabsTrigger value="nfts" className="text-sm sm:text-base py-2.5 sm:py-3">
                   All NFTs ({walletNFTs.length})
@@ -1018,7 +1018,7 @@ export default function Profile() {
 
               <Card>
                 <CardContent className="p-3 sm:p-4 text-center">
-                  <div className="text-lg sm:text-xl md:text-2xl font-bold text-lumio-primary">{contracts.length}</div>
+                  <div className="text-lg sm:text-xl md:text-2xl font-bold text-lumio-primary">{profileContracts.length}</div>
                   <div className="text-xs sm:text-sm text-muted-foreground">Collections</div>
                 </CardContent>
               </Card>
@@ -1048,7 +1048,7 @@ export default function Profile() {
                 <TabsTrigger value="collections" className="text-xs sm:text-sm py-2 sm:py-2.5">
                   <span className="hidden sm:inline">Collections </span>
                   <span className="sm:hidden">Collections</span>
-                  <span className="ml-1">({contracts.length})</span>
+                  <span className="ml-1">({profileContracts.length})</span>
                 </TabsTrigger>
                 <TabsTrigger value="listed" className="text-xs sm:text-sm py-2 sm:py-2.5">
                   <span className="hidden sm:inline">Listed </span>

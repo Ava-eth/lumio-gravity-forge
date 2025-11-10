@@ -57,21 +57,38 @@ export function ListNFTDialog({ nftAddress, tokenId, isERC1155 = false, userBala
       ? "0x0000000000000000000000000000000000000000"
       : "0x..."; // Add USDC address here
 
-    writeContract({
-      ...OPEN_MARKET_CONFIG,
-      functionName: "listItem",
-      args: [
-        nftAddress as `0x${string}`,
-        BigInt(tokenId),
-        payTokenAddress as `0x${string}`,
-        pricePerUnit,
-        BigInt(amount),
-        expiresAt,
-        isPrivate,
-        (isPrivate ? allowedBuyer : "0x0000000000000000000000000000000000000000") as `0x${string}`,
-      ],
-      value: listingFee,
-    });
+    if (isPrivate && allowedBuyer) {
+      writeContract({
+        address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+        abi: OPEN_MARKET_CONFIG.abi,
+        functionName: "listItemPrivate",
+        args: [
+          nftAddress as `0x${string}`,
+          BigInt(tokenId),
+          payTokenAddress as `0x${string}`,
+          pricePerUnit,
+          BigInt(amount),
+          expiresAt,
+          allowedBuyer as `0x${string}`,
+        ],
+        value: listingFee,
+      } as any);
+    } else {
+      writeContract({
+        address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+        abi: OPEN_MARKET_CONFIG.abi,
+        functionName: "listItem",
+        args: [
+          nftAddress as `0x${string}`,
+          BigInt(tokenId),
+          payTokenAddress as `0x${string}`,
+          pricePerUnit,
+          BigInt(amount),
+          expiresAt,
+        ],
+        value: listingFee,
+      } as any);
+    }
   };
 
   if (isSuccess) {
