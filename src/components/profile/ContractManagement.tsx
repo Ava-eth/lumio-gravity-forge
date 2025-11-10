@@ -169,7 +169,8 @@ export function ContractManagement() {
                       address: contract.contract_address as `0x${string}`,
                       abi: NFT_COLLECTION_ABI,
                       functionName: 'withdraw',
-                    } as any);
+                      args: [],
+                    });
 
                     toast({ title: 'Withdraw submitted', description: `Withdraw called for ${contract.contract_name}` });
                   } catch (err: any) {
