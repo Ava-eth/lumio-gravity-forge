@@ -1,19 +1,26 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAccount } from "wagmi";
 import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
+import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Clock, ExternalLink, Image as ImageIcon } from "lucide-react";
+import { Clock, ExternalLink, Image as ImageIcon, Trash2 } from "lucide-react";
 import { formatEther } from "viem";
 import { BuyItemDialog } from "./BuyItemDialog";
+import { useToast } from "@/hooks/use-toast";
 
 export function ActiveListingsSection() {
   const navigate = useNavigate();
+  const { address } = useAccount();
   const { listings, loading, error } = useOpenMarketListings();
+  const { cancelListing, isPending } = useOpenMarketplace();
+  const { toast } = useToast();
   const [selectedListing, setSelectedListing] = useState<any>(null);
   const [isBuyDialogOpen, setIsBuyDialogOpen] = useState(false);
+  const [delistingId, setDelistingId] = useState<number | null>(null);
 
   const handleBuyClick = (e: React.MouseEvent, listing: any) => {
     e.stopPropagation(); // Prevent card click
@@ -29,6 +36,33 @@ export function ActiveListingsSection() {
       image: listing.image,
     });
     setIsBuyDialogOpen(true);
+  };
+
+  const handleDelistClick = async (e: React.MouseEvent, listing: any) => {
+    e.stopPropagation(); // Prevent card click
+    
+    try {
+      setDelistingId(listing.listId);
+      
+      await cancelListing(BigInt(listing.listId));
+      
+      toast({
+        title: "Listing Cancelled",
+        description: "Your NFT has been delisted successfully",
+      });
+      
+      // Reload to refresh listings
+      setTimeout(() => window.location.reload(), 2000);
+    } catch (error: any) {
+      console.error("Error delisting NFT:", error);
+      toast({
+        title: "Delist Failed",
+        description: error.message || "Failed to delist NFT",
+        variant: "destructive",
+      });
+    } finally {
+      setDelistingId(null);
+    }
   };
 
   const handleCardClick = (listing: any) => {
@@ -166,12 +200,34 @@ export function ActiveListingsSection() {
                     </a>
                   </div>
 
-                  <Button 
-                    className="w-full bg-lumio-primary hover:bg-lumio-primary/90"
-                    onClick={(e) => handleBuyClick(e, listing)}
-                  >
-                    Buy Now
-                  </Button>
+                  {/* Buy or Delist Button */}
+                  {address && listing.seller.toLowerCase() === address.toLowerCase() ? (
+                    <Button 
+                      variant="destructive"
+                      className="w-full"
+                      onClick={(e) => handleDelistClick(e, listing)}
+                      disabled={isPending || delistingId === listing.listId}
+                    >
+                      {delistingId === listing.listId ? (
+                        <>
+                          <Clock className="mr-2 h-4 w-4 animate-spin" />
+                          Delisting...
+                        </>
+                      ) : (
+                        <>
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Delist
+                        </>
+                      )}
+                    </Button>
+                  ) : (
+                    <Button 
+                      className="w-full bg-lumio-primary hover:bg-lumio-primary/90"
+                      onClick={(e) => handleBuyClick(e, listing)}
+                    >
+                      Buy Now
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>
