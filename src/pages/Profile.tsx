@@ -40,6 +40,7 @@ import { useUserMarketplaceListings } from "@/hooks/useUserMarketplaceListings";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import VerificationPanel from "@/components/profile/VerificationPanel";
 import { AuctionInterface } from "@/components/profile/AuctionInterface";
+import { GravityCollectibles } from "@/components/profile/GravityCollectibles";
 import { SyncMetadataButton } from "@/components/contract/SyncMetadataButton";
 import { usePublicClient } from "wagmi";
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
@@ -911,6 +912,8 @@ export default function Profile() {
 
     // For own profile, show full sidebar functionality
     switch (activeView) {
+      case "collectibles":
+        return <GravityCollectibles walletAddress={targetAddress} isOwnProfile={isOwnProfile} />;
       case "contracts":
         return <DeployedContracts walletAddress={targetAddress} />;
       case "erc20":
@@ -1313,7 +1316,7 @@ export default function Profile() {
                 <SidebarTrigger className="md:hidden -ml-1 shrink-0" />
                 <div className="flex items-center gap-2 min-w-0">
                   <h2 className="text-base sm:text-lg font-semibold truncate">
-                    {activeView === "overview" ? "Profile" : activeView === "settings" ? "Settings" : activeView === "contracts" ? "Contracts" : activeView === "erc20" ? "ERC20 Tokens" : activeView === "verification" ? "Verification" : activeView === "commissions" ? "Commissions" : activeView === "auction" ? "Auctions" : "Profile"}
+                    {activeView === "overview" ? "Profile" : activeView === "collectibles" ? "Gravity Collectibles" : activeView === "settings" ? "Settings" : activeView === "contracts" ? "Contracts" : activeView === "erc20" ? "ERC20 Tokens" : activeView === "verification" ? "Verification" : activeView === "commissions" ? "Commissions" : activeView === "auction" ? "Auctions" : "Profile"}
                   </h2>
                 </div>
               </div>
