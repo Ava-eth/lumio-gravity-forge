@@ -10,7 +10,7 @@
    - FIX: DB fallback bug numericTokenId variable and safe single-row select
 */
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useParams } from "react-router-dom";
 import { useWallet } from "@/hooks/useWallet";
 import { supabase } from "@/integrations/supabase/client";
@@ -215,8 +215,36 @@ export default function Profile() {
     refetch: refreshListings
   } = useUserMarketplaceListings(targetAddress);
 
+  // Combine enriched NFTs (from DB with marketplace data) and legacy NFTs (raw blockchain)
   // Use enriched NFTs which already have marketplace data
-  const walletNFTs = enrichedNFTs;
+  // But also include legacy NFTs that might not be in DB yet (no metadata collections)
+  const walletNFTs = useMemo(() => {
+    // Create a Set of unique NFT identifiers from enriched NFTs
+    const enrichedIds = new Set(
+      enrichedNFTs.map(nft => `${nft.collection_address.toLowerCase()}-${nft.token_id}`)
+    );
+
+    // Filter legacy NFTs to only include those NOT already in enriched NFTs
+    const uniqueLegacyNFTs = legacyWalletNFTs.filter(
+      nft => !enrichedIds.has(`${nft.contract_address.toLowerCase()}-${nft.token_id}`)
+    );
+
+    // Convert legacy NFTs to enriched format
+    const legacyAsEnriched = uniqueLegacyNFTs.map(nft => ({
+      collection_address: nft.contract_address,
+      token_id: parseInt(nft.token_id),
+      name: nft.name,
+      description: nft.description,
+      image_url: nft.image_url,
+      owner_address: targetAddress?.toLowerCase() || '',
+      attributes: nft.attributes,
+      isListed: false,
+      isAuction: false,
+    }));
+
+    // Combine: enriched NFTs first (they have marketplace data), then unique legacy NFTs
+    return [...enrichedNFTs, ...legacyAsEnriched];
+  }, [enrichedNFTs, legacyWalletNFTs, targetAddress]);
 
   const marketplace = useMarketplace();
   const publicClient = usePublicClient();
@@ -615,8 +643,9 @@ export default function Profile() {
         queryKey: ["user-marketplace-listings", targetAddress]
       });
       
-      // Refetch enriched NFTs
+      // Refetch both enriched NFTs and legacy blockchain NFTs
       await refetchEnriched();
+      await refetchLegacy();
       
       toast({
         title: "✅ Refresh complete!",
@@ -1064,13 +1093,13 @@ export default function Profile() {
               <TabsContent value="nfts" className="mt-4 sm:mt-6">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-4">
                   <h3 className="text-base sm:text-lg font-semibold">Wallet NFTs</h3>
-                  {isOwnProfile && <Button onClick={handleRefreshWalletNFTs} disabled={isRefreshingWalletNFTs || isLoadingEnriched} size="sm" variant="outline" className="w-full sm:w-auto">
-                      {isRefreshingWalletNFTs ? "Syncing..." : isLoadingEnriched ? "Loading..." : "Refresh NFTs"}
+                  {isOwnProfile && <Button onClick={handleRefreshWalletNFTs} disabled={isRefreshingWalletNFTs || isLoadingEnriched || isLoadingLegacy} size="sm" variant="outline" className="w-full sm:w-auto">
+                      {isRefreshingWalletNFTs ? "Syncing..." : (isLoadingEnriched || isLoadingLegacy) ? "Loading..." : "Refresh NFTs"}
                     </Button>}
                 </div>
-                {isLoadingLegacy ? <div className="text-center py-12 sm:py-16">
+                {(isLoadingLegacy || isLoadingEnriched) ? <div className="text-center py-12 sm:py-16">
                     <div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-primary mx-auto mb-3 sm:mb-4"></div>
-                    <p className="text-sm sm:text-base text-muted-foreground">Loading NFTs from blockchain...</p>
+                    <p className="text-sm sm:text-base text-muted-foreground">Loading NFTs from blockchain and database...</p>
                   </div> : walletNFTs.length > 0 ? <div className="space-y-3 sm:space-y-4">
                     <p className="text-xs sm:text-sm text-muted-foreground">
                       Showing {walletNFTs.length} NFT{walletNFTs.length !== 1 ? "s" : ""} from wallet

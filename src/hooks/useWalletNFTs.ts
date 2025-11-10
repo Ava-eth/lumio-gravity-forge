@@ -114,13 +114,7 @@ export const useWalletNFTs = (walletAddress?: string) => {
               console.log(`✅ Normalized baseURI: ${baseURI}`);
             }
 
-            // Skip if no metadata
-            if (!baseURI || baseURI === '') {
-              console.log(`⏭️ Skipping contract ${contract.contract_address} - no baseURI`);
-              continue;
-            }
-            
-            // Get balance
+            // Get balance first (before checking metadata)
             const balance = await publicClient.readContract({
               address: contract.contract_address as `0x${string}`,
               abi: ERC721_ABI,
@@ -133,6 +127,11 @@ export const useWalletNFTs = (walletAddress?: string) => {
             if (!balance || balance === 0n) continue;
 
             const balanceNum = Number(balance);
+            const hasMetadata = baseURI && baseURI !== '';
+            
+            if (!hasMetadata) {
+              console.log(`⚠️ Contract ${contract.contract_address} has no metadata, will display raw blockchain data`);
+            }
             
             // Try to find owned tokens by checking sequential token IDs
             let foundCount = 0;
@@ -150,48 +149,55 @@ export const useWalletNFTs = (walletAddress?: string) => {
                   console.log(`🎨 Found owned token ID: ${tokenId}`);
                   foundCount++;
 
-                  // Construct metadata URL from baseURI (baseURI already has trailing /)
-                  // Format: baseURI + tokenId + .json (e.g., ipfs://CID/0.json)
-                  const metadataUrl = `${baseURI}${tokenId}.json`;
-                  
-                  // Fetch metadata
                   let metadata: any = null;
-                  try {
-                    // Convert IPFS URI to HTTP gateway URL
-                    const httpUrl = metadataUrl.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
-                    
-                    console.log(`📄 Fetching metadata from: ${httpUrl}`);
-                    const response = await fetch(httpUrl);
-                    
-                    if (response.ok) {
-                      metadata = await response.json();
-                      console.log(`✅ Metadata loaded for token ${tokenId}:`, metadata);
-                    } else {
-                      console.error(`❌ Failed to fetch metadata (HTTP ${response.status})`);
-                    }
-                  } catch (metaError) {
-                    console.error(`❌ Failed to fetch metadata for token ${tokenId}:`, metaError);
-                  }
-
-                  // Process image URL
+                  let metadataUrl = '';
                   let imageUrl = '';
-                  if (metadata?.image) {
-                    // Convert IPFS image to HTTP gateway
-                    imageUrl = metadata.image.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
+
+                  // Only try to fetch metadata if contract has baseURI
+                  if (hasMetadata) {
+                    // Construct metadata URL from baseURI (baseURI already has trailing /)
+                    // Format: baseURI + tokenId + .json (e.g., ipfs://CID/0.json)
+                    metadataUrl = `${baseURI}${tokenId}.json`;
+                    
+                    // Fetch metadata
+                    try {
+                      // Convert IPFS URI to HTTP gateway URL
+                      const httpUrl = metadataUrl.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
+                      
+                      console.log(`📄 Fetching metadata from: ${httpUrl}`);
+                      const response = await fetch(httpUrl);
+                      
+                      if (response.ok) {
+                        metadata = await response.json();
+                        console.log(`✅ Metadata loaded for token ${tokenId}:`, metadata);
+                      } else {
+                        console.error(`❌ Failed to fetch metadata (HTTP ${response.status})`);
+                      }
+                    } catch (metaError) {
+                      console.error(`❌ Failed to fetch metadata for token ${tokenId}:`, metaError);
+                    }
+
+                    // Process image URL
+                    if (metadata?.image) {
+                      // Convert IPFS image to HTTP gateway
+                      imageUrl = metadata.image.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
+                    }
+                  } else {
+                    console.log(`📦 No metadata for token ${tokenId}, using contract info only`);
                   }
 
-                  // Add to NFT list
+                  // Add to NFT list (with or without metadata)
                   allNFTs.push({
                     contract_address: contract.contract_address,
                     token_id: tokenId.toString(),
                     name: metadata?.name || `${contract.contract_name} #${tokenId}`,
-                    description: metadata?.description || 'No description',
-                    image_url: imageUrl,
+                    description: metadata?.description || `Token from ${contract.contract_name} collection`,
+                    image_url: imageUrl || '', // Empty string if no metadata
                     attributes: metadata?.attributes || [],
-                    metadata_uri: metadataUrl,
+                    metadata_uri: metadataUrl || '',
                   });
 
-                  // Auto-sync to database in background
+                  // Auto-sync to database in background (even without metadata)
                   (async () => {
                     try {
                       const { supabase } = await import('@/integrations/supabase/client');
@@ -202,10 +208,10 @@ export const useWalletNFTs = (walletAddress?: string) => {
                           token_id: tokenId,
                           owner_address: targetAddress.toLowerCase(),
                           name: metadata?.name || `${contract.contract_name} #${tokenId}`,
-                          description: metadata?.description || '',
-                          image_url: imageUrl,
+                          description: metadata?.description || `Token from ${contract.contract_name} collection`,
+                          image_url: imageUrl || '',
                           attributes: metadata?.attributes || [],
-                          metadata_uri: metadataUrl,
+                          metadata_uri: metadataUrl || '',
                           last_synced_at: new Date().toISOString(),
                         }, {
                           onConflict: 'collection_address,token_id',
