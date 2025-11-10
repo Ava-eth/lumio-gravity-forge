@@ -41,7 +41,10 @@ export function OpenMarketNFTOffersDisplay({ listId, isOwner }: OpenMarketNFTOff
   // Fetch offers using events
   useEffect(() => {
     async function fetchOffers() {
-      if (!publicClient) return;
+      if (!publicClient) {
+        console.log("No publicClient available");
+        return;
+      }
       
       try {
         setLoading(true);
@@ -58,6 +61,7 @@ export function OpenMarketNFTOffersDisplay({ listId, isOwner }: OpenMarketNFTOff
         });
         
         console.log("OfferCreated events found:", offerCreatedEvents.length);
+        console.log("Events:", offerCreatedEvents);
 
         const offerAcceptedEvents = await publicClient.getLogs({
           address: OPEN_MARKET_CONFIG.address as `0x${string}`,
@@ -168,8 +172,10 @@ export function OpenMarketNFTOffersDisplay({ listId, isOwner }: OpenMarketNFTOff
 
         console.log("Active offers found:", activeOffers.length, activeOffers);
         setOffers(activeOffers);
-      } catch (error) {
+      } catch (error: any) {
         console.error("Error fetching offers:", error);
+        console.error("Error message:", error?.message);
+        console.error("Error stack:", error?.stack);
         toast({
           title: "Error",
           description: "Failed to load offers",
