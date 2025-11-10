@@ -3,13 +3,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Package, List, RefreshCw, Trash2 } from "lucide-react";
+import { Package, List, RefreshCw, Trash2, Shield } from "lucide-react";
 import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
 import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
 import { WalletNFTsSection } from "@/components/marketplace/WalletNFTsSection";
+import { CollectionVerificationStatus } from "@/components/marketplace/CollectionVerificationStatus";
 import { formatEther } from "viem";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
+import { useUserContracts } from "@/hooks/useUserContracts";
 
 interface GravityCollectiblesProps {
   walletAddress: string;
@@ -21,6 +23,7 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
   const queryClient = useQueryClient();
   const { listings: allListings, loading: listingsLoading } = useOpenMarketListings();
   const { cancelListing, isPending } = useOpenMarketplace();
+  const { contracts, isLoading: contractsLoading } = useUserContracts();
   const [delistingId, setDelistingId] = useState<number | null>(null);
 
   // Filter listings for this user (seller)
@@ -56,7 +59,7 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
       </div>
 
       <Tabs defaultValue="nfts" className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="nfts" className="flex items-center gap-2">
             <Package className="w-4 h-4" />
             My NFTs
@@ -67,6 +70,10 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
             <Badge variant="secondary" className="ml-1">
               {userListings.length}
             </Badge>
+          </TabsTrigger>
+          <TabsTrigger value="verification" className="flex items-center gap-2">
+            <Shield className="w-4 h-4" />
+            Verification
           </TabsTrigger>
         </TabsList>
 
@@ -180,6 +187,75 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
                 <p className="text-muted-foreground mb-2">No active listings</p>
                 <p className="text-sm text-muted-foreground">
                   Your active listings on the Open Marketplace will appear here
+                </p>
+              </div>
+            )}
+          </div>
+        </TabsContent>
+
+        {/* Verification Tab */}
+        <TabsContent value="verification" className="mt-6">
+          <div className="space-y-6">
+            <div>
+              <h3 className="text-lg font-semibold mb-2">Collection Verification</h3>
+              <p className="text-sm text-muted-foreground">
+                Request verification for your deployed collections to list them on the Open Marketplace
+              </p>
+            </div>
+
+            {contractsLoading ? (
+              <div className="text-center py-16">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+                <p className="text-muted-foreground">Loading your collections...</p>
+              </div>
+            ) : contracts.length > 0 ? (
+              <div className="space-y-4">
+                {contracts.map((contract) => (
+                  <Card key={contract.contract_id}>
+                    <CardContent className="p-6">
+                      <div className="flex items-start gap-4">
+                        {contract.display_image ? (
+                          <img
+                            src={contract.display_image}
+                            alt={contract.contract_name}
+                            className="w-20 h-20 rounded-lg object-cover"
+                          />
+                        ) : (
+                          <div className="w-20 h-20 rounded-lg bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
+                            <Package className="w-10 h-10 text-muted-foreground" />
+                          </div>
+                        )}
+                        <div className="flex-1 space-y-4">
+                          <div>
+                            <h4 className="font-semibold text-lg">{contract.contract_name}</h4>
+                            <p className="text-sm text-muted-foreground font-mono">
+                              {contract.contract_address.slice(0, 8)}...{contract.contract_address.slice(-6)}
+                            </p>
+                            <div className="flex gap-4 mt-2 text-sm text-muted-foreground">
+                              <span>Symbol: {contract.contract_symbol}</span>
+                              <span>•</span>
+                              <span>Supply: {contract.total_minted}/{contract.max_supply}</span>
+                            </div>
+                          </div>
+                          
+                          <CollectionVerificationStatus
+                            collectionAddress={contract.contract_address}
+                            collectionName={contract.contract_name}
+                            collectionSymbol={contract.contract_symbol}
+                            isOwner={isOwnProfile}
+                          />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-16 border-2 border-dashed rounded-lg">
+                <Package className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                <p className="text-muted-foreground mb-2">No collections deployed</p>
+                <p className="text-sm text-muted-foreground">
+                  Deploy a collection first to request verification
                 </p>
               </div>
             )}
