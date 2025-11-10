@@ -33,6 +33,7 @@ export function useOpenMarketAuctions() {
 
   const fetchAuctions = async (): Promise<Auction[]> => {
     if (!publicClient) {
+      console.log('⚠️ No publicClient available for Open Market Auctions');
       return [];
     }
 
@@ -46,7 +47,10 @@ export function useOpenMarketAuctions() {
 
       const numAuctions = Number(nextAuctionId);
       
+      console.log('🎯 Open Market Auctions - nextAuctionId:', numAuctions);
+      
       if (numAuctions === 0) {
+        console.log('⚠️ No Open Market auctions exist yet');
         return [];
       }
 
@@ -106,6 +110,20 @@ export function useOpenMarketAuctions() {
 
       // Filter only active auctions
       const activeAuctions = auctions.filter(auction => auction.isActive);
+      
+      console.log('✅ Open Market Auctions fetched:', {
+        total: auctions.length,
+        active: activeAuctions.length,
+        auctions: activeAuctions.map(a => ({
+          auctionId: a.auctionId,
+          seller: a.seller,
+          token: a.token,
+          tokenId: a.tokenId,
+          minBid: a.minBid,
+          endTime: a.endTime,
+          isActive: a.isActive
+        }))
+      });
 
       // Fetch metadata for all active auctions
       const auctionsWithMetadata = await Promise.all(
@@ -159,8 +177,15 @@ export function useOpenMarketAuctions() {
           }
         })
       );
+
+      console.log('📦 Open Market Auctions with metadata:', {
+        count: auctionsWithMetadata.length,
+        auctions: auctionsWithMetadata
+      });
+
+      return auctionsWithMetadata;
     } catch (error) {
-      console.error('Error fetching Open Market auctions:', error);
+      console.error('❌ Error fetching Open Market auctions:', error);
       return [];
     }
   };
@@ -170,6 +195,12 @@ export function useOpenMarketAuctions() {
     queryFn: fetchAuctions,
     refetchInterval: 30000, // Refetch every 30 seconds
     enabled: !!publicClient,
+  });
+
+  console.log('🔄 useOpenMarketAuctions hook state:', {
+    auctionsCount: auctions.length,
+    loading,
+    auctions
   });
 
   return {
