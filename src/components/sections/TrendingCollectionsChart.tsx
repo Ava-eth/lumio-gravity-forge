@@ -159,7 +159,7 @@ export default function TrendingCollectionsChart() {
   }
 
   return (
-    <section id="collection-stats" className="relative py-6 px-[16px] space-y-4">
+    <section id="collection-stats" className="relative py-6 space-y-4">
       <div className="flex flex-col gap-4 mb-6">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
