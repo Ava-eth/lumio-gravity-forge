@@ -17,16 +17,19 @@ const Index = () => {
       const element = document.getElementById(id);
       if (element) {
         element.scrollIntoView({
-          behavior: "smooth"
+          behavior: "smooth",
         });
       }
     } else {
       window.scrollTo(0, 0);
     }
   }, [location]);
-  return <div className="min-h-screen flex flex-col
-                 bg-[url('https://i.imgur.com/QurjZcO.gif')] 
-                 bg-cover bg-center bg-fixed bg-no-repeat">
+  return (
+    <div
+      className="min-h-screen flex flex-col
+                 bg-[url('https://imgur.com/2EkoEgp.png)] 
+                 bg-cover bg-center bg-fixed bg-no-repeat"
+    >
       <Navbar />
 
       {/* Onboarding Dialog for new users */}
@@ -39,20 +42,18 @@ const Index = () => {
           <NFTSortedList />
         </div>
 
-        <div className="container px-4 mx-auto">
-          
-        </div>
+        <div className="container px-4 mx-auto"></div>
 
         <div id="StakeNFT">
           <FunctionalStakingSection className="bg-transparent" />
         </div>
-      <div className="container px-4 mx-auto">
-            <TrendingCollectionsChart />
+        <div className="container px-4 mx-auto">
+          <TrendingCollectionsChart />
         </div>
-      
       </div>
       <Footer />
       <ChatBubble />
-    </div>;
+    </div>
+  );
 };
 export default Index;
