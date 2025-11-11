@@ -40,10 +40,10 @@ export function ContactForm() {
     mutationFn: async (data: any) => {
       // Check if user has any open tickets
       const { data: existingTickets, error: checkError } = await supabase
-        .from('user_messages')
+        .from('support_tickets')
         .select('id, status')
         .eq('user_wallet', address || 'anonymous')
-        .in('status', ['unread', 'read', 'replied']);
+        .in('status', ['open', 'in_progress']);
 
       if (checkError) throw checkError;
 
@@ -53,20 +53,33 @@ export function ContactForm() {
 
       // Validate form data
       const validated = messageSchema.parse(data);
-      const {
-        error
-      } = await supabase.from('user_messages').insert({
-        user_name: validated.user_name,
-        user_email: validated.user_email || null,
-        subject: validated.subject,
-        message: validated.message,
-        category: validated.category,
-        priority: validated.priority,
-        user_wallet: address || 'anonymous',
-        status: 'unread'
-      } as any); // Type assertion needed as types haven't regenerated
+      
+      // Create support ticket with initial message
+      const { data: ticket, error: ticketError } = await supabase
+        .from('support_tickets')
+        .insert({
+          subject: validated.subject,
+          category: validated.category,
+          priority: validated.priority as any,
+          user_wallet: address || 'anonymous',
+          status: 'open'
+        })
+        .select()
+        .single();
 
-      if (error) throw error;
+      if (ticketError) throw ticketError;
+
+      // Add initial message to the ticket
+      const { error: messageError } = await supabase
+        .from('support_messages')
+        .insert({
+          ticket_id: ticket.id,
+          sender_wallet: address || 'anonymous',
+          message: `${validated.message}\n\n---\nName: ${validated.user_name}${validated.user_email ? `\nEmail: ${validated.user_email}` : ''}`,
+          is_admin: false
+        });
+
+      if (messageError) throw messageError;
     },
     onSuccess: () => {
       toast({
