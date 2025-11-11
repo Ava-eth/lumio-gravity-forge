@@ -12,7 +12,7 @@ import { formatEther } from "viem";
 
 const COLLECTIONS_PER_PAGE = 5;
 
-type Timeframe = '1m' | '24h' | '3d' | '7d';
+type Timeframe = '1h' | '24h' | '3d' | '7d';
 
 export default function TrendingCollectionsChart() {
   const navigate = useNavigate();
@@ -67,7 +67,7 @@ export default function TrendingCollectionsChart() {
       
       // Get price changes from the map
       const priceChanges = priceChangesMap?.get(collectionAddress) || {
-        price_change_1m: 0,
+        price_change_1h: 0,
         price_change_24h: 0,
         price_change_7d: 0,
       };
@@ -82,7 +82,7 @@ export default function TrendingCollectionsChart() {
         listed_count: collectionLumioListings.length + collectionOpenListings.length,
         is_verified: false,
         // Real price changes from database
-        price_change_1m: priceChanges.price_change_1m,
+        price_change_1h: priceChanges.price_change_1h,
         price_change_24h: priceChanges.price_change_24h,
         price_change_7d: priceChanges.price_change_7d,
       };
@@ -199,7 +199,7 @@ export default function TrendingCollectionsChart() {
           {/* Timeframe Selector - Moved here */}
           <Tabs value={timeframe} onValueChange={(v) => setTimeframe(v as Timeframe)}>
             <TabsList className="bg-primary/20 w-auto">
-              <TabsTrigger value="1m" className="text-xs">1M</TabsTrigger>
+              <TabsTrigger value="1h" className="text-xs">1H</TabsTrigger>
               <TabsTrigger value="24h" className="text-xs">24H</TabsTrigger>
               <TabsTrigger value="3d" className="text-xs">3D</TabsTrigger>
               <TabsTrigger value="7d" className="text-xs">7D</TabsTrigger>
@@ -219,7 +219,7 @@ export default function TrendingCollectionsChart() {
               const globalIndex = startIndex + i;
               
               // Get the appropriate price change based on timeframe
-              const priceChange = timeframe === '1m' ? col.price_change_1m :
+              const priceChange = timeframe === '1h' ? col.price_change_1h :
                                   timeframe === '24h' ? col.price_change_24h : 
                                   timeframe === '3d' ? col.price_change_24h : // Use 24h for 3d as fallback
                                   col.price_change_7d;
@@ -304,7 +304,7 @@ export default function TrendingCollectionsChart() {
           {/* Timeframe Selector - Mobile */}
           <Tabs value={timeframe} onValueChange={(v) => setTimeframe(v as Timeframe)}>
             <TabsList className="bg-primary/20 h-7">
-              <TabsTrigger value="1m" className="text-xs h-6 px-2">1M</TabsTrigger>
+              <TabsTrigger value="1h" className="text-xs h-6 px-2">1H</TabsTrigger>
               <TabsTrigger value="24h" className="text-xs h-6 px-2">24H</TabsTrigger>
               <TabsTrigger value="3d" className="text-xs h-6 px-2">3D</TabsTrigger>
               <TabsTrigger value="7d" className="text-xs h-6 px-2">7D</TabsTrigger>
@@ -315,7 +315,7 @@ export default function TrendingCollectionsChart() {
         {/* Collection Cards */}
         {displayedCollections.map((col, i) => {
           // Get the appropriate price change based on timeframe
-          const priceChange = timeframe === '1m' ? col.price_change_1m :
+          const priceChange = timeframe === '1h' ? col.price_change_1h :
                               timeframe === '24h' ? col.price_change_24h : 
                               timeframe === '3d' ? col.price_change_24h : // Use 24h for 3d as fallback
                               col.price_change_7d;
