@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { TrendingUp, ChevronRight, ChevronLeft } from "lucide-react";
 import { useCollectionStatistics } from "@/hooks/useCollectionStatistics";
@@ -18,14 +18,6 @@ export default function TrendingCollectionsChart() {
   
   // Use the database statistics which includes price change data
   const { data: collections, isLoading, error } = useCollectionStatistics();
-      // Then by listed count (more listed = more active)
-      if (b.listed_count !== a.listed_count) return b.listed_count - a.listed_count;
-      // Then by holders
-      if (b.total_holders !== a.total_holders) return b.total_holders - a.total_holders;
-      // Then by supply
-      return b.total_supply - a.total_supply;
-    });
-  }, [rawCollections, lumioListings, openListings]);
 
   // Limit to 5 collections on mobile, show all on desktop
   const displayedCollections = collections?.slice(0, 5) || [];
