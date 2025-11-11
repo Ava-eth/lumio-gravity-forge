@@ -45,13 +45,13 @@ export default function TrendingCollectionsChart() {
 
   if (isLoading) {
     return (
-      <section className="relative py-6 px-[16px] space-y-4">
+      <section className="relative py-6 space-y-4">
         <div className="text-left mb-6">
-          <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <TrendingUp className="w-6 h-6" />
+          <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6" />
             Collection Statistics
           </h2>
-          <p className="text-muted-foreground mt-2">Real-time market data for verified collections</p>
+          <p className="text-sm text-muted-foreground mt-2">Real-time market data for verified collections</p>
         </div>
         <Skeleton className="h-96 w-full rounded-lg" />
       </section>
@@ -60,25 +60,29 @@ export default function TrendingCollectionsChart() {
 
   // Handle error state
   if (error) {
+    console.error('Collection statistics error:', error);
     return (
-      <section className="relative py-6 px-[16px] space-y-4">
+      <section className="relative py-6 space-y-4">
         <div className="text-left mb-6">
-          <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <TrendingUp className="w-6 h-6" />
+          <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6" />
             Collection Statistics
           </h2>
         </div>
-        <div className="text-center py-12 text-red-500">Error loading collection data</div>
+        <div className="text-center py-12">
+          <p className="text-red-500 mb-2">Error loading collection data</p>
+          <p className="text-sm text-muted-foreground">{error?.message || 'Please try again later'}</p>
+        </div>
       </section>
     );
   }
 
   if (!collections || collections.length === 0) {
     return (
-      <section className="relative py-6 px-[16px] space-y-4">
+      <section className="relative py-6 space-y-4">
         <div className="text-left mb-6">
-          <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <TrendingUp className="w-6 h-6" />
+          <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6" />
             Collection Statistics
           </h2>
         </div>

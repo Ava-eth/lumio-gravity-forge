@@ -14,6 +14,7 @@ export interface CollectionStatistics {
   total_supply: number;
   total_holders: number;
   listed_count: number;
+  is_verified?: boolean; // Optional field for verified collections
 }
 
 export function useCollectionStatistics() {
