@@ -59,6 +59,32 @@ This project is built with:
 - React
 - shadcn-ui
 - Tailwind CSS
+- Solidity (Smart Contracts)
+- Hardhat (Contract Development)
+- Wagmi v2 + Viem (Web3 Interactions)
+- Supabase (Database & Auth)
+
+## Smart Contracts
+
+### Deployed Contracts (Gravity Chain)
+
+- **NFT Factory**: `0xB1d1143d1b693b348c3b60936b27F4B24D68D131`
+- **Open Marketplace**: `0x8Aa4264b11dDceb272DE50CE5792D3B299845184`
+- **Collection Stats Helper**: Deploy using `npx hardhat run scripts/deploy-stats-helper.ts --network gravity`
+
+### Key Contracts
+
+1. **NFTsCollectionFactory** - Deploy and manage NFT collections
+2. **TheOpenMarket** - NFT marketplace with listings and auctions
+3. **CollectionStatsHelper** - Aggregates stats from factory and marketplace
+
+### Documentation
+
+- [NFT Creation Guide](./NFT_CREATION_GUIDE.md)
+- [Collection & Minting Guide](./COLLECTION_AND_MINTING_GUIDE.md)
+- [Stats Helper Guide](./STATS_HELPER_GUIDE.md)
+- [Contract Upgrade Guide](./CONTRACT_UPGRADE_GUIDE.md)
+- [API Documentation](./API_DOCUMENTATION.md)
 
 ## How can I deploy this project?
 
