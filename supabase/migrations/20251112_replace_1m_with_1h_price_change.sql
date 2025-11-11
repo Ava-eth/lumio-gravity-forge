@@ -22,60 +22,60 @@ BEGIN
   current_prices AS (
     SELECT 
       ca.contract_address,
-      cfpc.floor_price as current_floor_price
+      cfpc_current.floor_price as current_floor_price
     FROM collection_addresses ca
     LEFT JOIN LATERAL (
       SELECT floor_price
       FROM collection_floor_price_cache
-      WHERE collection_address = ca.contract_address
+      WHERE collection_floor_price_cache.collection_address = ca.contract_address
       ORDER BY created_at DESC
       LIMIT 1
-    ) cfpc ON true
+    ) cfpc_current ON true
   ),
   price_1h_ago AS (
     SELECT 
       ca.contract_address,
-      cfpc.floor_price as floor_price_1h_ago
+      cfpc_1h.floor_price as floor_price_1h_ago
     FROM collection_addresses ca
     LEFT JOIN LATERAL (
       SELECT floor_price, created_at
       FROM collection_floor_price_cache
-      WHERE collection_address = ca.contract_address
+      WHERE collection_floor_price_cache.collection_address = ca.contract_address
         AND created_at <= NOW() - INTERVAL '30 minutes'
         AND created_at >= NOW() - INTERVAL '90 minutes'
       ORDER BY ABS(EXTRACT(EPOCH FROM (created_at - (NOW() - INTERVAL '1 hour'))))
       LIMIT 1
-    ) cfpc ON true
+    ) cfpc_1h ON true
   ),
   price_24h_ago AS (
     SELECT 
       ca.contract_address,
-      cfpc.floor_price as floor_price_24h_ago
+      cfpc_24h.floor_price as floor_price_24h_ago
     FROM collection_addresses ca
     LEFT JOIN LATERAL (
       SELECT floor_price, created_at
       FROM collection_floor_price_cache
-      WHERE collection_address = ca.contract_address
+      WHERE collection_floor_price_cache.collection_address = ca.contract_address
         AND created_at <= NOW() - INTERVAL '20 hours'
         AND created_at >= NOW() - INTERVAL '28 hours'
       ORDER BY ABS(EXTRACT(EPOCH FROM (created_at - (NOW() - INTERVAL '24 hours'))))
       LIMIT 1
-    ) cfpc ON true
+    ) cfpc_24h ON true
   ),
   price_7d_ago AS (
     SELECT 
       ca.contract_address,
-      cfpc.floor_price as floor_price_7d_ago
+      cfpc_7d.floor_price as floor_price_7d_ago
     FROM collection_addresses ca
     LEFT JOIN LATERAL (
       SELECT floor_price, created_at
       FROM collection_floor_price_cache
-      WHERE collection_address = ca.contract_address
+      WHERE collection_floor_price_cache.collection_address = ca.contract_address
         AND created_at <= NOW() - INTERVAL '6 days'
         AND created_at >= NOW() - INTERVAL '8 days'
       ORDER BY ABS(EXTRACT(EPOCH FROM (created_at - (NOW() - INTERVAL '7 days'))))
       LIMIT 1
-    ) cfpc ON true
+    ) cfpc_7d ON true
   )
   SELECT 
     cp.contract_address::TEXT,
