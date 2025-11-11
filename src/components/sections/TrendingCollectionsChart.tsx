@@ -160,28 +160,18 @@ export default function TrendingCollectionsChart() {
 
   return (
     <section id="collection-stats" className="relative py-6 px-[16px] space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+      <div className="flex flex-col gap-4 mb-6">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
             <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6" />
             Collection Statistics
           </h2>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1 sm:mt-2">Real-time market data for verified collections</p>
         </div>
-        
-        {/* Timeframe Selector */}
-        <Tabs value={timeframe} onValueChange={(v) => setTimeframe(v as Timeframe)}>
-          <TabsList className="bg-accent/50 w-full sm:w-auto">
-            <TabsTrigger value="24h" className="text-xs flex-1 sm:flex-none">24H</TabsTrigger>
-            <TabsTrigger value="3d" className="text-xs flex-1 sm:flex-none">3D</TabsTrigger>
-            <TabsTrigger value="7d" className="text-xs flex-1 sm:flex-none">7D</TabsTrigger>
-          </TabsList>
-        </Tabs>
       </div>
 
       {/* Collections Table - Desktop View */}
-      <div className="hidden md:block overflow-x-auto rounded-lg border border-border bg-card/50 backdrop-blur-sm">
-        <div className="flex justify-between items-center bg-card/80 px-4 py-3 border-b border-border">
+      <div className="hidden md:block overflow-x-auto rounded-lg border border-primary/20 bg-primary/10 backdrop-blur-sm">
+        <div className="flex justify-between items-center bg-primary/10 px-4 py-3 border-b border-primary/20">
           <div className="flex items-center gap-3">
             <span className="text-sm font-medium text-foreground flex items-center gap-2">
               <span className="relative flex h-3 w-3">
@@ -192,31 +182,31 @@ export default function TrendingCollectionsChart() {
             </span>
           </div>
           
-          {/* Page indicator */}
-          {totalPages > 1 && (
-            <span className="text-xs text-muted-foreground">
-              Showing {startIndex + 1}-{Math.min(endIndex, collections?.length || 0)} of {collections?.length || 0}
-            </span>
-          )}
+          {/* Timeframe Selector - Moved here */}
+          <Tabs value={timeframe} onValueChange={(v) => setTimeframe(v as Timeframe)}>
+            <TabsList className="bg-primary/20 w-auto">
+              <TabsTrigger value="24h" className="text-xs">24H</TabsTrigger>
+              <TabsTrigger value="3d" className="text-xs">3D</TabsTrigger>
+              <TabsTrigger value="7d" className="text-xs">7D</TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
         <table className="min-w-full text-sm">
-          <thead className="bg-accent/50 text-muted-foreground uppercase text-xs border-b border-border">
+          <thead className="bg-primary/10 text-muted-foreground uppercase text-xs border-b border-primary/20">
             <tr>
               <th className="p-4 text-left font-semibold">Collection</th>
               <th className="p-4 text-right font-semibold">Floor Price</th>
               <th className="p-4 text-center font-semibold">Price Trend</th>
-              <th className="p-4 text-right font-semibold">Supply</th>
-              <th className="p-4 text-right font-semibold">Holders</th>
-              <th className="p-4 text-right font-semibold">Listed</th>
+              <th className="p-4 text-right font-semibold">Trade Volume</th>
             </tr>
           </thead>
-          <tbody className="bg-background/50">
+          <tbody className="bg-primary/5">
             {currentCollections.map((col, i) => {
               const globalIndex = startIndex + i;
               return (
                 <tr
                   key={col.collection_address}
-                  className="border-b border-border hover:bg-accent/30 transition-all duration-200 cursor-pointer"
+                  className="border-b border-primary/20 hover:bg-primary/15 transition-all duration-200 cursor-pointer"
                   onClick={() => navigate(`/collection/${col.collection_address}`)}
                 >
                   <td className="p-4">
@@ -226,10 +216,10 @@ export default function TrendingCollectionsChart() {
                           <img
                             src={col.collection_image}
                             alt={col.collection_name}
-                            className="w-10 h-10 rounded-lg border border-border object-cover"
+                            className="w-10 h-10 rounded-lg border border-primary/30 object-cover"
                           />
                         ) : (
-                          <div className="w-10 h-10 rounded-lg border border-border bg-accent flex items-center justify-center">
+                          <div className="w-10 h-10 rounded-lg border border-primary/30 bg-primary/20 flex items-center justify-center">
                             <TrendingUp className="w-5 h-5 text-muted-foreground" />
                           </div>
                         )}
@@ -252,7 +242,7 @@ export default function TrendingCollectionsChart() {
                   </td>
                   <td className="p-4 text-right">
                     <span className="font-bold text-foreground">
-                      {typeof col.floor_price === "number" ? col.floor_price.toFixed(3) : "-"} G
+                      {typeof col.floor_price === "number" && col.floor_price > 0 ? col.floor_price.toFixed(3) : "—"} G
                     </span>
                   </td>
                   <td className="p-4">
@@ -270,17 +260,8 @@ export default function TrendingCollectionsChart() {
                   </td>
                   <td className="p-4 text-right">
                     <span className="text-muted-foreground">
-                      {typeof col.total_supply === "number" ? col.total_supply.toLocaleString() : "-"}
-                    </span>
-                  </td>
-                  <td className="p-4 text-right">
-                    <span className="text-muted-foreground font-medium">
-                      {typeof col.total_holders === "number" ? col.total_holders.toLocaleString() : "-"}
-                    </span>
-                  </td>
-                  <td className="p-4 text-right">
-                    <span className="text-muted-foreground">
-                      {typeof col.listed_count === "number" ? col.listed_count.toLocaleString() : "-"}
+                      {/* Trade volume placeholder - will be implemented */}
+                      —
                     </span>
                   </td>
                 </tr>
@@ -292,8 +273,8 @@ export default function TrendingCollectionsChart() {
 
       {/* Collections Cards - Mobile View (Limited to 5) */}
       <div className="md:hidden space-y-3">
-        {/* Live Stats Indicator */}
-        <div className="flex items-center justify-between bg-card/80 backdrop-blur-sm px-4 py-2 rounded-lg border border-border">
+        {/* Live Stats Indicator with Timeframe */}
+        <div className="flex items-center justify-between bg-primary/10 backdrop-blur-sm px-4 py-2 rounded-lg border border-primary/20">
           <span className="text-xs font-medium text-foreground flex items-center gap-2">
             <span className="relative flex h-2.5 w-2.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
@@ -301,9 +282,15 @@ export default function TrendingCollectionsChart() {
             </span>
             Live Stats
           </span>
-          <span className="text-xs text-muted-foreground">
-            Top {displayedCollections.length} Collections
-          </span>
+          
+          {/* Timeframe Selector - Mobile */}
+          <Tabs value={timeframe} onValueChange={(v) => setTimeframe(v as Timeframe)}>
+            <TabsList className="bg-primary/20 h-7">
+              <TabsTrigger value="24h" className="text-xs h-6 px-2">24H</TabsTrigger>
+              <TabsTrigger value="3d" className="text-xs h-6 px-2">3D</TabsTrigger>
+              <TabsTrigger value="7d" className="text-xs h-6 px-2">7D</TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
 
         {/* Collection Cards */}
@@ -311,7 +298,7 @@ export default function TrendingCollectionsChart() {
           return (
             <div
               key={col.collection_address}
-              className="bg-card/50 backdrop-blur-sm border border-border rounded-lg p-4 space-y-3 cursor-pointer hover:bg-accent/30 transition-all duration-200"
+              className="bg-primary/10 backdrop-blur-sm border border-primary/20 rounded-lg p-4 space-y-3 cursor-pointer hover:bg-primary/15 transition-all duration-200"
               onClick={() => navigate(`/collection/${col.collection_address}`)}
             >
               {/* Header with Image and Name */}
@@ -321,10 +308,10 @@ export default function TrendingCollectionsChart() {
                     <img
                       src={col.collection_image}
                       alt={col.collection_name}
-                      className="w-12 h-12 rounded-lg border border-border object-cover"
+                      className="w-12 h-12 rounded-lg border border-primary/30 object-cover"
                     />
                   ) : (
-                    <div className="w-12 h-12 rounded-lg border border-border bg-accent flex items-center justify-center">
+                    <div className="w-12 h-12 rounded-lg border border-primary/30 bg-primary/20 flex items-center justify-center">
                       <TrendingUp className="w-6 h-6 text-muted-foreground" />
                     </div>
                   )}
@@ -336,19 +323,19 @@ export default function TrendingCollectionsChart() {
                 </div>
               </div>
 
-              {/* Floor Price and Trend */}
-              <div className="flex items-center justify-between py-2 border-t border-border">
+              {/* Floor Price */}
+              <div className="flex items-center justify-between py-2 border-t border-primary/20">
                 <span className="text-xs text-muted-foreground uppercase">Floor Price</span>
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-foreground text-lg">
-                    {typeof col.floor_price === "number" ? col.floor_price.toFixed(3) : "-"} G
+                    {typeof col.floor_price === "number" && col.floor_price > 0 ? col.floor_price.toFixed(3) : "—"} G
                   </span>
                 </div>
               </div>
 
               {/* Price Trend Chart */}
               {typeof col.floor_price === "number" && col.floor_price > 0 && (
-                <div className="flex items-center justify-between py-2 border-t border-border">
+                <div className="flex items-center justify-between py-2 border-t border-primary/20">
                   <span className="text-xs text-muted-foreground uppercase">Price Trend</span>
                   <FloorPriceChart 
                     currentPrice={col.floor_price} 
@@ -358,26 +345,13 @@ export default function TrendingCollectionsChart() {
                 </div>
               )}
 
-              {/* Stats Grid */}
-              <div className="grid grid-cols-3 gap-3 pt-2 border-t border-border">
-                <div className="text-center">
-                  <div className="text-xs text-muted-foreground mb-1">Supply</div>
-                  <div className="font-semibold text-foreground text-sm">
-                    {typeof col.total_supply === "number" ? col.total_supply.toLocaleString() : "-"}
-                  </div>
-                </div>
-                <div className="text-center">
-                  <div className="text-xs text-muted-foreground mb-1">Holders</div>
-                  <div className="font-semibold text-foreground text-sm">
-                    {typeof col.total_holders === "number" ? col.total_holders.toLocaleString() : "-"}
-                  </div>
-                </div>
-                <div className="text-center">
-                  <div className="text-xs text-muted-foreground mb-1">Listed</div>
-                  <div className="font-semibold text-foreground text-sm">
-                    {typeof col.listed_count === "number" ? col.listed_count.toLocaleString() : "-"}
-                  </div>
-                </div>
+              {/* Trade Volume */}
+              <div className="flex items-center justify-between py-2 border-t border-primary/20">
+                <span className="text-xs text-muted-foreground uppercase">Trade Volume</span>
+                <span className="font-semibold text-foreground text-sm">
+                  {/* Trade volume placeholder - will be implemented */}
+                  —
+                </span>
               </div>
             </div>
           );
