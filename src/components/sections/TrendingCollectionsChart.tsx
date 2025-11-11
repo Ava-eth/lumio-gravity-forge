@@ -325,27 +325,20 @@ export default function TrendingCollectionsChart() {
                 </div>
               </div>
 
-              {/* Floor Price */}
+              {/* Floor Price with Price Trend */}
               <div className="flex items-center justify-between py-2 border-t border-primary/20">
                 <span className="text-xs text-muted-foreground uppercase">Floor Price</span>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-col items-end gap-1">
                   <span className="font-bold text-foreground text-lg">
                     {typeof col.floor_price === "number" && col.floor_price > 0 ? col.floor_price.toFixed(3) : "—"} G
                   </span>
+                  {typeof col.floor_price === "number" && col.floor_price > 0 ? (
+                    <span className="text-xs text-green-500 font-medium">
+                      +0.0%
+                    </span>
+                  ) : null}
                 </div>
               </div>
-
-              {/* Price Trend Chart */}
-              {typeof col.floor_price === "number" && col.floor_price > 0 && (
-                <div className="flex items-center justify-between py-2 border-t border-primary/20">
-                  <span className="text-xs text-muted-foreground uppercase">Price Trend</span>
-                  <FloorPriceChart 
-                    currentPrice={col.floor_price} 
-                    timeframe={timeframe}
-                    collectionAddress={col.collection_address}
-                  />
-                </div>
-              )}
 
               {/* Trade Volume */}
               <div className="flex items-center justify-between py-2 border-t border-primary/20">
