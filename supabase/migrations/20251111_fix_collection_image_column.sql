@@ -12,7 +12,7 @@ RETURNS TABLE(
   price_change_1h numeric,
   price_change_24h numeric,
   price_change_7d numeric,
-  price_change_30d numeric,
+  price_change_30d numeric,2003
   total_volume numeric,
   total_supply bigint,
   total_holders bigint,
@@ -51,36 +51,36 @@ BEGIN
     SELECT 
       cfpc.collection_address,
       -- 1 hour ago
-      (SELECT floor_price 
-       FROM collection_floor_price_cache 
-       WHERE LOWER(collection_address) = LOWER(cfpc.collection_address)
-         AND timestamp >= NOW() - INTERVAL '1.5 hours' 
-         AND timestamp <= NOW() - INTERVAL '0.5 hours'
-       ORDER BY ABS(EXTRACT(EPOCH FROM (timestamp - (NOW() - INTERVAL '1 hour'))))
+      (SELECT cfpc_1h.floor_price 
+       FROM collection_floor_price_cache cfpc_1h
+       WHERE LOWER(cfpc_1h.collection_address) = LOWER(cfpc.collection_address)
+         AND cfpc_1h.timestamp >= NOW() - INTERVAL '1.5 hours' 
+         AND cfpc_1h.timestamp <= NOW() - INTERVAL '0.5 hours'
+       ORDER BY ABS(EXTRACT(EPOCH FROM (cfpc_1h.timestamp - (NOW() - INTERVAL '1 hour'))))
        LIMIT 1) as floor_1h_ago,
       -- 24 hours ago
-      (SELECT floor_price 
-       FROM collection_floor_price_cache 
-       WHERE LOWER(collection_address) = LOWER(cfpc.collection_address)
-         AND timestamp >= NOW() - INTERVAL '25 hours' 
-         AND timestamp <= NOW() - INTERVAL '23 hours'
-       ORDER BY ABS(EXTRACT(EPOCH FROM (timestamp - (NOW() - INTERVAL '24 hours'))))
+      (SELECT cfpc_24h.floor_price 
+       FROM collection_floor_price_cache cfpc_24h
+       WHERE LOWER(cfpc_24h.collection_address) = LOWER(cfpc.collection_address)
+         AND cfpc_24h.timestamp >= NOW() - INTERVAL '25 hours' 
+         AND cfpc_24h.timestamp <= NOW() - INTERVAL '23 hours'
+       ORDER BY ABS(EXTRACT(EPOCH FROM (cfpc_24h.timestamp - (NOW() - INTERVAL '24 hours'))))
        LIMIT 1) as floor_24h_ago,
       -- 7 days ago
-      (SELECT floor_price 
-       FROM collection_floor_price_cache 
-       WHERE LOWER(collection_address) = LOWER(cfpc.collection_address)
-         AND timestamp >= NOW() - INTERVAL '7.5 days' 
-         AND timestamp <= NOW() - INTERVAL '6.5 days'
-       ORDER BY ABS(EXTRACT(EPOCH FROM (timestamp - (NOW() - INTERVAL '7 days'))))
+      (SELECT cfpc_7d.floor_price 
+       FROM collection_floor_price_cache cfpc_7d
+       WHERE LOWER(cfpc_7d.collection_address) = LOWER(cfpc.collection_address)
+         AND cfpc_7d.timestamp >= NOW() - INTERVAL '7.5 days' 
+         AND cfpc_7d.timestamp <= NOW() - INTERVAL '6.5 days'
+       ORDER BY ABS(EXTRACT(EPOCH FROM (cfpc_7d.timestamp - (NOW() - INTERVAL '7 days'))))
        LIMIT 1) as floor_7d_ago,
       -- 30 days ago
-      (SELECT floor_price 
-       FROM collection_floor_price_cache 
-       WHERE LOWER(collection_address) = LOWER(cfpc.collection_address)
-         AND timestamp >= NOW() - INTERVAL '31 days' 
-         AND timestamp <= NOW() - INTERVAL '29 days'
-       ORDER BY ABS(EXTRACT(EPOCH FROM (timestamp - (NOW() - INTERVAL '30 days'))))
+      (SELECT cfpc_30d.floor_price 
+       FROM collection_floor_price_cache cfpc_30d
+       WHERE LOWER(cfpc_30d.collection_address) = LOWER(cfpc.collection_address)
+         AND cfpc_30d.timestamp >= NOW() - INTERVAL '31 days' 
+         AND cfpc_30d.timestamp <= NOW() - INTERVAL '29 days'
+       ORDER BY ABS(EXTRACT(EPOCH FROM (cfpc_30d.timestamp - (NOW() - INTERVAL '30 days'))))
        LIMIT 1) as floor_30d_ago
     FROM (SELECT DISTINCT collection_address FROM collection_floor_price_cache) cfpc
     WHERE EXISTS (
