@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -23,20 +24,21 @@ export function MessagesCenter() {
   const queryClient = useQueryClient();
   const { address } = useAccount();
   const [selectedMessage, setSelectedMessage] = useState<any>(null);
+  const [adminNotes, setAdminNotes] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [replyMessage, setReplyMessage] = useState("");
   const [chatMessages, setChatMessages] = useState<any[]>([]);
   const [userName, setUserName] = useState<string>("User");
   const [selectedCategory, setSelectedCategory] = useState("");
 
-  // Fetch support tickets
+  // Fetch messages
   const { data: messages = [] } = useQuery({
     queryKey: ["admin-messages", statusFilter],
     queryFn: async () => {
-      let query = supabase.from("support_tickets").select("*").order("created_at", { ascending: false });
+      let query = supabase.from("user_messages").select("*").order("created_at", { ascending: false });
 
       if (statusFilter !== "all") {
-        query = query.eq("status", statusFilter as any);
+        query = query.eq("status", statusFilter);
       }
 
       const { data, error } = await query;
@@ -45,10 +47,15 @@ export function MessagesCenter() {
     },
   });
 
-  // Update ticket status
+  // Update message status
   const updateStatusMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const { error } = await supabase.from("support_tickets").update({ status: status as any }).eq("id", id);
+    mutationFn: async ({ id, status, notes }: { id: string; status: string; notes?: string }) => {
+      const updateData: any = { status };
+      if (notes !== undefined) {
+        updateData.admin_notes = notes;
+      }
+
+      const { error } = await supabase.from("user_messages").update(updateData).eq("id", id);
 
       if (error) throw error;
     },
@@ -56,6 +63,7 @@ export function MessagesCenter() {
       queryClient.invalidateQueries({ queryKey: ["admin-messages"] });
       toast({ title: "Message updated" });
       setSelectedMessage(null);
+      setAdminNotes("");
     },
     onError: () => {
       toast({ title: "Failed to update message", variant: "destructive" });
@@ -64,6 +72,7 @@ export function MessagesCenter() {
 
   const handleViewMessage = async (message: any) => {
     setSelectedMessage(message);
+    setAdminNotes(message.admin_notes || "");
     setSelectedCategory(message.category || "general");
 
     // Fetch user's display name
@@ -71,42 +80,46 @@ export function MessagesCenter() {
       .from("users")
       .select("display_name")
       .eq("wallet_address", message.user_wallet)
-      .maybeSingle();
+      .single();
 
-    setUserName(userData?.display_name || "User");
+    setUserName(userData?.display_name || message.user_name || "User");
 
-    // Mark as open -> in_progress if it's still open
-    if (message.status === "open") {
-      updateStatusMutation.mutate({ id: message.id, status: "in_progress" });
+    // Mark as read if it's unread
+    if (message.status === "unread") {
+      updateStatusMutation.mutate({ id: message.id, status: "read" });
     }
 
-    // Fetch support messages for this ticket
+    // Fetch chat messages for this user
     const { data } = await supabase
-      .from("support_messages")
+      .from("chat_messages")
       .select("*")
-      .eq("ticket_id", message.id)
+      .or(`sender_wallet.eq.${message.user_wallet},receiver_wallet.eq.${message.user_wallet}`)
       .order("created_at", { ascending: true });
 
     setChatMessages(data || []);
   };
 
-  // Subscribe to support messages updates
+  // Subscribe to chat messages updates
   useEffect(() => {
     if (!selectedMessage) return;
 
     const channel = supabase
-      .channel("admin-support")
+      .channel("admin-chat")
       .on(
         "postgres_changes",
         {
           event: "INSERT",
           schema: "public",
-          table: "support_messages",
-          filter: `ticket_id=eq.${selectedMessage.id}`,
+          table: "chat_messages",
         },
         (payload) => {
           const newMsg = payload.new as any;
-          setChatMessages((prev) => [...prev, newMsg]);
+          if (
+            newMsg.sender_wallet === selectedMessage.user_wallet ||
+            newMsg.receiver_wallet === selectedMessage.user_wallet
+          ) {
+            setChatMessages((prev) => [...prev, newMsg]);
+          }
         },
       )
       .subscribe();
@@ -120,11 +133,11 @@ export function MessagesCenter() {
     if (!replyMessage.trim() || !selectedMessage || !address) return;
 
     try {
-      const { error } = await supabase.from("support_messages").insert({
-        ticket_id: selectedMessage.id,
+      const { error } = await supabase.from("chat_messages").insert({
         sender_wallet: address.toLowerCase(),
+        receiver_wallet: selectedMessage.user_wallet,
         message: replyMessage.trim(),
-        is_admin: true,
+        read: false,
       });
 
       if (error) throw error;
@@ -132,11 +145,11 @@ export function MessagesCenter() {
       setReplyMessage("");
       toast({ title: "Reply sent successfully" });
 
-      // Update ticket last_admin_response_at
-      await supabase
-        .from("support_tickets")
-        .update({ last_admin_response_at: new Date().toISOString() })
-        .eq("id", selectedMessage.id);
+      // Update message status to replied
+      updateStatusMutation.mutate({
+        id: selectedMessage.id,
+        status: "replied",
+      });
     } catch (error) {
       console.error("Send reply error:", error);
       toast({
@@ -148,14 +161,14 @@ export function MessagesCenter() {
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case "open":
+      case "unread":
         return <Mail className="h-4 w-4" />;
-      case "in_progress":
+      case "read":
         return <MailOpen className="h-4 w-4" />;
+      case "replied":
+        return <CheckCircle className="h-4 w-4" />;
       case "resolved":
         return <CheckCircle className="h-4 w-4 text-green-500" />;
-      case "closed":
-        return <CheckCircle className="h-4 w-4" />;
       default:
         return <Mail className="h-4 w-4" />;
     }
@@ -176,14 +189,10 @@ export function MessagesCenter() {
     }
   };
 
-  // Delete ticket mutation
+  // Delete message mutation
   const deleteMessageMutation = useMutation({
     mutationFn: async (id: string) => {
-      // First delete all support messages for this ticket
-      await supabase.from("support_messages").delete().eq("ticket_id", id);
-      
-      // Then delete the ticket
-      const { error } = await supabase.from("support_tickets").delete().eq("id", id);
+      const { error } = await supabase.from("user_messages").delete().eq("id", id);
 
       if (error) throw error;
     },
@@ -198,12 +207,27 @@ export function MessagesCenter() {
   });
 
   const handleDeleteMessage = async () => {
-    if (selectedMessage && confirm("Are you sure you want to delete this ticket and all messages? This action cannot be undone.")) {
-      deleteMessageMutation.mutate(selectedMessage.id);
+    if (selectedMessage && confirm("Are you sure you want to delete this message and all chat history? This action cannot be undone.")) {
+      try {
+        // Delete all chat messages for this user
+        await supabase
+          .from("chat_messages")
+          .delete()
+          .or(`sender_wallet.eq.${selectedMessage.user_wallet},receiver_wallet.eq.${selectedMessage.user_wallet}`);
+        
+        // Then delete the message
+        deleteMessageMutation.mutate(selectedMessage.id);
+      } catch (error) {
+        console.error("Error deleting chat messages:", error);
+        toast({
+          title: "Failed to delete chat messages",
+          variant: "destructive",
+        });
+      }
     }
   };
 
-  const unreadCount = messages.filter((m) => m.status === "open").length;
+  const unreadCount = messages.filter((m) => m.status === "unread").length;
 
   return (
     <>
@@ -223,10 +247,10 @@ export function MessagesCenter() {
           <Tabs value={statusFilter} onValueChange={setStatusFilter}>
             <TabsList>
               <TabsTrigger value="all">All</TabsTrigger>
-              <TabsTrigger value="open">Open</TabsTrigger>
-              <TabsTrigger value="in_progress">In Progress</TabsTrigger>
+              <TabsTrigger value="unread">Unread</TabsTrigger>
+              <TabsTrigger value="read">Read</TabsTrigger>
+              <TabsTrigger value="replied">Replied</TabsTrigger>
               <TabsTrigger value="resolved">Resolved</TabsTrigger>
-              <TabsTrigger value="closed">Closed</TabsTrigger>
             </TabsList>
             <TabsContent value={statusFilter} className="mt-4">
               <Table>
@@ -254,8 +278,8 @@ export function MessagesCenter() {
                         className="cursor-pointer hover:bg-muted/50"
                         onClick={() => handleViewMessage(message)}
                       >
-                       <TableCell>
-                          <div className="font-medium">User</div>
+                        <TableCell>
+                          <div className="font-medium">{message.user_name || "Anonymous"}</div>
                           <div className="text-xs text-muted-foreground">
                             {message.user_wallet?.slice(0, 6)}...{message.user_wallet?.slice(-4)}
                           </div>
@@ -298,9 +322,13 @@ export function MessagesCenter() {
               <div className="grid grid-cols-2 gap-4 p-4 bg-muted/50 rounded-lg">
                 <div>
                   <p className="text-sm font-medium">User</p>
+                  <p className="text-sm text-muted-foreground">{selectedMessage.user_name || "Anonymous"}</p>
                   <p className="text-xs text-muted-foreground">
                     {selectedMessage.user_wallet?.slice(0, 8)}...{selectedMessage.user_wallet?.slice(-6)}
                   </p>
+                  {selectedMessage.user_email && (
+                    <p className="text-xs text-muted-foreground">{selectedMessage.user_email}</p>
+                  )}
                 </div>
                 <div>
                   <p className="text-sm font-medium">Subject</p>
@@ -312,13 +340,29 @@ export function MessagesCenter() {
                 </div>
               </div>
 
-              {/* Support Messages */}
+              {/* Chat Messages */}
               <div className="flex-1 border rounded-lg">
                 <ScrollArea className="h-[300px] p-4">
                   <div className="space-y-4">
-                    {/* Support messages */}
-                    {chatMessages.map((msg: any) => {
-                      const isFromUser = !msg.is_admin;
+                    {/* Initial message */}
+                    <div className="flex gap-2">
+                      <Avatar className="h-8 w-8">
+                        <AvatarFallback className="bg-primary text-primary-foreground">U</AvatarFallback>
+                      </Avatar>
+                      <div className="flex flex-col max-w-[70%]">
+                        <span className="text-xs font-medium text-muted-foreground mb-1">User</span>
+                        <div className="rounded-lg px-3 py-2 bg-muted">
+                          <p className="text-sm whitespace-pre-wrap">{selectedMessage.message}</p>
+                        </div>
+                        <span className="text-xs text-muted-foreground mt-1">
+                          {new Date(selectedMessage.created_at).toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Chat messages */}
+                    {chatMessages.map((msg) => {
+                      const isFromUser = msg.sender_wallet === selectedMessage.user_wallet;
                       return (
                         <div key={msg.id} className={`flex gap-2 ${isFromUser ? "" : "flex-row-reverse"}`}>
                           <Avatar className="h-8 w-8">
@@ -337,7 +381,7 @@ export function MessagesCenter() {
                             <div
                               className={`rounded-lg px-3 py-2 ${isFromUser ? "bg-muted" : "bg-accent text-accent-foreground"}`}
                             >
-                              <p className="text-sm whitespace-pre-wrap">{msg.message}</p>
+                              <p className="text-sm">{msg.message}</p>
                             </div>
                             <span className="text-xs text-muted-foreground mt-1">
                               {new Date(msg.created_at).toLocaleTimeString()}
@@ -387,6 +431,16 @@ export function MessagesCenter() {
                     </SelectContent>
                   </Select>
                 </div>
+
+                <div>
+                  <p className="text-sm font-medium mb-2">Internal Admin Notes</p>
+                  <Textarea
+                    value={adminNotes}
+                    onChange={(e) => setAdminNotes(e.target.value)}
+                    placeholder="Add internal notes (not visible to user)..."
+                    rows={2}
+                  />
+                </div>
               </div>
 
               <div className="flex gap-2 flex-wrap">
@@ -395,6 +449,7 @@ export function MessagesCenter() {
                     updateStatusMutation.mutate({
                       id: selectedMessage.id,
                       status: "resolved",
+                      notes: adminNotes,
                     })
                   }
                   variant="default"
@@ -403,24 +458,25 @@ export function MessagesCenter() {
                 </Button>
                 <Button
                   onClick={async () => {
-                    // Update category
+                    // Update both category and notes
                     const { error } = await supabase
-                      .from("support_tickets")
+                      .from("user_messages")
                       .update({
                         category: selectedCategory,
+                        admin_notes: adminNotes,
                       })
                       .eq("id", selectedMessage.id);
 
                     if (!error) {
                       queryClient.invalidateQueries({ queryKey: ["admin-messages"] });
-                      toast({ title: "Category updated" });
+                      toast({ title: "Changes saved" });
                     } else {
-                      toast({ title: "Failed to update", variant: "destructive" });
+                      toast({ title: "Failed to save", variant: "destructive" });
                     }
                   }}
                   variant="outline"
                 >
-                  Update Category
+                  Save Changes
                 </Button>
                 <Button onClick={handleDeleteMessage} variant="destructive">
                   Delete Ticket

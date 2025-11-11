@@ -1974,7 +1974,6 @@ export type Database = {
           collection_image: string
           collection_name: string
           floor_price: number
-          is_verified: boolean
           listed_count: number
           price_change_1h: number
           price_change_24h: number
