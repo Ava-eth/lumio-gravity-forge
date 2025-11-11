@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { TrendingUp, ChevronRight, ChevronLeft } from "lucide-react";
 import { useAllCollectionStats } from "@/hooks/useCollectionStatsHelper";
+import { useAllMarketplaceListings } from "@/hooks/useAllMarketplaceListings";
+import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -17,31 +19,74 @@ export default function TrendingCollectionsChart() {
   const [currentPage, setCurrentPage] = useState(1);
   const [timeframe, setTimeframe] = useState<Timeframe>('24h');
   
-  // Use the stats helper contract
-  const { data: rawCollections, isLoading, error } = useAllCollectionStats();
+  // Use the stats helper contract for collection metadata
+  const { data: rawCollections, isLoading: statsLoading, error } = useAllCollectionStats();
+  
+  // Get actual marketplace listings to calculate floor prices
+  const { listings: lumioListings, loading: lumioLoading } = useAllMarketplaceListings();
+  const { listings: openListings, loading: openLoading } = useOpenMarketListings();
 
-  // Transform the data to match the expected format
-  const collections = rawCollections?.map((col) => ({
-    collection_address: col.collectionAddress,
-    collection_name: col.name || 'Unknown Collection',
-    collection_image: '', // Will need to fetch from database if needed
-    floor_price: col.floorPrice > 0n ? parseFloat(formatEther(col.floorPrice)) : 0,
-    total_supply: Number(col.totalSupply),
-    total_holders: Number(col.totalHolders),
-    listed_count: Number(col.listedCount),
-    is_verified: false, // Will need to check from database
-    owner: col.owner,
-    symbol: col.symbol,
-    maxSupply: Number(col.maxSupply),
-    mintPrice: parseFloat(formatEther(col.mintPrice)),
-  })).sort((a, b) => {
-    // Sort by floor price descending (highest first)
-    if (b.floor_price !== a.floor_price) return b.floor_price - a.floor_price;
-    // Then by holders
-    if (b.total_holders !== a.total_holders) return b.total_holders - a.total_holders;
-    // Then by supply
-    return b.total_supply - a.total_supply;
-  });
+  const isLoading = statsLoading || lumioLoading || openLoading;
+
+  // Transform the data and calculate real floor prices from actual listings
+  const collections = useMemo(() => {
+    if (!rawCollections) return [];
+
+    return rawCollections.map((col) => {
+      const collectionAddress = col.collectionAddress.toLowerCase();
+      
+      // Find all listings for this collection from both marketplaces
+      const collectionLumioListings = lumioListings.filter(
+        (listing) => listing.collection.toLowerCase() === collectionAddress
+      );
+      const collectionOpenListings = openListings.filter(
+        (listing) => listing.token.toLowerCase() === collectionAddress && listing.isActive
+      );
+      
+      // Calculate real floor price from actual listings
+      let realFloorPrice = 0;
+      const allPrices: number[] = [];
+      
+      // Add Lumio marketplace prices
+      collectionLumioListings.forEach((listing) => {
+        allPrices.push(parseFloat(formatEther(listing.price)));
+      });
+      
+      // Add Open marketplace prices
+      collectionOpenListings.forEach((listing) => {
+        allPrices.push(parseFloat(formatEther(BigInt(listing.pricePerUnit))));
+      });
+      
+      // Get the minimum price as floor
+      if (allPrices.length > 0) {
+        realFloorPrice = Math.min(...allPrices);
+      }
+      
+      return {
+        collection_address: col.collectionAddress,
+        collection_name: col.name || 'Unknown Collection',
+        collection_image: '', // Will need to fetch from database if needed
+        floor_price: realFloorPrice,
+        total_supply: Number(col.totalSupply),
+        total_holders: Number(col.totalHolders),
+        listed_count: collectionLumioListings.length + collectionOpenListings.length,
+        is_verified: false,
+        owner: col.owner,
+        symbol: col.symbol,
+        maxSupply: Number(col.maxSupply),
+        mintPrice: parseFloat(formatEther(col.mintPrice)),
+      };
+    }).sort((a, b) => {
+      // Sort by floor price descending (highest first)
+      if (b.floor_price !== a.floor_price) return b.floor_price - a.floor_price;
+      // Then by listed count (more listed = more active)
+      if (b.listed_count !== a.listed_count) return b.listed_count - a.listed_count;
+      // Then by holders
+      if (b.total_holders !== a.total_holders) return b.total_holders - a.total_holders;
+      // Then by supply
+      return b.total_supply - a.total_supply;
+    });
+  }, [rawCollections, lumioListings, openListings]);
 
   // Limit to 5 collections on mobile, show all on desktop
   const displayedCollections = collections?.slice(0, 5) || [];
