@@ -4,6 +4,7 @@ import { TrendingUp, ChevronRight, ChevronLeft } from "lucide-react";
 import { useAllCollectionStats } from "@/hooks/useCollectionStatsHelper";
 import { useAllMarketplaceListings } from "@/hooks/useAllMarketplaceListings";
 import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
+import { useCollectionPriceChanges } from "@/hooks/useCollectionPriceChanges";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -24,6 +25,9 @@ export default function TrendingCollectionsChart() {
   // Get actual marketplace listings to calculate floor prices
   const { listings: lumioListings, loading: lumioLoading } = useAllMarketplaceListings();
   const { listings: openListings, loading: openLoading } = useOpenMarketListings();
+  
+  // Get price changes from lightweight database function
+  const { data: priceChangesMap, isLoading: priceChangesLoading } = useCollectionPriceChanges();
 
   const isLoading = statsLoading || lumioLoading || openLoading;
 
@@ -61,6 +65,12 @@ export default function TrendingCollectionsChart() {
         realFloorPrice = Math.min(...allPrices);
       }
       
+      // Get price changes from the map
+      const priceChanges = priceChangesMap?.get(collectionAddress) || {
+        price_change_24h: 0,
+        price_change_7d: 0,
+      };
+      
       return {
         collection_address: col.collectionAddress,
         collection_name: col.name || 'Unknown Collection',
@@ -70,9 +80,9 @@ export default function TrendingCollectionsChart() {
         total_holders: Number(col.totalHolders),
         listed_count: collectionLumioListings.length + collectionOpenListings.length,
         is_verified: false,
-        // Placeholder price changes - will be calculated from historical data later
-        price_change_24h: 0,
-        price_change_7d: 0,
+        // Real price changes from database
+        price_change_24h: priceChanges.price_change_24h,
+        price_change_7d: priceChanges.price_change_7d,
       };
     }).sort((a, b) => {
       // Sort by floor price descending
@@ -84,7 +94,7 @@ export default function TrendingCollectionsChart() {
       // Then by supply
       return b.total_supply - a.total_supply;
     });
-  }, [rawCollections, lumioListings, openListings]);
+  }, [rawCollections, lumioListings, openListings, priceChangesMap]);
 
   // Limit to 5 collections on mobile, show all on desktop
   const displayedCollections = collections?.slice(0, 5) || [];
@@ -205,9 +215,11 @@ export default function TrendingCollectionsChart() {
             {currentCollections.map((col, i) => {
               const globalIndex = startIndex + i;
               
-              // Simple price change display (placeholder until we add historical data)
-              const priceChange = 0;
-              const isPositive = true;
+              // Get the appropriate price change based on timeframe
+              const priceChange = timeframe === '24h' ? col.price_change_24h : 
+                                  timeframe === '3d' ? col.price_change_24h : // Use 24h for 3d as fallback
+                                  col.price_change_7d;
+              const isPositive = priceChange >= 0;
               
               return (
                 <tr
@@ -297,6 +309,12 @@ export default function TrendingCollectionsChart() {
 
         {/* Collection Cards */}
         {displayedCollections.map((col, i) => {
+          // Get the appropriate price change based on timeframe
+          const priceChange = timeframe === '24h' ? col.price_change_24h : 
+                              timeframe === '3d' ? col.price_change_24h : // Use 24h for 3d as fallback
+                              col.price_change_7d;
+          const isPositive = priceChange >= 0;
+          
           return (
             <div
               key={col.collection_address}
@@ -333,8 +351,8 @@ export default function TrendingCollectionsChart() {
                     {typeof col.floor_price === "number" && col.floor_price > 0 ? col.floor_price.toFixed(3) : "—"} G
                   </span>
                   {typeof col.floor_price === "number" && col.floor_price > 0 ? (
-                    <span className="text-xs text-green-500 font-medium">
-                      +0.0%
+                    <span className={`text-xs font-medium ${isPositive ? 'text-green-500' : 'text-red-500'}`}>
+                      {isPositive ? '+' : ''}{priceChange.toFixed(1)}%
                     </span>
                   ) : null}
                 </div>
