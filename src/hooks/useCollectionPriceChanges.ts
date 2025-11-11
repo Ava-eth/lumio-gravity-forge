@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 
 export interface CollectionPriceChange {
   collection_address: string;
+  price_change_1m: number;
   price_change_24h: number;
   price_change_7d: number;
 }
@@ -27,6 +28,7 @@ export function useCollectionPriceChanges() {
       (data || []).forEach((item: any) => {
         priceChangesMap.set(item.collection_address.toLowerCase(), {
           collection_address: item.collection_address,
+          price_change_1m: Number(item.price_change_1m || 0),
           price_change_24h: Number(item.price_change_24h || 0),
           price_change_7d: Number(item.price_change_7d || 0),
         });
