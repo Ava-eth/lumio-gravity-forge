@@ -3,7 +3,10 @@
  * 
  * This helper contract aggregates statistics from:
  * - NFT Factory collections (supply, mint price, holders)
- * - Open Marketplace (floor price, listings, auctions)
+ * - Lumio Marketplace (Lumio-deployed collections)
+ * - Open Marketplace (external NFTs - TheOpenMarket)
+ * 
+ * Deployed: 0x59fa25258B7b45F6aE320a33c9E421A81EeD5444
  */
 
 export const STATS_HELPER_ADDRESS = '0x59fa25258B7b45F6aE320a33c9E421A81EeD5444' as const;
@@ -14,6 +17,7 @@ export const STATS_HELPER_ABI = [
     inputs: [
       { name: '_nftFactory', type: 'address', internalType: 'address' },
       { name: '_openMarketplace', type: 'address', internalType: 'address' },
+      { name: '_lumioMarketplace', type: 'address', internalType: 'address' },
     ],
     stateMutability: 'nonpayable',
   },
@@ -190,6 +194,13 @@ export const STATS_HELPER_ABI = [
   },
   {
     type: 'function',
+    name: 'lumioMarketplace',
+    inputs: [],
+    outputs: [{ name: '', type: 'address', internalType: 'address' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
     name: 'owner',
     inputs: [],
     outputs: [{ name: '', type: 'address', internalType: 'address' }],
@@ -218,6 +229,13 @@ export const STATS_HELPER_ABI = [
   },
   {
     type: 'function',
+    name: 'setLumioMarketplace',
+    inputs: [{ name: '_lumioMarketplace', type: 'address', internalType: 'address' }],
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
     name: 'transferOwnership',
     inputs: [{ name: 'newOwner', type: 'address', internalType: 'address' }],
     outputs: [],
@@ -234,7 +252,16 @@ export const STATS_HELPER_ABI = [
   },
   {
     type: 'event',
-    name: 'MarketplaceUpdated',
+    name: 'OpenMarketplaceUpdated',
+    inputs: [
+      { name: 'oldMarketplace', type: 'address', indexed: true, internalType: 'address' },
+      { name: 'newMarketplace', type: 'address', indexed: true, internalType: 'address' },
+    ],
+    anonymous: false,
+  },
+  {
+    type: 'event',
+    name: 'LumioMarketplaceUpdated',
     inputs: [
       { name: 'oldMarketplace', type: 'address', indexed: true, internalType: 'address' },
       { name: 'newMarketplace', type: 'address', indexed: true, internalType: 'address' },
