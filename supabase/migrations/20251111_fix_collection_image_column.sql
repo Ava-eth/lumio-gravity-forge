@@ -12,7 +12,7 @@ RETURNS TABLE(
   price_change_1h numeric,
   price_change_24h numeric,
   price_change_7d numeric,
-  price_change_30d numeric,2003
+  price_change_30d numeric,
   total_volume numeric,
   total_supply bigint,
   total_holders bigint,
