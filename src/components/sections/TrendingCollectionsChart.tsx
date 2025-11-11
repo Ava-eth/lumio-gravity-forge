@@ -196,8 +196,7 @@ export default function TrendingCollectionsChart() {
             <tr>
               <th className="p-4 text-left font-semibold">Collection</th>
               <th className="p-4 text-right font-semibold">Floor Price</th>
-              <th className="p-4 text-center font-semibold">Price Trend</th>
-              <th className="p-4 text-right font-semibold">Trade Volume</th>
+              <th className="p-4 text-right font-semibold">Volume</th>
             </tr>
           </thead>
           <tbody className="bg-primary/5">
@@ -216,18 +215,17 @@ export default function TrendingCollectionsChart() {
                           <img
                             src={col.collection_image}
                             alt={col.collection_name}
-                            className="w-10 h-10 rounded-lg border border-primary/30 object-cover"
+                            className="w-12 h-12 rounded-lg border border-primary/30 object-cover"
                           />
                         ) : (
-                          <div className="w-10 h-10 rounded-lg border border-primary/30 bg-primary/20 flex items-center justify-center">
-                            <TrendingUp className="w-5 h-5 text-muted-foreground" />
+                          <div className="w-12 h-12 rounded-lg border border-primary/30 bg-primary/20 flex items-center justify-center">
+                            <TrendingUp className="w-6 h-6 text-muted-foreground" />
                           </div>
                         )}
-                        <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full border-2 border-background"></div>
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-foreground block">{col.collection_name}</span>
+                          <span className="font-semibold text-foreground text-base">{col.collection_name}</span>
                           {col.is_verified && (
                             <img 
                               src="https://imgur.com/2OGgRaf.png" 
@@ -236,31 +234,28 @@ export default function TrendingCollectionsChart() {
                             />
                           )}
                         </div>
-                        <span className="text-xs text-muted-foreground">#{globalIndex + 1}</span>
                       </div>
                     </div>
                   </td>
                   <td className="p-4 text-right">
-                    <span className="font-bold text-foreground">
-                      {typeof col.floor_price === "number" && col.floor_price > 0 ? col.floor_price.toFixed(3) : "—"} G
-                    </span>
-                  </td>
-                  <td className="p-4">
-                    <div className="flex justify-center">
+                    <div className="flex flex-col items-end gap-1">
+                      <span className="font-bold text-foreground text-base">
+                        {typeof col.floor_price === "number" && col.floor_price > 0 ? col.floor_price.toFixed(2) : "—"}
+                      </span>
                       {typeof col.floor_price === "number" && col.floor_price > 0 ? (
-                        <FloorPriceChart 
-                          currentPrice={col.floor_price} 
-                          timeframe={timeframe}
-                          collectionAddress={col.collection_address}
-                        />
+                        <span className="text-xs text-green-500 font-medium">
+                          +0.0%
+                        </span>
                       ) : (
-                        <span className="text-xs text-muted-foreground">No data</span>
+                        <span className="text-xs text-muted-foreground">
+                          No data
+                        </span>
                       )}
                     </div>
                   </td>
                   <td className="p-4 text-right">
-                    <span className="text-muted-foreground">
-                      {/* Trade volume placeholder - will be implemented */}
+                    <span className="text-muted-foreground text-base">
+                      {/* Trade volume placeholder */}
                       —
                     </span>
                   </td>
