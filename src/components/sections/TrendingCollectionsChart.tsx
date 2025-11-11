@@ -5,6 +5,7 @@ import { useAllCollectionStats } from "@/hooks/useCollectionStatsHelper";
 import { useAllMarketplaceListings } from "@/hooks/useAllMarketplaceListings";
 import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
 import { useCollectionPriceChanges } from "@/hooks/useCollectionPriceChanges";
+import { useCollectionMetadata } from "@/hooks/useCollectionMetadata";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -28,8 +29,11 @@ export default function TrendingCollectionsChart() {
   
   // Get price changes from lightweight database function
   const { data: priceChangesMap, isLoading: priceChangesLoading } = useCollectionPriceChanges();
+  
+  // Get collection metadata (display_image, is_verified) from database
+  const { data: metadataMap, isLoading: metadataLoading } = useCollectionMetadata();
 
-  const isLoading = statsLoading || lumioLoading || openLoading;
+  const isLoading = statsLoading || lumioLoading || openLoading || metadataLoading;
 
   // Transform the data and calculate real floor prices from actual listings
   const collections = useMemo(() => {
@@ -62,9 +66,6 @@ export default function TrendingCollectionsChart() {
       
       // Get the minimum price as floor
       if (allPrices.length > 0) {
-        realFloorPrice = Math.min(...allPrices);
-      }
-      
       // Get price changes from the map
       const priceChanges = priceChangesMap?.get(collectionAddress) || {
         price_change_1h: 0,
@@ -72,17 +73,23 @@ export default function TrendingCollectionsChart() {
         price_change_7d: 0,
       };
       
+      // Get metadata from database (display_image, is_verified)
+      const metadata = metadataMap?.get(collectionAddress);
+      
       return {
         collection_address: col.collectionAddress,
         collection_name: col.name || 'Unknown Collection',
-        collection_image: '', 
+        collection_image: metadata?.display_image || '', 
         floor_price: realFloorPrice,
         total_supply: Number(col.totalSupply),
         total_holders: Number(col.totalHolders),
         listed_count: collectionLumioListings.length + collectionOpenListings.length,
-        is_verified: false,
+        is_verified: metadata?.is_verified || false,
         // Real price changes from database
         price_change_1h: priceChanges.price_change_1h,
+        price_change_24h: priceChanges.price_change_24h,
+        price_change_7d: priceChanges.price_change_7d,
+      };price_change_1h: priceChanges.price_change_1h,
         price_change_24h: priceChanges.price_change_24h,
         price_change_7d: priceChanges.price_change_7d,
       };
@@ -96,7 +103,7 @@ export default function TrendingCollectionsChart() {
       // Then by supply
       return b.total_supply - a.total_supply;
     });
-  }, [rawCollections, lumioListings, openListings, priceChangesMap]);
+  }, [rawCollections, lumioListings, openListings, priceChangesMap, metadataMap]);
 
   // Limit to 5 collections on mobile, show all on desktop
   const displayedCollections = collections?.slice(0, 5) || [];
