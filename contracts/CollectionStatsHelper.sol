@@ -4,48 +4,61 @@ pragma solidity ^0.8.21;
 import "@openzeppelin/contracts/token/ERC721/IERC721.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
 
+// ============ Interfaces ============
+
+interface INFTCollectionFactory {
+    function getDeployedCollections() external view returns (address[] memory);
+}
+
+interface INFTCollection {
+    function name() external view returns (string memory);
+    function symbol() external view returns (string memory);
+    function tokenCounter() external view returns (uint256);
+    function maxSupply() external view returns (uint256);
+    function mintPrice() external view returns (uint256);
+    function owner() external view returns (address);
+    function baseURI() external view returns (string memory);
+}
+
+interface IOpenMarketplace {
+    // Direct mapping access (these are public mappings in TheOpenMarket)
+    function listings(uint256 listId) external view returns (
+        address seller,
+        address token,
+        uint256 tokenId,
+        address payToken,
+        uint256 pricePerUnit,
+        uint256 amount,
+        uint256 expiresAt,
+        uint256 createdAt,
+        bool isERC1155,
+        bool isPrivate,
+        address allowedBuyer
+    );
+    
+    function auctions(uint256 auctionId) external view returns (
+        address seller,
+        address token,
+        uint256 tokenId,
+        address payToken,
+        uint256 minBid,
+        uint256 reservePrice,
+        uint256 highestBid,
+        address highestBidder,
+        uint256 endTime,
+        bool isERC1155,
+        uint256 amount,
+        bool reserveMet
+    );
+    
+    function nextListId() external view returns (uint256);
+    function nextAuctionId() external view returns (uint256);
+}
+
 /// @title Collection Stats Helper
 /// @notice Helper contract to aggregate statistics for NFT collections across Factory and Open Marketplace
 /// @dev Provides view functions to retrieve comprehensive collection data for off-chain indexing
 contract CollectionStatsHelper is Ownable {
-    
-    // ============ Interfaces ============
-    
-    interface INFTCollectionFactory {
-        function getDeployedCollections() external view returns (address[] memory);
-    }
-    
-    interface INFTCollection {
-        function name() external view returns (string memory);
-        function symbol() external view returns (string memory);
-        function tokenCounter() external view returns (uint256);
-        function maxSupply() external view returns (uint256);
-        function mintPrice() external view returns (uint256);
-        function owner() external view returns (address);
-        function baseURI() external view returns (string memory);
-    }
-    
-    interface IOpenMarketplace {
-        function getActiveListings() external view returns (uint256[] memory);
-        function getListing(uint256 listId) external view returns (
-            address token,
-            uint256 tokenId,
-            address seller,
-            uint256 pricePerUnit,
-            bool isActive
-        );
-        function getActiveAuctions() external view returns (uint256[] memory);
-        function getAuction(uint256 auctionId) external view returns (
-            address token,
-            uint256 tokenId,
-            address seller,
-            uint256 minBid,
-            uint256 highestBid,
-            address highestBidder,
-            uint256 endTime,
-            bool isActive
-        );
-    }
     
     // ============ State Variables ============
     
@@ -191,33 +204,19 @@ contract CollectionStatsHelper is Ownable {
     /// @return Array of listing data
     function getCollectionListings(address collection) public view returns (ListingData[] memory) {
         IOpenMarketplace marketplace = IOpenMarketplace(openMarketplace);
-        uint256[] memory activeListings = marketplace.getActiveListings();
+        uint256 totalListings = marketplace.nextListId();
         
-        // First pass: count how many listings are for this collection
-        uint256 count = 0;
-        for (uint256 i = 0; i < activeListings.length; i++) {
-            (address token, , , , bool isActive) = marketplace.getListing(activeListings[i]);
-            if (token == collection && isActive) {
-                count++;
-            }
-        }
+        // First pass: count how many active listings are for this collection
+        uint256 count = _countActiveListings(marketplace, collection, totalListings);
         
         // Second pass: populate the array
         ListingData[] memory listings = new ListingData[](count);
         uint256 index = 0;
         
-        for (uint256 i = 0; i < activeListings.length; i++) {
-            (address token, uint256 tokenId, address seller, uint256 price, bool isActive) = 
-                marketplace.getListing(activeListings[i]);
-            
-            if (token == collection && isActive) {
-                listings[index] = ListingData({
-                    listId: activeListings[i],
-                    token: token,
-                    tokenId: tokenId,
-                    seller: seller,
-                    price: price
-                });
+        for (uint256 listId = 0; listId < totalListings && index < count; listId++) {
+            (bool success, ListingData memory listing) = _tryGetListing(marketplace, listId, collection);
+            if (success) {
+                listings[index] = listing;
                 index++;
             }
         }
@@ -225,41 +224,147 @@ contract CollectionStatsHelper is Ownable {
         return listings;
     }
     
+    /// @notice Helper to count active listings for a collection
+    function _countActiveListings(
+        IOpenMarketplace marketplace,
+        address collection,
+        uint256 totalListings
+    ) internal view returns (uint256 count) {
+        for (uint256 listId = 0; listId < totalListings; listId++) {
+            try marketplace.listings(listId) returns (
+                address, // seller
+                address token,
+                uint256, // tokenId
+                address, // payToken
+                uint256, // pricePerUnit
+                uint256 amount,
+                uint256 expiresAt,
+                uint256, // createdAt
+                bool, // isERC1155
+                bool, // isPrivate
+                address  // allowedBuyer
+            ) {
+                if (token == collection && amount > 0 && expiresAt > block.timestamp) {
+                    count++;
+                }
+            } catch {
+                continue;
+            }
+        }
+    }
+    
+    /// @notice Helper to try getting a listing
+    function _tryGetListing(
+        IOpenMarketplace marketplace,
+        uint256 listId,
+        address collection
+    ) internal view returns (bool success, ListingData memory listing) {
+        try marketplace.listings(listId) returns (
+            address seller,
+            address token,
+            uint256 tokenId,
+            address, // payToken
+            uint256 pricePerUnit,
+            uint256 amount,
+            uint256 expiresAt,
+            uint256, // createdAt
+            bool, // isERC1155
+            bool, // isPrivate
+            address  // allowedBuyer
+        ) {
+            if (token == collection && amount > 0 && expiresAt > block.timestamp) {
+                listing = ListingData({
+                    listId: listId,
+                    token: token,
+                    tokenId: tokenId,
+                    seller: seller,
+                    price: pricePerUnit
+                });
+                success = true;
+            }
+        } catch {
+            success = false;
+        }
+    }
+    
     /// @notice Get all active auctions for a collection
     /// @param collection Collection address
     /// @return Array of auction data
     function getCollectionAuctions(address collection) public view returns (AuctionData[] memory) {
         IOpenMarketplace marketplace = IOpenMarketplace(openMarketplace);
-        uint256[] memory activeAuctions = marketplace.getActiveAuctions();
+        uint256 totalAuctions = marketplace.nextAuctionId();
         
-        // First pass: count
-        uint256 count = 0;
-        for (uint256 i = 0; i < activeAuctions.length; i++) {
-            (address token, , , , , , , bool isActive) = marketplace.getAuction(activeAuctions[i]);
-            if (token == collection && isActive) {
-                count++;
-            }
-        }
+        // First pass: count active auctions for this collection
+        uint256 count = _countActiveAuctions(marketplace, collection, totalAuctions);
         
         // Second pass: populate
         AuctionData[] memory auctions = new AuctionData[](count);
         uint256 index = 0;
         
-        for (uint256 i = 0; i < activeAuctions.length; i++) {
-            (
+        for (uint256 auctionId = 0; auctionId < totalAuctions && index < count; auctionId++) {
+            (bool success, AuctionData memory auction) = _tryGetAuction(marketplace, auctionId, collection);
+            if (success) {
+                auctions[index] = auction;
+                index++;
+            }
+        }
+        
+        return auctions;
+    }
+    
+    /// @notice Helper to count active auctions for a collection
+    function _countActiveAuctions(
+        IOpenMarketplace marketplace,
+        address collection,
+        uint256 totalAuctions
+    ) internal view returns (uint256 count) {
+        for (uint256 auctionId = 0; auctionId < totalAuctions; auctionId++) {
+            try marketplace.auctions(auctionId) returns (
+                address, // seller
                 address token,
-                uint256 tokenId,
-                address seller,
-                uint256 minBid,
-                uint256 highestBid,
-                address highestBidder,
+                uint256, // tokenId
+                address, // payToken
+                uint256, // minBid
+                uint256, // reservePrice
+                uint256, // highestBid
+                address, // highestBidder
                 uint256 endTime,
-                bool isActive
-            ) = marketplace.getAuction(activeAuctions[i]);
-            
-            if (token == collection && isActive) {
-                auctions[index] = AuctionData({
-                    auctionId: activeAuctions[i],
+                bool, // isERC1155
+                uint256, // amount
+                bool  // reserveMet
+            ) {
+                if (token == collection && endTime > block.timestamp) {
+                    count++;
+                }
+            } catch {
+                continue;
+            }
+        }
+    }
+    
+    /// @notice Helper to try getting an auction
+    function _tryGetAuction(
+        IOpenMarketplace marketplace,
+        uint256 auctionId,
+        address collection
+    ) internal view returns (bool success, AuctionData memory auction) {
+        try marketplace.auctions(auctionId) returns (
+            address seller,
+            address token,
+            uint256 tokenId,
+            address, // payToken
+            uint256 minBid,
+            uint256, // reservePrice
+            uint256 highestBid,
+            address highestBidder,
+            uint256 endTime,
+            bool, // isERC1155
+            uint256, // amount
+            bool  // reserveMet
+        ) {
+            if (token == collection && endTime > block.timestamp) {
+                auction = AuctionData({
+                    auctionId: auctionId,
                     token: token,
                     tokenId: tokenId,
                     seller: seller,
@@ -268,11 +373,11 @@ contract CollectionStatsHelper is Ownable {
                     highestBidder: highestBidder,
                     endTime: endTime
                 });
-                index++;
+                success = true;
             }
+        } catch {
+            success = false;
         }
-        
-        return auctions;
     }
     
     /// @notice Get marketplace stats for a collection (floor price, listed count, auction count)

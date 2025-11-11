@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { TrendingUp, ChevronRight, ChevronLeft } from "lucide-react";
-import { useBlockchainCollectionStats } from "@/hooks/useBlockchainCollectionStats";
+import { useAllCollectionStats } from "@/hooks/useCollectionStatsHelper";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FloorPriceChart } from "@/components/charts/FloorPriceChart";
+import { formatEther } from "viem";
 
 const COLLECTIONS_PER_PAGE = 5;
 
@@ -15,7 +16,32 @@ export default function TrendingCollectionsChart() {
   const navigate = useNavigate();
   const [currentPage, setCurrentPage] = useState(1);
   const [timeframe, setTimeframe] = useState<Timeframe>('24h');
-  const { data: collections, isLoading, error } = useBlockchainCollectionStats();
+  
+  // Use the stats helper contract
+  const { data: rawCollections, isLoading, error } = useAllCollectionStats();
+
+  // Transform the data to match the expected format
+  const collections = rawCollections?.map((col) => ({
+    collection_address: col.collectionAddress,
+    collection_name: col.name || 'Unknown Collection',
+    collection_image: '', // Will need to fetch from database if needed
+    floor_price: col.floorPrice > 0n ? parseFloat(formatEther(col.floorPrice)) : 0,
+    total_supply: Number(col.totalSupply),
+    total_holders: Number(col.totalHolders),
+    listed_count: Number(col.listedCount),
+    is_verified: false, // Will need to check from database
+    owner: col.owner,
+    symbol: col.symbol,
+    maxSupply: Number(col.maxSupply),
+    mintPrice: parseFloat(formatEther(col.mintPrice)),
+  })).sort((a, b) => {
+    // Sort by floor price descending (highest first)
+    if (b.floor_price !== a.floor_price) return b.floor_price - a.floor_price;
+    // Then by holders
+    if (b.total_holders !== a.total_holders) return b.total_holders - a.total_holders;
+    // Then by supply
+    return b.total_supply - a.total_supply;
+  });
 
   // Limit to 5 collections on mobile, show all on desktop
   const displayedCollections = collections?.slice(0, 5) || [];
@@ -66,7 +92,7 @@ export default function TrendingCollectionsChart() {
             Collection Statistics
           </h2>
         </div>
-        <div className="text-center py-12 text-red-500">Error loading collection data: {error}</div>
+        <div className="text-center py-12 text-red-500">Error loading collection data</div>
       </section>
     );
   }

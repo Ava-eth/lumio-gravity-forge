@@ -1,0 +1,27 @@
+{
+  "_format": "hh3-artifact-1",
+  "contractName": "INFTCollectionFactory",
+  "sourceName": "contracts/CollectionStatsHelper.sol",
+  "abi": [
+    {
+      "inputs": [],
+      "name": "getDeployedCollections",
+      "outputs": [
+        {
+          "internalType": "address[]",
+          "name": "",
+          "type": "address[]"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ],
+  "bytecode": "0x",
+  "deployedBytecode": "0x",
+  "linkReferences": {},
+  "deployedLinkReferences": {},
+  "immutableReferences": {},
+  "inputSourceName": "project/contracts/CollectionStatsHelper.sol",
+  "buildInfoId": "solc-0_8_21-220b57abbda1a88ea4a27fa95891788bfce5a716"
+}
