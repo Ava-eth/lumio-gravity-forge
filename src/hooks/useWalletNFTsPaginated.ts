@@ -283,7 +283,7 @@ const KNOWN_GRAVITY_CONTRACTS: `0x${string}`[] = [
   '0xfac9710a585c1b370c2b0a82700375bac3e6af1b',
   '0xfd176f1d0870be2e9c21d37243061d4cbf0bdc3f',
   '0xfea2e7485d5c7bb7b667a40a110991d0a5341c39',
-  '0xfeeac5b657ad731d90d13dcd8f300607e6314433',
+  '0xfeeac5b657ad731d90d13dcd8f300607e6314433'
 ];
 
 const ITEMS_PER_PAGE = 12;
