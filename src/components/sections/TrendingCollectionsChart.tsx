@@ -66,6 +66,9 @@ export default function TrendingCollectionsChart() {
       
       // Get the minimum price as floor
       if (allPrices.length > 0) {
+        realFloorPrice = Math.min(...allPrices);
+      }
+      
       // Get price changes from the map
       const priceChanges = priceChangesMap?.get(collectionAddress) || {
         price_change_1h: 0,
@@ -87,9 +90,6 @@ export default function TrendingCollectionsChart() {
         is_verified: metadata?.is_verified || false,
         // Real price changes from database
         price_change_1h: priceChanges.price_change_1h,
-        price_change_24h: priceChanges.price_change_24h,
-        price_change_7d: priceChanges.price_change_7d,
-      };price_change_1h: priceChanges.price_change_1h,
         price_change_24h: priceChanges.price_change_24h,
         price_change_7d: priceChanges.price_change_7d,
       };
