@@ -66,15 +66,14 @@ const CollectionProfile = () => {
 
     const fetchCollectionData = async () => {
       // Fetch display_image directly from database
-      const { data: contractData } = await supabase
+      const { data: contractData, error } = await supabase
         .from("user_contracts")
-        .select("display_image, contract_name")
+        .select("display_image, contract_name, first_nft_image")
         .eq("contract_address", collectionAddress.toLowerCase())
-        .single();
+        .maybeSingle();
 
-      if (contractData?.display_image) {
-        setCollectionImage(contractData.display_image);
-        setImageError(false);
+      if (error) {
+        console.error("Error fetching contract data:", error);
       }
 
       // Find the collection from stats
@@ -84,9 +83,17 @@ const CollectionProfile = () => {
         );
         if (found) {
           setCollection(found);
-          // Use database image if available, otherwise fallback to stats
-          if (!contractData?.display_image && found.collection_image) {
+          
+          // Priority: display_image > first_nft_image > collection_image from stats
+          if (contractData?.display_image) {
+            setCollectionImage(contractData.display_image);
+            setImageError(false);
+          } else if (contractData?.first_nft_image) {
+            setCollectionImage(contractData.first_nft_image);
+            setImageError(false);
+          } else if (found.collection_image) {
             setCollectionImage(found.collection_image);
+            setImageError(false);
           }
         } else {
           setCollection(null);
