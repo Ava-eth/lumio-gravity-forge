@@ -16,9 +16,26 @@ export function useCollectionPriceChanges() {
   return useQuery({
     queryKey: ['collection-price-changes'],
     queryFn: async () => {
-      // Return empty map as temporary fix - function not implemented yet
-      console.warn('get_collection_price_changes function not implemented in database');
-      return new Map<string, CollectionPriceChange>();
+      const { data, error } = await supabase.rpc('get_collection_price_changes');
+      
+      if (error) {
+        console.error('Error fetching price changes:', error);
+        // Return empty map on error to prevent breaking the UI
+        return new Map<string, CollectionPriceChange>();
+      }
+      
+      // Convert array to Map for fast lookups by collection address
+      const priceChangesMap = new Map<string, CollectionPriceChange>();
+      (data || []).forEach((item: any) => {
+        priceChangesMap.set(item.collection_address.toLowerCase(), {
+          collection_address: item.collection_address,
+          price_change_1h: Number(item.price_change_1h || 0),
+          price_change_24h: Number(item.price_change_24h || 0),
+          price_change_7d: Number(item.price_change_7d || 0),
+        });
+      });
+      
+      return priceChangesMap;
     },
     refetchInterval: 60000, // Refetch every 60 seconds
     staleTime: 45000, // Consider data fresh for 45 seconds
