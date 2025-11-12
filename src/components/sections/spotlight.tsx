@@ -100,13 +100,13 @@ export function Spotlight() {
   }
 
   return (
-    <section className="relative mb-12 px-4 sm:px-6 lg:px-8 pt-8 md:pt-12">
-      <div className="relative rounded-2xl overflow-hidden max-w-7xl mx-auto">
+    <section className="relative mb-12 px-4 sm:px-6 lg:px-8 pt-8 md:pt-12 max-w-7xl mx-auto">
+      <div className="relative rounded-2xl overflow-hidden">
         <div className="relative aspect-[16/9] md:aspect-[21/9] w-full">
           {cards.map((card, index) => (
             <div
               key={index}
-              className={`absolute inset-0 transition-opacity duration-1000 ${
+              className={`absolute inset-0 transition-opacity duration-1000 group ${
                 index === currentSlide ? "opacity-100 z-10" : "opacity-0 z-0"
               }`}
             >
@@ -117,17 +117,18 @@ export function Spotlight() {
                   alt={card.title} 
                   className="w-full h-full object-cover object-center"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+                {/* Gradient overlay - lighter by default, darker on hover */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/10 to-transparent group-hover:from-black/80 group-hover:via-black/30 transition-all duration-300" />
               </div>
 
-              {/* Content - Always visible with hover enhancement */}
+              {/* Content - Minimal by default, full details on hover */}
               <div className="absolute bottom-0 left-0 right-0 p-6 md:p-8 lg:p-10 text-white transition-all duration-300">
-                {/* Featured Badge */}
+                {/* Featured Badge - Always visible */}
                 <span className="inline-block bg-yellow-500 text-black text-xs font-semibold px-3 py-1.5 rounded-full mb-3">
                   {card.tag}
                 </span>
 
-                {/* Title with Verification */}
+                {/* Title with Verification - Always visible */}
                 <div className="flex items-center gap-2 mb-2">
                   <h2 className="text-2xl md:text-4xl lg:text-5xl font-bold">{card.title}</h2>
                   {!card.isAdvertisement && card.isVerifiedCollection && (
@@ -139,9 +140,11 @@ export function Spotlight() {
                   )}
                 </div>
 
-                {/* Creator with Verification */}
+                {/* Creator - Visible, enhanced on hover */}
                 <div className="flex items-center gap-2 mb-4">
-                  <p className="text-sm md:text-lg opacity-90">{card.price}</p>
+                  <p className="text-sm md:text-lg opacity-70 group-hover:opacity-90 transition-opacity">
+                    {card.price}
+                  </p>
                   {card.isVerifiedCreator && (
                     <img 
                       src="https://imgur.com/XnJjBmi.png" 
@@ -151,15 +154,15 @@ export function Spotlight() {
                   )}
                 </div>
 
-                {/* Description - Hidden on small screens, visible on hover */}
-                <p className="hidden md:block text-sm md:text-base lg:text-lg opacity-80 mb-4 md:mb-6 leading-relaxed max-w-2xl">
+                {/* Description - Hidden by default, visible on hover */}
+                <p className="text-sm md:text-base lg:text-lg leading-relaxed max-w-2xl mb-4 md:mb-6 opacity-0 max-h-0 overflow-hidden group-hover:opacity-80 group-hover:max-h-20 transition-all duration-300">
                   {card.desc}
                 </p>
 
-                {/* CTA Button */}
+                {/* CTA Button - Smaller by default, larger on hover */}
                 <button
                   onClick={(e) => handleCardClick(e, card.link, card.collection_id)}
-                  className="bg-blue-600 hover:bg-blue-700 text-white text-sm md:text-base font-semibold px-6 py-2.5 md:px-8 md:py-3 rounded-lg transition-all transform hover:scale-105 shadow-lg inline-flex items-center gap-2"
+                  className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2.5 md:group-hover:px-8 md:group-hover:py-3 rounded-lg transition-all transform hover:scale-105 shadow-lg inline-flex items-center gap-2 text-sm md:text-base"
                 >
                   {card.btn}
                   <span>→</span>
