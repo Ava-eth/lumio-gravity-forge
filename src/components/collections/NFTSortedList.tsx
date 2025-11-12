@@ -19,7 +19,7 @@ import { AuctionListItem } from "./AuctionListItem";
 type SortOption = "most_liked" | "most_viewed" | "most_bought" | "recent";
 type ViewMode = "grid" | "list";
 
-const ITEMS_PER_PAGE = 15; // 3 rows × 5 columns on desktop
+const ITEMS_PER_PAGE = 12; // 3 rows × 4 columns on desktop
 
 const sortOptions: {
   value: SortOption;
@@ -206,9 +206,9 @@ export function NFTSortedList() {
           </div>
         </div>
         {/* --- 1. UPDATED GRID COLS FOR SKELETON --- */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
           {Array.from({
-            length: 15, // Adjusted skeleton count for 5-column layout
+            length: 12, // Adjusted skeleton count for 4-column layout
           }).map((_, i) => (
             <Skeleton key={i} className="h-80 w-full rounded-lg" />
           ))}
@@ -268,7 +268,7 @@ export function NFTSortedList() {
             <div
               className={
                 viewMode === "grid"
-                  ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-6"
+                  ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6"
                   : "space-y-4"
               }
             >
@@ -305,7 +305,7 @@ export function NFTSortedList() {
               <div
                 className={
                   viewMode === "grid"
-                    ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-6"
+                    ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6"
                     : "space-y-4"
                 }
               >
