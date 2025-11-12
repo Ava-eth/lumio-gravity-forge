@@ -95,7 +95,7 @@ export function useAllCollectionStats() {
   useWatchContractEvent({
     address: OPEN_MARKET_CONFIG.address as `0x${string}`,
     abi: OPEN_MARKET_CONFIG.abi,
-    eventName: 'Sold',
+    eventName: 'Bought',
     onLogs() {
       queryClient.invalidateQueries({ queryKey: ['readContract', { address: STATS_HELPER_ADDRESS }] });
     },
@@ -104,7 +104,7 @@ export function useAllCollectionStats() {
   useWatchContractEvent({
     address: OPEN_MARKET_CONFIG.address as `0x${string}`,
     abi: OPEN_MARKET_CONFIG.abi,
-    eventName: 'Cancelled',
+    eventName: 'Canceled',
     onLogs() {
       queryClient.invalidateQueries({ queryKey: ['readContract', { address: STATS_HELPER_ADDRESS }] });
     },

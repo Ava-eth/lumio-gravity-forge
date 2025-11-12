@@ -40,10 +40,10 @@ export function ContactForm() {
     mutationFn: async (data: any) => {
       // Check if user has any open tickets
       const { data: existingTickets, error: checkError } = await supabase
-        .from('user_messages')
+        .from('support_tickets')
         .select('id, status')
         .eq('user_wallet', address || 'anonymous')
-        .in('status', ['unread', 'read', 'replied']);
+        .in('status', ['open', 'in_progress']);
 
       if (checkError) throw checkError;
 
@@ -55,7 +55,7 @@ export function ContactForm() {
       const validated = messageSchema.parse(data);
       const {
         error
-      } = await supabase.from('user_messages').insert({
+      } = await supabase.from('support_tickets').insert({
         user_name: validated.user_name,
         user_email: validated.user_email || null,
         subject: validated.subject,

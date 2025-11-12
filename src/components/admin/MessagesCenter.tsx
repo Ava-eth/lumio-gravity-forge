@@ -35,10 +35,10 @@ export function MessagesCenter() {
   const { data: messages = [] } = useQuery({
     queryKey: ["admin-messages", statusFilter],
     queryFn: async () => {
-      let query = supabase.from("user_messages").select("*").order("created_at", { ascending: false });
+      let query = supabase.from("support_tickets").select("*").order("created_at", { ascending: false });
 
       if (statusFilter !== "all") {
-        query = query.eq("status", statusFilter);
+        query = query.eq("status", statusFilter as 'open' | 'in_progress' | 'resolved' | 'closed');
       }
 
       const { data, error } = await query;
@@ -55,7 +55,7 @@ export function MessagesCenter() {
         updateData.admin_notes = notes;
       }
 
-      const { error } = await supabase.from("user_messages").update(updateData).eq("id", id);
+      const { error } = await supabase.from("support_tickets").update(updateData).eq("id", id);
 
       if (error) throw error;
     },
@@ -192,7 +192,7 @@ export function MessagesCenter() {
   // Delete message mutation
   const deleteMessageMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("user_messages").delete().eq("id", id);
+      const { error } = await supabase.from("support_tickets").delete().eq("id", id);
 
       if (error) throw error;
     },
@@ -227,7 +227,7 @@ export function MessagesCenter() {
     }
   };
 
-  const unreadCount = messages.filter((m) => m.status === "unread").length;
+  const unreadCount = messages.filter((m) => m.status === "open").length;
 
   return (
     <>
@@ -460,7 +460,7 @@ export function MessagesCenter() {
                   onClick={async () => {
                     // Update both category and notes
                     const { error } = await supabase
-                      .from("user_messages")
+                      .from("support_tickets")
                       .update({
                         category: selectedCategory,
                         admin_notes: adminNotes,
