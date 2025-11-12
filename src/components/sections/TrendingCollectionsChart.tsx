@@ -252,7 +252,6 @@ export default function TrendingCollectionsChart() {
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                      <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 mb-1">
                           <span className="font-semibold text-foreground text-base truncate">{col.collection_name}</span>
                           {col.is_verified && (
@@ -286,6 +285,7 @@ export default function TrendingCollectionsChart() {
                       )}
                     </div>
                   </td>
+                </tr>
               );
             })}
           </tbody>
