@@ -101,7 +101,7 @@ export function Navbar() {
                             Token Deployer
                           </Button>
                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface" asChild>
-                            <Link to="/#StakeNFT">NFT Staking</Link>
+                            <Link to="/staking">NFT Staking</Link>
                           </Button>
                         </div>
                       </div>
