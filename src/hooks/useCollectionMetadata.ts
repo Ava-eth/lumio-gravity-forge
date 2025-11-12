@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { convertImgurUrl } from '@/lib/imgurUtils';
 
 export interface CollectionMetadata {
   contract_address: string;
@@ -29,7 +30,7 @@ export function useCollectionMetadata() {
       (data || []).forEach((item) => {
         metadataMap.set(item.contract_address.toLowerCase(), {
           contract_address: item.contract_address,
-          display_image: item.display_image,
+          display_image: convertImgurUrl(item.display_image), // Convert Imgur URLs
           is_verified: item.is_verified || false,
         });
       });

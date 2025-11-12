@@ -26,6 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useCollectionFollow } from "@/hooks/useCollectionFollow";
 import { useWallet } from "@/hooks/useWallet";
+import { convertImgurUrl } from "@/lib/imgurUtils";
 
 const ITEMS_PER_PAGE = 8;
 
@@ -85,14 +86,19 @@ const CollectionProfile = () => {
           setCollection(found);
           
           // Priority: display_image > first_nft_image > collection_image from stats
-          if (contractData?.display_image) {
-            setCollectionImage(contractData.display_image);
+          // Convert Imgur URLs to avoid CORS issues
+          const displayImg = convertImgurUrl(contractData?.display_image);
+          const firstNftImg = convertImgurUrl(contractData?.first_nft_image);
+          const collectionImg = convertImgurUrl(found.collection_image);
+          
+          if (displayImg) {
+            setCollectionImage(displayImg);
             setImageError(false);
-          } else if (contractData?.first_nft_image) {
-            setCollectionImage(contractData.first_nft_image);
+          } else if (firstNftImg) {
+            setCollectionImage(firstNftImg);
             setImageError(false);
-          } else if (found.collection_image) {
-            setCollectionImage(found.collection_image);
+          } else if (collectionImg) {
+            setCollectionImage(collectionImg);
             setImageError(false);
           }
         } else {
