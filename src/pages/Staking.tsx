@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import Navbar from "@/components/layout/Navbar";
+import { Navbar } from "@/components/layout/navbar";
 import { FunctionalStakingSection } from "@/components/staking/FunctionalStakingSection";
 import { useWallet } from "@/hooks/useWallet";
 import { Button } from "@/components/ui/button";
