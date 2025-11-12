@@ -69,7 +69,7 @@ const CollectionProfile = () => {
       // Fetch display_image directly from database
       const { data: contractData, error } = await supabase
         .from("user_contracts")
-        .select("display_image, contract_name, first_nft_image")
+        .select("display_image, contract_name")
         .eq("contract_address", collectionAddress.toLowerCase())
         .maybeSingle();
 
@@ -85,17 +85,13 @@ const CollectionProfile = () => {
         if (found) {
           setCollection(found);
           
-          // Priority: display_image > first_nft_image > collection_image from stats
+          // Priority: display_image > collection_image from stats
           // Convert Imgur URLs to avoid CORS issues
           const displayImg = convertImgurUrl(contractData?.display_image);
-          const firstNftImg = convertImgurUrl(contractData?.first_nft_image);
           const collectionImg = convertImgurUrl(found.collection_image);
           
           if (displayImg) {
             setCollectionImage(displayImg);
-            setImageError(false);
-          } else if (firstNftImg) {
-            setCollectionImage(firstNftImg);
             setImageError(false);
           } else if (collectionImg) {
             setCollectionImage(collectionImg);
