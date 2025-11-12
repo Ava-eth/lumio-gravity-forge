@@ -46,6 +46,7 @@ import { SearchResults } from "@/components/ui/search-results";
 import { Link } from "react-router-dom";
 import { MobileMenu } from "@/components/layout/MobileMenu";
 import { TokenDeployerDialog } from "@/components/contract/TokenDeployerDialog";
+import { NetworkSwitcher } from "@/components/ui/network-switcher";
 import logo from "@/assets/logo.png";
 
 export function Navbar() {
@@ -212,6 +213,9 @@ export function Navbar() {
 
             {/* User Actions */}
             <div className="flex items-center gap-3">
+              {/* Network Switcher - Shows for connected users */}
+              <NetworkSwitcher />
+              
               {!isConnected ? (
                 <div className="hidden sm:block">
                   <WalletSwitcher variant="outline" size="sm" />
