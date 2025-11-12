@@ -239,29 +239,6 @@ export default function TrendingCollectionsChart() {
                 >
                   <td className="p-4">
                     <div className="flex items-center gap-3">
-                      <div className="relative">
-                        {col.collection_image ? (
-                          <img
-                            src={col.collection_image}
-                            alt={col.collection_name}
-                            className="w-12 h-12 rounded-lg border border-primary/30 object-cover"
-                          />
-                        ) : (
-                          <div className="w-12 h-12 rounded-lg border border-primary/30 bg-primary/20 flex items-center justify-center">
-                            <TrendingUp className="w-6 h-6 text-muted-foreground" />
-                          </div>
-                        )}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-foreground text-base">{col.collection_name}</span>
-                          {col.is_verified && (
-                            <img 
-                              src="https://imgur.com/2OGgRaf.png" 
-                              alt="Verified Collection" 
-                              className="h-4 w-4 shrink-0" 
-                  <td className="p-4">
-                    <div className="flex items-center gap-3">
                       <div className="relative flex-shrink-0">
                         {col.collection_image ? (
                           <img
@@ -289,6 +266,29 @@ export default function TrendingCollectionsChart() {
                       </div>
                     </div>
                   </td>
+                  <td className="p-4 text-right">
+                    <div className="flex flex-col items-end gap-1">
+                      <span className="font-bold text-foreground text-base">
+                        {typeof col.floor_price === "number" && col.floor_price > 0 ? col.floor_price.toFixed(2) : "—"}
+                      </span>
+                      {typeof col.floor_price === "number" && col.floor_price > 0 ? (
+                        <span className={`text-xs font-medium ${isPositive ? 'text-green-500' : 'text-red-500'}`}>
+                          {isPositive ? '+' : ''}{priceChange.toFixed(1)}%
+                        </span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">
+                          No data
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td className="p-4 text-right">
+                    <span className="text-muted-foreground text-base">
+                      {/* Trade volume placeholder */}
+                      —
+                    </span>
+                  </td>
+                </tr>
               );
             })}
           </tbody>
