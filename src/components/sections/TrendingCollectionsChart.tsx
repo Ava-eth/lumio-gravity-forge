@@ -253,7 +253,7 @@ export default function TrendingCollectionsChart() {
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 mb-1">
                           <span className="font-semibold text-foreground text-base truncate">{col.collection_name}</span>
                           {col.is_verified && (
                             <img 
@@ -263,13 +263,22 @@ export default function TrendingCollectionsChart() {
                             />
                           )}
                         </div>
+                        <div className="text-sm text-muted-foreground">
+                          Floor: <span className="font-semibold text-foreground">{typeof col.floor_price === "number" && col.floor_price > 0 ? `${col.floor_price.toFixed(2)} G` : "—"}</span>
+                        </div>
                       </div>
                     </div>
                   </td>
                   <td className="p-4 text-right">
+                    <span className="font-bold text-foreground text-base">
+                      {typeof col.floor_price === "number" && col.floor_price > 0 ? col.floor_price.toFixed(2) : "—"}
+                    </span>
+                  </td>
+                  <td className="p-4 text-right">
                     <div className="flex flex-col items-end gap-1">
                       <span className="font-bold text-foreground text-base">
-                        {typeof col.floor_price === "number" && col.floor_price > 0 ? col.floor_price.toFixed(2) : "—"}
+                        {/* Trade volume placeholder */}
+                        —
                       </span>
                       {typeof col.floor_price === "number" && col.floor_price > 0 ? (
                         <span className={`text-xs font-medium ${isPositive ? 'text-green-500' : 'text-red-500'}`}>
@@ -281,12 +290,6 @@ export default function TrendingCollectionsChart() {
                         </span>
                       )}
                     </div>
-                  </td>
-                  <td className="p-4 text-right">
-                    <span className="text-muted-foreground text-base">
-                      {/* Trade volume placeholder */}
-                      —
-                    </span>
                   </td>
                 </tr>
               );
