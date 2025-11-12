@@ -185,8 +185,8 @@ export default function TrendingCollectionsChart() {
         <table className="min-w-full text-sm">
           <thead className="bg-primary/10 text-muted-foreground uppercase text-xs border-b border-primary/20">
             <tr>
-              <th className="p-4 text-left font-semibold">Collection</th>
-              <th className="p-4 text-right font-semibold">
+              <th className="p-3 text-left font-semibold">Collection</th>
+              <th className="p-3 text-right font-semibold">
                 <div className="flex items-center justify-end gap-2">
                   Volume
                   {/* Timeframe Selector Dropdown - Desktop */}
@@ -236,7 +236,7 @@ export default function TrendingCollectionsChart() {
                   className="border-b border-primary/20 hover:bg-primary/15 transition-all duration-200 cursor-pointer"
                   onClick={() => navigate(`/collection/${col.collection_address}`)}
                 >
-                  <td className="p-4">
+                  <td className="p-3">
                     <div className="flex items-center gap-3">
                       <div className="relative flex-shrink-0">
                         {col.collection_image ? (
@@ -268,7 +268,7 @@ export default function TrendingCollectionsChart() {
                       </div>
                     </div>
                   </td>
-                  <td className="p-4 text-right">
+                  <td className="p-3 text-right">
                     <div className="flex flex-col items-end gap-1">
                       <span className="font-bold text-foreground text-base">
                         {/* Trade volume placeholder */}
