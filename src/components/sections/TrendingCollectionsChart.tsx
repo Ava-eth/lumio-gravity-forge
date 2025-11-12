@@ -181,14 +181,14 @@ export default function TrendingCollectionsChart() {
   return (
     <section id="collection-stats" className="relative py-6 space-y-4">
       {/* Collections Table - Desktop View */}
-      <div className="hidden md:block rounded-lg border border-primary/20 bg-primary/10 backdrop-blur-sm">
-        <table className="w-full text-sm">
+      <div className="hidden md:block overflow-x-auto rounded-lg border border-primary/20 bg-primary/10 backdrop-blur-sm">
+        <table className="min-w-full text-sm">
           <thead className="bg-primary/10 text-muted-foreground uppercase text-xs border-b border-primary/20">
             <tr>
               <th className="p-4 text-left font-semibold">Collection</th>
               <th className="p-4 text-right font-semibold">
                 <div className="flex items-center justify-end gap-2">
-                  Floor
+                  Volume
                   {/* Timeframe Selector Dropdown - Desktop */}
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -217,7 +217,6 @@ export default function TrendingCollectionsChart() {
                   </DropdownMenu>
                 </div>
               </th>
-              <th className="p-4 text-right font-semibold">Volume</th>
             </tr>
           </thead>
           <tbody className="bg-primary/5">
@@ -253,7 +252,8 @@ export default function TrendingCollectionsChart() {
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 mb-1">
                           <span className="font-semibold text-foreground text-base truncate">{col.collection_name}</span>
                           {col.is_verified && (
                             <img 
@@ -263,13 +263,17 @@ export default function TrendingCollectionsChart() {
                             />
                           )}
                         </div>
+                        <div className="text-sm text-muted-foreground">
+                          Floor: <span className="font-semibold text-foreground">{typeof col.floor_price === "number" && col.floor_price > 0 ? `${col.floor_price.toFixed(2)} G` : "—"}</span>
+                        </div>
                       </div>
                     </div>
                   </td>
                   <td className="p-4 text-right">
                     <div className="flex flex-col items-end gap-1">
                       <span className="font-bold text-foreground text-base">
-                        {typeof col.floor_price === "number" && col.floor_price > 0 ? col.floor_price.toFixed(2) : "—"}
+                        {/* Trade volume placeholder */}
+                        —
                       </span>
                       {typeof col.floor_price === "number" && col.floor_price > 0 ? (
                         <span className={`text-xs font-medium ${isPositive ? 'text-green-500' : 'text-red-500'}`}>
@@ -282,13 +286,6 @@ export default function TrendingCollectionsChart() {
                       )}
                     </div>
                   </td>
-                  <td className="p-4 text-right">
-                    <span className="text-muted-foreground text-base">
-                      {/* Trade volume placeholder */}
-                      —
-                    </span>
-                  </td>
-                </tr>
               );
             })}
           </tbody>
