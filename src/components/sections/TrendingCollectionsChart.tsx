@@ -188,7 +188,7 @@ export default function TrendingCollectionsChart() {
               <th className="p-4 text-left font-semibold">Collection</th>
               <th className="p-4 text-right font-semibold">
                 <div className="flex items-center justify-end gap-2">
-                  Floor
+                  Volume
                   {/* Timeframe Selector Dropdown - Desktop */}
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -217,7 +217,6 @@ export default function TrendingCollectionsChart() {
                   </DropdownMenu>
                 </div>
               </th>
-              <th className="p-4 text-right font-semibold">Volume</th>
             </tr>
           </thead>
           <tbody className="bg-primary/5">
@@ -268,11 +267,6 @@ export default function TrendingCollectionsChart() {
                         </div>
                       </div>
                     </div>
-                  </td>
-                  <td className="p-4 text-right">
-                    <span className="font-bold text-foreground text-base">
-                      {typeof col.floor_price === "number" && col.floor_price > 0 ? col.floor_price.toFixed(2) : "—"}
-                    </span>
                   </td>
                   <td className="p-4 text-right">
                     <div className="flex flex-col items-end gap-1">
