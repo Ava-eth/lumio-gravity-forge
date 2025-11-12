@@ -265,14 +265,25 @@ export function SpotlightManager() {
 
   // Remove from spotlight
   const removeMutation = useMutation({
-    mutationFn: async (collectionId: string) => {
-      const {
-        error
-      } = await supabase.from('user_contracts').update({
-        is_spotlight: false,
-        spotlight_priority: 0
-      }).eq('id', collectionId);
-      if (error) throw error;
+    mutationFn: async ({ collectionId, isAdvertisement }: { collectionId: string; isAdvertisement: boolean }) => {
+      if (isAdvertisement) {
+        // Delete advertisement entries completely
+        const { error } = await supabase
+          .from('user_contracts')
+          .delete()
+          .eq('id', collectionId);
+        if (error) throw error;
+      } else {
+        // Just unmark collections from spotlight
+        const { error } = await supabase
+          .from('user_contracts')
+          .update({
+            is_spotlight: false,
+            spotlight_priority: 0
+          })
+          .eq('id', collectionId);
+        if (error) throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -606,7 +617,14 @@ export function SpotlightManager() {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <Button variant="destructive" size="sm" onClick={() => removeMutation.mutate(col.id)}>
+                    <Button 
+                      variant="destructive" 
+                      size="sm" 
+                      onClick={() => removeMutation.mutate({ 
+                        collectionId: col.id, 
+                        isAdvertisement: isAdvertisement 
+                      })}
+                    >
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </TableCell>

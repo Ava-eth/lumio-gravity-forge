@@ -101,13 +101,13 @@ export function Spotlight() {
 
   return (
     <section className="relative mb-12 px-4 sm:px-6 lg:px-8 pt-8 md:pt-12">
-      <div className="relative rounded-2xl overflow-hidden">
-        <div className="relative h-[400px] md:h-[500px]">
+      <div className="relative rounded-2xl overflow-hidden max-w-7xl mx-auto">
+        <div className="relative aspect-[16/9] md:aspect-[21/9] w-full">
           {cards.map((card, index) => (
             <div
               key={index}
               className={`absolute inset-0 transition-opacity duration-1000 ${
-                index === currentSlide ? "opacity-100" : "opacity-0"
+                index === currentSlide ? "opacity-100 z-10" : "opacity-0 z-0"
               }`}
             >
               {/* Background Image */}
@@ -115,13 +115,13 @@ export function Spotlight() {
                 <img 
                   src={card.img} 
                   alt={card.title} 
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover object-center"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
               </div>
 
-              {/* Hover Content - Bottom Left with Full Details */}
-              <div className="absolute bottom-0 left-0 right-0 p-6 md:p-8 lg:p-10 text-white opacity-0 hover:opacity-100 transition-opacity duration-300 bg-gradient-to-t from-black/95 via-black/80 to-transparent">
+              {/* Content - Always visible with hover enhancement */}
+              <div className="absolute bottom-0 left-0 right-0 p-6 md:p-8 lg:p-10 text-white transition-all duration-300">
                 {/* Featured Badge */}
                 <span className="inline-block bg-yellow-500 text-black text-xs font-semibold px-3 py-1.5 rounded-full mb-3">
                   {card.tag}
@@ -151,8 +151,8 @@ export function Spotlight() {
                   )}
                 </div>
 
-                {/* Description */}
-                <p className="text-sm md:text-base lg:text-lg opacity-80 mb-4 md:mb-6 leading-relaxed max-w-2xl">
+                {/* Description - Hidden on small screens, visible on hover */}
+                <p className="hidden md:block text-sm md:text-base lg:text-lg opacity-80 mb-4 md:mb-6 leading-relaxed max-w-2xl">
                   {card.desc}
                 </p>
 
