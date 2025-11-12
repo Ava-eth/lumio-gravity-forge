@@ -4,7 +4,6 @@ import { UpcomingProjects } from "@/components/sections/upcoming-projects-enhanc
 import { Footer } from "@/components/layout/footer";
 import { ChatBubble } from "@/components/chat/ChatBubble";
 import TrendingCollectionsChart from "@/components/sections/TrendingCollectionsChart";
-import { FunctionalStakingSection } from "@/components/staking/FunctionalStakingSection";
 import { NFTSortedList } from "@/components/collections/NFTSortedList";
 import { OnboardingDialog } from "@/components/onboarding/OnboardingDialog";
 import { useEffect } from "react";
@@ -51,10 +50,6 @@ const Index = () => {
               <TrendingCollectionsChart />
             </div>
           </div>
-        </div>
-
-        <div id="StakeNFT">
-          <FunctionalStakingSection className="bg-transparent" />
         </div>
       </div>
       <Footer />
