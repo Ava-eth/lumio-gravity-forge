@@ -181,8 +181,8 @@ export default function TrendingCollectionsChart() {
   return (
     <section id="collection-stats" className="relative py-6 space-y-4">
       {/* Collections Table - Desktop View */}
-      <div className="hidden md:block overflow-x-auto rounded-lg border border-primary/20 bg-primary/10 backdrop-blur-sm">
-        <table className="min-w-full text-sm">
+      <div className="hidden md:block rounded-lg border border-primary/20 bg-primary/10 backdrop-blur-sm">
+        <table className="w-full text-sm">
           <thead className="bg-primary/10 text-muted-foreground uppercase text-xs border-b border-primary/20">
             <tr>
               <th className="p-4 text-left font-semibold">Collection</th>
