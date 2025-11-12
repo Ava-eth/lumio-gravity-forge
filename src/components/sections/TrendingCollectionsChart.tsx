@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { TrendingUp, ChevronRight, ChevronLeft } from "lucide-react";
+import { TrendingUp, ChevronRight, ChevronLeft, ChevronDown } from "lucide-react";
 import { useAllCollectionStats } from "@/hooks/useCollectionStatsHelper";
 import { useAllMarketplaceListings } from "@/hooks/useAllMarketplaceListings";
 import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
@@ -8,7 +8,12 @@ import { useCollectionPriceChanges } from "@/hooks/useCollectionPriceChanges";
 import { useCollectionMetadata } from "@/hooks/useCollectionMetadata";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { formatEther } from "viem";
 
 const COLLECTIONS_PER_PAGE = 5;
@@ -203,15 +208,32 @@ export default function TrendingCollectionsChart() {
             </span>
           </div>
           
-          {/* Timeframe Selector - Moved here */}
-          <Tabs value={timeframe} onValueChange={(v) => setTimeframe(v as Timeframe)}>
-            <TabsList className="bg-primary/20 w-auto">
-              <TabsTrigger value="1h" className="text-xs">1H</TabsTrigger>
-              <TabsTrigger value="24h" className="text-xs">24H</TabsTrigger>
-              <TabsTrigger value="3d" className="text-xs">3D</TabsTrigger>
-              <TabsTrigger value="7d" className="text-xs">7D</TabsTrigger>
-            </TabsList>
-          </Tabs>
+          {/* Timeframe Selector Dropdown - Desktop */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="bg-primary/20 border-primary/30 hover:bg-primary/30">
+                {timeframe === '1h' ? '1 Hour' : 
+                 timeframe === '24h' ? '24 Hours' : 
+                 timeframe === '3d' ? '3 Days' : 
+                 '7 Days'}
+                <ChevronDown className="ml-2 h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="bg-card border-primary/30">
+              <DropdownMenuItem onClick={() => setTimeframe('1h')} className="cursor-pointer">
+                1 Hour
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setTimeframe('24h')} className="cursor-pointer">
+                24 Hours
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setTimeframe('3d')} className="cursor-pointer">
+                3 Days
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setTimeframe('7d')} className="cursor-pointer">
+                7 Days
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
         <table className="min-w-full text-sm">
           <thead className="bg-primary/10 text-muted-foreground uppercase text-xs border-b border-primary/20">
@@ -308,15 +330,32 @@ export default function TrendingCollectionsChart() {
             Live Stats
           </span>
           
-          {/* Timeframe Selector - Mobile */}
-          <Tabs value={timeframe} onValueChange={(v) => setTimeframe(v as Timeframe)}>
-            <TabsList className="bg-primary/20 h-7">
-              <TabsTrigger value="1h" className="text-xs h-6 px-2">1H</TabsTrigger>
-              <TabsTrigger value="24h" className="text-xs h-6 px-2">24H</TabsTrigger>
-              <TabsTrigger value="3d" className="text-xs h-6 px-2">3D</TabsTrigger>
-              <TabsTrigger value="7d" className="text-xs h-6 px-2">7D</TabsTrigger>
-            </TabsList>
-          </Tabs>
+          {/* Timeframe Selector Dropdown - Mobile */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="h-7 text-xs bg-primary/20 border-primary/30 hover:bg-primary/30">
+                {timeframe === '1h' ? '1H' : 
+                 timeframe === '24h' ? '24H' : 
+                 timeframe === '3d' ? '3D' : 
+                 '7D'}
+                <ChevronDown className="ml-1 h-3 w-3" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="bg-card border-primary/30">
+              <DropdownMenuItem onClick={() => setTimeframe('1h')} className="cursor-pointer text-xs">
+                1 Hour
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setTimeframe('24h')} className="cursor-pointer text-xs">
+                24 Hours
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setTimeframe('3d')} className="cursor-pointer text-xs">
+                3 Days
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setTimeframe('7d')} className="cursor-pointer text-xs">
+                7 Days
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
         {/* Collection Cards */}
