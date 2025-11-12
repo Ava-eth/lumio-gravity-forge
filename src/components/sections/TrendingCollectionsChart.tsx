@@ -171,12 +171,6 @@ export default function TrendingCollectionsChart() {
   if (!collections || collections.length === 0) {
     return (
       <section className="relative py-6 space-y-4">
-        <div className="text-left mb-6">
-          <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6" />
-            Collection Statistics
-          </h2>
-        </div>
         <div className="text-center py-12 text-muted-foreground">
           No collection data available yet. Start trading to see statistics!
         </div>
@@ -186,60 +180,43 @@ export default function TrendingCollectionsChart() {
 
   return (
     <section id="collection-stats" className="relative py-6 space-y-4">
-      <div className="flex flex-col gap-4 mb-6">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6" />
-            Collection Statistics
-          </h2>
-        </div>
-      </div>
-
       {/* Collections Table - Desktop View */}
       <div className="hidden md:block overflow-x-auto rounded-lg border border-primary/20 bg-primary/10 backdrop-blur-sm">
-        <div className="flex justify-between items-center bg-primary/10 px-4 py-3 border-b border-primary/20">
-          <div className="flex items-center gap-3">
-            <span className="text-sm font-medium text-foreground flex items-center gap-2">
-              <span className="relative flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
-              </span>
-              Live Stats
-            </span>
-          </div>
-          
-          {/* Timeframe Selector Dropdown - Desktop */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="bg-primary/20 border-primary/30 hover:bg-primary/30">
-                {timeframe === '1h' ? '1 Hour' : 
-                 timeframe === '24h' ? '24 Hours' : 
-                 timeframe === '3d' ? '3 Days' : 
-                 '7 Days'}
-                <ChevronDown className="ml-2 h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="bg-card border-primary/30">
-              <DropdownMenuItem onClick={() => setTimeframe('1h')} className="cursor-pointer">
-                1 Hour
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTimeframe('24h')} className="cursor-pointer">
-                24 Hours
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTimeframe('3d')} className="cursor-pointer">
-                3 Days
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTimeframe('7d')} className="cursor-pointer">
-                7 Days
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
         <table className="min-w-full text-sm">
           <thead className="bg-primary/10 text-muted-foreground uppercase text-xs border-b border-primary/20">
             <tr>
               <th className="p-4 text-left font-semibold">Collection</th>
-              <th className="p-4 text-right font-semibold">Floor Price</th>
+              <th className="p-4 text-right font-semibold">
+                <div className="flex items-center justify-end gap-2">
+                  Floor
+                  {/* Timeframe Selector Dropdown - Desktop */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="sm" className="h-6 text-xs bg-primary/20 border-primary/30 hover:bg-primary/30">
+                        {timeframe === '1h' ? '1H' : 
+                         timeframe === '24h' ? '24H' : 
+                         timeframe === '3d' ? '3D' : 
+                         '7D'}
+                        <ChevronDown className="ml-1 h-3 w-3" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="bg-card border-primary/30">
+                      <DropdownMenuItem onClick={() => setTimeframe('1h')} className="cursor-pointer">
+                        1 Hour
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setTimeframe('24h')} className="cursor-pointer">
+                        24 Hours
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setTimeframe('3d')} className="cursor-pointer">
+                        3 Days
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setTimeframe('7d')} className="cursor-pointer">
+                        7 Days
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </th>
               <th className="p-4 text-right font-semibold">Volume</th>
             </tr>
           </thead>
@@ -283,35 +260,35 @@ export default function TrendingCollectionsChart() {
                               src="https://imgur.com/2OGgRaf.png" 
                               alt="Verified Collection" 
                               className="h-4 w-4 shrink-0" 
+                  <td className="p-4">
+                    <div className="flex items-center gap-3">
+                      <div className="relative flex-shrink-0">
+                        {col.collection_image ? (
+                          <img
+                            src={col.collection_image}
+                            alt={col.collection_name}
+                            className="w-12 h-12 rounded-lg border border-primary/30 object-cover"
+                          />
+                        ) : (
+                          <div className="w-12 h-12 rounded-lg border border-primary/30 bg-primary/20 flex items-center justify-center">
+                            <TrendingUp className="w-6 h-6 text-muted-foreground" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-foreground text-base truncate">{col.collection_name}</span>
+                          {col.is_verified && (
+                            <img 
+                              src="https://imgur.com/2OGgRaf.png" 
+                              alt="Verified Collection" 
+                              className="h-4 w-4 shrink-0" 
                             />
                           )}
                         </div>
                       </div>
                     </div>
                   </td>
-                  <td className="p-4 text-right">
-                    <div className="flex flex-col items-end gap-1">
-                      <span className="font-bold text-foreground text-base">
-                        {typeof col.floor_price === "number" && col.floor_price > 0 ? col.floor_price.toFixed(2) : "—"}
-                      </span>
-                      {typeof col.floor_price === "number" && col.floor_price > 0 ? (
-                        <span className={`text-xs font-medium ${isPositive ? 'text-green-500' : 'text-red-500'}`}>
-                          {isPositive ? '+' : ''}{priceChange.toFixed(1)}%
-                        </span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">
-                          No data
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="p-4 text-right">
-                    <span className="text-muted-foreground text-base">
-                      {/* Trade volume placeholder */}
-                      —
-                    </span>
-                  </td>
-                </tr>
               );
             })}
           </tbody>
@@ -320,44 +297,6 @@ export default function TrendingCollectionsChart() {
 
       {/* Collections Cards - Mobile View (Limited to 5) */}
       <div className="md:hidden space-y-3">
-        {/* Live Stats Indicator with Timeframe */}
-        <div className="flex items-center justify-between bg-primary/10 backdrop-blur-sm px-4 py-2 rounded-lg border border-primary/20">
-          <span className="text-xs font-medium text-foreground flex items-center gap-2">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500"></span>
-            </span>
-            Live Stats
-          </span>
-          
-          {/* Timeframe Selector Dropdown - Mobile */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="h-7 text-xs bg-primary/20 border-primary/30 hover:bg-primary/30">
-                {timeframe === '1h' ? '1H' : 
-                 timeframe === '24h' ? '24H' : 
-                 timeframe === '3d' ? '3D' : 
-                 '7D'}
-                <ChevronDown className="ml-1 h-3 w-3" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="bg-card border-primary/30">
-              <DropdownMenuItem onClick={() => setTimeframe('1h')} className="cursor-pointer text-xs">
-                1 Hour
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTimeframe('24h')} className="cursor-pointer text-xs">
-                24 Hours
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTimeframe('3d')} className="cursor-pointer text-xs">
-                3 Days
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTimeframe('7d')} className="cursor-pointer text-xs">
-                7 Days
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-
         {/* Collection Cards */}
         {displayedCollections.map((col, i) => {
           // Get the appropriate price change based on timeframe
@@ -375,7 +314,7 @@ export default function TrendingCollectionsChart() {
             >
               {/* Header with Image and Name */}
               <div className="flex items-center gap-3">
-                <div className="relative">
+                <div className="relative flex-shrink-0">
                   {col.collection_image ? (
                     <img
                       src={col.collection_image}
@@ -387,17 +326,53 @@ export default function TrendingCollectionsChart() {
                       <TrendingUp className="w-6 h-6 text-muted-foreground" />
                     </div>
                   )}
-                  <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full border-2 border-background"></div>
                 </div>
-                <div className="flex-1">
-                  <h3 className="font-semibold text-foreground">{col.collection_name}</h3>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-semibold text-foreground truncate">{col.collection_name}</h3>
+                    {col.is_verified && (
+                      <img 
+                        src="https://imgur.com/2OGgRaf.png" 
+                        alt="Verified Collection" 
+                        className="h-4 w-4 shrink-0" 
+                      />
+                    )}
+                  </div>
                   <span className="text-xs text-muted-foreground">Rank #{i + 1}</span>
                 </div>
               </div>
 
               {/* Floor Price with Price Trend */}
               <div className="flex items-center justify-between py-2 border-t border-primary/20">
-                <span className="text-xs text-muted-foreground uppercase">Floor Price</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-muted-foreground uppercase">Floor</span>
+                  {/* Timeframe Selector Dropdown - Mobile */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="sm" className="h-5 text-xs bg-primary/20 border-primary/30 hover:bg-primary/30 px-2">
+                        {timeframe === '1h' ? '1H' : 
+                         timeframe === '24h' ? '24H' : 
+                         timeframe === '3d' ? '3D' : 
+                         '7D'}
+                        <ChevronDown className="ml-1 h-2.5 w-2.5" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="bg-card border-primary/30">
+                      <DropdownMenuItem onClick={() => setTimeframe('1h')} className="cursor-pointer text-xs">
+                        1 Hour
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setTimeframe('24h')} className="cursor-pointer text-xs">
+                        24 Hours
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setTimeframe('3d')} className="cursor-pointer text-xs">
+                        3 Days
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setTimeframe('7d')} className="cursor-pointer text-xs">
+                        7 Days
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
                 <div className="flex flex-col items-end gap-1">
                   <span className="font-bold text-foreground text-lg">
                     {typeof col.floor_price === "number" && col.floor_price > 0 ? col.floor_price.toFixed(3) : "—"} G
