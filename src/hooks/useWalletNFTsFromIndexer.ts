@@ -95,8 +95,31 @@ export function useWalletNFTsFromIndexer(
       console.log(`📊 Total: ${response.data.pagination.total} NFTs, cached at: ${response.cached_at}`);
     } catch (err: any) {
       console.error('❌ Error fetching NFTs from indexer:', err);
-      setError(err.message || 'Failed to load NFTs');
-      setNfts([]);
+      
+      // Set user-friendly error message
+      let errorMessage = 'Failed to load NFTs';
+      if (err.message) {
+        if (err.message.includes('connect') || err.message.includes('fetch')) {
+          errorMessage = 'Unable to connect to NFT indexer. The service may be temporarily unavailable.';
+        } else if (err.message.includes('Rate limit')) {
+          errorMessage = 'Too many requests. Please wait a moment and try again.';
+        } else if (err.message.includes('No NFTs found')) {
+          errorMessage = 'No NFTs found in this wallet';
+          setNfts([]);
+          setTotalNFTs(0);
+          setTotalPages(0);
+          setHasMore(false);
+        } else {
+          errorMessage = err.message;
+        }
+      }
+      
+      setError(errorMessage);
+      
+      // Only clear NFTs if it's not a "no NFTs found" error
+      if (!err.message?.includes('No NFTs found')) {
+        setNfts([]);
+      }
     } finally {
       setLoading(false);
     }
