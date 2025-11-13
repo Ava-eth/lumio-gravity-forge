@@ -28,7 +28,6 @@ import LumioBot from "./pages/LumioBot";
 import CollectionProfile from "./pages/CollectionProfile";
 import { BootcampPage } from "./pages/Bootcamp";
 import OpenMarketTest from "./pages/OpenMarketTest";
-import Staking from "./pages/Staking";
 
 // Set to true to enable maintenance mode
 const MAINTENANCE_MODE = false;
@@ -71,7 +70,6 @@ const App = () => {
               <Route path="/collection/:collectionAddress" element={<CollectionProfile />} />
               <Route path="/following" element={<Following />} />
               <Route path="/bootcamp" element={<BootcampPage />} />
-              <Route path="/staking" element={<Staking />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/about" element={<About />} />
