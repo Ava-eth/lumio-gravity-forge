@@ -112,7 +112,11 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                   {indexerNFTs.map((nft) => (
-                    <Card key={nft.id} className="overflow-hidden hover:shadow-lg transition-shadow">
+                    <Card 
+                      key={nft.id} 
+                      className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer"
+                      onClick={() => navigate(`/nft/${nft.collection_address}/${nft.token_id}`)}
+                    >
                       <CardContent className="p-0">
                         <div className="aspect-square relative bg-muted">
                           {nft.image_url ? (
@@ -154,7 +158,10 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
                                 variant="ghost"
                                 size="sm"
                                 className="h-6 px-2"
-                                onClick={() => window.open(nft.token_uri, '_blank')}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  window.open(nft.token_uri, '_blank');
+                                }}
                               >
                                 <ExternalLink className="w-3 h-3" />
                               </Button>
