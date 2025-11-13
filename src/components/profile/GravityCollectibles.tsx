@@ -3,11 +3,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Package, List, RefreshCw, Trash2, Shield } from "lucide-react";
+import { Package, List, RefreshCw, Trash2, Shield, ExternalLink } from "lucide-react";
 import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
 import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
 import { WalletNFTsSection } from "@/components/marketplace/WalletNFTsSection";
 import { CollectionVerificationStatus } from "@/components/marketplace/CollectionVerificationStatus";
+import { useIndexerNFTs } from "@/hooks/useIndexerNFTs";
 import { formatEther } from "viem";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -24,6 +25,7 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
   const { listings: allListings, loading: listingsLoading } = useOpenMarketListings();
   const { cancelListing, isPending } = useOpenMarketplace();
   const { contracts, isLoading: contractsLoading } = useUserContracts();
+  const { data: indexerData, isLoading: indexerLoading, refetch: refetchIndexer } = useIndexerNFTs(walletAddress);
   const [delistingId, setDelistingId] = useState<number | null>(null);
 
   // Filter listings for this user (seller)
@@ -47,13 +49,25 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
     }
   };
 
+  const indexerNFTs = indexerData?.nfts || [];
+  const pagination = indexerData?.pagination;
+
   return (
     <div className="space-y-6 w-full max-w-7xl mx-auto">
-      <Tabs defaultValue="nfts" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+      <Tabs defaultValue="gravity" className="w-full">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="gravity" className="flex items-center gap-2">
+            <Package className="w-4 h-4" />
+            Gravity NFTs
+            {indexerNFTs.length > 0 && (
+              <Badge variant="secondary" className="ml-1">
+                {indexerNFTs.length}
+              </Badge>
+            )}
+          </TabsTrigger>
           <TabsTrigger value="nfts" className="flex items-center gap-2">
             <Package className="w-4 h-4" />
-            My NFTs
+            Platform NFTs
           </TabsTrigger>
           <TabsTrigger value="listings" className="flex items-center gap-2">
             <List className="w-4 h-4" />
@@ -68,7 +82,110 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
           </TabsTrigger>
         </TabsList>
 
-        {/* My NFTs Tab - Using WalletNFTsSection from Open Market test page */}
+        {/* Gravity NFTs Tab - Using Indexer API */}
+        <TabsContent value="gravity" className="mt-6">
+          <div className="space-y-4">
+            <div className="flex justify-between items-center">
+              <div>
+                <h3 className="text-lg font-semibold">Gravity Chain Collectibles</h3>
+                <p className="text-sm text-muted-foreground">
+                  NFTs indexed from Gravity blockchain (Blocks 50M - 109M)
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => refetchIndexer()}
+                disabled={indexerLoading}
+              >
+                <RefreshCw className={`w-4 h-4 mr-2 ${indexerLoading ? 'animate-spin' : ''}`} />
+                Refresh
+              </Button>
+            </div>
+
+            {indexerLoading ? (
+              <div className="text-center py-16">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+                <p className="text-muted-foreground">Loading Gravity NFTs...</p>
+              </div>
+            ) : indexerNFTs.length > 0 ? (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  {indexerNFTs.map((nft) => (
+                    <Card key={nft.id} className="overflow-hidden hover:shadow-lg transition-shadow">
+                      <CardContent className="p-0">
+                        <div className="aspect-square relative bg-muted">
+                          {nft.image_url ? (
+                            <img
+                              src={nft.image_url}
+                              alt={nft.name || `${nft.collection_name} #${nft.token_id}`}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = '/lumio-logo.png';
+                              }}
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                              <Package className="w-16 h-16 text-muted-foreground/50" />
+                            </div>
+                          )}
+                          <Badge className="absolute top-2 right-2" variant="secondary">
+                            #{nft.token_id}
+                          </Badge>
+                        </div>
+                        <div className="p-4 space-y-2">
+                          <h4 className="font-semibold text-sm truncate">
+                            {nft.name || `${nft.collection_name} #${nft.token_id}`}
+                          </h4>
+                          <p className="text-xs text-muted-foreground truncate">
+                            {nft.collection_name}
+                          </p>
+                          {nft.description && (
+                            <p className="text-xs text-muted-foreground line-clamp-2">
+                              {nft.description}
+                            </p>
+                          )}
+                          <div className="flex items-center gap-2 pt-2">
+                            <Badge variant="outline" className="text-xs">
+                              {nft.contract_type}
+                            </Badge>
+                            {nft.token_uri && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 px-2"
+                                onClick={() => window.open(nft.token_uri, '_blank')}
+                              >
+                                <ExternalLink className="w-3 h-3" />
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+                {pagination && pagination.total_pages > 1 && (
+                  <div className="flex justify-center items-center gap-2 pt-4">
+                    <p className="text-sm text-muted-foreground">
+                      Page {pagination.page} of {pagination.total_pages} ({pagination.total} total)
+                    </p>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="text-center py-16">
+                <Package className="w-16 h-16 mx-auto mb-4 text-muted-foreground/50" />
+                <h3 className="text-lg font-semibold mb-2">No Gravity NFTs Found</h3>
+                <p className="text-muted-foreground">
+                  This wallet doesn't own any NFTs indexed from Gravity blockchain yet.
+                </p>
+              </div>
+            )}
+          </div>
+        </TabsContent>
+
+        {/* Platform NFTs Tab */}
         <TabsContent value="nfts" className="mt-6">
           <WalletNFTsSection 
             address={walletAddress as `0x${string}`} 
