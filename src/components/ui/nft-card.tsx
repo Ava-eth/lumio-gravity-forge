@@ -176,52 +176,52 @@ export function NFTCard({
         
         {/* Hover overlay with details */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-          <div className="absolute inset-0 p-4 flex flex-col justify-end">
-            <h3 className="font-semibold text-lg mb-1 text-white truncate">
+          <div className="absolute inset-0 p-6 flex flex-col justify-end">
+            <h3 className="font-semibold text-xl mb-2 text-white truncate">
               {displayTitle}
             </h3>
-            <p className="text-white/80 text-sm mb-3 truncate">by {creator}</p>
+            <p className="text-white/80 text-base mb-4 truncate">by {creator}</p>
             
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={handleLike}
-                  className="px-2 py-1 bg-white/10 backdrop-blur-sm rounded-full hover:bg-white/20"
+                  className="px-3 py-2 bg-white/10 backdrop-blur-sm rounded-full hover:bg-white/20"
                 >
-                  <Heart className={`w-3 h-3 ${isLiked ? "fill-red-500 text-red-500" : "text-white"}`} />
-                  <span className="text-white text-xs ml-1">{displayLikes}</span>
+                  <Heart className={`w-4 h-4 ${isLiked ? "fill-red-500 text-red-500" : "text-white"}`} />
+                  <span className="text-white text-sm ml-1">{displayLikes}</span>
                 </Button>
-                <div className="flex items-center gap-1 px-2 py-1 bg-white/10 backdrop-blur-sm rounded-full">
-                  <Eye className="w-3 h-3 text-white" />
-                  <span className="text-white text-xs">{displayViews}</span>
+                <div className="flex items-center gap-1 px-3 py-2 bg-white/10 backdrop-blur-sm rounded-full">
+                  <Eye className="w-4 h-4 text-white" />
+                  <span className="text-white text-sm">{displayViews}</span>
                 </div>
               </div>
               
               <div className="text-right">
-                <p className="text-xs text-white/60 mb-0.5">Price</p>
-                <p className="font-bold text-base text-white">
+                <p className="text-sm text-white/60 mb-1">Price</p>
+                <p className="font-bold text-lg text-white">
                   {displayPrice} {currency}
                 </p>
               </div>
             </div>
 
             {canBuy && (
-              <Button onClick={handleBuyNFT} disabled={isPending || openMarketplace.isPending} className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90 py-2 text-sm" size="sm">
-                <ShoppingCart className="w-4 h-4 mr-1" />
+              <Button onClick={handleBuyNFT} disabled={isPending || openMarketplace.isPending} className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90 py-6" size="lg">
+                <ShoppingCart className="w-5 h-5 mr-2" />
                 {(isPending || openMarketplace.isPending) ? "Buying..." : "Buy Now"}
               </Button>
             )}
 
             {isMarketplaceListing && !isConnected && (
-              <Button disabled variant="outline" className="w-full bg-white/10 text-white border-white/20 py-2 text-sm" size="sm">
+              <Button disabled variant="outline" className="w-full bg-white/10 text-white border-white/20 py-6" size="lg">
                 Connect Wallet
               </Button>
             )}
 
             {isOwner && isMarketplaceListing && (
-              <div className="text-center text-sm text-white/80 bg-white/10 rounded py-2">You own this NFT</div>
+              <div className="text-center text-base text-white/80 bg-white/10 rounded py-3">You own this NFT</div>
             )}
           </div>
         </div>

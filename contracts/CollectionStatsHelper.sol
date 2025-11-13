@@ -20,7 +20,6 @@ interface INFTCollection {
     function baseURI() external view returns (string memory);
 }
 
-// Interface for TheOpenMarket (external NFTs marketplace)
 interface IOpenMarketplace {
     // Direct mapping access (these are public mappings in TheOpenMarket)
     function listings(uint256 listId) external view returns (
@@ -56,65 +55,15 @@ interface IOpenMarketplace {
     function nextAuctionId() external view returns (uint256);
 }
 
-// Interface for LumioMarketplace (Lumio-deployed collections)
-interface ILumioMarketplace {
-    struct Listing {
-        address collection;
-        uint256 tokenId;
-        address seller;
-        uint256 price;
-        bool active;
-        bool isPrivate;
-        address allowedBuyer;
-    }
-    
-    struct Auction {
-        address collection;
-        uint256 tokenId;
-        address seller;
-        uint256 minBid;
-        uint256 highestBid;
-        address highestBidder;
-        uint256 endTime;
-        bool active;
-        bool isPrivate;
-        address allowedBidder;
-    }
-    
-    function listings(address collection, uint256 tokenId) external view returns (
-        address collection_,
-        uint256 tokenId_,
-        address seller,
-        uint256 price,
-        bool active,
-        bool isPrivate,
-        address allowedBuyer
-    );
-    
-    function auctions(address collection, uint256 tokenId) external view returns (
-        address collection_,
-        uint256 tokenId_,
-        address seller,
-        uint256 minBid,
-        uint256 highestBid,
-        address highestBidder,
-        uint256 endTime,
-        bool active,
-        bool isPrivate,
-        address allowedBidder
-    );
-}
-
 /// @title Collection Stats Helper
-/// @notice Helper contract to aggregate statistics for NFT collections across Factory and BOTH marketplaces
+/// @notice Helper contract to aggregate statistics for NFT collections across Factory and Open Marketplace
 /// @dev Provides view functions to retrieve comprehensive collection data for off-chain indexing
 contract CollectionStatsHelper is Ownable {
     
     // ============ State Variables ============
     
     address public nftFactory;
-    address public openMarketplace;      // TheOpenMarket (external NFTs)
-    address public lumioMarketplace;     // LumioMarketplace (Lumio collections)
+    address public openMarketplace;
     
     // ============ Structs ============
     
@@ -155,19 +104,16 @@ contract CollectionStatsHelper is Ownable {
     // ============ Events ============
     
     event FactoryUpdated(address indexed oldFactory, address indexed newFactory);
-    event OpenMarketplaceUpdated(address indexed oldMarketplace, address indexed newMarketplace);
-    event LumioMarketplaceUpdated(address indexed oldMarketplace, address indexed newMarketplace);
+    event MarketplaceUpdated(address indexed oldMarketplace, address indexed newMarketplace);
     
     // ============ Constructor ============
     
     constructor(
         address _nftFactory,
-        address _openMarketplace,
-        address _lumioMarketplace
+        address _openMarketplace
     ) Ownable(msg.sender) {
         nftFactory = _nftFactory;
         openMarketplace = _openMarketplace;
-        lumioMarketplace = _lumioMarketplace;
     }
     
     // ============ Admin Functions ============
@@ -180,20 +126,12 @@ contract CollectionStatsHelper is Ownable {
         emit FactoryUpdated(oldFactory, _nftFactory);
     }
     
-    /// @notice Update Open Marketplace address (TheOpenMarket - external NFTs)
+    /// @notice Update Open Marketplace address
     /// @param _openMarketplace New marketplace address
     function setOpenMarketplace(address _openMarketplace) external onlyOwner {
         address oldMarketplace = openMarketplace;
         openMarketplace = _openMarketplace;
-        emit OpenMarketplaceUpdated(oldMarketplace, _openMarketplace);
-    }
-    
-    /// @notice Update Lumio Marketplace address (LumioMarketplace - Lumio collections)
-    /// @param _lumioMarketplace New marketplace address
-    function setLumioMarketplace(address _lumioMarketplace) external onlyOwner {
-        address oldMarketplace = lumioMarketplace;
-        lumioMarketplace = _lumioMarketplace;
-        emit LumioMarketplaceUpdated(oldMarketplace, _lumioMarketplace);
+        emit MarketplaceUpdated(oldMarketplace, _openMarketplace);
     }
     
     // ============ View Functions ============
@@ -294,11 +232,11 @@ contract CollectionStatsHelper is Ownable {
     ) internal view returns (uint256 count) {
         for (uint256 listId = 0; listId < totalListings; listId++) {
             try marketplace.listings(listId) returns (
-                address seller,
+                address, // seller
                 address token,
                 uint256, // tokenId
                 address, // payToken
-                uint256 pricePerUnit,
+                uint256, // pricePerUnit
                 uint256 amount,
                 uint256 expiresAt,
                 uint256, // createdAt
@@ -306,12 +244,7 @@ contract CollectionStatsHelper is Ownable {
                 bool, // isPrivate
                 address  // allowedBuyer
             ) {
-                // Check: valid seller, matching collection, has amount, price > 0, not expired
-                if (seller != address(0) && 
-                    token == collection && 
-                    amount > 0 && 
-                    pricePerUnit > 0 &&
-                    expiresAt > block.timestamp) {
+                if (token == collection && amount > 0 && expiresAt > block.timestamp) {
                     count++;
                 }
             } catch {
@@ -339,12 +272,7 @@ contract CollectionStatsHelper is Ownable {
             bool, // isPrivate
             address  // allowedBuyer
         ) {
-            // Check: valid seller, matching collection, has amount, price > 0, not expired
-            if (seller != address(0) && 
-                token == collection && 
-                amount > 0 && 
-                pricePerUnit > 0 &&
-                expiresAt > block.timestamp) {
+            if (token == collection && amount > 0 && expiresAt > block.timestamp) {
                 listing = ListingData({
                     listId: listId,
                     token: token,
@@ -453,108 +381,29 @@ contract CollectionStatsHelper is Ownable {
     }
     
     /// @notice Get marketplace stats for a collection (floor price, listed count, auction count)
-    /// @dev Queries BOTH Lumio Marketplace (for Lumio collections) and TheOpenMarket (for external NFTs)
     /// @param collection Collection address
     /// @return floorPrice Lowest listing price (0 if no listings)
-    /// @return listedCount Number of active listings across both marketplaces
-    /// @return auctionCount Number of active auctions across both marketplaces
+    /// @return listedCount Number of active listings
+    /// @return auctionCount Number of active auctions
     function getMarketplaceStats(address collection) public view returns (
         uint256 floorPrice,
         uint256 listedCount,
         uint256 auctionCount
     ) {
-        // Get stats from TheOpenMarket (external NFTs)
-        ListingData[] memory openListings = getCollectionListings(collection);
-        AuctionData[] memory openAuctions = getCollectionAuctions(collection);
+        ListingData[] memory listings = getCollectionListings(collection);
+        AuctionData[] memory auctions = getCollectionAuctions(collection);
         
-        // Get stats from LumioMarketplace (Lumio collections)
-        (uint256 lumioListedCount, uint256 lumioAuctionCount, uint256 lumioFloor) = 
-            _getLumioMarketplaceStats(collection);
+        listedCount = listings.length;
+        auctionCount = auctions.length;
         
-        // Aggregate counts
-        listedCount = openListings.length + lumioListedCount;
-        auctionCount = openAuctions.length + lumioAuctionCount;
-        
-        // Calculate floor price (minimum from both marketplaces)
-        floorPrice = 0;
-        
-        // Check OpenMarket floor
-        if (openListings.length > 0) {
-            floorPrice = openListings[0].price;
-            for (uint256 i = 1; i < openListings.length; i++) {
-                if (openListings[i].price < floorPrice) {
-                    floorPrice = openListings[i].price;
+        // Calculate floor price from listings
+        if (listings.length > 0) {
+            floorPrice = listings[0].price;
+            for (uint256 i = 1; i < listings.length; i++) {
+                if (listings[i].price < floorPrice) {
+                    floorPrice = listings[i].price;
                 }
             }
-        }
-        
-        // Compare with Lumio marketplace floor
-        if (lumioFloor > 0) {
-            if (floorPrice == 0 || lumioFloor < floorPrice) {
-                floorPrice = lumioFloor;
-            }
-        }
-    }
-    
-    /// @notice Get stats from LumioMarketplace for a specific collection
-    /// @param collection Collection address
-    /// @return listedCount Number of active listings
-    /// @return auctionCount Number of active auctions  
-    /// @return floorPrice Lowest listing price
-    function _getLumioMarketplaceStats(address collection) internal view returns (
-        uint256 listedCount,
-        uint256 auctionCount,
-        uint256 floorPrice
-    ) {
-        if (lumioMarketplace == address(0)) return (0, 0, 0);
-        
-        ILumioMarketplace lumio = ILumioMarketplace(lumioMarketplace);
-        INFTCollection nftCollection = INFTCollection(collection);
-        
-        uint256 totalSupply;
-        try nftCollection.tokenCounter() returns (uint256 counter) {
-            totalSupply = counter;
-        } catch {
-            return (0, 0, 0);
-        }
-        
-        // Scan through all tokens in the collection
-        for (uint256 tokenId = 0; tokenId < totalSupply; tokenId++) {
-            // Check for active listing
-            try lumio.listings(collection, tokenId) returns (
-                address, // collection
-                uint256, // tokenId
-                address seller,
-                uint256 price,
-                bool active,
-                bool, // isPrivate
-                address  // allowedBuyer
-            ) {
-                if (active && seller != address(0) && price > 0) {
-                    listedCount++;
-                    if (floorPrice == 0 || price < floorPrice) {
-                        floorPrice = price;
-                    }
-                }
-            } catch {}
-            
-            // Check for active auction
-            try lumio.auctions(collection, tokenId) returns (
-                address, // collection
-                uint256, // tokenId
-                address, // seller
-                uint256, // minBid
-                uint256, // highestBid
-                address, // highestBidder
-                uint256 endTime,
-                bool active,
-                bool, // isPrivate
-                address  // allowedBidder
-            ) {
-                if (active && endTime > block.timestamp) {
-                    auctionCount++;
-                }
-            } catch {}
         }
     }
     
