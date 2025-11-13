@@ -8,7 +8,7 @@ import { Wallet } from "lucide-react";
 
 export default function Staking() {
   const location = useLocation();
-  const { address, connect } = useWallet();
+  const { address } = useWallet();
 
   useEffect(() => {
     // Scroll to top when page loads
@@ -43,11 +43,7 @@ export default function Staking() {
               <p className="text-muted-foreground mb-6">
                 Connect your wallet to start staking your NFTs and earning rewards
               </p>
-              <Button 
-                onClick={connect} 
-                size="lg"
-                className="w-full"
-              >
+              <Button size="lg" className="w-full">
                 Connect Wallet
               </Button>
             </div>
