@@ -320,6 +320,19 @@ class NFTIndexerService {
   }
 
   /**
+   * Health check - test if the indexer API is accessible
+   */
+  async healthCheck(): Promise<boolean> {
+    try {
+      await this.getIndexerStatus();
+      return true;
+    } catch (error) {
+      console.error('Indexer health check failed:', error);
+      return false;
+    }
+  }
+
+  /**
    * Helper: Filter out spam/invalid collections
    */
   isValidCollection(collectionName: string | null): boolean {

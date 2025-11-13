@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ExternalLink, Image as ImageIcon, ChevronLeft, ChevronRight, Loader2, Eye, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import React from "react";
 
 interface WalletNFTsSectionProps {
   address: `0x${string}` | undefined;
@@ -28,6 +29,13 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
     goToPage,
     refreshData
   } = useWalletNFTsFromIndexer(address);
+
+  // Log when address changes for debugging
+  React.useEffect(() => {
+    if (address) {
+      console.log('📍 WalletNFTsSection mounted with address:', address);
+    }
+  }, [address]);
 
   if (!isConnected) {
     return (
