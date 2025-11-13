@@ -3,56 +3,6 @@
 ## Overview
 This document tracks how NFT contract data is loaded and displayed in the Lumio Gravity Forge marketplace.
 
-## 🚀 Current Implementation (Nov 2025)
-
-### **NEW: NFT Indexer API** ⭐ RECOMMENDED
-- **Status**: ✅ **Active and Integrated**
-- **Base URL**: `https://web-production-1b98e.up.railway.app/api/v1`
-- **Coverage**: All Gravity Chain NFTs (90K+ NFTs, 985+ collections)
-- **Performance**: <1 second response time
-- **Rate Limit**: 100 requests/minute
-- **Used For**: Profile > Gravity Collectibles tab (external collections)
-
-**Key Features**:
-- ✅ Pre-indexed blockchain data (no scanning required)
-- ✅ Bi-directional pagination with page jumping
-- ✅ Real-time sync with blockchain
-- ✅ Spam/invalid collection filtering
-- ✅ Server-side caching
-
-**Implementation Files**:
-- Service: `src/services/nft-indexer.ts`
-- Hook: `src/hooks/useWalletNFTsFromIndexer.ts`
-- Component: `src/components/marketplace/WalletNFTsSection.tsx` (updated)
-- Docs: `/LUMIO_NFT_Indexer_API_Documentation.md`
-
-**Usage**:
-```typescript
-import { useWalletNFTsFromIndexer } from '@/hooks/useWalletNFTsFromIndexer';
-
-const { nfts, loading, loadNextPage, refreshData } = 
-  useWalletNFTsFromIndexer(walletAddress);
-```
-
----
-
-## Legacy Data Sources
-
-### 1. Hardcoded Contract List (DEPRECATED)
-- **File**: `src/hooks/useWalletNFTsPaginated.ts`
-- **Status**: ⚠️ **Deprecated** (replaced by indexer)
-- **Method**: 434 hardcoded contract addresses
-- **Performance**: 30-60 seconds per wallet scan
-- **Limitation**: Only forward pagination, fixed contract list
-
-### 2. Blockchain Direct Reads
-- **Used For**: Lumio Factory collections (main marketplace)
-- **Method**: Direct contract calls via Wagmi
-- **Performance**: Fast for known collections
-- **Used In**: Main marketplace, collections page, profile overview
-
----
-
 ## Data Source Investigation
 
 ### OKX Explorer (web3.okx.com)

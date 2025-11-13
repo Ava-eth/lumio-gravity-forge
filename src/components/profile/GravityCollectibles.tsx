@@ -49,15 +49,6 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
 
   return (
     <div className="space-y-6 w-full max-w-7xl mx-auto">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold">Gravity Collectibles</h2>
-          <p className="text-muted-foreground mt-1">
-            All your NFTs from Gravity Chain and active listings on the Open Marketplace
-          </p>
-        </div>
-      </div>
-
       <Tabs defaultValue="nfts" className="w-full">
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="nfts" className="flex items-center gap-2">
@@ -79,16 +70,10 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
 
         {/* My NFTs Tab - Using WalletNFTsSection from Open Market test page */}
         <TabsContent value="nfts" className="mt-6">
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold">All NFTs in Your Wallet</h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              Showing all NFTs from Gravity Chain, including external collections
-            </p>
-            <WalletNFTsSection 
-              address={walletAddress as `0x${string}`} 
-              isConnected={true}
-            />
-          </div>
+          <WalletNFTsSection 
+            address={walletAddress as `0x${string}`} 
+            isConnected={true}
+          />
         </TabsContent>
 
         {/* Active Listings Tab */}

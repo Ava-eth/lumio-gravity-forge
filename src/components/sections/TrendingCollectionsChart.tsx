@@ -1,47 +1,114 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { TrendingUp, ChevronRight, ChevronLeft } from "lucide-react";
+import { TrendingUp, ChevronRight, ChevronLeft, ChevronDown } from "lucide-react";
 import { useAllCollectionStats } from "@/hooks/useCollectionStatsHelper";
+import { useAllMarketplaceListings } from "@/hooks/useAllMarketplaceListings";
+import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
+import { useCollectionPriceChanges } from "@/hooks/useCollectionPriceChanges";
+import { useCollectionMetadata } from "@/hooks/useCollectionMetadata";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FloorPriceChart } from "@/components/charts/FloorPriceChart";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { formatEther } from "viem";
 
 const COLLECTIONS_PER_PAGE = 5;
 
-type Timeframe = '24h' | '3d' | '7d';
+type Timeframe = '1h' | '24h' | '3d' | '7d';
 
 export default function TrendingCollectionsChart() {
   const navigate = useNavigate();
   const [currentPage, setCurrentPage] = useState(1);
   const [timeframe, setTimeframe] = useState<Timeframe>('24h');
   
-  // Use the stats helper contract
-  const { data: rawCollections, isLoading, error } = useAllCollectionStats();
+  // Use the fast helper contract for collection metadata
+  const { data: rawCollections, isLoading: statsLoading, error } = useAllCollectionStats();
+  
+  // Get actual marketplace listings to calculate floor prices
+  const { listings: lumioListings, loading: lumioLoading } = useAllMarketplaceListings();
+  const { listings: openListings, loading: openLoading } = useOpenMarketListings();
+  
+  // Get price changes from lightweight database function
+  const { data: priceChangesMap, isLoading: priceChangesLoading } = useCollectionPriceChanges();
+  
+  // Get collection metadata (display_image, is_verified) from database
+  const { data: metadataMap, isLoading: metadataLoading } = useCollectionMetadata();
 
-  // Transform the data to match the expected format
-  const collections = rawCollections?.map((col) => ({
-    collection_address: col.collectionAddress,
-    collection_name: col.name || 'Unknown Collection',
-    collection_image: '', // Will need to fetch from database if needed
-    floor_price: col.floorPrice > 0n ? parseFloat(formatEther(col.floorPrice)) : 0,
-    total_supply: Number(col.totalSupply),
-    total_holders: Number(col.totalHolders),
-    listed_count: Number(col.listedCount),
-    is_verified: false, // Will need to check from database
-    owner: col.owner,
-    symbol: col.symbol,
-    maxSupply: Number(col.maxSupply),
-    mintPrice: parseFloat(formatEther(col.mintPrice)),
-  })).sort((a, b) => {
-    // Sort by floor price descending (highest first)
-    if (b.floor_price !== a.floor_price) return b.floor_price - a.floor_price;
-    // Then by holders
-    if (b.total_holders !== a.total_holders) return b.total_holders - a.total_holders;
-    // Then by supply
-    return b.total_supply - a.total_supply;
-  });
+  const isLoading = statsLoading || lumioLoading || openLoading || metadataLoading;
+
+  // Transform the data and calculate real floor prices from actual listings
+  const collections = useMemo(() => {
+    if (!rawCollections) return [];
+
+    return rawCollections.map((col) => {
+      const collectionAddress = col.collectionAddress.toLowerCase();
+      
+      // Find all listings for this collection from both marketplaces
+      const collectionLumioListings = lumioListings.filter(
+        (listing) => listing.collection.toLowerCase() === collectionAddress
+      );
+      const collectionOpenListings = openListings.filter(
+        (listing) => listing.token.toLowerCase() === collectionAddress && listing.isActive
+      );
+      
+      // Calculate real floor price from actual listings
+      let realFloorPrice = 0;
+      const allPrices: number[] = [];
+      
+      // Add Lumio marketplace prices
+      collectionLumioListings.forEach((listing) => {
+        allPrices.push(parseFloat(formatEther(listing.price)));
+      });
+      
+      // Add Open marketplace prices
+      collectionOpenListings.forEach((listing) => {
+        allPrices.push(parseFloat(formatEther(BigInt(listing.pricePerUnit))));
+      });
+      
+      // Get the minimum price as floor
+      if (allPrices.length > 0) {
+        realFloorPrice = Math.min(...allPrices);
+      }
+      
+      // Get price changes from the map
+      const priceChanges = priceChangesMap?.get(collectionAddress) || {
+        price_change_1h: 0,
+        price_change_24h: 0,
+        price_change_7d: 0,
+      };
+      
+      // Get metadata from database (display_image, is_verified)
+      const metadata = metadataMap?.get(collectionAddress);
+      
+      return {
+        collection_address: col.collectionAddress,
+        collection_name: col.name || 'Unknown Collection',
+        collection_image: metadata?.display_image || '', 
+        floor_price: realFloorPrice,
+        total_supply: Number(col.totalSupply),
+        total_holders: Number(col.totalHolders),
+        listed_count: collectionLumioListings.length + collectionOpenListings.length,
+        is_verified: metadata?.is_verified || false,
+        // Real price changes from database
+        price_change_1h: priceChanges.price_change_1h,
+        price_change_24h: priceChanges.price_change_24h,
+        price_change_7d: priceChanges.price_change_7d,
+      };
+    }).sort((a, b) => {
+      // Sort by floor price descending
+      if (b.floor_price !== a.floor_price) return b.floor_price - a.floor_price;
+      // Then by listed count
+      if (b.listed_count !== a.listed_count) return b.listed_count - a.listed_count;
+      // Then by holders
+      if (b.total_holders !== a.total_holders) return b.total_holders - a.total_holders;
+      // Then by supply
+      return b.total_supply - a.total_supply;
+    });
+  }, [rawCollections, lumioListings, openListings, priceChangesMap, metadataMap]);
 
   // Limit to 5 collections on mobile, show all on desktop
   const displayedCollections = collections?.slice(0, 5) || [];
@@ -69,13 +136,13 @@ export default function TrendingCollectionsChart() {
 
   if (isLoading) {
     return (
-      <section className="relative py-6 px-[16px] space-y-4">
+      <section className="relative py-6 space-y-4">
         <div className="text-left mb-6">
-          <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <TrendingUp className="w-6 h-6" />
+          <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6" />
             Collection Statistics
           </h2>
-          <p className="text-muted-foreground mt-2">Real-time market data for verified collections</p>
+          <p className="text-sm text-muted-foreground mt-2">Real-time market data for verified collections</p>
         </div>
         <Skeleton className="h-96 w-full rounded-lg" />
       </section>
@@ -84,28 +151,26 @@ export default function TrendingCollectionsChart() {
 
   // Handle error state
   if (error) {
+    console.error('Collection statistics error:', error);
     return (
-      <section className="relative py-6 px-[16px] space-y-4">
+      <section className="relative py-6 space-y-4">
         <div className="text-left mb-6">
-          <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <TrendingUp className="w-6 h-6" />
+          <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6" />
             Collection Statistics
           </h2>
         </div>
-        <div className="text-center py-12 text-red-500">Error loading collection data</div>
+        <div className="text-center py-12">
+          <p className="text-red-500 mb-2">Error loading collection data</p>
+          <p className="text-sm text-muted-foreground">{error?.message || 'Please try again later'}</p>
+        </div>
       </section>
     );
   }
 
   if (!collections || collections.length === 0) {
     return (
-      <section className="relative py-6 px-[16px] space-y-4">
-        <div className="text-left mb-6">
-          <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <TrendingUp className="w-6 h-6" />
-            Collection Statistics
-          </h2>
-        </div>
+      <section className="relative py-6 space-y-4">
         <div className="text-center py-12 text-muted-foreground">
           No collection data available yet. Start trading to see statistics!
         </div>
@@ -114,129 +179,111 @@ export default function TrendingCollectionsChart() {
   }
 
   return (
-    <section id="collection-stats" className="relative py-6 px-[16px] space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6" />
-            Collection Statistics
-          </h2>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1 sm:mt-2">Real-time market data for verified collections</p>
-        </div>
-        
-        {/* Timeframe Selector */}
-        <Tabs value={timeframe} onValueChange={(v) => setTimeframe(v as Timeframe)}>
-          <TabsList className="bg-accent/50 w-full sm:w-auto">
-            <TabsTrigger value="24h" className="text-xs flex-1 sm:flex-none">24H</TabsTrigger>
-            <TabsTrigger value="3d" className="text-xs flex-1 sm:flex-none">3D</TabsTrigger>
-            <TabsTrigger value="7d" className="text-xs flex-1 sm:flex-none">7D</TabsTrigger>
-          </TabsList>
-        </Tabs>
-      </div>
-
+    <section id="collection-stats" className="relative py-6 px-4 space-y-4">
       {/* Collections Table - Desktop View */}
-      <div className="hidden md:block overflow-x-auto rounded-lg border border-border bg-card/50 backdrop-blur-sm">
-        <div className="flex justify-between items-center bg-card/80 px-4 py-3 border-b border-border">
-          <div className="flex items-center gap-3">
-            <span className="text-sm font-medium text-foreground flex items-center gap-2">
-              <span className="relative flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
-              </span>
-              Live Stats (updates every 5 min)
-            </span>
-          </div>
-          
-          {/* Page indicator */}
-          {totalPages > 1 && (
-            <span className="text-xs text-muted-foreground">
-              Showing {startIndex + 1}-{Math.min(endIndex, collections?.length || 0)} of {collections?.length || 0}
-            </span>
-          )}
-        </div>
-        <table className="min-w-full text-sm">
-          <thead className="bg-accent/50 text-muted-foreground uppercase text-xs border-b border-border">
+      <div className="hidden md:block rounded-lg border border-primary/20 bg-primary/10 backdrop-blur-sm">
+        <table className="w-full text-sm">
+          <thead className="bg-primary/10 text-muted-foreground uppercase text-xs border-b border-primary/20">
             <tr>
-              <th className="p-4 text-left font-semibold">Collection</th>
-              <th className="p-4 text-right font-semibold">Floor Price</th>
-              <th className="p-4 text-center font-semibold">Price Trend</th>
-              <th className="p-4 text-right font-semibold">Supply</th>
-              <th className="p-4 text-right font-semibold">Holders</th>
-              <th className="p-4 text-right font-semibold">Listed</th>
+              <th className="p-3 text-left font-semibold">Collection</th>
+              <th className="p-3 text-right font-semibold whitespace-nowrap">
+                <div className="flex items-center justify-end gap-1.5">
+                  <span className="text-xs">Vol</span>
+                  {/* Timeframe Selector Dropdown - Desktop */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="sm" className="h-5 text-xs bg-primary/20 border-primary/30 hover:bg-primary/30 px-1.5">
+                        {timeframe === '1h' ? '1H' : 
+                         timeframe === '24h' ? '24H' : 
+                         timeframe === '3d' ? '3D' : 
+                         '7D'}
+                        <ChevronDown className="ml-0.5 h-2.5 w-2.5" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="bg-card border-primary/30">
+                      <DropdownMenuItem onClick={() => setTimeframe('1h')} className="cursor-pointer">
+                        1 Hour
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setTimeframe('24h')} className="cursor-pointer">
+                        24 Hours
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setTimeframe('3d')} className="cursor-pointer">
+                        3 Days
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setTimeframe('7d')} className="cursor-pointer">
+                        7 Days
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </th>
             </tr>
           </thead>
-          <tbody className="bg-background/50">
+          <tbody className="bg-primary/5">
             {currentCollections.map((col, i) => {
               const globalIndex = startIndex + i;
+              
+              // Get the appropriate price change based on timeframe
+              const priceChange = timeframe === '1h' ? col.price_change_1h :
+                                  timeframe === '24h' ? col.price_change_24h : 
+                                  timeframe === '3d' ? col.price_change_24h : // Use 24h for 3d as fallback
+                                  col.price_change_7d;
+              const isPositive = priceChange >= 0;
+              
               return (
                 <tr
                   key={col.collection_address}
-                  className="border-b border-border hover:bg-accent/30 transition-all duration-200 cursor-pointer"
+                  className="border-b border-primary/20 hover:bg-primary/15 transition-all duration-200 cursor-pointer"
                   onClick={() => navigate(`/collection/${col.collection_address}`)}
                 >
-                  <td className="p-4">
-                    <div className="flex items-center gap-3">
-                      <div className="relative">
+                  <td className="p-3">
+                    <div className="flex items-center gap-2 max-w-[280px]">
+                      <div className="relative flex-shrink-0">
                         {col.collection_image ? (
                           <img
                             src={col.collection_image}
                             alt={col.collection_name}
-                            className="w-10 h-10 rounded-lg border border-border object-cover"
+                            className="w-10 h-10 rounded-lg border border-primary/30 object-cover"
                           />
                         ) : (
-                          <div className="w-10 h-10 rounded-lg border border-border bg-accent flex items-center justify-center">
+                          <div className="w-10 h-10 rounded-lg border border-primary/30 bg-primary/20 flex items-center justify-center">
                             <TrendingUp className="w-5 h-5 text-muted-foreground" />
                           </div>
                         )}
-                        <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full border-2 border-background"></div>
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-foreground block">{col.collection_name}</span>
+                      <div className="min-w-0 flex-1 overflow-hidden">
+                        <div className="flex items-center gap-1.5 mb-0.5">
+                          <span className="font-semibold text-foreground text-sm truncate">{col.collection_name}</span>
                           {col.is_verified && (
                             <img 
                               src="https://imgur.com/2OGgRaf.png" 
                               alt="Verified Collection" 
-                              className="h-4 w-4 shrink-0" 
+                              className="h-3.5 w-3.5 shrink-0" 
                             />
                           )}
                         </div>
-                        <span className="text-xs text-muted-foreground">#{globalIndex + 1}</span>
+                        <div className="text-xs text-muted-foreground truncate">
+                          Floor: <span className="font-semibold text-foreground">{typeof col.floor_price === "number" && col.floor_price > 0 ? `${col.floor_price.toFixed(2)} G` : "—"}</span>
+                        </div>
                       </div>
                     </div>
                   </td>
-                  <td className="p-4 text-right">
-                    <span className="font-bold text-foreground">
-                      {typeof col.floor_price === "number" ? col.floor_price.toFixed(3) : "-"} G
-                    </span>
-                  </td>
-                  <td className="p-4">
-                    <div className="flex justify-center">
+                  <td className="p-3 text-right">
+                    <div className="flex flex-col items-end gap-0.5">
+                      <span className="font-bold text-foreground text-sm">
+                        {/* Trade volume placeholder */}
+                        —
+                      </span>
                       {typeof col.floor_price === "number" && col.floor_price > 0 ? (
-                        <FloorPriceChart 
-                          currentPrice={col.floor_price} 
-                          timeframe={timeframe}
-                          collectionAddress={col.collection_address}
-                        />
+                        <span className={`text-xs font-medium ${isPositive ? 'text-green-500' : 'text-red-500'}`}>
+                          {isPositive ? '+' : ''}{priceChange.toFixed(1)}%
+                        </span>
                       ) : (
-                        <span className="text-xs text-muted-foreground">No data</span>
+                        <span className="text-xs text-muted-foreground">
+                          No data
+                        </span>
                       )}
                     </div>
-                  </td>
-                  <td className="p-4 text-right">
-                    <span className="text-muted-foreground">
-                      {typeof col.total_supply === "number" ? col.total_supply.toLocaleString() : "-"}
-                    </span>
-                  </td>
-                  <td className="p-4 text-right">
-                    <span className="text-muted-foreground font-medium">
-                      {typeof col.total_holders === "number" ? col.total_holders.toLocaleString() : "-"}
-                    </span>
-                  </td>
-                  <td className="p-4 text-right">
-                    <span className="text-muted-foreground">
-                      {typeof col.listed_count === "number" ? col.listed_count.toLocaleString() : "-"}
-                    </span>
                   </td>
                 </tr>
               );
@@ -247,92 +294,101 @@ export default function TrendingCollectionsChart() {
 
       {/* Collections Cards - Mobile View (Limited to 5) */}
       <div className="md:hidden space-y-3">
-        {/* Live Stats Indicator */}
-        <div className="flex items-center justify-between bg-card/80 backdrop-blur-sm px-4 py-2 rounded-lg border border-border">
-          <span className="text-xs font-medium text-foreground flex items-center gap-2">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500"></span>
-            </span>
-            Live Stats
-          </span>
-          <span className="text-xs text-muted-foreground">
-            Top {displayedCollections.length} Collections
-          </span>
-        </div>
-
         {/* Collection Cards */}
         {displayedCollections.map((col, i) => {
+          // Get the appropriate price change based on timeframe
+          const priceChange = timeframe === '1h' ? col.price_change_1h :
+                              timeframe === '24h' ? col.price_change_24h : 
+                              timeframe === '3d' ? col.price_change_24h : // Use 24h for 3d as fallback
+                              col.price_change_7d;
+          const isPositive = priceChange >= 0;
+          
           return (
             <div
               key={col.collection_address}
-              className="bg-card/50 backdrop-blur-sm border border-border rounded-lg p-4 space-y-3 cursor-pointer hover:bg-accent/30 transition-all duration-200"
+              className="bg-primary/10 backdrop-blur-sm border border-primary/20 rounded-lg p-3 space-y-2 cursor-pointer hover:bg-primary/15 transition-all duration-200"
               onClick={() => navigate(`/collection/${col.collection_address}`)}
             >
               {/* Header with Image and Name */}
-              <div className="flex items-center gap-3">
-                <div className="relative">
+              <div className="flex items-center gap-2.5">
+                <div className="relative flex-shrink-0">
                   {col.collection_image ? (
                     <img
                       src={col.collection_image}
                       alt={col.collection_name}
-                      className="w-12 h-12 rounded-lg border border-border object-cover"
+                      className="w-10 h-10 rounded-lg border border-primary/30 object-cover"
                     />
                   ) : (
-                    <div className="w-12 h-12 rounded-lg border border-border bg-accent flex items-center justify-center">
-                      <TrendingUp className="w-6 h-6 text-muted-foreground" />
+                    <div className="w-10 h-10 rounded-lg border border-primary/30 bg-primary/20 flex items-center justify-center">
+                      <TrendingUp className="w-5 h-5 text-muted-foreground" />
                     </div>
                   )}
-                  <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full border-2 border-background"></div>
                 </div>
-                <div className="flex-1">
-                  <h3 className="font-semibold text-foreground">{col.collection_name}</h3>
+                <div className="min-w-0 flex-1 overflow-hidden">
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="font-semibold text-sm text-foreground truncate">{col.collection_name}</h3>
+                    {col.is_verified && (
+                      <img 
+                        src="https://imgur.com/2OGgRaf.png" 
+                        alt="Verified Collection" 
+                        className="h-3.5 w-3.5 shrink-0" 
+                      />
+                    )}
+                  </div>
                   <span className="text-xs text-muted-foreground">Rank #{i + 1}</span>
                 </div>
               </div>
 
-              {/* Floor Price and Trend */}
-              <div className="flex items-center justify-between py-2 border-t border-border">
-                <span className="text-xs text-muted-foreground uppercase">Floor Price</span>
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-foreground text-lg">
-                    {typeof col.floor_price === "number" ? col.floor_price.toFixed(3) : "-"} G
+              {/* Floor Price with Price Trend */}
+              <div className="flex items-center justify-between py-1.5 border-t border-primary/20">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs text-muted-foreground uppercase">Floor</span>
+                  {/* Timeframe Selector Dropdown - Mobile */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="sm" className="h-5 text-xs bg-primary/20 border-primary/30 hover:bg-primary/30 px-1.5">
+                        {timeframe === '1h' ? '1H' : 
+                         timeframe === '24h' ? '24H' : 
+                         timeframe === '3d' ? '3D' : 
+                         '7D'}
+                        <ChevronDown className="ml-0.5 h-2.5 w-2.5" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="bg-card border-primary/30">
+                      <DropdownMenuItem onClick={() => setTimeframe('1h')} className="cursor-pointer text-xs">
+                        1 Hour
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setTimeframe('24h')} className="cursor-pointer text-xs">
+                        24 Hours
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setTimeframe('3d')} className="cursor-pointer text-xs">
+                        3 Days
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setTimeframe('7d')} className="cursor-pointer text-xs">
+                        7 Days
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+                <div className="flex flex-col items-end gap-0.5">
+                  <span className="font-bold text-foreground text-base">
+                    {typeof col.floor_price === "number" && col.floor_price > 0 ? col.floor_price.toFixed(3) : "—"}<span className="text-sm"> G</span>
                   </span>
+                  {typeof col.floor_price === "number" && col.floor_price > 0 ? (
+                    <span className={`text-xs font-medium ${isPositive ? 'text-green-500' : 'text-red-500'}`}>
+                      {isPositive ? '+' : ''}{priceChange.toFixed(1)}%
+                    </span>
+                  ) : null}
                 </div>
               </div>
 
-              {/* Price Trend Chart */}
-              {typeof col.floor_price === "number" && col.floor_price > 0 && (
-                <div className="flex items-center justify-between py-2 border-t border-border">
-                  <span className="text-xs text-muted-foreground uppercase">Price Trend</span>
-                  <FloorPriceChart 
-                    currentPrice={col.floor_price} 
-                    timeframe={timeframe}
-                    collectionAddress={col.collection_address}
-                  />
-                </div>
-              )}
-
-              {/* Stats Grid */}
-              <div className="grid grid-cols-3 gap-3 pt-2 border-t border-border">
-                <div className="text-center">
-                  <div className="text-xs text-muted-foreground mb-1">Supply</div>
-                  <div className="font-semibold text-foreground text-sm">
-                    {typeof col.total_supply === "number" ? col.total_supply.toLocaleString() : "-"}
-                  </div>
-                </div>
-                <div className="text-center">
-                  <div className="text-xs text-muted-foreground mb-1">Holders</div>
-                  <div className="font-semibold text-foreground text-sm">
-                    {typeof col.total_holders === "number" ? col.total_holders.toLocaleString() : "-"}
-                  </div>
-                </div>
-                <div className="text-center">
-                  <div className="text-xs text-muted-foreground mb-1">Listed</div>
-                  <div className="font-semibold text-foreground text-sm">
-                    {typeof col.listed_count === "number" ? col.listed_count.toLocaleString() : "-"}
-                  </div>
-                </div>
+              {/* Trade Volume */}
+              <div className="flex items-center justify-between py-1.5 border-t border-primary/20">
+                <span className="text-xs text-muted-foreground uppercase">Volume</span>
+                <span className="font-semibold text-foreground text-sm">
+                  {/* Trade volume placeholder - will be implemented */}
+                  —
+                </span>
               </div>
             </div>
           );

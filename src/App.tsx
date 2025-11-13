@@ -71,6 +71,7 @@ const App = () => {
               <Route path="/collection/:collectionAddress" element={<CollectionProfile />} />
               <Route path="/following" element={<Following />} />
               <Route path="/bootcamp" element={<BootcampPage />} />
+              <Route path="/staking" element={<Staking />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/about" element={<About />} />
@@ -82,7 +83,6 @@ const App = () => {
               <Route path="/auth/callback" element={<AuthCallback />} />
               <Route path="/lumio-bot" element={<LumioBot />} />
               <Route path="/omp-test" element={<OpenMarketTest />} />
-              <Route path="/staking" element={<Staking />} />
 
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
