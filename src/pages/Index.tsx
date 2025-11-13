@@ -37,13 +37,16 @@ const Index = () => {
       <div className="flex-1 space-y-16">
         <Spotlight />
 
-        {/* NFTs and Collection Stats Side by Side */}
+        {/* Two-column layout: Explore NFTs + Collection Stats */}
         <div className="container px-4 mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <div>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+            {/* Left: Explore NFTs (2 columns on large screens) */}
+            <div className="lg:col-span-2">
               <NFTSortedList />
             </div>
-            <div>
+
+            {/* Right: Collection Statistics (1 column on large screens) */}
+            <div className="lg:col-span-1">
               <TrendingCollectionsChart />
             </div>
           </div>

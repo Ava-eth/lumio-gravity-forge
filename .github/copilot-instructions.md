@@ -54,8 +54,7 @@ const { isSuccess } = useWaitForTransactionReceipt({ hash });
 
 **Key conventions:**
 - Hooks invalidate React Query cache with `queryClient.invalidateQueries({ queryKey: ['namespace'] })`
-- Event listeners use `publicClient.watchContractEvent` (see `useContractEventListeners.ts`)
-- Real-time activity tracking through contract events
+- Event listeners auto-refresh data using `useWatchContractEvent` (see `useCollectionStatsHelper.ts`)
 - Cache keys match pattern: `['feature-name', address/id]`
 
 ### Component Styling Pattern
@@ -74,25 +73,23 @@ shadcn components are in `src/components/ui/` - extend, don't modify them direct
 
 ### Frontend Development
 
-```bash
+```powershell
 npm i                    # Install dependencies
-npm run dev             # Dev server (http://localhost:8080)
+npm run dev             # Dev server (http://localhost:5173)
 npm run build           # Production build
 npm run build:dev       # Development mode build
 npm run lint            # ESLint check
-npm run preview         # Preview production build
 ```
 
 ### Smart Contract Development
 
 **Important:** Hardhat 3.x requires `viaIR: true` in `hardhat.config.ts` to avoid "stack too deep" errors in complex contracts.
 
-```bash
+```powershell
 npx hardhat compile                                              # Compile contracts
 npx hardhat compile --force                                      # Force recompile (use if stuck)
-PRIVATE_KEY="0x..." npx hardhat run scripts/deploy.ts --network gravity  # Deploy to Gravity
+$env:PRIVATE_KEY="0x..."; npx hardhat run scripts/deploy.ts --network gravity  # Deploy to Gravity
 npx hardhat run scripts/deploy-stats-helper.ts --network gravity              # Deploy helper
-npx hardhat run scripts/deploy-factory.ts --network gravity                   # Deploy factory
 ```
 
 **After deployment:**
@@ -104,21 +101,12 @@ npx hardhat run scripts/deploy-factory.ts --network gravity                   # 
 
 Database schema in `supabase/migrations/*.sql` (100+ migrations - use semantic search to find tables).
 
-```bash
+```powershell
 # Migrations auto-applied via Supabase dashboard
 # Local dev: Install Supabase CLI and run `supabase start`
 ```
 
-Key tables: `users`, `collections`, `nfts`, `marketplace_items`, `activities`, `floor_price_cache`, `bootcamp_classes`, `user_bootcamp_progress`, `nft_staking_rewards`, `support_tickets`
-
-### Supabase Edge Functions
-
-Located in `supabase/functions/`, key functions include:
-- `upload-to-ipfs/` - Secure IPFS uploads via Pinata
-- `sync-nft-metadata/` - Metadata synchronization
-- `update-floor-prices/` - Floor price updates (cron job)
-- `verify-galxe-passport/` - Galxe passport verification
-- `get-wallet-nfts/` - Fetch NFTs for a wallet address
+Key tables: `users`, `collections`, `nfts`, `marketplace_items`, `activities`, `floor_price_cache`
 
 ## Integration Points
 
@@ -140,35 +128,6 @@ const metadata = await IPFSService.uploadMetadata(nftMetadata); // → IPFS hash
 ```
 
 Max file size: 5MB. Gateways: ipfs.io, Pinata, Cloudflare.
-
-### NFT Indexer API Integration
-
-**Critical for Gravity Collectibles**: Service in `src/services/nft-indexer.ts` provides fast NFT data from indexer API (replaces blockchain scanning).
-
-```typescript
-// Fetch wallet NFTs from indexer (fast, no blockchain scanning)
-import { nftIndexerService } from '@/services/nft-indexer';
-
-const response = await nftIndexerService.getWalletNFTs(address, page, limit);
-// Returns: { nfts, pagination: { total, has_more, ... } }
-```
-
-**Key Features:**
-- **Base URL**: `https://web-production-1b98e.up.railway.app/api/v1`
-- **Rate Limit**: 100 requests/minute (auto-handled by service)
-- **Pagination**: 12 items/page default, max 100
-- **Spam Filter**: Use `isValidCollection()` to filter out "Invalid/Spam" collections
-- **Image URLs**: Use `normalizeImageUrl()` to convert IPFS URLs
-
-**Hook Pattern:**
-- Use `useWalletNFTsFromIndexer` instead of `useWalletNFTsPaginated` for external collections
-- Supports bi-directional pagination and page jumping
-- Auto-caches responses on server side
-
-**Marketplace Separation:**
-- **Main Marketplace** (`0x15639...`) - Lumio Factory collections only
-- **OpenMarket** (`0x8Aa42...`) - External collections (any Gravity NFT)
-- Profile "Gravity Collectibles" tab uses indexer for OpenMarket NFTs
 
 ### Supabase Integration
 
@@ -204,12 +163,11 @@ Each helper contract needs:
 ## Project-Specific Gotchas
 
 1. **Wagmi v2 Breaking Change**: Import from `wagmi/connectors`, not `@wagmi/connectors` for connectors
-2. **Bash env vars**: Use `PRIVATE_KEY="value"` not `$env:VAR="value"` (Linux/bash environment)
+2. **PowerShell env vars**: Use `$env:VAR="value"` not `VAR=value` (Windows)
 3. **ABI Type Safety**: Always export ABIs `as const` or Wagmi loses type inference
 4. **Stack Too Deep**: Enable `viaIR: true` in Hardhat config for complex contracts
 5. **Event Decoding**: Use `decodeEventLog` from Viem to parse transaction receipts (see `useNFTCollectionFactory.ts:40`)
 6. **React Query Keys**: Match existing patterns - check `src/hooks/` for conventions before creating new keys
-7. **Event Watching**: Use `publicClient.watchContractEvent` pattern (not `useWatchContractEvent`) for real-time blockchain events
 
 ## File Structure Quick Reference
 
@@ -217,13 +175,9 @@ Each helper contract needs:
 src/
 ├── config/           # Contract addresses, ABIs, Wagmi config (EDIT AFTER DEPLOYS)
 ├── hooks/            # 70+ React Query + Wagmi hooks (use-*.ts pattern)
-│   ├── useWalletNFTsPaginated.ts      # OLD: Blockchain scanning (434 hardcoded contracts)
-│   └── useWalletNFTsFromIndexer.ts    # NEW: Fast indexer API (use this for external collections)
 ├── components/       # Feature-organized components (marketplace, nft, collections, etc.)
 │   └── ui/          # shadcn components (accordion, button, dialog, etc.)
 ├── services/         # IPFS, external APIs
-│   ├── ipfs.ts      # IPFS uploads via Pinata
-│   └── nft-indexer.ts  # NFT Indexer API service (Gravity collectibles)
 ├── integrations/     # Supabase client + types
 └── lib/             # Utilities (cn() for classnames)
 
