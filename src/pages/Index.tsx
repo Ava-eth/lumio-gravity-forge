@@ -4,7 +4,6 @@ import { UpcomingProjects } from "@/components/sections/upcoming-projects-enhanc
 import { Footer } from "@/components/layout/footer";
 import { ChatBubble } from "@/components/chat/ChatBubble";
 import TrendingCollectionsChart from "@/components/sections/TrendingCollectionsChart";
-import { FunctionalStakingSection } from "@/components/staking/FunctionalStakingSection";
 import { NFTSortedList } from "@/components/collections/NFTSortedList";
 import { OnboardingDialog } from "@/components/onboarding/OnboardingDialog";
 import { useEffect } from "react";
@@ -38,17 +37,16 @@ const Index = () => {
       <div className="flex-1 space-y-16">
         <Spotlight />
 
+        {/* NFTs and Collection Stats Side by Side */}
         <div className="container px-4 mx-auto">
-          <NFTSortedList />
-        </div>
-
-        <div className="container px-4 mx-auto"></div>
-
-        <div id="StakeNFT">
-          <FunctionalStakingSection className="bg-transparent" />
-        </div>
-        <div className="container px-4 mx-auto">
-          <TrendingCollectionsChart />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div>
+              <NFTSortedList />
+            </div>
+            <div>
+              <TrendingCollectionsChart />
+            </div>
+          </div>
         </div>
       </div>
       <Footer />
