@@ -167,24 +167,46 @@ class NFTIndexerService {
     await this.rateLimit();
 
     try {
-      const response = await fetch(url);
+      console.log(`🔍 Fetching from indexer: ${url}`);
+      
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+        },
+      });
+      
+      console.log(`📡 Response status: ${response.status} ${response.statusText}`);
       
       if (!response.ok) {
         if (response.status === 429) {
           throw new Error('Rate limit exceeded. Please try again in a moment.');
         }
+        if (response.status === 404) {
+          throw new Error('No NFTs found for this wallet');
+        }
+        if (response.status >= 500) {
+          throw new Error('Indexer service is temporarily unavailable. Please try again later.');
+        }
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
 
       const data = await response.json();
+      console.log(`✅ Indexer response:`, data);
       
       if (!data.success) {
         throw new Error(data.error || 'API request failed');
       }
 
       return data as T;
-    } catch (error) {
-      console.error(`Indexer API Error (${url}):`, error);
+    } catch (error: any) {
+      console.error(`❌ Indexer API Error (${url}):`, error);
+      
+      // Provide more user-friendly error messages
+      if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
+        throw new Error('Unable to connect to NFT indexer. Please check your internet connection.');
+      }
+      
       throw error;
     }
   }
