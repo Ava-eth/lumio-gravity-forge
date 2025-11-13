@@ -13,28 +13,13 @@ export interface CollectionPriceChange {
  * Much faster than useCollectionStatistics() which does full stats calculation
  */
 export function useCollectionPriceChanges() {
+  // TODO: Implement get_collection_price_changes database function
+  // For now, return empty map
   return useQuery({
     queryKey: ['collection-price-changes'],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('get_collection_price_changes');
-      
-      if (error) {
-        console.error('Error fetching price changes:', error);
-        return new Map<string, CollectionPriceChange>();
-      }
-
-      // Convert array to Map for O(1) lookups
-      const priceMap = new Map<string, CollectionPriceChange>();
-      
-      if (data) {
-        data.forEach((item: CollectionPriceChange) => {
-          priceMap.set(item.collection_address.toLowerCase(), item);
-        });
-      }
-      
-      return priceMap;
+      return new Map<string, CollectionPriceChange>();
     },
-    refetchInterval: 60000, // Refetch every 60 seconds
-    staleTime: 45000, // Consider data fresh for 45 seconds
+    staleTime: 5 * 60 * 1000,
   });
 }
