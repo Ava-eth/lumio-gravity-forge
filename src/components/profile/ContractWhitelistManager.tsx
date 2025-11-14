@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useWallet } from '@/hooks/useWallet';
-import { Trash2, Upload, UserPlus, Loader2, Shield } from 'lucide-react';
+import { Trash2, Upload, UserPlus, Loader2, Shield, FileUp, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 interface ContractWhitelistManagerProps {
   contractAddress: string;
@@ -18,11 +18,14 @@ interface ContractWhitelistManagerProps {
 export function ContractWhitelistManager({ contractAddress, contractName }: ContractWhitelistManagerProps) {
   const { toast } = useToast();
   const { address } = useWallet();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [whitelistAddress, setWhitelistAddress] = useState('');
   const [csvInput, setCsvInput] = useState('');
   const [whitelistedAddresses, setWhitelistedAddresses] = useState<{ id: string; wallet_address: string; created_at: string }[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(false);
+  const [csvPreview, setCsvPreview] = useState<{ valid: string[]; invalid: string[] } | null>(null);
+  const [csvFileName, setCsvFileName] = useState('');
 
   const fetchWhitelist = async () => {
     setIsFetching(true);
@@ -47,7 +50,141 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
     }
   };
 
-  const addSingleAddress = async () => {
+  // Parse CSV content and validate addresses
+  const parseCSVAddresses = (csvContent: string): { valid: string[]; invalid: string[] } => {
+    const lines = csvContent.split('\n');
+    const valid: string[] = [];
+    const invalid: string[] = [];
+
+    lines.forEach((line, index) => {
+      // Split by comma and take first value (handles multi-column CSVs)
+      const parts = line.split(',');
+      const address = parts[0].trim();
+
+      // Skip empty lines and header row
+      if (!address || address.toLowerCase() === 'wallet_address' || address.toLowerCase() === 'address') {
+        return;
+      }
+
+      // Validate Ethereum address format
+      if (address.match(/^0x[a-fA-F0-9]{40}$/i)) {
+        const normalizedAddress = address.toLowerCase();
+        // Deduplicate
+        if (!valid.includes(normalizedAddress)) {
+          valid.push(normalizedAddress);
+        }
+      } else {
+        invalid.push(address);
+      }
+    });
+
+    return { valid, invalid };
+  };
+
+  // Handle CSV file upload
+  const handleCSVFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.name.endsWith('.csv') && file.type !== 'text/csv' && file.type !== 'text/plain') {
+      toast({
+        title: 'Invalid file type',
+        description: 'Please upload a CSV file',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    try {
+      const text = await file.text();
+      const { valid, invalid } = parseCSVAddresses(text);
+
+      setCsvFileName(file.name);
+      setCsvPreview({ valid, invalid });
+
+      if (invalid.length > 0) {
+        toast({
+          title: 'Some invalid addresses found',
+          description: `${valid.length} valid, ${invalid.length} invalid addresses`,
+          variant: 'default',
+        });
+      } else {
+        toast({
+          title: 'CSV parsed successfully',
+          description: `Found ${valid.length} valid addresses`,
+        });
+      }
+    } catch (error) {
+      console.error('Error reading CSV file:', error);
+      toast({
+        title: 'Error reading file',
+        description: 'Failed to read CSV file',
+        variant: 'destructive',
+      });
+    }
+
+    // Reset file input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  // Import addresses from CSV preview
+  const importCSVAddresses = async () => {
+    if (!address || !csvPreview?.valid.length) {
+      toast({
+        title: 'No valid addresses',
+        description: 'Please upload a CSV with valid addresses first',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const records = csvPreview.valid.map(addr => ({
+        contract_address: contractAddress,
+        wallet_address: addr,
+        added_by_wallet: address,
+      }));
+
+      const { error } = await supabase
+        .from('contract_whitelist')
+        .insert(records);
+
+      if (error) throw error;
+
+      toast({
+        title: 'Success',
+        description: `Added ${csvPreview.valid.length} addresses to whitelist`,
+      });
+
+      // Clear preview and file name
+      setCsvPreview(null);
+      setCsvFileName('');
+      fetchWhitelist();
+    } catch (error: any) {
+      console.error('Error importing CSV addresses:', error);
+      
+      // Check for duplicate error
+      if (error.code === '23505') {
+        toast({
+          title: 'Duplicate addresses',
+          description: 'Some addresses are already whitelisted',
+          variant: 'destructive',
+        });
+      } else {
+        toast({
+          title: 'Error',
+          description: error.message || 'Failed to import addresses from CSV',
+          variant: 'destructive',
+        });
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
     if (!address) {
       toast({
         title: 'Wallet not connected',
@@ -204,6 +341,108 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
                 Add
               </Button>
             </div>
+          </div>
+
+          {/* CSV File Upload */}
+          <div className="space-y-2 p-4 bg-blue-500/5 border border-blue-500/20 rounded-lg">
+            <Label>Import from CSV File</Label>
+            <div className="flex gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv,.txt"
+                onChange={handleCSVFileUpload}
+                disabled={isLoading}
+                className="hidden"
+              />
+              <Button
+                variant="outline"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isLoading}
+                className="flex-1"
+              >
+                <FileUp className="w-4 h-4 mr-2" />
+                Choose CSV File
+              </Button>
+            </div>
+
+            {csvFileName && (
+              <div className="p-3 bg-white dark:bg-slate-900 border rounded text-sm">
+                <p className="font-medium">Selected: {csvFileName}</p>
+              </div>
+            )}
+
+            {csvPreview && (
+              <div className="space-y-3 p-3 bg-white dark:bg-slate-900 border rounded">
+                <div className="flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-green-600 mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="font-medium text-green-600">{csvPreview.valid.length} Valid Addresses</p>
+                    <div className="mt-2 max-h-32 overflow-y-auto">
+                      {csvPreview.valid.slice(0, 5).map((addr, i) => (
+                        <code key={i} className="text-xs block text-muted-foreground">
+                          {addr}
+                        </code>
+                      ))}
+                      {csvPreview.valid.length > 5 && (
+                        <p className="text-xs text-muted-foreground mt-1">
+                          +{csvPreview.valid.length - 5} more...
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {csvPreview.invalid.length > 0 && (
+                  <div className="flex items-start gap-2 pt-2 border-t">
+                    <AlertCircle className="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0" />
+                    <div>
+                      <p className="font-medium text-amber-600">{csvPreview.invalid.length} Invalid Addresses</p>
+                      <div className="mt-2 max-h-20 overflow-y-auto">
+                        {csvPreview.invalid.slice(0, 3).map((addr, i) => (
+                          <code key={i} className="text-xs block text-muted-foreground">
+                            {addr}
+                          </code>
+                        ))}
+                        {csvPreview.invalid.length > 3 && (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            +{csvPreview.invalid.length - 3} more...
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <Button
+                  onClick={importCSVAddresses}
+                  disabled={isLoading || !csvPreview.valid.length}
+                  className="w-full"
+                  variant="default"
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Importing...
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-4 h-4 mr-2" />
+                      Import {csvPreview.valid.length} Addresses
+                    </>
+                  )}
+                </Button>
+
+                <Button
+                  onClick={() => setCsvPreview(null)}
+                  disabled={isLoading}
+                  variant="ghost"
+                  className="w-full"
+                >
+                  Clear
+                </Button>
+              </div>
+            )}
           </div>
 
           {/* Bulk Add */}
