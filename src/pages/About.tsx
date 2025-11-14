@@ -2,7 +2,22 @@ import { useState, useEffect } from "react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { Card, CardContent } from "@/components/ui/card";
-import { Rocket, Users, Shield, Zap, Target, Heart, Code, Coins, Globe, Info, AlertTriangle, CheckCircle, AlertCircle } from "lucide-react";
+import { ChatBubble } from "@/components/chat/ChatBubble";
+import {
+  Rocket,
+  Users,
+  Shield,
+  Zap,
+  Target,
+  Heart,
+  Code,
+  Coins,
+  Globe,
+  Info,
+  AlertTriangle,
+  CheckCircle,
+  AlertCircle,
+} from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
@@ -17,7 +32,7 @@ const iconMap: Record<string, any> = {
   Globe,
   Target,
   Code,
-  Coins
+  Coins,
 };
 
 const About = () => {
@@ -31,17 +46,17 @@ const About = () => {
 
     // Subscribe to real-time updates
     const channel = supabase
-      .channel('about-us-changes')
+      .channel("about-us-changes")
       .on(
-        'postgres_changes',
+        "postgres_changes",
         {
-          event: '*',
-          schema: 'public',
-          table: 'about_us_content'
+          event: "*",
+          schema: "public",
+          table: "about_us_content",
         },
         () => {
           fetchContent();
-        }
+        },
       )
       .subscribe();
 
@@ -53,22 +68,22 @@ const About = () => {
   const fetchContent = async () => {
     try {
       const { data, error } = await supabase
-        .from('about_us_content')
-        .select('*')
-        .eq('is_active', true)
-        .order('section_order');
+        .from("about_us_content")
+        .select("*")
+        .eq("is_active", true)
+        .order("section_order");
 
       if (error) throw error;
 
-      const bannerSection = data?.find(s => s.section_id === 'banner');
-      const contentSections = data?.filter(s => s.section_id !== 'banner') || [];
+      const bannerSection = data?.find((s) => s.section_id === "banner");
+      const contentSections = data?.filter((s) => s.section_id !== "banner") || [];
 
-      if (bannerSection && typeof bannerSection.content === 'object') {
+      if (bannerSection && typeof bannerSection.content === "object") {
         const contentObj = bannerSection.content as any;
         // Handle block-based banner
         const contentBlocks = contentObj?.blocks;
         if (contentBlocks && Array.isArray(contentBlocks)) {
-          const imageBlock = contentBlocks.find((b: any) => b.type === 'image');
+          const imageBlock = contentBlocks.find((b: any) => b.type === "image");
           if (imageBlock) {
             setBanner({ image_url: imageBlock.content.url, alt_text: imageBlock.content.alt });
           }
@@ -79,12 +94,12 @@ const About = () => {
       }
 
       setSections(contentSections);
-      
+
       if (contentSections.length > 0 && !activeSection) {
         setActiveSection(contentSections[0].section_id);
       }
     } catch (error) {
-      console.error('Error fetching content:', error);
+      console.error("Error fetching content:", error);
     } finally {
       setLoading(false);
     }
@@ -92,56 +107,77 @@ const About = () => {
 
   const getContainerStyles = (type: string) => {
     switch (type) {
-      case 'info':
-        return { bg: 'bg-blue-50 dark:bg-blue-950', border: 'border-blue-200 dark:border-blue-800', icon: <Info className="w-5 h-5 text-blue-600" /> };
-      case 'warning':
-        return { bg: 'bg-yellow-50 dark:bg-yellow-950', border: 'border-yellow-200 dark:border-yellow-800', icon: <AlertTriangle className="w-5 h-5 text-yellow-600" /> };
-      case 'success':
-        return { bg: 'bg-green-50 dark:bg-green-950', border: 'border-green-200 dark:border-green-800', icon: <CheckCircle className="w-5 h-5 text-green-600" /> };
-      case 'error':
-        return { bg: 'bg-red-50 dark:bg-red-950', border: 'border-red-200 dark:border-red-800', icon: <AlertCircle className="w-5 h-5 text-red-600" /> };
+      case "info":
+        return {
+          bg: "bg-blue-50 dark:bg-blue-950",
+          border: "border-blue-200 dark:border-blue-800",
+          icon: <Info className="w-5 h-5 text-blue-600" />,
+        };
+      case "warning":
+        return {
+          bg: "bg-yellow-50 dark:bg-yellow-950",
+          border: "border-yellow-200 dark:border-yellow-800",
+          icon: <AlertTriangle className="w-5 h-5 text-yellow-600" />,
+        };
+      case "success":
+        return {
+          bg: "bg-green-50 dark:bg-green-950",
+          border: "border-green-200 dark:border-green-800",
+          icon: <CheckCircle className="w-5 h-5 text-green-600" />,
+        };
+      case "error":
+        return {
+          bg: "bg-red-50 dark:bg-red-950",
+          border: "border-red-200 dark:border-red-800",
+          icon: <AlertCircle className="w-5 h-5 text-red-600" />,
+        };
       default:
-        return { bg: 'bg-gray-50 dark:bg-gray-950', border: 'border-gray-200 dark:border-gray-800', icon: <Info className="w-5 h-5 text-gray-600" /> };
+        return {
+          bg: "bg-gray-50 dark:bg-gray-950",
+          border: "border-gray-200 dark:border-gray-800",
+          icon: <Info className="w-5 h-5 text-gray-600" />,
+        };
     }
   };
 
   const renderBlock = (block: any, index: number) => {
     switch (block.type) {
-      case 'text':
-        const textAlign = block.content.text_align === 'center' ? 'text-center' : block.content.text_align === 'right' ? 'text-right' : 'text-left';
+      case "text":
+        const textAlign =
+          block.content.text_align === "center"
+            ? "text-center"
+            : block.content.text_align === "right"
+              ? "text-right"
+              : "text-left";
         return (
           <div key={block.id || index} className={`space-y-4 ${textAlign}`}>
             {block.content.title && (
-              <h3 className={`${block.content.title_size || 'text-2xl'} font-bold`}>
-                {block.content.title}
-              </h3>
+              <h3 className={`${block.content.title_size || "text-2xl"} font-bold`}>{block.content.title}</h3>
             )}
             {block.content.text && (
               <div
-                className={`${block.content.text_size || 'text-base'} max-w-2xl ${textAlign === 'text-center' ? 'mx-auto' : ''} [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_li]:mb-1 [&_a]:text-primary [&_a]:underline hover:[&_a]:no-underline`}
+                className={`${block.content.text_size || "text-base"} max-w-2xl ${textAlign === "text-center" ? "mx-auto" : ""} [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_li]:mb-1 [&_a]:text-primary [&_a]:underline hover:[&_a]:no-underline`}
                 dangerouslySetInnerHTML={{ __html: block.content.text }}
               />
             )}
           </div>
         );
 
-      case 'image':
+      case "image":
         return (
           <div key={block.id || index} className="space-y-2">
-            <img 
-              src={block.content.url} 
-              alt={block.content.alt || ''} 
+            <img
+              src={block.content.url}
+              alt={block.content.alt || ""}
               className="w-full rounded-lg max-h-96 object-cover"
             />
             {block.content.caption && (
-              <p className="text-sm text-muted-foreground text-center italic">
-                {block.content.caption}
-              </p>
+              <p className="text-sm text-muted-foreground text-center italic">{block.content.caption}</p>
             )}
           </div>
         );
 
-      case 'container':
+      case "container":
         const styles = getContainerStyles(block.content.type);
         return (
           <div key={block.id || index} className={`${styles.bg} ${styles.border} border-2 rounded-lg p-4 flex gap-3`}>
@@ -150,13 +186,11 @@ const About = () => {
           </div>
         );
 
-      case 'code':
+      case "code":
         return (
           <div key={block.id || index} className="space-y-2">
             <div className="bg-muted rounded-lg p-4 overflow-x-auto">
-              <div className="text-xs text-muted-foreground mb-2 uppercase">
-                {block.content.language || 'code'}
-              </div>
+              <div className="text-xs text-muted-foreground mb-2 uppercase">{block.content.language || "code"}</div>
               <pre className="text-sm font-mono whitespace-pre-wrap">
                 <code>{block.content.code}</code>
               </pre>
@@ -164,25 +198,21 @@ const About = () => {
           </div>
         );
 
-      case 'quote':
+      case "quote":
         return (
           <div key={block.id || index} className="border-l-4 border-primary pl-6 py-2 italic my-6">
             <p className="text-lg">{block.content.text}</p>
-            {block.content.author && (
-              <p className="text-sm text-muted-foreground mt-2">— {block.content.author}</p>
-            )}
+            {block.content.author && <p className="text-sm text-muted-foreground mt-2">— {block.content.author}</p>}
           </div>
         );
 
-      case 'divider':
-        return (
-          <hr key={block.id || index} className="my-8 border-t-2 border-border" />
-        );
+      case "divider":
+        return <hr key={block.id || index} className="my-8 border-t-2 border-border" />;
 
-      case 'emoji':
+      case "emoji":
         return (
           <div key={block.id || index} className="text-6xl text-center my-6">
-            {block.content.emoji || '😀'}
+            {block.content.emoji || "😀"}
           </div>
         );
 
@@ -193,7 +223,7 @@ const About = () => {
 
   const renderSection = (section: any) => {
     const content = section.content || {};
-    
+
     // NEW: Check if content has blocks (new format)
     if (content.blocks && Array.isArray(content.blocks)) {
       return (
@@ -207,9 +237,10 @@ const About = () => {
 
     // OLD FORMAT: Keep existing rendering logic for backward compatibility
     const Icon = content.icon ? iconMap[content.icon] : null;
-    const titleSize = `text-${content.title_size || '3xl'}`;
-    const contentSize = `text-${content.content_size || 'base'}`;
-    const textAlign = content.text_align === 'center' ? 'text-center' : content.text_align === 'right' ? 'text-right' : 'text-left';
+    const titleSize = `text-${content.title_size || "3xl"}`;
+    const contentSize = `text-${content.content_size || "base"}`;
+    const textAlign =
+      content.text_align === "center" ? "text-center" : content.text_align === "right" ? "text-right" : "text-left";
 
     // FAQ Section
     if (content.faqs) {
@@ -264,18 +295,18 @@ const About = () => {
             </div>
           )}
           {!Icon && <h2 className={`${titleSize} font-bold ${textAlign}`}>{content.title}</h2>}
-          
+
           {content.content && (
             <div
-  className={`${contentSize} text-${content.content_color || 'foreground'} max-w-2xl ${textAlign === 'text-center' ? 'mx-auto' : ''} [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_li]:mb-1`}
-  dangerouslySetInnerHTML={{ __html: content.content }}
-/>
+              className={`${contentSize} text-${content.content_color || "foreground"} max-w-2xl ${textAlign === "text-center" ? "mx-auto" : ""} [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_li]:mb-1`}
+              dangerouslySetInnerHTML={{ __html: content.content }}
+            />
           )}
 
           <div className="grid gap-8">
             {content.subsections.map((sub: any, i: number) => (
               <div key={i}>
-                <h3 className={`text-${sub.title_size || 'xl'} font-semibold mb-3`}>{sub.title}</h3>
+                <h3 className={`text-${sub.title_size || "xl"} font-semibold mb-3`}>{sub.title}</h3>
                 <ul className="list-disc list-inside text-muted-foreground space-y-1">
                   {sub.items?.map((item: string, j: number) => (
                     <li key={j}>{item}</li>
@@ -302,14 +333,14 @@ const About = () => {
 
           {content.content && (
             <div
-  className={`${contentSize} text-${content.content_color || 'foreground'} max-w-2xl ${textAlign === 'text-center' ? 'mx-auto' : ''} [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_li]:mb-1`}
-  dangerouslySetInnerHTML={{ __html: content.content }}
-/>
+              className={`${contentSize} text-${content.content_color || "foreground"} max-w-2xl ${textAlign === "text-center" ? "mx-auto" : ""} [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_li]:mb-1`}
+              dangerouslySetInnerHTML={{ __html: content.content }}
+            />
           )}
 
           <Card className="rounded-xl border-primary/20">
             <CardContent className="p-6 space-y-3">
-              <h3 className={`font-semibold text-${content.card.title_size || 'xl'}`}>{content.card.title}</h3>
+              <h3 className={`font-semibold text-${content.card.title_size || "xl"}`}>{content.card.title}</h3>
               <ul className="list-disc list-inside text-muted-foreground space-y-1">
                 {content.card.items?.map((item: string, i: number) => (
                   <li key={i} dangerouslySetInnerHTML={{ __html: item }} />
@@ -335,9 +366,9 @@ const About = () => {
 
           {content.content && (
             <div
-  className={`${contentSize} text-${content.content_color || 'foreground'} max-w-2xl ${textAlign === 'text-center' ? 'mx-auto' : ''} [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_li]:mb-1`}
-  dangerouslySetInnerHTML={{ __html: content.content }}
-/>
+              className={`${contentSize} text-${content.content_color || "foreground"} max-w-2xl ${textAlign === "text-center" ? "mx-auto" : ""} [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_li]:mb-1`}
+              dangerouslySetInnerHTML={{ __html: content.content }}
+            />
           )}
 
           <ul className="list-disc list-inside text-muted-foreground space-y-1">
@@ -362,9 +393,9 @@ const About = () => {
 
         {content.content && (
           <div
-  className={`${contentSize} text-${content.content_color || 'foreground'} max-w-2xl ${textAlign === 'text-center' ? 'mx-auto' : ''} [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_li]:mb-1`}
-  dangerouslySetInnerHTML={{ __html: content.content }}
-/>
+            className={`${contentSize} text-${content.content_color || "foreground"} max-w-2xl ${textAlign === "text-center" ? "mx-auto" : ""} [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_li]:mb-1`}
+            dangerouslySetInnerHTML={{ __html: content.content }}
+          />
         )}
       </section>
     );
@@ -430,17 +461,15 @@ const About = () => {
 
         {/* Dynamic Content Area */}
         <div className="flex-1 space-y-12 animate-fadeIn">
-          {sections.map((section) => (
-            activeSection === section.section_id && (
-              <div key={section.section_id}>
-                {renderSection(section)}
-              </div>
-            )
-          ))}
+          {sections.map(
+            (section) =>
+              activeSection === section.section_id && <div key={section.section_id}>{renderSection(section)}</div>,
+          )}
         </div>
       </main>
 
       <Footer />
+      <ChatBubble />
     </div>
   );
 };
