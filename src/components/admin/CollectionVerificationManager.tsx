@@ -42,7 +42,7 @@ export default function CollectionVerificationManager() {
   const isOnGravityChain = chain?.id === gravityChain.id;
 
   // Fetch verification requests
-  const { data: requests = [], isLoading } = useQuery({
+  const { data: requests = [], isLoading, refetch } = useQuery({
     queryKey: ['verification-requests', statusFilter],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -231,8 +231,8 @@ export default function CollectionVerificationManager() {
         description: 'Verification request has been deleted',
       });
 
-      // Invalidate the query with the correct key that includes statusFilter
-      queryClient.invalidateQueries({ queryKey: ['verification-requests', statusFilter] });
+      // Refetch the data immediately to remove the deleted item from the UI
+      await refetch();
     } catch (error: any) {
       console.error('Error deleting request:', error);
       console.error('Request ID:', requestId);
