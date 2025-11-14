@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { useWallet } from './useWallet';
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useWallet } from "./useWallet";
 
 export interface PrivacySettings {
   show_wallet_address: boolean;
@@ -8,7 +8,7 @@ export interface PrivacySettings {
   show_social_links: boolean;
   show_nft_collection: boolean;
   show_activity: boolean;
-  profile_visibility: 'public' | 'private';
+  profile_visibility: "public" | "public";
 }
 
 export interface UserProfileWithPrivacy {
@@ -24,7 +24,7 @@ export interface UserProfileWithPrivacy {
   is_verified_creator: boolean;
   created_at: string;
   privacy_settings: PrivacySettings;
-  profile_visibility?: 'private';
+  profile_visibility?: "public";
 }
 
 // Hook to get user profile with privacy controls
@@ -32,20 +32,19 @@ export function usePrivacyAwareProfile(targetWallet: string | null) {
   const { address: currentUserAddress } = useWallet();
 
   return useQuery({
-    queryKey: ['privacy-aware-profile', targetWallet, currentUserAddress],
+    queryKey: ["privacy-aware-profile", targetWallet, currentUserAddress],
     queryFn: async (): Promise<UserProfileWithPrivacy | null> => {
-      if (!targetWallet || targetWallet === 'undefined') return null;
+      if (!targetWallet || targetWallet === "undefined") return null;
 
-      const { data, error } = await supabase
-        .rpc('get_user_profile_with_privacy', {
-          target_wallet: targetWallet,
-          viewer_wallet: currentUserAddress || null
-        });
+      const { data, error } = await supabase.rpc("get_user_profile_with_privacy", {
+        target_wallet: targetWallet,
+        viewer_wallet: currentUserAddress || null,
+      });
 
       if (error) throw error;
       return data as unknown as UserProfileWithPrivacy | null;
     },
-    enabled: !!targetWallet && targetWallet !== 'undefined'
+    enabled: !!targetWallet && targetWallet !== "undefined",
   });
 }
 
@@ -54,20 +53,19 @@ export function usePrivacyAwareNFTs(targetWallet: string | null) {
   const { address: currentUserAddress } = useWallet();
 
   return useQuery({
-    queryKey: ['privacy-aware-nfts', targetWallet, currentUserAddress],
+    queryKey: ["privacy-aware-nfts", targetWallet, currentUserAddress],
     queryFn: async () => {
-      if (!targetWallet || targetWallet === 'undefined') return [];
+      if (!targetWallet || targetWallet === "undefined") return [];
 
-      const { data, error } = await supabase
-        .rpc('get_user_nfts_with_privacy', {
-          target_wallet: targetWallet,
-          viewer_wallet: currentUserAddress || null
-        });
+      const { data, error } = await supabase.rpc("get_user_nfts_with_privacy", {
+        target_wallet: targetWallet,
+        viewer_wallet: currentUserAddress || null,
+      });
 
       if (error) throw error;
       return data || [];
     },
-    enabled: !!targetWallet && targetWallet !== 'undefined'
+    enabled: !!targetWallet && targetWallet !== "undefined",
   });
 }
 
@@ -76,19 +74,18 @@ export function usePrivacyAwareActivities(targetWallet: string | null) {
   const { address: currentUserAddress } = useWallet();
 
   return useQuery({
-    queryKey: ['privacy-aware-activities', targetWallet, currentUserAddress],
+    queryKey: ["privacy-aware-activities", targetWallet, currentUserAddress],
     queryFn: async () => {
-      if (!targetWallet || targetWallet === 'undefined') return [];
+      if (!targetWallet || targetWallet === "undefined") return [];
 
-      const { data, error } = await supabase
-        .rpc('get_user_activities_with_privacy', {
-          target_wallet: targetWallet,
-          viewer_wallet: currentUserAddress || null
-        });
+      const { data, error } = await supabase.rpc("get_user_activities_with_privacy", {
+        target_wallet: targetWallet,
+        viewer_wallet: currentUserAddress || null,
+      });
 
       if (error) throw error;
       return data || [];
     },
-    enabled: !!targetWallet && targetWallet !== 'undefined'
+    enabled: !!targetWallet && targetWallet !== "undefined",
   });
 }
