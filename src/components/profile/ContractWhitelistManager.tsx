@@ -185,6 +185,8 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
       setIsLoading(false);
     }
   };
+
+  const addWhitelistAddress = async () => {
     if (!address) {
       toast({
         title: 'Wallet not connected',
