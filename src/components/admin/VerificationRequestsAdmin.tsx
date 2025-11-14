@@ -372,6 +372,7 @@ export function VerificationRequestsAdmin() {
                 onClick={() => openReviewDialog(request, 'approve')}
                 className="flex-1"
                 disabled={isProcessing}
+                title="Approve collection"
               >
                 <CheckCircle className="w-4 h-4 mr-2" />
                 Approve
@@ -382,9 +383,20 @@ export function VerificationRequestsAdmin() {
                 onClick={() => openReviewDialog(request, 'reject')}
                 className="flex-1"
                 disabled={isProcessing}
+                title="Reject collection"
               >
                 <XCircle className="w-4 h-4 mr-2" />
                 Reject
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => handleDeleteRequest(request.id)}
+                disabled={isProcessing}
+                className="text-muted-foreground hover:text-destructive"
+                title="Close this request"
+              >
+                <XCircle className="w-4 h-4" />
               </Button>
             </>
           )}
