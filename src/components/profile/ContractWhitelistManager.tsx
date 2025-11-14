@@ -338,7 +338,7 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
                 onChange={(e) => setWhitelistAddress(e.target.value)}
                 disabled={isLoading}
               />
-              <Button onClick={addSingleAddress} disabled={isLoading}>
+              <Button onClick={addWhitelistAddress} disabled={isLoading}>
                 {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
                 Add
               </Button>
