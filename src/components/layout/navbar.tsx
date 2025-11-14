@@ -234,7 +234,7 @@ export function Navbar() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-56 bg-background border-border shadow-lg z-50">
                     <div className="px-3 py-2 border-b border-border">
-                      <p className="text-sm font-medium">{user?.display_name || "Anonymous User"}</p>
+                      <p className="text-sm font-medium">{user?.display_name}</p>
                       <div className="mt-1">
                         <CopyableAddress address={user?.wallet_address || ""} isVerified={user?.is_verified_creator} />
                       </div>

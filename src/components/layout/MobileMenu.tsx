@@ -79,7 +79,7 @@ export function MobileMenu() {
                 </Avatar>
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm truncate">
-                    {user.display_name || 'Anonymous User'}
+                    {user.display_name}
                   </p>
                   <CopyableAddress 
                     address={user.wallet_address || ''} 
