@@ -55,10 +55,10 @@ export const useWalletConnection = () => {
       console.log('Wallet not connected or no address');
       setUser(null);
     }
-  }, [wagmiConnected, address]);
+  }, [wagmiConnected, address, fetchAndUpdateGDomain]);
 
-  const fetchUser = async (walletAddress: string) => {
-    console.log('fetchUser called with address:', walletAddress);
+  const fetchUser = async (walletAddress: string, retryCount = 0) => {
+    console.log('fetchUser called with address:', walletAddress, 'retryCount:', retryCount);
     try {
       const { data, error } = await supabase
         .from('users')
@@ -66,17 +66,28 @@ export const useWalletConnection = () => {
         .eq('wallet_address', walletAddress)
         .single();
 
-      console.log('User fetch result:', { data, error });
+      console.log('User fetch result:', { data, error, code: error?.code });
 
       if (error && error.code === 'PGRST116') {
         // User doesn't exist, create new profile
         console.log('User not found, creating new profile');
-        await createUserProfile(walletAddress);
+        const created = await createUserProfile(walletAddress);
+        // After creating, fetch the user data again (max 1 retry)
+        if (retryCount < 1 && created) {
+          console.log('Retrying fetch after user creation...');
+          await new Promise(resolve => setTimeout(resolve, 100)); // Small delay for DB sync
+          await fetchUser(walletAddress, retryCount + 1);
+        }
         return;
       }
 
       if (error) {
         console.error('Error fetching user:', error);
+        return;
+      }
+
+      if (!data) {
+        console.error('No user data returned');
         return;
       }
 
@@ -103,14 +114,17 @@ export const useWalletConnection = () => {
     }
   };
 
-  const createUserProfile = async (walletAddress: string) => {
+  const createUserProfile = async (walletAddress: string): Promise<boolean> => {
     console.log('Creating user profile for address:', walletAddress);
     try {
+      const displayName = `User ${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}`;
+      console.log('Generated display name:', displayName);
+      
       const { data, error } = await supabase
         .from('users')
         .insert([{
           wallet_address: walletAddress,
-          display_name: `User ${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}`,
+          display_name: displayName,
           bio: '',
           avatar_url: '',
           is_verified_creator: false,
@@ -124,13 +138,21 @@ export const useWalletConnection = () => {
 
       if (error) {
         console.error('Error creating user profile:', error);
-        return;
+        return false;
+      }
+
+      if (!data) {
+        console.error('No data returned from user creation');
+        return false;
       }
 
       console.log('User profile created successfully:', data);
+      // Ensure user state is set with complete data
       setUser(data);
+      return true;
     } catch (error) {
       console.error('Error creating user profile:', error);
+      return false;
     }
   };
 
