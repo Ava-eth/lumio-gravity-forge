@@ -30,7 +30,7 @@ export const NFT_COLLECTION_FACTORY_CONFIG = {
 
 ### Hook Pattern (React Query + Wagmi)
 
-All hooks follow this structure - check `src/hooks/use*.ts` for examples:
+All hooks follow this structure - check `src/hooks/use*.ts` for 80+ examples:
 
 ```typescript
 // Read pattern (useReadContract + React Query)
@@ -50,12 +50,50 @@ export function useCollectionStats(address: string) {
 // Write pattern (useWriteContract + useWaitForTransactionReceipt)
 const { writeContract, data: hash } = useWriteContract();
 const { isSuccess } = useWaitForTransactionReceipt({ hash });
+
+// Supabase query pattern
+export function useCollections() {
+  return useQuery({
+    queryKey: ['collections'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('collections')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+}
 ```
 
 **Key conventions:**
 - Hooks invalidate React Query cache with `queryClient.invalidateQueries({ queryKey: ['namespace'] })`
-- Event listeners auto-refresh data using `useWatchContractEvent` (see `useCollectionStatsHelper.ts`)
+- Event listeners auto-refresh data using `useWatchContractEvent` (see `src/hooks/useCollectionStatsHelper.ts`)
 - Cache keys match pattern: `['feature-name', address/id]`
+- Data sources: blockchain (slow RPC) → Supabase (medium) → IndexedDB (instant cache)
+
+### Data Fetching Strategy (Critical for Performance)
+
+**Hybrid NFT Fetching** (`useWalletNFTsHybrid`) prioritizes data sources to minimize RPC calls:
+
+```typescript
+// ❌ INEFFICIENT: Direct blockchain calls for every NFT
+collections.forEach(c => {
+  useReadContract({ address: c, functionName: 'balanceOf' });
+});
+
+// ✅ EFFICIENT: Prioritize cache layers
+const { dataSource } = useWalletNFTsHybrid(address);
+// Returns: 'indexeddb' (instant) → 'supabase' → 'blockchain' (slow)
+```
+
+Three-tier strategy:
+1. **IndexedDB**: 0ms - Instant local cache (browser storage)
+2. **Supabase**: 200-500ms - Database query for synced data
+3. **Blockchain**: 2000ms+ - Live RPC calls to fetch recent data
+
+See `src/hooks/useWalletNFTsHybrid.ts` for implementation pattern.
 
 ### Component Styling Pattern
 
@@ -73,7 +111,8 @@ shadcn components are in `src/components/ui/` - extend, don't modify them direct
 
 ### Frontend Development
 
-```powershell
+```bash
+# Linux/Bash (dev container)
 npm i                    # Install dependencies
 npm run dev             # Dev server (http://localhost:5173)
 npm run build           # Production build
@@ -81,21 +120,38 @@ npm run build:dev       # Development mode build
 npm run lint            # ESLint check
 ```
 
+```powershell
+# Windows/PowerShell
+npm i
+npm run dev
+npm run build
+npm run build:dev
+npm run lint
+```
+
 ### Smart Contract Development
 
-**Important:** Hardhat 3.x requires `viaIR: true` in `hardhat.config.ts` to avoid "stack too deep" errors in complex contracts.
+**Important:** Hardhat 3.x requires `viaIR: true` in `hardhat.config.ts` to avoid "stack too deep" errors in complex contracts. ✅ Already enabled.
+
+```bash
+# Linux/Bash (dev container)
+npx hardhat compile
+npx hardhat compile --force                                      # Force recompile if stuck
+PRIVATE_KEY="0x..." npx hardhat run scripts/deploy.ts --network gravity
+npx hardhat run scripts/deploy-stats-helper.ts --network gravity
+```
 
 ```powershell
-npx hardhat compile                                              # Compile contracts
-npx hardhat compile --force                                      # Force recompile (use if stuck)
-$env:PRIVATE_KEY="0x..."; npx hardhat run scripts/deploy.ts --network gravity  # Deploy to Gravity
-npx hardhat run scripts/deploy-stats-helper.ts --network gravity              # Deploy helper
+# Windows/PowerShell
+$env:PRIVATE_KEY="0x..."; npx hardhat run scripts/deploy.ts --network gravity
+npx hardhat run scripts/deploy-stats-helper.ts --network gravity
 ```
 
 **After deployment:**
 1. Copy contract address from console output
-2. Update `src/config/contracts.ts` with new address
-3. Update ABI if contract interface changed (copy from `artifacts/contracts/`)
+2. Update `src/config/contracts.ts` with new address and ABI
+3. Copy ABI from `artifacts/contracts/ContractName.sol/ContractName.json`
+4. Run `npm run dev` to test integration
 
 ### Supabase Workflows
 
@@ -163,22 +219,72 @@ Each helper contract needs:
 ## Project-Specific Gotchas
 
 1. **Wagmi v2 Breaking Change**: Import from `wagmi/connectors`, not `@wagmi/connectors` for connectors
-2. **PowerShell env vars**: Use `$env:VAR="value"` not `VAR=value` (Windows)
+2. **Bash vs PowerShell env vars**: Bash uses `PRIVATE_KEY="0x..."`, PowerShell uses `$env:PRIVATE_KEY="0x..."`
 3. **ABI Type Safety**: Always export ABIs `as const` or Wagmi loses type inference
 4. **Stack Too Deep**: Enable `viaIR: true` in Hardhat config for complex contracts
-5. **Event Decoding**: Use `decodeEventLog` from Viem to parse transaction receipts (see `useNFTCollectionFactory.ts:40`)
+5. **Event Decoding**: Use `decodeEventLog` from Viem to parse transaction receipts (see `src/hooks/useNFTCollectionFactory.ts:40`)
 6. **React Query Keys**: Match existing patterns - check `src/hooks/` for conventions before creating new keys
+7. **Contract Address Updates**: Changes to contract addresses MUST be in `src/config/contracts.ts` - this is the single source of truth
+8. **NFT Data Sources**: When building hooks, prefer IndexedDB → Supabase → Blockchain order to minimize RPC costs
+
+## Testing & Debugging
+
+### Contract Testing
+
+**Manual Contract Verification:**
+```bash
+# Test stats helper contract directly
+node test-stats-helper.mjs
+
+# Test dual marketplace configuration
+# Open test-dual-marketplace.html in browser
+```
+
+**Diagnostics Pages:**
+- `/diagnostics` - Check marketplace fee configuration and treasury address
+- `/omp-test` - Test Open Marketplace with 3 tabs (Wallet NFTs, Active Listings, All Items)
+
+### React Query Debugging
+
+```typescript
+// Check cache key patterns
+queryKey: ['collections', walletAddress]  // ✅ Correct
+queryKey: ['collections']                  // ❌ Won't invalidate per-wallet
+
+// View query client state in React Query DevTools
+import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+<ReactQueryDevtools initialIsOpen={false} />
+
+// Force cache invalidation
+queryClient.invalidateQueries({ queryKey: ['collections', address] });
+```
+
+### Data Source Diagnostics
+
+```typescript
+// Check which data source is being used
+const { dataSource } = useWalletNFTsHybrid(address);
+console.log('Data source:', dataSource); 
+// 'indexeddb' = instant cache hit ⚡
+// 'supabase' = medium speed 🌐
+// 'blockchain' = slow RPC call 📊
+// 'none' = no data found ⚠️
+
+// Clear local cache if debugging
+await indexedDB.deleteDatabase('nft-cache');
+```
 
 ## File Structure Quick Reference
 
 ```
 src/
 ├── config/           # Contract addresses, ABIs, Wagmi config (EDIT AFTER DEPLOYS)
-├── hooks/            # 70+ React Query + Wagmi hooks (use-*.ts pattern)
+├── hooks/            # 80+ React Query + Wagmi hooks (use-*.ts pattern)
 ├── components/       # Feature-organized components (marketplace, nft, collections, etc.)
 │   └── ui/          # shadcn components (accordion, button, dialog, etc.)
 ├── services/         # IPFS, external APIs
 ├── integrations/     # Supabase client + types
+├── database/         # Local cache utilities (IndexedDB)
 └── lib/             # Utilities (cn() for classnames)
 
 contracts/           # Solidity source files
@@ -186,47 +292,49 @@ scripts/             # Deployment scripts (deploy.ts, deploy-factory.ts, etc.)
 supabase/migrations/ # SQL schema (100+ files, use search to find tables)
 ```
 
-## Examples
+## Common Implementation Patterns
 
-### Add New Contract Hook
+### Adding a New Feature Hook
 
-1. Deploy contract, get address
-2. Update `src/config/contracts.ts`:
+1. **Read data via contract:**
    ```typescript
-   export const MY_CONTRACT_CONFIG = {
-     address: "0x...",
-     abi: [...] as const,
-   } as const;
-   ```
-3. Create hook `src/hooks/useMyContract.ts`:
-   ```typescript
-   import { useReadContract } from 'wagmi';
-   import { MY_CONTRACT_CONFIG } from '@/config/contracts';
-   
-   export function useMyContractData() {
+   export function useMyData(address: string) {
      return useReadContract({
-       address: MY_CONTRACT_CONFIG.address,
-       abi: MY_CONTRACT_CONFIG.abi,
+       address: CONTRACT_ADDRESS,
+       abi: CONTRACT_ABI,
        functionName: 'getData',
-       query: { refetchInterval: 15000 },
+       args: [address as `0x${string}`],
+       query: { 
+         enabled: !!address,
+         refetchInterval: 15000,
+       },
      });
    }
    ```
 
-### Query Supabase in Hook
+2. **Write data with transaction receipt:**
+   ```typescript
+   const { writeContract, data: hash } = useWriteContract();
+   const { isSuccess } = useWaitForTransactionReceipt({ hash });
+   ```
+
+3. **Cache invalidation after write:**
+   ```typescript
+   if (isSuccess) {
+     queryClient.invalidateQueries({ queryKey: ['my-namespace', address] });
+   }
+   ```
+
+### Querying Supabase
 
 ```typescript
-import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-
-export function useCollections() {
+export function useMyData() {
   return useQuery({
-    queryKey: ['collections'],
+    queryKey: ['my-data'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('collections')
-        .select('*')
-        .order('created_at', { ascending: false });
+        .from('my_table')
+        .select('*');
       if (error) throw error;
       return data;
     },
@@ -234,10 +342,26 @@ export function useCollections() {
 }
 ```
 
+### Using Hybrid Data Fetching
+
+For NFT/collection queries that need instant UI updates:
+
+```typescript
+// Don't fetch from blockchain if we have cache
+const { data, dataSource } = useWalletNFTsHybrid(address);
+
+// React immediately if IndexedDB has data
+// Then refresh from Supabase/blockchain in background
+```
+
 ## Need Help?
 
-- **Contract addresses?** → `src/config/contracts.ts`
-- **Existing hook?** → Search `src/hooks/use*.ts`
-- **Component pattern?** → Look in `src/components/[feature]/`
-- **Database schema?** → Search `supabase/migrations/*.sql`
-- **Deploy errors?** → Check `viaIR: true` in `hardhat.config.ts`
+- **Contract addresses or ABIs?** → `src/config/contracts.ts` (single source of truth)
+- **Hook already exists?** → Search `src/hooks/use*.ts` (80+ hooks - likely something similar exists)
+- **Component patterns?** → Look in `src/components/[feature]/` (e.g., marketplace/, nft/, collections/)
+- **Database schema?** → Search `supabase/migrations/*.sql` (100+ migration files - use semantic search)
+- **Deployment/env errors?** → Check `viaIR: true` in `hardhat.config.ts`, verify PRIVATE_KEY format
+- **Data not showing?** → Use `/diagnostics` page for marketplace, `/omp-test` for marketplace items
+- **Slow performance?** → Prefer `useWalletNFTsHybrid` over direct contract calls (caching strategy)
+- **RPC errors?** → Implement helper contract pattern (see CollectionStatsHelper) to batch queries
+- **Test contracts?** → Run `node test-stats-helper.mjs` or open `test-dual-marketplace.html`

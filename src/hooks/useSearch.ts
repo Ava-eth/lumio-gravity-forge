@@ -101,7 +101,7 @@ export function useSearch() {
     return users?.map(user => ({
       id: user.id,
       type: 'user' as const,
-      title: user.display_name || 'Anonymous User',
+      title: user.display_name,
       description: user.bio,
       image: user.avatar_url,
       wallet_address: user.wallet_address,
