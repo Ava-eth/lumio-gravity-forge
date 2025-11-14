@@ -338,6 +338,7 @@ export default function CollectionVerificationManager() {
                                 handleApprove(request);
                               }}
                               disabled={isWriting || isConfirming}
+                              title="Approve collection"
                             >
                               {(isWriting || isConfirming) && selectedRequest?.id === request.id ? (
                                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -352,6 +353,16 @@ export default function CollectionVerificationManager() {
                                 setRejectRequest(request);
                                 setAdminNotes('');
                               }}
+                              title="Reject collection"
+                            >
+                              <XCircle className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleDeleteRequest(request.id)}
+                              className="text-muted-foreground hover:text-destructive"
+                              title="Close this request"
                             >
                               <XCircle className="w-4 h-4" />
                             </Button>
