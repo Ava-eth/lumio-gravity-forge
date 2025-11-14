@@ -104,7 +104,12 @@ export default function CollectionVerificationManager() {
       return { status };
     },
     onSuccess: (data) => {
+      // Invalidate all verification-requests queries (all status filters)
       queryClient.invalidateQueries({ queryKey: ['verification-requests'] });
+      // Force immediate refetch of current status filter
+      if (refetch) {
+        refetch();
+      }
       toast({
         title: data.status === 'approved' ? "Collection Approved" : "Request Rejected",
         description: data.status === 'approved' 
@@ -154,6 +159,11 @@ export default function CollectionVerificationManager() {
         return;
       }
 
+      console.log('Approving collection:', request.contract_address);
+      
+      // Set selected request before blockchain call so we know which request is being processed
+      setSelectedRequest(request);
+
       // First, call the blockchain function to allow the collection
       writeContract({
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
@@ -165,12 +175,18 @@ export default function CollectionVerificationManager() {
       });
 
       // The success will be handled by the transaction receipt
+      toast({
+        title: "Transaction Pending",
+        description: "Please confirm the transaction in your wallet...",
+      });
     } catch (error: any) {
+      console.error('Approval error:', error);
       toast({
         title: "Approval Failed",
         description: error.message || "Failed to approve collection on blockchain",
         variant: "destructive",
       });
+      setSelectedRequest(null);
     }
   };
 
@@ -249,15 +265,17 @@ export default function CollectionVerificationManager() {
   // Handle successful blockchain transaction
   useEffect(() => {
     if (isSuccess && selectedRequest && !updateStatusMutation.isPending) {
+      console.log('Blockchain transaction successful for request:', selectedRequest.id);
       handleStatusUpdate(selectedRequest.id, 'approved');
       // Clear selected request after successful update
       // This will remove the spinning state and refresh the list
     }
-  }, [isSuccess]);
+  }, [isSuccess, selectedRequest?.id, updateStatusMutation.isPending]);
 
   // Clear selected request when mutation succeeds
   useEffect(() => {
     if (updateStatusMutation.isSuccess) {
+      console.log('Status update mutation successful, clearing selected request');
       setSelectedRequest(null);
       setAdminNotes('');
     }
@@ -348,7 +366,6 @@ export default function CollectionVerificationManager() {
                               size="sm"
                               variant="default"
                               onClick={() => {
-                                setSelectedRequest(request);
                                 handleApprove(request);
                               }}
                               disabled={isWriting || isConfirming}
