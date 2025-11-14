@@ -2,7 +2,6 @@ import { Navbar } from "@/components/layout/navbar";
 import { Spotlight } from "@/components/sections/spotlight";
 import { UpcomingProjects } from "@/components/sections/upcoming-projects-enhanced";
 import { Footer } from "@/components/layout/footer";
-import { ChatBubble } from "@/components/chat/ChatBubble";
 import TrendingCollectionsChart from "@/components/sections/TrendingCollectionsChart";
 import { NFTSortedList } from "@/components/collections/NFTSortedList";
 import { OnboardingDialog } from "@/components/onboarding/OnboardingDialog";
@@ -53,7 +52,6 @@ const Index = () => {
         </div>
       </div>
       <Footer />
-      <ChatBubble />
     </div>
   );
 };
