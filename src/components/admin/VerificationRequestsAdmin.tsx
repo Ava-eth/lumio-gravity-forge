@@ -254,25 +254,50 @@ export function VerificationRequestsAdmin() {
     }
 
     setIsProcessing(true);
+    
+    // Store the deleted request for potential rollback
+    const deletedRequest = requests.find(r => r.id === requestId);
+    
+    // Optimistically remove from UI
+    const previousRequests = requests;
+    setRequests(requests.filter(r => r.id !== requestId));
+    
     try {
+      console.log('Attempting to delete request:', requestId);
+      
       const { error } = await supabase
         .from('collection_verification_requests')
         .delete()
         .eq('id', requestId);
 
-      if (error) throw error;
+      if (error) {
+        console.error('Supabase delete error:', error);
+        console.error('Error code:', error.code);
+        console.error('Error status:', error.status);
+        // Restore the request if deletion failed
+        setRequests(previousRequests);
+        throw error;
+      }
+
+      console.log('Request deleted successfully:', requestId);
 
       toast({
         title: 'Request Deleted',
         description: 'Verification request has been removed',
       });
-
-      fetchRequests();
     } catch (error: any) {
       console.error('Error deleting request:', error);
+      console.error('Request ID:', requestId);
+      console.error('Error message:', error.message);
+      
+      // Restore the request on error
+      if (deletedRequest) {
+        setRequests(previousRequests);
+      }
+      
       toast({
         title: 'Delete Failed',
-        description: error.message || 'Failed to delete request',
+        description: error.message || 'Failed to delete request. Check console for details.',
         variant: 'destructive',
       });
     } finally {

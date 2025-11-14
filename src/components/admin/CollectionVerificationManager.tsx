@@ -209,24 +209,38 @@ export default function CollectionVerificationManager() {
     }
 
     try {
+      console.log('Attempting to delete request:', requestId);
+      console.log('Current status filter:', statusFilter);
+      
       const { error } = await supabase
         .from('collection_verification_requests')
         .delete()
         .eq('id', requestId);
 
-      if (error) throw error;
+      if (error) {
+        console.error('Supabase delete error:', error);
+        console.error('Error code:', error.code);
+        console.error('Error status:', error.status);
+        throw error;
+      }
 
+      console.log('Request deleted successfully:', requestId);
+      
       toast({
         title: 'Success',
         description: 'Verification request has been deleted',
       });
 
-      queryClient.invalidateQueries({ queryKey: ['verification-requests'] });
+      // Invalidate the query with the correct key that includes statusFilter
+      queryClient.invalidateQueries({ queryKey: ['verification-requests', statusFilter] });
     } catch (error: any) {
       console.error('Error deleting request:', error);
+      console.error('Request ID:', requestId);
+      console.error('Error message:', error.message);
+      
       toast({
         title: 'Error',
-        description: error.message || 'Failed to delete request',
+        description: error.message || 'Failed to delete request. Check console for details.',
         variant: 'destructive',
       });
     }
