@@ -50,6 +50,11 @@ const Index = () => {
             </div>
           </div>
         </div>
+
+        {/* Upcoming Projects Section */}
+        <div className="container px-4 mx-auto">
+          <UpcomingProjects />
+        </div>
       </div>
       <Footer />
     </div>
