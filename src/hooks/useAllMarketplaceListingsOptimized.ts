@@ -45,31 +45,64 @@ export const useAllMarketplaceListingsOptimized = () => {
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Fetch all active marketplace listings and auctions from blockchain with auto-refresh
-  const { data, isLoading, refetch } = useQuery({
-    queryKey: ['all-marketplace-listings-optimized', currentUserAddress],
+  const { data, isLoading, refetch, error } = useQuery({
+    queryKey: ['all-marketplace-listings-optimized'], // Removed currentUserAddress - marketplace data is public
     queryFn: async () => {
       // Get all NFTs owned by marketplace
-      const { data: marketplaceNFTs } = await supabase
-        .from('nft_metadata')
-        .select('*')
-        .eq('owner_address', MARKETPLACE_CONTRACT_ADDRESS.toLowerCase())
-        .order('token_id', { ascending: true });
+      let marketplaceNFTs = null;
+      let supabaseError = null;
+      
+      try {
+        const { data, error } = await supabase
+          .from('nft_metadata')
+          .select('*')
+          .eq('owner_address', MARKETPLACE_CONTRACT_ADDRESS.toLowerCase())
+          .order('token_id', { ascending: true });
+        
+        marketplaceNFTs = data;
+        supabaseError = error;
+        
+        if (error) {
+          console.error('Supabase query error:', error);
+          // Return empty data instead of failing completely
+          return { listings: [], auctions: [] };
+        }
+      } catch (e) {
+        console.error('Supabase connection error:', e);
+        return { listings: [], auctions: [] };
+      }
 
-      if (!marketplaceNFTs || !publicClient) return { listings: [], auctions: [] };
+      if (!marketplaceNFTs || !publicClient) {
+        console.warn('Missing marketplaceNFTs or publicClient', { 
+          hasNFTs: !!marketplaceNFTs, 
+          hasPubClient: !!publicClient,
+          nftCount: marketplaceNFTs?.length || 0
+        });
+        return { listings: [], auctions: [] };
+      }
 
       const activeListings: AllMarketplaceListing[] = [];
       const activeAuctions: AllMarketplaceAuction[] = [];
+      let successCount = 0;
+      let errorCount = 0;
 
       // Check each escrowed NFT for active listing or auction
       for (const nft of marketplaceNFTs) {
         try {
           // Check for listing
-          const listingData = await publicClient.readContract({
-            address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-            abi: MARKETPLACE_ABI,
-            functionName: 'listings',
-            args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
-          } as any) as readonly [string, bigint, string, bigint, boolean, boolean, string];
+          let listingData;
+          try {
+            listingData = await publicClient.readContract({
+              address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+              abi: MARKETPLACE_ABI,
+              functionName: 'listings',
+              args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
+            } as any) as readonly [string, bigint, string, bigint, boolean, boolean, string];
+          } catch (e) {
+            console.debug(`Failed to read listing for ${nft.collection_address}/${nft.token_id}:`, e);
+            errorCount++;
+            continue;
+          }
 
           const [, , seller, price, active, isPrivate, allowedBuyer] = listingData;
 
@@ -88,15 +121,23 @@ export const useAllMarketplaceListingsOptimized = () => {
                 attributes: Array.isArray(nft.attributes) ? nft.attributes : [],
               },
             });
+            successCount++;
           }
 
           // Check for auction
-          const auctionData = await publicClient.readContract({
-            address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-            abi: MARKETPLACE_ABI,
-            functionName: 'auctions',
-            args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
-          } as any) as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean, boolean, string];
+          let auctionData;
+          try {
+            auctionData = await publicClient.readContract({
+              address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+              abi: MARKETPLACE_ABI,
+              functionName: 'auctions',
+              args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
+            } as any) as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean, boolean, string];
+          } catch (e) {
+            console.debug(`Failed to read auction for ${nft.collection_address}/${nft.token_id}:`, e);
+            errorCount++;
+            continue;
+          }
 
           const [, , auctionSeller, minBid, highestBid, highestBidder, endTime, auctionActive, auctionIsPrivate, allowedBidder] = auctionData;
 
@@ -128,12 +169,15 @@ export const useAllMarketplaceListingsOptimized = () => {
                 attributes: Array.isArray(nft.attributes) ? nft.attributes : [],
               },
             });
+            successCount++;
           }
         } catch (err) {
           console.error(`Error checking listing/auction for ${nft.collection_address}/${nft.token_id}:`, err);
+          errorCount++;
         }
       }
 
+      console.log(`Marketplace query completed: ${activeListings.length} listings, ${activeAuctions.length} auctions, ${successCount} successes, ${errorCount} errors`);
       return { listings: activeListings, auctions: activeAuctions };
     },
     enabled: !!publicClient,
@@ -143,6 +187,11 @@ export const useAllMarketplaceListingsOptimized = () => {
 
   const listings = data?.listings || [];
   const auctions = data?.auctions || [];
+
+  // Log query errors for debugging
+  if (error) {
+    console.error('Marketplace listings query error:', error);
+  }
 
   // Refresh marketplace state
   const refresh = async () => {
