@@ -12,21 +12,19 @@ export function Spotlight() {
   const cards = spotlightCollections.map((collection) => {
     const isCustomUrl = collection.spotlight_action === "custom_url" && collection.spotlight_url;
     const link = isCustomUrl ? collection.spotlight_url! : `/profile/${collection.users?.wallet_address || "#"}`;
-    
+
     // Check if this is an advertisement or collection
     const isAdvertisement = collection.spotlight_type === "advertisement";
-    
+
     // Use custom fields for advertisements, fall back to collection data
-    const title = isAdvertisement && collection.spotlight_title 
-      ? collection.spotlight_title 
-      : collection.contract_name;
-    
-    const description = isAdvertisement && collection.spotlight_description
-      ? collection.spotlight_description
-      : `${collection.total_minted} / ${collection.max_supply} minted`;
-    
-    const buttonText = collection.spotlight_button_text 
-      || (isCustomUrl ? "Learn More" : "View Creator");
+    const title = isAdvertisement && collection.spotlight_title ? collection.spotlight_title : collection.contract_name;
+
+    const description =
+      isAdvertisement && collection.spotlight_description
+        ? collection.spotlight_description
+        : `${collection.total_minted} / ${collection.max_supply} minted`;
+
+    const buttonText = collection.spotlight_button_text || (isCustomUrl ? "Learn More" : "View Creator");
 
     return {
       title,
@@ -47,11 +45,11 @@ export function Spotlight() {
   // Auto-advance carousel
   useEffect(() => {
     if (cards.length === 0) return;
-    
+
     const timer = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % cards.length);
     }, 5000);
-    
+
     return () => clearInterval(timer);
   }, [cards.length]);
 
@@ -100,7 +98,7 @@ export function Spotlight() {
   }
 
   return (
-    <section className="relative mb-12 px-4 sm:px-6 lg:px-8 pt-8 md:pt-12 max-w-7xl mx-auto">
+    <section className="relative mb-12 px-4 sm:px-6 lg:px-4 pt-8 md:pt-12 max-w-7xl mx-auto">
       <div className="relative rounded-2xl overflow-hidden">
         <div className="relative aspect-[16/9] md:aspect-[21/9] w-full">
           {cards.map((card, index) => (
@@ -112,11 +110,7 @@ export function Spotlight() {
             >
               {/* Background Image */}
               <div className="absolute inset-0">
-                <img 
-                  src={card.img} 
-                  alt={card.title} 
-                  className="w-full h-full object-cover object-center"
-                />
+                <img src={card.img} alt={card.title} className="w-full h-full object-cover object-center" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
               </div>
 
@@ -131,10 +125,10 @@ export function Spotlight() {
                 <div className="flex items-center gap-2 mb-2">
                   <h2 className="text-2xl md:text-4xl lg:text-5xl font-bold">{card.title}</h2>
                   {!card.isAdvertisement && card.isVerifiedCollection && (
-                    <img 
-                      src="https://imgur.com/2OGgRaf.png" 
-                      alt="Verified Collection" 
-                      className="h-5 w-5 md:h-7 md:w-7 shrink-0" 
+                    <img
+                      src="https://imgur.com/2OGgRaf.png"
+                      alt="Verified Collection"
+                      className="h-5 w-5 md:h-7 md:w-7 shrink-0"
                     />
                   )}
                 </div>
@@ -143,10 +137,10 @@ export function Spotlight() {
                 <div className="flex items-center gap-2 mb-4">
                   <p className="text-sm md:text-lg opacity-90">{card.price}</p>
                   {card.isVerifiedCreator && (
-                    <img 
-                      src="https://imgur.com/XnJjBmi.png" 
-                      alt="Verified Creator" 
-                      className="h-4 w-4 md:h-5 md:w-5 shrink-0" 
+                    <img
+                      src="https://imgur.com/XnJjBmi.png"
+                      alt="Verified Creator"
+                      className="h-4 w-4 md:h-5 md:w-5 shrink-0"
                     />
                   )}
                 </div>
