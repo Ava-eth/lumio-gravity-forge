@@ -203,6 +203,35 @@ export default function CollectionVerificationManager() {
     });
   };
 
+  const handleDeleteRequest = async (requestId: string) => {
+    if (!confirm('Are you sure you want to delete this verification request? This action cannot be undone.')) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('collection_verification_requests')
+        .delete()
+        .eq('id', requestId);
+
+      if (error) throw error;
+
+      toast({
+        title: 'Success',
+        description: 'Verification request has been deleted',
+      });
+
+      queryClient.invalidateQueries({ queryKey: ['verification-requests'] });
+    } catch (error: any) {
+      console.error('Error deleting request:', error);
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to delete request',
+        variant: 'destructive',
+      });
+    }
+  };
+
   // Handle successful blockchain transaction
   useEffect(() => {
     if (isSuccess && selectedRequest && !updateStatusMutation.isPending) {
@@ -327,6 +356,17 @@ export default function CollectionVerificationManager() {
                               <XCircle className="w-4 h-4" />
                             </Button>
                           </div>
+                        )}
+                        {(request.status === 'approved' || request.status === 'rejected') && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleDeleteRequest(request.id)}
+                            className="text-destructive hover:text-destructive"
+                            title="Delete this request"
+                          >
+                            <XCircle className="w-4 h-4" />
+                          </Button>
                         )}
                       </TableCell>
                     </TableRow>
