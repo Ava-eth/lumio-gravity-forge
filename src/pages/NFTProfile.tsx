@@ -80,6 +80,18 @@ export default function NFTProfile() {
   const { buyNFT, isPending: lumioIsPending, listNFT, createAuction } = lumioMarketplace;
   const isPending = isLumioCollection ? lumioIsPending : openMarketplace.isPending;
   
+  // Check verification status for external collections
+  const { data: isVerifiedOnChain } = useReadContract({
+    address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+    abi: OPEN_MARKET_CONFIG.abi,
+    functionName: 'verifiedCollections',
+    args: [collectionAddress as `0x${string}`],
+    chainId: gravityChain.id,
+    query: {
+      enabled: !isLumioCollection && !!collectionAddress,
+    }
+  });
+  
   // Fetch Open Market listings to find listId for this NFT
   const { listings: openMarketListings } = useOpenMarketListings();
   
@@ -499,10 +511,24 @@ export default function NFTProfile() {
               )}
 
               {isOwner && !isListed && (
-                <Button onClick={() => setIsListingOpen(true)} size="lg" className="w-full">
-                  <DollarSign className="w-5 h-5 mr-2" />
-                  List NFT for Sale
-                </Button>
+                <>
+                  {/* For external collections, only show listing button if verified on-chain */}
+                  {(isLumioCollection || isVerifiedOnChain) ? (
+                    <Button onClick={() => setIsListingOpen(true)} size="lg" className="w-full">
+                      <DollarSign className="w-5 h-5 mr-2" />
+                      List NFT for Sale
+                    </Button>
+                  ) : (
+                    <div className="p-4 bg-orange-500/10 border border-orange-500/20 rounded-lg text-center">
+                      <p className="text-sm font-medium text-orange-600 dark:text-orange-400">
+                        Collection must be verified on-chain before listing
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Request verification below if you haven't already
+                      </p>
+                    </div>
+                  )}
+                </>
               )}
 
               {isOwner && isListed && (
