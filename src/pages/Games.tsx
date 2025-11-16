@@ -23,7 +23,7 @@ export default function Games() {
   const filteredGames = selectedGenre === "all" ? demoGames : demoGames.filter((game) => game.genre === selectedGenre);
 
   return (
-    <div className="min-h-screen bg-background">
+    <PageBackground>
       <Navbar />
 
       {/* Hero Section */}
@@ -124,6 +124,6 @@ export default function Games() {
           </div>
         </div>
       </div>
-    </div>
+    </PageBackground>
   );
 }

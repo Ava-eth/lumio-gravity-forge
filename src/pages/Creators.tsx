@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { useCreatorsWithStats } from "@/hooks/useCreatorsWithStats";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
+import { PageBackground } from "@/components/layout/PageBackground";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
 import { CreatorsCarousel } from "@/components/sections/creators-carousel";
 
@@ -17,7 +18,7 @@ export default function Creators() {
     window.scrollTo(0, 0);
   }, []);
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <PageBackground>
       <Navbar />
 
       {/* Featured Creators Carousel - Replaces Header */}
@@ -43,6 +44,6 @@ export default function Creators() {
       </div>
 
       <Footer />
-    </div>
+    </PageBackground>
   );
 }

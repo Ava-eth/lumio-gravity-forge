@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useReadContract, usePublicClient, useWriteContract } from "wagmi";
 import { Helmet } from "react-helmet-async";
 import { Navbar } from "@/components/layout/navbar";
+import { PageBackground } from "@/components/layout/PageBackground";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -384,17 +385,19 @@ export default function NFTProfile() {
 
   if (!metadata) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin w-12 h-12 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4" />
-          <p className="text-muted-foreground">Loading NFT...</p>
+      <PageBackground>
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">
+            <div className="animate-spin w-12 h-12 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4" />
+            <p className="text-muted-foreground">Loading NFT...</p>
+          </div>
         </div>
-      </div>
+      </PageBackground>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <PageBackground>
       {metadata && (
         <Helmet>
           <title>{metadata.name} - Lumio NFT Marketplace</title>
@@ -811,6 +814,6 @@ export default function NFTProfile() {
           />
         </DialogContent>
       </Dialog>
-    </div>
+    </PageBackground>
   );
 }

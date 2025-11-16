@@ -18,6 +18,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useUserDataByWallet } from "@/hooks/useSecureUserData";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
+import { PageBackground } from "@/components/layout/PageBackground";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -1351,7 +1352,7 @@ export default function Profile() {
           </div>;
     }
   };
-  return <div className="min-h-screen bg-background w-full">
+  return <PageBackground className="w-full">
       <Navbar />
       
       {/* Different layout based on whether viewing own profile or someone else's */}
@@ -1382,5 +1383,5 @@ export default function Profile() {
       )}
       
       <Footer />
-    </div>;
+    </PageBackground>;
 }

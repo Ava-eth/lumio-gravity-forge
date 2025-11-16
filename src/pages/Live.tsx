@@ -96,7 +96,7 @@ const Live = () => {
         <Footer />
       </div>;
   }
-  return <div className="min-h-screen bg-background flex flex-col">
+  return <PageBackground>
       <Navbar />
 
       {/* Upcoming Projects (reuse homepage enhanced component for parity) */}
@@ -193,6 +193,6 @@ const Live = () => {
       </section>
 
       <Footer />
-    </div>;
+    </PageBackground>;
 };
 export default Live;
