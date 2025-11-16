@@ -1967,6 +1967,15 @@ export type Database = {
           wallet_address: string
         }[]
       }
+      get_collection_price_changes: {
+        Args: never
+        Returns: {
+          collection_address: string
+          price_change_1h: number
+          price_change_24h: number
+          price_change_7d: number
+        }[]
+      }
       get_collection_statistics: {
         Args: never
         Returns: {
@@ -2134,31 +2143,6 @@ export type Database = {
           subject: string
           ticket_id: string
           unread_admin_messages: number
-        }[]
-      }
-      get_user_activities: {
-        Args: { p_user_wallet: string }
-        Returns: {
-          activity_type: string
-          buyer_address: string
-          collection_address: string
-          collection_id: string
-          collection_name: string
-          created_at: string
-          currency: string
-          from_address: string
-          id: string
-          nft_id: string
-          nft_image_url: string
-          nft_name: string
-          price: number
-          seller_address: string
-          to_address: string
-          token_id: number
-          transaction_hash: string
-          user_display_name: string
-          user_id: string
-          user_wallet: string
         }[]
       }
       get_user_activities_with_privacy: {
