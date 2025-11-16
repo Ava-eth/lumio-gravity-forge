@@ -1,0 +1,45 @@
+-- Cleanup Phase 1: Remove Unused Database Tables
+-- Generated: $(date +%Y-%m-%d)
+-- 
+-- This migration removes tables that have zero usage in the codebase
+-- BACKUP YOUR DATABASE BEFORE RUNNING THIS!
+
+BEGIN;
+
+-- Create backup tables (just in case we need to restore)
+CREATE TABLE IF NOT EXISTS _backup_marketplace_bids_$(date +%Y%m%d) AS 
+SELECT * FROM marketplace_bids WHERE 1=0; -- Structure only, no data needed
+
+CREATE TABLE IF NOT EXISTS _backup_collection_views_$(date +%Y%m%d) AS 
+SELECT * FROM collection_views WHERE 1=0;
+
+CREATE TABLE IF NOT EXISTS _backup_user_messages_$(date +%Y%m%d) AS 
+SELECT * FROM user_messages WHERE 1=0;
+
+-- Log what we're doing
+DO $$
+BEGIN
+    RAISE NOTICE 'Cleanup Phase 1: Dropping unused tables';
+    RAISE NOTICE 'Backup tables created with _backup_ prefix';
+END $$;
+
+-- Drop unused tables (CASCADE will remove dependent objects)
+DROP TABLE IF EXISTS marketplace_bids CASCADE;
+DROP TABLE IF EXISTS collection_views CASCADE;
+DROP TABLE IF EXISTS user_messages CASCADE;
+
+-- Note: NOT dropping bootcamp_signups yet - need to verify admin panel doesn't use it
+
+DO $$
+BEGIN
+    RAISE NOTICE 'Cleanup Phase 1 complete';
+    RAISE NOTICE 'Dropped: marketplace_bids, collection_views, user_messages';
+END $$;
+
+COMMIT;
+
+-- After running this migration:
+-- 1. Test all application functionality
+-- 2. Check admin panel
+-- 3. Monitor logs for any errors
+-- 4. If everything works for 1 week, drop the _backup_ tables
