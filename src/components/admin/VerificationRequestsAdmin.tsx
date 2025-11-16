@@ -272,8 +272,6 @@ export function VerificationRequestsAdmin() {
 
       if (error) {
         console.error('Supabase delete error:', error);
-        console.error('Error code:', error.code);
-        console.error('Error status:', error.status);
         // Restore the request if deletion failed
         setRequests(previousRequests);
         throw error;
