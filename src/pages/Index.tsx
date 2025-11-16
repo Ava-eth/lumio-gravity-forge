@@ -5,6 +5,7 @@ import { Footer } from "@/components/layout/footer";
 import TrendingCollectionsChart from "@/components/sections/TrendingCollectionsChart";
 import { NFTSortedList } from "@/components/collections/NFTSortedList";
 import { OnboardingDialog } from "@/components/onboarding/OnboardingDialog";
+import { PageBackground } from "@/components/layout/PageBackground";
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 const Index = () => {
@@ -23,11 +24,7 @@ const Index = () => {
     }
   }, [location]);
   return (
-    <div
-      className="min-h-screen flex flex-col
-                 bg-[url('https://imgur.com/2EkoEgp.png')] 
-                 bg-cover bg-center bg-fixed bg-no-repeat"
-    >
+    <PageBackground>
       <Navbar />
 
       {/* Onboarding Dialog for new users */}
@@ -57,7 +54,7 @@ const Index = () => {
         </div>
       </div>
       <Footer />
-    </div>
+    </PageBackground>
   );
 };
 export default Index;
