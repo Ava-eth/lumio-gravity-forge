@@ -242,6 +242,51 @@ export function AboutUsEditorNew() {
     updateBlocks(sectionId, reordered);
   };
 
+  const moveSection = async (sectionId: string, direction: 'up' | 'down') => {
+    const index = sections.findIndex(s => s.section_id === sectionId);
+    if (index === -1) return;
+    
+    const newIndex = direction === 'up' ? index - 1 : index + 1;
+    if (newIndex < 0 || newIndex >= sections.length) return;
+
+    const reordered = [...sections];
+    [reordered[index], reordered[newIndex]] = [reordered[newIndex], reordered[index]];
+    
+    // Update section_order for all affected sections
+    const updates = reordered.map((section, idx) => ({
+      section_id: section.section_id,
+      section_order: idx + 1
+    }));
+
+    try {
+      setSaving(true);
+      const response = await fetch(
+        `https://qgpfqigfgnlexepgkncd.supabase.co/functions/v1/${FUNCTION_NAME}`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+            'x-admin-wallet': address || ''
+          },
+          body: JSON.stringify({ action: 'reorder', updates })
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error('Failed to reorder sections');
+      }
+
+      await fetchSections();
+      toast.success('Sections reordered successfully');
+    } catch (error) {
+      console.error('Error reordering sections:', error);
+      toast.error('Failed to reorder sections');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const insertImage = () => {
     if (!imageUrl || !currentSectionId) return;
     
@@ -646,7 +691,29 @@ export function AboutUsEditorNew() {
             {sections.map((section) => (
               <TabsContent key={section.section_id} value={section.section_id} className="space-y-4">
                 <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-lg font-semibold">{section.section_label}</h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-lg font-semibold">{section.section_label}</h3>
+                    <div className="flex gap-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => moveSection(section.section_id, 'up')}
+                        disabled={sections.findIndex(s => s.section_id === section.section_id) === 0}
+                        title="Move section up"
+                      >
+                        <ChevronUp className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => moveSection(section.section_id, 'down')}
+                        disabled={sections.findIndex(s => s.section_id === section.section_id) === sections.length - 1}
+                        title="Move section down"
+                      >
+                        <ChevronDown className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
                   <div className="flex gap-2">
                     <Dialog open={imageDialogOpen} onOpenChange={setImageDialogOpen}>
                       <DialogTrigger asChild>
