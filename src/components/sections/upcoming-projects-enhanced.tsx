@@ -22,7 +22,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWallet } from "@/hooks/useWallet";
 import { useToast } from "@/hooks/use-toast";
-import { Calendar, Users, Heart, Clock, Twitter, Globe, MessageCircle, ExternalLink, Sparkles, TrendingUp } from "lucide-react";
+import { Calendar, Users, Heart, Clock, Twitter, Globe, MessageCircle, ExternalLink, TrendingUp } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 interface UpcomingProject {
   id: string;
@@ -225,7 +225,7 @@ export function UpcomingProjects() {
     return <section className="relative px-4 py-12 pb-16">
         <div className="text-center mb-10">
           <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl flex items-center justify-center gap-2">
-            <Sparkles className="w-8 h-8 text-primary" />
+            
             Coming to Lumio
           </h2>
           <p className="text-muted-foreground mt-2">
