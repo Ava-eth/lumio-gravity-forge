@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
-import { PageBackground } from "@/components/layout/PageBackground";
 import { useBlockchainCollectionStats } from "@/hooks/useBlockchainCollectionStats";
 import { useCollectionNFTs } from "@/hooks/useCollectionNFTs";
 import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
@@ -144,20 +143,20 @@ const CollectionProfile = () => {
 
   if (isLoading) {
     return (
-      <PageBackground>
+      <div className="min-h-screen bg-background flex flex-col">
         <Navbar />
         <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 flex-1">
           <Skeleton className="h-64 w-full rounded-lg" />
           <Skeleton className="h-96 w-full rounded-lg" />
         </main>
         <Footer />
-      </PageBackground>
+      </div>
     );
   }
 
   if (!collection) {
     return (
-      <PageBackground>
+      <div className="min-h-screen bg-background flex flex-col">
         <Navbar />
         <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1">
           <div className="text-center py-12">
@@ -172,12 +171,12 @@ const CollectionProfile = () => {
           </div>
         </main>
         <Footer />
-      </PageBackground>
+      </div>
     );
   }
 
   return (
-    <PageBackground>
+    <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
 
       <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 flex-1">
@@ -415,7 +414,7 @@ const CollectionProfile = () => {
       </main>
 
       <Footer />
-    </PageBackground>
+    </div>
   );
 };
 

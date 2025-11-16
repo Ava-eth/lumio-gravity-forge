@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
-import { PageBackground } from "@/components/layout/PageBackground";
 import { HorizontalNFTGrid } from "@/components/collections/HorizontalNFTGrid";
 import { useAllMarketplaceListings } from "@/hooks/useAllMarketplaceListings";
 import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
@@ -133,7 +132,7 @@ const Collections = () => {
   // 🧱 UI
   // ==============================
   return (
-    <PageBackground>
+    <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
 
       <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 lg:space-y-12 flex-1">
@@ -253,7 +252,7 @@ const Collections = () => {
       </main>
 
       <Footer />
-    </PageBackground>
+    </div>
   );
 };
 
