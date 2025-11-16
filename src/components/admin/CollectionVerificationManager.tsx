@@ -235,8 +235,6 @@ export default function CollectionVerificationManager() {
 
       if (error) {
         console.error('Supabase delete error:', error);
-        console.error('Error code:', error.code);
-        console.error('Error status:', error.status);
         throw error;
       }
 
