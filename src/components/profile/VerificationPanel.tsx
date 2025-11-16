@@ -7,7 +7,6 @@ import { useAccount } from "wagmi";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
-// import confetti from 'canvas-confetti';
 import VerifiedBadge from "@/components/ui/verified-badge";
 export default function VerificationPanel() {
   const { address } = useAccount();
@@ -44,17 +43,10 @@ export default function VerificationPanel() {
       userData.discord_id;
 
     if (allRequirementsMet) {
-      // Poll for verification status update from the database trigger
       const pollInterval = setInterval(async () => {
         const result = await refetch();
         
         if (result.data?.is_verified_creator) {
-          // confetti({
-          //   particleCount: 100,
-          //   spread: 70,
-          //   origin: { y: 0.6 }
-          // });
-          
           toast({
             title: "🎉 Congratulations!",
             description: "You are now a verified creator!",
@@ -62,9 +54,8 @@ export default function VerificationPanel() {
           
           clearInterval(pollInterval);
         }
-      }, 2000); // Poll every 2 seconds
+      }, 2000);
 
-      // Clean up after 30 seconds
       const timeout = setTimeout(() => clearInterval(pollInterval), 30000);
       
       return () => {
@@ -94,7 +85,6 @@ export default function VerificationPanel() {
       if (error) throw error;
 
       if (data.verified) {
-        // Trigger confetti celebration
         const duration = 3000;
         const animationEnd = Date.now() + duration;
         const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 9999 };
@@ -111,17 +101,6 @@ export default function VerificationPanel() {
           }
 
           const particleCount = 50 * (timeLeft / duration);
-
-          // confetti({
-          //   ...defaults,
-          //   particleCount,
-          //   origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 }
-          // });
-          // confetti({
-          //   ...defaults,
-          //   particleCount,
-          //   origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 }
-          // });
         }, 250);
 
         toast({

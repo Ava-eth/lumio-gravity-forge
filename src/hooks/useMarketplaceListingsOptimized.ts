@@ -128,7 +128,6 @@ export const useMarketplaceListingsOptimized = (userAddress?: string) => {
     enabled: !!userAddress && !!publicClient,
   });
 
-  // Refresh: sync marketplace-owned NFTs with metadata
   const refresh = async () => {
     if (!publicClient) {
       toast.error('Not connected to network');

@@ -42,22 +42,10 @@ export function useActivity() {
     queryFn: async () => {
       if (!address) return [];
       
-      // TODO: Re-enable when get_user_activities function is created in database
-      // Get user's activities using the database function
-      // const { data, error } = await supabase.rpc('get_user_activities', { 
-      //   p_user_wallet: address 
-      // });
-      
-      // if (error) {
-      //   console.error('Error fetching activities:', error);
-      //   return [];
-      // }
-      
-      // return (data || []) as Activity[];
       return [];
     },
     enabled: !!address,
-    staleTime: 30000, // Consider data fresh for 30 seconds
+    staleTime: 30000,
   });
 
   // Real-time subscription for activity updates

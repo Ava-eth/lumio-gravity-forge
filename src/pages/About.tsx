@@ -88,7 +88,6 @@ const About = () => {
             setBanner({ image_url: imageBlock.content.url, alt_text: imageBlock.content.alt });
           }
         } else {
-          // Old format
           setBanner(contentObj as { image_url: string; alt_text: string });
         }
       }

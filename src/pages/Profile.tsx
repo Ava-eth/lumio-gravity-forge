@@ -194,14 +194,12 @@ export default function Profile() {
     enabled: profileContracts.length > 0
   });
 
-  // Use 100% LEGACY (Direct Blockchain) - No caching, always fresh
   const {
     nfts: legacyWalletNFTs,
     loading: isLoadingLegacy,
     refetch: refetchLegacy,
   } = useWalletNFTs(targetAddress);
 
-  // NEW: Use enriched NFTs from database with marketplace data (like CollectionProfile)
   const {
     data: enrichedNFTs = [],
     isLoading: isLoadingEnriched,
@@ -242,7 +240,6 @@ export default function Profile() {
       isAuction: false,
     }));
 
-    // Combine: enriched NFTs first (they have marketplace data), then unique legacy NFTs
     return [...enrichedNFTs, ...legacyAsEnriched];
   }, [enrichedNFTs, legacyWalletNFTs, targetAddress]);
 
@@ -357,7 +354,6 @@ export default function Profile() {
       }
     }
 
-    // data:application/json;base64,
     if (tokenURI.startsWith("data:application/json;base64,")) {
       try {
         const b64 = tokenURI.split(",")[1];
@@ -369,7 +365,6 @@ export default function Profile() {
       }
     }
 
-    // IPFS
     if (tokenURI.startsWith("ipfs://")) {
       const path = tokenURI.replace(/^ipfs:\/\//, "");
       const gateways = [(p: string) => `https://dweb.link/ipfs/${p}`, (p: string) => `https://cloudflare-ipfs.com/ipfs/${p}`, (p: string) => `https://ipfs.io/ipfs/${p}`];

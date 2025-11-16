@@ -85,8 +85,6 @@ const CollectionProfile = () => {
         if (found) {
           setCollection(found);
           
-          // Priority: display_image > collection_image from stats
-          // Convert Imgur URLs to avoid CORS issues
           const displayImg = convertImgurUrl(contractData?.display_image);
           const collectionImg = convertImgurUrl(found.collection_image);
           
