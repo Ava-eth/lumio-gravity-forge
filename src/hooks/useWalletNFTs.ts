@@ -153,15 +153,10 @@ export const useWalletNFTs = (walletAddress?: string) => {
                   let metadataUrl = '';
                   let imageUrl = '';
 
-                  // Only try to fetch metadata if contract has baseURI
                   if (hasMetadata) {
-                    // Construct metadata URL from baseURI (baseURI already has trailing /)
-                    // Format: baseURI + tokenId + .json (e.g., ipfs://CID/0.json)
                     metadataUrl = `${baseURI}${tokenId}.json`;
                     
-                    // Fetch metadata
                     try {
-                      // Convert IPFS URI to HTTP gateway URL
                       const httpUrl = metadataUrl.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
                       
                       console.log(`📄 Fetching metadata from: ${httpUrl}`);

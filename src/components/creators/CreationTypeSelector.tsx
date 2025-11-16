@@ -44,7 +44,6 @@ export function CreationTypeSelector() {
     description: '',
     baseURI: '',
     royaltyFee: 500,
-    // 5%
     royaltyReceiver: address || '',
     mintPrice: '0.1',
     maxSupply: 10000

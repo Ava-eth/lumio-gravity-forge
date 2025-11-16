@@ -108,8 +108,7 @@ export function useCreatorsWithStats() {
                   const activePrices: number[] = [];
                   listings.forEach((listing: any) => {
                     if (listing && listing[4]) {
-                      // active = index 4
-                      const price = Number(formatEther(listing[3])); // price = index 3
+                      const price = Number(formatEther(listing[3]));
                       if (price > 0) {
                         activePrices.push(price);
                       }
