@@ -260,22 +260,19 @@ export function AboutUsEditorNew() {
 
     try {
       setSaving(true);
-      const response = await fetch(
-        `https://qgpfqigfgnlexepgkncd.supabase.co/functions/v1/${FUNCTION_NAME}`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-            'x-admin-wallet': address || ''
-          },
-          body: JSON.stringify({ action: 'reorder', updates })
+      
+      // Use supabase.functions.invoke instead of raw fetch
+      const { data, error } = await supabase.functions.invoke(FUNCTION_NAME, {
+        body: { 
+          action: 'reorder', 
+          updates 
+        },
+        headers: {
+          'x-admin-wallet': address || ''
         }
-      );
+      });
 
-      if (!response.ok) {
-        throw new Error('Failed to reorder sections');
-      }
+      if (error) throw error;
 
       await fetchSections();
       toast.success('Sections reordered successfully');
