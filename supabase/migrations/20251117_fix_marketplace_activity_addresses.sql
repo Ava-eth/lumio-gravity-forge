@@ -25,7 +25,7 @@ BEGIN
   -- Match with marketplace_items to find the correct seller
   WITH correct_sellers AS (
     SELECT 
-      a.activity_id,
+      a.id,
       mi.seller_wallet_address as correct_seller
     FROM activities a
     LEFT JOIN marketplace_items mi 
@@ -44,7 +44,7 @@ BEGIN
     seller_address = cs.correct_seller,
     updated_at = NOW()
   FROM correct_sellers cs
-  WHERE a.activity_id = cs.activity_id;
+  WHERE a.id = cs.id;
   
   GET DIAGNOSTICS rows_fixed = ROW_COUNT;
   RAISE NOTICE 'Fixed % activities with incorrect seller addresses', rows_fixed;
