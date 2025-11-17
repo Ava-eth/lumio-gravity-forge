@@ -1,11 +1,7 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { TrendingUp, ChevronRight, ChevronLeft, ChevronDown } from "lucide-react";
-import { useAllCollectionStats } from "@/hooks/useCollectionStatsHelper";
-import { useAllMarketplaceListings } from "@/hooks/useAllMarketplaceListings";
-import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
-import { useCollectionPriceChanges } from "@/hooks/useCollectionPriceChanges";
-import { useCollectionMetadata } from "@/hooks/useCollectionMetadata";
+import { useBlockchainCollectionStats } from "@/hooks/useBlockchainCollectionStats";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,7 +10,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { formatEther } from "viem";
 
 const COLLECTIONS_PER_PAGE = 5;
 
@@ -25,99 +20,35 @@ export default function TrendingCollectionsChart() {
   const [currentPage, setCurrentPage] = useState(1);
   const [timeframe, setTimeframe] = useState<Timeframe>('24h');
   
-  // Use the fast helper contract for collection metadata
-  const { data: rawCollections, isLoading: statsLoading, error } = useAllCollectionStats();
-  
-  // Get actual marketplace listings to calculate floor prices
-  const { listings: lumioListings, loading: lumioLoading } = useAllMarketplaceListings();
-  const { listings: openListings, loading: openLoading } = useOpenMarketListings();
-  
-  // Get price changes from lightweight database function
-  const { data: priceChangesMap, isLoading: priceChangesLoading } = useCollectionPriceChanges();
-  
-  // Get collection metadata (display_image, is_verified) from database
-  const { data: metadataMap, isLoading: metadataLoading } = useCollectionMetadata();
+  // Use same data source as creators carousel for consistency
+  const { data: collections, isLoading, error } = useBlockchainCollectionStats();
 
-  const isLoading = statsLoading || lumioLoading || openLoading || metadataLoading;
+  // Remove duplicates and sort collections
+  const uniqueCollections = useMemo(() => {
+    if (!collections) return [];
 
-  // Transform the data and calculate real floor prices from actual listings
-  const collections = useMemo(() => {
-    if (!rawCollections) return [];
+    // Remove duplicates by collection address
+    const unique = Array.from(
+      new Map(collections.map(c => [c.collection_address, c])).values()
+    );
 
-    return rawCollections.map((col) => {
-      const collectionAddress = col.collectionAddress.toLowerCase();
-      
-      // Find all listings for this collection from both marketplaces
-      const collectionLumioListings = lumioListings.filter(
-        (listing) => listing.collection.toLowerCase() === collectionAddress
-      );
-      const collectionOpenListings = openListings.filter(
-        (listing) => listing.token.toLowerCase() === collectionAddress && listing.isActive
-      );
-      
-      // Calculate real floor price from actual listings
-      let realFloorPrice = 0;
-      const allPrices: number[] = [];
-      
-      // Add Lumio marketplace prices
-      collectionLumioListings.forEach((listing) => {
-        allPrices.push(parseFloat(formatEther(listing.price)));
-      });
-      
-      // Add Open marketplace prices
-      collectionOpenListings.forEach((listing) => {
-        allPrices.push(parseFloat(formatEther(BigInt(listing.pricePerUnit))));
-      });
-      
-      // Get the minimum price as floor
-      if (allPrices.length > 0) {
-        realFloorPrice = Math.min(...allPrices);
-      }
-      
-      // Get price changes from the map
-      const priceChanges = priceChangesMap?.get(collectionAddress) || {
-        price_change_1h: 0,
-        price_change_24h: 0,
-        price_change_7d: 0,
-      };
-      
-      // Get metadata from database (display_image, is_verified)
-      const metadata = metadataMap?.get(collectionAddress);
-      
-      return {
-        collection_address: col.collectionAddress,
-        collection_name: col.name || 'Unknown Collection',
-        collection_image: metadata?.display_image || '', 
-        floor_price: realFloorPrice,
-        total_supply: Number(col.totalSupply),
-        total_holders: Number(col.totalHolders),
-        listed_count: collectionLumioListings.length + collectionOpenListings.length,
-        is_verified: metadata?.is_verified || false,
-        // Real price changes from database
-        price_change_1h: priceChanges.price_change_1h,
-        price_change_24h: priceChanges.price_change_24h,
-        price_change_7d: priceChanges.price_change_7d,
-      };
-    }).sort((a, b) => {
-      // Sort by floor price descending
+    // Sort by floor price, then listed count
+    return unique.sort((a, b) => {
       if (b.floor_price !== a.floor_price) return b.floor_price - a.floor_price;
-      // Then by listed count
       if (b.listed_count !== a.listed_count) return b.listed_count - a.listed_count;
-      // Then by holders
       if (b.total_holders !== a.total_holders) return b.total_holders - a.total_holders;
-      // Then by supply
       return b.total_supply - a.total_supply;
     });
-  }, [rawCollections, lumioListings, openListings, priceChangesMap, metadataMap]);
+  }, [collections]);
 
   // Limit to 5 collections on mobile, show all on desktop
-  const displayedCollections = collections?.slice(0, 5) || [];
+  const displayedCollections = uniqueCollections?.slice(0, 5) || [];
   
   // Pagination calculations (for desktop - if needed in future)
-  const totalPages = collections ? Math.ceil(collections.length / COLLECTIONS_PER_PAGE) : 0;
+  const totalPages = uniqueCollections ? Math.ceil(uniqueCollections.length / COLLECTIONS_PER_PAGE) : 0;
   const startIndex = (currentPage - 1) * COLLECTIONS_PER_PAGE;
   const endIndex = startIndex + COLLECTIONS_PER_PAGE;
-  const currentCollections = collections?.slice(startIndex, endIndex) || [];
+  const currentCollections = uniqueCollections?.slice(startIndex, endIndex) || [];
 
   const handleNextPage = () => {
     if (currentPage < totalPages) {
@@ -162,13 +93,13 @@ export default function TrendingCollectionsChart() {
         </div>
         <div className="text-center py-12">
           <p className="text-red-500 mb-2">Error loading collection data</p>
-          <p className="text-sm text-muted-foreground">{error?.message || 'Please try again later'}</p>
+          <p className="text-sm text-muted-foreground">{error || 'Please try again later'}</p>
         </div>
       </section>
     );
   }
 
-  if (!collections || collections.length === 0) {
+  if (!uniqueCollections || uniqueCollections.length === 0) {
     return (
       <section className="relative py-6 space-y-4">
         <div className="text-center py-12 text-muted-foreground">
@@ -224,10 +155,9 @@ export default function TrendingCollectionsChart() {
               const globalIndex = startIndex + i;
               
               // Get the appropriate price change based on timeframe
-              const priceChange = timeframe === '1h' ? col.price_change_1h :
-                                  timeframe === '24h' ? col.price_change_24h : 
-                                  timeframe === '3d' ? col.price_change_24h : // Use 24h for 3d as fallback
-                                  col.price_change_7d;
+              const priceChange = timeframe === '24h' ? col.volume_change_24h : 
+                                  timeframe === '3d' ? col.volume_change_24h : // Use 24h for 3d as fallback
+                                  col.volume_change_7d;
               const isPositive = priceChange >= 0;
               
               return (
@@ -297,10 +227,9 @@ export default function TrendingCollectionsChart() {
         {/* Collection Cards */}
         {displayedCollections.map((col, i) => {
           // Get the appropriate price change based on timeframe
-          const priceChange = timeframe === '1h' ? col.price_change_1h :
-                              timeframe === '24h' ? col.price_change_24h : 
-                              timeframe === '3d' ? col.price_change_24h : // Use 24h for 3d as fallback
-                              col.price_change_7d;
+          const priceChange = timeframe === '24h' ? col.volume_change_24h : 
+                              timeframe === '3d' ? col.volume_change_24h : // Use 24h for 3d as fallback
+                              col.volume_change_7d;
           const isPositive = priceChange >= 0;
           
           return (
