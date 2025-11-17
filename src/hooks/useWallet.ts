@@ -63,7 +63,7 @@ export const useWalletConnection = () => {
       const { data, error } = await supabase
         .from('users')
         .select('*')
-        .eq('wallet_address', walletAddress)
+        .eq('wallet_address', walletAddress.toLowerCase())
         .single();
 
       console.log('User fetch result:', { data, error, code: error?.code });
@@ -71,7 +71,7 @@ export const useWalletConnection = () => {
       if (error && error.code === 'PGRST116') {
         // User doesn't exist, create new profile
         console.log('User not found, creating new profile');
-        const created = await createUserProfile(walletAddress);
+        const created = await createUserProfile(walletAddress.toLowerCase());
         // After creating, fetch the user data again (max 1 retry)
         if (retryCount < 1 && created) {
           console.log('Retrying fetch after user creation...');
@@ -97,14 +97,14 @@ export const useWalletConnection = () => {
       // Fetch and update .g domain if user doesn't have one set or has default name
       if (!data.display_name || data.display_name.startsWith('User 0x')) {
         console.log('Checking for .g domain for user...');
-        const result = await fetchAndUpdateGDomain(walletAddress);
+        const result = await fetchAndUpdateGDomain(walletAddress.toLowerCase());
         
         if (result?.success && result.domainName) {
           // Refresh user data to get updated display name
           const { data: updatedUser } = await supabase
             .from('users')
             .select('*')
-            .eq('wallet_address', walletAddress)
+            .eq('wallet_address', walletAddress.toLowerCase())
             .single();
           if (updatedUser) setUser(updatedUser);
         }
@@ -123,7 +123,7 @@ export const useWalletConnection = () => {
       const { data, error } = await supabase
         .from('users')
         .insert([{
-          wallet_address: walletAddress,
+          wallet_address: walletAddress.toLowerCase(),
           display_name: displayName,
           bio: '',
           avatar_url: '',
