@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useWallet } from '@/hooks/useWallet';
+import { useNFTCollection } from '@/hooks/useNFTCollection';
 import { Trash2, Upload, UserPlus, Loader2, Shield, FileUp, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 interface ContractWhitelistManagerProps {
@@ -18,6 +19,7 @@ interface ContractWhitelistManagerProps {
 export function ContractWhitelistManager({ contractAddress, contractName }: ContractWhitelistManagerProps) {
   const { toast } = useToast();
   const { address } = useWallet();
+  const { updateWhitelist } = useNFTCollection(contractAddress);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [whitelistAddress, setWhitelistAddress] = useState('');
   const [csvInput, setCsvInput] = useState('');
@@ -149,15 +151,44 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
         added_by_wallet: address,
       }));
 
-      const { error } = await supabase
+      // First, insert to database
+      const { error: dbError } = await supabase
         .from('contract_whitelist')
         .insert(records);
 
-      if (error) throw error;
+      if (dbError) throw dbError;
+
+      // Then, add each address to the on-chain whitelist
+      // This is critical - without this, addresses won't be able to mint
+      let syncedCount = 0;
+      let failedCount = 0;
+      
+      toast({
+        title: 'Syncing to blockchain',
+        description: `Syncing ${csvPreview.valid.length} addresses to smart contract...`,
+      });
+
+      for (let i = 0; i < csvPreview.valid.length; i++) {
+        const addr = csvPreview.valid[i];
+        try {
+          await updateWhitelist({
+            collectionAddress: contractAddress,
+            account: addr,
+            allowed: true
+          });
+          syncedCount++;
+          
+          // Small delay to avoid overwhelming the RPC
+          await new Promise(resolve => setTimeout(resolve, 150));
+        } catch (error) {
+          console.error(`Failed to add ${addr} to on-chain whitelist:`, error);
+          failedCount++;
+        }
+      }
 
       toast({
-        title: 'Success',
-        description: `Added ${csvPreview.valid.length} addresses to whitelist`,
+        title: 'Import complete',
+        description: `Added ${csvPreview.valid.length} to database, synced ${syncedCount} to blockchain${failedCount > 0 ? `, ${failedCount} failed` : ''}`,
       });
 
       // Clear preview and file name
@@ -207,6 +238,7 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
 
     setIsLoading(true);
     try {
+      // First, insert to database
       const { error } = await supabase
         .from('contract_whitelist')
         .insert({
@@ -217,10 +249,27 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
 
       if (error) throw error;
 
-      toast({
-        title: 'Success',
-        description: 'Address added to whitelist',
-      });
+      // Then, add to on-chain whitelist
+      try {
+        await updateWhitelist({
+          collectionAddress: contractAddress,
+          account: whitelistAddress.toLowerCase(),
+          allowed: true
+        });
+
+        toast({
+          title: 'Success',
+          description: 'Address added to whitelist (database + blockchain)',
+        });
+      } catch (blockchainError) {
+        console.error('Failed to add to blockchain:', blockchainError);
+        toast({
+          title: 'Partial success',
+          description: 'Address added to database but failed to sync to blockchain',
+          variant: 'destructive',
+        });
+      }
+
       setWhitelistAddress('');
       fetchWhitelist();
     } catch (error: any) {
@@ -267,15 +316,42 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
         added_by_wallet: address,
       }));
 
+      // First, insert to database
       const { error } = await supabase
         .from('contract_whitelist')
         .insert(records);
 
       if (error) throw error;
 
+      // Then, sync to blockchain
+      let syncedCount = 0;
+      let failedCount = 0;
+
       toast({
-        title: 'Success',
-        description: `Added ${addresses.length} addresses to whitelist`,
+        title: 'Syncing to blockchain',
+        description: `Syncing ${addresses.length} addresses to smart contract...`,
+      });
+
+      for (const addr of addresses) {
+        try {
+          await updateWhitelist({
+            collectionAddress: contractAddress,
+            account: addr,
+            allowed: true
+          });
+          syncedCount++;
+          
+          // Small delay to avoid overwhelming the RPC
+          await new Promise(resolve => setTimeout(resolve, 150));
+        } catch (error) {
+          console.error(`Failed to add ${addr} to on-chain whitelist:`, error);
+          failedCount++;
+        }
+      }
+
+      toast({
+        title: 'Bulk add complete',
+        description: `Added ${addresses.length} to database, synced ${syncedCount} to blockchain${failedCount > 0 ? `, ${failedCount} failed` : ''}`,
       });
       setCsvInput('');
       fetchWhitelist();
@@ -294,6 +370,13 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
   const removeAddress = async (id: string) => {
     setIsLoading(true);
     try {
+      // First, get the wallet address before deleting from database
+      const itemToRemove = whitelistedAddresses.find(item => item.id === id);
+      if (!itemToRemove) {
+        throw new Error('Address not found');
+      }
+
+      // Delete from database
       const { error } = await supabase
         .from('contract_whitelist')
         .delete()
@@ -301,10 +384,27 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
 
       if (error) throw error;
 
-      toast({
-        title: 'Success',
-        description: 'Address removed from whitelist',
-      });
+      // Then, remove from on-chain whitelist
+      try {
+        await updateWhitelist({
+          collectionAddress: contractAddress,
+          account: itemToRemove.wallet_address,
+          allowed: false
+        });
+
+        toast({
+          title: 'Success',
+          description: 'Address removed from whitelist (database + blockchain)',
+        });
+      } catch (blockchainError) {
+        console.error('Failed to remove from blockchain:', blockchainError);
+        toast({
+          title: 'Partial success',
+          description: 'Address removed from database but failed to sync to blockchain',
+          variant: 'destructive',
+        });
+      }
+
       fetchWhitelist();
     } catch (error: any) {
       console.error('Error removing address:', error);
