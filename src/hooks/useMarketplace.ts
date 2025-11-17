@@ -245,11 +245,18 @@ export const useMarketplace = () => {
       
       // Update database after successful purchase
       if (address) {
+        console.log('🔍 STARTING DATABASE UPDATE:', {
+          buyerAddress: address,
+          collectionAddress,
+          tokenId: Number(tokenId),
+          txHash
+        })
+        
         const { supabase } = await import('@/integrations/supabase/client')
         
         // Get seller address from marketplace_items BEFORE updating anything
         // CRITICAL: Don't use nft_metadata.owner_address because it gets updated to buyer below
-        const { data: listingData } = await supabase
+        const { data: listingData, error: listingError } = await supabase
           .from('marketplace_items')
           .select('seller_wallet_address')
           .eq('contract_address', collectionAddress.toLowerCase())
@@ -257,14 +264,30 @@ export const useMarketplace = () => {
           .eq('is_active', true)
           .single()
         
+        if (listingError) {
+          console.error('❌ Failed to get listing data:', listingError)
+        }
+        
         const sellerAddress = listingData?.seller_wallet_address
         
         console.log('🔍 SELLER DEBUG:', {
           sellerAddress,
           listingData,
+          listingError,
           isMarketplaceContract: sellerAddress?.toLowerCase() === MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(),
-          marketplaceContract: MARKETPLACE_CONTRACT_ADDRESS
+          marketplaceContract: MARKETPLACE_CONTRACT_ADDRESS,
+          hasValidSeller: !!sellerAddress && sellerAddress !== '0x0000000000000000000000000000000000000000'
         })
+        
+        if (!sellerAddress || sellerAddress === '0x0000000000000000000000000000000000000000') {
+          console.error('❌ CRITICAL: No valid seller address found! Cannot record activities.')
+          toast({
+            title: "Warning",
+            description: "Purchase successful but unable to record activity (no seller found)",
+            variant: "destructive",
+          })
+          return
+        }
         
         // Get NFT metadata for activity recording
         const { data: metadata } = await supabase
@@ -337,8 +360,20 @@ export const useMarketplace = () => {
             console.error('❌ Failed to record platform fee:', feeError)
           }
           
+          console.log('📝 ABOUT TO INSERT PURCHASE ACTIVITY:', {
+            activity_type: 'purchase',
+            from_address: sellerAddress.toLowerCase(),
+            to_address: address.toLowerCase(),
+            buyer_address: address.toLowerCase(),
+            seller_address: sellerAddress.toLowerCase(),
+            collection_address: collectionAddress.toLowerCase(),
+            token_id: Number(tokenId),
+            price: priceInG,
+            transaction_hash: txHash
+          })
+          
           // Record purchase activity for buyer
-          const { error: purchaseError } = await supabase.from('activities').insert({
+          const { data: purchaseData, error: purchaseError } = await supabase.from('activities').insert({
             activity_type: 'purchase',
             from_address: sellerAddress.toLowerCase(),
             to_address: address.toLowerCase(),
@@ -351,16 +386,27 @@ export const useMarketplace = () => {
             transaction_hash: txHash,
             nft_name: metadata?.name,
             nft_image_url: metadata?.image_url
-          })
+          }).select()
           
           if (purchaseError) {
-            console.error('❌ Failed to record purchase activity:', purchaseError)
+            console.error('❌ Failed to record purchase activity:', {
+              error: purchaseError,
+              message: purchaseError.message,
+              details: purchaseError.details,
+              hint: purchaseError.hint,
+              code: purchaseError.code
+            })
           } else {
-            console.log('✅ Purchase activity recorded successfully')
+            console.log('✅ Purchase activity recorded successfully:', purchaseData)
           }
           
+          console.log('📝 ABOUT TO INSERT SALE ACTIVITY:', {
+            activity_type: 'sale',
+            seller_address: sellerAddress.toLowerCase()
+          })
+          
           // Record sale activity for seller (needed for statistics)
-          const { error: saleError } = await supabase.from('activities').insert({
+          const { data: saleData, error: saleError } = await supabase.from('activities').insert({
             activity_type: 'sale',
             from_address: sellerAddress.toLowerCase(),
             to_address: address.toLowerCase(),
@@ -373,12 +419,18 @@ export const useMarketplace = () => {
             transaction_hash: txHash,
             nft_name: metadata?.name,
             nft_image_url: metadata?.image_url
-          })
+          }).select()
           
           if (saleError) {
-            console.error('❌ Failed to record sale activity:', saleError)
+            console.error('❌ Failed to record sale activity:', {
+              error: saleError,
+              message: saleError.message,
+              details: saleError.details,
+              hint: saleError.hint,
+              code: saleError.code
+            })
           } else {
-            console.log('✅ Sale activity recorded successfully')
+            console.log('✅ Sale activity recorded successfully:', saleData)
           }
         }
       }
