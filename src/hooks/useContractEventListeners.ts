@@ -100,36 +100,41 @@ export function useContractEventListeners() {
         for (const log of logs) {
           const { collection, tokenId, buyer, price } = log.args;
           
-          // Get seller from listing to record complete activity
+          // Get seller from database marketplace_items BEFORE the listing is deleted
           try {
-            const listing: any = await publicClient.readContract({
-              address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-              abi: MARKETPLACE_ABI,
-              functionName: 'listings',
-              args: [collection, tokenId],
-            } as any);
+            const { supabase } = await import('@/integrations/supabase/client');
+            const { data: listingData } = await supabase
+              .from('marketplace_items')
+              .select('seller_wallet_address')
+              .eq('contract_address', (collection as string).toLowerCase())
+              .eq('token_id', Number(tokenId))
+              .maybeSingle();
             
-            const seller = listing?.seller || '0x0000000000000000000000000000000000000000';
+            const seller = listingData?.seller_wallet_address || '0x0000000000000000000000000000000000000000';
             const priceInG = Number(price) / 1e18;
             
-            // Record sale activity for seller
-            activityRecorder.recordSale({
-              collection_address: collection,
-              token_id: Number(tokenId),
-              price: priceInG,
-              buyer_address: buyer,
-              seller_address: seller, // Pass explicit seller from listing
-              transaction_hash: log.transactionHash,
-            });
-            
-            // Record purchase activity for buyer
-            activityRecorder.recordPurchase({
-              collection_address: collection,
-              token_id: Number(tokenId),
-              price: priceInG,
-              seller_address: seller,
-              transaction_hash: log.transactionHash,
-            });
+            // Only record if we have a valid seller (not contract address)
+            if (seller !== '0x0000000000000000000000000000000000000000' && 
+                seller.toLowerCase() !== MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()) {
+              // Record sale activity for seller
+              activityRecorder.recordSale({
+                collection_address: collection,
+                token_id: Number(tokenId),
+                price: priceInG,
+                buyer_address: buyer,
+                seller_address: seller, // Use seller from database
+                transaction_hash: log.transactionHash,
+              });
+              
+              // Record purchase activity for buyer
+              activityRecorder.recordPurchase({
+                collection_address: collection,
+                token_id: Number(tokenId),
+                price: priceInG,
+                seller_address: seller, // Use seller from database
+                transaction_hash: log.transactionHash,
+              });
+            }
             
             toast.success('NFT sold successfully!');
           } catch (error) {
@@ -314,50 +319,55 @@ export function useContractEventListeners() {
           const { collection, tokenId, winner, amount } = log.args;
           
           if (winner !== '0x0000000000000000000000000000000000000000') {
-            // Get seller from auction to record complete activity
+            // Get seller from database marketplace_items BEFORE auction is deleted
             try {
-              const auction: any = await publicClient.readContract({
-                address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-                abi: MARKETPLACE_ABI,
-                functionName: 'auctions',
-                args: [collection, tokenId],
-              } as any);
+              const { supabase } = await import('@/integrations/supabase/client');
+              const { data: listingData } = await supabase
+                .from('marketplace_items')
+                .select('seller_wallet_address')
+                .eq('contract_address', (collection as string).toLowerCase())
+                .eq('token_id', Number(tokenId))
+                .maybeSingle();
               
-              const seller = auction?.seller || '0x0000000000000000000000000000000000000000';
+              const seller = listingData?.seller_wallet_address || '0x0000000000000000000000000000000000000000';
               const priceInG = Number(amount) / 1e18;
               
-              // Record sale activity for seller
-              activityRecorder.recordSale({
-                collection_address: collection,
-                token_id: Number(tokenId),
-                price: priceInG,
-                buyer_address: winner,
-                seller_address: seller, // Pass explicit seller from auction
-                transaction_hash: log.transactionHash,
-              });
-              
-              // Record purchase activity for buyer
-              activityRecorder.recordPurchase({
-                collection_address: collection,
-                token_id: Number(tokenId),
-                price: priceInG,
-                seller_address: seller,
-                transaction_hash: log.transactionHash,
-              });
-              
-              // Record auction_completed activity (for tracking auctions won)
-              await supabase.from('activities').insert({
-                activity_type: 'auction_completed',
-                from_address: seller.toLowerCase(),
-                to_address: winner.toLowerCase(),
-                buyer_address: winner.toLowerCase(),
-                seller_address: seller.toLowerCase(),
-                collection_address: collection.toLowerCase(),
-                token_id: Number(tokenId),
-                price: priceInG,
-                currency: 'G',
-                transaction_hash: log.transactionHash,
-              });
+              // Only record if we have a valid seller
+              if (seller !== '0x0000000000000000000000000000000000000000' &&
+                  seller.toLowerCase() !== MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()) {
+                // Record sale activity for seller
+                activityRecorder.recordSale({
+                  collection_address: collection,
+                  token_id: Number(tokenId),
+                  price: priceInG,
+                  buyer_address: winner,
+                  seller_address: seller, // Use seller from database
+                  transaction_hash: log.transactionHash,
+                });
+                
+                // Record purchase activity for buyer
+                activityRecorder.recordPurchase({
+                  collection_address: collection,
+                  token_id: Number(tokenId),
+                  price: priceInG,
+                  seller_address: seller, // Use seller from database
+                  transaction_hash: log.transactionHash,
+                });
+                
+                // Record auction_completed activity (for tracking auctions won)
+                await supabase.from('activities').insert({
+                  activity_type: 'auction_completed',
+                  from_address: seller.toLowerCase(),
+                  to_address: (winner as string).toLowerCase(),
+                  buyer_address: (winner as string).toLowerCase(),
+                  seller_address: seller.toLowerCase(),
+                  collection_address: (collection as string).toLowerCase(),
+                  token_id: Number(tokenId),
+                  price: priceInG,
+                  currency: 'G',
+                  transaction_hash: log.transactionHash,
+                });
+              }
               
               // Mark marketplace item as inactive (auction ended)
               await supabase
