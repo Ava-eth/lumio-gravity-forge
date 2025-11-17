@@ -42,9 +42,23 @@ export default function TrendingCollectionsChart() {
 
   // Transform the data and calculate real floor prices from actual listings
   const collections = useMemo(() => {
-    if (!rawCollections) return [];
+    // Get all unique collection addresses from both factory and Open Market
+    const factoryCollections = rawCollections || [];
+    const factoryAddresses = new Set(factoryCollections.map(c => c.collectionAddress.toLowerCase()));
+    
+    // Extract unique collection addresses from Open Market listings
+    const openMarketCollections = new Set<string>();
+    openListings.forEach((listing) => {
+      if (listing.isActive && listing.token) {
+        const addr = listing.token.toLowerCase();
+        if (!factoryAddresses.has(addr)) {
+          openMarketCollections.add(addr);
+        }
+      }
+    });
 
-    return rawCollections.map((col) => {
+    // Build collection stats for factory collections
+    const allCollections = factoryCollections.map((col) => {
       const collectionAddress = col.collectionAddress.toLowerCase();
       
       // Find all listings for this collection from both marketplaces
@@ -98,7 +112,51 @@ export default function TrendingCollectionsChart() {
         price_change_24h: priceChanges.price_change_24h,
         price_change_7d: priceChanges.price_change_7d,
       };
-    }).sort((a, b) => {
+    });
+
+    // Add external collections from Open Market (not in factory)
+    openMarketCollections.forEach((collectionAddress) => {
+      const collectionOpenListings = openListings.filter(
+        (listing) => listing.token.toLowerCase() === collectionAddress && listing.isActive
+      );
+      
+      if (collectionOpenListings.length === 0) return;
+      
+      // Calculate floor price from Open marketplace listings only
+      const allPrices: number[] = collectionOpenListings.map((listing) => 
+        parseFloat(formatEther(BigInt(listing.pricePerUnit)))
+      );
+      
+      const realFloorPrice = allPrices.length > 0 ? Math.min(...allPrices) : 0;
+      
+      // Get price changes from the map
+      const priceChanges = priceChangesMap?.get(collectionAddress) || {
+        price_change_1h: 0,
+        price_change_24h: 0,
+        price_change_7d: 0,
+      };
+      
+      // Get metadata from database
+      const metadata = metadataMap?.get(collectionAddress);
+      
+      // Add external collection
+      allCollections.push({
+        collection_address: collectionAddress,
+        collection_name: metadata?.contract_name || 'External Collection',
+        collection_image: metadata?.display_image || '',
+        floor_price: realFloorPrice,
+        total_supply: 0, // Unknown for external collections
+        total_holders: 0, // Unknown for external collections
+        listed_count: collectionOpenListings.length,
+        is_verified: metadata?.is_verified || false,
+        price_change_1h: priceChanges.price_change_1h,
+        price_change_24h: priceChanges.price_change_24h,
+        price_change_7d: priceChanges.price_change_7d,
+      });
+    });
+
+    // Sort by floor price, then listed count
+    return allCollections.sort((a, b) => {
       // Sort by floor price descending
       if (b.floor_price !== a.floor_price) return b.floor_price - a.floor_price;
       // Then by listed count
