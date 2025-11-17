@@ -83,9 +83,18 @@ export const useNFTCollection = (collectionAddress?: string) => {
         }
       }
       
+      // CRITICAL: Invalidate contract state queries for admin operations
+      // This ensures whitelistEnabled, mintEnabled, etc. refresh after toggle
+      if (collectionAddress) {
+        queryClient.invalidateQueries({
+          queryKey: ['readContract', { address: collectionAddress.toLowerCase() }]
+        });
+        console.log('✅ Contract state cache invalidated');
+      }
+      
       toast({
-        title: "Mint successful!",
-        description: "Your NFT has been minted. Refreshing your wallet...",
+        title: "Transaction successful!",
+        description: "Your transaction has been confirmed.",
       });
       
       setIsLoading(false);
@@ -141,14 +150,20 @@ export const useNFTCollection = (collectionAddress?: string) => {
     address: contractAddr,
     abi: NFT_COLLECTION_ABI,
     functionName: 'mintEnabled',
-    query: { enabled }
+    query: { 
+      enabled,
+      refetchInterval: 5000, // Auto-refresh every 5 seconds
+    }
   });
 
   const { data: whitelistEnabled } = useReadContract({
     address: contractAddr,
     abi: NFT_COLLECTION_ABI,
     functionName: 'whitelistEnabled',
-    query: { enabled }
+    query: { 
+      enabled,
+      refetchInterval: 5000, // Auto-refresh every 5 seconds to catch state changes
+    }
   });
 
   const { data: isWhitelisted } = useReadContract({
