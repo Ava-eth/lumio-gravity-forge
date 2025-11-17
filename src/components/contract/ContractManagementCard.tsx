@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { ExternalLink, Copy, Settings, TrendingUp, Globe, Loader2, CheckCircle, Clock } from "lucide-react";
+import { ExternalLink, Copy, Settings, TrendingUp, Globe, Loader2, CheckCircle, Clock, Coins, Users } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { UserContract } from "@/hooks/useUserContracts";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,8 +29,18 @@ export function ContractManagementCard({
   const { address } = useWallet();
   const [isPublic, setIsPublic] = useState(contract.is_public || false);
   const [isTogglingPublic, setIsTogglingPublic] = useState(false);
+  const [isTogglingWhitelist, setIsTogglingWhitelist] = useState(false);
   
-  const { toggleMinting, isPending, isConfirming, isSuccess, error } = useNFTCollection(contract.contract_address);
+  const { 
+    toggleMinting, 
+    toggleWhitelist, 
+    mintEnabled,
+    whitelistEnabled,
+    isPending, 
+    isConfirming, 
+    isSuccess, 
+    error 
+  } = useNFTCollection(contract.contract_address);
 
   // Check if collection is allowed in marketplace
   const { data: isCollectionAllowed } = useReadContract({
@@ -154,38 +164,24 @@ export function ContractManagementCard({
     try {
       console.log('Toggling public status to:', checked);
       
-      // First, enable/disable minting on the blockchain
-      const result = await toggleMinting({
-        collectionAddress: contract.contract_address as `0x${string}`,
-        enabled: checked
-      });
-
-      console.log('Blockchain toggle result:', result);
-
-      // Wait a moment for blockchain confirmation
-      await new Promise(resolve => setTimeout(resolve, 2000));
-
-      // Then update Supabase (normalize address to lowercase)
-      const { error } = await supabase
+      // Update visibility in database first
+      const { error: dbError } = await supabase
         .from('user_contracts')
         .update({ is_public: checked })
         .eq('contract_address', contract.contract_address.toLowerCase());
 
-      if (error) {
-        console.error('Supabase update error:', error);
-        throw error;
+      if (dbError) {
+        console.error('Supabase update error:', dbError);
+        throw dbError;
       }
 
-      console.log('Supabase updated successfully');
-
-      // Refetch paused state to sync UI
-      await refetchPaused();
+      console.log('Database updated successfully - Collection is now', checked ? 'visible on Live page' : 'hidden from Live page');
 
       toast({
-        title: checked ? "Public minting enabled" : "Public minting disabled",
+        title: checked ? "Collection is now public" : "Collection is now private",
         description: checked 
-          ? "Contract is now live for public minting. Users can mint NFTs." 
-          : "Minting has been disabled for this contract",
+          ? "Collection is now visible on the Live page. Use the minting toggle below to enable minting." 
+          : "Collection is now hidden from the Live page.",
       });
     } catch (error: any) {
       console.error('Error toggling public status:', error);
@@ -195,11 +191,86 @@ export function ContractManagementCard({
       
       toast({
         title: "Error",
-        description: error.message || "Failed to update minting status. Please try again.",
+        description: error.message || "Failed to update collection visibility. Please try again.",
         variant: "destructive"
       });
     } finally {
       setIsTogglingPublic(false);
+    }
+  };
+
+  const toggleMintingStatus = async (checked: boolean) => {
+    setIsTogglingPublic(true); // Reuse the same loading state
+    
+    try {
+      console.log('Toggling minting to:', checked);
+      
+      // Toggle minting on blockchain
+      await toggleMinting({
+        collectionAddress: contract.contract_address as `0x${string}`,
+        enabled: checked  // true = enable minting, false = disable minting
+      });
+
+      console.log('Blockchain toggle result: minting is now', checked ? 'enabled' : 'disabled');
+
+      // Wait for blockchain confirmation
+      await new Promise(resolve => setTimeout(resolve, 2000));
+
+      // Refetch paused state to sync UI
+      await refetchPaused();
+
+      toast({
+        title: checked ? "Minting enabled" : "Minting disabled",
+        description: checked 
+          ? "Users can now mint NFTs from this collection." 
+          : "Minting is now disabled. Only owner can mint.",
+      });
+    } catch (error: any) {
+      console.error('Error toggling minting:', error);
+      
+      toast({
+        title: "Error",
+        description: error.message || "Failed to toggle minting. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsTogglingPublic(false);
+    }
+  };
+
+  const toggleWhitelistStatus = async (checked: boolean) => {
+    setIsTogglingWhitelist(true);
+    
+    try {
+      console.log('Toggling whitelist to:', checked);
+      
+      // Toggle whitelist on blockchain
+      await toggleWhitelist({
+        collectionAddress: contract.contract_address as `0x${string}`,
+        enabled: checked
+      });
+
+      console.log('Whitelist toggle result: whitelist is now', checked ? 'enabled' : 'disabled');
+
+      // Wait for blockchain confirmation
+      await new Promise(resolve => setTimeout(resolve, 2000));
+
+      toast({
+        title: checked ? "Whitelist enabled" : "Whitelist disabled",
+        description: checked 
+          ? "Only whitelisted addresses can mint." 
+          : "Anyone can mint (if minting is enabled).",
+      });
+    } catch (error: any) {
+      console.error('Error toggling whitelist:', error);
+      
+      toast({
+        title: "Error",
+        description: error.message || "Failed to toggle whitelist. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsTogglingWhitelist(false);
     }
   };
   return <Card className="hover:shadow-lg transition-shadow flex flex-col h-full">
@@ -274,12 +345,13 @@ export function ContractManagementCard({
           </code>
         </div>
 
-        <div className="pt-2 border-t mt-auto">
+        <div className="pt-2 border-t mt-auto space-y-3">
+          {/* Public/Private Visibility Toggle */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <Globe className="w-4 h-4 text-muted-foreground flex-shrink-0" />
               <Label htmlFor={`public-${contract.contract_id}`} className="text-xs sm:text-sm cursor-pointer truncate">
-                Public Minting
+                Public Visibility
               </Label>
             </div>
             <Switch
@@ -290,10 +362,54 @@ export function ContractManagementCard({
               className="flex-shrink-0"
             />
           </div>
-          <p className="text-xs text-muted-foreground mt-2 break-words">
+          <p className="text-xs text-muted-foreground break-words">
             {isPublic 
-              ? "Whitelisted users can mint from this contract" 
-              : "Only you can mint from this contract"}
+              ? "Collection is visible on the Live page" 
+              : "Collection is hidden from public view"}
+          </p>
+
+          {/* Minting Enable/Disable Toggle */}
+          <div className="flex items-center justify-between gap-2 pt-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Coins className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+              <Label htmlFor={`minting-${contract.contract_id}`} className="text-xs sm:text-sm cursor-pointer truncate">
+                Enable Minting
+              </Label>
+            </div>
+            <Switch
+              id={`minting-${contract.contract_id}`}
+              checked={mintEnabled || false}
+              onCheckedChange={toggleMintingStatus}
+              disabled={isTogglingPublic}
+              className="flex-shrink-0"
+            />
+          </div>
+          <p className="text-xs text-muted-foreground break-words">
+            {mintEnabled 
+              ? "Users can mint NFTs from this collection" 
+              : "Minting is disabled"}
+          </p>
+
+          {/* Whitelist Enable/Disable Toggle */}
+          <div className="flex items-center justify-between gap-2 pt-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Users className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+              <Label htmlFor={`whitelist-${contract.contract_id}`} className="text-xs sm:text-sm cursor-pointer truncate">
+                Enable Whitelist
+              </Label>
+            </div>
+            <Switch
+              id={`whitelist-${contract.contract_id}`}
+              checked={whitelistEnabled || false}
+              onCheckedChange={toggleWhitelistStatus}
+              disabled={isTogglingWhitelist}
+              className="flex-shrink-0"
+            />
+          </div>
+          <p className="text-xs text-muted-foreground break-words">
+            {whitelistEnabled 
+              ? "Only whitelisted addresses can mint" 
+              : "Anyone can mint (if minting is enabled)"}
           </p>
         </div>
 
