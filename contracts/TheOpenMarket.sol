@@ -131,7 +131,7 @@ contract TheOpenMarket is
     // --- Events ---
     event Listed(address indexed seller, address indexed token, uint256 indexed tokenId, address payToken, uint256 pricePerUnit, uint256 amount, uint256 expiresAt);
     event AuctionCreated(address indexed seller, uint256 indexed auctionId, address indexed token, uint256 tokenId, uint256 minBid, uint256 endTime, uint256 amount);
-    event Bought(address indexed buyer, address indexed token, uint256 indexed tokenId, address payToken, uint256 totalPrice, uint256 quantity);
+    event Bought(address indexed buyer, address indexed seller, address indexed token, uint256 tokenId, address payToken, uint256 totalPrice, uint256 quantity);
     event BidPlaced(uint256 indexed auctionId, address indexed bidder, uint256 bidAmount);
     event BidRefunded(uint256 indexed auctionId, address indexed bidder, uint256 amount);
     event AuctionEnded(uint256 indexed auctionId, address indexed winner, uint256 finalBid);
@@ -369,7 +369,7 @@ contract TheOpenMarket is
 
         _updateAnalytics(details.token, details.totalPrice, L.pricePerUnit);
 
-        emit Bought(details.buyer, details.token, details.tokenId, details.payToken, details.totalPrice, details.quantity);
+        emit Bought(details.buyer, details.seller, details.token, details.tokenId, details.payToken, details.totalPrice, details.quantity);
 
         // External calls LAST
         if (details.payToken == address(0)) {
