@@ -1,8 +1,15 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import type { Tables } from '@/integrations/supabase/types';
 
-type Collection = Tables<'collections'>;
+interface Collection {
+  id: string;
+  name: string;
+  featured_image?: string;
+  mint_start_date?: string;
+  mint_end_date?: string;
+  creator_id?: string;
+  tags?: string[];
+}
 
 export function useLiveCollections() {
   const [liveCollections, setLiveCollections] = useState<Collection[]>([]);
@@ -18,20 +25,9 @@ export function useLiveCollections() {
       setLoading(true);
       setError(null);
 
-      const { data, error: fetchError } = await supabase
-        .from('collections')
-        .select('*')
-        .eq('is_live_minting', true)
-        .lte('mint_start_date', new Date().toISOString())
-        .gte('mint_end_date', new Date().toISOString())
-        .contains('tags', ['LIVE'])
-        .order('mint_start_date', { ascending: false });
-
-      if (fetchError) {
-        throw fetchError;
-      }
-
-      setLiveCollections(data || []);
+      // TODO: Query user_contracts for live collections
+      // For now, return empty array as collections table doesn't exist
+      setLiveCollections([]);
     } catch (err) {
       console.error('Error fetching live collections:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch live collections');
