@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ChevronLeft, ChevronRight, TrendingUp } from "lucide-react";
+import { TrendingUp } from "lucide-react";
 import { useBlockchainCollectionStats } from "@/hooks/useBlockchainCollectionStats";
 import { useNavigate } from "react-router-dom";
 import { FloorPriceChart } from "@/components/charts/FloorPriceChart";
@@ -15,21 +15,27 @@ export function CreatorsCarousel() {
   // Auto-advance carousel
   useEffect(() => {
     if (!collections || collections.length === 0) return;
+    
+    // Remove duplicates by collection address
+    const uniqueCount = new Set(collections.map(c => c.collection_address)).size;
+    
     const timer = setInterval(() => {
-      setCurrentIndex(prev => (prev + 1) % collections.length);
+      setCurrentIndex(prev => (prev + 1) % uniqueCount);
     }, 4000);
     return () => clearInterval(timer);
-  }, [collections?.length]);
+  }, [collections]);
 
   const nextSlide = () => {
     if (collections) {
-      setCurrentIndex(prev => (prev + 1) % collections.length);
+      const uniqueCount = new Set(collections.map(c => c.collection_address)).size;
+      setCurrentIndex(prev => (prev + 1) % uniqueCount);
     }
   };
 
   const prevSlide = () => {
     if (collections) {
-      setCurrentIndex(prev => (prev - 1 + collections.length) % collections.length);
+      const uniqueCount = new Set(collections.map(c => c.collection_address)).size;
+      setCurrentIndex(prev => (prev - 1 + uniqueCount) % uniqueCount);
     }
   };
 
@@ -49,40 +55,19 @@ export function CreatorsCarousel() {
     return null;
   }
 
+  // Remove duplicates by collection address
+  const uniqueCollections = Array.from(
+    new Map(collections.map(c => [c.collection_address, c])).values()
+  );
+
   // Show multiple collections in a horizontal scroll
-  const visibleCollections = collections
+  const visibleCollections = uniqueCollections
     .slice(currentIndex, currentIndex + 6)
-    .concat(collections.slice(0, Math.max(0, currentIndex + 6 - collections.length)));
+    .concat(uniqueCollections.slice(0, Math.max(0, currentIndex + 6 - uniqueCollections.length)));
 
   return (
     <section className="relative py-6 bg-gradient-to-r from-background via-accent/5 to-background border-b border-border">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-[5px]">
-        {/* Title */}
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-            <TrendingUp className="w-5 h-5" />
-            Trending Collections
-          </h2>
-          
-          {/* Navigation */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={prevSlide}
-              className="bg-background hover:bg-accent/10 border border-border text-foreground p-1.5 rounded-lg transition-all"
-              aria-label="Previous collections"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              onClick={nextSlide}
-              className="bg-background hover:bg-accent/10 border border-border text-foreground p-1.5 rounded-lg transition-all"
-              aria-label="Next collections"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
         {/* Carousel - Single Row */}
         <div className="overflow-hidden">
           <div className="flex gap-3">
@@ -146,7 +131,7 @@ export function CreatorsCarousel() {
 
         {/* Dots Indicator */}
         <div className="flex justify-center gap-1.5 mt-4">
-          {Array.from({ length: Math.ceil(collections.length / 3) }).map((_, index) => (
+          {Array.from({ length: Math.ceil(uniqueCollections.length / 3) }).map((_, index) => (
             <button
               key={index}
               onClick={() => setCurrentIndex(index * 3)}
