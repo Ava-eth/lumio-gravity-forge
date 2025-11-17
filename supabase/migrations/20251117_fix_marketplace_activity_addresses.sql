@@ -41,8 +41,7 @@ BEGIN
   )
   UPDATE activities a
   SET 
-    seller_address = cs.correct_seller,
-    updated_at = NOW()
+    seller_address = cs.correct_seller
   FROM correct_sellers cs
   WHERE a.id = cs.id;
   
@@ -53,8 +52,7 @@ BEGIN
   -- (This happens when the marketplace contract address gets recorded instead of the user)
   UPDATE activities
   SET 
-    seller_address = NULL,
-    updated_at = NOW()
+    seller_address = NULL
   WHERE activity_type IN ('sale', 'purchase')
     AND LOWER(seller_address) IN (
       LOWER('0x15639Cf7ACbe8dc49B7B8d6595A10dfF2fd3F473'), -- Current Lumio Marketplace
@@ -91,8 +89,7 @@ BEGIN
   UPDATE users u
   SET 
     nfts_sold = COALESCE(us.sales_count, 0),
-    nfts_bought = COALESCE(up.purchases_count, 0),
-    updated_at = NOW()
+    nfts_bought = COALESCE(up.purchases_count, 0)
   FROM user_sales us
   FULL OUTER JOIN user_purchases up ON us.wallet = up.wallet
   WHERE LOWER(u.wallet_address) = COALESCE(us.wallet, up.wallet);
