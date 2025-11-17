@@ -26,16 +26,16 @@ BEGIN
   WITH correct_sellers AS (
     SELECT 
       a.activity_id,
-      mi.seller_address as correct_seller
+      mi.seller_wallet_address as correct_seller
     FROM activities a
     LEFT JOIN marketplace_items mi 
-      ON LOWER(a.collection_address) = LOWER(mi.collection_address)
+      ON LOWER(a.collection_address) = LOWER(mi.contract_address)
       AND a.token_id = mi.token_id
     WHERE a.activity_type IN ('sale', 'purchase')
       AND a.seller_address IS NOT NULL
-      AND mi.seller_address IS NOT NULL
+      AND mi.seller_wallet_address IS NOT NULL
       -- Only fix if they don't match
-      AND LOWER(a.seller_address) != LOWER(mi.seller_address)
+      AND LOWER(a.seller_address) != LOWER(mi.seller_wallet_address)
       -- Don't fix if seller_address looks like zero address
       AND a.seller_address NOT LIKE '0x00000000%'
   )
