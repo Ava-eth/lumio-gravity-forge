@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { TrendingUp, ChevronRight, ChevronLeft, ChevronDown } from "lucide-react";
 import { useBlockchainCollectionStats } from "@/hooks/useBlockchainCollectionStats";
+import { FloorPriceChart } from "@/components/charts/FloorPriceChart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import {
