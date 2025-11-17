@@ -92,7 +92,7 @@ BEGIN
       ) VALUES (
         v_nft_id, -- May be NULL if nft doesn't exist in nfts table
         v_seller_id, -- The actual seller's user ID
-        NEW.owner_address, -- Marketplace contract address (escrow)
+        v_seller_wallet, -- The actual seller's wallet address (NOT the marketplace contract!)
         COALESCE(NEW.price, 0),
         'G', -- Default currency
         v_listing_type,
