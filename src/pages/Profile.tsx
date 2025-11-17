@@ -508,17 +508,19 @@ export default function Profile() {
   const fetchCollections = async () => {
     if (!targetAddress || targetAddress === "undefined" || !profileUser?.id) return;
     try {
-      const {
-        data: collectionData,
-        error: collectionError
-      } = await supabase.from("collections").select("*").eq("creator_id", profileUser.id).order("created_at", {
-        ascending: false
-      });
-      if (collectionError) {
-        console.error("Error fetching collections:", collectionError);
-      } else {
-        setCollections(collectionData || []);
-      }
+      // TODO: Update to query user_contracts instead of non-existent collections table
+      setCollections([]);
+      // const {
+      //   data: collectionData,
+      //   error: collectionError
+      // } = await supabase.from("collections").select("*").eq("creator_id", profileUser.id).order("created_at", {
+      //   ascending: false
+      // });
+      // if (collectionError) {
+      //   console.error("Error fetching collections:", collectionError);
+      // } else {
+      //   setCollections(collectionData || []);
+      // }
     } catch (error) {
       console.error("Error fetching collections:", error);
     }
