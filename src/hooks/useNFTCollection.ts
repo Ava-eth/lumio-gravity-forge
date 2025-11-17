@@ -293,30 +293,25 @@ export const useNFTCollection = (collectionAddress?: string) => {
   };
 
   // Admin functions
-  const toggleMinting = async (params: AdminUpdateParams & { enabled: boolean }) => {
+    const toggleMinting = async (params: AdminUpdateParams & { enabled: boolean }) => {
     try {
-      setIsLoading(true);
-      console.log('toggleMinting called with params:', params);
-      
-      const result = writeContract({
+      writeContract({
         address: params.collectionAddress as `0x${string}`,
         abi: NFT_COLLECTION_ABI,
         functionName: 'toggleMinting',
         args: [params.enabled],
       } as any);
-
-      console.log('toggleMinting writeContract result:', result);
-      return result;
+      
+      // Immediate refetch to show pending state
+      queryClient.invalidateQueries({
+        queryKey: ['readContract', { address: params.collectionAddress.toLowerCase() }]
+      });
     } catch (error: any) {
-      console.error('toggleMinting error:', error);
       toast({
         title: "Failed to toggle minting",
         description: error.message,
         variant: "destructive",
       });
-      throw error;
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -328,6 +323,11 @@ export const useNFTCollection = (collectionAddress?: string) => {
         functionName: 'toggleWhitelist',
         args: [params.enabled],
       } as any);
+      
+      // Immediate refetch to show pending state
+      queryClient.invalidateQueries({
+        queryKey: ['readContract', { address: params.collectionAddress.toLowerCase() }]
+      });
     } catch (error: any) {
       toast({
         title: "Failed to toggle whitelist",
