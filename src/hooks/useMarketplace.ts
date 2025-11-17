@@ -83,9 +83,12 @@ export const useMarketplace = () => {
       // Sync ownership to database after successful listing
       const { supabase } = await import('@/integrations/supabase/client')
       
+      // CRITICAL: Set seller_address to current owner (YOU) before changing owner_address to contract
+      // This ensures the trigger can track who the actual seller is
       await supabase
         .from('nft_metadata')
         .update({ 
+          seller_address: address.toLowerCase(), // ← Store seller FIRST
           owner_address: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(),
           is_listed: true,
           price: Number(price) / 1e18,
