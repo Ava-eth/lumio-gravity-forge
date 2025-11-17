@@ -247,17 +247,27 @@ export const useMarketplace = () => {
       if (address) {
         const { supabase } = await import('@/integrations/supabase/client')
         
-        // Get seller address from marketplace listing
+        // Get seller address from marketplace_items BEFORE updating anything
+        // CRITICAL: Don't use nft_metadata.owner_address because it gets updated to buyer below
+        const { data: listingData } = await supabase
+          .from('marketplace_items')
+          .select('seller_wallet_address')
+          .eq('contract_address', collectionAddress.toLowerCase())
+          .eq('token_id', Number(tokenId))
+          .eq('is_active', true)
+          .single()
+        
+        const sellerAddress = listingData?.seller_wallet_address
+        
+        // Get NFT metadata for activity recording
         const { data: metadata } = await supabase
           .from('nft_metadata')
-          .select('owner_address, name, image_url')
+          .select('name, image_url')
           .eq('collection_address', collectionAddress.toLowerCase())
           .eq('token_id', Number(tokenId))
           .single()
         
-        const sellerAddress = metadata?.owner_address
-        
-        // Update NFT ownership
+        // Update NFT ownership (this changes owner_address to buyer)
         await supabase
           .from('nft_metadata')
           .update({ 
@@ -499,15 +509,26 @@ export const useMarketplace = () => {
       
       // Get auction info before ending
       const { supabase } = await import('@/integrations/supabase/client')
+      
+      // Get seller from marketplace_items (more reliable than nft_metadata)
+      const { data: listingData } = await supabase
+        .from('marketplace_items')
+        .select('seller_wallet_address, price')
+        .eq('contract_address', collectionAddress.toLowerCase())
+        .eq('token_id', Number(tokenId))
+        .eq('is_active', true)
+        .single()
+      
+      const sellerAddress = listingData?.seller_wallet_address
+      const auctionPrice = listingData?.price || 0
+      
+      // Get NFT metadata
       const { data: metadata } = await supabase
         .from('nft_metadata')
-        .select('owner_address, name, image_url, price')
+        .select('name, image_url')
         .eq('collection_address', collectionAddress.toLowerCase())
         .eq('token_id', Number(tokenId))
         .maybeSingle()
-      
-      const sellerAddress = metadata?.owner_address
-      const auctionPrice = metadata?.price || 0
       
       const txHash = await writeContractAsync({
         abi: MARKETPLACE_ABI,
