@@ -279,44 +279,31 @@ export const useMarketplace = () => {
           .eq('collection_address', collectionAddress.toLowerCase())
           .eq('token_id', Number(tokenId))
         
-        // Ensure buyer exists in users table
+        // Ensure buyer exists in users table (but DON'T manually update nfts_bought - trigger will do it)
         const { data: buyerUser } = await supabase
           .from('users')
-          .select('id, nfts_bought')
+          .select('id')
           .eq('wallet_address', address.toLowerCase())
           .maybeSingle()
         
         if (!buyerUser) {
           await supabase.from('users').insert({ 
-            wallet_address: address.toLowerCase(),
-            nfts_bought: 1
+            wallet_address: address.toLowerCase()
           })
-        } else {
-          // Increment nfts_bought counter
-          await supabase
-            .from('users')
-            .update({ nfts_bought: (buyerUser.nfts_bought || 0) + 1 })
-            .eq('wallet_address', address.toLowerCase())
         }
         
-        // Ensure seller exists and update nfts_sold
+        // Ensure seller exists (but DON'T manually update nfts_sold - trigger will do it)
         if (sellerAddress) {
           const { data: sellerUser } = await supabase
             .from('users')
-            .select('id, nfts_sold')
+            .select('id')
             .eq('wallet_address', sellerAddress.toLowerCase())
             .maybeSingle()
           
           if (!sellerUser) {
             await supabase.from('users').insert({ 
-              wallet_address: sellerAddress.toLowerCase(),
-              nfts_sold: 1
+              wallet_address: sellerAddress.toLowerCase()
             })
-          } else {
-            await supabase
-              .from('users')
-              .update({ nfts_sold: (sellerUser.nfts_sold || 0) + 1 })
-              .eq('wallet_address', sellerAddress.toLowerCase())
           }
           
           // Calculate and record platform fee (2.5% of sale price)
