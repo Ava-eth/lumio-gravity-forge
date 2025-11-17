@@ -35,7 +35,7 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
       const { data, error } = await supabase
         .from('contract_whitelist')
         .select('*')
-        .eq('contract_address', contractAddress)
+        .eq('contract_address', contractAddress.toLowerCase())
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -146,9 +146,9 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
     setIsLoading(true);
     try {
       const records = csvPreview.valid.map(addr => ({
-        contract_address: contractAddress,
+        contract_address: contractAddress.toLowerCase(),
         wallet_address: addr,
-        added_by_wallet: address,
+        added_by_wallet: address?.toLowerCase(),
       }));
 
       // First, insert to database
@@ -242,9 +242,9 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
       const { error } = await supabase
         .from('contract_whitelist')
         .insert({
-          contract_address: contractAddress,
+          contract_address: contractAddress.toLowerCase(),
           wallet_address: whitelistAddress.toLowerCase(),
-          added_by_wallet: address,
+          added_by_wallet: address?.toLowerCase(),
         });
 
       if (error) throw error;
@@ -311,9 +311,9 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
     setIsLoading(true);
     try {
       const records = addresses.map(addr => ({
-        contract_address: contractAddress,
+        contract_address: contractAddress.toLowerCase(),
         wallet_address: addr,
-        added_by_wallet: address,
+        added_by_wallet: address?.toLowerCase(),
       }));
 
       // First, insert to database
