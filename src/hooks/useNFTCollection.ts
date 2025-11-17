@@ -170,7 +170,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
     address: contractAddr,
     abi: NFT_COLLECTION_ABI,
     functionName: 'whitelist',
-    args: address ? [address] : undefined,
+    args: address ? [address as `0x${string}`] : undefined,
     query: { enabled: enabled && !!address }
   });
 
