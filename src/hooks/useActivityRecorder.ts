@@ -108,13 +108,16 @@ export function useActivityRecorder() {
     token_id: number;
     price: number;
     buyer_address: string;
+    seller_address?: string; // Optional: if not provided, use current wallet
     transaction_hash?: string;
   }) => {
-    if (!address) return;
+    // Use provided seller_address or fallback to current wallet
+    const sellerAddr = params.seller_address || address;
+    if (!sellerAddr) return;
     
     recordActivity({
       activity_type: 'sale',
-      from_address: address,
+      from_address: sellerAddr,
       to_address: params.buyer_address,
       nft_name: params.nft_name,
       nft_image_url: params.nft_image_url,
@@ -122,7 +125,7 @@ export function useActivityRecorder() {
       token_id: params.token_id,
       price: params.price,
       buyer_address: params.buyer_address,
-      seller_address: address,
+      seller_address: sellerAddr, // Use explicit seller address
       transaction_hash: params.transaction_hash,
       currency: 'G'
     });

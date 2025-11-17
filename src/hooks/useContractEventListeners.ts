@@ -118,6 +118,7 @@ export function useContractEventListeners() {
               token_id: Number(tokenId),
               price: priceInG,
               buyer_address: buyer,
+              seller_address: seller, // Pass explicit seller from listing
               transaction_hash: log.transactionHash,
             });
             
@@ -187,6 +188,7 @@ export function useContractEventListeners() {
             token_id: Number(tokenId),
             price: priceInG,
             buyer_address: offeror,
+            seller_address: seller, // Pass explicit seller from event
             transaction_hash: log.transactionHash,
           });
           
@@ -330,6 +332,7 @@ export function useContractEventListeners() {
                 token_id: Number(tokenId),
                 price: priceInG,
                 buyer_address: winner,
+                seller_address: seller, // Pass explicit seller from auction
                 transaction_hash: log.transactionHash,
               });
               
