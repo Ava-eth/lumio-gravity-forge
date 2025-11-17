@@ -60,10 +60,16 @@ export function CreatorsCarousel() {
     new Map(collections.map(c => [c.collection_address, c])).values()
   );
 
-  // Show multiple collections in a horizontal scroll
-  const visibleCollections = uniqueCollections
-    .slice(currentIndex, currentIndex + 6)
-    .concat(uniqueCollections.slice(0, Math.max(0, currentIndex + 6 - uniqueCollections.length)));
+  // Show multiple collections in a horizontal scroll (max 6 visible at a time)
+  const itemsPerView = 6;
+  const startIndex = currentIndex % uniqueCollections.length;
+  const visibleCollections = [];
+  
+  // Build visible collections without duplicates
+  for (let i = 0; i < Math.min(itemsPerView, uniqueCollections.length); i++) {
+    const index = (startIndex + i) % uniqueCollections.length;
+    visibleCollections.push(uniqueCollections[index]);
+  }
 
   return (
     <section className="relative py-6 bg-gradient-to-r from-background via-accent/5 to-background border-b border-border">
@@ -71,9 +77,9 @@ export function CreatorsCarousel() {
         {/* Carousel - Single Row */}
         <div className="overflow-hidden">
           <div className="flex gap-3">
-            {visibleCollections.map((collection, idx) => (
+            {visibleCollections.map((collection) => (
               <div
-                key={`${collection.collection_address}-${idx}`}
+                key={collection.collection_address}
                 onClick={() => navigate(`/collection/${collection.collection_address}`)}
                 className="flex-shrink-0 w-full sm:w-[calc(50%-6px)] lg:w-[calc(33.333%-8px)] bg-card border border-border rounded-xl overflow-hidden hover:border-primary/50 transition-all cursor-pointer hover:shadow-lg group"
               >
