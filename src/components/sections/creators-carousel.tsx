@@ -49,10 +49,13 @@ export function CreatorsCarousel() {
     return null;
   }
 
-  // Show multiple collections in a horizontal scroll
+  // Show multiple collections in a horizontal scroll with deduplication
   const visibleCollections = collections
     .slice(currentIndex, currentIndex + 6)
-    .concat(collections.slice(0, Math.max(0, currentIndex + 6 - collections.length)));
+    .concat(collections.slice(0, Math.max(0, currentIndex + 6 - collections.length)))
+    .filter((collection, index, self) => 
+      index === self.findIndex(c => c.collection_address === collection.collection_address)
+    );
 
   return (
     <section className="relative py-6 bg-gradient-to-r from-background via-accent/5 to-background border-b border-border">
