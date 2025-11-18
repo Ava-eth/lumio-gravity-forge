@@ -155,12 +155,6 @@ export default function TrendingCollectionsChart() {
             {currentCollections.map((col, i) => {
               const globalIndex = startIndex + i;
               
-              // Get the appropriate price change based on timeframe
-              const priceChange = timeframe === '24h' ? col.volume_change_24h : 
-                                  timeframe === '3d' ? col.volume_change_24h : // Use 24h for 3d as fallback
-                                  col.volume_change_7d;
-              const isPositive = priceChange >= 0;
-              
               return (
                 <tr
                   key={col.collection_address}
@@ -200,21 +194,15 @@ export default function TrendingCollectionsChart() {
                     </div>
                   </td>
                   <td className="p-3 text-right">
-                    <div className="flex flex-col items-end gap-0.5">
-                      <span className="font-bold text-foreground text-sm">
-                        {/* Trade volume placeholder */}
-                        —
-                      </span>
-                      {typeof col.floor_price === "number" && col.floor_price > 0 ? (
-                        <span className={`text-xs font-medium ${isPositive ? 'text-green-500' : 'text-red-500'}`}>
-                          {isPositive ? '+' : ''}{priceChange.toFixed(1)}%
-                        </span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">
-                          No data
-                        </span>
-                      )}
-                    </div>
+                    {typeof col.floor_price === "number" && col.floor_price > 0 ? (
+                      <FloorPriceChart
+                        currentPrice={col.floor_price}
+                        timeframe={timeframe}
+                        collectionAddress={col.collection_address}
+                      />
+                    ) : (
+                      <div className="text-xs text-muted-foreground">No data</div>
+                    )}
                   </td>
                 </tr>
               );
@@ -227,11 +215,6 @@ export default function TrendingCollectionsChart() {
       <div className="md:hidden space-y-3">
         {/* Collection Cards */}
         {displayedCollections.map((col, i) => {
-          // Get the appropriate price change based on timeframe
-          const priceChange = timeframe === '24h' ? col.volume_change_24h : 
-                              timeframe === '3d' ? col.volume_change_24h : // Use 24h for 3d as fallback
-                              col.volume_change_7d;
-          const isPositive = priceChange >= 0;
           
           return (
             <div
@@ -300,14 +283,18 @@ export default function TrendingCollectionsChart() {
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
-                <div className="flex flex-col items-end gap-0.5">
-                  <span className="font-bold text-foreground text-base">
-                    {typeof col.floor_price === "number" && col.floor_price > 0 ? col.floor_price.toFixed(3) : "—"}<span className="text-sm"> G</span>
-                  </span>
-                  {typeof col.floor_price === "number" && col.floor_price > 0 ? (
-                    <span className={`text-xs font-medium ${isPositive ? 'text-green-500' : 'text-red-500'}`}>
-                      {isPositive ? '+' : ''}{priceChange.toFixed(1)}%
+                <div className="flex items-end gap-2">
+                  <div className="flex flex-col items-end gap-0.5">
+                    <span className="font-bold text-foreground text-base">
+                      {typeof col.floor_price === "number" && col.floor_price > 0 ? col.floor_price.toFixed(3) : "—"}<span className="text-sm"> G</span>
                     </span>
+                  </div>
+                  {typeof col.floor_price === "number" && col.floor_price > 0 ? (
+                    <FloorPriceChart
+                      currentPrice={col.floor_price}
+                      timeframe={timeframe}
+                      collectionAddress={col.collection_address}
+                    />
                   ) : null}
                 </div>
               </div>
