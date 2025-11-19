@@ -17,7 +17,11 @@ export default function Creators() {
     window.scrollTo(0, 0);
   }, []);
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div
+      className="min-h-screen flex flex-col
+                 bg-[url('https://imgur.com/2EkoEgp.png')] 
+                 bg-cover bg-center bg-fixed bg-no-repeat"
+    >
       <Navbar />
 
       {/* Featured Creators Carousel - Replaces Header */}

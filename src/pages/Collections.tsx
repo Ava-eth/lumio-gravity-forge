@@ -132,7 +132,11 @@ const Collections = () => {
   // 🧱 UI
   // ==============================
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div
+      className="min-h-screen flex flex-col
+                 bg-[url('https://imgur.com/2EkoEgp.png')] 
+                 bg-cover bg-center bg-fixed bg-no-repeat"
+    >
       <Navbar />
 
       <main className="container mx-auto px-4 py-12 space-y-12 flex-1">

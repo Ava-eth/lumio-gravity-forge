@@ -686,7 +686,11 @@ export default function Profile() {
   // Guards
   // -------------------------
   if (loading) {
-    return <div className="min-h-screen bg-background flex flex-col">
+    return <div
+      className="min-h-screen flex flex-col
+                 bg-[url('https://imgur.com/2EkoEgp.png')] 
+                 bg-cover bg-center bg-fixed bg-no-repeat"
+    >
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-center justify-center h-64">
@@ -699,7 +703,11 @@ export default function Profile() {
       </div>;
   }
   if (!profileUser && targetAddress && targetAddress !== "undefined") {
-    return <div className="min-h-screen bg-background">
+    return <div
+      className="min-h-screen
+                 bg-[url('https://imgur.com/2EkoEgp.png')] 
+                 bg-cover bg-center bg-fixed bg-no-repeat"
+    >
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center py-16">
@@ -713,7 +721,11 @@ export default function Profile() {
       </div>;
   }
   if (!targetAddress || targetAddress === "undefined") {
-    return <div className="min-h-screen bg-background">
+    return <div
+      className="min-h-screen
+                 bg-[url('https://imgur.com/2EkoEgp.png')] 
+                 bg-cover bg-center bg-fixed bg-no-repeat"
+    >
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center py-16">
@@ -729,7 +741,11 @@ export default function Profile() {
 
   // private profile handling
   if (profileUser?.profile_visibility === "private" && !isOwnProfile) {
-    return <div className="min-h-screen bg-background">
+    return <div
+      className="min-h-screen
+                 bg-[url('https://imgur.com/2EkoEgp.png')] 
+                 bg-cover bg-center bg-fixed bg-no-repeat"
+    >
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
           <div className="text-center py-16">
@@ -1370,7 +1386,11 @@ export default function Profile() {
           </div>;
     }
   };
-  return <div className="min-h-screen bg-background w-full">
+  return <div
+    className="min-h-screen w-full
+               bg-[url('https://imgur.com/2EkoEgp.png')] 
+               bg-cover bg-center bg-fixed bg-no-repeat"
+  >
       <Navbar />
       
       {/* Different layout based on whether viewing own profile or someone else's */}
