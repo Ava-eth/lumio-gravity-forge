@@ -25,14 +25,19 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
     twitter_url: profileUser?.twitter_url || '',
     instagram_url: profileUser?.instagram_url || '',
   });
-  const [discordConnected, setDiscordConnected] = useState(profileUser?.discord_username || null);
+  const [discordConnected, setDiscordConnected] = useState<string | null>(null);
 
   // Sync Discord connection status and form when profileUser updates
   useEffect(() => {
+    console.log('ProfileSettings: profileUser updated:', {
+      discord_username: profileUser?.discord_username,
+      discord_id: profileUser?.discord_id
+    });
+    
     const username = profileUser?.discord_username || null;
     setDiscordConnected(username);
     
-    // Update form with all profile data including Discord username
+    // Update form with all profile data
     setEditForm({
       display_name: profileUser?.display_name || '',
       bio: profileUser?.bio || '',
@@ -42,7 +47,7 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
       twitter_url: profileUser?.twitter_url || '',
       instagram_url: profileUser?.instagram_url || '',
     });
-  }, [profileUser]);
+  }, [profileUser, profileUser?.discord_username, profileUser?.discord_id]);
 
   const handleSave = () => {
     onUpdateProfile(editForm);
@@ -87,7 +92,7 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
 
       setDiscordConnected(null);
       
-      // Invalidate queries to refetch user data
+      // Invalidate all relevant queries to refetch user data
       queryClient.invalidateQueries({ queryKey: ['secure-user-data', profileUser?.wallet_address] });
       queryClient.invalidateQueries({ queryKey: ['userVerification', profileUser?.wallet_address] });
       

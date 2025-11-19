@@ -81,15 +81,16 @@ export default function AuthCallback() {
           // Clear localStorage
           localStorage.removeItem('discord_oauth_wallet');
 
-          // Invalidate user data queries to refetch with Discord data
-          queryClient.invalidateQueries({ queryKey: ['secure-user-data', walletAddress] });
-          queryClient.invalidateQueries({ queryKey: ['userVerification', walletAddress] });
+          // Invalidate user data queries to refetch with Discord data (use lowercase for consistency)
+          const normalizedAddress = walletAddress.toLowerCase();
+          queryClient.invalidateQueries({ queryKey: ['secure-user-data'] });
+          queryClient.invalidateQueries({ queryKey: ['userVerification'] });
 
           setStatus('success');
           toast.success(`Discord connected: ${formattedUsername}`);
 
           setTimeout(() => {
-            navigate(`/profile/${walletAddress}`);
+            navigate(`/profile/${normalizedAddress}`);
           }, 1500);
         } else {
           throw new Error('Discord identity not found');
