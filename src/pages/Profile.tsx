@@ -534,30 +534,37 @@ export default function Profile() {
     
     try {
       let updateQuery;
+      let result;
       
       // Prefer wallet address, fallback to user ID
       if (profileUser.wallet_address) {
         const normalizedAddress = profileUser.wallet_address.toLowerCase();
         console.log('📝 Updating profile with wallet address:', normalizedAddress);
-        updateQuery = supabase.from("users").update(data).eq("wallet_address", normalizedAddress);
+        console.log('📝 Data to update:', JSON.stringify(data, null, 2));
+        updateQuery = supabase.from("users").update(data).eq("wallet_address", normalizedAddress).select();
       } else if (profileUser.id) {
         console.log('📝 Updating profile with user ID:', profileUser.id);
-        updateQuery = supabase.from("users").update(data).eq("id", profileUser.id);
+        console.log('📝 Data to update:', JSON.stringify(data, null, 2));
+        updateQuery = supabase.from("users").update(data).eq("id", profileUser.id).select();
       }
       
-      const { error } = await updateQuery;
+      result = await updateQuery;
+      const { error, data: updatedData } = result;
       
       if (error) {
         console.error('❌ Database update error:', error);
         throw error;
       }
       
-      console.log('✅ Profile updated successfully');
+      console.log('✅ Profile updated successfully. Updated rows:', updatedData);
       
       // Invalidate all user data queries to refresh the profile
       const cacheKey = profileUser.wallet_address?.toLowerCase() || profileUser.id;
       queryClient.invalidateQueries({ queryKey: ['secure-user-data', cacheKey] });
       queryClient.invalidateQueries({ queryKey: ['userVerification', cacheKey] });
+      
+      // Force refetch to ensure we get the latest data immediately
+      await queryClient.refetchQueries({ queryKey: ['secure-user-data', cacheKey] });
       
       if (isOwnProfile && refreshUser) await refreshUser();
       

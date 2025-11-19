@@ -24,12 +24,12 @@ DECLARE
   user_data json;
   is_own_profile boolean := false;
 BEGIN
-  -- Check if viewing own profile
+  -- Check if viewing own profile (normalize both addresses to lowercase for case-insensitive comparison)
   IF viewer_wallet IS NOT NULL THEN
     SELECT EXISTS(
       SELECT 1 FROM users 
       WHERE id = target_user_id 
-      AND wallet_address = viewer_wallet
+      AND LOWER(wallet_address) = LOWER(viewer_wallet)
     ) INTO is_own_profile;
   END IF;
   
@@ -47,7 +47,8 @@ BEGIN
       'avatar_url', u.avatar_url,
       'banner_url', u.banner_url,
       'is_verified_creator', u.is_verified_creator,
-      'created_at', u.created_at
+      'created_at', u.created_at,
+      'discord_username', u.discord_username
     ) INTO user_data
     FROM users u
     WHERE u.id = target_user_id;
