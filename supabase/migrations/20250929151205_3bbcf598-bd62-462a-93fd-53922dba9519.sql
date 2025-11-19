@@ -87,6 +87,9 @@ $$;
 -- Update RLS policies to be more restrictive
 -- Drop and recreate the user policies with better restrictions
 DROP POLICY IF EXISTS "Users can view basic public profile info" ON users;
+DROP POLICY IF EXISTS "Users can insert own profile" ON users;
+DROP POLICY IF EXISTS "Users can update own profile" ON users;
+DROP POLICY IF EXISTS "Users table access restricted" ON users;
 
 -- Create a policy that effectively blocks direct table access
 -- and forces use of the security definer functions
@@ -109,6 +112,7 @@ CREATE POLICY "Users can update own profile" ON users
 
 -- Create more restrictive follow policies that only allow access to own relationships
 DROP POLICY IF EXISTS "Users can view their own follow relationships" ON user_follows;
+DROP POLICY IF EXISTS "Restricted follow access" ON user_follows;
 
 CREATE POLICY "Restricted follow access" ON user_follows
   FOR SELECT USING (false);
