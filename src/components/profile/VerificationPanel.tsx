@@ -8,8 +8,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import VerifiedBadge from "@/components/ui/verified-badge";
-export default function VerificationPanel() {
-  const { address } = useAccount();
+
+interface VerificationPanelProps {
+  profileAddress?: string;
+}
+
+export default function VerificationPanel({ profileAddress }: VerificationPanelProps) {
+  const { address: connectedAddress } = useAccount();
+  const address = profileAddress || connectedAddress;
   const { toast } = useToast();
   const [isVerifying, setIsVerifying] = useState(false);
 
@@ -67,10 +73,19 @@ export default function VerificationPanel() {
 
   // Verify Galxe Passport
   const verifyGalxePassport = async () => {
-    if (!address) {
+    if (!connectedAddress) {
       toast({
         title: "Wallet not connected",
         description: "Please connect your wallet first",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (connectedAddress.toLowerCase() !== address?.toLowerCase()) {
+      toast({
+        title: "Wrong wallet",
+        description: "Please connect with the profile wallet to verify",
         variant: "destructive"
       });
       return;

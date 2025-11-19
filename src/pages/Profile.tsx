@@ -958,7 +958,7 @@ export default function Profile() {
       case "auction":
         return <AuctionInterface />;
       case "verification":
-        return <VerificationPanel />;
+        return <VerificationPanel profileAddress={targetAddress} />;
       case "commissions":
         return <CommissionDashboard />;
       default:
