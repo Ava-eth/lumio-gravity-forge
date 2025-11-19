@@ -47,28 +47,34 @@ export function useFollow() {
       if (!address) throw new Error('Please connect your wallet');
 
       // Ensure follower user exists (upsert)
-      const { data: follower } = await supabase
+      const { data: follower, error: followerError } = await supabase
         .from('users')
         .upsert(
           { wallet_address: address.toLowerCase() },
-          { onConflict: 'wallet_address', ignoreDuplicates: false }
+          { onConflict: 'wallet_address' }
         )
         .select('id')
         .single();
 
-      if (!follower) throw new Error('Failed to create/get user profile');
+      if (followerError || !follower) {
+        console.error('Follower upsert error:', followerError);
+        throw new Error('Failed to create/get user profile');
+      }
 
       // Ensure creator user exists (upsert)
-      const { data: creator } = await supabase
+      const { data: creator, error: creatorError } = await supabase
         .from('users')
         .upsert(
           { wallet_address: creatorWallet.toLowerCase() },
-          { onConflict: 'wallet_address', ignoreDuplicates: false }
+          { onConflict: 'wallet_address' }
         )
         .select('id, display_name')
         .single();
 
-      if (!creator) throw new Error('Failed to create/get creator profile');
+      if (creatorError || !creator) {
+        console.error('Creator upsert error:', creatorError);
+        throw new Error('Failed to create/get creator profile');
+      }
 
       const { error } = await supabase
         .from('user_follows')
