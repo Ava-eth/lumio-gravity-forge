@@ -47,7 +47,8 @@ BEGIN
       'avatar_url', u.avatar_url,
       'banner_url', u.banner_url,
       'is_verified_creator', u.is_verified_creator,
-      'created_at', u.created_at
+      'created_at', u.created_at,
+      'discord_username', u.discord_username
     ) INTO user_data
     FROM users u
     WHERE u.id = target_user_id;

@@ -26,8 +26,10 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
     instagram_url: profileUser?.instagram_url || '',
   });
   const [discordConnected, setDiscordConnected] = useState<string | null>(null);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
-  // Sync Discord connection status and form when profileUser updates
+  // Only sync form when profileUser initially loads or Discord status changes
+  // Don't reset form on every profileUser update (which happens after save)
   useEffect(() => {
     console.log('ProfileSettings: profileUser updated:', {
       discord_username: profileUser?.discord_username,
@@ -37,23 +39,34 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
     const username = profileUser?.discord_username || null;
     setDiscordConnected(username);
     
-    // Update form with all profile data
-    setEditForm({
-      display_name: profileUser?.display_name || '',
-      bio: profileUser?.bio || '',
-      avatar_url: profileUser?.avatar_url || '',
-      banner_url: profileUser?.banner_url || '',
-      website_url: profileUser?.website_url || '',
-      twitter_url: profileUser?.twitter_url || '',
-      instagram_url: profileUser?.instagram_url || '',
-    });
-  }, [profileUser, profileUser?.discord_username, profileUser?.discord_id]);
+    // Only update form if there are no unsaved changes
+    if (!hasUnsavedChanges) {
+      setEditForm({
+        display_name: profileUser?.display_name || '',
+        bio: profileUser?.bio || '',
+        avatar_url: profileUser?.avatar_url || '',
+        banner_url: profileUser?.banner_url || '',
+        website_url: profileUser?.website_url || '',
+        twitter_url: profileUser?.twitter_url || '',
+        instagram_url: profileUser?.instagram_url || '',
+      });
+    }
+  }, [profileUser?.id, profileUser?.discord_username, profileUser?.discord_id]); // Only trigger on ID or Discord changes
 
-  const handleSave = () => {
+  const handleSave = async () => {
     console.log('💾 Save button clicked');
     console.log('📋 Edit form data:', editForm);
     console.log('👤 Profile user:', profileUser);
-    onUpdateProfile(editForm);
+    
+    await onUpdateProfile(editForm);
+    
+    // Reset unsaved changes flag after successful save
+    setHasUnsavedChanges(false);
+  };
+
+  const handleFormChange = (field: string, value: string) => {
+    setEditForm(prev => ({ ...prev, [field]: value }));
+    setHasUnsavedChanges(true);
   };
 
   const handleDiscordConnect = async () => {
@@ -124,7 +137,7 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
               <Input
                 id="display-name"
                 value={editForm.display_name}
-                onChange={(e) => setEditForm({...editForm, display_name: e.target.value})}
+                onChange={(e) => handleFormChange('display_name', e.target.value)}
                 placeholder="Your display name"
               />
               <p className="text-xs text-muted-foreground">
@@ -137,7 +150,7 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
                 id="website"
                 type="url"
                 value={editForm.website_url}
-                onChange={(e) => setEditForm({...editForm, website_url: e.target.value})}
+                onChange={(e) => handleFormChange('website_url', e.target.value)}
                 placeholder="https://yourwebsite.com"
               />
             </div>
@@ -148,7 +161,7 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
             <Textarea
               id="bio"
               value={editForm.bio}
-              onChange={(e) => setEditForm({...editForm, bio: e.target.value})}
+              onChange={(e) => handleFormChange('bio', e.target.value)}
               placeholder="Tell us about yourself"
               rows={3}
             />
@@ -167,7 +180,7 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
               id="avatar"
               type="url"
               value={editForm.avatar_url}
-              onChange={(e) => setEditForm({...editForm, avatar_url: e.target.value})}
+              onChange={(e) => handleFormChange('avatar_url', e.target.value)}
               placeholder="https://example.com/avatar.jpg"
             />
           </div>
@@ -178,7 +191,7 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
               id="banner"
               type="url"
               value={editForm.banner_url}
-              onChange={(e) => setEditForm({...editForm, banner_url: e.target.value})}
+              onChange={(e) => handleFormChange('banner_url', e.target.value)}
               placeholder="https://example.com/banner.jpg"
             />
           </div>
@@ -196,7 +209,7 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
               id="twitter"
               type="url"
               value={editForm.twitter_url}
-              onChange={(e) => setEditForm({...editForm, twitter_url: e.target.value})}
+              onChange={(e) => handleFormChange('twitter_url', e.target.value)}
               placeholder="https://twitter.com/username"
             />
           </div>
@@ -207,7 +220,7 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
               id="instagram"
               type="url"
               value={editForm.instagram_url}
-              onChange={(e) => setEditForm({...editForm, instagram_url: e.target.value})}
+              onChange={(e) => handleFormChange('instagram_url', e.target.value)}
               placeholder="https://instagram.com/username"
             />
           </div>
