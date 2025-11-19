@@ -15,13 +15,20 @@ export function useFollow() {
     queryFn: async () => {
       if (!address) return [];
 
-      const { data: user } = await supabase
+      // Ensure user exists (upsert) to get UUID
+      const { data: user, error: userError } = await supabase
         .from('users')
+        .upsert(
+          { wallet_address: address.toLowerCase() },
+          { onConflict: 'wallet_address' }
+        )
         .select('id')
-        .ilike('wallet_address', address)
         .single();
 
-      if (!user) return [];
+      if (userError || !user) {
+        console.error('User upsert error in following list:', userError);
+        return [];
+      }
 
       const { data: follows } = await supabase
         .from('user_follows')
