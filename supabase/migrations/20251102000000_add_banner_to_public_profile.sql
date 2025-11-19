@@ -13,6 +13,7 @@ SELECT
 FROM users;
 
 -- Update the security definer function to include banner_url in public data
+-- FIXED: Normalize wallet addresses to lowercase for case-insensitive comparison
 CREATE OR REPLACE FUNCTION public.get_safe_user_profile(target_user_id uuid, viewer_wallet text DEFAULT NULL)
 RETURNS json
 LANGUAGE plpgsql
@@ -23,12 +24,12 @@ DECLARE
   user_data json;
   is_own_profile boolean := false;
 BEGIN
-  -- Check if viewing own profile
+  -- Check if viewing own profile (normalize both addresses to lowercase)
   IF viewer_wallet IS NOT NULL THEN
     SELECT EXISTS(
       SELECT 1 FROM users 
       WHERE id = target_user_id 
-      AND wallet_address = viewer_wallet
+      AND LOWER(wallet_address) = LOWER(viewer_wallet)
     ) INTO is_own_profile;
   END IF;
   

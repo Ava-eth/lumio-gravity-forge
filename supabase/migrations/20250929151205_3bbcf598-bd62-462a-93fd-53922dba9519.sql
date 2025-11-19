@@ -68,10 +68,10 @@ DECLARE
   target_user_id uuid;
   user_data json;
 BEGIN
-  -- Get user ID from wallet address
+  -- Get user ID from wallet address (normalize to lowercase for case-insensitive match)
   SELECT id INTO target_user_id
   FROM users
-  WHERE wallet_address = target_wallet;
+  WHERE LOWER(wallet_address) = LOWER(target_wallet);
   
   IF target_user_id IS NULL THEN
     RETURN NULL;
