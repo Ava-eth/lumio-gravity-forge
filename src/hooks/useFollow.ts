@@ -82,11 +82,27 @@ export function useFollow() {
           .select('id')
           .single();
         
-        if (followerError || !newFollower) {
-          console.error('Failed to create follower:', followerError);
-          throw new Error('Failed to create user profile');
+        if (followerError) {
+          console.error('Failed to create follower user:', followerError);
+          // If insert fails due to RLS, try one more time with select in case user was just created
+          const { data: retryFollower } = await supabase
+            .from('users')
+            .select('id')
+            .ilike('wallet_address', address)
+            .single();
+          
+          if (retryFollower) {
+            followerId = retryFollower.id;
+          } else {
+            throw new Error('User not found');
+          }
+        } else if (newFollower) {
+          followerId = newFollower.id;
         }
-        followerId = newFollower.id;
+        
+        if (!followerId) {
+          throw new Error('User not found');
+        }
       }
 
       // Get or create creator
@@ -108,12 +124,29 @@ export function useFollow() {
           .select('id, display_name')
           .single();
         
-        if (creatorError || !newCreator) {
-          console.error('Failed to create creator:', creatorError);
-          throw new Error('Failed to create creator profile');
+        if (creatorError) {
+          console.error('Failed to create creator user:', creatorError);
+          // If insert fails due to RLS, try one more time with select in case user was just created
+          const { data: retryCreator } = await supabase
+            .from('users')
+            .select('id, display_name')
+            .ilike('wallet_address', creatorWallet)
+            .single();
+          
+          if (retryCreator) {
+            creatorId = retryCreator.id;
+            creatorName = retryCreator.display_name;
+          } else {
+            throw new Error('Creator not found');
+          }
+        } else if (newCreator) {
+          creatorId = newCreator.id;
+          creatorName = newCreator.display_name;
         }
-        creatorId = newCreator.id;
-        creatorName = newCreator.display_name;
+        
+        if (!creatorId) {
+          throw new Error('Creator not found');
+        }
       }
 
       const { error } = await supabase
