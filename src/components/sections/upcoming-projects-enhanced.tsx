@@ -302,8 +302,8 @@ export function UpcomingProjects() {
                     <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
 
                     {/* Content */}
-                    <div className="absolute bottom-0 left-0 right-0 p-6 text-white\">
-                      <div className=\"flex flex-col sm:flex-row items-start sm:items-end justify-between gap-3\">
+                    <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
+                      <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-3">
                         <div className="flex-1 w-full sm:w-auto">
                           <h3 className="text-lg sm:text-xl font-bold drop-shadow-lg mb-2">{project.title}</h3>
                           <p className="text-xs sm:text-sm text-gray-200 line-clamp-1 mb-3">{project.description}</p>
