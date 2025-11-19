@@ -65,6 +65,8 @@ export function useFollow() {
     mutationFn: async (creatorWallet: string) => {
       if (!address) throw new Error('Please connect your wallet');
 
+      console.log('Following creator with wallet:', creatorWallet);
+
       // Get or create follower
       let followerId: string | null = null;
       const { data: existingFollower } = await supabase
@@ -72,6 +74,8 @@ export function useFollow() {
         .select('id')
         .ilike('wallet_address', address)
         .single();
+
+      console.log('Follower lookup result:', existingFollower);
 
       if (existingFollower) {
         followerId = existingFollower.id;
@@ -114,10 +118,13 @@ export function useFollow() {
         .ilike('wallet_address', creatorWallet)
         .single();
 
+      console.log('Creator lookup result for', creatorWallet, ':', existingCreator);
+
       if (existingCreator) {
         creatorId = existingCreator.id;
         creatorName = existingCreator.display_name;
       } else {
+        console.log('Creator not found, attempting to create...');
         const { data: newCreator, error: creatorError } = await supabase
           .from('users')
           .insert({ wallet_address: creatorWallet.toLowerCase() })
@@ -132,6 +139,8 @@ export function useFollow() {
             .select('id, display_name')
             .ilike('wallet_address', creatorWallet)
             .single();
+          
+          console.log('Retry creator lookup result:', retryCreator);
           
           if (retryCreator) {
             creatorId = retryCreator.id;
