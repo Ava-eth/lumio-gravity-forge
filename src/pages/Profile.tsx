@@ -1667,7 +1667,7 @@ export default function Profile() {
   return (
     <div
       className="min-h-screen w-full
-               {/* bg-[url('https://imgur.com/2EkoEgp.png')]  */}
+              bg-[url('https://imgur.com/2EkoEgp')]
                bg-cover bg-center bg-fixed bg-no-repeat"
     >
       <Navbar />
