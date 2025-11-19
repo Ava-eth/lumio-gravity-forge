@@ -15,20 +15,32 @@ export function useFollow() {
     queryFn: async () => {
       if (!address) return [];
 
-      // Ensure user exists (upsert) to get UUID
-      const { data: user, error: userError } = await supabase
+      // Try to get or create user
+      let userId: string | null = null;
+      
+      // First try to find existing user
+      const { data: existingUser } = await supabase
         .from('users')
-        .upsert(
-          { wallet_address: address.toLowerCase() },
-          { onConflict: 'wallet_address' }
-        )
         .select('id')
+        .ilike('wallet_address', address)
         .single();
 
-      if (userError || !user) {
-        console.error('User upsert error in following list:', userError);
-        return [];
+      if (existingUser) {
+        userId = existingUser.id;
+      } else {
+        // If user doesn't exist, try to create one
+        const { data: newUser } = await supabase
+          .from('users')
+          .insert({ wallet_address: address.toLowerCase() })
+          .select('id')
+          .single();
+        
+        if (newUser) {
+          userId = newUser.id;
+        }
       }
+
+      if (!userId) return [];
 
       const { data: follows } = await supabase
         .from('user_follows')
@@ -41,7 +53,7 @@ export function useFollow() {
             avatar_url
           )
         `)
-        .eq('follower_id', user.id);
+        .eq('follower_id', userId);
 
       return follows || [];
     },
@@ -53,41 +65,62 @@ export function useFollow() {
     mutationFn: async (creatorWallet: string) => {
       if (!address) throw new Error('Please connect your wallet');
 
-      // Ensure follower user exists (upsert)
-      const { data: follower, error: followerError } = await supabase
+      // Get or create follower
+      let followerId: string | null = null;
+      const { data: existingFollower } = await supabase
         .from('users')
-        .upsert(
-          { wallet_address: address.toLowerCase() },
-          { onConflict: 'wallet_address' }
-        )
         .select('id')
+        .ilike('wallet_address', address)
         .single();
 
-      if (followerError || !follower) {
-        console.error('Follower upsert error:', followerError);
-        throw new Error('Failed to create/get user profile');
+      if (existingFollower) {
+        followerId = existingFollower.id;
+      } else {
+        const { data: newFollower, error: followerError } = await supabase
+          .from('users')
+          .insert({ wallet_address: address.toLowerCase() })
+          .select('id')
+          .single();
+        
+        if (followerError || !newFollower) {
+          console.error('Failed to create follower:', followerError);
+          throw new Error('Failed to create user profile');
+        }
+        followerId = newFollower.id;
       }
 
-      // Ensure creator user exists (upsert)
-      const { data: creator, error: creatorError } = await supabase
+      // Get or create creator
+      let creatorId: string | null = null;
+      let creatorName: string | null = null;
+      const { data: existingCreator } = await supabase
         .from('users')
-        .upsert(
-          { wallet_address: creatorWallet.toLowerCase() },
-          { onConflict: 'wallet_address' }
-        )
         .select('id, display_name')
+        .ilike('wallet_address', creatorWallet)
         .single();
 
-      if (creatorError || !creator) {
-        console.error('Creator upsert error:', creatorError);
-        throw new Error('Failed to create/get creator profile');
+      if (existingCreator) {
+        creatorId = existingCreator.id;
+        creatorName = existingCreator.display_name;
+      } else {
+        const { data: newCreator, error: creatorError } = await supabase
+          .from('users')
+          .insert({ wallet_address: creatorWallet.toLowerCase() })
+          .select('id, display_name')
+          .single();
+        
+        if (creatorError || !newCreator) {
+          console.error('Failed to create creator:', creatorError);
+          throw new Error('Failed to create creator profile');
+        }
+        creatorId = newCreator.id;
+        creatorName = newCreator.display_name;
       }
 
       const { error } = await supabase
         .from('user_follows')
         .insert({
-          follower_id: follower.id,
-          following_id: creator.id
+          follower_id: followerId,
+          following_id: creatorId
         });
 
       if (error) throw error;
@@ -99,7 +132,7 @@ export function useFollow() {
         to_address: creatorWallet
       });
 
-      return creator;
+      return { id: creatorId, display_name: creatorName };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user-following'] });
