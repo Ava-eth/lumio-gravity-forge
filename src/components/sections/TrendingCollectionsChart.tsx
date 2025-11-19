@@ -102,7 +102,7 @@ export default function TrendingCollectionsChart() {
 
   if (!uniqueCollections || uniqueCollections.length === 0) {
     return (
-      <section className="relative py-6 space-y-4">
+      <section className="relative space-y-6">
         <div className="text-center py-12 text-muted-foreground">
           No collection data available yet. Start trading to see statistics!
         </div>
@@ -111,7 +111,7 @@ export default function TrendingCollectionsChart() {
   }
 
   return (
-    <section id="collection-stats" className="relative py-6 space-y-4 w-full">
+    <section id="collection-stats" className="relative py-6 space-y-6 w-full">
       {/* Collections Table - Desktop View */}
       <div className="hidden md:block rounded-lg border border-primary/20 bg-primary/10 backdrop-blur-sm w-full">
         <table className="w-full text-sm table-fixed">

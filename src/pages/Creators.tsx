@@ -24,7 +24,7 @@ export default function Creators() {
       <CreatorsCarousel />
 
       {/* Creators List */}
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 flex-1">
+      <div className="container mx-auto px-4 py-12 flex-1">
         {isLoading ? (
           <ShimmerGrid count={6} variant="creator" columns={1} />
         ) : creators.length === 0 ? (

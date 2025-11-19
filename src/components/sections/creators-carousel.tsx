@@ -73,7 +73,7 @@ export function CreatorsCarousel() {
 
   return (
     <section className="relative py-6 bg-gradient-to-r from-background via-accent/5 to-background border-b border-border">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-[5px]">
+      <div className="container mx-auto px-4">
         {/* Carousel - Single Row */}
         <div className="overflow-hidden">
           <div className="flex gap-3">
@@ -84,7 +84,7 @@ export function CreatorsCarousel() {
                 className="flex-shrink-0 w-full sm:w-[calc(50%-6px)] lg:w-[calc(33.333%-8px)] bg-card border border-border rounded-xl overflow-hidden hover:border-primary/50 transition-all cursor-pointer hover:shadow-lg group"
               >
                 {/* Two Column Layout */}
-                <div className="flex items-center p-3 gap-3">
+                <div className="flex items-center p-4 gap-3">
                   {/* Left Column - Image & Info */}
                   <div className="flex items-center gap-3 flex-1 min-w-0">
                     <div className="relative flex-shrink-0">
