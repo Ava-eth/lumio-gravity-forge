@@ -167,13 +167,18 @@ export function useFollow() {
 
       if (error) throw error;
 
-      // Record activity with user UUID
-      recordActivity({
-        user_id: followerId,
-        activity_type: 'follow',
-        from_address: address,
-        to_address: creatorWallet
-      });
+      // Record activity - wrapped in try/catch so it doesn't block the follow action
+      try {
+        recordActivity({
+          user_id: followerId,
+          activity_type: 'follow',
+          from_address: address,
+          to_address: creatorWallet
+        });
+      } catch (activityError) {
+        console.warn('Failed to record follow activity:', activityError);
+        // Don't throw - follow action succeeded even if activity recording failed
+      }
 
       return { id: creatorId, display_name: creatorName };
     },
