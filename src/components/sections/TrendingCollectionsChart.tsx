@@ -111,10 +111,11 @@ export default function TrendingCollectionsChart() {
   }
 
   return (
-    <section id="collection-stats" className="relative py-6 space-y-4 overflow-hidden">
+    <section id="collection-stats" className="relative py-6 space-y-4 w-full">
       {/* Collections Table - Desktop View */}
-      <div className="hidden md:block rounded-lg border border-primary/20 bg-primary/10 backdrop-blur-sm overflow-x-auto">
-        <table className="w-full text-sm">
+      <div className="hidden md:block rounded-lg border border-primary/20 bg-primary/10 backdrop-blur-sm w-full">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm min-w-[400px]">
           <thead className="bg-primary/10 text-muted-foreground uppercase text-xs border-b border-primary/20">
             <tr>
               <th className="p-3 text-left font-semibold">Collection</th>
@@ -162,7 +163,7 @@ export default function TrendingCollectionsChart() {
                   onClick={() => navigate(`/collection/${col.collection_address}`)}
                 >
                   <td className="p-3">
-                    <div className="flex items-center gap-2 max-w-[280px] min-w-0">
+                    <div className="flex items-center gap-2 min-w-0 w-full">
                       <div className="relative flex-shrink-0">
                         {col.collection_image ? (
                           <img
@@ -187,8 +188,8 @@ export default function TrendingCollectionsChart() {
                             />
                           )}
                         </div>
-                        <div className="text-xs text-muted-foreground truncate">
-                          Floor: <span className="font-semibold text-foreground">{typeof col.floor_price === "number" && col.floor_price > 0 ? `${col.floor_price.toFixed(2)} G` : "—"}</span>
+                        <div className="text-xs text-muted-foreground">
+                          Floor: <span className="font-semibold text-foreground whitespace-nowrap">{typeof col.floor_price === "number" && col.floor_price > 0 ? `${col.floor_price.toFixed(2)} G` : "—"}</span>
                         </div>
                       </div>
                     </div>
@@ -209,6 +210,7 @@ export default function TrendingCollectionsChart() {
             })}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* Collections Cards - Mobile View (Limited to 5) */}
