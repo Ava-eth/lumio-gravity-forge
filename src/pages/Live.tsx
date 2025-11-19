@@ -26,11 +26,9 @@ const Live = () => {
   if (contractAddress) {
     // Find the contract details from publicContracts
     const selectedContract = publicContracts.find(c => c.contract_address.toLowerCase() === contractAddress.toLowerCase());
-    return <div
-      className="min-h-screen flex flex-col
+    return <div className="min-h-screen flex flex-col
                  bg-[url('https://imgur.com/2EkoEgp.png')] 
-                 bg-cover bg-center bg-fixed bg-no-repeat"
-    >
+                 bg-cover bg-center bg-fixed bg-no-repeat">
         <Navbar />
         <div className="container mx-auto px-4 py-12 flex-1">
           <Button variant="ghost" onClick={handleBack} className="mb-6">
@@ -47,13 +45,7 @@ const Live = () => {
                       <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold break-words">
                         {selectedContract.contract_name}
                       </h1>
-                      {selectedContract.is_verified && (
-                        <img 
-                          src="https://imgur.com/2OGgRaf.png" 
-                          alt="Verified Collection" 
-                          className="h-5 w-5 shrink-0" 
-                        />
-                      )}
+                      {selectedContract.is_verified && <img src="https://imgur.com/2OGgRaf.png" alt="Verified Collection" className="h-5 w-5 shrink-0" />}
                       <Badge className="bg-green-500 text-white text-xs sm:text-sm whitespace-nowrap">
                         <Globe className="w-3 h-3 mr-1" />
                         Public
@@ -100,11 +92,9 @@ const Live = () => {
         <Footer />
       </div>;
   }
-  return <div
-    className="min-h-screen flex flex-col
+  return <div className="min-h-screen flex flex-col
                bg-[url('https://imgur.com/2EkoEgp.png')] 
-               bg-cover bg-center bg-fixed bg-no-repeat"
-  >
+               bg-cover bg-center bg-fixed bg-no-repeat">
       <Navbar />
 
       {/* Upcoming Projects (reuse homepage enhanced component for parity) */}
@@ -113,7 +103,7 @@ const Live = () => {
       </div>
 
       {/* Public Live Contracts Section */}
-      <section className="py-12 bg-background flex-1">
+      <section className="py-12 bg-background flex-1 bg-transparent">
         <div className="container mx-auto px-4">
           <div className="flex items-center gap-2 sm:gap-3 mb-6 sm:mb-8 flex-wrap">
             <Globe className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
@@ -159,13 +149,7 @@ const Live = () => {
                   <CardContent className="p-3">
                     <div className="flex items-center gap-2 mb-1">
                       <h3 className="font-semibold text-base truncate">{contract.contract_name}</h3>
-                      {contract.is_verified && (
-                        <img 
-                          src="https://imgur.com/2OGgRaf.png" 
-                          alt="Verified Collection" 
-                          className="h-4 w-4 shrink-0" 
-                        />
-                      )}
+                      {contract.is_verified && <img src="https://imgur.com/2OGgRaf.png" alt="Verified Collection" className="h-4 w-4 shrink-0" />}
                     </div>
 
                     <div className="flex items-center gap-1.5 mb-2">
