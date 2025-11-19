@@ -19,7 +19,7 @@ export default function Creators() {
   return (
     <div
       className="min-h-screen flex flex-col
-                 bg-[url('https://imgur.com/2EkoEgp.png')] 
+                 {/* bg-[url('https://imgur.com/2EkoEgp.png')]  */}
                  bg-cover bg-center bg-fixed bg-no-repeat"
     >
       <Navbar />
