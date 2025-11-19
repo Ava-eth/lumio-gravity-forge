@@ -107,13 +107,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "activities_collection_id_fkey"
-            columns: ["collection_id"]
-            isOneToOne: false
-            referencedRelation: "collections"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "activities_nft_id_fkey"
             columns: ["nft_id"]
             isOneToOne: false
@@ -436,124 +429,6 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: []
-      }
-      collection_views: {
-        Row: {
-          collection_id: string
-          created_at: string
-          id: string
-          ip_address: string | null
-          user_id: string | null
-        }
-        Insert: {
-          collection_id: string
-          created_at?: string
-          id?: string
-          ip_address?: string | null
-          user_id?: string | null
-        }
-        Update: {
-          collection_id?: string
-          created_at?: string
-          id?: string
-          ip_address?: string | null
-          user_id?: string | null
-        }
-        Relationships: []
-      }
-      collections: {
-        Row: {
-          banner_image: string | null
-          category: string | null
-          created_at: string
-          creator_id: string
-          description: string | null
-          discord_url: string | null
-          featured_image: string | null
-          id: string
-          instagram_url: string | null
-          is_live_minting: boolean | null
-          is_spotlight: boolean | null
-          mint_end_date: string | null
-          mint_start_date: string | null
-          name: string
-          spotlight_action: string | null
-          spotlight_priority: number | null
-          spotlight_url: string | null
-          tags: string[] | null
-          twitter_url: string | null
-          updated_at: string
-          website_url: string | null
-        }
-        Insert: {
-          banner_image?: string | null
-          category?: string | null
-          created_at?: string
-          creator_id: string
-          description?: string | null
-          discord_url?: string | null
-          featured_image?: string | null
-          id?: string
-          instagram_url?: string | null
-          is_live_minting?: boolean | null
-          is_spotlight?: boolean | null
-          mint_end_date?: string | null
-          mint_start_date?: string | null
-          name: string
-          spotlight_action?: string | null
-          spotlight_priority?: number | null
-          spotlight_url?: string | null
-          tags?: string[] | null
-          twitter_url?: string | null
-          updated_at?: string
-          website_url?: string | null
-        }
-        Update: {
-          banner_image?: string | null
-          category?: string | null
-          created_at?: string
-          creator_id?: string
-          description?: string | null
-          discord_url?: string | null
-          featured_image?: string | null
-          id?: string
-          instagram_url?: string | null
-          is_live_minting?: boolean | null
-          is_spotlight?: boolean | null
-          mint_end_date?: string | null
-          mint_start_date?: string | null
-          name?: string
-          spotlight_action?: string | null
-          spotlight_priority?: number | null
-          spotlight_url?: string | null
-          tags?: string[] | null
-          twitter_url?: string | null
-          updated_at?: string
-          website_url?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "collections_creator_id_fkey"
-            columns: ["creator_id"]
-            isOneToOne: false
-            referencedRelation: "user_public_profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "collections_creator_id_fkey"
-            columns: ["creator_id"]
-            isOneToOne: false
-            referencedRelation: "user_tracking_analytics"
-            referencedColumns: ["user_id"]
-          },
-          {
-            foreignKeyName: "collections_creator_id_fkey"
-            columns: ["creator_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       commission_withdrawals: {
         Row: {
@@ -1056,7 +931,6 @@ export type Database = {
         Row: {
           attributes: Json | null
           category: string | null
-          collection_id: string | null
           contract_address: string | null
           created_at: string
           creator_id: string
@@ -1077,7 +951,6 @@ export type Database = {
         Insert: {
           attributes?: Json | null
           category?: string | null
-          collection_id?: string | null
           contract_address?: string | null
           created_at?: string
           creator_id: string
@@ -1098,7 +971,6 @@ export type Database = {
         Update: {
           attributes?: Json | null
           category?: string | null
-          collection_id?: string | null
           contract_address?: string | null
           created_at?: string
           creator_id?: string
@@ -1117,13 +989,6 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "nfts_collection_id_fkey"
-            columns: ["collection_id"]
-            isOneToOne: false
-            referencedRelation: "collections"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "nfts_creator_id_fkey"
             columns: ["creator_id"]
@@ -1912,6 +1777,7 @@ export type Database = {
         Args: { user_row: Database["public"]["Tables"]["users"]["Row"] }
         Returns: boolean
       }
+      cleanup_floor_price_cache: { Args: never; Returns: undefined }
       complete_reward_claim: {
         Args: {
           p_admin_wallet: string
@@ -2314,12 +2180,6 @@ export type Database = {
         Args: { transaction_type: string; user_wallet: string }
         Returns: undefined
       }
-      is_collection_live: {
-        Args: {
-          collection_row: Database["public"]["Tables"]["collections"]["Row"]
-        }
-        Returns: boolean
-      }
       is_platform_admin: { Args: { check_wallet: string }; Returns: boolean }
       is_wallet_whitelisted: {
         Args: { contract_addr: string; wallet_addr: string }
@@ -2339,6 +2199,15 @@ export type Database = {
           p_user_wallet: string
         }
         Returns: string
+      }
+      merge_duplicate_users: {
+        Args: never
+        Returns: {
+          kept_user_id: string
+          kept_wallet_address: string
+          merge_details: string
+          removed_user_ids: string[]
+        }[]
       }
       recalculate_all_user_stats: {
         Args: never
@@ -2360,6 +2229,20 @@ export type Database = {
       }
       refresh_user_tracking_analytics: { Args: never; Returns: undefined }
       snapshot_floor_prices: { Args: never; Returns: undefined }
+      sync_collection_total_minted: { Args: never; Returns: undefined }
+      sync_user_stats_with_activities: {
+        Args: never
+        Returns: {
+          changed: boolean
+          new_collections_deployed: number
+          new_nfts_bought: number
+          new_nfts_sold: number
+          old_collections_deployed: number
+          old_nfts_bought: number
+          old_nfts_sold: number
+          wallet_address: string
+        }[]
+      }
       update_nft_commission: {
         Args: {
           p_collection_address: string

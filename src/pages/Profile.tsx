@@ -502,27 +502,9 @@ export default function Profile() {
     }
   };
   useEffect(() => {
-    if (targetAddress && targetAddress !== "undefined") fetchCollections();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Collections table doesn't exist, use empty array
+    setCollections([]);
   }, [targetAddress]);
-  const fetchCollections = async () => {
-    if (!targetAddress || targetAddress === "undefined" || !profileUser?.id) return;
-    try {
-      const {
-        data: collectionData,
-        error: collectionError
-      } = await supabase.from("collections").select("*").eq("creator_id", profileUser.id).order("created_at", {
-        ascending: false
-      });
-      if (collectionError) {
-        console.error("Error fetching collections:", collectionError);
-      } else {
-        setCollections(collectionData || []);
-      }
-    } catch (error) {
-      console.error("Error fetching collections:", error);
-    }
-  };
   useEffect(() => {
     if (profileUser && isOwnProfile) {
       setEditForm({
@@ -537,13 +519,19 @@ export default function Profile() {
     }
   }, [profileUser, isOwnProfile]);
   const handleUpdateProfile = async (data: any) => {
-    if (!profileUser) return;
+    if (!profileUser?.wallet_address) return;
     try {
       const {
         error
-      } = await supabase.from("users").update(data).eq("wallet_address", currentAddress);
+      } = await supabase.from("users").update(data).eq("wallet_address", profileUser.wallet_address);
       if (error) throw error;
+      
+      // Invalidate all user data queries to refresh the profile
+      queryClient.invalidateQueries({ queryKey: ['secure-user-data', profileUser.wallet_address] });
+      queryClient.invalidateQueries({ queryKey: ['userVerification', profileUser.wallet_address] });
+      
       if (isOwnProfile && refreshUser) await refreshUser();
+      
       toast({
         title: "Success",
         description: "Profile updated successfully"
