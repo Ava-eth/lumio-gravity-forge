@@ -1,5 +1,6 @@
 import { useActivity } from './useActivity';
 import { useWallet } from './useWallet';
+import { supabase } from '@/integrations/supabase/client';
 
 /**
  * Hook to automatically record user activities across the platform
@@ -9,7 +10,30 @@ export function useActivityRecorder() {
   const { recordActivity } = useActivity();
   const { address } = useWallet();
 
-  const recordMint = (params: {
+  // Helper to get or create user and return user_id
+  const getUserId = async (): Promise<string | null> => {
+    if (!address) return null;
+
+    // Try to get existing user
+    const { data: existingUser } = await supabase
+      .from('users')
+      .select('id')
+      .ilike('wallet_address', address)
+      .single();
+
+    if (existingUser) return existingUser.id;
+
+    // If not found, create user
+    const { data: newUser } = await supabase
+      .from('users')
+      .insert({ wallet_address: address.toLowerCase() })
+      .select('id')
+      .single();
+
+    return newUser?.id || null;
+  };
+
+  const recordMint = async (params: {
     nft_name?: string;
     nft_image_url?: string;
     collection_address: string;
@@ -17,8 +41,11 @@ export function useActivityRecorder() {
     transaction_hash?: string;
   }) => {
     if (!address) return;
+    const user_id = await getUserId();
+    if (!user_id) return;
     
     recordActivity({
+      user_id,
       activity_type: 'mint',
       from_address: address,
       nft_name: params.nft_name,
@@ -30,7 +57,7 @@ export function useActivityRecorder() {
     });
   };
 
-  const recordList = (params: {
+  const recordList = async (params: {
     nft_name?: string;
     nft_image_url?: string;
     collection_address: string;
@@ -39,8 +66,11 @@ export function useActivityRecorder() {
     transaction_hash?: string;
   }) => {
     if (!address) return;
+    const user_id = await getUserId();
+    if (!user_id) return;
     
     recordActivity({
+      user_id,
       activity_type: 'list',
       from_address: address,
       nft_name: params.nft_name,
@@ -54,7 +84,7 @@ export function useActivityRecorder() {
     });
   };
 
-  const recordDelist = (params: {
+  const recordDelist = async (params: {
     nft_name?: string;
     nft_image_url?: string;
     collection_address: string;
@@ -62,8 +92,11 @@ export function useActivityRecorder() {
     transaction_hash?: string;
   }) => {
     if (!address) return;
+    const user_id = await getUserId();
+    if (!user_id) return;
     
     recordActivity({
+      user_id,
       activity_type: 'delist',
       from_address: address,
       nft_name: params.nft_name,
@@ -131,7 +164,7 @@ export function useActivityRecorder() {
     });
   };
 
-  const recordTransfer = (params: {
+  const recordTransfer = async (params: {
     nft_name?: string;
     nft_image_url?: string;
     collection_address: string;
@@ -140,8 +173,11 @@ export function useActivityRecorder() {
     transaction_hash?: string;
   }) => {
     if (!address) return;
+    const user_id = await getUserId();
+    if (!user_id) return;
     
     recordActivity({
+      user_id,
       activity_type: 'transfer',
       from_address: address,
       to_address: params.to_address,
@@ -153,15 +189,18 @@ export function useActivityRecorder() {
     });
   };
 
-  const recordDeploy = (params: {
+  const recordDeploy = async (params: {
     collection_address: string;
     transaction_hash?: string;
     deployment_type?: 'nft' | 'token';
     contract_name?: string;
   }) => {
     if (!address) return;
+    const user_id = await getUserId();
+    if (!user_id) return;
     
     recordActivity({
+      user_id,
       activity_type: 'deploy',
       from_address: address,
       collection_address: params.collection_address,
@@ -171,14 +210,17 @@ export function useActivityRecorder() {
     });
   };
 
-  const recordStake = (params: {
+  const recordStake = async (params: {
     collection_address: string;
     token_id: number;
     transaction_hash?: string;
   }) => {
     if (!address) return;
+    const user_id = await getUserId();
+    if (!user_id) return;
     
     recordActivity({
+      user_id,
       activity_type: 'stake' as any, // Type will be updated after DB regeneration
       from_address: address,
       collection_address: params.collection_address,
@@ -188,14 +230,17 @@ export function useActivityRecorder() {
     });
   };
 
-  const recordUnstake = (params: {
+  const recordUnstake = async (params: {
     collection_address: string;
     token_id: number;
     transaction_hash?: string;
   }) => {
     if (!address) return;
+    const user_id = await getUserId();
+    if (!user_id) return;
     
     recordActivity({
+      user_id,
       activity_type: 'unstake' as any, // Type will be updated after DB regeneration
       from_address: address,
       collection_address: params.collection_address,

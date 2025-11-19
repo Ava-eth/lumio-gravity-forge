@@ -38,26 +38,39 @@ export function useLike() {
     mutationFn: async (nftId: string) => {
       if (!address) throw new Error('Please connect your wallet');
 
-      // Get user ID
-      const { data: user } = await supabase
+      // Get or create user
+      let userId: string | null = null;
+      const { data: existingUser } = await supabase
         .from('users')
         .select('id')
-        .eq('wallet_address', address)
+        .ilike('wallet_address', address)
         .single();
 
-      if (!user) throw new Error('User not found');
+      if (existingUser) {
+        userId = existingUser.id;
+      } else {
+        const { data: newUser } = await supabase
+          .from('users')
+          .insert({ wallet_address: address.toLowerCase() })
+          .select('id')
+          .single();
+        if (newUser) userId = newUser.id;
+      }
+
+      if (!userId) throw new Error('Failed to get user profile');
 
       const { error } = await supabase
         .from('nft_likes')
         .insert({
-          user_id: user.id,
+          user_id: userId,
           nft_id: nftId
         });
 
       if (error) throw error;
 
-      // Record activity
+      // Record activity with user_id
       recordActivity({
+        user_id: userId,
         activity_type: 'like',
         nft_id: nftId,
         from_address: address
