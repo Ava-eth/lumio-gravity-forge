@@ -116,21 +116,32 @@ export function OnboardingDialog() {
     if (dontShowAgain && address) {
       setLoading(true);
       try {
-        // Upsert user with dismissed_onboarding = true
-        const { error } = await supabase
+        // Check if user exists
+        const { data: existingUser } = await supabase
           .from("users")
-          .upsert(
-            { 
+          .select("id")
+          .ilike("wallet_address", address)
+          .single();
+
+        if (existingUser) {
+          // Update existing user
+          const { error } = await supabase
+            .from("users")
+            .update({ dismissed_onboarding: true })
+            .ilike("wallet_address", address);
+
+          if (error) throw error;
+        } else {
+          // Create new user with dismissed_onboarding = true
+          const { error } = await supabase
+            .from("users")
+            .insert({ 
               wallet_address: address.toLowerCase(), 
               dismissed_onboarding: true 
-            },
-            { 
-              onConflict: 'wallet_address',
-              ignoreDuplicates: false 
-            }
-          );
+            });
 
-        if (error) throw error;
+          if (error) throw error;
+        }
 
         toast({
           title: "Preferences saved",
