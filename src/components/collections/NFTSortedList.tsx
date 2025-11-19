@@ -195,7 +195,7 @@ export function NFTSortedList() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6 container mx-auto px-6 py-12">
+      <div className="space-y-6 w-full">
         {" "}
         {/* Added container here */}
         <div className="flex items-center justify-between">
@@ -206,7 +206,7 @@ export function NFTSortedList() {
           </div>
         </div>
         {/* --- 1. UPDATED GRID COLS FOR SKELETON --- */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {Array.from({
             length: 12, // Adjusted skeleton count for 4-column layout
           }).map((_, i) => (
@@ -219,7 +219,7 @@ export function NFTSortedList() {
 
   return (
     // Removed container and px-4 to align with parent grid
-    <div className="space-y-6 w-full py-6">
+    <div className="space-y-6 w-full">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold text-foreground">Explore</h2>
         <div className="flex items-center gap-4">

@@ -211,18 +211,18 @@ export function UpcomingProjects() {
     }
   };
   if (loading) {
-    return <section className="relative px-4 py-12 pb-16">
+    return <section className="relative py-6">
         <div className="text-center mb-10">
           <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Coming to Lumio</h2>
           <p className="text-muted-foreground mt-2">Discover the next generation of NFT drops</p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {[1, 2, 3, 4].map(i => <Skeleton key={i} className="aspect-video sm:aspect-[2.6/1] rounded-lg" />)}
         </div>
       </section>;
   }
   if (projects.length === 0) {
-    return <section className="relative px-4 py-12 pb-16">
+    return <section className="relative py-6">
         <div className="text-center mb-10">
           <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl flex items-center justify-center gap-2">
             
@@ -235,7 +235,7 @@ export function UpcomingProjects() {
       </section>;
   }
   return <>
-      <section className="relative px-4 py-12 pb-16">
+      <section className="relative py-6">
         {/* Header */}
         <div className="text-center mb-10">
           
@@ -302,8 +302,8 @@ export function UpcomingProjects() {
                     <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
 
                     {/* Content */}
-                    <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-6 text-white">
-                      <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-3">
+                    <div className="absolute bottom-0 left-0 right-0 p-6 text-white\">
+                      <div className=\"flex flex-col sm:flex-row items-start sm:items-end justify-between gap-3\">
                         <div className="flex-1 w-full sm:w-auto">
                           <h3 className="text-lg sm:text-xl font-bold drop-shadow-lg mb-2">{project.title}</h3>
                           <p className="text-xs sm:text-sm text-gray-200 line-clamp-1 mb-3">{project.description}</p>

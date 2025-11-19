@@ -135,7 +135,7 @@ const Collections = () => {
     <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
 
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 lg:space-y-12 flex-1">
+      <main className="container mx-auto px-4 py-12 space-y-12 flex-1">
         {/* Header */}
         <div className="text-center space-y-4">
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground">Explore Collections</h1>
@@ -196,7 +196,7 @@ const Collections = () => {
                     alt={listing.metadata?.name || `NFT #${listing.tokenId.toString()}`} 
                     className="w-full h-56 object-cover" 
                   />
-                  <div className="p-4 space-y-2">
+                  <div className="p-6 space-y-2">
                     <h3 className="font-bold text-lg truncate">
                       {listing.metadata?.name}
                     </h3>
@@ -225,7 +225,7 @@ const Collections = () => {
           {loading ? (
             <ShimmerGrid count={6} variant="auction" columns={4} />
           ) : hasAuctions ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
               {combinedAuctions.map((auction) => (
                 <AuctionCardWithTimer
                   key={`${auction.marketplace}-${auction.collection}-${auction.tokenId.toString()}`}
