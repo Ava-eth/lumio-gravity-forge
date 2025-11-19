@@ -520,27 +520,32 @@ export default function Profile() {
   }, [profileUser, isOwnProfile]);
   const handleUpdateProfile = async (data: any) => {
     console.log('🔄 handleUpdateProfile called with data:', data);
-    console.log('🔄 profileUser.wallet_address:', profileUser?.wallet_address);
+    console.log('🔄 profileUser:', profileUser);
     
-    if (!profileUser?.wallet_address) {
-      console.error('❌ No wallet address found, cannot update profile');
+    if (!profileUser?.wallet_address && !profileUser?.id) {
+      console.error('❌ No wallet address or user ID found, cannot update profile');
       toast({
         title: "Error",
-        description: "No wallet address found. Please reconnect your wallet.",
+        description: "Unable to identify user. Please refresh the page.",
         variant: "destructive"
       });
       return;
     }
     
     try {
-      // Normalize wallet address to lowercase for consistent database queries
-      const normalizedAddress = profileUser.wallet_address.toLowerCase();
+      let updateQuery;
       
-      console.log('📝 Updating profile with normalized address:', normalizedAddress);
+      // Prefer wallet address, fallback to user ID
+      if (profileUser.wallet_address) {
+        const normalizedAddress = profileUser.wallet_address.toLowerCase();
+        console.log('📝 Updating profile with wallet address:', normalizedAddress);
+        updateQuery = supabase.from("users").update(data).eq("wallet_address", normalizedAddress);
+      } else if (profileUser.id) {
+        console.log('📝 Updating profile with user ID:', profileUser.id);
+        updateQuery = supabase.from("users").update(data).eq("id", profileUser.id);
+      }
       
-      const {
-        error
-      } = await supabase.from("users").update(data).eq("wallet_address", normalizedAddress);
+      const { error } = await updateQuery;
       
       if (error) {
         console.error('❌ Database update error:', error);
@@ -550,8 +555,9 @@ export default function Profile() {
       console.log('✅ Profile updated successfully');
       
       // Invalidate all user data queries to refresh the profile
-      queryClient.invalidateQueries({ queryKey: ['secure-user-data', normalizedAddress] });
-      queryClient.invalidateQueries({ queryKey: ['userVerification', normalizedAddress] });
+      const cacheKey = profileUser.wallet_address?.toLowerCase() || profileUser.id;
+      queryClient.invalidateQueries({ queryKey: ['secure-user-data', cacheKey] });
+      queryClient.invalidateQueries({ queryKey: ['userVerification', cacheKey] });
       
       if (isOwnProfile && refreshUser) await refreshUser();
       
