@@ -55,8 +55,8 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
 
   const handleDiscordConnect = async () => {
     try {
-      // Store wallet address in localStorage for retrieval after OAuth callback
-      localStorage.setItem('discord_oauth_wallet', profileUser.wallet_address);
+      // Store wallet address in localStorage for retrieval after OAuth callback (normalized to lowercase)
+      localStorage.setItem('discord_oauth_wallet', profileUser.wallet_address.toLowerCase());
       
       const redirectUrl = `${window.location.origin}/auth/callback`;
       
@@ -255,9 +255,11 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
         </CardContent>
       </Card>
 
-      <Button onClick={handleSave} className="w-full">
-        Save Changes
-      </Button>
+      <div className="sticky bottom-0 bg-background pt-4 pb-2 border-t border-border mt-6">
+        <Button onClick={handleSave} className="w-full" size="lg">
+          Save Changes
+        </Button>
+      </div>
     </div>
   );
 }
