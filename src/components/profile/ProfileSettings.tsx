@@ -50,6 +50,9 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
   }, [profileUser, profileUser?.discord_username, profileUser?.discord_id]);
 
   const handleSave = () => {
+    console.log('💾 Save button clicked');
+    console.log('📋 Edit form data:', editForm);
+    console.log('👤 Profile user:', profileUser);
     onUpdateProfile(editForm);
   };
 

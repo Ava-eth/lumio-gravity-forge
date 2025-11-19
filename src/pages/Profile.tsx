@@ -519,16 +519,39 @@ export default function Profile() {
     }
   }, [profileUser, isOwnProfile]);
   const handleUpdateProfile = async (data: any) => {
-    if (!profileUser?.wallet_address) return;
+    console.log('🔄 handleUpdateProfile called with data:', data);
+    console.log('🔄 profileUser.wallet_address:', profileUser?.wallet_address);
+    
+    if (!profileUser?.wallet_address) {
+      console.error('❌ No wallet address found, cannot update profile');
+      toast({
+        title: "Error",
+        description: "No wallet address found. Please reconnect your wallet.",
+        variant: "destructive"
+      });
+      return;
+    }
+    
     try {
+      // Normalize wallet address to lowercase for consistent database queries
+      const normalizedAddress = profileUser.wallet_address.toLowerCase();
+      
+      console.log('📝 Updating profile with normalized address:', normalizedAddress);
+      
       const {
         error
-      } = await supabase.from("users").update(data).eq("wallet_address", profileUser.wallet_address);
-      if (error) throw error;
+      } = await supabase.from("users").update(data).eq("wallet_address", normalizedAddress);
+      
+      if (error) {
+        console.error('❌ Database update error:', error);
+        throw error;
+      }
+      
+      console.log('✅ Profile updated successfully');
       
       // Invalidate all user data queries to refresh the profile
-      queryClient.invalidateQueries({ queryKey: ['secure-user-data', profileUser.wallet_address] });
-      queryClient.invalidateQueries({ queryKey: ['userVerification', profileUser.wallet_address] });
+      queryClient.invalidateQueries({ queryKey: ['secure-user-data', normalizedAddress] });
+      queryClient.invalidateQueries({ queryKey: ['userVerification', normalizedAddress] });
       
       if (isOwnProfile && refreshUser) await refreshUser();
       
