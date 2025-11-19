@@ -26,7 +26,11 @@ const Live = () => {
   if (contractAddress) {
     // Find the contract details from publicContracts
     const selectedContract = publicContracts.find(c => c.contract_address.toLowerCase() === contractAddress.toLowerCase());
-    return <div className="min-h-screen bg-background flex flex-col">
+    return <div
+      className="min-h-screen flex flex-col
+                 bg-[url('https://imgur.com/2EkoEgp.png')] 
+                 bg-cover bg-center bg-fixed bg-no-repeat"
+    >
         <Navbar />
         <div className="container mx-auto px-4 py-12 flex-1">
           <Button variant="ghost" onClick={handleBack} className="mb-6">
@@ -96,7 +100,11 @@ const Live = () => {
         <Footer />
       </div>;
   }
-  return <div className="min-h-screen bg-background flex flex-col">
+  return <div
+    className="min-h-screen flex flex-col
+               bg-[url('https://imgur.com/2EkoEgp.png')] 
+               bg-cover bg-center bg-fixed bg-no-repeat"
+  >
       <Navbar />
 
       {/* Upcoming Projects (reuse homepage enhanced component for parity) */}

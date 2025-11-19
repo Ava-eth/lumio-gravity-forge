@@ -103,7 +103,11 @@ export default function Marketplace() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div
+      className="min-h-screen flex flex-col
+                 bg-[url('https://imgur.com/2EkoEgp.png')] 
+                 bg-cover bg-center bg-fixed bg-no-repeat"
+    >
       <Navbar />
       
       <main className="flex-1 container mx-auto px-4 py-12">
