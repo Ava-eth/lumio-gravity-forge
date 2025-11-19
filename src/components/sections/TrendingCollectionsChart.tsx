@@ -114,12 +114,15 @@ export default function TrendingCollectionsChart() {
     <section id="collection-stats" className="relative py-6 space-y-4 w-full">
       {/* Collections Table - Desktop View */}
       <div className="hidden md:block rounded-lg border border-primary/20 bg-primary/10 backdrop-blur-sm w-full">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm min-w-[400px]">
+        <table className="w-full text-sm table-fixed">
+          <colgroup>
+            <col className="w-[65%]" />
+            <col className="w-[35%]" />
+          </colgroup>
           <thead className="bg-primary/10 text-muted-foreground uppercase text-xs border-b border-primary/20">
             <tr>
-              <th className="p-3 text-left font-semibold">Collection</th>
-              <th className="p-3 text-right font-semibold whitespace-nowrap">
+              <th className="p-2 pr-1 text-left font-semibold text-[10px]">Collection</th>
+              <th className="p-2 pl-1 text-right font-semibold whitespace-nowrap text-[10px]">
                 <div className="flex items-center justify-end gap-1.5">
                   <span className="text-xs">Vol</span>
                   {/* Timeframe Selector Dropdown - Desktop */}
@@ -162,39 +165,39 @@ export default function TrendingCollectionsChart() {
                   className="border-b border-primary/20 hover:bg-primary/15 transition-all duration-200 cursor-pointer"
                   onClick={() => navigate(`/collection/${col.collection_address}`)}
                 >
-                  <td className="p-3">
-                    <div className="flex items-center gap-2 min-w-0 w-full">
+                  <td className="p-2 pr-1">
+                    <div className="flex items-center gap-1.5 min-w-0 w-full">
                       <div className="relative flex-shrink-0">
                         {col.collection_image ? (
                           <img
                             src={col.collection_image}
                             alt={col.collection_name}
-                            className="w-10 h-10 rounded-lg border border-primary/30 object-cover"
+                            className="w-8 h-8 rounded-lg border border-primary/30 object-cover"
                           />
                         ) : (
-                          <div className="w-10 h-10 rounded-lg border border-primary/30 bg-primary/20 flex items-center justify-center">
-                            <TrendingUp className="w-5 h-5 text-muted-foreground" />
+                          <div className="w-8 h-8 rounded-lg border border-primary/30 bg-primary/20 flex items-center justify-center">
+                            <TrendingUp className="w-4 h-4 text-muted-foreground" />
                           </div>
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 mb-0.5">
-                          <span className="font-semibold text-foreground text-sm truncate">{col.collection_name}</span>
+                        <div className="flex items-center gap-1 mb-0.5">
+                          <span className="font-semibold text-foreground text-xs truncate">{col.collection_name}</span>
                           {col.is_verified && (
                             <img 
                               src="https://imgur.com/2OGgRaf.png" 
                               alt="Verified Collection" 
-                              className="h-3.5 w-3.5 shrink-0" 
+                              className="h-3 w-3 shrink-0" 
                             />
                           )}
                         </div>
-                        <div className="text-xs text-muted-foreground">
-                          Floor: <span className="font-semibold text-foreground whitespace-nowrap">{typeof col.floor_price === "number" && col.floor_price > 0 ? `${col.floor_price.toFixed(2)} G` : "—"}</span>
+                        <div className="text-[10px] text-muted-foreground truncate">
+                          <span className="font-semibold text-foreground">{typeof col.floor_price === "number" && col.floor_price > 0 ? `${col.floor_price.toFixed(2)} G` : "—"}</span>
                         </div>
                       </div>
                     </div>
                   </td>
-                  <td className="p-3 text-right">
+                  <td className="p-2 pl-1 text-right">
                     {typeof col.floor_price === "number" && col.floor_price > 0 ? (
                       <FloorPriceChart
                         currentPrice={col.floor_price}
@@ -210,7 +213,6 @@ export default function TrendingCollectionsChart() {
             })}
           </tbody>
         </table>
-        </div>
       </div>
 
       {/* Collections Cards - Mobile View (Limited to 5) */}
