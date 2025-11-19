@@ -18,7 +18,7 @@ export function useFollow() {
       const { data: user } = await supabase
         .from('users')
         .select('id')
-        .eq('wallet_address', address)
+        .ilike('wallet_address', address)
         .single();
 
       if (!user) return [];
@@ -46,23 +46,29 @@ export function useFollow() {
     mutationFn: async (creatorWallet: string) => {
       if (!address) throw new Error('Please connect your wallet');
 
-      // Get follower user ID
+      // Ensure follower user exists (upsert)
       const { data: follower } = await supabase
         .from('users')
+        .upsert(
+          { wallet_address: address.toLowerCase() },
+          { onConflict: 'wallet_address', ignoreDuplicates: false }
+        )
         .select('id')
-        .eq('wallet_address', address)
         .single();
 
-      if (!follower) throw new Error('User not found');
+      if (!follower) throw new Error('Failed to create/get user profile');
 
-      // Get following user ID
+      // Ensure creator user exists (upsert)
       const { data: creator } = await supabase
         .from('users')
+        .upsert(
+          { wallet_address: creatorWallet.toLowerCase() },
+          { onConflict: 'wallet_address', ignoreDuplicates: false }
+        )
         .select('id, display_name')
-        .eq('wallet_address', creatorWallet)
         .single();
 
-      if (!creator) throw new Error('Creator not found');
+      if (!creator) throw new Error('Failed to create/get creator profile');
 
       const { error } = await supabase
         .from('user_follows')
@@ -105,7 +111,7 @@ export function useFollow() {
       const { data: follower } = await supabase
         .from('users')
         .select('id')
-        .eq('wallet_address', address)
+        .ilike('wallet_address', address)
         .single();
 
       if (!follower) throw new Error('User not found');
@@ -114,7 +120,7 @@ export function useFollow() {
       const { data: creator } = await supabase
         .from('users')
         .select('id')
-        .eq('wallet_address', creatorWallet)
+        .ilike('wallet_address', creatorWallet)
         .single();
 
       if (!creator) throw new Error('Creator not found');
@@ -143,7 +149,7 @@ export function useFollow() {
 
   const isFollowing = (creatorWallet: string) => {
     return following.some((follow: any) => 
-      follow.following?.wallet_address === creatorWallet
+      follow.following?.wallet_address?.toLowerCase() === creatorWallet?.toLowerCase()
     );
   };
 
