@@ -125,8 +125,9 @@ export function useFollow() {
 
       if (error) throw error;
 
-      // Record activity
+      // Record activity with user UUID
       recordActivity({
+        user_id: followerId,
         activity_type: 'follow',
         from_address: address,
         to_address: creatorWallet
