@@ -14,7 +14,7 @@ export default function AuthCallback() {
   useEffect(() => {
     const handleAuthCallback = async () => {
       try {
-        // Retrieve wallet address from localStorage
+        // Retrieve wallet address from localStorage (already normalized to lowercase)
         const walletAddress = localStorage.getItem('discord_oauth_wallet');
         
         console.log('🔍 Discord OAuth Callback - Wallet Address:', walletAddress);
@@ -22,6 +22,9 @@ export default function AuthCallback() {
         if (!walletAddress) {
           throw new Error('Wallet address not found. Please try connecting again from your profile.');
         }
+
+        // Ensure wallet address is lowercase for consistent database queries
+        const normalizedWallet = walletAddress.toLowerCase();
 
         const { data: { user }, error: userError } = await supabase.auth.getUser();
         
@@ -67,7 +70,7 @@ export default function AuthCallback() {
               discord_username: formattedUsername,
               updated_at: new Date().toISOString(),
             })
-            .ilike('wallet_address', walletAddress)
+            .eq('wallet_address', normalizedWallet)
             .select('id');
 
           console.log('🔍 Update result - Rows:', updatedRows);
@@ -81,8 +84,7 @@ export default function AuthCallback() {
           // Clear localStorage
           localStorage.removeItem('discord_oauth_wallet');
 
-          // Invalidate user data queries to refetch with Discord data (use lowercase for consistency)
-          const normalizedAddress = walletAddress.toLowerCase();
+          // Invalidate user data queries to refetch with Discord data
           queryClient.invalidateQueries({ queryKey: ['secure-user-data'] });
           queryClient.invalidateQueries({ queryKey: ['userVerification'] });
 
@@ -90,7 +92,7 @@ export default function AuthCallback() {
           toast.success(`Discord connected: ${formattedUsername}`);
 
           setTimeout(() => {
-            navigate(`/profile/${normalizedAddress}`);
+            navigate(`/profile/${normalizedWallet}`);
           }, 1500);
         } else {
           throw new Error('Discord identity not found');
