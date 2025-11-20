@@ -10,15 +10,15 @@ export function Footer() {
         <div className="flex flex-col md:flex-row justify-between items-center gap-6">
           {/* Logo */}
           <div className="flex items-center gap-2">
-            <img src={logo} alt="LUMIO" className="h-8 w-auto" />
+            <img src={logo} alt="LUMIO" className="h-8 w-auto drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]" />
           </div>
 
           {/* Links */}
           <div className="flex flex-wrap justify-center gap-6 text-sm items-center">
             <ContactForm />
-            <a href="/about" className="text-muted-foreground hover:text-lumio-primary transition-colors">Help Center</a>
-            <a href="/bootcamp" className="text-muted-foreground hover:text-lumio-primary transition-colors">Bootcamp</a>
-            <a href="/lumio-bot" className="text-muted-foreground hover:text-lumio-primary transition-colors">Lumio BOT</a>
+            <a href="/about" className="text-muted-foreground hover:text-lumio-primary transition-colors drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Help Center</a>
+            <a href="/bootcamp" className="text-muted-foreground hover:text-lumio-primary transition-colors drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Bootcamp</a>
+            <a href="/lumio-bot" className="text-muted-foreground hover:text-lumio-primary transition-colors drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Lumio BOT</a>
             
             {/* <a href="/terms" className="text-muted-foreground hover:text-lumio-primary transition-colors">
               Terms of Service
@@ -32,12 +32,12 @@ export function Footer() {
           <div className="flex items-center gap-2">
             <a href="https://x.com/LumioMarket" target="_blank" rel="noopener noreferrer">
               <Button variant="ghost" size="sm" className="p-2 hover:bg-white/10">
-                <Twitter className="w-4 h-4" />
+                <Twitter className="w-4 h-4 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]" />
               </Button>
             </a>
             <a href="https://discord.gg/nWv5h3gUky" target="_blank" rel="noopener noreferrer">
               <Button variant="ghost" size="sm" className="p-2 hover:bg-white/10">
-                <MessageCircle className="w-4 h-4" />
+                <MessageCircle className="w-4 h-4 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]" />
               </Button>
             </a>
             {/* <a href="https://github.com/your-username" target="_blank" rel="noopener noreferrer">
