@@ -12,6 +12,11 @@ ALTER TABLE public.activities
   ADD COLUMN IF NOT EXISTS collection_address TEXT,
   ADD COLUMN IF NOT EXISTS token_id TEXT;
 
+-- Mark all existing activities as read (only new ones will be unread)
+UPDATE public.activities 
+SET is_read = true 
+WHERE is_read IS NULL OR created_at < NOW();
+
 -- Step 2: Expand activity_type to include all notification types
 ALTER TABLE public.activities 
   DROP CONSTRAINT IF EXISTS activities_activity_type_check;
