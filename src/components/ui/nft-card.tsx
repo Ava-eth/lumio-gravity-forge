@@ -139,12 +139,12 @@ export function NFTCard({
                   {displayTitle}
                 </h3>
                 <p className="text-muted-foreground text-sm mb-2">by {creator}</p>
-                <div className="flex items-center gap-3">
-                  <Badge variant="secondary" className="bg-background/80 drop-shadow-sm">
+                <div className="flex items-center gap-4">
+                  <Badge variant="secondary" className="bg-background/80">
                     <Eye className="w-3 h-3 mr-1" />
                     {displayViews}
                   </Badge>
-                  <Button variant="ghost" size="sm" onClick={handleLike} className="px-2 py-1 rounded-full hover:bg-accent drop-shadow-sm" disabled={isLikeLoading}>
+                  <Button variant="ghost" size="sm" onClick={handleLike} className="p-1 rounded-full" disabled={isLikeLoading}>
                     <Heart className={`w-3 h-3 mr-1 ${isLiked ? "fill-red-500 text-red-500" : "text-foreground"}`} />
                     {displayLikes}
                   </Button>
@@ -188,13 +188,12 @@ export function NFTCard({
                   variant="ghost"
                   size="sm"
                   onClick={handleLike}
-                  disabled={isLikeLoading}
-                  className="px-2 py-1 bg-white/10 backdrop-blur-sm rounded-full hover:bg-white/20 drop-shadow-md"
+                  className="px-2 py-1 bg-white/10 backdrop-blur-sm rounded-full hover:bg-white/20"
                 >
                   <Heart className={`w-3 h-3 ${isLiked ? "fill-red-500 text-red-500" : "text-white"}`} />
                   <span className="text-white text-xs ml-1">{displayLikes}</span>
                 </Button>
-                <div className="flex items-center gap-1 px-2 py-1 bg-white/10 backdrop-blur-sm rounded-full drop-shadow-md">
+                <div className="flex items-center gap-1 px-2 py-1 bg-white/10 backdrop-blur-sm rounded-full">
                   <Eye className="w-3 h-3 text-white" />
                   <span className="text-white text-xs">{displayViews}</span>
                 </div>
@@ -209,7 +208,7 @@ export function NFTCard({
             </div>
 
             {canBuy && (
-              <Button onClick={handleBuyNFT} disabled={isPending || openMarketplace.isPending} className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90 py-2 text-sm drop-shadow-lg" size="sm">
+              <Button onClick={handleBuyNFT} disabled={isPending || openMarketplace.isPending} className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90 py-2 text-sm" size="sm">
                 <ShoppingCart className="w-4 h-4 mr-1" />
                 {(isPending || openMarketplace.isPending) ? "Buying..." : "Buy Now"}
               </Button>
