@@ -9,7 +9,7 @@ export interface Activity {
   user_id: string;
   nft_id?: string;
   collection_id?: string;
-  activity_type: 'mint' | 'list' | 'sale' | 'transfer' | 'like' | 'deploy' | 'follow' | 'delist' | 'purchase';
+  activity_type: 'mint' | 'list' | 'sale' | 'transfer' | 'like' | 'deploy' | 'follow' | 'delist' | 'purchase' | 'buy' | 'sell' | 'bid' | 'auction_start' | 'auction_end' | 'auction_won' | 'auction_outbid' | 'offer_received' | 'offer_accepted';
   from_address?: string;
   to_address?: string;
   price?: number;
@@ -22,9 +22,12 @@ export interface Activity {
   user_wallet?: string;
   nft_image_url?: string;
   collection_address?: string;
-  token_id?: number;
+  token_id?: string;
   buyer_address?: string;
   seller_address?: string;
+  title?: string;
+  message?: string;
+  is_read?: boolean;
 }
 
 export function useActivity() {
@@ -32,7 +35,7 @@ export function useActivity() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Get user's activity feed with real-time updates
+  // Get user's activity feed with real-time updates (also serves as notifications)
   const {
     data: activities = [],
     isLoading,
@@ -42,10 +45,57 @@ export function useActivity() {
     queryFn: async () => {
       if (!address) return [];
       
-      return [];
+      // Get user ID
+      const { data: userData } = await supabase
+        .from('users')
+        .select('id')
+        .ilike('wallet_address', address)
+        .single();
+      
+      if (!userData) return [];
+
+      // Fetch activities with NFT and collection details
+      const { data, error } = await supabase
+        .from('activities')
+        .select('*')
+        .eq('user_id', userData.id)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      
+      if (error) throw error;
+      return data as Activity[];
     },
     enabled: !!address,
     staleTime: 30000,
+    refetchInterval: 30000,
+  });
+
+  // Get unread notification count
+  const {
+    data: unreadCount = 0
+  } = useQuery({
+    queryKey: ['unread-activity-count', address],
+    queryFn: async () => {
+      if (!address) return 0;
+      
+      const { data: userData } = await supabase
+        .from('users')
+        .select('id')
+        .ilike('wallet_address', address)
+        .single();
+      
+      if (!userData) return 0;
+
+      const { count } = await supabase
+        .from('activities')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', userData.id)
+        .eq('is_read', false);
+      
+      return count || 0;
+    },
+    enabled: !!address,
+    refetchInterval: 15000,
   });
 
   // Real-time subscription for activity updates
@@ -59,7 +109,7 @@ export function useActivity() {
     const { data: userData } = await supabase
       .from('users')
       .select('id')
-      .eq('wallet_address', address)
+      .ilike('wallet_address', address)
       .single();
     
     if (!userData) return;
@@ -75,6 +125,7 @@ export function useActivity() {
       }, (payload) => {
         console.log('🔴 New activity detected:', payload);
         queryClient.invalidateQueries({ queryKey: ['user-activity', address] });
+        queryClient.invalidateQueries({ queryKey: ['unread-activity-count', address] });
       })
       .subscribe();
 
@@ -86,6 +137,51 @@ export function useActivity() {
 
   getUserId();
 }, [address, queryClient]);
+
+  // Mark activity/notification as read
+  const markAsRead = useMutation({
+    mutationFn: async (activityIds: string | string[]) => {
+      const ids = Array.isArray(activityIds) ? activityIds : [activityIds];
+      
+      const { error } = await supabase
+        .from('activities')
+        .update({ is_read: true })
+        .in('id', ids);
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user-activity', address] });
+      queryClient.invalidateQueries({ queryKey: ['unread-activity-count', address] });
+    },
+  });
+
+  // Mark all activities as read
+  const markAllAsRead = useMutation({
+    mutationFn: async () => {
+      if (!address) return;
+      
+      const { data: userData } = await supabase
+        .from('users')
+        .select('id')
+        .ilike('wallet_address', address)
+        .single();
+      
+      if (!userData) return;
+
+      const { error } = await supabase
+        .from('activities')
+        .update({ is_read: true })
+        .eq('user_id', userData.id)
+        .eq('is_read', false);
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user-activity', address] });
+      queryClient.invalidateQueries({ queryKey: ['unread-activity-count', address] });
+    },
+  });
 
   // Record activity mutation
   const recordActivity = useMutation({
@@ -187,6 +283,10 @@ export function useActivity() {
     recordActivity: recordActivity.mutate,
     isRecording: recordActivity.isPending,
     globalActivities,
-    isLoadingGlobal
+    isLoadingGlobal,
+    unreadCount,
+    markAsRead: markAsRead.mutate,
+    markAllAsRead: markAllAsRead.mutate,
+    isMarkingAsRead: markAsRead.isPending || markAllAsRead.isPending,
   };
 }
