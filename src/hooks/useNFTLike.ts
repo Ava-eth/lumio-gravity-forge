@@ -50,6 +50,22 @@ export function useNFTLike(collectionAddress: string, tokenId: string, ownerAddr
         userId = existingUser.id;
       }
 
+      // Check if already liked (prevent duplicates)
+      const { data: existingLike } = await supabase
+        .from('nft_likes')
+        .select('id')
+        .match({
+          user_id: userId,
+          collection_address: collectionAddress.toLowerCase(),
+          token_id: parseInt(tokenId)
+        })
+        .maybeSingle();
+
+      if (existingLike) {
+        // Already liked, just update state
+        return;
+      }
+
       // Insert like
       const insertData: any = {
         user_id: userId,
