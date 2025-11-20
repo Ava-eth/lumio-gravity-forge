@@ -70,11 +70,11 @@ export default function TrendingCollectionsChart() {
     return (
       <section className="relative py-6 space-y-4">
         <div className="text-left mb-6">
-          <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
+          <h2 className="text-2xl font-bold text-foreground flex items-center gap-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
             <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6" />
             Collection Statistics
           </h2>
-          <p className="text-sm text-muted-foreground mt-2">Real-time market data for verified collections</p>
+          <p className="text-sm text-muted-foreground mt-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Real-time market data for verified collections</p>
         </div>
         <Skeleton className="h-96 w-full rounded-lg" />
       </section>
@@ -87,7 +87,7 @@ export default function TrendingCollectionsChart() {
     return (
       <section className="relative py-6 space-y-4">
         <div className="text-left mb-6">
-          <h2 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
+          <h2 className="text-2xl font-bold text-foreground flex items-center gap-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
             <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6" />
             Collection Statistics
           </h2>
