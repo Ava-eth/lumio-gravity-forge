@@ -37,7 +37,7 @@ export function useActivityRecorder() {
     nft_name?: string;
     nft_image_url?: string;
     collection_address: string;
-    token_id: string;
+    token_id: number;
     transaction_hash?: string;
   }) => {
     if (!address) return;
@@ -61,7 +61,7 @@ export function useActivityRecorder() {
     nft_name?: string;
     nft_image_url?: string;
     collection_address: string;
-    token_id: string;
+    token_id: number;
     price: number;
     transaction_hash?: string;
   }) => {
@@ -88,7 +88,7 @@ export function useActivityRecorder() {
     nft_name?: string;
     nft_image_url?: string;
     collection_address: string;
-    token_id: string;
+    token_id: number;
     transaction_hash?: string;
   }) => {
     if (!address) return;
@@ -111,7 +111,7 @@ export function useActivityRecorder() {
     nft_name?: string;
     nft_image_url?: string;
     collection_address: string;
-    token_id: string;
+    token_id: number;
     price: number;
     seller_address: string;
     transaction_hash?: string;
@@ -141,7 +141,7 @@ export function useActivityRecorder() {
     nft_name?: string;
     nft_image_url?: string;
     collection_address: string;
-    token_id: string;
+    token_id: number;
     price: number;
     buyer_address: string;
     seller_address?: string; // Optional: if not provided, use current wallet
@@ -174,7 +174,7 @@ export function useActivityRecorder() {
     nft_name?: string;
     nft_image_url?: string;
     collection_address: string;
-    token_id: string;
+    token_id: number;
     to_address: string;
     transaction_hash?: string;
   }) => {
@@ -218,7 +218,7 @@ export function useActivityRecorder() {
 
   const recordStake = async (params: {
     collection_address: string;
-    token_id: string;
+    token_id: number;
     transaction_hash?: string;
   }) => {
     if (!address) return;
@@ -238,7 +238,7 @@ export function useActivityRecorder() {
 
   const recordUnstake = async (params: {
     collection_address: string;
-    token_id: string;
+    token_id: number;
     transaction_hash?: string;
   }) => {
     if (!address) return;
