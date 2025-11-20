@@ -17,9 +17,9 @@ export function Footer() {
           {/* Links */}
           <div className="flex flex-wrap justify-center gap-6 text-sm items-center">
             <ContactForm />
-            <a href="/about" className="text-muted-foreground hover:text-lumio-primary transition-colors drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Help Center</a>
-            <a href="/bootcamp" className="text-muted-foreground hover:text-lumio-primary transition-colors drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Bootcamp</a>
-            <a href="/lumio-bot" className="text-muted-foreground hover:text-lumio-primary transition-colors drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Lumio BOT</a>
+            <a href="/about" className="text-white hover:text-lumio-primary transition-colors drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Help Center</a>
+            <a href="/bootcamp" className="text-white hover:text-lumio-primary transition-colors drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Bootcamp</a>
+            <a href="/lumio-bot" className="text-white hover:text-lumio-primary transition-colors drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Lumio BOT</a>
             
             {/* <a href="/terms" className="text-muted-foreground hover:text-lumio-primary transition-colors">
               Terms of Service
