@@ -1264,6 +1264,7 @@ export type Database = {
           created_at: string
           creator_wallet: string
           currency: string | null
+          custom_mint_url: string | null
           description: string | null
           featured: boolean | null
           followers: number | null
@@ -1283,6 +1284,7 @@ export type Database = {
           created_at?: string
           creator_wallet: string
           currency?: string | null
+          custom_mint_url?: string | null
           description?: string | null
           featured?: boolean | null
           followers?: number | null
@@ -1302,6 +1304,7 @@ export type Database = {
           created_at?: string
           creator_wallet?: string
           currency?: string | null
+          custom_mint_url?: string | null
           description?: string | null
           featured?: boolean | null
           followers?: number | null
@@ -1885,26 +1888,47 @@ export type Database = {
           price: number
         }[]
       }
-      get_global_activities: {
-        Args: never
-        Returns: {
-          activity_type: string
-          collection_id: string
-          collection_name: string
-          created_at: string
-          currency: string
-          from_address: string
-          id: string
-          nft_id: string
-          nft_name: string
-          price: number
-          to_address: string
-          transaction_hash: string
-          user_display_name: string
-          user_id: string
-          user_wallet: string
-        }[]
-      }
+      get_global_activities:
+        | {
+            Args: { p_limit?: number }
+            Returns: {
+              activity_type: string
+              collection_address: string
+              created_at: string
+              currency: string
+              from_address: string
+              id: string
+              nft_image_url: string
+              nft_name: string
+              price: number
+              to_address: string
+              token_id: number
+              transaction_hash: string
+              user_display_name: string
+              user_id: string
+              user_wallet: string
+            }[]
+          }
+        | {
+            Args: never
+            Returns: {
+              activity_type: string
+              collection_id: string
+              collection_name: string
+              created_at: string
+              currency: string
+              from_address: string
+              id: string
+              nft_id: string
+              nft_name: string
+              price: number
+              to_address: string
+              transaction_hash: string
+              user_display_name: string
+              user_id: string
+              user_wallet: string
+            }[]
+          }
       get_marketplace_items_with_nft_details: {
         Args: never
         Returns: {
