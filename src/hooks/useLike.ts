@@ -3,7 +3,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { useWallet } from './useWallet';
 import { toast } from '@/hooks/use-toast';
 import { useActivity } from './useActivity';
-import { NotificationService } from '@/services/notificationService';
 
 export function useLike() {
   const { address } = useWallet();
@@ -69,36 +68,39 @@ export function useLike() {
 
       if (error) throw error;
 
-      // Record activity with user_id
-      recordActivity({
-        user_id: userId,
-        activity_type: 'like',
-        nft_id: nftId,
-        from_address: address
-      });
-
-      // Get NFT details to send notification to owner
+      // Get NFT details to record activity for owner (as notification)
       try {
         const { data: nft } = await supabase
           .from('nfts')
-          .select('nft_name, nft_image_url, collection_address, token_id, creator_wallet')
+          .select('nft_id, nft_name, nft_image_url, collection_address, token_id, creator_wallet, collection_id')
           .eq('nft_id', nftId)
           .single();
 
-        if (nft && nft.creator_wallet && nft.creator_wallet.toLowerCase() !== address.toLowerCase()) {
-          // Send notification to NFT owner
-          await NotificationService.notifyLike({
-            sellerAddress: nft.creator_wallet,
-            likerAddress: address,
-            nftName: nft.nft_name,
-            nftImageUrl: nft.nft_image_url,
-            collectionAddress: nft.collection_address,
-            tokenId: parseInt(nft.token_id || '0'),
-          });
+        if (nft && nft.creator_wallet) {
+          // Get owner's user_id
+          const { data: ownerData } = await supabase
+            .from('users')
+            .select('id')
+            .ilike('wallet_address', nft.creator_wallet)
+            .single();
+
+          if (ownerData && nft.creator_wallet.toLowerCase() !== address.toLowerCase()) {
+            // Record activity for NFT owner (this creates a notification)
+            recordActivity({
+              user_id: ownerData.id,
+              activity_type: 'like',
+              nft_id: nft.nft_id,
+              collection_id: nft.collection_id,
+              from_address: address,
+              nft_name: nft.nft_name,
+              nft_image_url: nft.nft_image_url,
+              collection_address: nft.collection_address,
+              token_id: nft.token_id,
+            });
+          }
         }
       } catch (notifError) {
-        console.error('Failed to send like notification:', notifError);
-        // Don't throw - like was successful even if notification failed
+        console.error('Failed to create like notification:', notifError);
       }
     },
     onSuccess: () => {

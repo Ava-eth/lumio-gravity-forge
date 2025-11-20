@@ -3,7 +3,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { useWallet } from './useWallet';
 import { toast } from '@/hooks/use-toast';
 import { useActivity } from './useActivity';
-import NotificationService from '@/services/notificationService';
 
 export function useFollow() {
   const { address } = useWallet();
@@ -159,7 +158,7 @@ export function useFollow() {
 
       if (error) throw error;
 
-      // Record activity - wrapped in try/catch so it doesn't block the follow action
+      // Record activity for follower (for their own record)
       try {
         recordActivity({
           user_id: followerId,
@@ -169,19 +168,18 @@ export function useFollow() {
         });
       } catch (activityError) {
         console.warn('Failed to record follow activity:', activityError);
-        // Don't throw - follow action succeeded even if activity recording failed
       }
 
-      // Send notification to creator
+      // Record activity for creator (as notification)
       try {
-        await NotificationService.notifyFollow({
-          creatorAddress: creatorWallet,
-          followerAddress: address,
-          followerName: creatorName,
+        recordActivity({
+          user_id: creatorId,
+          activity_type: 'follow',
+          from_address: address,
+          to_address: creatorWallet
         });
       } catch (notifError) {
         console.error('Failed to send follow notification:', notifError);
-        // Don't throw - follow was successful even if notification failed
       }
 
       return { id: creatorId, display_name: creatorName };
