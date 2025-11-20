@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useWallet } from './useWallet';
 import { toast } from '@/hooks/use-toast';
 import { useActivity } from './useActivity';
+import { NotificationService } from '@/services/notificationService';
 
 export function useLike() {
   const { address } = useWallet();
@@ -75,6 +76,30 @@ export function useLike() {
         nft_id: nftId,
         from_address: address
       });
+
+      // Get NFT details to send notification to owner
+      try {
+        const { data: nft } = await supabase
+          .from('nfts')
+          .select('nft_name, nft_image_url, collection_address, token_id, creator_wallet')
+          .eq('nft_id', nftId)
+          .single();
+
+        if (nft && nft.creator_wallet && nft.creator_wallet.toLowerCase() !== address.toLowerCase()) {
+          // Send notification to NFT owner
+          await NotificationService.notifyLike({
+            sellerAddress: nft.creator_wallet,
+            likerAddress: address,
+            nftName: nft.nft_name,
+            nftImageUrl: nft.nft_image_url,
+            collectionAddress: nft.collection_address,
+            tokenId: parseInt(nft.token_id || '0'),
+          });
+        }
+      } catch (notifError) {
+        console.error('Failed to send like notification:', notifError);
+        // Don't throw - like was successful even if notification failed
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user-likes'] });
