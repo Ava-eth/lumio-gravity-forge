@@ -1276,9 +1276,6 @@ export default function Profile() {
                   <span className="sm:hidden">Listed</span>
                   <span className="ml-1">({localUserListings?.length || 0})</span>
                 </TabsTrigger>
-                <TabsTrigger value="activity" className="text-xs sm:text-sm py-2 sm:py-2.5">
-                  Activity
-                </TabsTrigger>
               </TabsList>
 
               {/* NFTs Tab */}
@@ -1570,91 +1567,6 @@ export default function Profile() {
                       <p className="text-xs sm:text-sm text-muted-foreground">
                         List your NFTs on the marketplace to see them here
                       </p>
-                    )}
-                  </div>
-                )}
-              </TabsContent>
-
-              {/* Activity - Real-time */}
-              <TabsContent value="activity" className="mt-4 sm:mt-6">
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-4">
-                  <h3 className="text-base sm:text-lg font-semibold">Activity</h3>
-                  <Badge variant="outline" className="flex items-center gap-2">
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-                    </span>
-                    Live
-                  </Badge>
-                </div>
-                {profileUser?.privacy_settings?.show_activity === false && !isOwnProfile ? (
-                  <div className="text-center py-12 sm:py-16">
-                    <p className="text-sm sm:text-base text-muted-foreground">Activity hidden by user</p>
-                  </div>
-                ) : (
-                  <div className="space-y-3 sm:space-y-4">
-                    {activities.length > 0 ? (
-                      activities.map((activity: any) => (
-                        <div
-                          key={activity.id}
-                          className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-card rounded-lg border hover:border-primary/50 transition-colors"
-                        >
-                          {activity.nft_image_url && (
-                            <img
-                              src={activity.nft_image_url}
-                              alt={activity.nft_name || "NFT"}
-                              className="w-12 h-12 sm:w-16 sm:h-16 rounded-lg object-cover shrink-0"
-                            />
-                          )}
-                          <div className="flex-1 min-w-0">
-                            <div className="flex flex-wrap items-center gap-2 mb-1">
-                              <Badge variant="outline" className="capitalize text-xs">
-                                {activity.activity_type.replace(/_/g, " ")}
-                              </Badge>
-                              {activity.nft_name && (
-                                <span className="text-xs sm:text-sm font-medium truncate">{activity.nft_name}</span>
-                              )}
-                            </div>
-                            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs text-muted-foreground">
-                              {activity.collection_address && (
-                                <>
-                                  <span className="truncate">
-                                    Collection: {activity.collection_address.slice(0, 6)}...
-                                    {activity.collection_address.slice(-4)}
-                                  </span>
-                                  <span className="hidden sm:inline">•</span>
-                                </>
-                              )}
-                              {activity.transaction_hash && (
-                                <a
-                                  href={`https://explorer.gravity.xyz/tx/${activity.transaction_hash}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-primary hover:underline whitespace-nowrap"
-                                >
-                                  View TX
-                                </a>
-                              )}
-                            </div>
-                            <p className="text-xs text-muted-foreground mt-1">
-                              {new Date(activity.created_at).toLocaleDateString()} at{" "}
-                              {new Date(activity.created_at).toLocaleTimeString()}
-                            </p>
-                          </div>
-                          {activity.price && (
-                            <div className="text-right shrink-0">
-                              <p className="font-medium text-sm sm:text-base md:text-lg whitespace-nowrap">
-                                {activity.price} {activity.currency || "G"}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      ))
-                    ) : (
-                      <div className="text-center py-12 sm:py-16">
-                        <p className="text-sm sm:text-base text-muted-foreground mb-2">No activity found</p>
-                        {isOwnProfile}
-                      </div>
                     )}
                   </div>
                 )}

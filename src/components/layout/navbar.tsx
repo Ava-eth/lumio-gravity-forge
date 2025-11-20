@@ -47,6 +47,7 @@ import { Link } from "react-router-dom";
 import { MobileMenu } from "@/components/layout/MobileMenu";
 import { TokenDeployerDialog } from "@/components/contract/TokenDeployerDialog";
 import { NetworkSwitcher } from "@/components/ui/network-switcher";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import logo from "@/assets/logo.png";
 
 export function Navbar() {
@@ -104,6 +105,9 @@ export function Navbar() {
                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface" asChild>
                             <Link to="/staking">NFT Staking</Link>
                           </Button>
+                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface" asChild>
+                            <Link to="/games">Games</Link>
+                          </Button>
                         </div>
                       </div>
                     </NavigationMenuContent>
@@ -134,14 +138,6 @@ export function Navbar() {
                 onClick={() => navigate("/collections")}
               >
                 Collections
-                <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
-              </Button>
-              <Button
-                variant="ghost"
-                className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md relative group"
-                onClick={() => navigate("/games")}
-              >
-                Games
                 <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
               </Button>
               {/* Gradient Create Text for tablets/desktop when connected and verified */}
@@ -215,6 +211,9 @@ export function Navbar() {
             <div className="flex items-center gap-3">
               {/* Network Switcher - Shows for connected users */}
               <NetworkSwitcher />
+              
+              {/* Notification Bell - Shows for connected users */}
+              {isConnected && <NotificationBell />}
               
               {!isConnected ? (
                 <div className="hidden sm:block">
