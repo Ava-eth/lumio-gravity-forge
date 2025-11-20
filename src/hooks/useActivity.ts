@@ -143,23 +143,38 @@ export function useActivity() {
     mutationFn: async (activityIds: string | string[]) => {
       const ids = Array.isArray(activityIds) ? activityIds : [activityIds];
       
+      console.log('🔔 Marking as read:', ids);
+
       const { error } = await supabase
         .from('activities')
         .update({ is_read: true })
         .in('id', ids);
       
-      if (error) throw error;
+      if (error) {
+        console.error('❌ Error marking as read:', error);
+        throw error;
+      }
+
+      console.log('✅ Successfully marked as read');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user-activity', address] });
       queryClient.invalidateQueries({ queryKey: ['unread-activity-count', address] });
+    },
+    onError: (error) => {
+      console.error('❌ markAsRead mutation error:', error);
     },
   });
 
   // Mark all activities as read
   const markAllAsRead = useMutation({
     mutationFn: async () => {
-      if (!address) return;
+      if (!address) {
+        console.log('❌ No address for markAllAsRead');
+        return;
+      }
+      
+      console.log('🔔 Marking all as read for:', address);
       
       const { data: userData } = await supabase
         .from('users')
@@ -167,7 +182,12 @@ export function useActivity() {
         .ilike('wallet_address', address)
         .single();
       
-      if (!userData) return;
+      if (!userData) {
+        console.log('❌ No user found for address:', address);
+        return;
+      }
+
+      console.log('🔔 Updating activities for user_id:', userData.id);
 
       const { error } = await supabase
         .from('activities')
@@ -175,11 +195,19 @@ export function useActivity() {
         .eq('user_id', userData.id)
         .eq('is_read', false);
       
-      if (error) throw error;
+      if (error) {
+        console.error('❌ Error marking all as read:', error);
+        throw error;
+      }
+
+      console.log('✅ Successfully marked all as read');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user-activity', address] });
       queryClient.invalidateQueries({ queryKey: ['unread-activity-count', address] });
+    },
+    onError: (error) => {
+      console.error('❌ markAllAsRead mutation error:', error);
     },
   });
 

@@ -37,7 +37,7 @@ export function useActivityRecorder() {
     nft_name?: string;
     nft_image_url?: string;
     collection_address: string;
-    token_id: number;
+    token_id: string;
     transaction_hash?: string;
   }) => {
     if (!address) return;
@@ -61,7 +61,7 @@ export function useActivityRecorder() {
     nft_name?: string;
     nft_image_url?: string;
     collection_address: string;
-    token_id: number;
+    token_id: string;
     price: number;
     transaction_hash?: string;
   }) => {
@@ -88,7 +88,7 @@ export function useActivityRecorder() {
     nft_name?: string;
     nft_image_url?: string;
     collection_address: string;
-    token_id: number;
+    token_id: string;
     transaction_hash?: string;
   }) => {
     if (!address) return;
@@ -107,18 +107,21 @@ export function useActivityRecorder() {
     });
   };
 
-  const recordPurchase = (params: {
+  const recordPurchase = async (params: {
     nft_name?: string;
     nft_image_url?: string;
     collection_address: string;
-    token_id: number;
+    token_id: string;
     price: number;
     seller_address: string;
     transaction_hash?: string;
   }) => {
     if (!address) return;
+    const user_id = await getUserId();
+    if (!user_id) return;
     
     recordActivity({
+      user_id,
       activity_type: 'purchase',
       from_address: params.seller_address,
       to_address: address,
@@ -134,11 +137,11 @@ export function useActivityRecorder() {
     });
   };
 
-  const recordSale = (params: {
+  const recordSale = async (params: {
     nft_name?: string;
     nft_image_url?: string;
     collection_address: string;
-    token_id: number;
+    token_id: string;
     price: number;
     buyer_address: string;
     seller_address?: string; // Optional: if not provided, use current wallet
@@ -147,8 +150,11 @@ export function useActivityRecorder() {
     // Use provided seller_address or fallback to current wallet
     const sellerAddr = params.seller_address || address;
     if (!sellerAddr) return;
+    const user_id = await getUserId();
+    if (!user_id) return;
     
     recordActivity({
+      user_id,
       activity_type: 'sale',
       from_address: sellerAddr,
       to_address: params.buyer_address,
@@ -168,7 +174,7 @@ export function useActivityRecorder() {
     nft_name?: string;
     nft_image_url?: string;
     collection_address: string;
-    token_id: number;
+    token_id: string;
     to_address: string;
     transaction_hash?: string;
   }) => {
@@ -212,7 +218,7 @@ export function useActivityRecorder() {
 
   const recordStake = async (params: {
     collection_address: string;
-    token_id: number;
+    token_id: string;
     transaction_hash?: string;
   }) => {
     if (!address) return;
@@ -232,7 +238,7 @@ export function useActivityRecorder() {
 
   const recordUnstake = async (params: {
     collection_address: string;
-    token_id: number;
+    token_id: string;
     transaction_hash?: string;
   }) => {
     if (!address) return;
@@ -249,6 +255,117 @@ export function useActivityRecorder() {
     });
   };
 
+  // Auction-related activities
+  const recordBid = async (params: {
+    nft_name?: string;
+    nft_image_url?: string;
+    collection_address: string;
+    token_id: string;
+    price: number;
+    seller_address?: string; // Auction owner
+    transaction_hash?: string;
+  }) => {
+    if (!address) return;
+    
+    // Record for bidder
+    const user_id = await getUserId();
+    if (user_id) {
+      recordActivity({
+        user_id,
+        activity_type: 'bid',
+        from_address: address,
+        nft_name: params.nft_name,
+        nft_image_url: params.nft_image_url,
+        collection_address: params.collection_address,
+        token_id: params.token_id,
+        price: params.price,
+        transaction_hash: params.transaction_hash,
+        currency: 'G'
+      });
+    }
+
+    // Notify auction owner if provided
+    if (params.seller_address && params.seller_address.toLowerCase() !== address.toLowerCase()) {
+      const { data: sellerUser } = await supabase
+        .from('users')
+        .select('id')
+        .ilike('wallet_address', params.seller_address)
+        .single();
+      
+      if (sellerUser) {
+        recordActivity({
+          user_id: sellerUser.id,
+          activity_type: 'bid',
+          from_address: address,
+          to_address: params.seller_address,
+          nft_name: params.nft_name,
+          nft_image_url: params.nft_image_url,
+          collection_address: params.collection_address,
+          token_id: params.token_id,
+          price: params.price,
+          transaction_hash: params.transaction_hash,
+          currency: 'G'
+        });
+      }
+    }
+  };
+
+  const recordAuctionWon = async (params: {
+    nft_name?: string;
+    nft_image_url?: string;
+    collection_address: string;
+    token_id: string;
+    price: number;
+    transaction_hash?: string;
+  }) => {
+    if (!address) return;
+    const user_id = await getUserId();
+    if (!user_id) return;
+    
+    recordActivity({
+      user_id,
+      activity_type: 'auction_won',
+      to_address: address,
+      nft_name: params.nft_name,
+      nft_image_url: params.nft_image_url,
+      collection_address: params.collection_address,
+      token_id: params.token_id,
+      price: params.price,
+      transaction_hash: params.transaction_hash,
+      currency: 'G'
+    });
+  };
+
+  const recordOutbid = async (params: {
+    nft_name?: string;
+    nft_image_url?: string;
+    collection_address: string;
+    token_id: string;
+    previous_bid: number;
+    new_bid: number;
+    outbid_user_address: string; // The person who got outbid
+  }) => {
+    // Notify the user who got outbid
+    const { data: outbidUser } = await supabase
+      .from('users')
+      .select('id')
+      .ilike('wallet_address', params.outbid_user_address)
+      .single();
+    
+    if (outbidUser) {
+      recordActivity({
+        user_id: outbidUser.id,
+        activity_type: 'auction_outbid',
+        nft_name: params.nft_name,
+        nft_image_url: params.nft_image_url,
+        collection_address: params.collection_address,
+        token_id: params.token_id,
+        price: params.new_bid,
+        currency: 'G'
+      });
+    }
+  };
+
   return {
     recordMint,
     recordList,
@@ -258,6 +375,9 @@ export function useActivityRecorder() {
     recordTransfer,
     recordDeploy,
     recordStake,
-    recordUnstake
+    recordUnstake,
+    recordBid,
+    recordAuctionWon,
+    recordOutbid,
   };
 }
