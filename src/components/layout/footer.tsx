@@ -1,4 +1,5 @@
-import { Twitter, MessageCircle, Github, Globe } from "lucide-react";
+import { Twitter, Github, Globe } from "lucide-react";
+import { FaDiscord } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ContactForm } from "@/components/contact/ContactForm";
@@ -34,11 +35,11 @@ export function Footer() {
               <Button variant="ghost" size="sm" className="p-2 hover:bg-white/10">
                 <Twitter className="w-4 h-4 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]" />
               </Button>
-            </a>
             <a href="https://discord.gg/nWv5h3gUky" target="_blank" rel="noopener noreferrer">
               <Button variant="ghost" size="sm" className="p-2 hover:bg-white/10">
-                <MessageCircle className="w-4 h-4 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]" />
+                <FaDiscord className="w-4 h-4 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]" />
               </Button>
+            </a>Button>
             </a>
             {/* <a href="https://github.com/your-username" target="_blank" rel="noopener noreferrer">
               <Button variant="ghost" size="sm" className="p-2 hover:bg-white/10">
