@@ -15,6 +15,7 @@ import { formatEther, parseEther } from "viem";
 import { Clock } from "lucide-react";
 import { useAuctionTimer } from "@/hooks/useAuctionTimer";
 import { AuctionListItem } from "./AuctionListItem";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 
 type SortOption = "most_liked" | "most_viewed" | "most_bought" | "recent";
 type ViewMode = "grid" | "list";
@@ -301,33 +302,40 @@ export function NFTSortedList() {
           {/* Auctions */}
           {hasAuctions && (
             <div className="mt-8">
-              <h3 className="text-xl font-bold text-foreground mb-4">Active Auctions</h3>
-              <div
-                className={
-                  viewMode === "grid"
-                    ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6"
-                    : "space-y-4"
-                }
+              <h3 className="text-xl font-bold text-foreground mb-6 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Active Auctions</h3>
+              <Carousel
+                opts={{
+                  align: "start",
+                  loop: true,
+                }}
+                className="w-full"
               >
-                {allAuctions.slice(0, ITEMS_PER_PAGE).map((auction) => (
-                  <AuctionCardWithTimer
-                    key={auction.marketplace === 'openmarket' 
+                <CarouselContent className="-ml-4">
+                  {allAuctions.map((auction) => (
+                    <CarouselItem key={auction.marketplace === 'openmarket' 
                       ? `openauction-${auction.auctionId}` 
                       : `auction-${auction.collection}-${auction.tokenId.toString()}`
-                    }
-                    auction={auction}
-                    onBidClick={handleBidClick}
-                    bidDialogOpen={bidDialogOpen}
-                    selectedAuction={selectedAuction}
-                    setBidDialogOpen={setBidDialogOpen}
-                    setSelectedAuction={setSelectedAuction}
-                    bidAmount={bidAmount}
-                    setBidAmount={setBidAmount}
-                    handlePlaceBid={handlePlaceBid}
-                    isPending={isLumioPending || openMarketplace.isPending}
-                  />
-                ))}
-              </div>
+                    } className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4">
+                      <div className="bg-background/40 backdrop-blur-md rounded-lg p-1 border border-white/10">
+                        <AuctionCardWithTimer
+                          auction={auction}
+                          onBidClick={handleBidClick}
+                          bidDialogOpen={bidDialogOpen}
+                          selectedAuction={selectedAuction}
+                          setBidDialogOpen={setBidDialogOpen}
+                          setSelectedAuction={setSelectedAuction}
+                          bidAmount={bidAmount}
+                          setBidAmount={setBidAmount}
+                          handlePlaceBid={handlePlaceBid}
+                          isPending={isLumioPending || openMarketplace.isPending}
+                        />
+                      </div>
+                    </CarouselItem>
+                  ))}
+                </CarouselContent>
+                <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
+                <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
+              </Carousel>
             </div>
           )}
 
