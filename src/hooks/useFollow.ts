@@ -158,19 +158,19 @@ export function useFollow() {
 
       if (error) throw error;
 
-      // Record activity for follower (for their own record)
+      // Record activity for follower (they get "You followed [user]" notification)
       try {
         recordActivity({
           user_id: followerId,
-          activity_type: 'follow',
+          activity_type: 'followed',
           from_address: address,
           to_address: creatorWallet
         });
       } catch (activityError) {
-        console.warn('Failed to record follow activity:', activityError);
+        console.warn('Failed to record followed activity:', activityError);
       }
 
-      // Record activity for creator (as notification)
+      // Record activity for creator (they get "New follower" notification)
       try {
         recordActivity({
           user_id: creatorId,
