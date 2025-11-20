@@ -1,9 +1,9 @@
-import { useQuery, useMutation, useQueryClient } from '@tantml:react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useWallet } from './useWallet';
 import { toast } from '@/hooks/use-toast';
 import { useActivity } from './useActivity';
-import { NotificationService } from '@/services/notificationService';
+import NotificationService from '@/services/notificationService';
 
 export function useFollow() {
   const { address } = useWallet();
