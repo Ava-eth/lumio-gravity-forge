@@ -130,18 +130,56 @@ export function NFTSortedList() {
         auctionId: auction.auctionId,
       }));
     
-    // Combine all listings and sort by sortOrder (most recent first)
+    // Combine all listings
     const combinedListings = [...listingsAsNFTs, ...openMarketListingsAsNFTs, ...displayNFTs];
     
     // Sort based on selected option
     let sortedListings = [...combinedListings];
-    if (sortBy === 'recent') {
-      // Most recent listings first (marketplace listings before old NFTs)
-      sortedListings.sort((a: any, b: any) => {
-        const aIsListing = a.isMarketplaceListing ? 1 : 0;
-        const bIsListing = b.isMarketplaceListing ? 1 : 0;
-        return bIsListing - aIsListing;
-      });
+    
+    switch (sortBy) {
+      case 'recent':
+        // Most recent listings first (marketplace listings before old NFTs)
+        sortedListings.sort((a: any, b: any) => {
+          const aIsListing = a.isMarketplaceListing ? 1 : 0;
+          const bIsListing = b.isMarketplaceListing ? 1 : 0;
+          if (bIsListing !== aIsListing) {
+            return bIsListing - aIsListing;
+          }
+          // If both are listings or both are NFTs, maintain original order
+          return 0;
+        });
+        break;
+        
+      case 'most_liked':
+        // Sort by likes/metric_value descending
+        sortedListings.sort((a: any, b: any) => {
+          const aValue = a.metric_value || 0;
+          const bValue = b.metric_value || 0;
+          return bValue - aValue;
+        });
+        break;
+        
+      case 'most_viewed':
+        // Sort by views/metric_value descending
+        sortedListings.sort((a: any, b: any) => {
+          const aValue = a.metric_value || 0;
+          const bValue = b.metric_value || 0;
+          return bValue - aValue;
+        });
+        break;
+        
+      case 'most_bought':
+        // Sort by purchases/metric_value descending
+        sortedListings.sort((a: any, b: any) => {
+          const aValue = a.metric_value || 0;
+          const bValue = b.metric_value || 0;
+          return bValue - aValue;
+        });
+        break;
+        
+      default:
+        // Keep original order
+        break;
     }
     
     return {
