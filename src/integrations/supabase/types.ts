@@ -53,15 +53,19 @@ export type Database = {
           buyer_address: string | null
           collection_address: string | null
           collection_id: string | null
+          collection_name: string | null
           created_at: string | null
           currency: string | null
           from_address: string | null
           id: string
+          is_read: boolean | null
+          message: string | null
           nft_id: string | null
           nft_image_url: string | null
           nft_name: string | null
           price: number | null
           seller_address: string | null
+          title: string | null
           to_address: string | null
           token_id: number | null
           transaction_hash: string | null
@@ -72,15 +76,19 @@ export type Database = {
           buyer_address?: string | null
           collection_address?: string | null
           collection_id?: string | null
+          collection_name?: string | null
           created_at?: string | null
           currency?: string | null
           from_address?: string | null
           id?: string
+          is_read?: boolean | null
+          message?: string | null
           nft_id?: string | null
           nft_image_url?: string | null
           nft_name?: string | null
           price?: number | null
           seller_address?: string | null
+          title?: string | null
           to_address?: string | null
           token_id?: number | null
           transaction_hash?: string | null
@@ -91,15 +99,19 @@ export type Database = {
           buyer_address?: string | null
           collection_address?: string | null
           collection_id?: string | null
+          collection_name?: string | null
           created_at?: string | null
           currency?: string | null
           from_address?: string | null
           id?: string
+          is_read?: boolean | null
+          message?: string | null
           nft_id?: string | null
           nft_image_url?: string | null
           nft_name?: string | null
           price?: number | null
           seller_address?: string | null
+          title?: string | null
           to_address?: string | null
           token_id?: number | null
           transaction_hash?: string | null
@@ -1027,6 +1039,85 @@ export type Database = {
           {
             foreignKeyName: "nfts_owner_id_fkey"
             columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          collection_address: string | null
+          created_at: string | null
+          currency: string | null
+          from_address: string | null
+          id: string
+          is_read: boolean | null
+          message: string
+          nft_image_url: string | null
+          nft_name: string | null
+          price: string | null
+          title: string
+          to_address: string | null
+          token_id: string | null
+          transaction_hash: string | null
+          type: string
+          user_id: string
+        }
+        Insert: {
+          collection_address?: string | null
+          created_at?: string | null
+          currency?: string | null
+          from_address?: string | null
+          id?: string
+          is_read?: boolean | null
+          message: string
+          nft_image_url?: string | null
+          nft_name?: string | null
+          price?: string | null
+          title: string
+          to_address?: string | null
+          token_id?: string | null
+          transaction_hash?: string | null
+          type: string
+          user_id: string
+        }
+        Update: {
+          collection_address?: string | null
+          created_at?: string | null
+          currency?: string | null
+          from_address?: string | null
+          id?: string
+          is_read?: boolean | null
+          message?: string
+          nft_image_url?: string | null
+          nft_name?: string | null
+          price?: string | null
+          title?: string
+          to_address?: string | null
+          token_id?: string | null
+          transaction_hash?: string | null
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_public_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "user_tracking_analytics"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]

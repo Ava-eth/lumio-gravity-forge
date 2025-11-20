@@ -22,7 +22,7 @@ export interface Activity {
   user_wallet?: string;
   nft_image_url?: string;
   collection_address?: string;
-  token_id?: string;
+  token_id?: number;
   buyer_address?: string;
   seller_address?: string;
   title?: string;
