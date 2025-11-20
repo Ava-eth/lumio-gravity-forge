@@ -72,30 +72,28 @@ export function useLike() {
       try {
         const { data: nft } = await supabase
           .from('nfts')
-          .select('nft_id, nft_name, nft_image_url, collection_address, token_id, creator_wallet, collection_id')
-          .eq('nft_id', nftId)
+          .select('id, name, image_url, contract_address, token_id, owner_id')
+          .eq('id', nftId)
           .single();
 
-        if (nft && nft.creator_wallet) {
-          // Get owner's user_id
+        if (nft && nft.owner_id) {
+          // Check if the owner is not the current user
           const { data: ownerData } = await supabase
             .from('users')
-            .select('id')
-            .ilike('wallet_address', nft.creator_wallet)
+            .select('id, wallet_address')
+            .eq('id', nft.owner_id)
             .single();
 
-          if (ownerData && nft.creator_wallet.toLowerCase() !== address.toLowerCase()) {
+          if (ownerData && ownerData.wallet_address?.toLowerCase() !== address.toLowerCase()) {
             // Record activity for NFT owner (this creates a notification)
             recordActivity({
-              user_id: ownerData.id,
+              user_id: nft.owner_id,
               activity_type: 'like',
-              nft_id: nft.nft_id,
-              collection_id: nft.collection_id,
+              collection_address: nft.contract_address || undefined,
+              token_id: nft.token_id || undefined,
               from_address: address,
-              nft_name: nft.nft_name,
-              nft_image_url: nft.nft_image_url,
-              collection_address: nft.collection_address,
-              token_id: nft.token_id,
+              nft_name: nft.name,
+              nft_image_url: nft.image_url,
             });
           }
         }
