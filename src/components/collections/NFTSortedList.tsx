@@ -222,7 +222,7 @@ export function NFTSortedList() {
     // Removed container and px-4 to align with parent grid
     <div className="space-y-6 w-full">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-foreground">Explore</h2>
+        <h2 className="text-2xl font-bold text-foreground drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Explore NFTs</h2>
         <div className="flex items-center gap-4">
           <Select value={sortBy} onValueChange={handleSortChange}>
             <SelectTrigger className="w-40">

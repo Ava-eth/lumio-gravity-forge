@@ -212,9 +212,9 @@ export function UpcomingProjects() {
   };
   if (loading) {
     return <section className="relative py-6">
-        <div className="text-center mb-10">
-          <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Coming to Lumio</h2>
-          <p className="text-muted-foreground mt-2">Discover the next generation of NFT drops</p>
+        <div className="text-left mb-10">
+          <h2 className="text-2xl font-bold text-foreground drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Upcoming Projects</h2>
+          <p className="text-muted-foreground mt-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Discover the next generation of NFT drops</p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {[1, 2, 3, 4].map(i => <Skeleton key={i} className="aspect-video sm:aspect-[2.6/1] rounded-lg" />)}
@@ -223,12 +223,11 @@ export function UpcomingProjects() {
   }
   if (projects.length === 0) {
     return <section className="relative py-6">
-        <div className="text-center mb-10">
-          <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl flex items-center justify-center gap-2">
-            
-            Coming to Lumio
+        <div className="text-left mb-10">
+          <h2 className="text-2xl font-bold text-foreground drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
+            Upcoming Projects
           </h2>
-          <p className="text-muted-foreground mt-2">
+          <p className="text-muted-foreground mt-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
             No upcoming projects yet. Check back soon for exciting NFT drops!
           </p>
         </div>
@@ -237,7 +236,9 @@ export function UpcomingProjects() {
   return <>
       <section className="relative py-6">
         {/* Header */}
-        <div className="text-center mb-10">
+        <div className="text-left mb-10">
+          <h2 className="text-2xl font-bold text-foreground drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Upcoming Projects</h2>
+          <p className="text-muted-foreground mt-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Discover the next generation of NFT drops</p>
           
           
         </div>
