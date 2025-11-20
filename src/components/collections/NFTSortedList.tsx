@@ -5,6 +5,7 @@ import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
 import { useOpenMarketAuctions } from "@/hooks/useOpenMarketAuctions";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
+import { useNFTMetrics } from "@/hooks/useNFTMetrics";
 import { NFTCard } from "@/components/ui/nft-card";
 import { AuctionCardWithTimer } from "./AuctionCardWithTimer";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -63,9 +64,13 @@ export function NFTSortedList() {
 
   // Combine top NFTs and marketplace listings (separate auctions from listings)
   const { allListings, allAuctions } = useMemo(() => {
-    const displayNFTs = nfts?.length ? nfts.map((nft, index) => ({ ...nft, sortOrder: index })) : [];
+    const displayNFTs = nfts?.length ? nfts.map((nft, index) => ({ 
+      ...nft, 
+      sortOrder: index,
+      listingTime: null as number | null,
+    })) : [];
     
-    // Main Marketplace fixed-price listings
+    // Main Marketplace fixed-price listings - add current timestamp as listingTime
     const listingsAsNFTs = listings.map((listing) => ({
       nft_id: `listing-${listing.collection}-${listing.tokenId.toString()}`,
       nft_name: listing.metadata?.name || `NFT #${listing.tokenId.toString()}`,
@@ -80,6 +85,7 @@ export function NFTSortedList() {
       seller: listing.seller,
       isMarketplaceListing: true,
       marketplace: 'lumio' as const,
+      listingTime: Date.now(), // Use current time as proxy for listing time
     }));
     
     // Open Marketplace fixed-price listings
@@ -100,6 +106,7 @@ export function NFTSortedList() {
         isMarketplaceListing: true,
         marketplace: 'openmarket' as const,
         listId: listing.listId,
+        listingTime: Date.now(),
       }));
     
     // Main Marketplace auctions - normalize to auction card format
@@ -133,44 +140,76 @@ export function NFTSortedList() {
     // Combine all listings
     const combinedListings = [...listingsAsNFTs, ...openMarketListingsAsNFTs, ...displayNFTs];
     
+    return {
+      allListings: combinedListings,
+      allAuctions: [...mainAuctions, ...openAuctions],
+    };
+  }, [nfts, listings, auctions, openMarketListings, openMarketAuctions]);
+
+  // Fetch real-time metrics for all NFTs
+  const nftAddresses = useMemo(() => 
+    allListings.map((nft: any) => ({
+      collection_address: nft.collection_address || nft.collection,
+      token_id: nft.token_id || nft.tokenId || 0,
+    })),
+    [allListings]
+  );
+  
+  const { data: metricsData } = useNFTMetrics(nftAddresses);
+
+  // Combine listings with metrics and sort
+  const sortedListings = useMemo(() => {
+    if (!metricsData) return allListings;
+
+    // Create a map for quick metric lookups
+    const metricsMap = new Map(
+      metricsData.map(m => [`${m.collection_address}-${m.token_id}`, m])
+    );
+
+    // Attach metrics to each listing
+    const listingsWithMetrics = allListings.map((listing: any) => {
+      const collectionAddr = listing.collection_address || listing.collection || '';
+      const tokenId = listing.token_id || listing.tokenId || 0;
+      const key = `${collectionAddr}-${tokenId.toString()}`;
+      const metrics = metricsMap.get(key);
+      return {
+        ...listing,
+        likes: metrics?.likes || 0,
+        views: metrics?.views || 0,
+      };
+    });
+
     // Sort based on selected option
-    let sortedListings = [...combinedListings];
+    let sorted = [...listingsWithMetrics];
     
     switch (sortBy) {
       case 'recent':
-        // Most recent listings first (marketplace listings before old NFTs)
-        sortedListings.sort((a: any, b: any) => {
-          const aIsListing = a.isMarketplaceListing ? 1 : 0;
-          const bIsListing = b.isMarketplaceListing ? 1 : 0;
-          if (bIsListing !== aIsListing) {
-            return bIsListing - aIsListing;
+        // Most recent listings first - sort by listingTime descending
+        sorted.sort((a: any, b: any) => {
+          // If both have listing times, sort by that
+          if (a.listingTime && b.listingTime) {
+            return b.listingTime - a.listingTime;
           }
-          // If both are listings or both are NFTs, maintain original order
+          // Listings without time go to the end
+          if (a.listingTime) return -1;
+          if (b.listingTime) return 1;
           return 0;
         });
         break;
         
       case 'most_liked':
-        // Sort by likes/metric_value descending
-        sortedListings.sort((a: any, b: any) => {
-          const aValue = a.metric_value || 0;
-          const bValue = b.metric_value || 0;
-          return bValue - aValue;
-        });
+        // Sort by real-time likes count descending
+        sorted.sort((a: any, b: any) => b.likes - a.likes);
         break;
         
       case 'most_viewed':
-        // Sort by views/metric_value descending
-        sortedListings.sort((a: any, b: any) => {
-          const aValue = a.metric_value || 0;
-          const bValue = b.metric_value || 0;
-          return bValue - aValue;
-        });
+        // Sort by real-time views count descending
+        sorted.sort((a: any, b: any) => b.views - a.views);
         break;
         
       case 'most_bought':
-        // Sort by purchases/metric_value descending
-        sortedListings.sort((a: any, b: any) => {
+        // Sort by purchases/metric_value descending (keep original for now)
+        sorted.sort((a: any, b: any) => {
           const aValue = a.metric_value || 0;
           const bValue = b.metric_value || 0;
           return bValue - aValue;
@@ -182,19 +221,16 @@ export function NFTSortedList() {
         break;
     }
     
-    return {
-      allListings: sortedListings,
-      allAuctions: [...mainAuctions, ...openAuctions],
-    };
-  }, [nfts, listings, auctions, openMarketListings, openMarketAuctions, sortBy]);
+    return sorted;
+  }, [allListings, metricsData, sortBy]);
 
   const hasAuctions = allAuctions.length > 0;
 
   // Pagination calculations
-  const totalPages = Math.ceil(allListings.length / ITEMS_PER_PAGE);
+  const totalPages = Math.ceil(sortedListings.length / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const endIndex = startIndex + ITEMS_PER_PAGE;
-  const currentNFTs = allListings.slice(startIndex, endIndex);
+  const paginatedListings = sortedListings.slice(startIndex, endIndex);
   
   // Bid handlers
   const handleBidClick = (auction: any) => {
@@ -317,7 +353,7 @@ export function NFTSortedList() {
       ) : (
         <>
           {/* Paginated Listings */}
-          {currentNFTs.length > 0 && (
+          {paginatedListings.length > 0 && (
             <div
               className={
                 viewMode === "grid"
@@ -325,7 +361,7 @@ export function NFTSortedList() {
                   : "space-y-4"
               }
             >
-              {currentNFTs.map((nft: any) => (
+              {paginatedListings.map((nft: any) => (
                 <div key={nft.nft_id} className={viewMode === "list" ? "w-full" : ""}>
                   <NFTCard
                     id={nft.nft_id}
