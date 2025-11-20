@@ -408,8 +408,16 @@ export const useMarketplace = () => {
             seller_address: sellerAddress.toLowerCase()
           })
           
-          // Record sale activity for seller (needed for statistics)
+          // Get seller's user_id for notification
+          const { data: sellerUserData } = await supabase
+            .from('users')
+            .select('id')
+            .eq('wallet_address', sellerAddress.toLowerCase())
+            .single()
+          
+          // Record sale activity for seller (needed for statistics AND notification)
           const { data: saleData, error: saleError } = await supabase.from('activities').insert({
+            user_id: sellerUserData?.id, // ✅ Add user_id so seller gets notification
             activity_type: 'sale',
             from_address: sellerAddress.toLowerCase(),
             to_address: address.toLowerCase(),
