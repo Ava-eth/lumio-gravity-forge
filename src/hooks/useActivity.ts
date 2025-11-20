@@ -52,7 +52,12 @@ export function useActivity() {
         .ilike('wallet_address', address)
         .single();
       
-      if (!userData) return [];
+      if (!userData) {
+        console.log('🔔 No user found for address:', address);
+        return [];
+      }
+
+      console.log('🔔 Fetching activities for user_id:', userData.id);
 
       // Fetch activities with NFT and collection details
       const { data, error } = await supabase
@@ -62,7 +67,14 @@ export function useActivity() {
         .order('created_at', { ascending: false })
         .limit(50);
       
-      if (error) throw error;
+      if (error) {
+        console.error('🔔 Error fetching activities:', error);
+        throw error;
+      }
+      
+      console.log('🔔 Fetched activities:', data?.length, 'activities');
+      console.log('🔔 Sample activity:', data?.[0]);
+      
       return data as Activity[];
     },
     enabled: !!address,
@@ -86,12 +98,20 @@ export function useActivity() {
       
       if (!userData) return 0;
 
-      const { count } = await supabase
+      console.log('🔔 Fetching unread count for user_id:', userData.id);
+
+      const { count, error } = await supabase
         .from('activities')
         .select('*', { count: 'exact', head: true })
         .eq('user_id', userData.id)
         .eq('is_read', false);
       
+      if (error) {
+        console.error('🔔 Error fetching unread count:', error);
+        return 0;
+      }
+      
+      console.log('🔔 Unread count:', count);
       return count || 0;
     },
     enabled: !!address,
