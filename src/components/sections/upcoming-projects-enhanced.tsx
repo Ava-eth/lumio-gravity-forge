@@ -238,7 +238,7 @@ export function UpcomingProjects() {
         {/* Header */}
         <div className="text-left mb-10">
           <h2 className="text-2xl font-bold text-foreground drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Upcoming Projects</h2>
-          <p className="text-muted-foreground mt-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Discover the next generation of NFT drops</p>
+          <p className="text-muted-foreground mt-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] text-slate-50">Discover the next generation of NFT drops</p>
           
           
         </div>
