@@ -239,9 +239,7 @@ export function UpcomingProjects() {
         {/* Header */}
         <div className="text-center mb-10">
           
-          <p className="text-muted-foreground mt-2">
-            Find what's launching next • {projects.length} projects coming in hot
-          </p>
+          
         </div>
 
         {/* Carousel */}
