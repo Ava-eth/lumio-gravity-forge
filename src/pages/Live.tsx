@@ -107,7 +107,7 @@ const Live = () => {
         <div className="container mx-auto px-4">
           <div className="flex items-center gap-2 sm:gap-3 mb-6 sm:mb-8 flex-wrap">
             <Globe className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
-            <h2 className="text-2xl sm:text-3xl font-bold">Public Live Minting</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Public Live Minting</h2>
             <Badge variant="secondary" className="bg-primary/20 text-xs sm:text-sm whitespace-nowrap">
               {publicContracts.length} Public
             </Badge>

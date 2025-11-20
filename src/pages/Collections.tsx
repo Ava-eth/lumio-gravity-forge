@@ -142,8 +142,8 @@ const Collections = () => {
       <main className="container mx-auto px-4 py-12 space-y-12 flex-1">
         {/* Header */}
         <div className="text-center space-y-4">
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground">Explore Collections</h1>
-          <p className="text-base lg:text-lg text-muted-foreground max-w-2xl mx-auto px-4">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Explore Collections</h1>
+          <p className="text-base lg:text-lg text-muted-foreground max-w-2xl mx-auto px-4 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
             Discover amazing NFTs from talented creators around the world.
           </p>
         </div>
@@ -181,7 +181,7 @@ const Collections = () => {
 
         {/* Listed NFTs */}
         <div className="space-y-6">
-          <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
+          <h2 className="text-xl font-semibold text-foreground flex items-center gap-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
             <ShoppingCart className="w-5 h-5" />
             Buy Now Listings
           </h2>
@@ -221,7 +221,7 @@ const Collections = () => {
 
         {/* Auctions */}
         <div className="space-y-6">
-          <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
+          <h2 className="text-xl font-semibold text-foreground flex items-center gap-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
             <Gavel className="w-5 h-5" />
             Active Auctions
           </h2>
