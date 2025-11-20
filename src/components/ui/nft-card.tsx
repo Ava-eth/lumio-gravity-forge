@@ -33,7 +33,7 @@ interface NFTCardProps {
   tokenId?: bigint;
   seller?: string;
   isMarketplaceListing?: boolean;
-  marketplace?: 'lumio' | 'openmarket';
+  marketplace?: "lumio" | "openmarket";
   listId?: number;
 }
 
@@ -58,7 +58,7 @@ export function NFTCard({
   tokenId,
   seller,
   isMarketplaceListing = false,
-  marketplace = 'lumio',
+  marketplace = "lumio",
   listId,
 }: NFTCardProps) {
   const displayTitle = name || title || "Untitled";
@@ -94,8 +94,8 @@ export function NFTCard({
 
   const handleBuyNFT = (e: React.MouseEvent) => {
     e.stopPropagation();
-    
-    if (marketplace === 'openmarket' && listId !== undefined) {
+
+    if (marketplace === "openmarket" && listId !== undefined) {
       // Buy from Open Marketplace using listId and quantity
       openMarketplace.buyItem(BigInt(listId), 1n, parseEther(displayPrice));
     } else if (collectionAddress && tokenId !== undefined && listing?.active) {
@@ -105,10 +105,12 @@ export function NFTCard({
   };
 
   const isOwner = seller && address?.toLowerCase() === seller.toLowerCase();
-  const canBuy = isMarketplaceListing && isConnected && !isOwner && (
-    (marketplace === 'lumio' && collectionAddress && tokenId !== undefined) ||
-    (marketplace === 'openmarket' && listId !== undefined)
-  );
+  const canBuy =
+    isMarketplaceListing &&
+    isConnected &&
+    !isOwner &&
+    ((marketplace === "lumio" && collectionAddress && tokenId !== undefined) ||
+      (marketplace === "openmarket" && listId !== undefined));
 
   const handleCardClick = () => {
     if (collectionAddress && tokenId !== undefined) {
@@ -139,12 +141,18 @@ export function NFTCard({
                   {displayTitle}
                 </h3>
                 <p className="text-muted-foreground text-sm mb-2">by {creator}</p>
-                <div className="flex items-center gap-4">
-                  <Badge variant="secondary" className="bg-background/80">
+                <div className="flex items-center gap-3">
+                  <Badge variant="secondary" className="bg-background/80 drop-shadow-sm">
                     <Eye className="w-3 h-3 mr-1" />
                     {displayViews}
                   </Badge>
-                  <Button variant="ghost" size="sm" onClick={handleLike} className="p-1 rounded-full" disabled={isLikeLoading}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleLike}
+                    className="px-2 py-1 rounded-full hover:bg-accent drop-shadow-sm"
+                    disabled={isLikeLoading}
+                  >
                     <Heart className={`w-3 h-3 mr-1 ${isLiked ? "fill-red-500 text-red-500" : "text-foreground"}`} />
                     {displayLikes}
                   </Button>
@@ -173,32 +181,31 @@ export function NFTCard({
           alt={displayTitle}
           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
         />
-        
+
         {/* Hover overlay with details */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
           <div className="absolute inset-0 p-4 flex flex-col justify-end">
-            <h3 className="font-semibold text-lg mb-1 text-white truncate">
-              {displayTitle}
-            </h3>
+            <h3 className="font-semibold text-lg mb-1 text-white truncate">{displayTitle}</h3>
             <p className="text-white/80 text-sm mb-3 truncate">by {creator}</p>
-            
+
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={handleLike}
-                  className="px-2 py-1 bg-white/10 backdrop-blur-sm rounded-full hover:bg-white/20"
+                  disabled={isLikeLoading}
+                  className="px-2 py-1 bg-white/10 backdrop-blur-sm rounded-full hover:bg-white/20 drop-shadow-md"
                 >
                   <Heart className={`w-3 h-3 ${isLiked ? "fill-red-500 text-red-500" : "text-white"}`} />
                   <span className="text-white text-xs ml-1">{displayLikes}</span>
                 </Button>
-                <div className="flex items-center gap-1 px-2 py-1 bg-white/10 backdrop-blur-sm rounded-full">
+                <div className="flex items-center gap-1 px-2 py-1 bg-white/10 backdrop-blur-sm rounded-full drop-shadow-md">
                   <Eye className="w-3 h-3 text-white" />
                   <span className="text-white text-xs">{displayViews}</span>
                 </div>
               </div>
-              
+
               <div className="text-right">
                 <p className="text-xs text-white/60 mb-0.5">Price</p>
                 <p className="font-bold text-base text-white">
@@ -208,14 +215,24 @@ export function NFTCard({
             </div>
 
             {canBuy && (
-              <Button onClick={handleBuyNFT} disabled={isPending || openMarketplace.isPending} className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90 py-2 text-sm" size="sm">
+              <Button
+                onClick={handleBuyNFT}
+                disabled={isPending || openMarketplace.isPending}
+                className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90 py-2 text-sm drop-shadow-lg"
+                size="sm"
+              >
                 <ShoppingCart className="w-4 h-4 mr-1" />
-                {(isPending || openMarketplace.isPending) ? "Buying..." : "Buy Now"}
+                {isPending || openMarketplace.isPending ? "Buying..." : "Buy Now"}
               </Button>
             )}
 
             {isMarketplaceListing && !isConnected && (
-              <Button disabled variant="outline" className="w-full bg-white/10 text-white border-white/20 py-2 text-sm" size="sm">
+              <Button
+                disabled
+                variant="outline"
+                className="w-full bg-white/10 text-white border-white/20 py-2 text-sm"
+                size="sm"
+              >
                 Connect Wallet
               </Button>
             )}
