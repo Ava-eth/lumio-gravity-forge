@@ -137,7 +137,7 @@ export function NFTSortedList() {
     let sortedListings = [...combinedListings];
     if (sortBy === 'recent') {
       // Most recent listings first (marketplace listings before old NFTs)
-      sortedListings.sort((a, b) => {
+      sortedListings.sort((a: any, b: any) => {
         const aIsListing = a.isMarketplaceListing ? 1 : 0;
         const bIsListing = b.isMarketplaceListing ? 1 : 0;
         return bIsListing - aIsListing;
@@ -385,14 +385,6 @@ export function NFTSortedList() {
               >
                 <span className="hidden sm:inline">Next</span>
                 <ChevronRight className="w-3 h-3 md:w-4 md:h-4" />
-              </Button>
-            </div>
-          )}
-                disabled={currentPage === totalPages}
-                className="gap-2"
-              >
-                Next
-                <ChevronRight className="w-4 h-4" />
               </Button>
             </div>
           )}
