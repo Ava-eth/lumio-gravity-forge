@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { usePublicClient } from 'wagmi';
 import { supabase } from '@/integrations/supabase/client';
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
+import { useState, useEffect } from 'react';
 
 const INDEXER_BASE_URL = 'https://web-production-1b98e.up.railway.app/api/v1';
 
@@ -28,13 +29,15 @@ export interface CollectionNFT {
 
 export const useCollectionNFTs = (collectionAddress: string | undefined) => {
   const publicClient = usePublicClient();
+  const [progressiveNFTs, setProgressiveNFTs] = useState<CollectionNFT[]>([]);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
 
-  return useQuery({
+  const query = useQuery({
     queryKey: ['collection-nfts', collectionAddress],
     queryFn: async () => {
       if (!collectionAddress || !publicClient) return [];
 
-      console.log(`🔍 Fetching ALL NFTs for collection: ${collectionAddress}`);
+      console.log(`🔍 Fetching NFTs for collection: ${collectionAddress}`);
 
       // First try to fetch from Supabase (Lumio Factory collections)
       const { data: nfts, error } = await supabase
@@ -52,53 +55,20 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
         console.log(`⚠️ No NFTs in Supabase, trying Indexer API for external collection...`);
         
         try {
-          // Fetch all pages from the Indexer API
-          let allNFTs: any[] = [];
-          let page = 1;
-          let hasMore = true;
-          const limit = 100; // Reduced to 100 per page to avoid rate limits
+          // Fetch first page immediately
+          const limit = 100;
+          const response = await fetch(
+            `${INDEXER_BASE_URL}/nfts/collection/${collectionAddress}?page=1&limit=${limit}`
+          );
 
-          while (hasMore) {
-            const response = await fetch(
-              `${INDEXER_BASE_URL}/nfts/collection/${collectionAddress}?page=${page}&limit=${limit}`
-            );
-
-            if (!response.ok) {
-              console.error(`❌ API error on page ${page}:`, response.status);
-              // If rate limited, wait a bit and retry
-              if (response.status === 429) {
-                console.log('⏳ Rate limited, waiting 1 second...');
-                await new Promise(resolve => setTimeout(resolve, 1000));
-                continue; // Retry same page
-              }
-              throw new Error('Failed to fetch collection NFTs from indexer');
-            }
-
-            const result = await response.json();
-
-            if (result.success && result.data?.nfts && result.data.nfts.length > 0) {
-              allNFTs = [...allNFTs, ...result.data.nfts];
-              
-              // Check if there are more pages
-              hasMore = result.data.pagination?.has_more || false;
-              page++;
-              
-              console.log(`📄 Fetched page ${page - 1}: ${result.data.nfts.length} NFTs (Total: ${allNFTs.length})`);
-              
-              // Small delay between requests to avoid rate limiting
-              if (hasMore) {
-                await new Promise(resolve => setTimeout(resolve, 200));
-              }
-            } else {
-              hasMore = false;
-            }
+          if (!response.ok) {
+            throw new Error('Failed to fetch collection NFTs from indexer');
           }
 
-          if (allNFTs.length > 0) {
-            console.log(`✅ Found ${allNFTs.length} total NFTs from Indexer API (external collection)`);
-            
-            // Transform Indexer NFTs to CollectionNFT format
-            const transformedNFTs = allNFTs.map((nft: any) => ({
+          const result = await response.json();
+
+          if (result.success && result.data?.nfts && result.data.nfts.length > 0) {
+            const firstPageNFTs = result.data.nfts.map((nft: any) => ({
               collection_address: collectionAddress.toLowerCase(),
               token_id: parseInt(nft.token_id),
               name: nft.name,
@@ -109,8 +79,19 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
               isListed: nft.is_listed || false,
               isAuction: false,
             }));
+
+            console.log(`✅ Loaded first page: ${firstPageNFTs.length} NFTs`);
             
-            return transformedNFTs;
+            // Set initial NFTs
+            setProgressiveNFTs(firstPageNFTs);
+
+            // Fetch remaining pages in background if there are more
+            if (result.data.pagination?.has_more) {
+              setIsLoadingMore(true);
+              fetchRemainingPages(collectionAddress, 2, limit);
+            }
+
+            return firstPageNFTs;
           }
         } catch (error) {
           console.error('Error fetching from Indexer API:', error);
@@ -191,4 +172,100 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
     staleTime: 30000, // 30 seconds
     refetchInterval: 60000, // Refetch every 60 seconds
   });
+
+  // Background function to fetch remaining pages in parallel batches
+  const fetchRemainingPages = async (address: string, startPage: number, limit: number) => {
+    let page = startPage;
+    let hasMore = true;
+    const BATCH_SIZE = 5; // Fetch 5 pages in parallel (5 x 100 = 500 NFTs per batch)
+
+    while (hasMore) {
+      try {
+        // Create batch of parallel requests
+        const batchPromises = [];
+        for (let i = 0; i < BATCH_SIZE; i++) {
+          const currentPage = page + i;
+          batchPromises.push(
+            fetch(`${INDEXER_BASE_URL}/nfts/collection/${address}?page=${currentPage}&limit=${limit}`)
+              .then(async (response) => {
+                if (!response.ok) {
+                  if (response.status === 429) {
+                    console.log('⏳ Rate limited on page', currentPage);
+                    return null;
+                  }
+                  return null;
+                }
+                const result = await response.json();
+                return result.success && result.data?.nfts ? { 
+                  nfts: result.data.nfts, 
+                  hasMore: result.data.pagination?.has_more || false,
+                  page: currentPage 
+                } : null;
+              })
+              .catch(() => null)
+          );
+        }
+
+        // Wait for all requests in this batch
+        const results = await Promise.all(batchPromises);
+        
+        // Process results
+        const validResults = results.filter(r => r !== null);
+        
+        if (validResults.length === 0) {
+          hasMore = false;
+          break;
+        }
+
+        // Transform and append all NFTs from this batch
+        const allNewNFTs: CollectionNFT[] = [];
+        let batchHasMore = false;
+
+        validResults.forEach(result => {
+          if (result && result.nfts) {
+            const newNFTs = result.nfts.map((nft: any) => ({
+              collection_address: address.toLowerCase(),
+              token_id: parseInt(nft.token_id),
+              name: nft.name,
+              description: nft.description,
+              image_url: nft.image_url || nft.image,
+              owner_address: nft.owner_address,
+              attributes: nft.attributes,
+              isListed: nft.is_listed || false,
+              isAuction: false,
+            }));
+            allNewNFTs.push(...newNFTs);
+            if (result.hasMore) batchHasMore = true;
+          }
+        });
+
+        if (allNewNFTs.length > 0) {
+          setProgressiveNFTs(prev => [...prev, ...allNewNFTs]);
+          console.log(`📦 Loaded batch (pages ${page}-${page + validResults.length - 1}): ${allNewNFTs.length} NFTs (Total: ${progressiveNFTs.length + allNewNFTs.length})`);
+        }
+
+        hasMore = batchHasMore;
+        page += BATCH_SIZE;
+
+        // Small delay between batches to avoid overwhelming the API
+        if (hasMore) {
+          await new Promise(resolve => setTimeout(resolve, 300));
+        }
+      } catch (error) {
+        console.error(`Error fetching batch starting at page ${page}:`, error);
+        break;
+      }
+    }
+
+    setIsLoadingMore(false);
+    console.log(`✅ Finished loading all NFTs`);
+  };
+
+  // Return progressive NFTs if available, otherwise query data
+  return {
+    data: progressiveNFTs.length > 0 ? progressiveNFTs : (query.data || []),
+    isLoading: query.isLoading,
+    isLoadingMore,
+    refetch: query.refetch,
+  };
 };
