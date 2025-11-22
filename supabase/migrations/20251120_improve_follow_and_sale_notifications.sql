@@ -8,25 +8,24 @@ ALTER TABLE public.activities
 ALTER TABLE public.activities 
   ADD CONSTRAINT activities_activity_type_check 
   CHECK (activity_type IN (
-    'mint',
-    'list',
-    'sale',
-    'transfer',
-    'like',
-    'deploy',
-    'follow',      -- Person being followed gets this: "You have a new follower"
-    'followed',    -- Person who clicked follow gets this: "You followed [user]"
-    'delist',
-    'purchase',
-    'buy',
-    'sell',
-    'bid',
-    'auction_start',
-    'auction_end',
-    'auction_won',
-    'auction_outbid',
-    'offer_received',
-    'offer_accepted'
+    'mint',           -- NFT minted
+    'list',           -- NFT listed for sale
+    'delist',         -- NFT delisted from marketplace
+    'sale',           -- NFT sold (seller notification)
+    'purchase',       -- NFT purchased (buyer notification)
+    'transfer',       -- NFT transferred
+    'like',           -- NFT liked
+    'deploy',         -- Collection deployed
+    'follow',         -- User followed (followee notification)
+    'followed',       -- User followed someone (follower notification)
+    'bid',            -- Bid placed on auction (seller notification)
+    'auction_start',  -- Auction started (seller notification)
+    'auction_end',    -- Auction ended
+    'auction_won',    -- Auction won (winner notification)
+    'auction_outbid', -- User was outbid (previous bidder notification)
+    'offer_received', -- Offer received (seller notification)
+    'offer_made',     -- Offer made (buyer notification)
+    'offer_accepted'  -- Offer accepted (buyer notification)
   ));
 
 -- Step 2: Update the notification generator function to handle new types
@@ -100,7 +99,9 @@ BEGIN
       WHEN 'bid' THEN
         activity_emoji := '💵';
         activity_title := activity_emoji || ' New Bid';
-        activity_message := 'Someone bid on ' || COALESCE(NEW.nft_name, 'your NFT');
+        activity_message := 'Someone placed a bid on ' || COALESCE(NEW.nft_name, 'your NFT') ||
+                           CASE WHEN NEW.price IS NOT NULL THEN ' for ' || NEW.price || ' ' || COALESCE(NEW.currency, 'G')
+                           ELSE '' END;
       
       WHEN 'auction_start' THEN
         activity_emoji := '🎯';
@@ -136,6 +137,25 @@ BEGIN
         activity_emoji := '🚀';
         activity_title := activity_emoji || ' Collection Deployed';
         activity_message := COALESCE(NEW.collection_name, 'New collection') || ' has been deployed';
+      
+      WHEN 'offer_received' THEN
+        activity_emoji := '💎';
+        activity_title := activity_emoji || ' New Offer';
+        activity_message := 'You received an offer for ' || COALESCE(NEW.nft_name, 'your NFT') ||
+                           CASE WHEN NEW.price IS NOT NULL THEN ' of ' || NEW.price || ' ' || COALESCE(NEW.currency, 'G')
+                           ELSE '' END;
+      
+      WHEN 'offer_made' THEN
+        activity_emoji := '🤝';
+        activity_title := activity_emoji || ' Offer Sent';
+        activity_message := 'You made an offer for ' || COALESCE(NEW.nft_name, 'an NFT') ||
+                           CASE WHEN NEW.price IS NOT NULL THEN ' of ' || NEW.price || ' ' || COALESCE(NEW.currency, 'G')
+                           ELSE '' END;
+      
+      WHEN 'offer_accepted' THEN
+        activity_emoji := '✅';
+        activity_title := activity_emoji || ' Offer Accepted!';
+        activity_message := 'Your offer for ' || COALESCE(NEW.nft_name, 'an NFT') || ' was accepted';
       
       ELSE
         activity_title := 'Activity';
