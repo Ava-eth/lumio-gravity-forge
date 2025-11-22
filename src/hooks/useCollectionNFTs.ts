@@ -67,14 +67,14 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
             
             // Transform Indexer NFTs to CollectionNFT format
             const transformedNFTs = result.data.nfts.map((nft: any) => ({
-              collection_address: nft.collection_address,
-              token_id: nft.token_id,
+              collection_address: collectionAddress.toLowerCase(),
+              token_id: parseInt(nft.token_id),
               name: nft.name,
               description: nft.description,
-              image_url: nft.image,
+              image_url: nft.image_url || nft.image,
               owner_address: nft.owner_address,
               attributes: nft.attributes,
-              isListed: false, // TODO: Fetch from Open Marketplace when API is ready
+              isListed: nft.is_listed || false,
               isAuction: false,
             }));
             
