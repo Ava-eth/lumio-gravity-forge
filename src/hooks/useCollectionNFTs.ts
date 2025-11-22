@@ -53,7 +53,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
         
         try {
           const response = await fetch(
-            `${INDEXER_BASE_URL}/nfts/collection/${collectionAddress}?page=1&limit=1000`
+            `${INDEXER_BASE_URL}/nfts/collection/${collectionAddress}?page=1&limit=10000`
           );
 
           if (!response.ok) {

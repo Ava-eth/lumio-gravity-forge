@@ -16,8 +16,6 @@ import {
   Eye,
   RefreshCw,
   CheckCircle,
-  ChevronLeft,
-  ChevronRight,
   UserPlus,
   UserMinus,
 } from "lucide-react";
@@ -29,7 +27,7 @@ import { useCollectionFollow } from "@/hooks/useCollectionFollow";
 import { useWallet } from "@/hooks/useWallet";
 import { convertImgurUrl } from "@/lib/imgurUtils";
 
-const ITEMS_PER_PAGE = 8;
+// Removed pagination - displaying all NFTs
 
 const CollectionProfile = () => {
   const { collectionAddress } = useParams<{ collectionAddress: string }>();
@@ -53,7 +51,7 @@ const CollectionProfile = () => {
   const [filterMode, setFilterMode] = useState<"all" | "listed" | "unlisted">("all");
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [collectionImage, setCollectionImage] = useState<string>("");
-  const [currentPage, setCurrentPage] = useState(1);
+  // Removed pagination state
 
   const isFollowing = collectionAddress ? isFollowingCollection(collectionAddress) : false;
 
@@ -160,16 +158,7 @@ const CollectionProfile = () => {
   const listedNFTs = collectionNFTs.filter((nft) => (nft.isListed || nft.isAuction) && nft.price > 0);
   const calculatedFloorPrice = listedNFTs.length > 0 ? Math.min(...listedNFTs.map((nft) => Number(nft.price) / 1e18)) : 0;
 
-  // Pagination
-  const totalPages = Math.ceil(filteredNFTs.length / ITEMS_PER_PAGE);
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  const endIndex = startIndex + ITEMS_PER_PAGE;
-  const paginatedNFTs = filteredNFTs.slice(startIndex, endIndex);
-
-  // Reset to page 1 when filter changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [filterMode]);
+  // Display all filtered NFTs without pagination
 
   if (isLoading) {
     return (
@@ -380,7 +369,7 @@ const CollectionProfile = () => {
           ) : (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {paginatedNFTs.map((nft) => (
+                {filteredNFTs.map((nft) => (
                   <div key={`${nft.collection_address}-${nft.token_id}`} className="relative">
                     {!nft.isListed && !nft.isAuction && (
                       <div className="absolute top-4 right-4 z-10">
@@ -415,34 +404,7 @@ const CollectionProfile = () => {
                 ))}
               </div>
 
-              {/* Pagination Controls */}
-              {totalPages > 1 && (
-                <div className="flex items-center justify-between pt-6 border-t border-border">
-                  <div className="text-sm text-muted-foreground">
-                    Page {currentPage} of {totalPages}
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                      disabled={currentPage === 1}
-                    >
-                      <ChevronLeft className="w-4 h-4 mr-1" />
-                      Previous
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                      disabled={currentPage === totalPages}
-                    >
-                      Next
-                      <ChevronRight className="w-4 h-4 ml-1" />
-                    </Button>
-                  </div>
-                </div>
-              )}
+              {/* Pagination removed - showing all NFTs */}
             </>
           )}
         </Card>
