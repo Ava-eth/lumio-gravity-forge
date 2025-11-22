@@ -10,7 +10,7 @@ import { useExternalCollections } from './useExternalCollectionStats';
  * Returns a merged array with a `collection_type` field to distinguish them
  */
 export function useAllCollectionStats() {
-  const { data: lumioCollections, loading: lumioLoading, error: lumioError } = useBlockchainCollectionStats();
+  const { data: lumioCollections, isLoading: lumioLoading, error: lumioError } = useBlockchainCollectionStats();
   const { data: externalData, isLoading: externalLoading, error: externalError } = useExternalCollections(1, 100, true);
 
   const combined = useMemo(() => {

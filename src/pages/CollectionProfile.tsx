@@ -71,6 +71,10 @@ const CollectionProfile = () => {
     if (!collectionAddress) return;
 
     const fetchCollectionData = async () => {
+      console.log('🔍 CollectionProfile - Fetching data for:', collectionAddress);
+      console.log('📊 AllCollections loaded:', allCollections?.length || 0);
+      console.log('⏳ Stats loading:', statsLoading);
+      
       // Try to fetch from user_contracts first (Lumio Factory collections)
       const { data: contractData, error } = await supabase
         .from("user_contracts")
@@ -87,6 +91,7 @@ const CollectionProfile = () => {
         const found = allCollections.find(
           (c) => c.collection_address.toLowerCase() === collectionAddress.toLowerCase(),
         );
+        console.log('🔎 Found in allCollections:', !!found, found?.collection_name);
         if (found) {
           setCollection(found);
           
@@ -106,7 +111,9 @@ const CollectionProfile = () => {
       }
       
       // If not found in unified stats, try external collection API
+      console.log('🌐 ExternalCollection loaded:', !!externalCollection, externalCollection?.collection_name);
       if (!collection && externalCollection) {
+        console.log('✅ Using external collection data');
         setCollection(externalCollection);
         if (externalCollection.collection_image) {
           setCollectionImage(convertImgurUrl(externalCollection.collection_image));
