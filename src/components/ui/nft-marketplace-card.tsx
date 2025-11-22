@@ -11,6 +11,7 @@ import { useNFTStats } from "@/hooks/useNFTStats";
 interface NFTMarketplaceCardProps {
   listing: Listing;
   collectionAddress: string;
+  collectionImage?: string;
   metadata?: {
     name: string;
     description: string;
@@ -19,13 +20,16 @@ interface NFTMarketplaceCardProps {
   };
 }
 
-export function NFTMarketplaceCard({ listing, collectionAddress, metadata }: NFTMarketplaceCardProps) {
+export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage, metadata }: NFTMarketplaceCardProps) {
   const { buyNFT, delistNFT, isPending } = useMarketplace();
   const { isConnected, address } = useWallet();
   const navigate = useNavigate();
 
   // Fetch real-time stats from database
   const { likes, views } = useNFTStats(collectionAddress, listing.tokenId.toString());
+  
+  // Use collection image as fallback if NFT image is not available
+  const displayImage = metadata?.image || collectionImage;
 
   const handleBuyNFT = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -65,22 +69,22 @@ export function NFTMarketplaceCard({ listing, collectionAddress, metadata }: NFT
       </CardHeader>
 
       <CardContent className="space-y-4">
-        {metadata?.image ? (
+        {displayImage ? (
           <div className="relative w-full h-64 bg-gradient-to-br from-primary/20 to-primary/5 rounded-lg overflow-hidden">
             <img 
-              src={metadata.image} 
-              alt={metadata.name || `NFT #${listing.tokenId}`} 
+              src={displayImage} 
+              alt={metadata?.name || `NFT #${listing.tokenId}`} 
               className="w-full h-full object-cover"
               onError={(e) => {
-                console.error('Failed to load marketplace NFT image:', metadata.image);
+                console.error('Failed to load marketplace NFT image:', displayImage);
                 e.currentTarget.style.display = 'none';
                 const fallback = e.currentTarget.nextElementSibling as HTMLElement;
                 if (fallback) fallback.style.display = 'flex';
               }}
             />
-            <div className="absolute inset-0 hidden items-center justify-center">
+            <div className="absolute inset-0 hidden items-center justify-center bg-gradient-to-br from-primary/20 to-primary/5">
               <div className="text-center">
-                <div className="text-2xl font-bold mb-1">{metadata.name || `NFT #${listing.tokenId}`}</div>
+                <div className="text-2xl font-bold mb-1">{metadata?.name || `NFT #${listing.tokenId}`}</div>
                 <div className="text-sm text-muted-foreground">Image unavailable</div>
               </div>
             </div>
@@ -89,7 +93,7 @@ export function NFTMarketplaceCard({ listing, collectionAddress, metadata }: NFT
           <div className="w-full h-64 bg-gradient-to-br from-primary/20 to-primary/5 rounded-lg flex items-center justify-center">
             <div className="text-center">
               <div className="text-2xl font-bold mb-1">NFT #{listing.tokenId.toString()}</div>
-              <div className="text-sm text-muted-foreground">Metadata loading...</div>
+              <div className="text-sm text-muted-foreground">No image available</div>
             </div>
           </div>
         )}
