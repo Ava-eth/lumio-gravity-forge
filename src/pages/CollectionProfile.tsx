@@ -209,7 +209,6 @@ const CollectionProfile = () => {
                     src={collectionImage}
                     alt={collection.collection_name}
                     className="w-full h-full object-cover"
-                    crossOrigin="anonymous"
                     onError={(e) => {
                       console.error("Failed to load collection image:", collectionImage);
                       setImageError(true);
