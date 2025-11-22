@@ -86,6 +86,9 @@ const CollectionProfile = () => {
         console.error("Error fetching contract data:", error);
       }
 
+      let foundCollection = null;
+      let foundImage = "";
+
       // Find the collection from unified stats (Lumio + External)
       if (allCollections && allCollections.length > 0) {
         const found = allCollections.find(
@@ -93,37 +96,45 @@ const CollectionProfile = () => {
         );
         console.log('🔎 Found in allCollections:', !!found, found?.collection_name);
         if (found) {
-          setCollection(found);
+          foundCollection = found;
           
           const displayImg = convertImgurUrl(contractData?.display_image);
           const collectionImg = convertImgurUrl(found.collection_image);
           
           if (displayImg) {
-            setCollectionImage(displayImg);
-            setImageError(false);
+            foundImage = displayImg;
           } else if (collectionImg) {
-            setCollectionImage(collectionImg);
-            setImageError(false);
+            foundImage = collectionImg;
           }
-        } else {
-          setCollection(null);
         }
       }
       
       // If not found in unified stats, try external collection API
       console.log('🌐 ExternalCollection loaded:', !!externalCollection, externalCollection?.collection_name);
-      if (!collection && externalCollection) {
+      if (!foundCollection && externalCollection) {
         console.log('✅ Using external collection data');
-        setCollection(externalCollection);
+        foundCollection = externalCollection;
         if (externalCollection.collection_image) {
-          setCollectionImage(convertImgurUrl(externalCollection.collection_image));
+          foundImage = convertImgurUrl(externalCollection.collection_image);
+        }
+      }
+
+      // Update state only after all checks
+      if (foundCollection) {
+        setCollection(foundCollection);
+        if (foundImage) {
+          setCollectionImage(foundImage);
           setImageError(false);
         }
+      } else if (!statsLoading) {
+        // Only set to null if we're done loading and still nothing found
+        console.log('❌ No collection data found');
+        setCollection(null);
       }
     };
 
     fetchCollectionData();
-  }, [collectionAddress, allCollections, externalCollection]);
+  }, [collectionAddress, allCollections, externalCollection, statsLoading]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
