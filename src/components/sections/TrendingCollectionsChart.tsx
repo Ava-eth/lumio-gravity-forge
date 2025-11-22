@@ -1,10 +1,11 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { TrendingUp, ChevronRight, ChevronLeft, ChevronDown } from "lucide-react";
-import { useBlockchainCollectionStats } from "@/hooks/useBlockchainCollectionStats";
+import { TrendingUp, ChevronRight, ChevronLeft, ChevronDown, Verified } from "lucide-react";
+import { useAllCollectionStats } from "@/hooks/useAllCollectionStats";
 import { FloorPriceChart } from "@/components/charts/FloorPriceChart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,8 +22,8 @@ export default function TrendingCollectionsChart() {
   const [currentPage, setCurrentPage] = useState(1);
   const [timeframe, setTimeframe] = useState<Timeframe>('24h');
   
-  // Use same data source as creators carousel for consistency
-  const { data: collections, isLoading, error } = useBlockchainCollectionStats();
+  // Use unified data source (Lumio Factory + External Gravity collections)
+  const { data: collections, isLoading, error } = useAllCollectionStats();
 
   // Remove duplicates and sort collections
   const uniqueCollections = useMemo(() => {
@@ -190,6 +191,11 @@ export default function TrendingCollectionsChart() {
                               className="h-3 w-3 shrink-0" 
                             />
                           )}
+                          {'collection_type' in col && col.collection_type === 'external' && (
+                            <Badge variant="outline" className="text-[8px] px-1 py-0 h-4 border-blue-500/30 bg-blue-500/10 text-blue-400">
+                              Gravity
+                            </Badge>
+                          )}
                         </div>
                         <div className="text-[10px] text-muted-foreground truncate">
                           <span className="font-semibold text-foreground">{typeof col.floor_price === "number" && col.floor_price > 0 ? `${col.floor_price.toFixed(2)} G` : "—"}</span>
@@ -248,8 +254,13 @@ export default function TrendingCollectionsChart() {
                       <img 
                         src="https://imgur.com/2OGgRaf.png" 
                         alt="Verified Collection" 
-                        className="h-3.5 w-3.5 shrink-0" 
+                        className="h-4 w-4 shrink-0" 
                       />
+                    )}
+                    {'collection_type' in col && col.collection_type === 'external' && (
+                      <Badge variant="outline" className="text-[9px] px-1.5 py-0.5 h-5 border-blue-500/30 bg-blue-500/10 text-blue-400">
+                        Gravity NFT
+                      </Badge>
                     )}
                   </div>
                   <span className="text-xs text-muted-foreground">Rank #{i + 1}</span>
