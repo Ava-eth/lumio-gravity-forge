@@ -52,21 +52,41 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
         console.log(`⚠️ No NFTs in Supabase, trying Indexer API for external collection...`);
         
         try {
-          const response = await fetch(
-            `${INDEXER_BASE_URL}/nfts/collection/${collectionAddress}?page=1&limit=10000`
-          );
+          // Fetch all pages from the Indexer API
+          let allNFTs: any[] = [];
+          let page = 1;
+          let hasMore = true;
+          const limit = 1000; // Fetch 1000 per page
 
-          if (!response.ok) {
-            throw new Error('Failed to fetch collection NFTs from indexer');
+          while (hasMore) {
+            const response = await fetch(
+              `${INDEXER_BASE_URL}/nfts/collection/${collectionAddress}?page=${page}&limit=${limit}`
+            );
+
+            if (!response.ok) {
+              throw new Error('Failed to fetch collection NFTs from indexer');
+            }
+
+            const result = await response.json();
+
+            if (result.success && result.data?.nfts && result.data.nfts.length > 0) {
+              allNFTs = [...allNFTs, ...result.data.nfts];
+              
+              // Check if there are more pages
+              hasMore = result.data.pagination?.has_more || false;
+              page++;
+              
+              console.log(`📄 Fetched page ${page - 1}: ${result.data.nfts.length} NFTs (Total so far: ${allNFTs.length})`);
+            } else {
+              hasMore = false;
+            }
           }
 
-          const result = await response.json();
-
-          if (result.success && result.data.nfts && result.data.nfts.length > 0) {
-            console.log(`✅ Found ${result.data.nfts.length} NFTs from Indexer API (external collection)`);
+          if (allNFTs.length > 0) {
+            console.log(`✅ Found ${allNFTs.length} total NFTs from Indexer API (external collection)`);
             
             // Transform Indexer NFTs to CollectionNFT format
-            const transformedNFTs = result.data.nfts.map((nft: any) => ({
+            const transformedNFTs = allNFTs.map((nft: any) => ({
               collection_address: collectionAddress.toLowerCase(),
               token_id: parseInt(nft.token_id),
               name: nft.name,
