@@ -375,8 +375,16 @@ export const useMarketplace = () => {
             transaction_hash: txHash
           })
           
-          // Record purchase activity for buyer
+          // Get buyer's user_id for notification
+          const { data: buyerUserData } = await supabase
+            .from('users')
+            .select('id')
+            .eq('wallet_address', address.toLowerCase())
+            .single()
+          
+          // Record purchase activity for buyer (with user_id for notification)
           const { data: purchaseData, error: purchaseError } = await supabase.from('activities').insert({
+            user_id: buyerUserData?.id, // ✅ Add user_id so buyer gets notification
             activity_type: 'purchase',
             from_address: sellerAddress.toLowerCase(),
             to_address: address.toLowerCase(),
@@ -409,11 +417,19 @@ export const useMarketplace = () => {
           })
           
           // Get seller's user_id for notification
-          const { data: sellerUserData } = await supabase
+          const { data: sellerUserData, error: sellerUserError } = await supabase
             .from('users')
             .select('id')
             .eq('wallet_address', sellerAddress.toLowerCase())
             .single()
+          
+          if (sellerUserError) {
+            console.error('❌ Failed to get seller user_id:', sellerUserError)
+          }
+          
+          if (!sellerUserData?.id) {
+            console.warn('⚠️ WARNING: Seller user not found in database. They will not receive a notification!')
+          }
           
           // Record sale activity for seller (needed for statistics AND notification)
           const { data: saleData, error: saleError } = await supabase.from('activities').insert({
