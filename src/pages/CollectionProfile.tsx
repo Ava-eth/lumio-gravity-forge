@@ -313,7 +313,6 @@ const CollectionProfile = () => {
             <div>
               <h2 className="text-2xl font-bold text-foreground">Collection NFTs</h2>
               <span className="text-muted-foreground text-sm">
-                Showing {filteredNFTs.length === 0 ? 0 : startIndex + 1}-{Math.min(endIndex, filteredNFTs.length)} of{" "}
                 {filteredNFTs.length} {filteredNFTs.length === 1 ? "item" : "items"}
               </span>
             </div>

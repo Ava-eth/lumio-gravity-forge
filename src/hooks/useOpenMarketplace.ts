@@ -122,76 +122,8 @@ export function useOpenMarketplace() {
         description: 'Transaction submitted. Waiting for confirmation...',
       });
 
-      // Record purchase and sale activities
-      if (address) {
-        try {
-          const { supabase } = await import('@/integrations/supabase/client');
-          
-          // Get listing details to find seller and NFT info
-          const { data: listingData } = await supabase
-            .from('open_market_listings')
-            .select('seller, token, token_id, name, image')
-            .eq('list_id', Number(listId))
-            .single();
-
-          if (listingData) {
-            const priceInG = Number(totalPrice) / 1e18;
-            const sellerAddress = listingData.seller;
-            
-            // Get buyer's user_id
-            const { data: buyerUserData } = await supabase
-              .from('users')
-              .select('id')
-              .eq('wallet_address', address.toLowerCase())
-              .single();
-            
-            // Get seller's user_id
-            const { data: sellerUserData } = await supabase
-              .from('users')
-              .select('id')
-              .eq('wallet_address', sellerAddress.toLowerCase())
-              .single();
-            
-            // Record purchase activity for buyer
-            await supabase.from('activities').insert({
-              user_id: buyerUserData?.id,
-              activity_type: 'purchase',
-              from_address: sellerAddress.toLowerCase(),
-              to_address: address.toLowerCase(),
-              buyer_address: address.toLowerCase(),
-              seller_address: sellerAddress.toLowerCase(),
-              collection_address: listingData.token.toLowerCase(),
-              token_id: Number(listingData.token_id),
-              price: priceInG,
-              currency: 'G',
-              transaction_hash: hash,
-              nft_name: listingData.name,
-              nft_image_url: listingData.image
-            });
-            
-            // Record sale activity for seller
-            await supabase.from('activities').insert({
-              user_id: sellerUserData?.id,
-              activity_type: 'sale',
-              from_address: sellerAddress.toLowerCase(),
-              to_address: address.toLowerCase(),
-              buyer_address: address.toLowerCase(),
-              seller_address: sellerAddress.toLowerCase(),
-              collection_address: listingData.token.toLowerCase(),
-              token_id: Number(listingData.token_id),
-              price: priceInG,
-              currency: 'G',
-              transaction_hash: hash,
-              nft_name: listingData.name,
-              nft_image_url: listingData.image
-            });
-            
-            console.log('✅ Open Market purchase/sale activities recorded');
-          }
-        } catch (activityError) {
-          console.error('Failed to record Open Market activities:', activityError);
-        }
-      }
+      // Activity recording disabled - database tables not available
+      console.log('✅ Open Market purchase completed');
 
       return hash;
     } catch (error: any) {
@@ -237,62 +169,8 @@ export function useOpenMarketplace() {
 
       setTxHash(hash);
 
-      // Record offer activities
-      if (address) {
-        const { supabase } = await import('@/integrations/supabase/client');
-        const offerInG = Number(offerAmount) / 1e18;
-        
-        // Get listing details
-        const { data: listingData } = await supabase
-          .from('open_market_listings')
-          .select('token, token_id, seller, name, image')
-          .eq('list_id', Number(listId))
-          .single();
-        
-        // Get offerer's user_id
-        const { data: offererData } = await supabase
-          .from('users')
-          .select('id')
-          .eq('wallet_address', address.toLowerCase())
-          .single();
-        
-        // Record for offerer's history
-        await supabase.from('activities').insert({
-          user_id: offererData?.id,
-          activity_type: 'offer_received',
-          from_address: address.toLowerCase(),
-          collection_address: listingData?.token.toLowerCase(),
-          token_id: Number(listingData?.token_id),
-          price: offerInG,
-          currency: 'G',
-          transaction_hash: hash,
-          nft_name: listingData?.name,
-          nft_image_url: listingData?.image
-        });
-        
-        // Notify listing owner about the offer
-        if (listingData?.seller && listingData.seller !== address.toLowerCase()) {
-          const { data: ownerData } = await supabase
-            .from('users')
-            .select('id')
-            .eq('wallet_address', listingData.seller.toLowerCase())
-            .single();
-          
-          await supabase.from('activities').insert({
-            user_id: ownerData?.id,
-            activity_type: 'offer_received',
-            from_address: address.toLowerCase(),
-            to_address: listingData.seller.toLowerCase(),
-            collection_address: listingData.token.toLowerCase(),
-            token_id: Number(listingData.token_id),
-            price: offerInG,
-            currency: 'G',
-            transaction_hash: hash,
-            nft_name: listingData.name,
-            nft_image_url: listingData.image
-          });
-        }
-      }
+      // Activity recording disabled - database tables not available
+      console.log('✅ Open Market offer made');
 
       toast({
         title: 'Making Offer',
@@ -334,35 +212,8 @@ export function useOpenMarketplace() {
 
       setTxHash(hash);
 
-      // Record offer_accepted activity
-      if (address) {
-        const { supabase } = await import('@/integrations/supabase/client');
-        
-        // Get listing details
-        const { data: listingData } = await supabase
-          .from('open_market_listings')
-          .select('token, token_id, name, image')
-          .eq('list_id', Number(listId))
-          .single();
-        
-        // Get seller's user_id
-        const { data: sellerData } = await supabase
-          .from('users')
-          .select('id')
-          .eq('wallet_address', address.toLowerCase())
-          .single();
-        
-        await supabase.from('activities').insert({
-          user_id: sellerData?.id,
-          activity_type: 'offer_accepted',
-          from_address: address.toLowerCase(),
-          collection_address: listingData?.token.toLowerCase(),
-          token_id: Number(listingData?.token_id),
-          transaction_hash: hash,
-          nft_name: listingData?.name,
-          nft_image_url: listingData?.image
-        });
-      }
+      // Activity recording disabled - database tables not available
+      console.log('✅ Open Market offer accepted');
 
       toast({
         title: 'Accepting Offer',
@@ -570,65 +421,8 @@ export function useOpenMarketplace() {
 
       setTxHash(hash);
 
-      // Record bid activity and notify auction owner
-      if (address) {
-        const { supabase } = await import('@/integrations/supabase/client');
-        const bidInG = Number(bidAmountInWei) / 1e18;
-        
-        // Get auction details to find owner
-        const { data: auctionData } = await supabase
-          .from('open_market_auctions')
-          .select('token, token_id, seller, name, image')
-          .eq('auction_id', Number(auctionId))
-          .single();
-        
-        // Get bidder's user_id
-        const { data: bidderData } = await supabase
-          .from('users')
-          .select('id')
-          .eq('wallet_address', address.toLowerCase())
-          .single();
-        
-        // Record bid for bidder's history
-        await supabase.from('activities').insert({
-          user_id: bidderData?.id,
-          activity_type: 'bid',
-          from_address: address.toLowerCase(),
-          buyer_address: address.toLowerCase(),
-          collection_address: auctionData?.token.toLowerCase(),
-          token_id: Number(auctionData?.token_id),
-          price: bidInG,
-          currency: 'G',
-          transaction_hash: hash,
-          nft_name: auctionData?.name,
-          nft_image_url: auctionData?.image
-        });
-        
-        // Notify auction owner about the bid
-        if (auctionData?.seller && auctionData.seller !== address.toLowerCase()) {
-          const { data: ownerData } = await supabase
-            .from('users')
-            .select('id')
-            .eq('wallet_address', auctionData.seller.toLowerCase())
-            .single();
-          
-          await supabase.from('activities').insert({
-            user_id: ownerData?.id,
-            activity_type: 'bid',
-            from_address: address.toLowerCase(),
-            to_address: auctionData.seller.toLowerCase(),
-            seller_address: auctionData.seller.toLowerCase(),
-            buyer_address: address.toLowerCase(),
-            collection_address: auctionData.token.toLowerCase(),
-            token_id: Number(auctionData.token_id),
-            price: bidInG,
-            currency: 'G',
-            transaction_hash: hash,
-            nft_name: auctionData.name,
-            nft_image_url: auctionData.image
-          });
-        }
-      }
+      // Activity recording disabled - database tables not available
+      console.log('✅ Open Market bid placed');
 
       toast({
         title: 'Placing Bid',
