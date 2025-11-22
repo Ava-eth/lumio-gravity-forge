@@ -447,61 +447,11 @@ export function useOpenMarketplace() {
 
       // Record bid activity and notify auction owner
       if (address) {
-        const { supabase } = await import('@/integrations/supabase/client');
-        const bidInG = Number(bidAmountInWei) / 1e18;
-        
-        // Get auction details to find owner
-        const { data: auctionData } = await supabase
-          .from('open_market_auctions')
-          .select('token, token_id, seller, name, image')
-          .eq('auction_id', Number(auctionId))
-          .single();
-        
-        // Get bidder's user_id
-        const { data: bidderData } = await supabase
-          .from('users')
-          .select('id')
-          .eq('wallet_address', address.toLowerCase())
-          .single();
-        
-        // Record bid for bidder's history
-        await supabase.from('activities').insert({
-          user_id: bidderData?.id,
-          activity_type: 'bid',
-          from_address: address.toLowerCase(),
-          buyer_address: address.toLowerCase(),
-          collection_address: auctionData?.token.toLowerCase(),
-          token_id: Number(auctionData?.token_id),
-          price: bidInG,
-          currency: 'G',
-          transaction_hash: hash,
-          nft_name: auctionData?.name,
-          nft_image_url: auctionData?.image
-        });
-        
-        // Notify auction owner about the bid
-        if (auctionData?.seller && auctionData.seller !== address.toLowerCase()) {
-          const { data: ownerData } = await supabase
-            .from('users')
-            .select('id')
-            .eq('wallet_address', auctionData.seller.toLowerCase())
-            .single();
-          
-          await supabase.from('activities').insert({
-            user_id: ownerData?.id,
-            activity_type: 'bid',
-            from_address: address.toLowerCase(),
-            to_address: auctionData.seller.toLowerCase(),
-            seller_address: auctionData.seller.toLowerCase(),
-            buyer_address: address.toLowerCase(),
-            collection_address: auctionData.token.toLowerCase(),
-            token_id: Number(auctionData.token_id),
-            price: bidInG,
-            currency: 'G',
-            transaction_hash: hash,
-            nft_name: auctionData.name,
-            nft_image_url: auctionData.image
-          });
+        try {
+          // TODO: Open market auctions table doesn't exist yet
+          console.log('✅ Open Market bid placed (activity tracking pending)');
+        } catch (activityError) {
+          console.error('Failed to record bid activities:', activityError);
         }
       }
 
