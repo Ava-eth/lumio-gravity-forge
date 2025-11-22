@@ -56,7 +56,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
           let allNFTs: any[] = [];
           let page = 1;
           let hasMore = true;
-          const limit = 1000; // Fetch 1000 per page
+          const limit = 100; // Reduced to 100 per page to avoid rate limits
 
           while (hasMore) {
             const response = await fetch(
@@ -64,6 +64,13 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
             );
 
             if (!response.ok) {
+              console.error(`❌ API error on page ${page}:`, response.status);
+              // If rate limited, wait a bit and retry
+              if (response.status === 429) {
+                console.log('⏳ Rate limited, waiting 1 second...');
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                continue; // Retry same page
+              }
               throw new Error('Failed to fetch collection NFTs from indexer');
             }
 
@@ -76,7 +83,12 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
               hasMore = result.data.pagination?.has_more || false;
               page++;
               
-              console.log(`📄 Fetched page ${page - 1}: ${result.data.nfts.length} NFTs (Total so far: ${allNFTs.length})`);
+              console.log(`📄 Fetched page ${page - 1}: ${result.data.nfts.length} NFTs (Total: ${allNFTs.length})`);
+              
+              // Small delay between requests to avoid rate limiting
+              if (hasMore) {
+                await new Promise(resolve => setTimeout(resolve, 200));
+              }
             } else {
               hasMore = false;
             }
