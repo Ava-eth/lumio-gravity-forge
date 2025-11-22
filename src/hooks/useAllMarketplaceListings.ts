@@ -94,7 +94,7 @@ export const useAllMarketplaceListings = () => {
                 args: [tokenId],
               }) as string
 
-              if (nftOwner.toLowerCase() !== MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()) {
+              if (!nftOwner || nftOwner.toLowerCase() !== MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()) {
                 continue
               }
 

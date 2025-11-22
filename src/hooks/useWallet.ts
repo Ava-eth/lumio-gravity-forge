@@ -59,6 +59,12 @@ export const useWalletConnection = () => {
 
   const fetchUser = async (walletAddress: string, retryCount = 0) => {
     console.log('fetchUser called with address:', walletAddress, 'retryCount:', retryCount);
+    
+    if (!walletAddress) {
+      console.error('fetchUser called with undefined walletAddress');
+      return;
+    }
+    
     try {
       const { data, error } = await supabase
         .from('users')
@@ -116,6 +122,12 @@ export const useWalletConnection = () => {
 
   const createUserProfile = async (walletAddress: string): Promise<boolean> => {
     console.log('Creating user profile for address:', walletAddress);
+    
+    if (!walletAddress) {
+      console.error('createUserProfile called with undefined walletAddress');
+      return false;
+    }
+    
     try {
       const displayName = `User ${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}`;
       console.log('Generated display name:', displayName);
