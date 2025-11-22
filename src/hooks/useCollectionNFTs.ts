@@ -274,8 +274,9 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
       return enrichedNFTs;
     },
     enabled: !!collectionAddress && !!publicClient,
-    staleTime: 30000, // 30 seconds
-    refetchInterval: 60000, // Refetch every 60 seconds
+    staleTime: Infinity, // Don't refetch - data is static for a collection
+    refetchOnMount: false, // Don't refetch when component mounts
+    refetchOnWindowFocus: false, // Don't refetch on window focus
   });
 
   // Background function to fetch remaining pages in parallel batches
