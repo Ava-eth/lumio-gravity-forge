@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { usePublicClient } from 'wagmi';
 import { supabase } from '@/integrations/supabase/client';
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
+import { useIndexerCollectionNFTs } from './useIndexerNFTs';
 
 export interface CollectionNFT {
   collection_address: string;
@@ -26,6 +27,9 @@ export interface CollectionNFT {
 
 export const useCollectionNFTs = (collectionAddress: string | undefined) => {
   const publicClient = usePublicClient();
+  
+  // Try to fetch from Indexer API (for external collections)
+  const { data: indexerData } = useIndexerCollectionNFTs(collectionAddress);
 
   return useQuery({
     queryKey: ['collection-nfts', collectionAddress],
@@ -34,7 +38,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
 
       console.log(`🔍 Fetching ALL NFTs for collection: ${collectionAddress}`);
 
-      // Fetch all NFTs in this collection from database
+      // First try to fetch from Supabase (Lumio Factory collections)
       const { data: nfts, error } = await supabase
         .from('nft_metadata')
         .select('*')
@@ -42,16 +46,35 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
         .order('token_id', { ascending: true });
 
       if (error) {
-        console.error('Error fetching collection NFTs:', error);
-        return [];
+        console.error('Error fetching collection NFTs from Supabase:', error);
       }
 
+      // If no NFTs found in Supabase, use Indexer API data for external collections
       if (!nfts || nfts.length === 0) {
+        if (indexerData?.nfts && indexerData.nfts.length > 0) {
+          console.log(`✅ Found ${indexerData.nfts.length} NFTs from Indexer API (external collection)`);
+          
+          // Transform Indexer NFTs to CollectionNFT format
+          const transformedNFTs = indexerData.nfts.map(nft => ({
+            collection_address: nft.collection_address,
+            token_id: nft.token_id,
+            name: nft.name,
+            description: nft.description,
+            image_url: nft.image,
+            owner_address: nft.owner_address,
+            attributes: nft.attributes,
+            isListed: false, // TODO: Fetch from Open Marketplace when API is ready
+            isAuction: false,
+          }));
+          
+          return transformedNFTs;
+        }
+        
         console.log(`⚠️ No NFTs found for collection ${collectionAddress}`);
         return [];
       }
 
-      console.log(`✅ Found ${nfts.length} NFTs in collection`);
+      console.log(`✅ Found ${nfts.length} NFTs in collection (Lumio Factory)`);
 
       // Enrich each NFT with marketplace data
       const enrichedNFTs: CollectionNFT[] = await Promise.all(
