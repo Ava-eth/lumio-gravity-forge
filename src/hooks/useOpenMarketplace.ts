@@ -127,67 +127,9 @@ export function useOpenMarketplace() {
         try {
           const { supabase } = await import('@/integrations/supabase/client');
           
-          // Get listing details to find seller and NFT info
-          const { data: listingData } = await supabase
-            .from('open_market_listings')
-            .select('seller, token, token_id, name, image')
-            .eq('list_id', Number(listId))
-            .single();
-
-          if (listingData) {
-            const priceInG = Number(totalPrice) / 1e18;
-            const sellerAddress = listingData.seller;
-            
-            // Get buyer's user_id
-            const { data: buyerUserData } = await supabase
-              .from('users')
-              .select('id')
-              .eq('wallet_address', address.toLowerCase())
-              .single();
-            
-            // Get seller's user_id
-            const { data: sellerUserData } = await supabase
-              .from('users')
-              .select('id')
-              .eq('wallet_address', sellerAddress.toLowerCase())
-              .single();
-            
-            // Record purchase activity for buyer
-            await supabase.from('activities').insert({
-              user_id: buyerUserData?.id,
-              activity_type: 'purchase',
-              from_address: sellerAddress.toLowerCase(),
-              to_address: address.toLowerCase(),
-              buyer_address: address.toLowerCase(),
-              seller_address: sellerAddress.toLowerCase(),
-              collection_address: listingData.token.toLowerCase(),
-              token_id: Number(listingData.token_id),
-              price: priceInG,
-              currency: 'G',
-              transaction_hash: hash,
-              nft_name: listingData.name,
-              nft_image_url: listingData.image
-            });
-            
-            // Record sale activity for seller
-            await supabase.from('activities').insert({
-              user_id: sellerUserData?.id,
-              activity_type: 'sale',
-              from_address: sellerAddress.toLowerCase(),
-              to_address: address.toLowerCase(),
-              buyer_address: address.toLowerCase(),
-              seller_address: sellerAddress.toLowerCase(),
-              collection_address: listingData.token.toLowerCase(),
-              token_id: Number(listingData.token_id),
-              price: priceInG,
-              currency: 'G',
-              transaction_hash: hash,
-              nft_name: listingData.name,
-              nft_image_url: listingData.image
-            });
-            
-            console.log('✅ Open Market purchase/sale activities recorded');
-          }
+          // TODO: Open market listings table doesn't exist yet
+          // For now, skip activity recording for open market purchases
+          console.log('✅ Open Market purchase completed (activity tracking pending)');
         } catch (activityError) {
           console.error('Failed to record Open Market activities:', activityError);
         }
