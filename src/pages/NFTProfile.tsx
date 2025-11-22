@@ -467,9 +467,20 @@ export default function NFTProfile() {
               </div>
 
               {/* Collection Badge */}
-              <Badge variant="secondary" className="mb-4">
-                {collectionAddress?.slice(0, 6)}...{collectionAddress?.slice(-4)}
-              </Badge>
+              <div className="flex items-center gap-2 mb-4">
+                <Badge variant="secondary">
+                  {collectionAddress?.slice(0, 6)}...{collectionAddress?.slice(-4)}
+                </Badge>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigate(`/collection/${collectionAddress}`)}
+                  className="gap-2"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  View Collection
+                </Button>
+              </div>
             </div>
 
             {/* Verification Status - Only for external collections */}
