@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { usePublicClient } from 'wagmi';
 import { supabase } from '@/integrations/supabase/client';
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
-import { useIndexerCollectionNFTs } from './useIndexerNFTs';
+
+const INDEXER_BASE_URL = 'https://web-production-1b98e.up.railway.app/api/v1';
 
 export interface CollectionNFT {
   collection_address: string;
@@ -27,9 +28,6 @@ export interface CollectionNFT {
 
 export const useCollectionNFTs = (collectionAddress: string | undefined) => {
   const publicClient = usePublicClient();
-  
-  // Try to fetch from Indexer API (for external collections)
-  const { data: indexerData } = useIndexerCollectionNFTs(collectionAddress);
 
   return useQuery({
     queryKey: ['collection-nfts', collectionAddress],
@@ -49,25 +47,41 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
         console.error('Error fetching collection NFTs from Supabase:', error);
       }
 
-      // If no NFTs found in Supabase, use Indexer API data for external collections
+      // If no NFTs found in Supabase, fetch from Indexer API for external collections
       if (!nfts || nfts.length === 0) {
-        if (indexerData?.nfts && indexerData.nfts.length > 0) {
-          console.log(`✅ Found ${indexerData.nfts.length} NFTs from Indexer API (external collection)`);
-          
-          // Transform Indexer NFTs to CollectionNFT format
-          const transformedNFTs = indexerData.nfts.map(nft => ({
-            collection_address: nft.collection_address,
-            token_id: nft.token_id,
-            name: nft.name,
-            description: nft.description,
-            image_url: nft.image,
-            owner_address: nft.owner_address,
-            attributes: nft.attributes,
-            isListed: false, // TODO: Fetch from Open Marketplace when API is ready
-            isAuction: false,
-          }));
-          
-          return transformedNFTs;
+        console.log(`⚠️ No NFTs in Supabase, trying Indexer API for external collection...`);
+        
+        try {
+          const response = await fetch(
+            `${INDEXER_BASE_URL}/nfts/collection/${collectionAddress}?page=1&limit=1000`
+          );
+
+          if (!response.ok) {
+            throw new Error('Failed to fetch collection NFTs from indexer');
+          }
+
+          const result = await response.json();
+
+          if (result.success && result.data.nfts && result.data.nfts.length > 0) {
+            console.log(`✅ Found ${result.data.nfts.length} NFTs from Indexer API (external collection)`);
+            
+            // Transform Indexer NFTs to CollectionNFT format
+            const transformedNFTs = result.data.nfts.map((nft: any) => ({
+              collection_address: nft.collection_address,
+              token_id: nft.token_id,
+              name: nft.name,
+              description: nft.description,
+              image_url: nft.image,
+              owner_address: nft.owner_address,
+              attributes: nft.attributes,
+              isListed: false, // TODO: Fetch from Open Marketplace when API is ready
+              isAuction: false,
+            }));
+            
+            return transformedNFTs;
+          }
+        } catch (error) {
+          console.error('Error fetching from Indexer API:', error);
         }
         
         console.log(`⚠️ No NFTs found for collection ${collectionAddress}`);
