@@ -398,6 +398,7 @@ const CollectionProfile = () => {
                         image: nft.image_url || "",
                         attributes: Array.isArray(nft.attributes) ? nft.attributes : [],
                       }}
+                      key={`${nft.collection_address}-${nft.token_id}`}
                     />
                   </div>
                 ))}

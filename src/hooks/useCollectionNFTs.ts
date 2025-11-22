@@ -6,6 +6,17 @@ import { useState, useEffect } from 'react';
 
 const INDEXER_BASE_URL = 'https://web-production-1b98e.up.railway.app/api/v1';
 
+// ERC721 minimal ABI for tokenURI
+const ERC721_ABI = [
+  {
+    inputs: [{ internalType: 'uint256', name: 'tokenId', type: 'uint256' }],
+    name: 'tokenURI',
+    outputs: [{ internalType: 'string', name: '', type: 'string' }],
+    stateMutability: 'view',
+    type: 'function',
+  },
+] as const;
+
 export interface CollectionNFT {
   collection_address: string;
   token_id: number;
@@ -31,6 +42,85 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
   const publicClient = usePublicClient();
   const [progressiveNFTs, setProgressiveNFTs] = useState<CollectionNFT[]>([]);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  // Function to fetch metadata from blockchain for NFTs without image_url
+  const enrichWithBlockchainMetadata = async (nfts: CollectionNFT[], limit: number = 20) => {
+    if (!publicClient || !collectionAddress) return nfts;
+
+    // Only enrich NFTs that don't have metadata - limit to first batch for performance
+    const nftsNeedingMetadata = nfts.filter(nft => !nft.image_url).slice(0, limit);
+    if (nftsNeedingMetadata.length === 0) return nfts;
+
+    console.log(`🔗 Fetching blockchain metadata for first ${nftsNeedingMetadata.length} NFTs (out of ${nfts.filter(n => !n.image_url).length} total)...`);
+
+    // Fetch metadata in small batches to avoid blocking
+    const BATCH_SIZE = 5; // Reduced from 10 for faster incremental updates
+    const enrichedNFTs = [...nfts];
+
+    for (let i = 0; i < nftsNeedingMetadata.length; i += BATCH_SIZE) {
+      const batch = nftsNeedingMetadata.slice(i, i + BATCH_SIZE);
+      
+      await Promise.all(
+        batch.map(async (nft) => {
+          try {
+            const tokenURI = (await publicClient.readContract({
+              address: collectionAddress as `0x${string}`,
+              abi: ERC721_ABI,
+              functionName: 'tokenURI',
+              args: [BigInt(nft.token_id)],
+            })) as string;
+
+            if (!tokenURI) return;
+
+            // Convert IPFS URLs to HTTP
+            let httpUrl = tokenURI.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
+            
+            // Fetch metadata with timeout
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 5000); // 5s timeout
+            
+            const metadataResponse = await fetch(httpUrl, { signal: controller.signal });
+            clearTimeout(timeout);
+            
+            if (!metadataResponse.ok) return;
+
+            const metadata = await metadataResponse.json();
+            
+            // Update the NFT in enrichedNFTs array
+            const index = enrichedNFTs.findIndex(
+              n => n.token_id === nft.token_id && n.collection_address === nft.collection_address
+            );
+            
+            if (index !== -1) {
+              enrichedNFTs[index] = {
+                ...enrichedNFTs[index],
+                name: metadata.name || enrichedNFTs[index].name,
+                description: metadata.description || enrichedNFTs[index].description,
+                image_url: metadata.image?.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/') || enrichedNFTs[index].image_url,
+                attributes: metadata.attributes || enrichedNFTs[index].attributes,
+              };
+            }
+          } catch (error) {
+            // Silently fail - NFT will use collection image fallback
+            if (error.name !== 'AbortError') {
+              console.debug(`Skipped metadata for token ${nft.token_id}`);
+            }
+          }
+        })
+      );
+
+      // Update progressiveNFTs after each batch for incremental display
+      setProgressiveNFTs([...enrichedNFTs]);
+      
+      // Small delay between batches
+      if (i + BATCH_SIZE < nftsNeedingMetadata.length) {
+        await new Promise(resolve => setTimeout(resolve, 200));
+      }
+    }
+
+    console.log(`✅ Enriched ${nftsNeedingMetadata.length} NFTs with blockchain metadata`);
+    return enrichedNFTs;
+  };
 
   const query = useQuery({
     queryKey: ['collection-nfts', collectionAddress],
@@ -82,8 +172,12 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
 
             console.log(`✅ Loaded first page: ${firstPageNFTs.length} NFTs`);
             
-            // Set initial NFTs
+            // Set initial NFTs immediately for instant display
             setProgressiveNFTs(firstPageNFTs);
+
+            // Enrich ONLY first 20 NFTs with blockchain metadata (for above-the-fold content)
+            // This happens in background and won't block initial render
+            setTimeout(() => enrichWithBlockchainMetadata(firstPageNFTs, 20), 100);
 
             // Fetch remaining pages in background if there are more
             if (result.data.pagination?.has_more) {
@@ -240,8 +334,12 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
         });
 
         if (allNewNFTs.length > 0) {
-          setProgressiveNFTs(prev => [...prev, ...allNewNFTs]);
-          console.log(`📦 Loaded batch (pages ${page}-${page + validResults.length - 1}): ${allNewNFTs.length} NFTs (Total: ${progressiveNFTs.length + allNewNFTs.length})`);
+          const updatedNFTs = [...progressiveNFTs, ...allNewNFTs];
+          setProgressiveNFTs(updatedNFTs);
+          console.log(`📦 Loaded batch (pages ${page}-${page + validResults.length - 1}): ${allNewNFTs.length} NFTs (Total: ${updatedNFTs.length})`);
+          
+          // Don't enrich additional pages - users can click individual NFTs to see full metadata
+          // This keeps the collection page fast even with 10k+ NFTs
         }
 
         hasMore = batchHasMore;
