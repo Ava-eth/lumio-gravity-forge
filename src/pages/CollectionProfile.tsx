@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
-import { useBlockchainCollectionStats } from "@/hooks/useBlockchainCollectionStats";
+import { useAllCollectionStats } from "@/hooks/useAllCollectionStats";
+import { useExternalCollection } from "@/hooks/useExternalCollectionStats";
 import { useCollectionNFTs } from "@/hooks/useCollectionNFTs";
 import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
 import { Card } from "@/components/ui/card";
@@ -34,7 +35,11 @@ const CollectionProfile = () => {
   const { collectionAddress } = useParams<{ collectionAddress: string }>();
   const navigate = useNavigate();
   const { address } = useWallet();
-  const { data: allCollections, isLoading: statsLoading } = useBlockchainCollectionStats();
+  
+  // Try to get collection from both sources
+  const { data: allCollections, isLoading: statsLoading } = useAllCollectionStats();
+  const { data: externalCollection } = useExternalCollection(collectionAddress);
+  
   const {
     data: collectionNFTs = [],
     isLoading: nftsLoading,
@@ -66,7 +71,7 @@ const CollectionProfile = () => {
     if (!collectionAddress) return;
 
     const fetchCollectionData = async () => {
-      // Fetch display_image directly from database
+      // Try to fetch from user_contracts first (Lumio Factory collections)
       const { data: contractData, error } = await supabase
         .from("user_contracts")
         .select("display_image, contract_name")
@@ -77,7 +82,7 @@ const CollectionProfile = () => {
         console.error("Error fetching contract data:", error);
       }
 
-      // Find the collection from stats
+      // Find the collection from unified stats (Lumio + External)
       if (allCollections && allCollections.length > 0) {
         const found = allCollections.find(
           (c) => c.collection_address.toLowerCase() === collectionAddress.toLowerCase(),
@@ -99,10 +104,19 @@ const CollectionProfile = () => {
           setCollection(null);
         }
       }
+      
+      // If not found in unified stats, try external collection API
+      if (!collection && externalCollection) {
+        setCollection(externalCollection);
+        if (externalCollection.collection_image) {
+          setCollectionImage(convertImgurUrl(externalCollection.collection_image));
+          setImageError(false);
+        }
+      }
     };
 
     fetchCollectionData();
-  }, [collectionAddress, allCollections]);
+  }, [collectionAddress, allCollections, externalCollection]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -210,10 +224,15 @@ const CollectionProfile = () => {
 
               {/* Collection Info */}
               <div className="flex-1 space-y-4">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 flex-wrap">
                   <h1 className="text-4xl font-bold text-foreground">{collection.collection_name}</h1>
                   {collection.is_verified && (
                     <img src="https://imgur.com/2OGgRaf.png" alt="Verified Collection" className="h-8 w-8 shrink-0" />
+                  )}
+                  {'collection_type' in collection && collection.collection_type === 'external' && (
+                    <Badge variant="outline" className="text-sm px-3 py-1 border-blue-500/30 bg-blue-500/10 text-blue-400">
+                      Gravity NFT Collection
+                    </Badge>
                   )}
                 </div>
                 <p className="text-sm text-muted-foreground font-mono break-all">{collectionAddress}</p>
