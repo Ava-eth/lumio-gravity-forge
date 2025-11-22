@@ -157,8 +157,16 @@ export const useMarketplace = () => {
           .eq('collection_address', collectionAddress.toLowerCase())
           .eq('token_id', Number(tokenId))
         
-        // Record delist activity
+        // Get user_id for notification
+        const { data: userData } = await supabase
+          .from('users')
+          .select('id')
+          .eq('wallet_address', userAddress.toLowerCase())
+          .single()
+        
+        // Record delist activity with user_id for notification
         await supabase.from('activities').insert({
+          user_id: userData?.id,
           activity_type: 'delist',
           from_address: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(),
           to_address: userAddress.toLowerCase(),
@@ -507,7 +515,15 @@ export const useMarketplace = () => {
       
       // Record auction_start activity
       if (address) {
+        // Get user_id for notification
+        const { data: userData } = await supabase
+          .from('users')
+          .select('id')
+          .eq('wallet_address', address.toLowerCase())
+          .single()
+        
         await supabase.from('activities').insert({
+          user_id: userData?.id,
           activity_type: 'auction_start',
           from_address: address.toLowerCase(),
           seller_address: address.toLowerCase(),
@@ -566,10 +582,19 @@ export const useMarketplace = () => {
         account: address,
       })
       
-      // Record auction_bid activity
+      // Record bid activity
       if (address) {
+        // Get bidder's user_id
+        const { data: bidderData } = await supabase
+          .from('users')
+          .select('id')
+          .eq('wallet_address', address.toLowerCase())
+          .single()
+        
+        // Record bid for bidder's history
         await supabase.from('activities').insert({
-          activity_type: 'auction_bid',
+          user_id: bidderData?.id,
+          activity_type: 'bid',
           from_address: address.toLowerCase(),
           buyer_address: address.toLowerCase(),
           collection_address: collectionAddress.toLowerCase(),
@@ -580,6 +605,38 @@ export const useMarketplace = () => {
           nft_name: metadata?.name,
           nft_image_url: metadata?.image_url
         })
+        
+        // Notify auction owner about the bid
+        const { data: auctionData } = await supabase
+          .from('nft_metadata')
+          .select('owner_address')
+          .eq('collection_address', collectionAddress.toLowerCase())
+          .eq('token_id', Number(tokenId))
+          .single()
+        
+        if (auctionData?.owner_address && auctionData.owner_address !== address.toLowerCase()) {
+          const { data: ownerData } = await supabase
+            .from('users')
+            .select('id')
+            .eq('wallet_address', auctionData.owner_address.toLowerCase())
+            .single()
+          
+          await supabase.from('activities').insert({
+            user_id: ownerData?.id,
+            activity_type: 'bid',
+            from_address: address.toLowerCase(),
+            to_address: auctionData.owner_address.toLowerCase(),
+            seller_address: auctionData.owner_address.toLowerCase(),
+            buyer_address: address.toLowerCase(),
+            collection_address: collectionAddress.toLowerCase(),
+            token_id: Number(tokenId),
+            price: bidInG,
+            currency: 'G',
+            transaction_hash: txHash,
+            nft_name: metadata?.name,
+            nft_image_url: metadata?.image_url
+          })
+        }
       }
       
       toast({
@@ -682,9 +739,16 @@ export const useMarketplace = () => {
           nft_image_url: metadata?.image_url
         })
         
-        // Record auction_completed activity (for auction tracking)
+        // Record auction_end activity (for seller notification)
+        const { data: sellerUserData } = await supabase
+          .from('users')
+          .select('id')
+          .eq('wallet_address', sellerAddress.toLowerCase())
+          .single()
+        
         await supabase.from('activities').insert({
-          activity_type: 'auction_completed',
+          user_id: sellerUserData?.id,
+          activity_type: 'auction_end',
           from_address: sellerAddress.toLowerCase(),
           to_address: address.toLowerCase(),
           buyer_address: address.toLowerCase(),
@@ -771,7 +835,16 @@ export const useMarketplace = () => {
         description: `Offering ${offerInG.toFixed(4)} G for this NFT`,
       })
       
-      await writeContractAsync({
+      // Get NFT metadata
+      const { supabase } = await import('@/integrations/supabase/client')
+      const { data: metadata } = await supabase
+        .from('nft_metadata')
+        .select('name, image_url, owner_address')
+        .eq('collection_address', collectionAddress.toLowerCase())
+        .eq('token_id', Number(tokenId))
+        .maybeSingle()
+      
+      const txHash = await writeContractAsync({
         abi: MARKETPLACE_ABI,
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
         functionName: 'makeOffer',
@@ -780,6 +853,54 @@ export const useMarketplace = () => {
         chain: gravityChain,
         account: address,
       })
+      
+      // Record offer activities
+      if (address) {
+        // Get offerer's user_id
+        const { data: offererData } = await supabase
+          .from('users')
+          .select('id')
+          .eq('wallet_address', address.toLowerCase())
+          .single()
+        
+        // Record for offerer's history
+        await supabase.from('activities').insert({
+          user_id: offererData?.id,
+          activity_type: 'offer_received',
+          from_address: address.toLowerCase(),
+          collection_address: collectionAddress.toLowerCase(),
+          token_id: Number(tokenId),
+          price: offerInG,
+          currency: 'G',
+          transaction_hash: txHash,
+          nft_name: metadata?.name,
+          nft_image_url: metadata?.image_url
+        })
+        
+        // Notify NFT owner about the offer
+        if (metadata?.owner_address && metadata.owner_address !== address.toLowerCase()) {
+          const { data: ownerData } = await supabase
+            .from('users')
+            .select('id')
+            .eq('wallet_address', metadata.owner_address.toLowerCase())
+            .single()
+          
+          await supabase.from('activities').insert({
+            user_id: ownerData?.id,
+            activity_type: 'offer_received',
+            from_address: address.toLowerCase(),
+            to_address: metadata.owner_address.toLowerCase(),
+            collection_address: collectionAddress.toLowerCase(),
+            token_id: Number(tokenId),
+            price: offerInG,
+            currency: 'G',
+            transaction_hash: txHash,
+            nft_name: metadata?.name,
+            nft_image_url: metadata?.image_url
+          })
+        }
+      }
+      
       toast({
         title: "Offer Made",
         description: "Your offer has been placed successfully",
@@ -803,7 +924,16 @@ export const useMarketplace = () => {
         description: "Processing your transaction...",
       })
       
-      await writeContractAsync({
+      // Get NFT metadata before accepting
+      const { supabase } = await import('@/integrations/supabase/client')
+      const { data: metadata } = await supabase
+        .from('nft_metadata')
+        .select('name, image_url')
+        .eq('collection_address', collectionAddress.toLowerCase())
+        .eq('token_id', Number(tokenId))
+        .maybeSingle()
+      
+      const txHash = await writeContractAsync({
         abi: MARKETPLACE_ABI,
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
         functionName: 'acceptOffer',
@@ -811,6 +941,26 @@ export const useMarketplace = () => {
         chain: gravityChain,
         account: address,
       })
+      
+      // Record offer accepted activities (seller gets notification)
+      if (address) {
+        const { data: sellerData } = await supabase
+          .from('users')
+          .select('id')
+          .eq('wallet_address', address.toLowerCase())
+          .single()
+        
+        await supabase.from('activities').insert({
+          user_id: sellerData?.id,
+          activity_type: 'offer_accepted',
+          from_address: address.toLowerCase(),
+          collection_address: collectionAddress.toLowerCase(),
+          token_id: Number(tokenId),
+          transaction_hash: txHash,
+          nft_name: metadata?.name,
+          nft_image_url: metadata?.image_url
+        })
+      }
       
       toast({
         title: "Offer Accepted",

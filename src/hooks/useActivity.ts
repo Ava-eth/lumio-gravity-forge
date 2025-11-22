@@ -9,7 +9,7 @@ export interface Activity {
   user_id: string;
   nft_id?: string;
   collection_id?: string;
-  activity_type: 'mint' | 'list' | 'sale' | 'transfer' | 'like' | 'deploy' | 'follow' | 'followed' | 'delist' | 'purchase' | 'buy' | 'sell' | 'bid' | 'auction_start' | 'auction_end' | 'auction_won' | 'auction_outbid' | 'offer_received' | 'offer_accepted';
+  activity_type: 'mint' | 'list' | 'sale' | 'transfer' | 'like' | 'deploy' | 'follow' | 'followed' | 'delist' | 'purchase' | 'bid' | 'auction_start' | 'auction_end' | 'auction_won' | 'auction_outbid' | 'offer_received' | 'offer_made' | 'offer_accepted';
   from_address?: string;
   to_address?: string;
   price?: number;
