@@ -55,12 +55,11 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
 
     // Fetch metadata in small batches to avoid blocking
     const BATCH_SIZE = 5; // Reduced from 10 for faster incremental updates
-    const enrichedNFTs = [...nfts];
 
     for (let i = 0; i < nftsNeedingMetadata.length; i += BATCH_SIZE) {
       const batch = nftsNeedingMetadata.slice(i, i + BATCH_SIZE);
       
-      await Promise.all(
+      const batchResults = await Promise.all(
         batch.map(async (nft) => {
           try {
             const tokenURI = (await publicClient.readContract({
@@ -70,7 +69,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
               args: [BigInt(nft.token_id)],
             })) as string;
 
-            if (!tokenURI) return;
+            if (!tokenURI) return null;
 
             // Convert IPFS URLs to HTTP
             let httpUrl = tokenURI.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
@@ -82,35 +81,47 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
             const metadataResponse = await fetch(httpUrl, { signal: controller.signal });
             clearTimeout(timeout);
             
-            if (!metadataResponse.ok) return;
+            if (!metadataResponse.ok) return null;
 
             const metadata = await metadataResponse.json();
             
-            // Update the NFT in enrichedNFTs array
-            const index = enrichedNFTs.findIndex(
-              n => n.token_id === nft.token_id && n.collection_address === nft.collection_address
-            );
-            
-            if (index !== -1) {
-              enrichedNFTs[index] = {
-                ...enrichedNFTs[index],
-                name: metadata.name || enrichedNFTs[index].name,
-                description: metadata.description || enrichedNFTs[index].description,
-                image_url: metadata.image?.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/') || enrichedNFTs[index].image_url,
-                attributes: metadata.attributes || enrichedNFTs[index].attributes,
-              };
-            }
+            return {
+              tokenId: nft.token_id,
+              metadata: {
+                name: metadata.name,
+                description: metadata.description,
+                image_url: metadata.image?.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/'),
+                attributes: metadata.attributes,
+              }
+            };
           } catch (error) {
             // Silently fail - NFT will use collection image fallback
-            if (error.name !== 'AbortError') {
-              console.debug(`Skipped metadata for token ${nft.token_id}`);
-            }
+            return null;
           }
         })
       );
 
-      // Update progressiveNFTs after each batch for incremental display
-      setProgressiveNFTs([...enrichedNFTs]);
+      // Update progressiveNFTs with enriched data from this batch
+      setProgressiveNFTs(prev => {
+        const updated = [...prev];
+        batchResults.forEach(result => {
+          if (result) {
+            const index = updated.findIndex(
+              n => n.token_id === result.tokenId && n.collection_address === collectionAddress.toLowerCase()
+            );
+            if (index !== -1 && result.metadata.image_url) {
+              updated[index] = {
+                ...updated[index],
+                name: result.metadata.name || updated[index].name,
+                description: result.metadata.description || updated[index].description,
+                image_url: result.metadata.image_url,
+                attributes: result.metadata.attributes || updated[index].attributes,
+              };
+            }
+          }
+        });
+        return updated;
+      });
       
       // Small delay between batches
       if (i + BATCH_SIZE < nftsNeedingMetadata.length) {
@@ -119,7 +130,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
     }
 
     console.log(`✅ Enriched ${nftsNeedingMetadata.length} NFTs with blockchain metadata`);
-    return enrichedNFTs;
+    return nfts;
   };
 
   const query = useQuery({
@@ -359,11 +370,14 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
     console.log(`✅ Finished loading all NFTs`);
   };
 
-  // Return progressive NFTs if available, otherwise query data
+  // Return progressive NFTs consistently once loaded
   return {
     data: progressiveNFTs.length > 0 ? progressiveNFTs : (query.data || []),
-    isLoading: query.isLoading,
+    isLoading: query.isLoading && progressiveNFTs.length === 0,
     isLoadingMore,
-    refetch: query.refetch,
+    refetch: () => {
+      setProgressiveNFTs([]);
+      return query.refetch();
+    },
   };
 };
