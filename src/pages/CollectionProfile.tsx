@@ -391,7 +391,6 @@ const CollectionProfile = () => {
                         allowedBuyer: nft.allowedBuyer || "",
                       }}
                       collectionAddress={nft.collection_address}
-                      collectionImage={collectionImage}
                       metadata={{
                         name: nft.name || `NFT #${nft.token_id}`,
                         description: nft.description || "",
