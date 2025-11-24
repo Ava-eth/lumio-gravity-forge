@@ -154,58 +154,52 @@ export default function NFTProfile() {
   // Record view automatically - use actual owner
   useNFTView(collectionAddress || "", tokenId || "", actualOwner);
 
-  // Fetch NFT metadata
+  // Fetch NFT metadata from Worker API
   useEffect(() => {
-    if (!collectionAddress || !tokenId || !publicClient) return;
+    if (!collectionAddress || !tokenId) return;
 
     const fetchNFTData = async () => {
       try {
-        // Get token URI
-        const tokenURI = (await publicClient.readContract({
-          address: collectionAddress as `0x${string}`,
-          abi: NFT_COLLECTION_ABI,
-          functionName: "tokenURI",
-          args: [BigInt(tokenId)],
-        } as any)) as string;
-
-        // Get owner
-        const nftOwner = (await publicClient.readContract({
-          address: collectionAddress as `0x${string}`,
-          abi: NFT_COLLECTION_ABI,
-          functionName: "ownerOf",
-          args: [BigInt(tokenId)],
-        } as any)) as string;
-
-        setOwner(nftOwner);
-
-        // Fetch metadata
-        let httpUrl = tokenURI.replace("ipfs://", "https://gateway.pinata.cloud/ipfs/");
-        let response = await fetch(httpUrl);
-
-        if (response.status === 404 && !httpUrl.endsWith(".json")) {
-          response = await fetch(`${httpUrl}.json`);
-        }
-
-        if (response.ok) {
-          const meta = await response.json();
-          // Convert IPFS image URLs
-          if (meta.image?.startsWith("ipfs://")) {
-            meta.image = meta.image.replace("ipfs://", "https://gateway.pinata.cloud/ipfs/");
+        // Use Worker API instead of RPC
+        const API_BASE = 'https://lumio-nft-api.possibleorieke.workers.dev';
+        const response = await fetch(`${API_BASE}/v1/nft/${collectionAddress}/${tokenId}`);
+        
+        if (!response.ok) {
+          if (response.status === 404) {
+            toast({
+              title: "NFT Not Found",
+              description: `Token #${tokenId} does not exist in this collection`,
+              variant: "destructive",
+            });
+            return;
           }
-          setMetadata(meta);
+          throw new Error(`API returned ${response.status}`);
         }
+
+        const nft = await response.json();
+        
+        // Set owner from API
+        setOwner(nft.owner_address);
+
+        // Set metadata from API (already has converted image URLs)
+        setMetadata({
+          name: nft.name,
+          description: nft.description,
+          image: nft.image_url,
+          attributes: nft.attributes,
+        });
       } catch (error) {
         console.error("Error fetching NFT data:", error);
         toast({
           title: "Error",
-          description: "Failed to load NFT data",
+          description: "Failed to load NFT data. This token may not exist.",
           variant: "destructive",
         });
       }
     };
 
     fetchNFTData();
-  }, [collectionAddress, tokenId, publicClient]);
+  }, [collectionAddress, tokenId, toast]);
 
 
   const handleBuy = async () => {
