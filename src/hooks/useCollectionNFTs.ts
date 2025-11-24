@@ -159,7 +159,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
           // Fetch first page immediately
           const limit = 100;
           const response = await fetch(
-            `${INDEXER_BASE_URL}/nfts/collection/${collectionAddress}?page=1&limit=${limit}`
+            `${INDEXER_BASE_URL}/collection/${collectionAddress}?page=1&limit=${limit}`
           );
 
           if (!response.ok) {
@@ -168,8 +168,8 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
 
           const result = await response.json();
 
-          if (result.success && result.data?.nfts && result.data.nfts.length > 0) {
-            const firstPageNFTs = result.data.nfts.map((nft: any) => ({
+          if (result.nfts && result.nfts.length > 0) {
+            const firstPageNFTs = result.nfts.map((nft: any) => ({
               collection_address: collectionAddress.toLowerCase(),
               token_id: parseInt(nft.token_id),
               name: nft.name,
@@ -191,7 +191,8 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
             setTimeout(() => enrichWithBlockchainMetadata(firstPageNFTs, 20), 100);
 
             // Fetch remaining pages in background if there are more
-            if (result.data.pagination?.has_more) {
+            const totalPages = Math.ceil(result.total / limit);
+            if (totalPages > 1) {
               setIsLoadingMore(true);
               fetchRemainingPages(collectionAddress, 2, limit);
             }
@@ -292,7 +293,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
         for (let i = 0; i < BATCH_SIZE; i++) {
           const currentPage = page + i;
           batchPromises.push(
-            fetch(`${INDEXER_BASE_URL}/nfts/collection/${address}?page=${currentPage}&limit=${limit}`)
+            fetch(`${INDEXER_BASE_URL}/collection/${address}?page=${currentPage}&limit=${limit}`)
               .then(async (response) => {
                 if (!response.ok) {
                   if (response.status === 429) {
@@ -302,9 +303,9 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
                   return null;
                 }
                 const result = await response.json();
-                return result.success && result.data?.nfts ? { 
-                  nfts: result.data.nfts, 
-                  hasMore: result.data.pagination?.has_more || false,
+                return result.nfts ? { 
+                  nfts: result.nfts, 
+                  hasMore: result.nfts.length === limit,
                   page: currentPage 
                 } : null;
               })
