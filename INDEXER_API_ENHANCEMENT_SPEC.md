@@ -840,7 +840,7 @@ GET /api/v1/collections/stats?type=verified&limit=2
 // Frontend hook to consume this API
 import { useQuery } from '@tanstack/react-query';
 
-const INDEXER_BASE_URL = 'https://web-production-1b98e.up.railway.app/api/v1';
+const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
 export function useExternalCollectionStats() {
   return useQuery({
