@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
 import { useState, useEffect } from 'react';
 
-const INDEXER_BASE_URL = 'https://web-production-1b98e.up.railway.app/api/v1';
+const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
 // ERC721 minimal ABI for tokenURI
 const ERC721_ABI = [
