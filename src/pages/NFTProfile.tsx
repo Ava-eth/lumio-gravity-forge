@@ -154,13 +154,13 @@ export default function NFTProfile() {
   // Record view automatically - use actual owner
   useNFTView(collectionAddress || "", tokenId || "", actualOwner);
 
-  // Fetch NFT metadata from Worker API
+  // Hybrid: Worker API for metadata + RPC for live ownership
   useEffect(() => {
-    if (!collectionAddress || !tokenId) return;
+    if (!collectionAddress || !tokenId || !publicClient) return;
 
     const fetchNFTData = async () => {
       try {
-        // Use Worker API instead of RPC
+        // 1. Get metadata from Worker API (fast, cached, avoids nonexistent token errors)
         const API_BASE = 'https://lumio-nft-api.possibleorieke.workers.dev';
         const response = await fetch(`${API_BASE}/v1/nft/${collectionAddress}/${tokenId}`);
         
@@ -178,16 +178,30 @@ export default function NFTProfile() {
 
         const nft = await response.json();
         
-        // Set owner from API
-        setOwner(nft.owner_address);
-
-        // Set metadata from API (already has converted image URLs)
+        // Set metadata from Worker API (already has converted image URLs)
         setMetadata({
           name: nft.name,
           description: nft.description,
           image: nft.image_url,
           attributes: nft.attributes,
         });
+
+        // 2. Get LIVE ownership from RPC (accurate, real-time)
+        // Only call this after we confirm token exists from Worker API
+        try {
+          const currentOwner = (await publicClient.readContract({
+            address: collectionAddress as `0x${string}`,
+            abi: NFT_COLLECTION_ABI,
+            functionName: "ownerOf",
+            args: [BigInt(tokenId)],
+          } as any)) as string;
+          
+          setOwner(currentOwner);
+        } catch (ownerError) {
+          // Fallback to cached owner if RPC fails
+          console.warn("RPC ownerOf failed, using cached owner:", ownerError);
+          setOwner(nft.owner_address);
+        }
       } catch (error) {
         console.error("Error fetching NFT data:", error);
         toast({
@@ -199,7 +213,7 @@ export default function NFTProfile() {
     };
 
     fetchNFTData();
-  }, [collectionAddress, tokenId, toast]);
+  }, [collectionAddress, tokenId, publicClient, toast]);
 
 
   const handleBuy = async () => {
