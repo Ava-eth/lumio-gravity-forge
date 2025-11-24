@@ -119,7 +119,7 @@ export function useExternalCollection(collectionAddress: string | undefined) {
       if (!collectionAddress) return null;
 
       const response = await fetch(
-        `${INDEXER_BASE_URL}/collections/${collectionAddress}`
+        `${INDEXER_BASE_URL}/collection/${collectionAddress}`
       );
 
       if (!response.ok) {
