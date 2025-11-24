@@ -138,8 +138,8 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
     queryFn: async () => {
       console.log(`🔍 useCollectionNFTs queryFn called for: ${collectionAddress}, publicClient: ${!!publicClient}`);
       
-      if (!collectionAddress || !publicClient) {
-        console.log(`⚠️ Skipping - collectionAddress: ${!!collectionAddress}, publicClient: ${!!publicClient}`);
+      if (!collectionAddress) {
+        console.log(`⚠️ Skipping - no collectionAddress`);
         return [];
       }
 
@@ -225,6 +225,22 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
 
       console.log(`✅ Found ${nfts.length} NFTs in collection (Lumio Factory)`);
 
+      // Only enrich with marketplace data if we have publicClient
+      if (!publicClient) {
+        console.log(`⚠️ No publicClient available, returning NFTs without marketplace data`);
+        return nfts.map(nft => ({
+          collection_address: nft.collection_address,
+          token_id: nft.token_id,
+          name: nft.name,
+          description: nft.description,
+          image_url: nft.image_url,
+          owner_address: nft.owner_address,
+          attributes: nft.attributes,
+          isListed: false,
+          isAuction: false,
+        }));
+      }
+
       // Enrich each NFT with marketplace data
       const enrichedNFTs: CollectionNFT[] = await Promise.all(
         nfts.map(async (nft) => {
@@ -290,7 +306,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
 
       return enrichedNFTs;
     },
-    enabled: !!collectionAddress && !!publicClient,
+    enabled: !!collectionAddress, // publicClient not required for Indexer API path
     staleTime: Infinity, // Don't refetch - data is static for a collection
     refetchOnMount: false, // Don't refetch when component mounts
     refetchOnWindowFocus: false, // Don't refetch on window focus
