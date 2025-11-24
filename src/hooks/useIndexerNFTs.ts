@@ -21,19 +21,18 @@ export interface IndexerNFT {
   };
 }
 
-interface IndexerResponse {
-  success: boolean;
-  data: {
-    nfts: IndexerNFT[];
-    pagination: {
-      page: number;
-      limit: number;
-      total: number;
-      total_pages: number;
-      has_more: boolean;
-    };
-  };
-  cached_at: string;
+interface WalletNFTsResponse {
+  owner: string;
+  nfts: IndexerNFT[];
+  total: number;
+  lastUpdated: string;
+}
+
+interface CollectionNFTsResponse {
+  collection: string;
+  nfts: IndexerNFT[];
+  total: number;
+  lastUpdated: string;
 }
 
 export function useIndexerNFTs(walletAddress: string | undefined, page = 1, limit = 50) {
@@ -50,20 +49,22 @@ export function useIndexerNFTs(walletAddress: string | undefined, page = 1, limi
         throw new Error('Failed to fetch NFTs from indexer');
       }
 
-      const result: IndexerResponse = await response.json();
-
-      if (!result.success) {
-        throw new Error('Indexer returned error response');
-      }
+      const result: WalletNFTsResponse = await response.json();
 
       // Filter out spam/invalid collections
-      const filteredNFTs = result.data.nfts.filter(
+      const filteredNFTs = result.nfts.filter(
         nft => nft.collection_name !== 'Invalid/Spam'
       );
 
       return {
         nfts: filteredNFTs,
-        pagination: result.data.pagination,
+        pagination: {
+          page,
+          limit,
+          total: result.total,
+          total_pages: Math.ceil(result.total / limit),
+          has_more: filteredNFTs.length === limit,
+        },
       };
     },
     enabled: !!walletAddress,
@@ -90,15 +91,17 @@ export function useIndexerCollectionNFTs(
         throw new Error('Failed to fetch collection NFTs from indexer');
       }
 
-      const result: IndexerResponse = await response.json();
-
-      if (!result.success) {
-        throw new Error('Indexer returned error response');
-      }
+      const result: CollectionNFTsResponse = await response.json();
 
       return {
-        nfts: result.data.nfts,
-        pagination: result.data.pagination,
+        nfts: result.nfts,
+        pagination: {
+          page,
+          limit,
+          total: result.total,
+          total_pages: Math.ceil(result.total / limit),
+          has_more: result.nfts.length === limit,
+        },
       };
     },
     enabled: !!collectionAddress,
