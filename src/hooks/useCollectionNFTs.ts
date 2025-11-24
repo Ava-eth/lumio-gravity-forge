@@ -163,15 +163,26 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
         try {
           // Fetch first page immediately
           const limit = 100;
-          const response = await fetch(
-            `${INDEXER_BASE_URL}/collection/${collectionAddress}?page=1&limit=${limit}`
-          );
+          const url = `${INDEXER_BASE_URL}/collection/${collectionAddress}?page=1&limit=${limit}`;
+          console.log(`🌐 Fetching from Indexer API:`, url);
+          
+          const response = await fetch(url);
+          console.log(`📡 Indexer API response status:`, response.status);
 
           if (!response.ok) {
+            const errorText = await response.text();
+            console.error(`❌ Indexer API error:`, errorText);
             throw new Error('Failed to fetch collection NFTs from indexer');
           }
 
           const result = await response.json();
+          console.log(`📦 Indexer API result:`, {
+            hasNfts: !!result.nfts,
+            nftsCount: result.nfts?.length || 0,
+            total: result.total,
+            collection: result.collection,
+            keys: Object.keys(result)
+          });
 
           if (result.nfts && result.nfts.length > 0) {
             const firstPageNFTs = result.nfts.map((nft: any) => ({
@@ -205,7 +216,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
             return firstPageNFTs;
           }
         } catch (error) {
-          console.error('Error fetching from Indexer API:', error);
+          console.error('❌ Error fetching from Indexer API:', error);
         }
         
         console.log(`⚠️ No NFTs found for collection ${collectionAddress}`);
