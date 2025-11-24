@@ -241,8 +241,8 @@ node test-stats-helper.mjs
 ```
 
 **Diagnostics Pages:**
-- `/diagnostics` - Check marketplace fee configuration and treasury address
 - `/omp-test` - Test Open Marketplace with 3 tabs (Wallet NFTs, Active Listings, All Items)
+- `MarketplaceDiagnostics.tsx` exists but not routed - add route to test marketplace fee configuration
 
 ### React Query Debugging
 
@@ -361,7 +361,7 @@ const { data, dataSource } = useWalletNFTsHybrid(address);
 - **Component patterns?** → Look in `src/components/[feature]/` (e.g., marketplace/, nft/, collections/)
 - **Database schema?** → Search `supabase/migrations/*.sql` (100+ migration files - use semantic search)
 - **Deployment/env errors?** → Check `viaIR: true` in `hardhat.config.ts`, verify PRIVATE_KEY format
-- **Data not showing?** → Use `/diagnostics` page for marketplace, `/omp-test` for marketplace items
+- **Data not showing?** → Use `/omp-test` page for marketplace items (MarketplaceDiagnostics page exists but needs routing)
 - **Slow performance?** → Prefer `useWalletNFTsHybrid` over direct contract calls (caching strategy)
 - **RPC errors?** → Implement helper contract pattern (see CollectionStatsHelper) to batch queries
 - **Test contracts?** → Run `node test-stats-helper.mjs` or open `test-dual-marketplace.html`
