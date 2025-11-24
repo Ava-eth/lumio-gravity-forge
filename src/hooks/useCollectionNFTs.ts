@@ -161,9 +161,8 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
         console.log(`⚠️ No NFTs in Supabase, trying Indexer API for external collection...`);
         
         try {
-          // Fetch first page immediately
-          const limit = 100;
-          const url = `${INDEXER_BASE_URL}/collection/${collectionAddress}?page=1&limit=${limit}`;
+          // Fetch first page immediately - correct endpoint is /collection/:address/nfts
+          const url = `${INDEXER_BASE_URL}/collection/${collectionAddress}/nfts`;
           console.log(`🌐 Fetching from Indexer API:`, url);
           
           const response = await fetch(url);
@@ -179,14 +178,13 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
           console.log(`📦 Indexer API result:`, {
             hasNfts: !!result.nfts,
             nftsCount: result.nfts?.length || 0,
-            total: result.total,
-            collection: result.collection,
-            keys: Object.keys(result),
-            fullResult: result // Log full result to see structure
+            totalNfts: result.total_nfts,
+            collectionName: result.collection_name,
+            keys: Object.keys(result)
           });
 
           if (result.nfts && result.nfts.length > 0) {
-            const firstPageNFTs = result.nfts.map((nft: any) => ({
+            const allNFTs = result.nfts.map((nft: any) => ({
               collection_address: collectionAddress.toLowerCase(),
               token_id: parseInt(nft.token_id),
               name: nft.name,
@@ -198,23 +196,18 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
               isAuction: false,
             }));
 
-            console.log(`✅ Loaded first page: ${firstPageNFTs.length} NFTs`);
+            console.log(`✅ Loaded ${allNFTs.length} NFTs from Indexer`);
             
-            // Set initial NFTs immediately for instant display
-            setProgressiveNFTs(firstPageNFTs);
+            // Set all NFTs immediately for instant display
+            setProgressiveNFTs(allNFTs);
 
             // Enrich ONLY first 20 NFTs with blockchain metadata (for above-the-fold content)
             // This happens in background and won't block initial render
-            setTimeout(() => enrichWithBlockchainMetadata(firstPageNFTs, 20), 100);
-
-            // Fetch remaining pages in background if there are more
-            const totalPages = Math.ceil(result.total / limit);
-            if (totalPages > 1) {
-              setIsLoadingMore(true);
-              fetchRemainingPages(collectionAddress, 2, limit);
+            if (publicClient) {
+              setTimeout(() => enrichWithBlockchainMetadata(allNFTs, 20), 100);
             }
 
-            return firstPageNFTs;
+            return allNFTs;
           }
         } catch (error) {
           console.error('❌ Error fetching from Indexer API:', error);
