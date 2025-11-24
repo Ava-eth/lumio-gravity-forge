@@ -161,8 +161,8 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
         console.log(`⚠️ No NFTs in Supabase, trying Indexer API for external collection...`);
         
         try {
-          // Fetch first page immediately - correct endpoint is /collection/:address/nfts
-          const url = `${INDEXER_BASE_URL}/collection/${collectionAddress}/nfts`;
+          // Use the correct /index endpoint with pagination
+          const url = `${INDEXER_BASE_URL}/collection/${collectionAddress}/index?limit=100`;
           console.log(`🌐 Fetching from Indexer API:`, url);
           
           const response = await fetch(url);
