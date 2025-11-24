@@ -136,7 +136,12 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
   const query = useQuery({
     queryKey: ['collection-nfts', collectionAddress],
     queryFn: async () => {
-      if (!collectionAddress || !publicClient) return [];
+      console.log(`🔍 useCollectionNFTs queryFn called for: ${collectionAddress}, publicClient: ${!!publicClient}`);
+      
+      if (!collectionAddress || !publicClient) {
+        console.log(`⚠️ Skipping - collectionAddress: ${!!collectionAddress}, publicClient: ${!!publicClient}`);
+        return [];
+      }
 
       console.log(`🔍 Fetching NFTs for collection: ${collectionAddress}`);
 
