@@ -67,7 +67,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
               abi: ERC721_ABI,
               functionName: 'tokenURI',
               args: [BigInt(nft.token_id)],
-            })) as string;
+            } as any)) as string;
 
             if (!tokenURI) return null;
 
