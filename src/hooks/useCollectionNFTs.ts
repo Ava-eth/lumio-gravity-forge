@@ -181,7 +181,8 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
             nftsCount: result.nfts?.length || 0,
             total: result.total,
             collection: result.collection,
-            keys: Object.keys(result)
+            keys: Object.keys(result),
+            fullResult: result // Log full result to see structure
           });
 
           if (result.nfts && result.nfts.length > 0) {
