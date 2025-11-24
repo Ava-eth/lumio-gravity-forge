@@ -178,12 +178,26 @@ export default function NFTProfile() {
 
         const nft = await response.json();
         
+        // Normalize attributes to always be an array
+        let normalizedAttributes = [];
+        if (nft.attributes) {
+          if (Array.isArray(nft.attributes)) {
+            normalizedAttributes = nft.attributes;
+          } else if (typeof nft.attributes === 'object') {
+            // Convert object to array format
+            normalizedAttributes = Object.entries(nft.attributes).map(([key, value]) => ({
+              trait_type: key,
+              value: value
+            }));
+          }
+        }
+        
         // Set metadata from Worker API (already has converted image URLs)
         setMetadata({
           name: nft.name,
           description: nft.description,
           image: nft.image_url,
-          attributes: nft.attributes,
+          attributes: normalizedAttributes,
         });
 
         // 2. Get LIVE ownership from RPC (accurate, real-time)
