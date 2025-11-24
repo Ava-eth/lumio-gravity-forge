@@ -43,7 +43,7 @@ export function useIndexerNFTs(walletAddress: string | undefined, page = 1, limi
       if (!walletAddress) return { nfts: [], pagination: null };
 
       const response = await fetch(
-        `${INDEXER_BASE_URL}/nfts/wallet/${walletAddress}?page=${page}&limit=${limit}`
+        `${INDEXER_BASE_URL}/wallet/${walletAddress}?page=${page}&limit=${limit}`
       );
 
       if (!response.ok) {
@@ -83,7 +83,7 @@ export function useIndexerCollectionNFTs(
       if (!collectionAddress) return { nfts: [], pagination: null };
 
       const response = await fetch(
-        `${INDEXER_BASE_URL}/nfts/collection/${collectionAddress}?page=${page}&limit=${limit}`
+        `${INDEXER_BASE_URL}/collection/${collectionAddress}?page=${page}&limit=${limit}`
       );
 
       if (!response.ok) {
