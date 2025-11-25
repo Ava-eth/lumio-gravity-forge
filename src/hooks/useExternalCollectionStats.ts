@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import { createPublicClient, http } from 'viem';
 import { gravityChain } from '@/config/wagmi';
 
@@ -250,7 +251,7 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
             collection_address: col.contract_address,
             collection_name: col.name,
             collection_image: collectionImage,
-            floor_price: 0,
+            floor_price: 0, // Will be enriched with database data below
             total_volume: 0,
             volume_24h: 0,
             volume_7d: 0,
@@ -266,14 +267,38 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
           };
         });
 
-        console.log('✅ Returning', transformedCollections.length, 'transformed collections');
+        // Enrich with database floor prices from external_marketplace_items
+        console.log('🔗 Enriching external collections with database floor prices...');
+        const enrichedCollections = await Promise.all(
+          transformedCollections.map(async (col) => {
+            try {
+              const { data: floorData } = await supabase
+                .rpc('calculate_external_collection_floor_price', {
+                  p_collection_address: col.collection_address.toLowerCase()
+                });
+              
+              if (floorData) {
+                return {
+                  ...col,
+                  floor_price: parseFloat(floorData) || 0,
+                };
+              }
+            } catch (error) {
+              console.error(`❌ Error fetching floor price for ${col.collection_address}:`, error);
+            }
+            
+            return col;
+          })
+        );
+
+        console.log('✅ Returning', enrichedCollections.length, 'enriched collections with floor prices');
 
         return {
-          collections: transformedCollections,
+          collections: enrichedCollections,
           pagination: {
             page,
             limit,
-            total: transformedCollections.length,
+            total: enrichedCollections.length,
             total_pages: 1,
             has_more: false,
           },
