@@ -112,9 +112,13 @@ export function useSearch() {
   };
 
   const searchCollections = async (searchQuery: string) => {
+    // Check if search query looks like a contract address (0x...)
+    const isAddressSearch = searchQuery.toLowerCase().startsWith('0x');
+    
     // Search both Lumio Factory collections AND external collections via indexer
     const [lumioCollections, externalCollections] = await Promise.all([
       // Search Lumio Factory collections in user_contracts table
+      // Search by both name and contract address
       supabase
         .from('user_contracts')
         .select(`
@@ -128,7 +132,10 @@ export function useSearch() {
             wallet_address
           )
         `)
-        .ilike('contract_name', `%${searchQuery}%`)
+        .or(isAddressSearch 
+          ? `contract_address.ilike.%${searchQuery}%,contract_name.ilike.%${searchQuery}%`
+          : `contract_name.ilike.%${searchQuery}%`
+        )
         .limit(10),
       
       // Search external collections via R2 Indexer
