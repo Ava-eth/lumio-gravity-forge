@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { TrendingUp, ChevronRight, ChevronLeft, ChevronDown, Verified } from "lucide-react";
+import { TrendingUp, ChevronRight, ChevronDown, Verified } from "lucide-react";
 import { useAllCollectionStats } from "@/hooks/useAllCollectionStats";
 import { FloorPriceChart } from "@/components/charts/FloorPriceChart";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,13 +13,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-const COLLECTIONS_PER_PAGE = 10; // Increased from 5 to match NFTSortedList height
+const COLLECTIONS_PER_PAGE = 20; // Display 20 collections to match NFTSortedList
 
 type Timeframe = '1h' | '24h' | '3d' | '7d';
 
 export default function TrendingCollectionsChart() {
   const navigate = useNavigate();
-  const [currentPage, setCurrentPage] = useState(1);
   const [timeframe, setTimeframe] = useState<Timeframe>('24h');
   
   // Use unified data source (Lumio Factory + External Gravity collections)
@@ -43,29 +42,11 @@ export default function TrendingCollectionsChart() {
     });
   }, [collections]);
 
-  // Limit to 5 collections on mobile, show 10 on desktop to match NFTSortedList height
+  // Limit to 5 collections on mobile, show 20 on desktop to match NFTSortedList height
   const displayedCollections = uniqueCollections?.slice(0, 5) || [];
   
-  // Pagination calculations (for desktop)
-  const totalPages = uniqueCollections ? Math.ceil(uniqueCollections.length / COLLECTIONS_PER_PAGE) : 0;
-  const startIndex = (currentPage - 1) * COLLECTIONS_PER_PAGE;
-  const endIndex = startIndex + COLLECTIONS_PER_PAGE;
-  const currentCollections = uniqueCollections?.slice(startIndex, endIndex) || [];
-
-  const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage((prev) => prev + 1);
-      // Smooth scroll to section
-      document.getElementById("collection-stats")?.scrollIntoView({ behavior: "smooth" });
-    }
-  };
-
-  const handlePrevPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage((prev) => prev - 1);
-      document.getElementById("collection-stats")?.scrollIntoView({ behavior: "smooth" });
-    }
-  };
+  // Always show first 20 collections on desktop (no pagination)
+  const currentCollections = uniqueCollections?.slice(0, COLLECTIONS_PER_PAGE) || [];
 
   if (isLoading) {
     return (
@@ -158,8 +139,6 @@ export default function TrendingCollectionsChart() {
           </thead>
           <tbody className="bg-primary/5">
             {currentCollections.map((col, i) => {
-              const globalIndex = startIndex + i;
-              
               return (
                 <tr
                   key={col.collection_address}
@@ -329,51 +308,18 @@ export default function TrendingCollectionsChart() {
         })}
       </div>
 
-      {/* Pagination Controls or See More Button */}
-      {totalPages > 1 ? (
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 mt-6">
-          <Button
-            variant="outline"
-            size="default"
-            onClick={handlePrevPage}
-            disabled={currentPage === 1}
-            className="gap-2 w-full sm:w-auto"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            Previous
-          </Button>
-          
-          <div className="flex items-center gap-2">
-            <span className="text-xs sm:text-sm text-muted-foreground">
-              Page <span className="font-semibold text-foreground">{currentPage}</span> of{" "}
-              <span className="font-semibold text-foreground">{totalPages}</span>
-            </span>
-          </div>
-
-          <Button
-            variant="outline"
-            size="default"
-            onClick={handleNextPage}
-            disabled={currentPage === totalPages}
-            className="gap-2 w-full sm:w-auto"
-          >
-            Next
-            <ChevronRight className="w-4 h-4" />
-          </Button>
-        </div>
-      ) : (
-        <div className="flex justify-center mt-6">
-          <Button
-            variant="outline"
-            size="default"
-            onClick={() => navigate('/collections')}
-            className="gap-2 w-full sm:w-auto"
-          >
-            See More
-            <ChevronRight className="w-4 h-4" />
-          </Button>
-        </div>
-      )}
+      {/* See More Button - Always show */}
+      <div className="flex justify-center mt-6">
+        <Button
+          variant="outline"
+          size="default"
+          onClick={() => navigate('/collections')}
+          className="gap-2 w-full sm:w-auto"
+        >
+          See More
+          <ChevronRight className="w-4 h-4" />
+        </Button>
+      </div>
     </section>
   );
 }
