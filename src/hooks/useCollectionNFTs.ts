@@ -441,7 +441,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
   const fetchRemainingPages = async (address: string, startPage: number, limit: number) => {
     let page = startPage;
     let hasMore = true;
-    const BATCH_SIZE = 5; // Fetch 5 pages in parallel (5 x 100 = 500 NFTs per batch)
+    const BATCH_SIZE = 2; // Fetch 2 pages in parallel (2 x 100 = 200 NFTs per batch) - reduced for better UX
 
     while (hasMore) {
       try {
