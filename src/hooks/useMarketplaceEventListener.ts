@@ -249,41 +249,104 @@ export function useMarketplaceEventListener() {
           try {
             const { seller, listId } = log.args as any;
             
-            // Find active listings for this seller
-            const { data: activeListings } = await supabase
-              .from('external_marketplace_items')
-              .select('collection_address, token_id, block_number')
-              .eq('seller_address', seller.toLowerCase())
-              .eq('is_active', true);
+            // Query the contract to get the exact NFT that was canceled
+            let canceledCollection: string | null = null;
+            let canceledTokenId: string | null = null;
             
-            // Only update listings that are older than this cancel event
-            if (activeListings && activeListings.length > 0) {
-              for (const listing of activeListings) {
-                if (Number(log.blockNumber) > (listing.block_number || 0)) {
-                  await supabase
-                    .from('external_marketplace_items')
-                    .update({ 
-                      is_active: false,
-                      listing_status: 'cancelled',
-                      block_number: Number(log.blockNumber),
-                      updated_at: new Date().toISOString(),
-                    })
-                    .eq('collection_address', listing.collection_address)
-                    .eq('token_id', listing.token_id);
+            try {
+              const listingData = await publicClient.readContract({
+                address: OPEN_MARKET_CONFIG.address,
+                abi: OPEN_MARKET_CONFIG.abi,
+                functionName: 'listings',
+                args: [listId],
+              }) as any;
+              
+              if (listingData && listingData.token && listingData.tokenId !== undefined) {
+                canceledCollection = listingData.token.toLowerCase();
+                canceledTokenId = listingData.tokenId.toString();
+                console.log(`📍 Canceled listId ${listId} maps to: ${canceledCollection} #${canceledTokenId}`);
+              }
+            } catch (contractError) {
+              console.warn(`⚠️ Could not query listing ${listId} from contract (might be already deleted):`, contractError);
+              // If we can't query the contract, the listing was likely already deleted
+              // In this case, we'll fall back to checking all seller's active listings
+            }
+            
+            if (canceledCollection && canceledTokenId) {
+              // We know exactly which NFT was canceled - update only that one
+              const { data: existing } = await supabase
+                .from('external_marketplace_items')
+                .select('block_number')
+                .eq('collection_address', canceledCollection)
+                .eq('token_id', canceledTokenId)
+                .single();
+              
+              // Only cancel if this event is newer than existing data
+              if (!existing || Number(log.blockNumber) > (existing.block_number || 0)) {
+                await supabase
+                  .from('external_marketplace_items')
+                  .update({ 
+                    is_active: false,
+                    listing_status: 'cancelled',
+                    block_number: Number(log.blockNumber),
+                    updated_at: new Date().toISOString(),
+                  })
+                  .eq('collection_address', canceledCollection)
+                  .eq('token_id', canceledTokenId);
 
-                  // Record delist activity
-                  await supabase.from('activities').insert({
-                    activity_type: 'delist',
-                    collection_address: listing.collection_address,
-                    token_id: listing.token_id,
-                    seller_address: seller.toLowerCase(),
-                    transaction_hash: log.transactionHash,
-                    data_source: 'blockchain',
-                    created_at: new Date().toISOString(),
-                  });
+                // Record delist activity
+                await supabase.from('activities').insert({
+                  activity_type: 'delist',
+                  collection_address: canceledCollection,
+                  token_id: canceledTokenId,
+                  seller_address: seller.toLowerCase(),
+                  transaction_hash: log.transactionHash,
+                  data_source: 'blockchain',
+                  created_at: new Date().toISOString(),
+                });
+
+                stats.canceled++;
+              }
+            } else {
+              // Fallback: If we couldn't determine the exact NFT, cancel all seller's active listings
+              // that are older than this cancel event (old behavior)
+              console.warn(`⚠️ Falling back to canceling all active listings for seller ${seller}`);
+              
+              const { data: activeListings } = await supabase
+                .from('external_marketplace_items')
+                .select('collection_address, token_id, block_number')
+                .eq('seller_address', seller.toLowerCase())
+                .eq('is_active', true);
+              
+              if (activeListings && activeListings.length > 0) {
+                for (const listing of activeListings) {
+                  if (Number(log.blockNumber) > (listing.block_number || 0)) {
+                    await supabase
+                      .from('external_marketplace_items')
+                      .update({ 
+                        is_active: false,
+                        listing_status: 'cancelled',
+                        block_number: Number(log.blockNumber),
+                        updated_at: new Date().toISOString(),
+                      })
+                      .eq('collection_address', listing.collection_address)
+                      .eq('token_id', listing.token_id);
+
+                    // Record delist activity
+                    await supabase.from('activities').insert({
+                      activity_type: 'delist',
+                      collection_address: listing.collection_address,
+                      token_id: listing.token_id,
+                      seller_address: seller.toLowerCase(),
+                      transaction_hash: log.transactionHash,
+                      data_source: 'blockchain',
+                      created_at: new Date().toISOString(),
+                    });
+
+                    stats.canceled++;
+                  }
                 }
               }
-              stats.canceled++;
             }
           } catch (error) {
             console.error('❌ Error processing Canceled:', error);
