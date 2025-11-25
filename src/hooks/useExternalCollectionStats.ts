@@ -182,19 +182,11 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
         : collections;
 
       // Transform indexer format to marketplace stats format
-      // Process collections and fetch missing images one at a time
-      const transformedCollections: ExternalCollectionStats[] = [];
-      
-      for (const col of filteredCollections) {
-        let collectionImage = convertIpfsUrl(col.image_url) || '';
+      // Return immediately with indexer images, don't block on RPC
+      const transformedCollections: ExternalCollectionStats[] = filteredCollections.map(col => {
+        const collectionImage = convertIpfsUrl(col.image_url) || '';
         
-        // If no collection image from indexer, fetch first NFT's image via RPC
-        // This happens one at a time to avoid overwhelming the RPC
-        if (!collectionImage) {
-          collectionImage = await fetchFirstNFTImage(col.contract_address);
-        }
-        
-        transformedCollections.push({
+        return {
           collection_address: col.contract_address,
           collection_name: col.name,
           collection_image: collectionImage,
@@ -211,8 +203,8 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
           avg_price: 0,
           highest_sale: 0,
           is_verified: col.is_verified || false,
-        });
-      }
+        };
+      });
 
       return {
         collections: transformedCollections,
@@ -275,13 +267,8 @@ export function useExternalCollection(collectionAddress: string | undefined) {
 
       const col: IndexerCollection = await response.json();
 
-      // Get collection image with fallback to first NFT's image via RPC
-      let collectionImage = convertIpfsUrl(col.image_url) || '';
-      
-      // If no image from indexer, fetch first NFT's image
-      if (!collectionImage) {
-        collectionImage = await fetchFirstNFTImage(col.contract_address);
-      }
+      // Return indexer image immediately - use lazy hook for RPC fallback if needed
+      const collectionImage = convertIpfsUrl(col.image_url) || '';
 
       // Transform to marketplace stats format
       const stats: ExternalCollectionStats = {
