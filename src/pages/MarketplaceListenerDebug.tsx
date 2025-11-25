@@ -34,49 +34,52 @@ export default function MarketplaceListenerDebug() {
   };
 
   const scanCustomRange = async () => {
-    if (!publicClient || isScanning) return;
+    if (!publicClient || isScanning) {
+      addLog('❌ Cannot scan: publicClient not ready or already scanning');
+      return;
+    }
     
     setIsScanning(true);
-    const fromBlock = BigInt(customBlockRange.from);
-    const toBlock = BigInt(customBlockRange.to);
-    
-    addLog(`🔄 Scanning custom range: blocks ${fromBlock} to ${toBlock}`);
-    addLog(`📍 OpenMarket address: ${OPEN_MARKET_CONFIG.address}`);
     
     try {
-      const fetchPromise = Promise.all([
-        publicClient.getLogs({
-          address: OPEN_MARKET_CONFIG.address,
-          event: parseAbiItem('event ItemListed(uint256 indexed itemId, address indexed collection, uint256 indexed tokenId, address seller, uint256 price, bool isAuction)'),
-          fromBlock,
-          toBlock,
-        }),
-        publicClient.getLogs({
-          address: OPEN_MARKET_CONFIG.address,
-          event: parseAbiItem('event ItemSold(uint256 indexed itemId, address indexed collection, uint256 indexed tokenId, address seller, address buyer, uint256 price)'),
-          fromBlock,
-          toBlock,
-        }),
-        publicClient.getLogs({
-          address: OPEN_MARKET_CONFIG.address,
-          event: parseAbiItem('event ItemDelisted(uint256 indexed itemId, address indexed collection, uint256 indexed tokenId, address seller)'),
-          fromBlock,
-          toBlock,
-        }),
-      ]);
+      const fromBlock = BigInt(customBlockRange.from);
+      const toBlock = BigInt(customBlockRange.to);
       
-      const timeoutPromise = new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('Scan timed out after 30s')), 30000)
-      );
+      addLog(`🔄 Scanning custom range: blocks ${fromBlock} to ${toBlock}`);
+      addLog(`📍 OpenMarket address: ${OPEN_MARKET_CONFIG.address}`);
+      addLog(`📡 Using Gravity RPC to fetch events...`);
       
-      const [listedLogs, soldLogs, delistedLogs] = await Promise.race([
-        fetchPromise,
-        timeoutPromise
-      ]) as any;
+      // Fetch events one by one to see which one fails
+      addLog('🔍 Fetching ItemListed events...');
+      const listedLogs = await publicClient.getLogs({
+        address: OPEN_MARKET_CONFIG.address,
+        event: parseAbiItem('event ItemListed(uint256 indexed itemId, address indexed collection, uint256 indexed tokenId, address seller, uint256 price, bool isAuction)'),
+        fromBlock,
+        toBlock,
+      });
+      addLog(`   Found ${listedLogs.length} ItemListed events`);
       
-      addLog(`✅ Found ${listedLogs.length} ItemListed, ${soldLogs.length} ItemSold, ${delistedLogs.length} ItemDelisted events`);
+      addLog('🔍 Fetching ItemSold events...');
+      const soldLogs = await publicClient.getLogs({
+        address: OPEN_MARKET_CONFIG.address,
+        event: parseAbiItem('event ItemSold(uint256 indexed itemId, address indexed collection, uint256 indexed tokenId, address seller, address buyer, uint256 price)'),
+        fromBlock,
+        toBlock,
+      });
+      addLog(`   Found ${soldLogs.length} ItemSold events`);
       
-      // Show all events, not just first one
+      addLog('🔍 Fetching ItemDelisted events...');
+      const delistedLogs = await publicClient.getLogs({
+        address: OPEN_MARKET_CONFIG.address,
+        event: parseAbiItem('event ItemDelisted(uint256 indexed itemId, address indexed collection, uint256 indexed tokenId, address seller)'),
+        fromBlock,
+        toBlock,
+      });
+      addLog(`   Found ${delistedLogs.length} ItemDelisted events`);
+      
+      addLog(`✅ Total: ${listedLogs.length} listed, ${soldLogs.length} sold, ${delistedLogs.length} delisted`);
+      
+      // Show all events
       listedLogs.forEach((event: any, i: number) => {
         addLog(`📝 Listed #${i+1}: Collection ${event.args.collection}, Token #${event.args.tokenId}, Price ${formatEther(event.args.price)} G`);
         addLog(`   Block: ${event.blockNumber}, TxHash: ${event.transactionHash}`);
@@ -94,12 +97,44 @@ export default function MarketplaceListenerDebug() {
       
       if (listedLogs.length === 0 && soldLogs.length === 0 && delistedLogs.length === 0) {
         addLog('⚠️ No events found in this block range');
+        addLog('💡 This means either:');
+        addLog('   1. Wrong block range (check transaction on Gravity Explorer)');
+        addLog('   2. Wrong marketplace contract address');
+        addLog('   3. Events not emitted (check if transaction actually called marketplace)');
+      } else {
+        addLog('🎉 Events found! Now writing to Supabase...');
+        
+        // Write to database
+        for (const event of listedLogs) {
+          const { error } = await supabase.from('external_marketplace_items').upsert({
+            collection_address: event.args.collection.toLowerCase(),
+            token_id: event.args.tokenId.toString(),
+            price: formatEther(event.args.price),
+            listing_type: event.args.isAuction ? 'auction' : 'fixed',
+            seller_address: event.args.seller.toLowerCase(),
+            marketplace_name: 'openmarket',
+            is_active: true,
+            transaction_hash: event.transactionHash,
+            block_number: Number(event.blockNumber),
+            updated_at: new Date().toISOString(),
+          }, {
+            onConflict: 'collection_address,token_id',
+          });
+          
+          if (error) {
+            addLog(`❌ Failed to write to database: ${error.message}`);
+          } else {
+            addLog(`✅ Written to database: ${event.args.collection} #${event.args.tokenId}`);
+          }
+        }
       }
     } catch (error: any) {
       addLog(`❌ Error: ${error.message}`);
+      addLog(`📋 Full error: ${JSON.stringify(error, null, 2)}`);
       console.error('Scan error:', error);
     } finally {
       setIsScanning(false);
+      addLog('🏁 Scan completed');
     }
   };
 
