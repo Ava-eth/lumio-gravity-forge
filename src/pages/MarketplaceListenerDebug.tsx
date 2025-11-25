@@ -16,6 +16,7 @@ export default function MarketplaceListenerDebug() {
   const [currentBlock, setCurrentBlock] = useState<bigint>(0n);
   const [logs, setLogs] = useState<string[]>([]);
   const [isScanning, setIsScanning] = useState(false);
+  const [customBlockRange, setCustomBlockRange] = useState({ from: '111565900', to: '111566100' });
 
   useEffect(() => {
     if (publicClient) {
@@ -30,6 +31,76 @@ export default function MarketplaceListenerDebug() {
   const clearLocalStorage = () => {
     localStorage.removeItem('marketplace_indexer_last_block');
     addLog('🗑️ Cleared localStorage - refresh page to rescan last 1000 blocks');
+  };
+
+  const scanCustomRange = async () => {
+    if (!publicClient || isScanning) return;
+    
+    setIsScanning(true);
+    const fromBlock = BigInt(customBlockRange.from);
+    const toBlock = BigInt(customBlockRange.to);
+    
+    addLog(`🔄 Scanning custom range: blocks ${fromBlock} to ${toBlock}`);
+    addLog(`📍 OpenMarket address: ${OPEN_MARKET_CONFIG.address}`);
+    
+    try {
+      const fetchPromise = Promise.all([
+        publicClient.getLogs({
+          address: OPEN_MARKET_CONFIG.address,
+          event: parseAbiItem('event ItemListed(uint256 indexed itemId, address indexed collection, uint256 indexed tokenId, address seller, uint256 price, bool isAuction)'),
+          fromBlock,
+          toBlock,
+        }),
+        publicClient.getLogs({
+          address: OPEN_MARKET_CONFIG.address,
+          event: parseAbiItem('event ItemSold(uint256 indexed itemId, address indexed collection, uint256 indexed tokenId, address seller, address buyer, uint256 price)'),
+          fromBlock,
+          toBlock,
+        }),
+        publicClient.getLogs({
+          address: OPEN_MARKET_CONFIG.address,
+          event: parseAbiItem('event ItemDelisted(uint256 indexed itemId, address indexed collection, uint256 indexed tokenId, address seller)'),
+          fromBlock,
+          toBlock,
+        }),
+      ]);
+      
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Scan timed out after 30s')), 30000)
+      );
+      
+      const [listedLogs, soldLogs, delistedLogs] = await Promise.race([
+        fetchPromise,
+        timeoutPromise
+      ]) as any;
+      
+      addLog(`✅ Found ${listedLogs.length} ItemListed, ${soldLogs.length} ItemSold, ${delistedLogs.length} ItemDelisted events`);
+      
+      // Show all events, not just first one
+      listedLogs.forEach((event: any, i: number) => {
+        addLog(`📝 Listed #${i+1}: Collection ${event.args.collection}, Token #${event.args.tokenId}, Price ${formatEther(event.args.price)} G`);
+        addLog(`   Block: ${event.blockNumber}, TxHash: ${event.transactionHash}`);
+      });
+      
+      soldLogs.forEach((event: any, i: number) => {
+        addLog(`💰 Sold #${i+1}: Collection ${event.args.collection}, Token #${event.args.tokenId}, Price ${formatEther(event.args.price)} G`);
+        addLog(`   Block: ${event.blockNumber}, TxHash: ${event.transactionHash}`);
+      });
+      
+      delistedLogs.forEach((event: any, i: number) => {
+        addLog(`🗑️ Delisted #${i+1}: Collection ${event.args.collection}, Token #${event.args.tokenId}`);
+        addLog(`   Block: ${event.blockNumber}, TxHash: ${event.transactionHash}`);
+      });
+      
+      if (listedLogs.length === 0 && soldLogs.length === 0 && delistedLogs.length === 0) {
+        addLog('⚠️ No events found in this block range');
+      }
+    } catch (error: any) {
+      addLog(`❌ Error: ${error.message}`);
+      console.error('Scan error:', error);
+    } finally {
+      setIsScanning(false);
+    }
   };
 
   const manualSync = async () => {
@@ -164,7 +235,7 @@ export default function MarketplaceListenerDebug() {
             </div>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             <Button onClick={manualSync} disabled={isScanning}>
               {isScanning ? (
                 <>
@@ -172,11 +243,43 @@ export default function MarketplaceListenerDebug() {
                   Scanning...
                 </>
               ) : (
-                'Manual Sync (Last 500 Blocks)'
+                'Quick Scan (Last 500 Blocks)'
               )}
             </Button>
             <Button onClick={checkDatabase} variant="outline">Check Database</Button>
             <Button onClick={clearLocalStorage} variant="destructive">Clear & Rescan</Button>
+          </div>
+
+          <div className="border-t pt-4 mt-4">
+            <p className="text-sm font-semibold mb-2">Scan Specific Block Range</p>
+            <div className="flex gap-2 items-end">
+              <div className="flex-1">
+                <label className="text-xs text-muted-foreground">From Block</label>
+                <input
+                  type="text"
+                  value={customBlockRange.from}
+                  onChange={(e) => setCustomBlockRange(prev => ({ ...prev, from: e.target.value }))}
+                  className="w-full px-3 py-2 bg-muted rounded-md text-sm"
+                  placeholder="111565900"
+                />
+              </div>
+              <div className="flex-1">
+                <label className="text-xs text-muted-foreground">To Block</label>
+                <input
+                  type="text"
+                  value={customBlockRange.to}
+                  onChange={(e) => setCustomBlockRange(prev => ({ ...prev, to: e.target.value }))}
+                  className="w-full px-3 py-2 bg-muted rounded-md text-sm"
+                  placeholder="111566100"
+                />
+              </div>
+              <Button onClick={scanCustomRange} disabled={isScanning}>
+                Scan Range
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">
+              Your transaction was at block 111565989. Scanning 111565900-111566100 covers it.
+            </p>
           </div>
         </CardContent>
       </Card>
