@@ -182,19 +182,11 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
         : collections;
 
       // Transform indexer format to marketplace stats format
-      // For collections without images, fetch the first NFT's image as fallback
-      // Process sequentially to avoid overwhelming RPC
-      const transformedCollections: ExternalCollectionStats[] = [];
-      
-      for (const col of filteredCollections) {
-        let collectionImage = convertIpfsUrl(col.image_url) || '';
+      // Use indexer data immediately - don't block on RPC fallback
+      const transformedCollections: ExternalCollectionStats[] = filteredCollections.map(col => {
+        const collectionImage = convertIpfsUrl(col.image_url) || '';
         
-        // If no collection image, use first NFT's image as fallback (one at a time)
-        if (!collectionImage) {
-          collectionImage = await fetchFirstNFTImage(col.contract_address);
-        }
-        
-        transformedCollections.push({
+        return {
           collection_address: col.contract_address,
           collection_name: col.name,
           collection_image: collectionImage,
@@ -211,8 +203,8 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
           avg_price: 0,
           highest_sale: 0,
           is_verified: col.is_verified || false,
-        });
-      }
+        };
+      });
 
       return {
         collections: transformedCollections,
@@ -230,6 +222,30 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
   });
 }
 
+/**
+ * Optional hook to lazy-load collection image via RPC fallback
+ * Only use this for individual collections that need image fallback
+ * Don't use this in lists to avoid performance issues
+ */
+export function useCollectionImageFallback(
+  collectionAddress: string | undefined,
+  currentImage: string | undefined
+) {
+  return useQuery({
+    queryKey: ['collection-image-fallback', collectionAddress?.toLowerCase()],
+    queryFn: async () => {
+      if (!collectionAddress) return null;
+      
+      // Only fetch if we don't already have an image
+      if (currentImage) return currentImage;
+      
+      return await fetchFirstNFTImage(collectionAddress);
+    },
+    enabled: !!collectionAddress && !currentImage,
+    staleTime: Infinity, // Cache forever once we have it
+    retry: 1, // Only retry once
+  });
+}
 /**
  * Fetch a specific external collection by address
  */
@@ -250,11 +266,8 @@ export function useExternalCollection(collectionAddress: string | undefined) {
 
       const col: IndexerCollection = await response.json();
 
-      // Get collection image with fallback to first NFT's image
-      let collectionImage = convertIpfsUrl(col.image_url) || '';
-      if (!collectionImage) {
-        collectionImage = await fetchFirstNFTImage(col.contract_address);
-      }
+      // Use indexer image immediately - don't block on RPC fallback
+      const collectionImage = convertIpfsUrl(col.image_url) || '';
 
       // Transform to marketplace stats format
       const stats: ExternalCollectionStats = {
