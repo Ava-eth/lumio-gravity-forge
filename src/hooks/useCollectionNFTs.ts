@@ -170,11 +170,13 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
         console.log(`⚠️ No NFTs in Supabase, trying Indexer API for external collection...`);
         
         try {
-          // Indexer now supports pagination! Request 100 NFTs (fast response ~50-100ms)
-          const url = `${INDEXER_BASE_URL}/collection/${collectionAddress}/index?page=1&limit=100`;
+          // Indexer now supports pagination! Start with first page
+          const url = `${INDEXER_BASE_URL}/collection/${collectionAddress}/nfts?page=1&limit=100`;
           console.log(`🌐 Fetching from Indexer API (paginated):`, url);
           
-          const response = await fetch(url);
+          const response = await fetch(url, {
+            cache: 'no-cache', // Prevent stale cached data
+          });
           console.log(`📡 Indexer API response status:`, response.status);
 
           if (!response.ok) {
@@ -214,6 +216,16 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
             
             // Set all NFTs immediately first
             setProgressiveNFTs(allNFTs);
+
+            // Fetch remaining pages in background if there are more
+            if (pagination && pagination.has_more && pagination.total_pages > 1) {
+              console.log(`📚 Collection has ${pagination.total_pages} pages total. Loading remaining pages in background...`);
+              setIsLoadingMore(true);
+              // Fetch remaining pages starting from page 2
+              setTimeout(() => {
+                fetchRemainingPages(collectionAddress, 2, 100);
+              }, 100);
+            }
 
             // Enrich NFTs without images via RPC in background (non-blocking)
             setTimeout(() => {
@@ -438,7 +450,9 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
         for (let i = 0; i < BATCH_SIZE; i++) {
           const currentPage = page + i;
           batchPromises.push(
-            fetch(`${INDEXER_BASE_URL}/collection/${address}?page=${currentPage}&limit=${limit}`)
+            fetch(`${INDEXER_BASE_URL}/collection/${address}/nfts?page=${currentPage}&limit=${limit}`, {
+              cache: 'no-cache', // Prevent stale cached data
+            })
               .then(async (response) => {
                 if (!response.ok) {
                   if (response.status === 429) {
@@ -447,10 +461,12 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
                   }
                   return null;
                 }
-                const result = await response.json();
+                const apiResult = await response.json();
+                // Handle new API structure: { success: true, data: { nfts, pagination } }
+                const result = apiResult.success ? apiResult.data : apiResult;
                 return result.nfts ? { 
                   nfts: result.nfts, 
-                  hasMore: result.nfts.length === limit,
+                  hasMore: result.pagination?.has_more || result.nfts.length === limit,
                   page: currentPage 
                 } : null;
               })
@@ -480,7 +496,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
               token_id: parseInt(nft.token_id),
               name: nft.name,
               description: nft.description,
-              image_url: nft.image_url || nft.image,
+              image_url: convertIpfsUrl(nft.image_url || nft.image),
               owner_address: nft.owner_address,
               attributes: nft.attributes,
               isListed: nft.is_listed || false,
