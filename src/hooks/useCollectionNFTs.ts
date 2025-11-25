@@ -215,8 +215,10 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
             // Set all NFTs immediately first
             setProgressiveNFTs(allNFTs);
 
-            // Enrich NFTs without images via RPC in background
-            enrichWithBlockchainMetadata(allNFTs, 30); // Fetch first 30 missing images
+            // Enrich NFTs without images via RPC in background (non-blocking)
+            setTimeout(() => {
+              enrichWithBlockchainMetadata(allNFTs, 30); // Fetch first 30 missing images
+            }, 0);
 
             return allNFTs;
           }
