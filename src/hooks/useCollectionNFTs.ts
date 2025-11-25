@@ -224,7 +224,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
       // Only enrich with marketplace data if we have publicClient
       if (!publicClient) {
         console.log(`⚠️ No publicClient available, returning NFTs without marketplace data`);
-        return nfts.map(nft => ({
+        const basicNFTs = nfts.map(nft => ({
           collection_address: nft.collection_address,
           token_id: nft.token_id,
           name: nft.name,
@@ -235,11 +235,26 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
           isListed: false,
           isAuction: false,
         }));
+        
+        // Progressive loading: show first 100 immediately, load rest in background
+        setProgressiveNFTs(basicNFTs.slice(0, 100));
+        if (basicNFTs.length > 100) {
+          setTimeout(() => setProgressiveNFTs(basicNFTs), 0);
+        }
+        return basicNFTs;
       }
 
-      // Enrich each NFT with marketplace data
-      const enrichedNFTs: CollectionNFT[] = await Promise.all(
-        nfts.map(async (nft) => {
+      // Progressive loading strategy: Load in batches of 100 to keep UI smooth
+      const BATCH_SIZE = 100;
+      const totalBatches = Math.ceil(nfts.length / BATCH_SIZE);
+      console.log(`📊 Loading ${nfts.length} NFTs in ${totalBatches} batches of ${BATCH_SIZE}`);
+
+      // Process first batch immediately
+      const firstBatchNFTs = nfts.slice(0, BATCH_SIZE);
+      
+      // Enrich first batch with marketplace data
+      const firstBatchEnriched: CollectionNFT[] = await Promise.all(
+        firstBatchNFTs.map(async (nft) => {
           try {
             // Check for active listing
             const listingData = await publicClient.readContract({
@@ -297,10 +312,101 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
         })
       );
 
-      const listedCount = enrichedNFTs.filter(nft => nft.isListed).length;
-      console.log(`📊 Collection stats: ${enrichedNFTs.length} total, ${listedCount} listed`);
+      console.log(`✅ First batch loaded: ${firstBatchEnriched.length} NFTs`);
+      
+      // Show first batch immediately
+      setProgressiveNFTs(firstBatchEnriched);
 
-      return enrichedNFTs;
+      // Process remaining batches in background
+      if (nfts.length > BATCH_SIZE) {
+        setIsLoadingMore(true);
+        
+        // Process remaining batches asynchronously
+        (async () => {
+          const allEnrichedNFTs = [...firstBatchEnriched];
+          
+          for (let i = 1; i < totalBatches; i++) {
+            const batchStart = i * BATCH_SIZE;
+            const batchEnd = Math.min((i + 1) * BATCH_SIZE, nfts.length);
+            const batchNFTs = nfts.slice(batchStart, batchEnd);
+            
+            console.log(`📦 Loading batch ${i + 1}/${totalBatches} (${batchNFTs.length} NFTs)`);
+            
+            const batchEnriched = await Promise.all(
+              batchNFTs.map(async (nft) => {
+                try {
+                  const listingData = await publicClient.readContract({
+                    address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+                    abi: MARKETPLACE_ABI,
+                    functionName: 'listings',
+                    args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
+                  } as any) as readonly [string, bigint, string, bigint, boolean, boolean, string];
+
+                  const [, , seller, price, active, isPrivate, allowedBuyer] = listingData;
+
+                  const auctionData = await publicClient.readContract({
+                    address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+                    abi: MARKETPLACE_ABI,
+                    functionName: 'auctions',
+                    args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
+                  } as any) as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean, boolean, string];
+
+                  const [, , auctionSeller, minBid, highestBid, , endTime, auctionActive] = auctionData;
+
+                  return {
+                    collection_address: nft.collection_address,
+                    token_id: nft.token_id,
+                    name: nft.name,
+                    description: nft.description,
+                    image_url: nft.image_url,
+                    owner_address: nft.owner_address,
+                    attributes: nft.attributes,
+                    isListed: active,
+                    price: active ? price : undefined,
+                    seller: active ? seller : undefined,
+                    isPrivate: active ? isPrivate : undefined,
+                    allowedBuyer: active ? allowedBuyer : undefined,
+                    isAuction: auctionActive,
+                    minBid: auctionActive ? minBid : undefined,
+                    highestBid: auctionActive ? highestBid : undefined,
+                    endTime: auctionActive ? endTime : undefined,
+                  };
+                } catch (error) {
+                  console.error(`Error fetching marketplace data for token ${nft.token_id}:`, error);
+                  return {
+                    collection_address: nft.collection_address,
+                    token_id: nft.token_id,
+                    name: nft.name,
+                    description: nft.description,
+                    image_url: nft.image_url,
+                    owner_address: nft.owner_address,
+                    attributes: nft.attributes,
+                    isListed: false,
+                    isAuction: false,
+                  };
+                }
+              })
+            );
+            
+            // Add this batch to accumulated results
+            allEnrichedNFTs.push(...batchEnriched);
+            
+            // Update UI progressively
+            setProgressiveNFTs([...allEnrichedNFTs]);
+            
+            console.log(`✅ Batch ${i + 1}/${totalBatches} loaded. Total: ${allEnrichedNFTs.length} NFTs`);
+          }
+          
+          setIsLoadingMore(false);
+          const listedCount = allEnrichedNFTs.filter(nft => nft.isListed).length;
+          console.log(`🎉 All batches loaded! ${allEnrichedNFTs.length} total, ${listedCount} listed`);
+        })();
+      }
+
+      const listedCount = firstBatchEnriched.filter(nft => nft.isListed).length;
+      console.log(`📊 Initial batch stats: ${firstBatchEnriched.length} NFTs, ${listedCount} listed`);
+
+      return firstBatchEnriched;
     },
     enabled: !!collectionAddress, // publicClient not required for Indexer API path
     staleTime: Infinity, // Don't refetch - data is static for a collection
