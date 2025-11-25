@@ -17,6 +17,7 @@ export default function MarketplaceListenerDebug() {
   const [logs, setLogs] = useState<string[]>([]);
   const [isScanning, setIsScanning] = useState(false);
   const [customBlockRange, setCustomBlockRange] = useState({ from: '111565900', to: '111566100' });
+  const [searchBackwards, setSearchBackwards] = useState(false);
 
   useEffect(() => {
     if (publicClient) {
@@ -42,8 +43,15 @@ export default function MarketplaceListenerDebug() {
     setIsScanning(true);
     
     try {
-      const fromBlock = BigInt(customBlockRange.from);
-      const toBlock = BigInt(customBlockRange.to);
+      let fromBlock = BigInt(customBlockRange.from);
+      let toBlock = BigInt(customBlockRange.to);
+      
+      // If search backwards is enabled, scan 10,000 blocks before the "from" block
+      if (searchBackwards) {
+        toBlock = fromBlock;
+        fromBlock = fromBlock - 10000n > 0n ? fromBlock - 10000n : 0n;
+        addLog(`📍 Searching backwards for earlier listings (10,000 blocks before ${customBlockRange.from})`);
+      }
       
       addLog(`🔄 Scanning custom range: blocks ${fromBlock} to ${toBlock}`);
       addLog(`📍 OpenMarket address: ${OPEN_MARKET_CONFIG.address}`);
@@ -350,8 +358,20 @@ export default function MarketplaceListenerDebug() {
               </Button>
             </div>
             <p className="text-xs text-muted-foreground mt-2">
-              Your transaction was at block 111565989. Scanning 111565900-111566100 covers it.
+              Transaction at block 111565989 was a Canceled event (delisting).
             </p>
+            <div className="flex items-center gap-2 mt-2">
+              <input
+                type="checkbox"
+                id="searchBackwards"
+                checked={searchBackwards}
+                onChange={(e) => setSearchBackwards(e.target.checked)}
+                className="rounded"
+              />
+              <label htmlFor="searchBackwards" className="text-sm">
+                Search for earlier listings (scan backwards 10,000 blocks)
+              </label>
+            </div>
           </div>
         </CardContent>
       </Card>
