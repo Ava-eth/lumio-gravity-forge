@@ -108,35 +108,47 @@ export function useMarketplaceEventListener() {
           try {
             const { seller, token, tokenId, pricePerUnit } = log.args as any;
             
-            await supabase.from('external_marketplace_items').upsert({
-              collection_address: token.toLowerCase(),
-              token_id: tokenId.toString(),
-              price: formatEther(pricePerUnit),
-              listing_type: 'fixed',
-              seller_address: seller.toLowerCase(),
-              marketplace_name: 'openmarket',
-              is_active: true,
-              transaction_hash: log.transactionHash,
-              block_number: Number(log.blockNumber),
-              updated_at: new Date().toISOString(),
-            }, {
-              onConflict: 'collection_address,token_id',
-              ignoreDuplicates: false,
-            });
+            // Check if this event is newer than existing data
+            const { data: existing } = await supabase
+              .from('external_marketplace_items')
+              .select('block_number')
+              .eq('collection_address', token.toLowerCase())
+              .eq('token_id', tokenId.toString())
+              .single();
+            
+            // Only update if this event is newer (higher block number) or doesn't exist
+            if (!existing || Number(log.blockNumber) > (existing.block_number || 0)) {
+              await supabase.from('external_marketplace_items').upsert({
+                collection_address: token.toLowerCase(),
+                token_id: tokenId.toString(),
+                price: formatEther(pricePerUnit),
+                listing_type: 'fixed',
+                listing_status: 'active',
+                seller_address: seller.toLowerCase(),
+                marketplace_name: 'openmarket',
+                is_active: true,
+                transaction_hash: log.transactionHash,
+                block_number: Number(log.blockNumber),
+                updated_at: new Date().toISOString(),
+              }, {
+                onConflict: 'collection_address,token_id',
+                ignoreDuplicates: false,
+              });
 
-            // Record activity
-            await supabase.from('activities').insert({
-              activity_type: 'list',
-              collection_address: token.toLowerCase(),
-              token_id: tokenId.toString(),
-              seller_address: seller.toLowerCase(),
-              price: formatEther(pricePerUnit),
-              transaction_hash: log.transactionHash,
-              data_source: 'blockchain',
-              created_at: new Date().toISOString(),
-            });
+              // Record activity
+              await supabase.from('activities').insert({
+                activity_type: 'list',
+                collection_address: token.toLowerCase(),
+                token_id: tokenId.toString(),
+                seller_address: seller.toLowerCase(),
+                price: formatEther(pricePerUnit),
+                transaction_hash: log.transactionHash,
+                data_source: 'blockchain',
+                created_at: new Date().toISOString(),
+              });
 
-            stats.listed++;
+              stats.listed++;
+            }
           } catch (error) {
             console.error('❌ Error processing Listed:', error);
             stats.errors++;
@@ -148,23 +160,35 @@ export function useMarketplaceEventListener() {
           try {
             const { seller, token, tokenId, minBid } = log.args as any;
             
-            await supabase.from('external_marketplace_items').upsert({
-              collection_address: token.toLowerCase(),
-              token_id: tokenId.toString(),
-              price: formatEther(minBid),
-              listing_type: 'auction',
-              seller_address: seller.toLowerCase(),
-              marketplace_name: 'openmarket',
-              is_active: true,
-              transaction_hash: log.transactionHash,
-              block_number: Number(log.blockNumber),
-              updated_at: new Date().toISOString(),
-            }, {
-              onConflict: 'collection_address,token_id',
-              ignoreDuplicates: false,
-            });
+            // Check if this event is newer than existing data
+            const { data: existing } = await supabase
+              .from('external_marketplace_items')
+              .select('block_number')
+              .eq('collection_address', token.toLowerCase())
+              .eq('token_id', tokenId.toString())
+              .single();
+            
+            // Only update if this event is newer or doesn't exist
+            if (!existing || Number(log.blockNumber) > (existing.block_number || 0)) {
+              await supabase.from('external_marketplace_items').upsert({
+                collection_address: token.toLowerCase(),
+                token_id: tokenId.toString(),
+                price: formatEther(minBid),
+                listing_type: 'auction',
+                listing_status: 'active',
+                seller_address: seller.toLowerCase(),
+                marketplace_name: 'openmarket',
+                is_active: true,
+                transaction_hash: log.transactionHash,
+                block_number: Number(log.blockNumber),
+                updated_at: new Date().toISOString(),
+              }, {
+                onConflict: 'collection_address,token_id',
+                ignoreDuplicates: false,
+              });
 
-            stats.auctions++;
+              stats.auctions++;
+            }
           } catch (error) {
             console.error('❌ Error processing AuctionCreated:', error);
             stats.errors++;
@@ -176,32 +200,44 @@ export function useMarketplaceEventListener() {
           try {
             const { buyer, seller, token, tokenId, totalPrice } = log.args as any;
             
-            // Mark listing as inactive
-            await supabase
+            // Check if this event is newer than existing data
+            const { data: existing } = await supabase
               .from('external_marketplace_items')
-              .update({ 
-                is_active: false,
-                listing_status: 'sold',
-                buyer_address: buyer.toLowerCase(),
-                updated_at: new Date().toISOString(),
-              })
+              .select('block_number')
               .eq('collection_address', token.toLowerCase())
-              .eq('token_id', tokenId.toString());
+              .eq('token_id', tokenId.toString())
+              .single();
+            
+            // Only update if this event is newer or doesn't exist
+            if (!existing || Number(log.blockNumber) > (existing.block_number || 0)) {
+              // Mark listing as inactive
+              await supabase
+                .from('external_marketplace_items')
+                .update({ 
+                  is_active: false,
+                  listing_status: 'sold',
+                  buyer_address: buyer.toLowerCase(),
+                  block_number: Number(log.blockNumber),
+                  updated_at: new Date().toISOString(),
+                })
+                .eq('collection_address', token.toLowerCase())
+                .eq('token_id', tokenId.toString());
 
-            // Record sale activity
-            await supabase.from('activities').insert({
-              activity_type: 'sale',
-              collection_address: token.toLowerCase(),
-              token_id: tokenId.toString(),
-              seller_address: seller.toLowerCase(),
-              buyer_address: buyer.toLowerCase(),
-              price: formatEther(totalPrice),
-              transaction_hash: log.transactionHash,
-              data_source: 'blockchain',
-              created_at: new Date().toISOString(),
-            });
+              // Record sale activity
+              await supabase.from('activities').insert({
+                activity_type: 'sale',
+                collection_address: token.toLowerCase(),
+                token_id: tokenId.toString(),
+                seller_address: seller.toLowerCase(),
+                buyer_address: buyer.toLowerCase(),
+                price: formatEther(totalPrice),
+                transaction_hash: log.transactionHash,
+                data_source: 'blockchain',
+                created_at: new Date().toISOString(),
+              });
 
-            stats.sold++;
+              stats.sold++;
+            }
           } catch (error) {
             console.error('❌ Error processing Bought:', error);
             stats.errors++;
@@ -213,27 +249,42 @@ export function useMarketplaceEventListener() {
           try {
             const { seller, listId } = log.args as any;
             
-            // Mark listing as inactive - we need to query by seller since we only have listId
-            await supabase
+            // Find active listings for this seller
+            const { data: activeListings } = await supabase
               .from('external_marketplace_items')
-              .update({ 
-                is_active: false,
-                listing_status: 'cancelled',
-                updated_at: new Date().toISOString(),
-              })
+              .select('collection_address, token_id, block_number')
               .eq('seller_address', seller.toLowerCase())
               .eq('is_active', true);
+            
+            // Only update listings that are older than this cancel event
+            if (activeListings && activeListings.length > 0) {
+              for (const listing of activeListings) {
+                if (Number(log.blockNumber) > (listing.block_number || 0)) {
+                  await supabase
+                    .from('external_marketplace_items')
+                    .update({ 
+                      is_active: false,
+                      listing_status: 'cancelled',
+                      block_number: Number(log.blockNumber),
+                      updated_at: new Date().toISOString(),
+                    })
+                    .eq('collection_address', listing.collection_address)
+                    .eq('token_id', listing.token_id);
 
-            // Record delist activity
-            await supabase.from('activities').insert({
-              activity_type: 'delist',
-              seller_address: seller.toLowerCase(),
-              transaction_hash: log.transactionHash,
-              data_source: 'blockchain',
-              created_at: new Date().toISOString(),
-            });
-
-            stats.canceled++;
+                  // Record delist activity
+                  await supabase.from('activities').insert({
+                    activity_type: 'delist',
+                    collection_address: listing.collection_address,
+                    token_id: listing.token_id,
+                    seller_address: seller.toLowerCase(),
+                    transaction_hash: log.transactionHash,
+                    data_source: 'blockchain',
+                    created_at: new Date().toISOString(),
+                  });
+                }
+              }
+              stats.canceled++;
+            }
           } catch (error) {
             console.error('❌ Error processing Canceled:', error);
             stats.errors++;
