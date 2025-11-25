@@ -21,7 +21,7 @@ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious
 type SortOption = "most_liked" | "most_viewed" | "most_bought" | "recent";
 type ViewMode = "grid" | "list";
 
-const ITEMS_PER_PAGE = 12; // 3 rows × 4 columns on desktop
+const ITEMS_PER_PAGE = 20; // 5 rows × 4 columns on desktop (increased from 12)
 
 const sortOptions: {
   value: SortOption;
