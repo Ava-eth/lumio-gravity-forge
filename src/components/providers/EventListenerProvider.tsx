@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
 import { useContractEventListeners, useStakingEventListener, useTokenFactoryEventListener } from '@/hooks/useContractEventListeners';
 import { useNFTStatsUpdater } from '@/hooks/useNFTStatsUpdater';
+import { useMarketplaceEventListener } from '@/hooks/useMarketplaceEventListener';
 
 /**
  * Provider component that sets up all contract event listeners
@@ -12,6 +13,9 @@ export function EventListenerProvider({ children }: { children: ReactNode }) {
   useStakingEventListener();
   useTokenFactoryEventListener();
   useNFTStatsUpdater();
+  
+  // External collection marketplace event listener (runs every 2 minutes)
+  useMarketplaceEventListener();
 
   return <>{children}</>;
 }
