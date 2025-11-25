@@ -1,6 +1,32 @@
 import { useQuery } from '@tanstack/react-query';
+import { createPublicClient, http } from 'viem';
+import { gravityChain } from '@/config/wagmi';
 
 const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
+
+// Create public client for RPC calls
+const publicClient = createPublicClient({
+  chain: gravityChain,
+  transport: http('https://rpc.gravity.xyz'),
+});
+
+// ERC721 minimal ABI for tokenURI
+const ERC721_ABI = [
+  {
+    inputs: [{ internalType: 'uint256', name: 'tokenId', type: 'uint256' }],
+    name: 'tokenURI',
+    outputs: [{ internalType: 'string', name: '', type: 'string' }],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [],
+    name: 'totalSupply',
+    outputs: [{ internalType: 'uint256', name: '', type: 'uint256' }],
+    stateMutability: 'view',
+    type: 'function',
+  },
+] as const;
 
 // Helper to convert IPFS URLs to HTTP gateway URLs
 const convertIpfsUrl = (url: string | null | undefined): string | null => {
@@ -12,27 +38,78 @@ const convertIpfsUrl = (url: string | null | undefined): string | null => {
 };
 
 /**
+ * Fetch NFT metadata from tokenURI via RPC call
+ */
+async function fetchNFTMetadataViaRPC(
+  collectionAddress: string,
+  tokenId: number
+): Promise<string> {
+  try {
+    // Get tokenURI from contract
+    const tokenURI = await publicClient.readContract({
+      address: collectionAddress as `0x${string}`,
+      abi: ERC721_ABI,
+      functionName: 'tokenURI',
+      args: [BigInt(tokenId)],
+    });
+
+    if (!tokenURI) return '';
+
+    // Convert IPFS URL if needed
+    const metadataUrl = convertIpfsUrl(tokenURI) || tokenURI;
+
+    // Fetch metadata JSON
+    const metadataResponse = await fetch(metadataUrl);
+    if (!metadataResponse.ok) return '';
+
+    const metadata = await metadataResponse.json();
+    return convertIpfsUrl(metadata.image) || '';
+  } catch (error) {
+    console.error(`Error fetching NFT metadata via RPC for token ${tokenId}:`, error);
+    return '';
+  }
+}
+
+/**
  * Fetch the first NFT's image from a collection to use as fallback collection image
+ * First tries indexer, then falls back to RPC if needed
  */
 async function fetchFirstNFTImage(collectionAddress: string): Promise<string> {
   try {
+    // Try indexer first
     const response = await fetch(
       `${INDEXER_BASE_URL}/collection/${collectionAddress}/index?page=1&limit=1`
     );
     
-    if (!response.ok) return '';
+    if (response.ok) {
+      const result = await response.json();
+      const responseData = result.success ? result.data : result;
+      const nftsArray = responseData.nfts || [];
+      
+      if (nftsArray.length > 0) {
+        const firstNFT = nftsArray[0];
+        const imageUrl = firstNFT.image_url || firstNFT.image;
+        const convertedUrl = convertIpfsUrl(imageUrl);
+        
+        // If we have a valid image URL from indexer, use it
+        if (convertedUrl) {
+          return convertedUrl;
+        }
+      }
+    }
+
+    // Fallback to RPC: Try to fetch tokenURI for token ID 0 or 1
+    console.log(`Falling back to RPC for collection: ${collectionAddress}`);
     
-    const result = await response.json();
-    const responseData = result.success ? result.data : result;
-    const nftsArray = responseData.nfts || [];
+    // Try token ID 1 first (most common starting point)
+    let imageUrl = await fetchNFTMetadataViaRPC(collectionAddress, 1);
     
-    if (nftsArray.length > 0) {
-      const firstNFT = nftsArray[0];
-      const imageUrl = firstNFT.image_url || firstNFT.image;
-      return convertIpfsUrl(imageUrl) || '';
+    // If token 1 fails, try token 0
+    if (!imageUrl) {
+      imageUrl = await fetchNFTMetadataViaRPC(collectionAddress, 0);
     }
     
-    return '';
+    return imageUrl;
   } catch (error) {
     console.error('Error fetching first NFT image:', error);
     return '';
@@ -106,35 +183,36 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
 
       // Transform indexer format to marketplace stats format
       // For collections without images, fetch the first NFT's image as fallback
-      const transformedCollections: ExternalCollectionStats[] = await Promise.all(
-        filteredCollections.map(async (col) => {
-          let collectionImage = convertIpfsUrl(col.image_url) || '';
-          
-          // If no collection image, use first NFT's image as fallback
-          if (!collectionImage) {
-            collectionImage = await fetchFirstNFTImage(col.contract_address);
-          }
-          
-          return {
-            collection_address: col.contract_address,
-            collection_name: col.name,
-            collection_image: collectionImage,
-            floor_price: 0,
-            total_volume: 0,
-            volume_24h: 0,
-            volume_7d: 0,
-            volume_change_24h: 0,
-            volume_change_7d: 0,
-            total_supply: col.total_supply,
-            total_holders: col.stats?.unique_holders || 0,
-            total_sales: 0,
-            listed_count: col.stats?.listed_count || 0,
-            avg_price: 0,
-            highest_sale: 0,
-            is_verified: col.is_verified || false,
-          };
-        })
-      );
+      // Process sequentially to avoid overwhelming RPC
+      const transformedCollections: ExternalCollectionStats[] = [];
+      
+      for (const col of filteredCollections) {
+        let collectionImage = convertIpfsUrl(col.image_url) || '';
+        
+        // If no collection image, use first NFT's image as fallback (one at a time)
+        if (!collectionImage) {
+          collectionImage = await fetchFirstNFTImage(col.contract_address);
+        }
+        
+        transformedCollections.push({
+          collection_address: col.contract_address,
+          collection_name: col.name,
+          collection_image: collectionImage,
+          floor_price: 0,
+          total_volume: 0,
+          volume_24h: 0,
+          volume_7d: 0,
+          volume_change_24h: 0,
+          volume_change_7d: 0,
+          total_supply: col.total_supply,
+          total_holders: col.stats?.unique_holders || 0,
+          total_sales: 0,
+          listed_count: col.stats?.listed_count || 0,
+          avg_price: 0,
+          highest_sale: 0,
+          is_verified: col.is_verified || false,
+        });
+      }
 
       return {
         collections: transformedCollections,
