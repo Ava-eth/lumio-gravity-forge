@@ -154,75 +154,97 @@ export default function NFTProfile() {
   // Record view automatically - use actual owner
   useNFTView(collectionAddress || "", tokenId || "", actualOwner);
 
-  // Hybrid: Worker API for metadata + RPC for live ownership
+  // Fetch NFT metadata via RPC (fallback when indexer doesn't have the data)
   useEffect(() => {
     if (!collectionAddress || !tokenId || !publicClient) return;
 
     const fetchNFTData = async () => {
       try {
-        // 1. Get metadata from Worker API (fast, cached, avoids nonexistent token errors)
-        const API_BASE = 'https://lumio-nft-api.possibleorieke.workers.dev';
-        const response = await fetch(`${API_BASE}/v1/nft/${collectionAddress}/${tokenId}`);
+        console.log(`🔍 Fetching NFT data for ${collectionAddress}/${tokenId}`);
         
-        if (!response.ok) {
-          if (response.status === 404) {
-            toast({
-              title: "NFT Not Found",
-              description: `Token #${tokenId} does not exist in this collection`,
-              variant: "destructive",
-            });
-            return;
-          }
-          throw new Error(`API returned ${response.status}`);
+        // Get tokenURI from contract via RPC
+        const tokenURI = (await publicClient.readContract({
+          address: collectionAddress as `0x${string}`,
+          abi: NFT_COLLECTION_ABI,
+          functionName: "tokenURI",
+          args: [BigInt(tokenId)],
+        } as any)) as string;
+
+        console.log(`📄 TokenURI:`, tokenURI);
+
+        if (!tokenURI) {
+          throw new Error("Token URI is empty");
         }
 
-        const nft = await response.json();
-        
+        // Convert IPFS URLs to HTTP gateway
+        const convertIpfsUrl = (url: string) => {
+          if (url.startsWith('ipfs://')) {
+            return url.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
+          }
+          return url;
+        };
+
+        const metadataUrl = convertIpfsUrl(tokenURI);
+        console.log(`🌐 Fetching metadata from:`, metadataUrl);
+
+        // Fetch metadata JSON
+        const metadataResponse = await fetch(metadataUrl);
+        if (!metadataResponse.ok) {
+          throw new Error(`Metadata fetch failed: ${metadataResponse.status}`);
+        }
+
+        const metadataJson = await metadataResponse.json();
+        console.log(`✅ Metadata loaded:`, metadataJson);
+
         // Normalize attributes to always be an array
         let normalizedAttributes = [];
-        if (nft.attributes) {
-          if (Array.isArray(nft.attributes)) {
-            normalizedAttributes = nft.attributes;
-          } else if (typeof nft.attributes === 'object') {
-            // Convert object to array format
-            normalizedAttributes = Object.entries(nft.attributes).map(([key, value]) => ({
+        if (metadataJson.attributes) {
+          if (Array.isArray(metadataJson.attributes)) {
+            normalizedAttributes = metadataJson.attributes;
+          } else if (typeof metadataJson.attributes === 'object') {
+            normalizedAttributes = Object.entries(metadataJson.attributes).map(([key, value]) => ({
               trait_type: key,
               value: value
             }));
           }
         }
-        
-        // Set metadata from Worker API (already has converted image URLs)
+
+        // Set metadata with converted image URL
         setMetadata({
-          name: nft.name,
-          description: nft.description,
-          image: nft.image_url,
+          name: metadataJson.name || `Token #${tokenId}`,
+          description: metadataJson.description || '',
+          image: convertIpfsUrl(metadataJson.image || ''),
           attributes: normalizedAttributes,
         });
 
-        // 2. Get LIVE ownership from RPC (accurate, real-time)
-        // Only call this after we confirm token exists from Worker API
-        try {
-          const currentOwner = (await publicClient.readContract({
-            address: collectionAddress as `0x${string}`,
-            abi: NFT_COLLECTION_ABI,
-            functionName: "ownerOf",
-            args: [BigInt(tokenId)],
-          } as any)) as string;
-          
-          setOwner(currentOwner);
-        } catch (ownerError) {
-          // Fallback to cached owner if RPC fails
-          console.warn("RPC ownerOf failed, using cached owner:", ownerError);
-          setOwner(nft.owner_address);
+        // Get current owner from blockchain
+        const currentOwner = (await publicClient.readContract({
+          address: collectionAddress as `0x${string}`,
+          abi: NFT_COLLECTION_ABI,
+          functionName: "ownerOf",
+          args: [BigInt(tokenId)],
+        } as any)) as string;
+
+        console.log(`👤 Owner:`, currentOwner);
+        setOwner(currentOwner);
+
+      } catch (error: any) {
+        console.error("❌ Error fetching NFT data:", error);
+        
+        // Check if token doesn't exist
+        if (error?.message?.includes('nonexistent token') || error?.message?.includes('invalid token')) {
+          toast({
+            title: "NFT Not Found",
+            description: `Token #${tokenId} does not exist in this collection`,
+            variant: "destructive",
+          });
+        } else {
+          toast({
+            title: "Error Loading NFT",
+            description: error?.message || "Failed to load NFT data",
+            variant: "destructive",
+          });
         }
-      } catch (error) {
-        console.error("Error fetching NFT data:", error);
-        toast({
-          title: "Error",
-          description: "Failed to load NFT data. This token may not exist.",
-          variant: "destructive",
-        });
       }
     };
 
