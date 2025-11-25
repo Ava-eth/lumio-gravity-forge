@@ -283,7 +283,7 @@ export function useMarketplaceEventListener() {
               
               // Only cancel if this event is newer than existing data
               if (!existing || Number(log.blockNumber) > (existing.block_number || 0)) {
-                await supabase
+                const { error: updateError } = await supabase
                   .from('external_marketplace_items')
                   .update({ 
                     is_active: false,
@@ -293,6 +293,13 @@ export function useMarketplaceEventListener() {
                   })
                   .eq('collection_address', canceledCollection)
                   .eq('token_id', canceledTokenId);
+
+                if (updateError) {
+                  console.error(`❌ Failed to update canceled listing ${canceledCollection}/#${canceledTokenId}:`, updateError);
+                  throw updateError;
+                }
+
+                console.log(`✅ Marked as cancelled: ${canceledCollection}/#${canceledTokenId} at block ${log.blockNumber}`);
 
                 // Record delist activity
                 await supabase.from('activities').insert({
@@ -321,7 +328,7 @@ export function useMarketplaceEventListener() {
               if (activeListings && activeListings.length > 0) {
                 for (const listing of activeListings) {
                   if (Number(log.blockNumber) > (listing.block_number || 0)) {
-                    await supabase
+                    const { error: updateError } = await supabase
                       .from('external_marketplace_items')
                       .update({ 
                         is_active: false,
@@ -331,6 +338,13 @@ export function useMarketplaceEventListener() {
                       })
                       .eq('collection_address', listing.collection_address)
                       .eq('token_id', listing.token_id);
+
+                    if (updateError) {
+                      console.error(`❌ Failed to cancel listing ${listing.collection_address}/#${listing.token_id}:`, updateError);
+                      continue; // Skip to next listing
+                    }
+
+                    console.log(`✅ Cancelled (fallback): ${listing.collection_address}/#${listing.token_id} at block ${log.blockNumber}`);
 
                     // Record delist activity
                     await supabase.from('activities').insert({
