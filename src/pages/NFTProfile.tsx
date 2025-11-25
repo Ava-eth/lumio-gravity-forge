@@ -419,23 +419,23 @@ export default function NFTProfile() {
     <div className="min-h-screen bg-background">
       {metadata && (
         <Helmet>
-          <title>{metadata.name} - Lumio NFT Marketplace</title>
+          <title>{metadata.name || "NFT"} - Lumio NFT Marketplace</title>
           <meta name="description" content={metadata.description || "View this NFT on Lumio Marketplace"} />
           
           {/* Open Graph */}
           <meta property="og:type" content="article" />
           <meta property="og:url" content={window.location.href} />
-          <meta property="og:title" content={metadata.name} />
+          <meta property="og:title" content={metadata.name || "NFT"} />
           <meta property="og:description" content={metadata.description || "View this NFT on Lumio Marketplace"} />
-          <meta property="og:image" content={metadata.image} />
+          <meta property="og:image" content={metadata.image || ""} />
           <meta property="og:site_name" content="Lumio Marketplace" />
           
           {/* Twitter */}
           <meta name="twitter:card" content="summary_large_image" />
           <meta name="twitter:url" content={window.location.href} />
-          <meta name="twitter:title" content={metadata.name} />
+          <meta name="twitter:title" content={metadata.name || "NFT"} />
           <meta name="twitter:description" content={metadata.description || "View this NFT on Lumio Marketplace"} />
-          <meta name="twitter:image" content={metadata.image} />
+          <meta name="twitter:image" content={metadata.image || ""} />
         </Helmet>
       )}
       <Navbar />
