@@ -15,6 +15,7 @@ export default function MarketplaceListenerDebug() {
   const { data: marketplaceItems, isLoading } = useExternalMarketplaceItems();
   const [currentBlock, setCurrentBlock] = useState<bigint>(0n);
   const [logs, setLogs] = useState<string[]>([]);
+  const [isScanning, setIsScanning] = useState(false);
 
   useEffect(() => {
     if (publicClient) {
@@ -32,19 +33,20 @@ export default function MarketplaceListenerDebug() {
   };
 
   const manualSync = async () => {
-    if (!publicClient) return;
+    if (!publicClient || isScanning) return;
     
+    setIsScanning(true);
     addLog('🔄 Starting manual sync...');
-    const currentBlock = await publicClient.getBlockNumber();
-    const fromBlock = currentBlock - 1000n; // Scan last 1000 blocks
-    
-    addLog(`📡 Fetching events from block ${fromBlock} to ${currentBlock} (1000 blocks)`);
     
     try {
+      const currentBlock = await publicClient.getBlockNumber();
+      const fromBlock = currentBlock - 500n; // Reduced from 1000 to 500 blocks for faster scan
+      
+      addLog(`📡 Fetching events from block ${fromBlock} to ${currentBlock} (500 blocks)`);
       addLog(`📍 OpenMarket address: ${OPEN_MARKET_CONFIG.address}`);
       
-      // Fetch all event types
-      const [listedLogs, soldLogs, delistedLogs] = await Promise.all([
+      // Fetch all event types with timeout
+      const fetchPromise = Promise.all([
         publicClient.getLogs({
           address: OPEN_MARKET_CONFIG.address,
           event: parseAbiItem('event ItemListed(uint256 indexed itemId, address indexed collection, uint256 indexed tokenId, address seller, uint256 price, bool isAuction)'),
@@ -64,6 +66,16 @@ export default function MarketplaceListenerDebug() {
           toBlock: currentBlock,
         }),
       ]);
+      
+      // 30 second timeout
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Scan timed out after 30s')), 30000)
+      );
+      
+      const [listedLogs, soldLogs, delistedLogs] = await Promise.race([
+        fetchPromise,
+        timeoutPromise
+      ]) as any;
       
       addLog(`✅ Found ${listedLogs.length} ItemListed, ${soldLogs.length} ItemSold, ${delistedLogs.length} ItemDelisted events`);
       
@@ -86,12 +98,14 @@ export default function MarketplaceListenerDebug() {
       }
       
       if (listedLogs.length === 0 && soldLogs.length === 0 && delistedLogs.length === 0) {
-        addLog('⚠️ No events found in last 1000 blocks');
-        addLog('💡 Your transactions might be older. Check transaction hash on explorer.');
+        addLog('⚠️ No events found in last 500 blocks');
+        addLog('💡 Your transactions might be older. Try checking the transaction hash on Gravity Explorer.');
       }
     } catch (error: any) {
       addLog(`❌ Error: ${error.message}`);
       console.error('Manual sync error:', error);
+    } finally {
+      setIsScanning(false);
     }
   };
 
@@ -151,7 +165,16 @@ export default function MarketplaceListenerDebug() {
           </div>
 
           <div className="flex gap-2">
-            <Button onClick={manualSync}>Manual Sync (Last 1000 Blocks)</Button>
+            <Button onClick={manualSync} disabled={isScanning}>
+              {isScanning ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  Scanning...
+                </>
+              ) : (
+                'Manual Sync (Last 500 Blocks)'
+              )}
+            </Button>
             <Button onClick={checkDatabase} variant="outline">Check Database</Button>
             <Button onClick={clearLocalStorage} variant="destructive">Clear & Rescan</Button>
           </div>
