@@ -196,16 +196,13 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
               isAuction: false,
             }));
 
-            console.log(`✅ Loaded ${allNFTs.length} NFTs from Indexer`);
+            console.log(`✅ Loaded ${allNFTs.length} NFTs from Indexer (instant display, no blockchain enrichment needed)`);
             
-            // Set all NFTs immediately for instant display
+            // Set all NFTs immediately - indexer already has all data we need
             setProgressiveNFTs(allNFTs);
 
-            // Enrich ONLY first 20 NFTs with blockchain metadata (for above-the-fold content)
-            // This happens in background and won't block initial render
-            if (publicClient) {
-              setTimeout(() => enrichWithBlockchainMetadata(allNFTs, 20), 100);
-            }
+            // Skip blockchain enrichment for external collections - indexer data is sufficient
+            // This prevents slow individual RPC calls for each NFT
 
             return allNFTs;
           }
