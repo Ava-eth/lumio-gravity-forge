@@ -18,9 +18,17 @@ interface NFTMarketplaceCardProps {
     image: string;
     attributes: any[];
   };
+  externalListing?: {
+    price: string;
+    listing_type: 'fixed' | 'auction';
+    listing_status: 'active' | 'sold' | 'cancelled';
+    seller_address: string;
+    is_active: boolean;
+    transaction_hash: string;
+  };
 }
 
-export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage, metadata }: NFTMarketplaceCardProps) {
+export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage, metadata, externalListing }: NFTMarketplaceCardProps) {
   const { buyNFT, delistNFT, isPending } = useMarketplace();
   const { isConnected, address } = useWallet();
   const navigate = useNavigate();
@@ -30,14 +38,40 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
   
   // Use collection image as fallback if NFT image is not available
   const displayImage = metadata?.image || collectionImage;
+  
+  // Determine if this is an external listing
+  const isExternalListing = !!externalListing;
 
   const handleBuyNFT = (e: React.MouseEvent) => {
     e.stopPropagation();
-    buyNFT(collectionAddress, listing.tokenId, listing.price);
+    
+    if (isExternalListing) {
+      // For external listings, navigate to TheOpenMarket contract
+      // The actual purchase will be handled through the marketplace contract
+      console.log('🔗 External listing - redirecting to marketplace:', {
+        collection: collectionAddress,
+        tokenId: listing.tokenId.toString(),
+        price: externalListing?.price,
+        seller: externalListing?.seller_address,
+      });
+      // For now, just navigate to NFT detail page
+      // TODO: Implement direct purchase through TheOpenMarket contract
+      navigate(`/nft/${collectionAddress}/${listing.tokenId}`);
+    } else {
+      // Lumio Factory collection - use existing marketplace hook
+      buyNFT(collectionAddress, listing.tokenId, listing.price);
+    }
   };
 
   const handleDelist = (e: React.MouseEvent) => {
     e.stopPropagation();
+    
+    if (isExternalListing) {
+      // External listings can't be delisted through our interface
+      console.warn('Cannot delist external marketplace item through this interface');
+      return;
+    }
+    
     delistNFT(collectionAddress, listing.tokenId);
   };
 
@@ -47,6 +81,11 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
 
   const isOwner = address?.toLowerCase() === listing.seller.toLowerCase();
   const price = (Number(listing.price) / 1e18).toFixed(4);
+  
+  // Show external listing badge if applicable
+  const listingTypeBadge = isExternalListing 
+    ? (externalListing.listing_type === 'auction' ? 'External Auction' : 'External Listing')
+    : null;
 
   return (
     <Card className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer" onClick={handleCardClick}>
@@ -133,11 +172,11 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
             className="w-full"
           >
             <ShoppingCart className="w-4 h-4 mr-2" />
-            {isPending ? "Buying..." : `Buy for ${price} G`}
+            {isPending ? "Buying..." : `Buy ${isExternalListing ? 'on TheOpenMarket' : ''} for ${price} G`}
           </Button>
         )}
 
-        {isOwner && listing.active && (
+        {isOwner && listing.active && !isExternalListing && (
           <Button 
             onClick={handleDelist}
             disabled={isPending}
@@ -146,6 +185,12 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
           >
             {isPending ? "Delisting..." : "Delist NFT"}
           </Button>
+        )}
+        
+        {isOwner && listing.active && isExternalListing && (
+          <div className="text-center text-sm text-muted-foreground w-full p-2 bg-blue-500/10 rounded">
+            Listed on TheOpenMarket - manage on marketplace
+          </div>
         )}
 
         {!isConnected && (

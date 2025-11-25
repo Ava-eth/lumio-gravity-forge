@@ -4,7 +4,8 @@ import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { useAllCollectionStats } from "@/hooks/useAllCollectionStats";
 import { useExternalCollection } from "@/hooks/useExternalCollectionStats";
-import { useCollectionNFTs } from "@/hooks/useCollectionNFTs";
+import { useCollectionNFTsWithMarketplace } from "@/hooks/useCollectionNFTsWithMarketplace";
+import { useExternalCollectionStats } from "@/hooks/useExternalMarketplaceItems";
 import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -38,12 +39,16 @@ const CollectionProfile = () => {
   const { data: allCollections, isLoading: statsLoading } = useAllCollectionStats();
   const { data: externalCollection } = useExternalCollection(collectionAddress);
   
+  // Get NFTs enriched with marketplace data
   const {
     data: collectionNFTs = [],
     isLoading: nftsLoading,
     isLoadingMore,
     refetch: refetchNFTs,
-  } = useCollectionNFTs(collectionAddress);
+  } = useCollectionNFTsWithMarketplace(collectionAddress);
+  
+  // Get external marketplace stats for floor price
+  const { data: externalMarketplaceStats } = useExternalCollectionStats(collectionAddress);
   const { followCollection, unfollowCollection, isFollowingCollection, isFollowingMutation, isUnfollowing } =
     useCollectionFollow();
 
@@ -369,39 +374,56 @@ const CollectionProfile = () => {
           ) : (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {filteredNFTs.map((nft) => (
-                  <div key={`${nft.collection_address}-${nft.token_id}`} className="relative">
-                    {!nft.isListed && !nft.isAuction && (
-                      <div className="absolute top-4 right-4 z-10">
-                        <Badge variant="secondary">Not Listed</Badge>
-                      </div>
-                    )}
-                    {nft.isAuction && (
-                      <div className="absolute top-4 right-4 z-10">
-                        <Badge variant="default">Auction</Badge>
-                      </div>
-                    )}
-                    <NFTMarketplaceCard
-                      listing={{
-                        collection: nft.collection_address,
-                        tokenId: BigInt(nft.token_id),
-                        seller: nft.seller || nft.owner_address,
-                        price: BigInt(Math.floor(Number(nft.price || 0))),
-                        active: nft.isListed || nft.isAuction,
-                        isPrivate: nft.isPrivate || false,
-                        allowedBuyer: nft.allowedBuyer || "",
-                      }}
-                      collectionAddress={nft.collection_address}
-                      metadata={{
-                        name: nft.name || `NFT #${nft.token_id}`,
-                        description: nft.description || "",
-                        image: nft.image_url || "",
-                        attributes: Array.isArray(nft.attributes) ? nft.attributes : [],
-                      }}
-                      key={`${nft.collection_address}-${nft.token_id}`}
-                    />
-                  </div>
-                ))}
+                {filteredNFTs.map((nft) => {
+                  // Determine listing type and status
+                  const hasExternalListing = !!nft.externalListing;
+                  const hasLumioListing = nft.isListed || nft.isAuction;
+                  const isAnyAuction = nft.isAuction || (hasExternalListing && nft.externalListing?.listing_type === 'auction');
+                  
+                  return (
+                    <div key={`${nft.collection_address}-${nft.token_id}`} className="relative">
+                      {!nft.hasActiveListing && (
+                        <div className="absolute top-4 right-4 z-10">
+                          <Badge variant="secondary">Not Listed</Badge>
+                        </div>
+                      )}
+                      {isAnyAuction && (
+                        <div className="absolute top-4 right-4 z-10">
+                          <Badge variant="default">Auction</Badge>
+                        </div>
+                      )}
+                      {hasExternalListing && (
+                        <div className="absolute top-4 left-4 z-10">
+                          <Badge variant="outline" className="bg-blue-500/20 border-blue-500/50 text-blue-400">
+                            Gravity NFT
+                          </Badge>
+                        </div>
+                      )}
+                      <NFTMarketplaceCard
+                        listing={{
+                          collection: nft.collection_address,
+                          tokenId: BigInt(nft.token_id),
+                          seller: nft.externalListing?.seller_address || nft.seller || nft.owner_address,
+                          price: hasExternalListing 
+                            ? BigInt(Math.floor(parseFloat(nft.externalListing!.price) * 1e18))
+                            : BigInt(Math.floor(Number(nft.price || 0))),
+                          active: nft.hasActiveListing,
+                          isPrivate: nft.isPrivate || false,
+                          allowedBuyer: nft.allowedBuyer || "",
+                        }}
+                        collectionAddress={nft.collection_address}
+                        metadata={{
+                          name: nft.name || `NFT #${nft.token_id}`,
+                          description: nft.description || "",
+                          image: nft.image_url || "",
+                          attributes: Array.isArray(nft.attributes) ? nft.attributes : [],
+                        }}
+                        externalListing={nft.externalListing}
+                        key={`${nft.collection_address}-${nft.token_id}`}
+                      />
+                    </div>
+                  );
+                })}
               </div>
 
               {/* Loading More Indicator */}
