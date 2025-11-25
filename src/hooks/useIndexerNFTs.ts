@@ -49,7 +49,10 @@ export function useIndexerNFTs(walletAddress: string | undefined, page = 1, limi
         throw new Error('Failed to fetch NFTs from indexer');
       }
 
-      const result: WalletNFTsResponse = await response.json();
+      const apiResult = await response.json();
+      
+      // Handle new API structure: { success: true, data: { nfts, pagination } }
+      const result: WalletNFTsResponse = apiResult.success ? apiResult.data : apiResult;
 
       // Filter out spam/invalid collections
       const filteredNFTs = result.nfts.filter(

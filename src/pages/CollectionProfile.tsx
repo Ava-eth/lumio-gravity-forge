@@ -41,6 +41,7 @@ const CollectionProfile = () => {
   const {
     data: collectionNFTs = [],
     isLoading: nftsLoading,
+    isLoadingMore,
     refetch: refetchNFTs,
   } = useCollectionNFTs(collectionAddress);
   const { followCollection, unfollowCollection, isFollowingCollection, isFollowingMutation, isUnfollowing } =
@@ -403,7 +404,13 @@ const CollectionProfile = () => {
                 ))}
               </div>
 
-              {/* Pagination removed - showing all NFTs */}
+              {/* Loading More Indicator */}
+              {isLoadingMore && (
+                <div className="flex items-center justify-center py-8 text-muted-foreground">
+                  <RefreshCw className="w-5 h-5 mr-2 animate-spin" />
+                  <span>Loading more NFTs in background...</span>
+                </div>
+              )}
             </>
           )}
         </Card>
