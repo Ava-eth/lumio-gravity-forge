@@ -6,6 +6,15 @@ import { useState, useEffect } from 'react';
 
 const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
+// Helper to convert IPFS URLs to HTTP gateway URLs
+const convertIpfsUrl = (url: string | null | undefined): string | null => {
+  if (!url) return null;
+  if (url.startsWith('ipfs://')) {
+    return url.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
+  }
+  return url;
+};
+
 // ERC721 minimal ABI for tokenURI
 const ERC721_ABI = [
   {
@@ -194,7 +203,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
               token_id: parseInt(nft.token_id),
               name: nft.name,
               description: nft.description,
-              image_url: nft.image_url || nft.image,
+              image_url: convertIpfsUrl(nft.image_url || nft.image),
               owner_address: nft.owner_address,
               attributes: nft.attributes,
               isListed: nft.is_listed || false,
