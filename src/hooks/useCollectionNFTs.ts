@@ -161,9 +161,9 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
         console.log(`⚠️ No NFTs in Supabase, trying Indexer API for external collection...`);
         
         try {
-          // Use the correct /index endpoint with pagination
-          const url = `${INDEXER_BASE_URL}/collection/${collectionAddress}/index?limit=100`;
-          console.log(`🌐 Fetching from Indexer API:`, url);
+          // Indexer now supports pagination! Request 100 NFTs (fast response ~50-100ms)
+          const url = `${INDEXER_BASE_URL}/collection/${collectionAddress}/index?page=1&limit=100`;
+          console.log(`🌐 Fetching from Indexer API (paginated):`, url);
           
           const response = await fetch(url);
           console.log(`📡 Indexer API response status:`, response.status);
@@ -175,16 +175,21 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
           }
 
           const result = await response.json();
-          console.log(`📦 Indexer API result:`, {
-            hasNfts: !!result.nfts,
-            nftsCount: result.nfts?.length || 0,
-            totalNfts: result.total_nfts,
-            collectionName: result.collection_name,
-            keys: Object.keys(result)
+          
+          // Handle new paginated response structure: { success, data: { nfts, pagination } }
+          const responseData = result.success ? result.data : result;
+          const nftsArray = responseData.nfts || [];
+          const pagination = responseData.pagination;
+          
+          console.log(`📦 Indexer API result (paginated):`, {
+            success: result.success,
+            nftsCount: nftsArray.length,
+            pagination: pagination,
+            collectionName: responseData.collection_name
           });
 
-          if (result.nfts && result.nfts.length > 0) {
-            const allNFTs = result.nfts.map((nft: any) => ({
+          if (nftsArray.length > 0) {
+            const allNFTs = nftsArray.map((nft: any) => ({
               collection_address: collectionAddress.toLowerCase(),
               token_id: parseInt(nft.token_id),
               name: nft.name,
@@ -196,7 +201,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
               isAuction: false,
             }));
 
-            console.log(`✅ Loaded ${allNFTs.length} NFTs from Indexer (instant display, no blockchain enrichment needed)`);
+            console.log(`✅ Loaded ${allNFTs.length} NFTs from Indexer (page ${pagination?.page || 1}/${pagination?.total_pages || '?'}, total: ${pagination?.total || 'unknown'})`);
             
             // Set all NFTs immediately - indexer already has all data we need
             setProgressiveNFTs(allNFTs);
