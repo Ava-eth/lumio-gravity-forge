@@ -26,9 +26,9 @@ export function SearchResults({ results, onResultClick }: SearchResultsProps) {
         navigate(`/profile/${result.wallet_address}`);
         break;
       case 'collection':
-        // Navigate to collection page if we have collection address
+        // Navigate to collection profile page
         if (result.collection_address) {
-          navigate(`/collections?collection=${result.collection_address}`);
+          navigate(`/collection/${result.collection_address}`);
         }
         break;
     }
