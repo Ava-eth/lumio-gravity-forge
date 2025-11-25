@@ -165,6 +165,8 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
   return useQuery({
     queryKey: ['external-collections', page, limit, verifiedOnly],
     queryFn: async () => {
+      console.log('🌐 useExternalCollections queryFn called with:', { page, limit, verifiedOnly });
+      
       const params = new URLSearchParams({
         page: page.toString(),
         limit: limit.toString(),
@@ -172,9 +174,14 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
       });
 
       try {
-        const response = await fetch(`${INDEXER_BASE_URL}/collections?${params}`, {
+        const url = `${INDEXER_BASE_URL}/collections?${params}`;
+        console.log('📡 Fetching external collections from:', url);
+        
+        const response = await fetch(url, {
           cache: 'no-cache', // Prevent stale cached data
         });
+        
+        console.log('📡 Response status:', response.status, response.statusText);
         
         if (!response.ok) {
           const errorText = await response.text();
@@ -194,7 +201,7 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
         }
         
         const result = await response.json();
-        console.log('📦 External collections API response:', result);
+        console.log('📦 External collections API raw response:', result);
         
         // Handle new API structure: { success: true, data: [...] }
         // Also handle case where API returns array directly or object with collections array
@@ -203,12 +210,15 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
         if (result.success && result.data) {
           // New structure: { success: true, data: { collections: [...] } } or { success: true, data: [...] }
           collections = Array.isArray(result.data) ? result.data : (result.data.collections || result.data);
+          console.log('✅ Parsed from result.data:', collections.length, 'collections');
         } else if (Array.isArray(result)) {
           // Direct array response
           collections = result;
+          console.log('✅ Direct array response:', collections.length, 'collections');
         } else if (result.collections) {
           // Object with collections property
           collections = result.collections;
+          console.log('✅ Parsed from result.collections:', collections.length, 'collections');
         } else {
           console.error('❌ Unexpected API response structure:', result);
           return {
@@ -223,12 +233,14 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
           };
         }
         
-        console.log('✅ Parsed collections:', collections.length);
+        console.log('📊 Total collections before filtering:', collections.length);
 
         // Filter out Invalid/Spam collections if verifiedOnly is true
         const filteredCollections = verifiedOnly 
           ? collections.filter(col => col.name !== 'Invalid/Spam')
           : collections;
+          
+        console.log('📊 Filtered collections:', filteredCollections.length);
 
         // Transform indexer format to marketplace stats format
         const transformedCollections: ExternalCollectionStats[] = filteredCollections.map(col => {
@@ -254,6 +266,8 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
           };
         });
 
+        console.log('✅ Returning', transformedCollections.length, 'transformed collections');
+
         return {
           collections: transformedCollections,
           pagination: {
@@ -265,7 +279,7 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
           },
         };
       } catch (error) {
-        console.error('❌ Error fetching external collections:', error);
+        console.error('❌ Exception in useExternalCollections:', error);
         // Return empty result instead of throwing
         return {
           collections: [],
@@ -283,6 +297,7 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
     gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
     refetchOnWindowFocus: false,
     retry: 1, // Only retry once if it fails
+    enabled: true, // Always enabled
   });
 }
 

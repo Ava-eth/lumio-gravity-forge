@@ -13,6 +13,14 @@ export function useAllCollectionStats() {
   const { data: lumioCollections, isLoading: lumioLoading, error: lumioError } = useBlockchainCollectionStats();
   const { data: externalData, isLoading: externalLoading, error: externalError } = useExternalCollections(1, 100, true);
 
+  console.log('🔍 useAllCollectionStats called');
+  console.log('📊 Lumio collections:', lumioCollections?.length || 0, 'loading:', lumioLoading);
+  console.log('📊 External collections:', externalData?.collections?.length || 0, 'loading:', externalLoading);
+  
+  if (externalError) {
+    console.error('❌ External collections error in useAllCollectionStats:', externalError);
+  }
+
   const combined = useMemo(() => {
     const lumio = (lumioCollections || []).map(col => ({
       ...col,
