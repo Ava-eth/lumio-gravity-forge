@@ -24,22 +24,18 @@ export default function TrendingCollectionsChart() {
   // Use unified data source (Lumio Factory + External Gravity collections)
   const { data: collections, isLoading, error } = useAllCollectionStats();
 
-  // Remove duplicates and sort collections
+  // Remove duplicates but preserve indexer order
   const uniqueCollections = useMemo(() => {
     if (!collections) return [];
 
     // Remove duplicates by collection address
+    // Preserve the original order from the indexer API
     const unique = Array.from(
       new Map(collections.map(c => [c.collection_address, c])).values()
     );
 
-    // Sort by floor price, then listed count
-    return unique.sort((a, b) => {
-      if (b.floor_price !== a.floor_price) return b.floor_price - a.floor_price;
-      if (b.listed_count !== a.listed_count) return b.listed_count - a.listed_count;
-      if (b.total_holders !== a.total_holders) return b.total_holders - a.total_holders;
-      return b.total_supply - a.total_supply;
-    });
+    // Don't sort - keep indexer order which is the correct hierarchy
+    return unique;
   }, [collections]);
 
   // Limit to 5 collections on mobile, show 20 on desktop to match NFTSortedList height
