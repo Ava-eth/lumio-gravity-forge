@@ -73,26 +73,34 @@ export function SearchResults({ results, onResultClick }: SearchResultsProps) {
   return (
     <div className="max-h-96 overflow-y-auto">
       {results.map((result) => (
-        <button
+        <div
           key={`${result.type}-${result.id}`}
           onClick={() => handleResultClick(result)}
-          className="w-full p-3 hover:bg-lumio-surface/50 transition-colors text-left border-b border-border last:border-b-0"
+          className="w-full p-3 hover:bg-lumio-surface/50 transition-colors cursor-pointer border-b border-border last:border-b-0 group"
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleResultClick(result);
+            }
+          }}
         >
-          <div className="flex items-start gap-3">
+          <div className="flex items-start gap-3 pointer-events-none">
             {result.image ? (
               <Avatar className="h-10 w-10 flex-shrink-0">
                 <AvatarImage src={result.image} alt={result.title} />
                 <AvatarFallback>{result.title[0]}</AvatarFallback>
               </Avatar>
             ) : (
-              <div className="h-10 w-10 bg-lumio-surface rounded-full flex items-center justify-center flex-shrink-0">
+              <div className="h-10 w-10 bg-lumio-surface rounded-full flex items-center justify-center flex-shrink-0 group-hover:bg-lumio-surface/70">
                 {getTypeIcon(result.type)}
               </div>
             )}
             
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1">
-                <h4 className="font-medium text-foreground truncate">
+                <h4 className="font-medium text-foreground truncate group-hover:text-primary transition-colors">
                   {result.title}
                 </h4>
                 {result.has_g_domain && result.title.endsWith('.g') && (
@@ -144,7 +152,7 @@ export function SearchResults({ results, onResultClick }: SearchResultsProps) {
               </div>
             </div>
           </div>
-        </button>
+        </div>
       ))}
     </div>
   );
