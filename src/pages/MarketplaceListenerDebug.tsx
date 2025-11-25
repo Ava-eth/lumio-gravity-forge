@@ -1,0 +1,166 @@
+import { useState, useEffect } from 'react';
+import { usePublicClient } from 'wagmi';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { supabase } from '@/integrations/supabase/client';
+import { useMarketplaceEventListener } from '@/hooks/useMarketplaceEventListener';
+import { useExternalMarketplaceItems } from '@/hooks/useExternalMarketplaceItems';
+import { Loader2 } from 'lucide-react';
+
+export default function MarketplaceListenerDebug() {
+  const publicClient = usePublicClient();
+  const { lastProcessedBlock, isProcessing } = useMarketplaceEventListener();
+  const { data: marketplaceItems, isLoading } = useExternalMarketplaceItems();
+  const [currentBlock, setCurrentBlock] = useState<bigint>(0n);
+  const [logs, setLogs] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (publicClient) {
+      publicClient.getBlockNumber().then(setCurrentBlock);
+    }
+  }, [publicClient]);
+
+  const addLog = (message: string) => {
+    setLogs(prev => [`[${new Date().toLocaleTimeString()}] ${message}`, ...prev.slice(0, 19)]);
+  };
+
+  const clearLocalStorage = () => {
+    localStorage.removeItem('marketplace_indexer_last_block');
+    addLog('🗑️ Cleared localStorage - refresh page to rescan last 1000 blocks');
+  };
+
+  const manualSync = async () => {
+    if (!publicClient) return;
+    
+    addLog('🔄 Starting manual sync...');
+    const currentBlock = await publicClient.getBlockNumber();
+    const fromBlock = currentBlock - 100n;
+    
+    addLog(`📡 Fetching events from block ${fromBlock} to ${currentBlock}`);
+    
+    try {
+      const { parseAbiItem } = await import('viem');
+      const { OPEN_MARKET_CONFIG } = await import('@/config/contracts');
+      
+      const listedLogs = await publicClient.getLogs({
+        address: OPEN_MARKET_CONFIG.address,
+        event: parseAbiItem('event ItemListed(uint256 indexed itemId, address indexed collection, uint256 indexed tokenId, address seller, uint256 price, bool isAuction)'),
+        fromBlock,
+        toBlock: currentBlock,
+      });
+      
+      addLog(`✅ Found ${listedLogs.length} ItemListed events`);
+      
+      if (listedLogs.length > 0) {
+        addLog(`📝 Sample event: ${JSON.stringify(listedLogs[0].args, null, 2)}`);
+      }
+    } catch (error: any) {
+      addLog(`❌ Error: ${error.message}`);
+    }
+  };
+
+  const checkDatabase = async () => {
+    addLog('🔍 Checking database...');
+    const { data, error, count } = await supabase
+      .from('external_marketplace_items')
+      .select('*', { count: 'exact' })
+      .limit(5);
+    
+    if (error) {
+      addLog(`❌ Database error: ${error.message}`);
+    } else {
+      addLog(`✅ Found ${count} total items in database`);
+      if (data && data.length > 0) {
+        addLog(`📝 Latest item: ${JSON.stringify(data[0], null, 2)}`);
+      }
+    }
+  };
+
+  return (
+    <div className="container mx-auto py-8 space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Marketplace Event Listener Debug</CardTitle>
+          <CardDescription>Monitor the client-side blockchain event listener</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <p className="text-sm text-muted-foreground">Current Block</p>
+              <p className="text-2xl font-bold">{currentBlock.toString()}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Last Processed Block</p>
+              <p className="text-2xl font-bold">{lastProcessedBlock.toString()}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Status</p>
+              <p className="text-lg font-semibold flex items-center gap-2">
+                {isProcessing ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Processing...
+                  </>
+                ) : (
+                  <>✅ Idle</>
+                )}
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">LocalStorage Block</p>
+              <p className="text-lg font-semibold">
+                {localStorage.getItem('marketplace_indexer_last_block') || 'Not set'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex gap-2">
+            <Button onClick={manualSync}>Manual Sync (Last 100 Blocks)</Button>
+            <Button onClick={checkDatabase} variant="outline">Check Database</Button>
+            <Button onClick={clearLocalStorage} variant="destructive">Clear & Rescan</Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Database Items ({marketplaceItems?.length || 0})</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <p className="text-muted-foreground">Loading...</p>
+          ) : marketplaceItems && marketplaceItems.length > 0 ? (
+            <div className="space-y-2 max-h-96 overflow-auto">
+              {marketplaceItems.map((item) => (
+                <div key={item.id} className="p-3 bg-muted rounded-lg text-sm">
+                  <div className="font-mono text-xs">{item.collection_address}</div>
+                  <div>Token #{item.token_id} - {item.price} G - {item.listing_type}</div>
+                  <div className="text-muted-foreground">
+                    Seller: {item.seller_address.slice(0, 6)}...{item.seller_address.slice(-4)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-muted-foreground">No items found yet</p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Console Logs</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="bg-black text-green-400 p-4 rounded-lg font-mono text-xs space-y-1 max-h-96 overflow-auto">
+            {logs.length === 0 ? (
+              <p className="text-muted-foreground">No logs yet. Click buttons above to debug.</p>
+            ) : (
+              logs.map((log, i) => <div key={i}>{log}</div>)
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
