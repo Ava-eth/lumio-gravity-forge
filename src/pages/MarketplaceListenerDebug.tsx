@@ -50,52 +50,66 @@ export default function MarketplaceListenerDebug() {
       addLog(`📡 Using Gravity RPC to fetch events...`);
       
       // Fetch events one by one to see which one fails
-      addLog('🔍 Fetching ItemListed events...');
+      addLog('🔍 Fetching Listed events...');
       const listedLogs = await publicClient.getLogs({
         address: OPEN_MARKET_CONFIG.address,
-        event: parseAbiItem('event ItemListed(uint256 indexed itemId, address indexed collection, uint256 indexed tokenId, address seller, uint256 price, bool isAuction)'),
+        event: parseAbiItem('event Listed(address indexed seller, address indexed token, uint256 indexed tokenId, address payToken, uint256 pricePerUnit, uint256 amount, uint256 expiresAt)'),
         fromBlock,
         toBlock,
       });
-      addLog(`   Found ${listedLogs.length} ItemListed events`);
+      addLog(`   Found ${listedLogs.length} Listed events`);
       
-      addLog('🔍 Fetching ItemSold events...');
+      addLog('🔍 Fetching Bought events...');
       const soldLogs = await publicClient.getLogs({
         address: OPEN_MARKET_CONFIG.address,
-        event: parseAbiItem('event ItemSold(uint256 indexed itemId, address indexed collection, uint256 indexed tokenId, address seller, address buyer, uint256 price)'),
+        event: parseAbiItem('event Bought(address indexed buyer, address indexed seller, address indexed token, uint256 tokenId, address payToken, uint256 totalPrice, uint256 quantity)'),
         fromBlock,
         toBlock,
       });
-      addLog(`   Found ${soldLogs.length} ItemSold events`);
+      addLog(`   Found ${soldLogs.length} Bought events`);
       
-      addLog('🔍 Fetching ItemDelisted events...');
-      const delistedLogs = await publicClient.getLogs({
+      addLog('🔍 Fetching Canceled events...');
+      const canceledLogs = await publicClient.getLogs({
         address: OPEN_MARKET_CONFIG.address,
-        event: parseAbiItem('event ItemDelisted(uint256 indexed itemId, address indexed collection, uint256 indexed tokenId, address seller)'),
+        event: parseAbiItem('event Canceled(address indexed seller, uint256 indexed listId)'),
         fromBlock,
         toBlock,
       });
-      addLog(`   Found ${delistedLogs.length} ItemDelisted events`);
+      addLog(`   Found ${canceledLogs.length} Canceled events`);
       
-      addLog(`✅ Total: ${listedLogs.length} listed, ${soldLogs.length} sold, ${delistedLogs.length} delisted`);
+      addLog('🔍 Fetching AuctionCreated events...');
+      const auctionLogs = await publicClient.getLogs({
+        address: OPEN_MARKET_CONFIG.address,
+        event: parseAbiItem('event AuctionCreated(address indexed seller, uint256 indexed auctionId, address indexed token, uint256 tokenId, uint256 minBid, uint256 endTime, uint256 amount)'),
+        fromBlock,
+        toBlock,
+      });
+      addLog(`   Found ${auctionLogs.length} AuctionCreated events`);
+      
+      addLog(`✅ Total: ${listedLogs.length} listed, ${soldLogs.length} bought, ${canceledLogs.length} canceled, ${auctionLogs.length} auctions`);
       
       // Show all events
       listedLogs.forEach((event: any, i: number) => {
-        addLog(`📝 Listed #${i+1}: Collection ${event.args.collection}, Token #${event.args.tokenId}, Price ${formatEther(event.args.price)} G`);
+        addLog(`📝 Listed #${i+1}: Collection ${event.args.token}, Token #${event.args.tokenId}, Price ${formatEther(event.args.pricePerUnit)} G`);
         addLog(`   Block: ${event.blockNumber}, TxHash: ${event.transactionHash}`);
       });
       
       soldLogs.forEach((event: any, i: number) => {
-        addLog(`💰 Sold #${i+1}: Collection ${event.args.collection}, Token #${event.args.tokenId}, Price ${formatEther(event.args.price)} G`);
+        addLog(`💰 Bought #${i+1}: Collection ${event.args.token}, Token #${event.args.tokenId}, Price ${formatEther(event.args.totalPrice)} G`);
         addLog(`   Block: ${event.blockNumber}, TxHash: ${event.transactionHash}`);
       });
       
-      delistedLogs.forEach((event: any, i: number) => {
-        addLog(`🗑️ Delisted #${i+1}: Collection ${event.args.collection}, Token #${event.args.tokenId}`);
+      canceledLogs.forEach((event: any, i: number) => {
+        addLog(`🗑️ Canceled #${i+1}: ListID ${event.args.listId}, Seller ${event.args.seller}`);
         addLog(`   Block: ${event.blockNumber}, TxHash: ${event.transactionHash}`);
       });
       
-      if (listedLogs.length === 0 && soldLogs.length === 0 && delistedLogs.length === 0) {
+      auctionLogs.forEach((event: any, i: number) => {
+        addLog(`🎯 Auction #${i+1}: Collection ${event.args.token}, Token #${event.args.tokenId}, MinBid ${formatEther(event.args.minBid)} G`);
+        addLog(`   Block: ${event.blockNumber}, TxHash: ${event.transactionHash}`);
+      });
+      
+      if (listedLogs.length === 0 && soldLogs.length === 0 && canceledLogs.length === 0 && auctionLogs.length === 0) {
         addLog('⚠️ No events found in this block range');
         addLog('💡 This means either:');
         addLog('   1. Wrong block range (check transaction on Gravity Explorer)');
@@ -107,10 +121,10 @@ export default function MarketplaceListenerDebug() {
         // Write to database
         for (const event of listedLogs) {
           const { error } = await supabase.from('external_marketplace_items').upsert({
-            collection_address: event.args.collection.toLowerCase(),
+            collection_address: event.args.token.toLowerCase(),
             token_id: event.args.tokenId.toString(),
-            price: formatEther(event.args.price),
-            listing_type: event.args.isAuction ? 'auction' : 'fixed',
+            price: formatEther(event.args.pricePerUnit),
+            listing_type: 'fixed',
             seller_address: event.args.seller.toLowerCase(),
             marketplace_name: 'openmarket',
             is_active: true,
@@ -124,7 +138,30 @@ export default function MarketplaceListenerDebug() {
           if (error) {
             addLog(`❌ Failed to write to database: ${error.message}`);
           } else {
-            addLog(`✅ Written to database: ${event.args.collection} #${event.args.tokenId}`);
+            addLog(`✅ Written to database: ${event.args.token} #${event.args.tokenId}`);
+          }
+        }
+        
+        for (const event of auctionLogs) {
+          const { error } = await supabase.from('external_marketplace_items').upsert({
+            collection_address: event.args.token.toLowerCase(),
+            token_id: event.args.tokenId.toString(),
+            price: formatEther(event.args.minBid),
+            listing_type: 'auction',
+            seller_address: event.args.seller.toLowerCase(),
+            marketplace_name: 'openmarket',
+            is_active: true,
+            transaction_hash: event.transactionHash,
+            block_number: Number(event.blockNumber),
+            updated_at: new Date().toISOString(),
+          }, {
+            onConflict: 'collection_address,token_id',
+          });
+          
+          if (error) {
+            addLog(`❌ Failed to write auction to database: ${error.message}`);
+          } else {
+            addLog(`✅ Written auction to database: ${event.args.token} #${event.args.tokenId}`);
           }
         }
       }
