@@ -249,6 +249,8 @@ export function useMarketplaceEventListener() {
           try {
             const { seller, listId } = log.args as any;
             
+            console.log(`🗑️ Processing Canceled event: listId=${listId}, seller=${seller}, block=${log.blockNumber}`);
+            
             // Query the contract to get the exact NFT that was canceled
             let canceledCollection: string | null = null;
             let canceledTokenId: string | null = null;
@@ -261,29 +263,36 @@ export function useMarketplaceEventListener() {
                 args: [listId],
               }) as any;
               
-              if (listingData && listingData.token && listingData.tokenId !== undefined) {
+              console.log(`📋 Contract returned for listId ${listId}:`, listingData);
+              
+              // Check if listing data is valid (not deleted)
+              // If deleted, contract returns zero address
+              if (listingData && listingData.token && listingData.token !== '0x0000000000000000000000000000000000000000' && listingData.tokenId !== undefined) {
                 canceledCollection = listingData.token.toLowerCase();
                 canceledTokenId = listingData.tokenId.toString();
                 console.log(`📍 Canceled listId ${listId} maps to: ${canceledCollection} #${canceledTokenId}`);
+              } else {
+                console.warn(`⚠️ Listing ${listId} already deleted from contract (zero address returned)`);
               }
             } catch (contractError) {
-              console.warn(`⚠️ Could not query listing ${listId} from contract (might be already deleted):`, contractError);
-              // If we can't query the contract, the listing was likely already deleted
-              // In this case, we'll fall back to checking all seller's active listings
+              console.warn(`⚠️ Could not query listing ${listId} from contract:`, contractError);
             }
             
             if (canceledCollection && canceledTokenId) {
               // We know exactly which NFT was canceled - update only that one
               const { data: existing } = await supabase
                 .from('external_marketplace_items')
-                .select('block_number')
+                .select('block_number, is_active, listing_status')
                 .eq('collection_address', canceledCollection)
                 .eq('token_id', canceledTokenId)
                 .single();
               
+              console.log(`📊 Existing data: block=${existing?.block_number}, is_active=${existing?.is_active}, status=${existing?.listing_status}`);
+              console.log(`🔍 Event block: ${log.blockNumber}, Will update: ${!existing || Number(log.blockNumber) > (existing.block_number || 0)}`);
+              
               // Only cancel if this event is newer than existing data
               if (!existing || Number(log.blockNumber) > (existing.block_number || 0)) {
-                const { error: updateError } = await supabase
+                const { error: updateError, data: updateResult } = await supabase
                   .from('external_marketplace_items')
                   .update({ 
                     is_active: false,
@@ -292,13 +301,15 @@ export function useMarketplaceEventListener() {
                     updated_at: new Date().toISOString(),
                   })
                   .eq('collection_address', canceledCollection)
-                  .eq('token_id', canceledTokenId);
+                  .eq('token_id', canceledTokenId)
+                  .select();
 
                 if (updateError) {
-                  console.error(`❌ Failed to update canceled listing ${canceledCollection}/#${canceledTokenId}:`, updateError);
+                  console.error(`❌ Update ERROR:`, updateError);
                   throw updateError;
                 }
 
+                console.log(`✅ UPDATE SUCCESS! Result:`, updateResult);
                 console.log(`✅ Marked as cancelled: ${canceledCollection}/#${canceledTokenId} at block ${log.blockNumber}`);
 
                 // Record delist activity
