@@ -51,7 +51,7 @@ async function fetchNFTMetadataViaRPC(
       abi: ERC721_ABI,
       functionName: 'tokenURI',
       args: [BigInt(tokenId)],
-    });
+    } as any) as string;
 
     if (!tokenURI) return '';
 
