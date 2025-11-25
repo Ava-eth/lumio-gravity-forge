@@ -17,6 +17,7 @@ import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
 import { parseEther } from "viem";
 import { toast } from "sonner";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 
 const Collections = () => {
   const { listings, auctions, loading } = useAllMarketplaceListings();
@@ -189,31 +190,43 @@ const Collections = () => {
           {isLoadingAll ? (
             <ShimmerGrid count={8} variant="nft" columns={4} />
           ) : hasListedNFTs ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-              {combinedListings.map((listing) => (
-                <div
-                  key={`${listing.collection}-${listing.tokenId.toString()}`}
-                  className="border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card"
-                >
-                  <img 
-                    src={listing.metadata?.image || '/placeholder.svg'} 
-                    alt={listing.metadata?.name || `NFT #${listing.tokenId.toString()}`} 
-                    className="w-full h-56 object-cover" 
-                  />
-                  <div className="p-6 space-y-2">
-                    <h3 className="font-bold text-lg truncate">
-                      {listing.metadata?.name}
-                    </h3>
-                    <p className="text-sm text-muted-foreground truncate">
-                      {listing.metadata?.description}
-                    </p>
-                    <p className="text-sm font-semibold text-primary">
-                      {formatEther(listing.price)} G
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <Carousel
+              opts={{
+                align: "start",
+                loop: true,
+              }}
+              className="w-full"
+            >
+              <CarouselContent className="-ml-4">
+                {combinedListings.map((listing) => (
+                  <CarouselItem 
+                    key={`${listing.collection}-${listing.tokenId.toString()}`}
+                    className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"
+                  >
+                    <div className="border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card">
+                      <img 
+                        src={listing.metadata?.image || '/placeholder.svg'} 
+                        alt={listing.metadata?.name || `NFT #${listing.tokenId.toString()}`} 
+                        className="w-full h-56 object-cover" 
+                      />
+                      <div className="p-6 space-y-2">
+                        <h3 className="font-bold text-lg truncate">
+                          {listing.metadata?.name}
+                        </h3>
+                        <p className="text-sm text-muted-foreground truncate">
+                          {listing.metadata?.description}
+                        </p>
+                        <p className="text-sm font-semibold text-primary">
+                          {formatEther(listing.price)} G
+                        </p>
+                      </div>
+                    </div>
+                  </CarouselItem>
+                ))}
+              </CarouselContent>
+              <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
+              <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
+            </Carousel>
           ) : (
             <p className="text-center text-muted-foreground">No NFTs listed for sale yet.</p>
           )}
@@ -229,26 +242,40 @@ const Collections = () => {
           {loading ? (
             <ShimmerGrid count={6} variant="auction" columns={4} />
           ) : hasAuctions ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6">
-              {combinedAuctions.map((auction) => (
-                <AuctionCardWithTimer
-                  key={`${auction.marketplace}-${auction.collection}-${auction.tokenId.toString()}`}
-                  auction={auction}
-                  onBidClick={(auction) => {
-                    setSelectedAuction(auction);
-                    setBidDialogOpen(true);
-                  }}
-                  bidDialogOpen={bidDialogOpen}
-                  selectedAuction={selectedAuction}
-                  setBidDialogOpen={setBidDialogOpen}
-                  setSelectedAuction={setSelectedAuction}
-                  bidAmount={bidAmount}
-                  setBidAmount={setBidAmount}
-                  handlePlaceBid={handlePlaceBid}
-                  isPending={marketplace.isPending || openMarketplace.isPending}
-                />
-              ))}
-            </div>
+            <Carousel
+              opts={{
+                align: "start",
+                loop: true,
+              }}
+              className="w-full"
+            >
+              <CarouselContent className="-ml-4">
+                {combinedAuctions.map((auction) => (
+                  <CarouselItem
+                    key={`${auction.marketplace}-${auction.collection}-${auction.tokenId.toString()}`}
+                    className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"
+                  >
+                    <AuctionCardWithTimer
+                      auction={auction}
+                      onBidClick={(auction) => {
+                        setSelectedAuction(auction);
+                        setBidDialogOpen(true);
+                      }}
+                      bidDialogOpen={bidDialogOpen}
+                      selectedAuction={selectedAuction}
+                      setBidDialogOpen={setBidDialogOpen}
+                      setSelectedAuction={setSelectedAuction}
+                      bidAmount={bidAmount}
+                      setBidAmount={setBidAmount}
+                      handlePlaceBid={handlePlaceBid}
+                      isPending={marketplace.isPending || openMarketplace.isPending}
+                    />
+                  </CarouselItem>
+                ))}
+              </CarouselContent>
+              <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
+              <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
+            </Carousel>
           ) : (
             <p className="text-center text-muted-foreground">No active auctions yet.</p>
           )}
