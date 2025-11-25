@@ -212,11 +212,11 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
 
             console.log(`✅ Loaded ${allNFTs.length} NFTs from Indexer (page ${pagination?.page || 1}/${pagination?.total_pages || '?'}, total: ${pagination?.total || 'unknown'})`);
             
-            // Set all NFTs immediately - indexer already has all data we need
+            // Set all NFTs immediately first
             setProgressiveNFTs(allNFTs);
 
-            // Skip blockchain enrichment for external collections - indexer data is sufficient
-            // This prevents slow individual RPC calls for each NFT
+            // Enrich NFTs without images via RPC in background
+            enrichWithBlockchainMetadata(allNFTs, 30); // Fetch first 30 missing images
 
             return allNFTs;
           }
