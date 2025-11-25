@@ -63,23 +63,31 @@ export default function TrendingCollectionsChart() {
     );
   }
 
-  // Handle error state
+  // Handle error state - but still show data if we have any
   if (error) {
     console.error('Collection statistics error:', error);
-    return (
-      <section className="relative py-6 space-y-4">
-        <div className="text-left mb-6">
-          <h2 className="text-2xl font-bold text-foreground flex items-center gap-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
-            <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6" />
-            Collection Statistics
-          </h2>
-        </div>
-        <div className="text-center py-12">
-          <p className="text-red-500 mb-2">Error loading collection data</p>
-          <p className="text-sm text-muted-foreground">{error || 'Please try again later'}</p>
-        </div>
-      </section>
-    );
+    
+    // If we still have collections data despite the error, show it
+    if (uniqueCollections && uniqueCollections.length > 0) {
+      console.log('⚠️ Showing collections despite error (likely external API issue)');
+      // Continue to render normally
+    } else {
+      // Only show error state if we have no data at all
+      return (
+        <section className="relative py-6 space-y-4">
+          <div className="text-left mb-6">
+            <h2 className="text-2xl font-bold text-foreground flex items-center gap-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
+              <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6" />
+              Collection Statistics
+            </h2>
+          </div>
+          <div className="text-center py-12">
+            <p className="text-red-500 mb-2">Error loading collection data</p>
+            <p className="text-sm text-muted-foreground">{error || 'Please try again later'}</p>
+          </div>
+        </section>
+      );
+    }
   }
 
   if (!uniqueCollections || uniqueCollections.length === 0) {

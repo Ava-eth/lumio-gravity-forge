@@ -171,62 +171,118 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
         verified_only: verifiedOnly.toString(),
       });
 
-      const response = await fetch(`${INDEXER_BASE_URL}/collections?${params}`, {
-        cache: 'no-cache', // Prevent stale cached data
-      });
-      
-      if (!response.ok) {
-        throw new Error('Failed to fetch external collections');
-      }
-      
-      const result = await response.json();
-      
-      // Handle new API structure: { success: true, data: [...] }
-      const collections: IndexerCollectionsResponse = result.success ? result.data : result;
-
-      // Filter out Invalid/Spam collections if verifiedOnly is true
-      const filteredCollections = verifiedOnly 
-        ? collections.filter(col => col.name !== 'Invalid/Spam')
-        : collections;
-
-      // Transform indexer format to marketplace stats format
-      const transformedCollections: ExternalCollectionStats[] = filteredCollections.map(col => {
-        const collectionImage = convertIpfsUrl(col.image_url) || '';
+      try {
+        const response = await fetch(`${INDEXER_BASE_URL}/collections?${params}`, {
+          cache: 'no-cache', // Prevent stale cached data
+        });
         
-        return {
-          collection_address: col.contract_address,
-          collection_name: col.name,
-          collection_image: collectionImage,
-          floor_price: 0,
-          total_volume: 0,
-          volume_24h: 0,
-          volume_7d: 0,
-          volume_change_24h: 0,
-          volume_change_7d: 0,
-          total_supply: col.total_supply,
-          total_holders: col.stats?.unique_holders || 0,
-          total_sales: 0,
-          listed_count: col.stats?.listed_count || 0,
-          avg_price: 0,
-          highest_sale: 0,
-          is_verified: col.is_verified || false,
-        };
-      });
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error('❌ External collections API error:', errorText);
+          
+          // Return empty result instead of throwing to prevent UI breaking
+          return {
+            collections: [],
+            pagination: {
+              page,
+              limit,
+              total: 0,
+              total_pages: 0,
+              has_more: false,
+            },
+          };
+        }
+        
+        const result = await response.json();
+        console.log('📦 External collections API response:', result);
+        
+        // Handle new API structure: { success: true, data: [...] }
+        // Also handle case where API returns array directly or object with collections array
+        let collections: IndexerCollectionsResponse;
+        
+        if (result.success && result.data) {
+          // New structure: { success: true, data: { collections: [...] } } or { success: true, data: [...] }
+          collections = Array.isArray(result.data) ? result.data : (result.data.collections || result.data);
+        } else if (Array.isArray(result)) {
+          // Direct array response
+          collections = result;
+        } else if (result.collections) {
+          // Object with collections property
+          collections = result.collections;
+        } else {
+          console.error('❌ Unexpected API response structure:', result);
+          return {
+            collections: [],
+            pagination: {
+              page,
+              limit,
+              total: 0,
+              total_pages: 0,
+              has_more: false,
+            },
+          };
+        }
+        
+        console.log('✅ Parsed collections:', collections.length);
 
-      return {
-        collections: transformedCollections,
-        pagination: {
-          page,
-          limit,
-          total: transformedCollections.length,
-          total_pages: 1,
-          has_more: false,
-        },
-      };
+        // Filter out Invalid/Spam collections if verifiedOnly is true
+        const filteredCollections = verifiedOnly 
+          ? collections.filter(col => col.name !== 'Invalid/Spam')
+          : collections;
+
+        // Transform indexer format to marketplace stats format
+        const transformedCollections: ExternalCollectionStats[] = filteredCollections.map(col => {
+          const collectionImage = convertIpfsUrl(col.image_url) || '';
+          
+          return {
+            collection_address: col.contract_address,
+            collection_name: col.name,
+            collection_image: collectionImage,
+            floor_price: 0,
+            total_volume: 0,
+            volume_24h: 0,
+            volume_7d: 0,
+            volume_change_24h: 0,
+            volume_change_7d: 0,
+            total_supply: col.total_supply,
+            total_holders: col.stats?.unique_holders || 0,
+            total_sales: 0,
+            listed_count: col.stats?.listed_count || 0,
+            avg_price: 0,
+            highest_sale: 0,
+            is_verified: col.is_verified || false,
+          };
+        });
+
+        return {
+          collections: transformedCollections,
+          pagination: {
+            page,
+            limit,
+            total: transformedCollections.length,
+            total_pages: 1,
+            has_more: false,
+          },
+        };
+      } catch (error) {
+        console.error('❌ Error fetching external collections:', error);
+        // Return empty result instead of throwing
+        return {
+          collections: [],
+          pagination: {
+            page,
+            limit,
+            total: 0,
+            total_pages: 0,
+            has_more: false,
+          },
+        };
+      }
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
     gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
     refetchOnWindowFocus: false,
+    retry: 1, // Only retry once if it fails
   });
 }
 
