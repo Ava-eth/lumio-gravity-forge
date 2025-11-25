@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { createPublicClient, http } from 'viem';
 import { gravityChain } from '@/config/wagmi';
-import { useState, useEffect } from 'react';
 
 const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
@@ -160,9 +159,7 @@ type IndexerCollectionsResponse = IndexerCollection[];
  * These are Gravity blockchain NFT collections that can be listed on Open Marketplace
  */
 export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true) {
-  const [enrichedCollections, setEnrichedCollections] = useState<ExternalCollectionStats[]>([]);
-
-  const query = useQuery({
+  return useQuery({
     queryKey: ['external-collections', page, limit, verifiedOnly],
     queryFn: async () => {
       const params = new URLSearchParams({
@@ -185,7 +182,6 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
         : collections;
 
       // Transform indexer format to marketplace stats format
-      // Return immediately with indexer images, don't block on RPC
       const transformedCollections: ExternalCollectionStats[] = filteredCollections.map(col => {
         const collectionImage = convertIpfsUrl(col.image_url) || '';
         
@@ -209,14 +205,6 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
         };
       });
 
-      // Initialize enriched collections
-      setEnrichedCollections(transformedCollections);
-
-      // Enrich missing images in background (non-blocking)
-      setTimeout(() => {
-        enrichCollectionImages(transformedCollections);
-      }, 0);
-
       return {
         collections: transformedCollections,
         pagination: {
@@ -228,68 +216,10 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
         },
       };
     },
-    staleTime: 5 * 60 * 1000, // 5 minutes - longer cache since RPC calls are expensive
+    staleTime: 5 * 60 * 1000, // 5 minutes
     gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
-    refetchOnWindowFocus: false, // Don't refetch on window focus
+    refetchOnWindowFocus: false,
   });
-
-  // Background enrichment function
-  const enrichCollectionImages = async (collections: ExternalCollectionStats[]) => {
-    const collectionsNeedingImages = collections.filter(col => !col.collection_image);
-    
-    if (collectionsNeedingImages.length === 0) return;
-
-    console.log(`🖼️ Enriching ${collectionsNeedingImages.length} collections with missing images...`);
-
-    // Process in batches to avoid overwhelming RPC
-    const BATCH_SIZE = 3;
-    
-    for (let i = 0; i < collectionsNeedingImages.length; i += BATCH_SIZE) {
-      const batch = collectionsNeedingImages.slice(i, i + BATCH_SIZE);
-      
-      const batchResults = await Promise.all(
-        batch.map(async (col) => {
-          try {
-            const image = await fetchFirstNFTImage(col.collection_address);
-            return { address: col.collection_address, image };
-          } catch (error) {
-            return { address: col.collection_address, image: '' };
-          }
-        })
-      );
-
-      // Update enriched collections state
-      setEnrichedCollections(prev => {
-        const updated = [...prev];
-        batchResults.forEach(result => {
-          if (result.image) {
-            const index = updated.findIndex(c => c.collection_address === result.address);
-            if (index !== -1) {
-              updated[index] = {
-                ...updated[index],
-                collection_image: result.image,
-              };
-            }
-          }
-        });
-        return updated;
-      });
-
-      // Small delay between batches
-      if (i + BATCH_SIZE < collectionsNeedingImages.length) {
-        await new Promise(resolve => setTimeout(resolve, 500));
-      }
-    }
-
-    console.log(`✅ Enriched collections with blockchain images`);
-  };
-
-  return {
-    ...query,
-    data: enrichedCollections.length > 0 
-      ? { collections: enrichedCollections, pagination: query.data?.pagination || { page, limit, total: 0, total_pages: 1, has_more: false } }
-      : query.data,
-  };
 }
 
 /**
@@ -336,8 +266,14 @@ export function useExternalCollection(collectionAddress: string | undefined) {
 
       const col: IndexerCollection = await response.json();
 
-      // Return indexer image immediately - use lazy hook for RPC fallback if needed
-      const collectionImage = convertIpfsUrl(col.image_url) || '';
+      // Try indexer image first
+      let collectionImage = convertIpfsUrl(col.image_url) || '';
+
+      // If no image from indexer, try RPC fallback
+      if (!collectionImage) {
+        console.log(`No indexer image for ${col.name}, trying RPC fallback...`);
+        collectionImage = await fetchFirstNFTImage(col.contract_address);
+      }
 
       // Transform to marketplace stats format
       const stats: ExternalCollectionStats = {
