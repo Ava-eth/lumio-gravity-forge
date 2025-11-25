@@ -78,7 +78,10 @@ async function fetchFirstNFTImage(collectionAddress: string): Promise<string> {
   try {
     // Try indexer first
     const response = await fetch(
-      `${INDEXER_BASE_URL}/collection/${collectionAddress}/index?page=1&limit=1`
+      `${INDEXER_BASE_URL}/collection/${collectionAddress}/nfts?page=1&limit=1`,
+      {
+        cache: 'no-cache', // Prevent stale cached data
+      }
     );
     
     if (response.ok) {
@@ -168,13 +171,18 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
         verified_only: verifiedOnly.toString(),
       });
 
-      const response = await fetch(`${INDEXER_BASE_URL}/collections?${params}`);
+      const response = await fetch(`${INDEXER_BASE_URL}/collections?${params}`, {
+        cache: 'no-cache', // Prevent stale cached data
+      });
       
       if (!response.ok) {
         throw new Error('Failed to fetch external collections');
       }
       
-      const collections: IndexerCollectionsResponse = await response.json();
+      const result = await response.json();
+      
+      // Handle new API structure: { success: true, data: [...] }
+      const collections: IndexerCollectionsResponse = result.success ? result.data : result;
 
       // Filter out Invalid/Spam collections if verifiedOnly is true
       const filteredCollections = verifiedOnly 
@@ -256,7 +264,10 @@ export function useExternalCollection(collectionAddress: string | undefined) {
       if (!collectionAddress) return null;
 
       const response = await fetch(
-        `${INDEXER_BASE_URL}/collection/${collectionAddress}`
+        `${INDEXER_BASE_URL}/collection/${collectionAddress}`,
+        {
+          cache: 'no-cache', // Prevent stale cached data
+        }
       );
 
       if (!response.ok) {
