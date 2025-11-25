@@ -5,9 +5,10 @@ import { HorizontalNFTGrid } from "@/components/collections/HorizontalNFTGrid";
 import { useAllMarketplaceListings } from "@/hooks/useAllMarketplaceListings";
 import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
 import { useOpenMarketAuctions } from "@/hooks/useOpenMarketAuctions";
+import { useAllCollectionStats } from "@/hooks/useAllCollectionStats";
 import { formatEther } from "viem";
 import { Button } from "@/components/ui/button";
-import { Gavel, ShoppingCart, Clock } from "lucide-react";
+import { Gavel, ShoppingCart, Clock, TrendingUp } from "lucide-react";
 import { useAuctionTimer } from "@/hooks/useAuctionTimer";
 import { AuctionCardWithTimer } from "@/components/collections/AuctionCardWithTimer";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -18,7 +19,10 @@ import { parseEther } from "viem";
 import { toast } from "sonner";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
+import { Badge } from "@/components/ui/badge";
+import { useNavigate } from "react-router-dom";
 const Collections = () => {
+  const navigate = useNavigate();
   const {
     listings,
     auctions,
@@ -32,6 +36,7 @@ const Collections = () => {
     auctions: openMarketAuctions,
     loading: openAuctionsLoading
   } = useOpenMarketAuctions();
+  const { data: allCollections, isLoading: collectionsLoading } = useAllCollectionStats();
   const marketplace = useMarketplace();
   const openMarketplace = useOpenMarketplace();
 
@@ -202,6 +207,52 @@ const Collections = () => {
               <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
               <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
             </Carousel> : <p className="text-center text-muted-foreground">No active auctions yet.</p>}
+        </div>
+
+        {/* Popular Collections */}
+        <div className="space-y-6">
+          <h2 className="text-xl font-semibold text-foreground flex items-center gap-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
+            <TrendingUp className="w-5 h-5" />
+            Popular Collections
+          </h2>
+
+          {collectionsLoading ? <ShimmerGrid count={8} variant="nft" columns={4} /> : allCollections && allCollections.length > 0 ? <Carousel opts={{
+          align: "start",
+          loop: true
+        }} className="w-full">
+              <CarouselContent className="-ml-4">
+                {allCollections.map(collection => <CarouselItem key={collection.collection_address} className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4">
+                    <div onClick={() => navigate(`/collection/${collection.collection_address}`)} className="border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card cursor-pointer">
+                      {collection.collection_image ? <img src={collection.collection_image} alt={collection.collection_name} className="w-full h-56 object-cover" /> : <div className="w-full h-56 bg-primary/20 flex items-center justify-center">
+                          <TrendingUp className="w-12 h-12 text-muted-foreground" />
+                        </div>}
+                      <div className="p-6 space-y-2">
+                        <div className="flex items-center gap-2 mb-1">
+                          <h3 className="font-bold text-lg truncate flex-1">
+                            {collection.collection_name}
+                          </h3>
+                          {collection.is_verified && <img src="https://imgur.com/2OGgRaf.png" alt="Verified Collection" className="h-5 w-5 shrink-0" />}
+                          {'collection_type' in collection && collection.collection_type === 'external' && <Badge variant="outline" className="text-[8px] px-1.5 py-0 h-4 border-blue-500/30 bg-blue-500/10 text-blue-400">
+                              Gravity
+                            </Badge>}
+                        </div>
+                        <div className="flex justify-between items-center text-sm">
+                          <span className="text-muted-foreground">Floor Price:</span>
+                          <span className="font-semibold text-primary">
+                            {typeof collection.floor_price === "number" && collection.floor_price > 0 ? `${collection.floor_price.toFixed(2)} G` : "—"}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center text-sm">
+                          <span className="text-muted-foreground">Total Supply:</span>
+                          <span className="font-semibold">{collection.total_supply || 0}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </CarouselItem>)}
+              </CarouselContent>
+              <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
+              <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
+            </Carousel> : <p className="text-center text-muted-foreground">No collections found.</p>}
         </div>
       </main>
 
