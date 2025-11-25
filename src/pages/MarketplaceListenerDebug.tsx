@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { usePublicClient } from 'wagmi';
+import { parseAbiItem, formatEther } from 'viem';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useMarketplaceEventListener } from '@/hooks/useMarketplaceEventListener';
 import { useExternalMarketplaceItems } from '@/hooks/useExternalMarketplaceItems';
+import { OPEN_MARKET_CONFIG } from '@/config/contracts';
 import { Loader2 } from 'lucide-react';
 
 export default function MarketplaceListenerDebug() {
@@ -34,28 +36,62 @@ export default function MarketplaceListenerDebug() {
     
     addLog('🔄 Starting manual sync...');
     const currentBlock = await publicClient.getBlockNumber();
-    const fromBlock = currentBlock - 100n;
+    const fromBlock = currentBlock - 1000n; // Scan last 1000 blocks
     
-    addLog(`📡 Fetching events from block ${fromBlock} to ${currentBlock}`);
+    addLog(`📡 Fetching events from block ${fromBlock} to ${currentBlock} (1000 blocks)`);
     
     try {
-      const { parseAbiItem } = await import('viem');
-      const { OPEN_MARKET_CONFIG } = await import('@/config/contracts');
+      addLog(`📍 OpenMarket address: ${OPEN_MARKET_CONFIG.address}`);
       
-      const listedLogs = await publicClient.getLogs({
-        address: OPEN_MARKET_CONFIG.address,
-        event: parseAbiItem('event ItemListed(uint256 indexed itemId, address indexed collection, uint256 indexed tokenId, address seller, uint256 price, bool isAuction)'),
-        fromBlock,
-        toBlock: currentBlock,
-      });
+      // Fetch all event types
+      const [listedLogs, soldLogs, delistedLogs] = await Promise.all([
+        publicClient.getLogs({
+          address: OPEN_MARKET_CONFIG.address,
+          event: parseAbiItem('event ItemListed(uint256 indexed itemId, address indexed collection, uint256 indexed tokenId, address seller, uint256 price, bool isAuction)'),
+          fromBlock,
+          toBlock: currentBlock,
+        }),
+        publicClient.getLogs({
+          address: OPEN_MARKET_CONFIG.address,
+          event: parseAbiItem('event ItemSold(uint256 indexed itemId, address indexed collection, uint256 indexed tokenId, address seller, address buyer, uint256 price)'),
+          fromBlock,
+          toBlock: currentBlock,
+        }),
+        publicClient.getLogs({
+          address: OPEN_MARKET_CONFIG.address,
+          event: parseAbiItem('event ItemDelisted(uint256 indexed itemId, address indexed collection, uint256 indexed tokenId, address seller)'),
+          fromBlock,
+          toBlock: currentBlock,
+        }),
+      ]);
       
-      addLog(`✅ Found ${listedLogs.length} ItemListed events`);
+      addLog(`✅ Found ${listedLogs.length} ItemListed, ${soldLogs.length} ItemSold, ${delistedLogs.length} ItemDelisted events`);
       
       if (listedLogs.length > 0) {
-        addLog(`📝 Sample event: ${JSON.stringify(listedLogs[0].args, null, 2)}`);
+        const event = listedLogs[0];
+        addLog(`📝 Listed: Collection ${event.args.collection}, Token #${event.args.tokenId}, Price ${formatEther(event.args.price)} G`);
+        addLog(`   Block: ${event.blockNumber}, TxHash: ${event.transactionHash}`);
+      }
+      
+      if (soldLogs.length > 0) {
+        const event = soldLogs[0];
+        addLog(`📝 Sold: Collection ${event.args.collection}, Token #${event.args.tokenId}, Price ${formatEther(event.args.price)} G`);
+        addLog(`   Block: ${event.blockNumber}, TxHash: ${event.transactionHash}`);
+      }
+      
+      if (delistedLogs.length > 0) {
+        const event = delistedLogs[0];
+        addLog(`📝 Delisted: Collection ${event.args.collection}, Token #${event.args.tokenId}`);
+        addLog(`   Block: ${event.blockNumber}, TxHash: ${event.transactionHash}`);
+      }
+      
+      if (listedLogs.length === 0 && soldLogs.length === 0 && delistedLogs.length === 0) {
+        addLog('⚠️ No events found in last 1000 blocks');
+        addLog('💡 Your transactions might be older. Check transaction hash on explorer.');
       }
     } catch (error: any) {
       addLog(`❌ Error: ${error.message}`);
+      console.error('Manual sync error:', error);
     }
   };
 
@@ -115,7 +151,7 @@ export default function MarketplaceListenerDebug() {
           </div>
 
           <div className="flex gap-2">
-            <Button onClick={manualSync}>Manual Sync (Last 100 Blocks)</Button>
+            <Button onClick={manualSync}>Manual Sync (Last 1000 Blocks)</Button>
             <Button onClick={checkDatabase} variant="outline">Check Database</Button>
             <Button onClick={clearLocalStorage} variant="destructive">Clear & Rescan</Button>
           </div>
