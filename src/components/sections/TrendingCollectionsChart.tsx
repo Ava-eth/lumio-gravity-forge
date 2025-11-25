@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-const COLLECTIONS_PER_PAGE = 5;
+const COLLECTIONS_PER_PAGE = 10; // Increased from 5 to match NFTSortedList height
 
 type Timeframe = '1h' | '24h' | '3d' | '7d';
 
@@ -43,10 +43,10 @@ export default function TrendingCollectionsChart() {
     });
   }, [collections]);
 
-  // Limit to 5 collections on mobile, show all on desktop
+  // Limit to 5 collections on mobile, show 10 on desktop to match NFTSortedList height
   const displayedCollections = uniqueCollections?.slice(0, 5) || [];
   
-  // Pagination calculations (for desktop - if needed in future)
+  // Pagination calculations (for desktop)
   const totalPages = uniqueCollections ? Math.ceil(uniqueCollections.length / COLLECTIONS_PER_PAGE) : 0;
   const startIndex = (currentPage - 1) * COLLECTIONS_PER_PAGE;
   const endIndex = startIndex + COLLECTIONS_PER_PAGE;
@@ -329,8 +329,8 @@ export default function TrendingCollectionsChart() {
         })}
       </div>
 
-      {/* Pagination Controls */}
-      {totalPages > 1 && (
+      {/* Pagination Controls or See More Button */}
+      {totalPages > 1 ? (
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 mt-6">
           <Button
             variant="outline"
@@ -358,6 +358,18 @@ export default function TrendingCollectionsChart() {
             className="gap-2 w-full sm:w-auto"
           >
             Next
+            <ChevronRight className="w-4 h-4" />
+          </Button>
+        </div>
+      ) : (
+        <div className="flex justify-center mt-6">
+          <Button
+            variant="outline"
+            size="default"
+            onClick={() => navigate('/collections')}
+            className="gap-2 w-full sm:w-auto"
+          >
+            See More
             <ChevronRight className="w-4 h-4" />
           </Button>
         </div>
