@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
 const GRAVITY_CHAIN_ID = 1625;
+const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
 // Helper to resolve .g domain to wallet address
 async function resolveGDomain(gDomain: string): Promise<string | null> {
@@ -111,34 +112,69 @@ export function useSearch() {
   };
 
   const searchCollections = async (searchQuery: string) => {
-    // Search in user_contracts table for deployed collections
-    const { data: contracts } = await supabase
-      .from('user_contracts')
-      .select(`
-        id,
-        contract_name,
-        contract_address,
-        display_image,
-        user_id,
-        users!user_contracts_user_id_fkey (
-          display_name,
-          wallet_address
-        )
-      `)
-      .ilike('contract_name', `%${searchQuery}%`)
-      .limit(10);
+    // Search both Lumio Factory collections AND external collections via indexer
+    const [lumioCollections, externalCollections] = await Promise.all([
+      // Search Lumio Factory collections in user_contracts table
+      supabase
+        .from('user_contracts')
+        .select(`
+          id,
+          contract_name,
+          contract_address,
+          display_image,
+          user_id,
+          users!user_contracts_user_id_fkey (
+            display_name,
+            wallet_address
+          )
+        `)
+        .ilike('contract_name', `%${searchQuery}%`)
+        .limit(10),
+      
+      // Search external collections via R2 Indexer
+      fetch(`${INDEXER_BASE_URL}/search?q=${encodeURIComponent(searchQuery)}&limit=10`)
+        .then(res => res.json())
+        .catch(err => {
+          console.error('Error searching external collections:', err);
+          return { results: [] };
+        })
+    ]);
 
-    return contracts?.map(contract => ({
+    // Map Lumio Factory collections
+    const lumioResults = lumioCollections.data?.map(contract => ({
       id: contract.id,
       type: 'collection' as const,
       title: contract.contract_name,
-      description: `Collection on Gravity`,
+      description: `Lumio Factory Collection`,
       image: contract.display_image,
       creator: contract.users?.display_name || 'Unknown',
-      tags: [],
+      tags: ['lumio-factory'],
       wallet_address: contract.users?.wallet_address,
       collection_address: contract.contract_address
     })) || [];
+
+    // Map external collections from indexer
+    const externalResults = externalCollections.results?.map((collection: any) => ({
+      id: collection.contract_address,
+      type: 'collection' as const,
+      title: collection.name,
+      description: `${collection.symbol} • ${collection.total_supply || '?'} NFTs`,
+      image: undefined, // External collections may not have images in search
+      creator: 'External Collection',
+      tags: ['gravity-chain'],
+      collection_address: collection.contract_address
+    })) || [];
+
+    // Combine and deduplicate by address (Lumio Factory takes precedence)
+    const addressMap = new Map();
+    [...lumioResults, ...externalResults].forEach(collection => {
+      const addr = collection.collection_address?.toLowerCase();
+      if (addr && !addressMap.has(addr)) {
+        addressMap.set(addr, collection);
+      }
+    });
+
+    return Array.from(addressMap.values());
   };
 
   const performSearch = async (searchQuery: string) => {
