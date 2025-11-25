@@ -1,7 +1,8 @@
 import { useTopNFTs } from "@/hooks/useTopNFTs";
 import { NFTCard } from "@/components/ui/nft-card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useRef, useEffect, ReactNode } from "react";
+import { ReactNode } from "react";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 
 interface HorizontalNFTGridProps {
   title: string | ReactNode;
@@ -9,58 +10,12 @@ interface HorizontalNFTGridProps {
 }
 
 export function HorizontalNFTGrid({ title, metricType = 'recent' }: HorizontalNFTGridProps) {
-  const { data: nfts, isLoading } = useTopNFTs(metricType, 10);
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  // Auto-scroll effect
-  useEffect(() => {
-    const scrollContainer = scrollRef.current;
-    if (!scrollContainer || !nfts?.length) return;
-
-    const scrollWidth = scrollContainer.scrollWidth;
-    const clientWidth = scrollContainer.clientWidth;
-    
-    if (scrollWidth <= clientWidth) return;
-
-    let scrollPosition = 0;
-    const scrollSpeed = 1;
-    const maxScroll = scrollWidth - clientWidth;
-
-    const autoScroll = () => {
-      scrollPosition += scrollSpeed;
-      
-      if (scrollPosition >= maxScroll) {
-        scrollPosition = 0;
-      }
-      
-      scrollContainer.scrollLeft = scrollPosition;
-    };
-
-    const interval = setInterval(autoScroll, 50);
-
-    const handleMouseEnter = () => clearInterval(interval);
-    const handleMouseLeave = () => {
-      clearInterval(interval);
-      setTimeout(() => {
-        const newInterval = setInterval(autoScroll, 50);
-        scrollContainer?.addEventListener('mouseenter', () => clearInterval(newInterval), { once: true });
-      }, 1000);
-    };
-
-    scrollContainer.addEventListener('mouseenter', handleMouseEnter);
-    scrollContainer.addEventListener('mouseleave', handleMouseLeave);
-
-    return () => {
-      clearInterval(interval);
-      scrollContainer?.removeEventListener('mouseenter', handleMouseEnter);
-      scrollContainer?.removeEventListener('mouseleave', handleMouseLeave);
-    };
-  }, [nfts]);
+  const { data: nfts, isLoading } = useTopNFTs(metricType, 20); // Increased to 20 for better carousel
 
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <h2 className="text-2xl font-bold text-foreground">{title}</h2>
+        <h2 className="text-2xl font-bold text-foreground drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">{title}</h2>
         <div className="flex gap-4 overflow-x-hidden">
           {Array.from({ length: 5 }).map((_, i) => (
             <Skeleton key={i} className="h-80 w-64 flex-shrink-0 rounded-lg" />
@@ -77,25 +32,34 @@ export function HorizontalNFTGrid({ title, metricType = 'recent' }: HorizontalNF
 
   return (
     <div className="space-y-4">
-      <h2 className="text-2xl font-bold text-foreground">{title}</h2>
-      <div 
-        ref={scrollRef}
-        className="flex gap-4 overflow-x-hidden scroll-smooth"
-        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+      <h2 className="text-2xl font-bold text-foreground drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">{title}</h2>
+      <Carousel
+        opts={{
+          align: "start",
+          loop: true,
+        }}
+        className="w-full"
       >
-        {nfts.map((nft) => (
-          <div key={nft.nft_id} className="flex-shrink-0 w-64">
-            <NFTCard
-              id={nft.nft_id}
-              name={nft.nft_name}
-              image={nft.nft_image_url}
-              creator={nft.creator_display_name || nft.creator_wallet}
-              price={nft.price}
-              isListed={nft.is_listed}
-            />
-          </div>
-        ))}
-      </div>
+        <CarouselContent className="-ml-4">
+          {nfts.map((nft) => (
+            <CarouselItem 
+              key={nft.nft_id} 
+              className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"
+            >
+              <NFTCard
+                id={nft.nft_id}
+                name={nft.nft_name}
+                image={nft.nft_image_url}
+                creator={nft.creator_display_name || nft.creator_wallet}
+                price={nft.price}
+                isListed={nft.is_listed}
+              />
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+        <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
+        <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
+      </Carousel>
     </div>
   );
 }
