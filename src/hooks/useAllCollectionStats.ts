@@ -32,8 +32,9 @@ export function useAllCollectionStats() {
       collection_type: 'external' as const,
     }));
 
-    // Merge and remove duplicates (in case a collection is in both)
-    const merged = [...lumio, ...external];
+    // Merge with external collections first to preserve indexer order
+    // External collections come from indexer API which has the correct hierarchy
+    const merged = [...external, ...lumio];
     const uniqueMap = new Map();
     
     merged.forEach(col => {
