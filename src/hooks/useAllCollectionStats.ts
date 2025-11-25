@@ -32,9 +32,9 @@ export function useAllCollectionStats() {
       collection_type: 'external' as const,
     }));
 
-    // Merge with external collections first to preserve indexer order
-    // External collections come from indexer API which has the correct hierarchy
-    const merged = [...external, ...lumio];
+    // Merge with Lumio Factory collections first, then external collections
+    // This ensures official marketplace collections appear at the top
+    const merged = [...lumio, ...external];
     const uniqueMap = new Map();
     
     merged.forEach(col => {
