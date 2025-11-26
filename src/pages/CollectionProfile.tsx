@@ -405,7 +405,7 @@ const CollectionProfile = () => {
                           tokenId: BigInt(nft.token_id),
                           seller: nft.externalListing?.seller_address || nft.seller || nft.owner_address,
                           price: hasExternalListing 
-                            ? BigInt(Math.floor(parseFloat(nft.externalListing!.price) * 1e18))
+                            ? BigInt(Math.floor(parseFloat(String(nft.externalListing!.price)) * 1e18))
                             : BigInt(Math.floor(Number(nft.price || 0))),
                           active: nft.hasActiveListing,
                           isPrivate: nft.isPrivate || false,
@@ -418,7 +418,10 @@ const CollectionProfile = () => {
                           image: nft.image_url || "",
                           attributes: Array.isArray(nft.attributes) ? nft.attributes : [],
                         }}
-                        externalListing={nft.externalListing}
+                        externalListing={nft.externalListing ? {
+                          ...nft.externalListing,
+                          price: String(nft.externalListing.price)
+                        } : undefined}
                         key={`${nft.collection_address}-${nft.token_id}`}
                       />
                     </div>
