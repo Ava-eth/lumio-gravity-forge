@@ -26,7 +26,10 @@ export default function MarketplaceListenerDebug() {
   }, [publicClient]);
 
   const addLog = (message: string) => {
-    setLogs(prev => [`[${new Date().toLocaleTimeString()}] ${message}`, ...prev.slice(0, 19)]);
+    const timestamp = `[${new Date().toLocaleTimeString()}]`;
+    const fullMessage = `${timestamp} ${message}`;
+    setLogs(prev => [fullMessage, ...prev.slice(0, 19)]);
+    console.log(`[DEBUG PAGE] ${fullMessage}`); // Also log to browser console
   };
 
   const clearLocalStorage = () => {
