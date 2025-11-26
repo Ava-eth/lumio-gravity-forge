@@ -109,8 +109,8 @@ export function useMarketplaceEventListener() {
             const { seller, token, tokenId, pricePerUnit } = log.args as any;
             
             // Check if this event is newer than existing data
-            const { data: existing } = await supabase
-              .from('external_marketplace_items')
+            const { data: existing } = await (supabase
+              .from('external_marketplace_items') as any)
               .select('block_number')
               .eq('collection_address', token.toLowerCase())
               .eq('token_id', tokenId.toString())
@@ -118,7 +118,9 @@ export function useMarketplaceEventListener() {
             
             // Only update if this event is newer (higher block number) or doesn't exist
             if (!existing || Number(log.blockNumber) > (existing.block_number || 0)) {
-              await supabase.from('external_marketplace_items').upsert({
+              console.log(`🔄 BEFORE UPSERT - Token ${token}/${tokenId} - Existing:`, existing, 'New block:', log.blockNumber);
+              
+              const { error: upsertError } = await (supabase.from('external_marketplace_items') as any).upsert({
                 collection_address: token.toLowerCase(),
                 token_id: tokenId.toString(),
                 price: formatEther(pricePerUnit),
@@ -135,8 +137,24 @@ export function useMarketplaceEventListener() {
                 ignoreDuplicates: false,
               });
 
+              if (upsertError) {
+                console.error(`❌ UPSERT ERROR for Listed:`, upsertError);
+                throw upsertError;
+              }
+
+              // Verify the update
+              const { data: afterUpdate } = await (supabase
+                .from('external_marketplace_items') as any)
+                .from('external_marketplace_items')
+                .select('is_active, listing_status, block_number')
+                .eq('collection_address', token.toLowerCase())
+                .eq('token_id', tokenId.toString())
+                .single();
+              
+              console.log(`✅ AFTER UPSERT - Listed ${token}/${tokenId}:`, afterUpdate);
+
               // Record activity
-              await supabase.from('activities').insert({
+              await (supabase.from('activities') as any).insert({
                 activity_type: 'list',
                 collection_address: token.toLowerCase(),
                 token_id: tokenId.toString(),
@@ -161,7 +179,8 @@ export function useMarketplaceEventListener() {
             const { seller, token, tokenId, minBid } = log.args as any;
             
             // Check if this event is newer than existing data
-            const { data: existing } = await supabase
+            const { data: existing } = await (supabase
+              .from('external_marketplace_items') as any)
               .from('external_marketplace_items')
               .select('block_number')
               .eq('collection_address', token.toLowerCase())
@@ -170,7 +189,9 @@ export function useMarketplaceEventListener() {
             
             // Only update if this event is newer or doesn't exist
             if (!existing || Number(log.blockNumber) > (existing.block_number || 0)) {
-              await supabase.from('external_marketplace_items').upsert({
+              console.log(`🔄 BEFORE UPSERT - Auction ${token}/${tokenId} - Existing:`, existing, 'New block:', log.blockNumber);
+              
+              const { error: upsertError } = await (supabase.from('external_marketplace_items') as any).upsert({
                 collection_address: token.toLowerCase(),
                 token_id: tokenId.toString(),
                 price: formatEther(minBid),
@@ -187,6 +208,22 @@ export function useMarketplaceEventListener() {
                 ignoreDuplicates: false,
               });
 
+              if (upsertError) {
+                console.error(`❌ UPSERT ERROR for Auction:`, upsertError);
+                throw upsertError;
+              }
+
+              // Verify the update
+              const { data: afterUpdate } = await (supabase
+                .from('external_marketplace_items') as any)
+                .from('external_marketplace_items')
+                .select('is_active, listing_status, block_number')
+                .eq('collection_address', token.toLowerCase())
+                .eq('token_id', tokenId.toString())
+                .single();
+              
+              console.log(`✅ AFTER UPSERT - Auction ${token}/${tokenId}:`, afterUpdate);
+
               stats.auctions++;
             }
           } catch (error) {
@@ -201,7 +238,8 @@ export function useMarketplaceEventListener() {
             const { buyer, seller, token, tokenId, totalPrice } = log.args as any;
             
             // Check if this event is newer than existing data
-            const { data: existing } = await supabase
+            const { data: existing } = await (supabase
+              .from('external_marketplace_items') as any)
               .from('external_marketplace_items')
               .select('block_number')
               .eq('collection_address', token.toLowerCase())
@@ -210,8 +248,11 @@ export function useMarketplaceEventListener() {
             
             // Only update if this event is newer or doesn't exist
             if (!existing || Number(log.blockNumber) > (existing.block_number || 0)) {
+              console.log(`🔄 BEFORE UPDATE - Bought ${token}/${tokenId} - Existing:`, existing, 'New block:', log.blockNumber);
+              
               // Mark listing as inactive
-              await supabase
+              const { error: updateError } = await (supabase
+                .from('external_marketplace_items') as any)
                 .from('external_marketplace_items')
                 .update({ 
                   is_active: false,
@@ -223,8 +264,24 @@ export function useMarketplaceEventListener() {
                 .eq('collection_address', token.toLowerCase())
                 .eq('token_id', tokenId.toString());
 
+              if (updateError) {
+                console.error(`❌ UPDATE ERROR for Bought:`, updateError);
+                throw updateError;
+              }
+
+              // Verify the update
+              const { data: afterUpdate } = await (supabase
+                .from('external_marketplace_items') as any)
+                .from('external_marketplace_items')
+                .select('is_active, listing_status, block_number')
+                .eq('collection_address', token.toLowerCase())
+                .eq('token_id', tokenId.toString())
+                .single();
+              
+              console.log(`✅ AFTER UPDATE - Bought ${token}/${tokenId}:`, afterUpdate);
+
               // Record sale activity
-              await supabase.from('activities').insert({
+              await (supabase.from('activities') as any).insert({
                 activity_type: 'sale',
                 collection_address: token.toLowerCase(),
                 token_id: tokenId.toString(),
@@ -280,7 +337,8 @@ export function useMarketplaceEventListener() {
             
             if (canceledCollection && canceledTokenId) {
               // We know exactly which NFT was canceled - update only that one
-              const { data: existing } = await supabase
+              const { data: existing } = await (supabase
+                .from('external_marketplace_items') as any)
                 .from('external_marketplace_items')
                 .select('block_number, is_active, listing_status')
                 .eq('collection_address', canceledCollection)
@@ -292,7 +350,10 @@ export function useMarketplaceEventListener() {
               
               // Only cancel if this event is newer than existing data
               if (!existing || Number(log.blockNumber) > (existing.block_number || 0)) {
-                const { error: updateError, data: updateResult } = await supabase
+                console.log(`🔄 BEFORE UPDATE - Cancel ${canceledCollection}/${canceledTokenId} - Existing:`, existing, 'New block:', log.blockNumber);
+                
+                const { error: updateError, data: updateResult } = await (supabase
+                  .from('external_marketplace_items') as any)
                   .from('external_marketplace_items')
                   .update({ 
                     is_active: false,
@@ -310,10 +371,20 @@ export function useMarketplaceEventListener() {
                 }
 
                 console.log(`✅ UPDATE SUCCESS! Result:`, updateResult);
-                console.log(`✅ Marked as cancelled: ${canceledCollection}/#${canceledTokenId} at block ${log.blockNumber}`);
+                
+                // Verify the actual database state
+                const { data: verification } = await (supabase
+                  .from('external_marketplace_items') as any)
+                  .from('external_marketplace_items')
+                  .select('is_active, listing_status, block_number, updated_at')
+                  .eq('collection_address', canceledCollection)
+                  .eq('token_id', canceledTokenId)
+                  .single();
+                
+                console.log(`🔍 VERIFIED STATE after cancel: ${canceledCollection}/#${canceledTokenId}:`, verification);
 
                 // Record delist activity
-                await supabase.from('activities').insert({
+                await (supabase.from('activities') as any).insert({
                   activity_type: 'delist',
                   collection_address: canceledCollection,
                   token_id: canceledTokenId,
@@ -330,7 +401,8 @@ export function useMarketplaceEventListener() {
               // that are older than this cancel event (old behavior)
               console.warn(`⚠️ Falling back to canceling all active listings for seller ${seller}`);
               
-              const { data: activeListings } = await supabase
+              const { data: activeListings } = await (supabase
+                .from('external_marketplace_items') as any)
                 .from('external_marketplace_items')
                 .select('collection_address, token_id, block_number')
                 .eq('seller_address', seller.toLowerCase())
@@ -339,7 +411,8 @@ export function useMarketplaceEventListener() {
               if (activeListings && activeListings.length > 0) {
                 for (const listing of activeListings) {
                   if (Number(log.blockNumber) > (listing.block_number || 0)) {
-                    const { error: updateError } = await supabase
+                    const { error: updateError } = await (supabase
+                      .from('external_marketplace_items') as any)
                       .from('external_marketplace_items')
                       .update({ 
                         is_active: false,
@@ -358,7 +431,7 @@ export function useMarketplaceEventListener() {
                     console.log(`✅ Cancelled (fallback): ${listing.collection_address}/#${listing.token_id} at block ${log.blockNumber}`);
 
                     // Record delist activity
-                    await supabase.from('activities').insert({
+                    await (supabase.from('activities') as any).insert({
                       activity_type: 'delist',
                       collection_address: listing.collection_address,
                       token_id: listing.token_id,
