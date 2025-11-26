@@ -280,7 +280,7 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
               if (floorData) {
                 return {
                   ...col,
-                  floor_price: parseFloat(floorData) || 0,
+                  floor_price: typeof floorData === 'number' ? floorData : parseFloat(String(floorData)) || 0,
                 };
               }
             } catch (error) {
