@@ -56,6 +56,7 @@ export type Database = {
           collection_name: string | null
           created_at: string | null
           currency: string | null
+          data_source: string | null
           from_address: string | null
           id: string
           is_read: boolean | null
@@ -79,6 +80,7 @@ export type Database = {
           collection_name?: string | null
           created_at?: string | null
           currency?: string | null
+          data_source?: string | null
           from_address?: string | null
           id?: string
           is_read?: boolean | null
@@ -102,6 +104,7 @@ export type Database = {
           collection_name?: string | null
           created_at?: string | null
           currency?: string | null
+          data_source?: string | null
           from_address?: string | null
           id?: string
           is_read?: boolean | null
@@ -568,6 +571,60 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      external_marketplace_items: {
+        Row: {
+          block_number: number | null
+          buyer_address: string | null
+          collection_address: string
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          list_id: number | null
+          listing_status: string | null
+          listing_type: string | null
+          marketplace_name: string | null
+          price: number | null
+          seller_address: string
+          token_id: string
+          transaction_hash: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          block_number?: number | null
+          buyer_address?: string | null
+          collection_address: string
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          list_id?: number | null
+          listing_status?: string | null
+          listing_type?: string | null
+          marketplace_name?: string | null
+          price?: number | null
+          seller_address: string
+          token_id: string
+          transaction_hash?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          block_number?: number | null
+          buyer_address?: string | null
+          collection_address?: string
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          list_id?: number | null
+          listing_status?: string | null
+          listing_type?: string | null
+          marketplace_name?: string | null
+          price?: number | null
+          seller_address?: string
+          token_id?: string
+          transaction_hash?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
       }
       marketplace_bids: {
         Row: {
@@ -1855,6 +1912,10 @@ export type Database = {
     }
     Functions: {
       cache_floor_prices: { Args: never; Returns: undefined }
+      calculate_external_collection_floor_price: {
+        Args: { p_collection_address: string }
+        Returns: number
+      }
       calculate_staking_rewards: {
         Args: {
           p_collection_address: string
@@ -1960,6 +2021,35 @@ export type Database = {
           listed_count: number
           total_nfts: number
           total_owners: number
+          total_volume: number
+        }[]
+      }
+      get_external_collection_marketplace_items: {
+        Args: { p_collection_address: string }
+        Returns: {
+          block_number: number
+          buyer_address: string
+          collection_address: string
+          created_at: string
+          id: string
+          is_active: boolean
+          listing_status: string
+          listing_type: string
+          marketplace_name: string
+          price: number
+          seller_address: string
+          token_id: string
+          transaction_hash: string
+          updated_at: string
+        }[]
+      }
+      get_external_collection_stats: {
+        Args: { p_collection_address: string }
+        Returns: {
+          avg_price: number
+          collection_address: string
+          floor_price: number
+          total_listed: number
           total_volume: number
         }[]
       }
