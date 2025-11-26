@@ -229,7 +229,7 @@ export default function MarketplaceListenerDebug() {
                 .single();
               
               if (sellerUser) {
-                await supabase.from('activities').insert({
+                await (supabase.from('activities') as any).insert({
                   activity_type: 'list',
                   user_id: sellerUser.id,
                   collection_address: event.args.token.toLowerCase(),
@@ -479,8 +479,8 @@ export default function MarketplaceListenerDebug() {
                   .single();
                 
                 if (sellerUser) {
-                  await supabase.from('activities').insert({
-                    type: 'sale',
+                  await (supabase.from('activities') as any).insert({
+                    activity_type: 'sale',
                     user_id: sellerUser.id,
                     collection_address: token.toLowerCase(),
                     token_id: tokenId.toString(),
@@ -496,8 +496,8 @@ export default function MarketplaceListenerDebug() {
                 }
                 
                 if (buyerUser) {
-                  await supabase.from('activities').insert({
-                    type: 'purchase',
+                  await (supabase.from('activities') as any).insert({
+                    activity_type: 'purchase',
                     user_id: buyerUser.id,
                     collection_address: token.toLowerCase(),
                     token_id: tokenId.toString(),
