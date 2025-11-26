@@ -65,7 +65,7 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
         // Get the listing price (prioritize external if available)
         let listingPrice: string | undefined;
         if (externalListing) {
-          listingPrice = externalListing.price;
+          listingPrice = String(externalListing.price);
         } else if (nft.isListed && nft.price) {
           // Convert bigint to string for Lumio listings
           listingPrice = (Number(nft.price) / 1e18).toString();

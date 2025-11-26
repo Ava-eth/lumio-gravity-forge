@@ -313,12 +313,12 @@ export function useMarketplaceEventListener() {
             let canceledTokenId: string | null = null;
             
             try {
-              const listingData = await publicClient.readContract({
+              const listingData = await (publicClient.readContract as any)({
                 address: OPEN_MARKET_CONFIG.address,
                 abi: OPEN_MARKET_CONFIG.abi,
                 functionName: 'listings',
                 args: [listId],
-              }) as any;
+              });
               
               console.log(`📋 Contract returned for listId ${listId}:`, listingData);
               
