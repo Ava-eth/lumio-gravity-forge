@@ -408,46 +408,25 @@ export default function MarketplaceListenerDebug() {
         
         // Process Bought events - mark as sold
         for (const event of soldLogs) {
-          addLog(`🔍 Processing sale for ListID ${event.args.listId}, Buyer ${event.args.buyer}`);
+          const { buyer, token, tokenId, payToken, totalPrice, quantity } = event.args as any;
           
-          // Query contract to get listing details
-          let seller, token, tokenId;
+          addLog(`🔍 Processing sale: Token ${token}/${tokenId}, Buyer ${buyer}, Price ${formatEther(totalPrice)} G`);
           
-          try {
-            const listing = await publicClient.readContract({
-              address: OPEN_MARKET_CONFIG.address,
-              abi: TheOpenMarketABI.abi,
-              functionName: 'listings',
-              args: [event.args.listId],
-            } as any) as any;
-            
-            if (listing && listing.token && listing.token !== '0x0000000000000000000000000000000000000000') {
-              seller = listing.seller;
-              token = listing.token;
-              tokenId = listing.tokenId;
-              addLog(`   📦 Found listing details: ${token}/${tokenId}, Seller: ${seller}`);
-            } else {
-              addLog(`   ⚠️ Listing ${event.args.listId} was deleted from contract`);
-              
-              // Try database lookup by list_id
-              const { data: dbListing } = await (supabase.from('external_marketplace_items') as any)
-                .select('*')
-                .eq('list_id', Number(event.args.listId))
-                .eq('is_active', true)
-                .single();
-              
-              if (dbListing) {
-                seller = dbListing.seller_address;
-                token = dbListing.collection_address;
-                tokenId = dbListing.token_id;
-                addLog(`   ✅ Found in database: ${token}/${tokenId}`);
-              } else {
-                addLog(`   ❌ Could not find listing ${event.args.listId}`);
-                continue;
-              }
-            }
-          } catch (error: any) {
-            addLog(`   ❌ Error querying listing: ${error.message}`);
+          // Query database to find the listing (we need seller info which isn't in the event)
+          const { data: dbListing } = await (supabase.from('external_marketplace_items') as any)
+            .select('*')
+            .eq('collection_address', token.toLowerCase())
+            .eq('token_id', tokenId.toString())
+            .eq('is_active', true)
+            .single();
+          
+          let seller;
+          
+          if (dbListing) {
+            seller = dbListing.seller_address;
+            addLog(`   📦 Found listing in database, Seller: ${seller}`);
+          } else {
+            addLog(`   ⚠️ Listing not found in database, this NFT might not be tracked`);
             continue;
           }
           
@@ -468,7 +447,7 @@ export default function MarketplaceListenerDebug() {
               .update({
                 is_active: false,
                 listing_status: 'sold',
-                buyer_address: event.args.buyer.toLowerCase(),
+                buyer_address: buyer.toLowerCase(),
                 updated_at: new Date().toISOString(),
               })
               .eq('id', existingListing.id);
@@ -489,18 +468,18 @@ export default function MarketplaceListenerDebug() {
                 const { data: buyerUser } = await supabase
                   .from('users')
                   .select('id')
-                  .ilike('wallet_address', event.args.buyer)
+                  .ilike('wallet_address', buyer)
                   .single();
                 
                 if (sellerUser) {
                   await supabase.from('activities').insert({
-                    activity_type: 'sale',
+                    type: 'sale',
                     user_id: sellerUser.id,
                     collection_address: token.toLowerCase(),
                     token_id: tokenId.toString(),
                     seller_address: seller.toLowerCase(),
-                    buyer_address: event.args.buyer.toLowerCase(),
-                    price: existingListing.price,
+                    buyer_address: buyer.toLowerCase(),
+                    price: formatEther(totalPrice),
                     transaction_hash: event.transactionHash,
                     data_source: 'blockchain',
                     is_read: false,
@@ -511,13 +490,13 @@ export default function MarketplaceListenerDebug() {
                 
                 if (buyerUser) {
                   await supabase.from('activities').insert({
-                    activity_type: 'purchase',
+                    type: 'purchase',
                     user_id: buyerUser.id,
                     collection_address: token.toLowerCase(),
                     token_id: tokenId.toString(),
                     seller_address: seller.toLowerCase(),
-                    buyer_address: event.args.buyer.toLowerCase(),
-                    price: existingListing.price,
+                    buyer_address: buyer.toLowerCase(),
+                    price: formatEther(totalPrice),
                     transaction_hash: event.transactionHash,
                     data_source: 'blockchain',
                     is_read: false,

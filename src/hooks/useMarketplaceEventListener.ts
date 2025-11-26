@@ -230,7 +230,7 @@ export function useMarketplaceEventListener() {
               // Record activity and notify seller
               const sellerId = await getUserIdFromWallet(seller);
               await (supabase.from('activities') as any).insert({
-                activity_type: 'list',
+                type: 'list',
                 user_id: sellerId,
                 collection_address: token.toLowerCase(),
                 token_id: tokenId.toString(),
@@ -320,7 +320,7 @@ export function useMarketplaceEventListener() {
             const { data: dbListing } = await (supabase
               .from('external_marketplace_items') as any)
               .select('*')
-              .eq('token_address', token.toLowerCase())
+              .eq('collection_address', token.toLowerCase())
               .eq('token_id', tokenId.toString())
               .eq('is_active', true)
               .single();
@@ -352,7 +352,7 @@ export function useMarketplaceEventListener() {
                 buyer_address: buyer.toLowerCase(),
                 updated_at: new Date().toISOString(),
               })
-              .eq('token_address', token.toLowerCase())
+              .eq('collection_address', token.toLowerCase())
               .eq('token_id', tokenId.toString())
               .eq('is_active', true);
 
@@ -366,7 +366,7 @@ export function useMarketplaceEventListener() {
             const sellerId = await getUserIdFromWallet(seller_address);
             if (sellerId) {
               await (supabase.from('activities') as any).insert({
-                activity_type: 'sale',
+                type: 'sale',
                 user_id: sellerId,
                 collection_address: token.toLowerCase(),
                 token_id: tokenId.toString(),
@@ -385,7 +385,7 @@ export function useMarketplaceEventListener() {
             const buyerId = await getUserIdFromWallet(buyer);
             if (buyerId) {
               await (supabase.from('activities') as any).insert({
-                activity_type: 'purchase',
+                type: 'purchase',
                 user_id: buyerId,
                 collection_address: token.toLowerCase(),
                 token_id: tokenId.toString(),
@@ -489,7 +489,7 @@ export function useMarketplaceEventListener() {
                 // Record delist activity and notify seller
                 const sellerId = await getUserIdFromWallet(seller);
                 await (supabase.from('activities') as any).insert({
-                  activity_type: 'delist',
+                  type: 'delist',
                   user_id: sellerId,
                   collection_address: canceledCollection,
                   token_id: canceledTokenId,
@@ -538,7 +538,7 @@ export function useMarketplaceEventListener() {
 
                     // Record delist activity
                     await (supabase.from('activities') as any).insert({
-                      activity_type: 'delist',
+                      type: 'delist',
                       collection_address: listing.collection_address,
                       token_id: listing.token_id,
                       seller_address: seller.toLowerCase(),
