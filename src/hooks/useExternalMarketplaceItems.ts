@@ -8,7 +8,7 @@ export interface ExternalMarketplaceItem {
   id: string;
   collection_address: string;
   token_id: string;
-  price: string;
+  price: string | number;
   listing_type: 'fixed' | 'auction';
   listing_status: 'active' | 'sold' | 'cancelled';
   seller_address: string;
@@ -35,7 +35,10 @@ export function useExternalMarketplaceItems() {
         .order('price', { ascending: true });
 
       if (error) throw error;
-      return data as ExternalMarketplaceItem[];
+      return (data || []).map(item => ({
+        ...item,
+        price: String(item.price)
+      })) as ExternalMarketplaceItem[];
     },
     staleTime: 1 * 60 * 1000, // 1 minute
     refetchInterval: 2 * 60 * 1000, // Auto-refresh every 2 minutes
@@ -55,7 +58,10 @@ export function useExternalCollectionMarketplaceItems(collectionAddress: string)
         });
 
       if (error) throw error;
-      return data as ExternalMarketplaceItem[];
+      return (data || []).map(item => ({
+        ...item,
+        price: String(item.price)
+      })) as ExternalMarketplaceItem[];
     },
     enabled: !!collectionAddress,
     staleTime: 1 * 60 * 1000,

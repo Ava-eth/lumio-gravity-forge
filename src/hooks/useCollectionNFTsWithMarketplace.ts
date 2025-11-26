@@ -5,7 +5,7 @@ import { useExternalCollectionMarketplaceItems } from './useExternalMarketplaceI
 export interface EnrichedCollectionNFT extends CollectionNFT {
   // External marketplace data
   externalListing?: {
-    price: string;
+    price: string | number;
     listing_type: 'fixed' | 'auction';
     listing_status: 'active' | 'sold' | 'cancelled';
     seller_address: string;
