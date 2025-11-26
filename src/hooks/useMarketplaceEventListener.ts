@@ -335,8 +335,7 @@ export function useMarketplaceEventListener() {
             
             if (canceledCollection && canceledTokenId) {
               // We know exactly which NFT was canceled - update only that one
-              const { data: existing } = await (supabase
-                .from('external_marketplace_items') as any)
+              const { data: existing } = await supabase
                 .from('external_marketplace_items')
                 .select('block_number, is_active, listing_status')
                 .eq('collection_address', canceledCollection)
@@ -350,8 +349,7 @@ export function useMarketplaceEventListener() {
               if (!existing || Number(log.blockNumber) > (existing.block_number || 0)) {
                 console.log(`🔄 BEFORE UPDATE - Cancel ${canceledCollection}/${canceledTokenId} - Existing:`, existing, 'New block:', log.blockNumber);
                 
-                const { error: updateError, data: updateResult } = await (supabase
-                  .from('external_marketplace_items') as any)
+                const { error: updateError, data: updateResult } = await supabase
                   .from('external_marketplace_items')
                   .update({ 
                     is_active: false,
@@ -371,8 +369,7 @@ export function useMarketplaceEventListener() {
                 console.log(`✅ UPDATE SUCCESS! Result:`, updateResult);
                 
                 // Verify the actual database state
-                const { data: verification } = await (supabase
-                  .from('external_marketplace_items') as any)
+                const { data: verification } = await supabase
                   .from('external_marketplace_items')
                   .select('is_active, listing_status, block_number, updated_at')
                   .eq('collection_address', canceledCollection)
@@ -382,7 +379,7 @@ export function useMarketplaceEventListener() {
                 console.log(`🔍 VERIFIED STATE after cancel: ${canceledCollection}/#${canceledTokenId}:`, verification);
 
                 // Record delist activity
-                await (supabase.from('activities') as any).insert({
+                await supabase.from('activities').insert({
                   activity_type: 'delist',
                   collection_address: canceledCollection,
                   token_id: canceledTokenId,
