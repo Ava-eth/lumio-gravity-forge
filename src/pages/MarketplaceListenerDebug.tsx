@@ -8,6 +8,7 @@ import { useMarketplaceEventListener } from '@/hooks/useMarketplaceEventListener
 import { useExternalMarketplaceItems } from '@/hooks/useExternalMarketplaceItems';
 import { OPEN_MARKET_CONFIG } from '@/config/contracts';
 import { Loader2 } from 'lucide-react';
+import TheOpenMarketABI from '@/../artifacts/contracts/TheOpenMarket.sol/TheOpenMarket.json';
 
 export default function MarketplaceListenerDebug() {
   const publicClient = usePublicClient();
@@ -131,72 +132,61 @@ export default function MarketplaceListenerDebug() {
         
         // Write Listed events to database
         for (const event of listedLogs) {
-          // Query contract to find the listId for this listing
-          // The contract stores listIds in sellerListings[seller][token][tokenId] array
-          let listId: number | null = null;
+          // Try to find the listId for this listing by querying the contract
+          let listId: bigint | null = null;
           
           try {
-            const sellerListingsArray = await publicClient.readContract({
-              address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-              abi: OPEN_MARKET_CONFIG.abi,
-              functionName: 'sellerListings',
-              args: [
-                event.args.seller,
-                event.args.token,
-                event.args.tokenId
-              ],
-            }) as bigint[];
-            
-            addLog(`   📋 Found ${sellerListingsArray.length} listing(s) for this NFT`);
-            
-            // Find the most recent active listing that matches this event
-            // Check each listId in reverse order (newest first)
-            for (let i = sellerListingsArray.length - 1; i >= 0; i--) {
-              const currentListId = sellerListingsArray[i];
-              
-              const listing = await publicClient.readContract({
-                address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-                abi: OPEN_MARKET_CONFIG.abi,
-                functionName: 'listings',
-                args: [currentListId],
-              }) as any;
-              
-              // Check if this listing matches the event (price and expiry match)
-              if (listing.pricePerUnit === event.args.pricePerUnit && 
-                  listing.expiresAt === event.args.expiresAt) {
-                listId = Number(currentListId);
-                addLog(`   ✅ Matched to listId: ${listId}`);
-                break;
+            // Get the current nextListId
+            const nextListId = await publicClient.readContract({
+              address: OPEN_MARKET_CONFIG.address,
+              abi: TheOpenMarketABI.abi,
+              functionName: 'nextListId',
+            } as any) as bigint;
+
+            // Search recent listIds (last 100) to find the matching listing
+            for (let i = Number(nextListId) - 1; i >= Math.max(0, Number(nextListId) - 100); i--) {
+              try {
+                const listing = await publicClient.readContract({
+                  address: OPEN_MARKET_CONFIG.address,
+                  abi: TheOpenMarketABI.abi,
+                  functionName: 'listings',
+                  args: [BigInt(i)],
+                } as any) as any;
+
+                // Check if this listing matches our event
+                if (
+                  listing.seller.toLowerCase() === event.args.seller.toLowerCase() &&
+                  listing.token.toLowerCase() === event.args.token.toLowerCase() &&
+                  listing.tokenId.toString() === event.args.tokenId.toString()
+                ) {
+                  listId = BigInt(i);
+                  break;
+                }
+              } catch (e) {
+                // Skip if listing doesn't exist
+                continue;
               }
             }
-            
-            if (!listId && sellerListingsArray.length > 0) {
-              // Fallback: use the newest listId
-              listId = Number(sellerListingsArray[sellerListingsArray.length - 1]);
-              addLog(`   ⚠️ Using newest listId as fallback: ${listId}`);
-            }
-          } catch (contractError: any) {
-            addLog(`   ❌ Error querying contract for listId: ${contractError.message}`);
+          } catch (error: any) {
+            addLog(`   ⚠️ Could not query contract for listId: ${error.message}`);
           }
-          
-          const { error } = await supabase
-            .from('external_marketplace_items')
-            .upsert({
-              collection_address: event.args.token.toLowerCase(),
-              token_id: event.args.tokenId.toString(),
-              price: formatEther(event.args.pricePerUnit),
-              listing_type: 'fixed',
-              listing_status: 'active',
-              seller_address: event.args.seller.toLowerCase(),
-              marketplace_name: 'openmarket',
-              is_active: true,
-              list_id: listId,
-              transaction_hash: event.transactionHash,
-              block_number: Number(event.blockNumber),
-              updated_at: new Date().toISOString(),
-            }, {
-              onConflict: 'collection_address,token_id',
-            });
+
+          const { error } = await (supabase.from('external_marketplace_items') as any).upsert({
+            collection_address: event.args.token.toLowerCase(),
+            token_id: event.args.tokenId.toString(),
+            price: formatEther(event.args.pricePerUnit),
+            listing_type: 'fixed',
+            listing_status: 'active',
+            seller_address: event.args.seller.toLowerCase(),
+            marketplace_name: 'openmarket',
+            is_active: true,
+            list_id: listId ? Number(listId) : null,
+            transaction_hash: event.transactionHash,
+            block_number: Number(event.blockNumber),
+            updated_at: new Date().toISOString(),
+          }, {
+            onConflict: 'collection_address,token_id',
+          });
           
           if (error) {
             addLog(`❌ Failed to write to database: ${error.message}`);
@@ -207,23 +197,21 @@ export default function MarketplaceListenerDebug() {
         
         // Write Auction events to database
         for (const event of auctionLogs) {
-          const { error } = await supabase
-            .from('external_marketplace_items')
-            .upsert({
-              collection_address: event.args.token.toLowerCase(),
-              token_id: event.args.tokenId.toString(),
-              price: formatEther(event.args.minBid),
-              listing_type: 'auction',
-              listing_status: 'active',
-              seller_address: event.args.seller.toLowerCase(),
-              marketplace_name: 'openmarket',
-              is_active: true,
-              transaction_hash: event.transactionHash,
-              block_number: Number(event.blockNumber),
-              updated_at: new Date().toISOString(),
-            }, {
-              onConflict: 'collection_address,token_id',
-            });
+          const { error } = await (supabase.from('external_marketplace_items') as any).upsert({
+            collection_address: event.args.token.toLowerCase(),
+            token_id: event.args.tokenId.toString(),
+            price: formatEther(event.args.minBid),
+            listing_type: 'auction',
+            listing_status: 'active',
+            seller_address: event.args.seller.toLowerCase(),
+            marketplace_name: 'openmarket',
+            is_active: true,
+            transaction_hash: event.transactionHash,
+            block_number: Number(event.blockNumber),
+            updated_at: new Date().toISOString(),
+          }, {
+            onConflict: 'collection_address,token_id',
+          });
           
           if (error) {
             addLog(`❌ Failed to write auction to database: ${error.message}`);
@@ -236,38 +224,60 @@ export default function MarketplaceListenerDebug() {
         for (const event of canceledLogs) {
           addLog(`🔍 Processing cancel for ListID ${event.args.listId}, Seller ${event.args.seller}`);
           
-          // First, try to find the listing by list_id
-          const { data: existingListings, error: fetchError } = await supabase
-            .from('external_marketplace_items')
-            .select('*')
-            .eq('list_id', Number(event.args.listId))
-            .eq('seller_address', event.args.seller.toLowerCase());
+          // Query the contract to get the listing details for this listId
+          let collection_address = null;
+          let token_id = null;
           
-          if (fetchError) {
-            addLog(`❌ Error fetching listing: ${fetchError.message}`);
+          try {
+            const listing = await publicClient.readContract({
+              address: OPEN_MARKET_CONFIG.address,
+              abi: TheOpenMarketABI.abi,
+              functionName: 'listings',
+              args: [event.args.listId],
+            } as any) as any;
+            
+            collection_address = listing.token.toLowerCase();
+            token_id = listing.tokenId.toString();
+            
+            addLog(`   Found listing details: ${collection_address} #${token_id}`);
+          } catch (error: any) {
+            addLog(`   ⚠️ Could not query contract for listing: ${error.message}`);
             continue;
           }
           
-          if (existingListings && existingListings.length > 0) {
-            const existingListing = existingListings[0];
-            addLog(`   Found listing: ${existingListing.collection_address} #${existingListing.token_id}`);
-            
-            const { error: updateError } = await supabase
-              .from('external_marketplace_items')
-              .update({
-                is_active: false,
-                listing_status: 'cancelled',
-                updated_at: new Date().toISOString(),
-              })
-              .eq('id', existingListing.id);
-            
-            if (updateError) {
-              addLog(`❌ Failed to cancel listing: ${updateError.message}`);
-            } else {
-              addLog(`✅ Canceled listing: ${existingListing.collection_address} #${existingListing.token_id}`);
-            }
+          // Update the listing in database using collection_address + token_id
+          const { data: existingListing, error: fetchError } = await (supabase.from('external_marketplace_items') as any)
+            .select('*')
+            .eq('collection_address', collection_address)
+            .eq('token_id', token_id)
+            .eq('seller_address', event.args.seller.toLowerCase())
+            .eq('marketplace_name', 'openmarket')
+            .maybeSingle();
+          
+          if (fetchError) {
+            addLog(`   ❌ Error fetching listing: ${fetchError.message}`);
+            continue;
+          }
+          
+          if (!existingListing) {
+            addLog(`   ⚠️ Could not find listing with collection ${collection_address}, token ${token_id}`);
+            continue;
+          }
+          
+          // Update to canceled
+          const { error: updateError } = await (supabase.from('external_marketplace_items') as any)
+            .update({
+              is_active: false,
+              listing_status: 'cancelled',
+              list_id: Number(event.args.listId), // Update the list_id now that we know it
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', existingListing.id);
+          
+          if (updateError) {
+            addLog(`   ❌ Failed to update listing: ${updateError.message}`);
           } else {
-            addLog(`⚠️ Could not find listing with list_id ${event.args.listId}`);
+            addLog(`✅ Updated listing to canceled: ${collection_address} #${token_id}`);
           }
         }
         
@@ -464,45 +474,62 @@ export default function MarketplaceListenerDebug() {
 
           <div className="border-t pt-4 mt-4">
             <p className="text-sm font-semibold mb-2">Scan Specific Block Range</p>
-            <div className="flex gap-2 items-end">
-              <div className="flex-1">
+            <div className="flex gap-2 items-end flex-wrap">
+              <div>
                 <label className="text-xs text-muted-foreground">From Block</label>
                 <input
                   type="text"
                   value={customBlockRange.from}
                   onChange={(e) => setCustomBlockRange(prev => ({ ...prev, from: e.target.value }))}
-                  className="w-full px-3 py-2 bg-muted rounded-md text-sm"
+                  className="block w-32 px-2 py-1 border rounded text-sm"
                   placeholder="111565900"
                 />
               </div>
-              <div className="flex-1">
+              <div>
                 <label className="text-xs text-muted-foreground">To Block</label>
                 <input
                   type="text"
                   value={customBlockRange.to}
                   onChange={(e) => setCustomBlockRange(prev => ({ ...prev, to: e.target.value }))}
-                  className="w-full px-3 py-2 bg-muted rounded-md text-sm"
+                  className="block w-32 px-2 py-1 border rounded text-sm"
                   placeholder="111566100"
                 />
               </div>
-              <Button onClick={scanCustomRange} disabled={isScanning}>
-                Scan Range
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="searchBackwards"
+                  checked={searchBackwards}
+                  onChange={(e) => setSearchBackwards(e.target.checked)}
+                  className="rounded"
+                />
+                <label htmlFor="searchBackwards" className="text-xs text-muted-foreground">
+                  Search 10k blocks backwards
+                </label>
+              </div>
+              <Button onClick={scanCustomRange} disabled={isScanning} size="sm">
+                {isScanning ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    Scanning...
+                  </>
+                ) : (
+                  'Scan Range'
+                )}
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground mt-2">
-              Transaction at block 111565989 was a Canceled event (delisting).
-            </p>
-            <div className="flex items-center gap-2 mt-2">
-              <input
-                type="checkbox"
-                id="searchBackwards"
-                checked={searchBackwards}
-                onChange={(e) => setSearchBackwards(e.target.checked)}
-                className="rounded"
-              />
-              <label htmlFor="searchBackwards" className="text-sm">
-                Search for earlier listings (scan backwards 10,000 blocks)
-              </label>
+          </div>
+          
+          <div className="border-t pt-4 mt-4">
+            <p className="text-sm font-semibold mb-2">Event Log (Last 20)</p>
+            <div className="bg-muted rounded-lg p-4 font-mono text-xs space-y-1 max-h-96 overflow-y-auto">
+              {logs.length === 0 ? (
+                <p className="text-muted-foreground">No logs yet. Click a scan button to start.</p>
+              ) : (
+                logs.map((log, i) => (
+                  <div key={i} className="whitespace-pre-wrap break-all">{log}</div>
+                ))
+              )}
             </div>
           </div>
         </CardContent>
@@ -510,41 +537,36 @@ export default function MarketplaceListenerDebug() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Database Items ({marketplaceItems?.length || 0})</CardTitle>
+          <CardTitle>Current Marketplace Items</CardTitle>
+          <CardDescription>Items currently in the external_marketplace_items table</CardDescription>
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <p className="text-muted-foreground">Loading...</p>
-          ) : marketplaceItems && marketplaceItems.length > 0 ? (
-            <div className="space-y-2 max-h-96 overflow-auto">
-              {marketplaceItems.map((item) => (
-                <div key={item.id} className="p-3 bg-muted rounded-lg text-sm">
-                  <div className="font-mono text-xs">{item.collection_address}</div>
-                  <div>Token #{item.token_id} - {item.price} G - {item.listing_type}</div>
-                  <div className="text-muted-foreground">
-                    Seller: {item.seller_address.slice(0, 6)}...{item.seller_address.slice(-4)}
-                  </div>
-                </div>
-              ))}
+            <div className="flex items-center gap-2">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Loading...
             </div>
           ) : (
-            <p className="text-muted-foreground">No items found yet</p>
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">Total Items: {marketplaceItems?.length || 0}</p>
+              <div className="grid gap-2">
+                {marketplaceItems?.slice(0, 5).map((item: any) => (
+                  <div key={item.id} className="border rounded p-3 text-sm">
+                    <p className="font-semibold">{item.collection_address} #{item.token_id}</p>
+                    <p className="text-muted-foreground">
+                      Price: {item.price} G | Status: {item.listing_status} | 
+                      Active: {item.is_active ? '✅' : '❌'} |
+                      List ID: {item.list_id || 'null'}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Seller: {item.seller_address?.slice(0, 10)}... | 
+                      Updated: {new Date(item.updated_at).toLocaleString()}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Console Logs</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="bg-black text-green-400 p-4 rounded-lg font-mono text-xs space-y-1 max-h-96 overflow-auto">
-            {logs.length === 0 ? (
-              <p className="text-muted-foreground">No logs yet. Click buttons above to debug.</p>
-            ) : (
-              logs.map((log, i) => <div key={i}>{log}</div>)
-            )}
-          </div>
         </CardContent>
       </Card>
     </div>

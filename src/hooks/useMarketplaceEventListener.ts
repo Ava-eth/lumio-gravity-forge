@@ -122,37 +122,39 @@ export function useMarketplaceEventListener() {
               let listId: number | null = null;
               
               try {
-                const sellerListingsArray = await publicClient.readContract({
+                // Get the current nextListId to search backwards
+                const nextListId = await publicClient.readContract({
                   address: OPEN_MARKET_CONFIG.address as `0x${string}`,
                   abi: OPEN_MARKET_CONFIG.abi,
-                  functionName: 'sellerListings',
-                  args: [seller, token, tokenId],
-                }) as bigint[];
+                  functionName: 'nextListId',
+                } as any) as bigint;
                 
-                console.log(`   📋 Found ${sellerListingsArray.length} listing(s) for ${token}/${tokenId}`);
+                console.log(`   🔍 Searching through recent listings (up to ${nextListId})`);
                 
-                // Find the most recent active listing that matches this event
-                for (let i = sellerListingsArray.length - 1; i >= 0; i--) {
-                  const currentListId = sellerListingsArray[i];
-                  
-                  const listing = await publicClient.readContract({
-                    address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-                    abi: OPEN_MARKET_CONFIG.abi,
-                    functionName: 'listings',
-                    args: [currentListId],
-                  }) as any;
-                  
-                  // Match by price and expiry
-                  if (listing.pricePerUnit === pricePerUnit && listing.expiresAt === expiresAt) {
-                    listId = Number(currentListId);
-                    console.log(`   ✅ Matched to listId: ${listId}`);
-                    break;
+                // Search recent listIds (last 100) to find the matching listing
+                for (let i = Number(nextListId) - 1; i >= Math.max(0, Number(nextListId) - 100); i--) {
+                  try {
+                    const listing = await publicClient.readContract({
+                      address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+                      abi: OPEN_MARKET_CONFIG.abi,
+                      functionName: 'listings',
+                      args: [BigInt(i)] as any,
+                    } as any) as any;
+                    
+                    // Check if this listing matches our event
+                    if (
+                      listing.seller.toLowerCase() === seller.toLowerCase() &&
+                      listing.token.toLowerCase() === token.toLowerCase() &&
+                      listing.tokenId.toString() === tokenId.toString()
+                    ) {
+                      listId = i;
+                      console.log(`   ✅ Matched to listId: ${listId}`);
+                      break;
+                    }
+                  } catch (e) {
+                    // Skip if listing doesn't exist
+                    continue;
                   }
-                }
-                
-                if (!listId && sellerListingsArray.length > 0) {
-                  listId = Number(sellerListingsArray[sellerListingsArray.length - 1]);
-                  console.log(`   ⚠️ Using newest listId as fallback: ${listId}`);
                 }
               } catch (contractError) {
                 console.error(`   ❌ Error querying contract for listId:`, contractError);
