@@ -53,7 +53,9 @@ export function useMarketplaceEventListener() {
         ? BigInt(storedBlock)
         : currentBlock - 1000n; // Start from 1000 blocks ago on first run
       
-      console.log('🎧 Marketplace event listener initialized at block:', stateRef.current.lastProcessedBlock.toString());
+      console.log('🎧 [MARKETPLACE INDEXER] Initialized at block:', stateRef.current.lastProcessedBlock.toString());
+      console.log('🎧 [MARKETPLACE INDEXER] Current block:', currentBlock.toString());
+      console.log('🎧 [MARKETPLACE INDEXER] Will scan immediately, then every 2 minutes');
       
       // Process immediately, then every 2 minutes
       processEvents();
@@ -78,7 +80,7 @@ export function useMarketplaceEventListener() {
           return;
         }
 
-        console.log(`🔍 Scanning blocks ${fromBlock} to ${toBlock} for marketplace events (${Number(toBlock - fromBlock) + 1} blocks)...`);
+        console.log(`🔍 [MARKETPLACE INDEXER] Scanning blocks ${fromBlock} to ${toBlock} for marketplace events (${Number(toBlock - fromBlock) + 1} blocks)...`);
 
         // Fetch all marketplace events in parallel (using actual TheOpenMarket event signatures)
         const [listedLogs, soldLogs, canceledLogs, auctionCreatedLogs] = await Promise.all([
@@ -552,14 +554,16 @@ export function useMarketplaceEventListener() {
 
         const totalEvents = stats.listed + stats.sold + stats.canceled + stats.auctions;
         if (totalEvents > 0) {
-          console.log(`✅ Processed ${totalEvents} marketplace events:`, stats);
+          console.log(`✅ [MARKETPLACE INDEXER] Processed ${totalEvents} marketplace events:`, stats);
+          console.log(`📍 [MARKETPLACE INDEXER] Progress saved: Now at block ${toBlock.toString()}`);
           
           // Invalidate relevant queries to refresh UI
           queryClient.invalidateQueries({ queryKey: ['external-marketplace-items'] });
           queryClient.invalidateQueries({ queryKey: ['collection-stats'] });
           queryClient.invalidateQueries({ queryKey: ['activities'] });
         } else {
-          console.log('📭 No new marketplace events found');
+          console.log('📭 [MARKETPLACE INDEXER] No new marketplace events found');
+          console.log(`📍 [MARKETPLACE INDEXER] Progress saved: Now at block ${toBlock.toString()}`);
         }
 
         // Update floor prices for affected collections
