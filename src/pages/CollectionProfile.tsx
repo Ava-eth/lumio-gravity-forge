@@ -157,14 +157,16 @@ const CollectionProfile = () => {
     return true; // "all"
   });
 
-  const listedCount = collectionNFTs.filter((nft) => nft.hasActiveListing).length;
-  const isLoading = statsLoading || nftsLoading;
-
-  // Calculate floor price from both internal and external listings
-  const listedNFTs = collectionNFTs.filter((nft) => nft.hasActiveListing && nft.listingPrice);
-  const calculatedFloorPrice = listedNFTs.length > 0 
-    ? Math.min(...listedNFTs.map((nft) => Number(nft.listingPrice))) 
+  // Use database stats for floor price and listed count (same as Collections page)
+  const listedCount = externalMarketplaceStats?.total_listed 
+    ? Number(externalMarketplaceStats.total_listed) 
+    : collectionNFTs.filter((nft) => nft.hasActiveListing).length;
+  
+  const calculatedFloorPrice = externalMarketplaceStats?.floor_price 
+    ? Number(externalMarketplaceStats.floor_price) 
     : 0;
+
+  const isLoading = statsLoading || nftsLoading;
 
   // Display all filtered NFTs without pagination
 
