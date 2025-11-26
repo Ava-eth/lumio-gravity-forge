@@ -230,7 +230,7 @@ export function useMarketplaceEventListener() {
               // Record activity and notify seller
               const sellerId = await getUserIdFromWallet(seller);
               await (supabase.from('activities') as any).insert({
-                type: 'list',
+                activity_type: 'list',
                 user_id: sellerId,
                 collection_address: token.toLowerCase(),
                 token_id: tokenId.toString(),
@@ -366,7 +366,7 @@ export function useMarketplaceEventListener() {
             const sellerId = await getUserIdFromWallet(seller_address);
             if (sellerId) {
               await (supabase.from('activities') as any).insert({
-                type: 'sale',
+                activity_type: 'sale',
                 user_id: sellerId,
                 collection_address: token.toLowerCase(),
                 token_id: tokenId.toString(),
@@ -385,7 +385,7 @@ export function useMarketplaceEventListener() {
             const buyerId = await getUserIdFromWallet(buyer);
             if (buyerId) {
               await (supabase.from('activities') as any).insert({
-                type: 'purchase',
+                activity_type: 'purchase',
                 user_id: buyerId,
                 collection_address: token.toLowerCase(),
                 token_id: tokenId.toString(),
@@ -489,7 +489,7 @@ export function useMarketplaceEventListener() {
                 // Record delist activity and notify seller
                 const sellerId = await getUserIdFromWallet(seller);
                 await (supabase.from('activities') as any).insert({
-                  type: 'delist',
+                  activity_type: 'delist',
                   user_id: sellerId,
                   collection_address: canceledCollection,
                   token_id: canceledTokenId,
@@ -537,8 +537,8 @@ export function useMarketplaceEventListener() {
                     console.log(`✅ Cancelled (fallback): ${listing.collection_address}/#${listing.token_id} at block ${log.blockNumber}`);
 
                     // Record delist activity
-                    await (supabase.from('activities') as any).insert({
-                      type: 'delist',
+                  await (supabase.from('activities') as any).insert({
+                    activity_type: 'delist',
                       collection_address: listing.collection_address,
                       token_id: listing.token_id,
                       seller_address: seller.toLowerCase(),

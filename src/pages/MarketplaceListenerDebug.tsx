@@ -413,12 +413,19 @@ export default function MarketplaceListenerDebug() {
           addLog(`🔍 Processing sale: Token ${token}/${tokenId}, Buyer ${buyer}, Price ${formatEther(totalPrice)} G`);
           
           // Query database to find the listing (we need seller info which isn't in the event)
-          const { data: dbListing } = await (supabase.from('external_marketplace_items') as any)
+          // Don't require is_active=true because multiple sales could happen and first one marks it inactive
+          const { data: dbListing, error: queryError } = await (supabase.from('external_marketplace_items') as any)
             .select('*')
             .eq('collection_address', token.toLowerCase())
             .eq('token_id', tokenId.toString())
-            .eq('is_active', true)
-            .single();
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          
+          if (queryError) {
+            addLog(`   ❌ Error querying database: ${queryError.message}`);
+            continue;
+          }
           
           let seller;
           
