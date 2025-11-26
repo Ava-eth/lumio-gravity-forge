@@ -55,9 +55,7 @@ export function useMarketplaceEventListener() {
       try {
         const currentBlock = await publicClient.getBlockNumber();
         const fromBlock = stateRef.current.lastProcessedBlock + 1n;
-        const toBlock = fromBlock + BigInt(BLOCKS_PER_POLL) > currentBlock 
-          ? currentBlock 
-          : fromBlock + BigInt(BLOCKS_PER_POLL);
+        const toBlock = currentBlock; // Scan all the way to current block
 
         if (fromBlock > toBlock) {
           console.log('✅ Already synced to latest block');
@@ -65,7 +63,7 @@ export function useMarketplaceEventListener() {
           return;
         }
 
-        console.log(`🔍 Scanning blocks ${fromBlock} to ${toBlock} for marketplace events...`);
+        console.log(`🔍 Scanning blocks ${fromBlock} to ${toBlock} for marketplace events (${Number(toBlock - fromBlock) + 1} blocks)...`);
 
         // Fetch all marketplace events in parallel (using actual TheOpenMarket event signatures)
         const [listedLogs, soldLogs, canceledLogs, auctionCreatedLogs] = await Promise.all([
