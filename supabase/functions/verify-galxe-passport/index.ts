@@ -24,7 +24,6 @@ serve(async (req) => {
     // Galxe Passport contract on BNB Chain (Chain ID 56)
     const GALXE_CONTRACT = '0xE84050261CB0A35982Ea0f6F3D9DFF4b8ED3C012';
     const ETHERSCAN_API_KEY = Deno.env.get('ETHERSCAN_API_KEY');
-    const BNB_CHAIN_ID = 56;
 
     if (!ETHERSCAN_API_KEY) {
       console.error('ETHERSCAN_API_KEY environment variable not set');
@@ -35,15 +34,15 @@ serve(async (req) => {
     }
 
     console.log('Verifying Galxe Passport for wallet:', walletAddress);
-    console.log('Checking BNB Chain (56) contract:', GALXE_CONTRACT);
+    console.log('Checking BNB Chain contract:', GALXE_CONTRACT);
 
-    // Simple check: Get NFT transactions for this ERC721 contract on BNB Chain
-    const txUrl = `https://api.etherscan.io/v2/api?chainid=${BNB_CHAIN_ID}&module=account&action=tokennfttx&address=${walletAddress}&contractaddress=${GALXE_CONTRACT}&page=1&offset=100&sort=asc&apikey=${ETHERSCAN_API_KEY}`;
+    // Use BscScan API for BNB Chain NFT transactions
+    const txUrl = `https://api.bscscan.com/api?module=account&action=tokennfttx&contractaddress=${GALXE_CONTRACT}&address=${walletAddress}&page=1&offset=100&startblock=0&endblock=99999999&sort=asc&apikey=${ETHERSCAN_API_KEY}`;
     
-    console.log('Querying Etherscan v2 API for NFT transactions...');
+    console.log('Querying BscScan API for NFT transactions...');
     const txResponse = await fetch(txUrl);
     const txData = await txResponse.json();
-    console.log('Etherscan v2 response status:', txData.status, 'message:', txData.message);
+    console.log('BscScan API response status:', txData.status, 'message:', txData.message);
 
     let hasPassport = false;
     
