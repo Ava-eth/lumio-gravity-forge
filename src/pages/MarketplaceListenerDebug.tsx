@@ -236,12 +236,57 @@ export default function MarketplaceListenerDebug() {
               args: [event.args.listId],
             } as any) as any;
             
+            // Check if listing was deleted (returns zero address)
+            if (!listing || !listing.token || listing.token === '0x0000000000000000000000000000000000000000') {
+              addLog(`   ⚠️ Listing ${event.args.listId} was deleted from contract (already canceled)`);
+              addLog(`   🔄 Falling back to canceling all active listings for seller ${event.args.seller}`);
+              
+              // Cancel all active listings for this seller
+              const { data: sellerListings, error: fetchError } = await supabase
+                .from('external_marketplace_items')
+                .select('*')
+                .eq('seller_address', event.args.seller.toLowerCase())
+                .eq('is_active', true)
+                .eq('marketplace_name', 'openmarket')
+                .lte('block_number', Number(event.blockNumber)); // Only older/equal listings
+              
+              if (fetchError) {
+                addLog(`   ❌ Error fetching seller's listings: ${fetchError.message}`);
+                continue;
+              }
+              
+              if (sellerListings && sellerListings.length > 0) {
+                addLog(`   Found ${sellerListings.length} active listing(s) for this seller`);
+                
+                for (const listing of sellerListings) {
+                  const { error: updateError } = await supabase
+                    .from('external_marketplace_items')
+                    .update({
+                      is_active: false,
+                      listing_status: 'cancelled',
+                      list_id: Number(event.args.listId),
+                      updated_at: new Date().toISOString(),
+                    })
+                    .eq('id', listing.id);
+                  
+                  if (updateError) {
+                    addLog(`   ❌ Failed to cancel: ${listing.collection_address} #${listing.token_id}`);
+                  } else {
+                    addLog(`   ✅ Canceled: ${listing.collection_address} #${listing.token_id}`);
+                  }
+                }
+              } else {
+                addLog(`   ⚠️ No active listings found for seller`);
+              }
+              continue;
+            }
+            
             collection_address = listing.token.toLowerCase();
             token_id = listing.tokenId.toString();
             
             addLog(`   Found listing details: ${collection_address} #${token_id}`);
           } catch (error: any) {
-            addLog(`   ⚠️ Could not query contract for listing: ${error.message}`);
+            addLog(`   ❌ Could not query contract for listing: ${error.message}`);
             continue;
           }
           
