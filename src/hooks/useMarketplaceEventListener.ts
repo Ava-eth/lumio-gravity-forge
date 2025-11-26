@@ -133,43 +133,45 @@ export function useMarketplaceEventListener() {
             if (!existing || Number(log.blockNumber) > (existing.block_number || 0)) {
               console.log(`🔄 BEFORE UPSERT - Token ${token}/${tokenId} - Existing:`, existing, 'New block:', log.blockNumber);
               
-              // Query contract to find the listId for this listing
+              // Query contract to find the listId using sellerListings mapping
               let listId: number | null = null;
               
               try {
-                // Get the current nextListId to search backwards
-                const nextListId = await publicClient.readContract({
+                const sellerListingsArray = await publicClient.readContract({
                   address: OPEN_MARKET_CONFIG.address as `0x${string}`,
                   abi: OPEN_MARKET_CONFIG.abi,
-                  functionName: 'nextListId',
-                } as any) as bigint;
+                  functionName: 'sellerListings',
+                  args: [seller, token, tokenId],
+                }) as bigint[];
                 
-                console.log(`   🔍 Searching through recent listings (up to ${nextListId})`);
+                console.log(`   📋 Found ${sellerListingsArray.length} listing(s) for ${token}/${tokenId}`);
                 
-                // Search recent listIds (last 100) to find the matching listing
-                for (let i = Number(nextListId) - 1; i >= Math.max(0, Number(nextListId) - 100); i--) {
+                // Find the most recent active listing that matches this event
+                for (let i = sellerListingsArray.length - 1; i >= 0; i--) {
+                  const currentListId = sellerListingsArray[i];
+                  
                   try {
                     const listing = await publicClient.readContract({
                       address: OPEN_MARKET_CONFIG.address as `0x${string}`,
                       abi: OPEN_MARKET_CONFIG.abi,
                       functionName: 'listings',
-                      args: [BigInt(i)] as any,
-                    } as any) as any;
+                      args: [currentListId],
+                    }) as any;
                     
-                    // Check if this listing matches our event
-                    if (
-                      listing.seller.toLowerCase() === seller.toLowerCase() &&
-                      listing.token.toLowerCase() === token.toLowerCase() &&
-                      listing.tokenId.toString() === tokenId.toString()
-                    ) {
-                      listId = i;
+                    // Match by price and expiry
+                    if (listing.pricePerUnit === pricePerUnit && listing.expiresAt === expiresAt) {
+                      listId = Number(currentListId);
                       console.log(`   ✅ Matched to listId: ${listId}`);
                       break;
                     }
                   } catch (e) {
-                    // Skip if listing doesn't exist
                     continue;
                   }
+                }
+                
+                if (!listId && sellerListingsArray.length > 0) {
+                  listId = Number(sellerListingsArray[sellerListingsArray.length - 1]);
+                  console.log(`   ⚠️ Using newest listId as fallback: ${listId}`);
                 }
               } catch (contractError) {
                 console.error(`   ❌ Error querying contract for listId:`, contractError);
