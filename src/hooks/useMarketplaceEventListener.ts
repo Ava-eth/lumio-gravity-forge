@@ -144,7 +144,7 @@ export function useMarketplaceEventListener() {
                 const sellerListingsArray: bigint[] = [];
                 for (let idx = 0; idx < 10; idx++) {
                   try {
-                    const listingId = await publicClient.readContract({
+                    const listingId = await (publicClient.readContract as any)({
                       address: OPEN_MARKET_CONFIG.address as `0x${string}`,
                       abi: OPEN_MARKET_CONFIG.abi,
                       functionName: 'sellerListings',
@@ -167,7 +167,7 @@ export function useMarketplaceEventListener() {
                   const currentListId = sellerListingsArray[i];
                   
                   try {
-                    const listing = await publicClient.readContract({
+                    const listing = await (publicClient.readContract as any)({
                       address: OPEN_MARKET_CONFIG.address as `0x${string}`,
                       abi: OPEN_MARKET_CONFIG.abi,
                       functionName: 'listings',
