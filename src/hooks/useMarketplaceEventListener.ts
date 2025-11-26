@@ -379,7 +379,7 @@ export function useMarketplaceEventListener() {
                 console.log(`🔍 VERIFIED STATE after cancel: ${canceledCollection}/#${canceledTokenId}:`, verification);
 
                 // Record delist activity
-                await supabase.from('activities').insert({
+                await (supabase.from('activities') as any).insert({
                   activity_type: 'delist',
                   collection_address: canceledCollection,
                   token_id: canceledTokenId,
