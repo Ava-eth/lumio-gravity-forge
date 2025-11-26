@@ -104,7 +104,7 @@ export function useMarketplaceEventListener() {
         // Process Listed events (fixed price listings)
         for (const log of listedLogs) {
           try {
-            const { seller, token, tokenId, pricePerUnit } = log.args as any;
+            const { seller, token, tokenId, pricePerUnit, expiresAt } = log.args as any;
             
             // Check if this event is newer than existing data
             const { data: existing } = await (supabase
@@ -118,6 +118,46 @@ export function useMarketplaceEventListener() {
             if (!existing || Number(log.blockNumber) > (existing.block_number || 0)) {
               console.log(`🔄 BEFORE UPSERT - Token ${token}/${tokenId} - Existing:`, existing, 'New block:', log.blockNumber);
               
+              // Query contract to find the listId for this listing
+              let listId: number | null = null;
+              
+              try {
+                const sellerListingsArray = await publicClient.readContract({
+                  address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+                  abi: OPEN_MARKET_CONFIG.abi,
+                  functionName: 'sellerListings',
+                  args: [seller, token, tokenId],
+                }) as bigint[];
+                
+                console.log(`   📋 Found ${sellerListingsArray.length} listing(s) for ${token}/${tokenId}`);
+                
+                // Find the most recent active listing that matches this event
+                for (let i = sellerListingsArray.length - 1; i >= 0; i--) {
+                  const currentListId = sellerListingsArray[i];
+                  
+                  const listing = await publicClient.readContract({
+                    address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+                    abi: OPEN_MARKET_CONFIG.abi,
+                    functionName: 'listings',
+                    args: [currentListId],
+                  }) as any;
+                  
+                  // Match by price and expiry
+                  if (listing.pricePerUnit === pricePerUnit && listing.expiresAt === expiresAt) {
+                    listId = Number(currentListId);
+                    console.log(`   ✅ Matched to listId: ${listId}`);
+                    break;
+                  }
+                }
+                
+                if (!listId && sellerListingsArray.length > 0) {
+                  listId = Number(sellerListingsArray[sellerListingsArray.length - 1]);
+                  console.log(`   ⚠️ Using newest listId as fallback: ${listId}`);
+                }
+              } catch (contractError) {
+                console.error(`   ❌ Error querying contract for listId:`, contractError);
+              }
+              
               const { error: upsertError } = await (supabase.from('external_marketplace_items') as any).upsert({
                 collection_address: token.toLowerCase(),
                 token_id: tokenId.toString(),
@@ -127,6 +167,7 @@ export function useMarketplaceEventListener() {
                 seller_address: seller.toLowerCase(),
                 marketplace_name: 'openmarket',
                 is_active: true,
+                list_id: listId,
                 transaction_hash: log.transactionHash,
                 block_number: Number(log.blockNumber),
                 updated_at: new Date().toISOString(),
