@@ -131,6 +131,54 @@ export default function MarketplaceListenerDebug() {
         
         // Write Listed events to database
         for (const event of listedLogs) {
+          // Query contract to find the listId for this listing
+          // The contract stores listIds in sellerListings[seller][token][tokenId] array
+          let listId: number | null = null;
+          
+          try {
+            const sellerListingsArray = await publicClient.readContract({
+              address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+              abi: OPEN_MARKET_CONFIG.abi,
+              functionName: 'sellerListings',
+              args: [
+                event.args.seller,
+                event.args.token,
+                event.args.tokenId
+              ],
+            }) as bigint[];
+            
+            addLog(`   📋 Found ${sellerListingsArray.length} listing(s) for this NFT`);
+            
+            // Find the most recent active listing that matches this event
+            // Check each listId in reverse order (newest first)
+            for (let i = sellerListingsArray.length - 1; i >= 0; i--) {
+              const currentListId = sellerListingsArray[i];
+              
+              const listing = await publicClient.readContract({
+                address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+                abi: OPEN_MARKET_CONFIG.abi,
+                functionName: 'listings',
+                args: [currentListId],
+              }) as any;
+              
+              // Check if this listing matches the event (price and expiry match)
+              if (listing.pricePerUnit === event.args.pricePerUnit && 
+                  listing.expiresAt === event.args.expiresAt) {
+                listId = Number(currentListId);
+                addLog(`   ✅ Matched to listId: ${listId}`);
+                break;
+              }
+            }
+            
+            if (!listId && sellerListingsArray.length > 0) {
+              // Fallback: use the newest listId
+              listId = Number(sellerListingsArray[sellerListingsArray.length - 1]);
+              addLog(`   ⚠️ Using newest listId as fallback: ${listId}`);
+            }
+          } catch (contractError: any) {
+            addLog(`   ❌ Error querying contract for listId: ${contractError.message}`);
+          }
+          
           const { error } = await (supabase.from('external_marketplace_items') as any).upsert({
             collection_address: event.args.token.toLowerCase(),
             token_id: event.args.tokenId.toString(),
@@ -140,6 +188,7 @@ export default function MarketplaceListenerDebug() {
             seller_address: event.args.seller.toLowerCase(),
             marketplace_name: 'openmarket',
             is_active: true,
+            list_id: listId,
             transaction_hash: event.transactionHash,
             block_number: Number(event.blockNumber),
             updated_at: new Date().toISOString(),
@@ -150,7 +199,7 @@ export default function MarketplaceListenerDebug() {
           if (error) {
             addLog(`❌ Failed to write to database: ${error.message}`);
           } else {
-            addLog(`✅ Written to database: ${event.args.token} #${event.args.tokenId}`);
+            addLog(`✅ Written to database: ${event.args.token} #${event.args.tokenId} (listId: ${listId})`);
           }
         }
         
