@@ -74,7 +74,7 @@ export default function MarketplaceListenerDebug() {
       addLog('🔍 Fetching Bought events...');
       const soldLogs = await publicClient.getLogs({
         address: OPEN_MARKET_CONFIG.address,
-        event: parseAbiItem('event Bought(address indexed buyer, address indexed seller, address indexed token, uint256 tokenId, address payToken, uint256 totalPrice, uint256 quantity)'),
+        event: parseAbiItem('event Bought(address indexed buyer, address indexed token, uint256 indexed tokenId, address seller, address payToken, uint256 totalPrice, uint256 quantity)'),
         fromBlock,
         toBlock,
       });
