@@ -134,15 +134,29 @@ export function useMarketplaceEventListener() {
               console.log(`🔄 BEFORE UPSERT - Token ${token}/${tokenId} - Existing:`, existing, 'New block:', log.blockNumber);
               
               // Query contract to find the listId using sellerListings mapping
+              // Note: sellerListings returns uint256[] but Solidity's getter requires index parameter
               let listId: number | null = null;
               
               try {
-                const sellerListingsArray = await publicClient.readContract({
-                  address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-                  abi: OPEN_MARKET_CONFIG.abi,
-                  functionName: 'sellerListings',
-                  args: [seller, token, tokenId],
-                }) as bigint[];
+                // Try to access up to 10 array indices (most NFTs have 1-3 listings)
+                const sellerListingsArray: bigint[] = [];
+                for (let idx = 0; idx < 10; idx++) {
+                  try {
+                    const listingId = await publicClient.readContract({
+                      address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+                      abi: OPEN_MARKET_CONFIG.abi,
+                      functionName: 'sellerListings',
+                      args: [seller, token, tokenId, BigInt(idx)],
+                    }) as bigint;
+                    
+                    if (listingId && listingId > 0n) {
+                      sellerListingsArray.push(listingId);
+                    }
+                  } catch {
+                    // Array index out of bounds - no more listings
+                    break;
+                  }
+                }
                 
                 console.log(`   📋 Found ${sellerListingsArray.length} listing(s) for ${token}/${tokenId}`);
                 
