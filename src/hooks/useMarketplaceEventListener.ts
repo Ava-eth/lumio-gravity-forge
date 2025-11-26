@@ -92,7 +92,7 @@ export function useMarketplaceEventListener() {
           }),
           publicClient.getLogs({
             address: OPEN_MARKET_CONFIG.address,
-            event: parseAbiItem('event Bought(uint256 indexed listId, address indexed buyer, uint256 amount)'),
+            event: parseAbiItem('event Bought(address indexed buyer, address indexed token, uint256 indexed tokenId, address payToken, uint256 totalPrice, uint256 quantity)'),
             fromBlock,
             toBlock,
           }),
@@ -312,133 +312,95 @@ export function useMarketplaceEventListener() {
         // Process Bought events (purchases)
         for (const log of soldLogs) {
           try {
-            const { listId, buyer, amount } = log.args as any;
+            const { buyer, token, tokenId, payToken, totalPrice, quantity } = log.args as any;
             
-            console.log(`💰 Processing Bought event: ListID ${listId}, Buyer ${buyer}`);
+            console.log(`💰 Processing Bought event: Token ${token}/${tokenId}, Buyer ${buyer}`);
             
-            // Query contract to get listing details
-            let seller, token, tokenId, totalPrice;
+            // Query database to find the listing (we need seller info which isn't in the event)
+            const { data: dbListing } = await (supabase
+              .from('external_marketplace_items') as any)
+              .select('*')
+              .eq('token_address', token.toLowerCase())
+              .eq('token_id', tokenId.toString())
+              .eq('is_active', true)
+              .single();
             
-            try {
-              const listing = await publicClient.readContract({
-                address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-                abi: OPEN_MARKET_CONFIG.abi,
-                functionName: 'listings',
-                args: [listId],
-              }) as any;
-              
-              if (listing && listing.token && listing.token !== '0x0000000000000000000000000000000000000000') {
-                seller = listing.seller;
-                token = listing.token;
-                tokenId = listing.tokenId;
-                totalPrice = listing.pricePerUnit * amount; // Calculate total from price per unit
-                
-                console.log(`   📦 Found listing details: ${token}/${tokenId}, Seller: ${seller}`);
-              } else {
-                // Listing was already deleted (already processed or canceled)
-                console.log(`   ⚠️ Listing ${listId} was deleted from contract (already processed)`);
-                
-                // Try to find it in our database by list_id
-                const { data: dbListing } = await (supabase
-                  .from('external_marketplace_items') as any)
-                  .select('*')
-                  .eq('list_id', Number(listId))
-                  .eq('is_active', true)
-                  .single();
-                
-                if (dbListing) {
-                  seller = dbListing.seller_address;
-                  token = dbListing.collection_address;
-                  tokenId = dbListing.token_id;
-                  totalPrice = parseFloat(dbListing.price) * Number(amount);
-                  
-                  console.log(`   ✅ Found in database: ${token}/${tokenId}`);
-                } else {
-                  console.log(`   ❌ Could not find listing ${listId} in database either`);
-                  continue;
-                }
-              }
-            } catch (error) {
-              console.error(`   ❌ Error querying listing ${listId}:`, error);
+            let seller, listId;
+            
+            if (dbListing) {
+              seller = dbListing.seller_address;
+              listId = dbListing.list_id;
+              console.log(`   📦 Found listing in database: ListID ${listId}, Seller: ${seller}`);
+            } else {
+              // Fallback: query contract to find active listing for this NFT
+              console.log(`   ⚠️ Listing not found in database, this NFT might not be tracked`);
+              // Skip this event as we can't determine the seller
               continue;
             }
             
-            // Check if this event is newer than existing data
-            const { data: existing } = await (supabase
-              .from('external_marketplace_items') as any)
-              .select('block_number')
-              .eq('collection_address', token.toLowerCase())
-              .eq('token_id', tokenId.toString())
-              .single();
+            // We already have all the info from the event
+            const seller_address = seller;
             
-            // Only update if this event is newer or doesn't exist
-            if (!existing || Number(log.blockNumber) > (existing.block_number || 0)) {
-              console.log(`🔄 BEFORE UPDATE - Bought ${token}/${tokenId} - Existing:`, existing, 'New block:', log.blockNumber);
-              
-              // Mark listing as inactive
-              const { error: updateError } = await (supabase
-                .from('external_marketplace_items') as any)
-                .from('external_marketplace_items')
-                .update({ 
-                  is_active: false,
-                  listing_status: 'sold',
-                  buyer_address: buyer.toLowerCase(),
-                  block_number: Number(log.blockNumber),
-                  updated_at: new Date().toISOString(),
-                })
-                .eq('collection_address', token.toLowerCase())
-                .eq('token_id', tokenId.toString());
+            console.log(`   ✅ Processing sale: ${token}/${tokenId}, Price: ${formatEther(totalPrice)} ETH`);
+            
+            // Update database
+            const { error: updateError } = await (supabase
+              .from('external_marketplace_items') as any)
+              .update({ 
+                is_active: false,
+                listing_status: 'sold',
+                buyer_address: buyer.toLowerCase(),
+                updated_at: new Date().toISOString(),
+              })
+              .eq('token_address', token.toLowerCase())
+              .eq('token_id', tokenId.toString())
+              .eq('is_active', true);
 
-              if (updateError) {
-                console.error(`❌ UPDATE ERROR for Bought:`, updateError);
-                throw updateError;
-              }
+            if (updateError) {
+              console.error(`   ❌ Error updating database:`, updateError);
+            } else {
+              console.log(`   ✅ Database updated successfully`);
+            }
 
-              // Verify the update
-              const { data: afterUpdate } = await (supabase
-                .from('external_marketplace_items') as any)
-                .from('external_marketplace_items')
-                .select('is_active, listing_status, block_number')
-                .eq('collection_address', token.toLowerCase())
-                .eq('token_id', tokenId.toString())
-                .single();
-              
-              console.log(`✅ AFTER UPDATE - Bought ${token}/${tokenId}:`, afterUpdate);
-
-              // Record sale activity - notify seller (their NFT was sold)
-              const sellerId = await getUserIdFromWallet(seller);
+            // Record sale activity - notify seller (their NFT was sold)
+            const sellerId = await getUserIdFromWallet(seller_address);
+            if (sellerId) {
               await (supabase.from('activities') as any).insert({
                 activity_type: 'sale',
                 user_id: sellerId,
                 collection_address: token.toLowerCase(),
                 token_id: tokenId.toString(),
-                seller_address: seller.toLowerCase(),
+                seller_address: seller_address.toLowerCase(),
                 buyer_address: buyer.toLowerCase(),
                 price: formatEther(totalPrice),
                 transaction_hash: log.transactionHash,
                 data_source: 'blockchain',
-                is_read: false, // Notify seller their NFT was sold
+                is_read: false,
                 created_at: new Date().toISOString(),
               });
+              console.log(`   📧 Created sale notification for seller`);
+            }
 
-              // Record purchase activity - notify buyer (they bought an NFT)
-              const buyerId = await getUserIdFromWallet(buyer);
+            // Record purchase activity - notify buyer (they bought an NFT)
+            const buyerId = await getUserIdFromWallet(buyer);
+            if (buyerId) {
               await (supabase.from('activities') as any).insert({
                 activity_type: 'purchase',
                 user_id: buyerId,
                 collection_address: token.toLowerCase(),
                 token_id: tokenId.toString(),
-                seller_address: seller.toLowerCase(),
+                seller_address: seller_address.toLowerCase(),
                 buyer_address: buyer.toLowerCase(),
                 price: formatEther(totalPrice),
                 transaction_hash: log.transactionHash,
                 data_source: 'blockchain',
-                is_read: false, // Notify buyer of their purchase
+                is_read: false,
                 created_at: new Date().toISOString(),
               });
-
-              stats.sold++;
+              console.log(`   📧 Created purchase notification for buyer`);
             }
+
+            stats.sold++;
           } catch (error) {
             console.error('❌ Error processing Bought:', error);
             stats.errors++;
