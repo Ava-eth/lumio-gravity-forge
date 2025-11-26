@@ -20,6 +20,21 @@ interface IndexerState {
 export function useMarketplaceEventListener() {
   const publicClient = usePublicClient();
   const queryClient = useQueryClient();
+  
+  // Helper function to get user_id from wallet address for notifications
+  const getUserIdFromWallet = async (walletAddress: string): Promise<string | null> => {
+    try {
+      const { data } = await supabase
+        .from('users')
+        .select('id')
+        .ilike('wallet_address', walletAddress)
+        .single();
+      return data?.id || null;
+    } catch {
+      return null;
+    }
+  };
+  
   const stateRef = useRef<IndexerState>({
     lastProcessedBlock: 0n,
     isProcessing: false,
@@ -194,15 +209,18 @@ export function useMarketplaceEventListener() {
               
               console.log(`✅ AFTER UPSERT - Listed ${token}/${tokenId}:`, afterUpdate);
 
-              // Record activity
+              // Record activity and notify seller
+              const sellerId = await getUserIdFromWallet(seller);
               await (supabase.from('activities') as any).insert({
                 activity_type: 'list',
+                user_id: sellerId,
                 collection_address: token.toLowerCase(),
                 token_id: tokenId.toString(),
                 seller_address: seller.toLowerCase(),
                 price: formatEther(pricePerUnit),
                 transaction_hash: log.transactionHash,
                 data_source: 'blockchain',
+                is_read: true, // Don't notify for own listings
                 created_at: new Date().toISOString(),
               });
 
@@ -321,9 +339,11 @@ export function useMarketplaceEventListener() {
               
               console.log(`✅ AFTER UPDATE - Bought ${token}/${tokenId}:`, afterUpdate);
 
-              // Record sale activity
+              // Record sale activity - notify seller (their NFT was sold)
+              const sellerId = await getUserIdFromWallet(seller);
               await (supabase.from('activities') as any).insert({
                 activity_type: 'sale',
+                user_id: sellerId,
                 collection_address: token.toLowerCase(),
                 token_id: tokenId.toString(),
                 seller_address: seller.toLowerCase(),
@@ -331,6 +351,23 @@ export function useMarketplaceEventListener() {
                 price: formatEther(totalPrice),
                 transaction_hash: log.transactionHash,
                 data_source: 'blockchain',
+                is_read: false, // Notify seller their NFT was sold
+                created_at: new Date().toISOString(),
+              });
+
+              // Record purchase activity - notify buyer (they bought an NFT)
+              const buyerId = await getUserIdFromWallet(buyer);
+              await (supabase.from('activities') as any).insert({
+                activity_type: 'purchase',
+                user_id: buyerId,
+                collection_address: token.toLowerCase(),
+                token_id: tokenId.toString(),
+                seller_address: seller.toLowerCase(),
+                buyer_address: buyer.toLowerCase(),
+                price: formatEther(totalPrice),
+                transaction_hash: log.transactionHash,
+                data_source: 'blockchain',
+                is_read: false, // Notify buyer of their purchase
                 created_at: new Date().toISOString(),
               });
 
@@ -421,14 +458,17 @@ export function useMarketplaceEventListener() {
                 
                 console.log(`🔍 VERIFIED STATE after cancel: ${canceledCollection}/#${canceledTokenId}:`, verification);
 
-                // Record delist activity
+                // Record delist activity and notify seller
+                const sellerId = await getUserIdFromWallet(seller);
                 await (supabase.from('activities') as any).insert({
                   activity_type: 'delist',
+                  user_id: sellerId,
                   collection_address: canceledCollection,
                   token_id: canceledTokenId,
                   seller_address: seller.toLowerCase(),
                   transaction_hash: log.transactionHash,
                   data_source: 'blockchain',
+                  is_read: true, // Don't notify for own delisting
                   created_at: new Date().toISOString(),
                 });
 
