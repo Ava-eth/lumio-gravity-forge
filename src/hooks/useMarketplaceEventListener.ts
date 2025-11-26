@@ -92,7 +92,7 @@ export function useMarketplaceEventListener() {
           }),
           publicClient.getLogs({
             address: OPEN_MARKET_CONFIG.address,
-            event: parseAbiItem('event Bought(address indexed buyer, address indexed token, uint256 indexed tokenId, address seller, address payToken, uint256 totalPrice, uint256 quantity)'),
+            event: parseAbiItem('event Bought(uint256 indexed listId, address indexed buyer, uint256 amount)'),
             fromBlock,
             toBlock,
           }),
@@ -312,12 +312,60 @@ export function useMarketplaceEventListener() {
         // Process Bought events (purchases)
         for (const log of soldLogs) {
           try {
-            const { buyer, seller, token, tokenId, totalPrice } = log.args as any;
+            const { listId, buyer, amount } = log.args as any;
+            
+            console.log(`💰 Processing Bought event: ListID ${listId}, Buyer ${buyer}`);
+            
+            // Query contract to get listing details
+            let seller, token, tokenId, totalPrice;
+            
+            try {
+              const listing = await publicClient.readContract({
+                address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+                abi: OPEN_MARKET_CONFIG.abi,
+                functionName: 'listings',
+                args: [listId],
+              }) as any;
+              
+              if (listing && listing.token && listing.token !== '0x0000000000000000000000000000000000000000') {
+                seller = listing.seller;
+                token = listing.token;
+                tokenId = listing.tokenId;
+                totalPrice = listing.pricePerUnit * amount; // Calculate total from price per unit
+                
+                console.log(`   📦 Found listing details: ${token}/${tokenId}, Seller: ${seller}`);
+              } else {
+                // Listing was already deleted (already processed or canceled)
+                console.log(`   ⚠️ Listing ${listId} was deleted from contract (already processed)`);
+                
+                // Try to find it in our database by list_id
+                const { data: dbListing } = await (supabase
+                  .from('external_marketplace_items') as any)
+                  .select('*')
+                  .eq('list_id', Number(listId))
+                  .eq('is_active', true)
+                  .single();
+                
+                if (dbListing) {
+                  seller = dbListing.seller_address;
+                  token = dbListing.collection_address;
+                  tokenId = dbListing.token_id;
+                  totalPrice = parseFloat(dbListing.price) * Number(amount);
+                  
+                  console.log(`   ✅ Found in database: ${token}/${tokenId}`);
+                } else {
+                  console.log(`   ❌ Could not find listing ${listId} in database either`);
+                  continue;
+                }
+              }
+            } catch (error) {
+              console.error(`   ❌ Error querying listing ${listId}:`, error);
+              continue;
+            }
             
             // Check if this event is newer than existing data
             const { data: existing } = await (supabase
               .from('external_marketplace_items') as any)
-              .from('external_marketplace_items')
               .select('block_number')
               .eq('collection_address', token.toLowerCase())
               .eq('token_id', tokenId.toString())
