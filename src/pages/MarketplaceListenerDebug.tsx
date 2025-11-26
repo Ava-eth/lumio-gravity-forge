@@ -179,22 +179,24 @@ export default function MarketplaceListenerDebug() {
             addLog(`   ❌ Error querying contract for listId: ${contractError.message}`);
           }
           
-          const { error } = await (supabase.from('external_marketplace_items') as any).upsert({
-            collection_address: event.args.token.toLowerCase(),
-            token_id: event.args.tokenId.toString(),
-            price: formatEther(event.args.pricePerUnit),
-            listing_type: 'fixed',
-            listing_status: 'active',
-            seller_address: event.args.seller.toLowerCase(),
-            marketplace_name: 'openmarket',
-            is_active: true,
-            list_id: listId,
-            transaction_hash: event.transactionHash,
-            block_number: Number(event.blockNumber),
-            updated_at: new Date().toISOString(),
-          }, {
-            onConflict: 'collection_address,token_id',
-          });
+          const { error } = await supabase
+            .from('external_marketplace_items')
+            .upsert({
+              collection_address: event.args.token.toLowerCase(),
+              token_id: event.args.tokenId.toString(),
+              price: formatEther(event.args.pricePerUnit),
+              listing_type: 'fixed',
+              listing_status: 'active',
+              seller_address: event.args.seller.toLowerCase(),
+              marketplace_name: 'openmarket',
+              is_active: true,
+              list_id: listId,
+              transaction_hash: event.transactionHash,
+              block_number: Number(event.blockNumber),
+              updated_at: new Date().toISOString(),
+            }, {
+              onConflict: 'collection_address,token_id',
+            });
           
           if (error) {
             addLog(`❌ Failed to write to database: ${error.message}`);
@@ -205,21 +207,23 @@ export default function MarketplaceListenerDebug() {
         
         // Write Auction events to database
         for (const event of auctionLogs) {
-          const { error } = await (supabase.from('external_marketplace_items') as any).upsert({
-            collection_address: event.args.token.toLowerCase(),
-            token_id: event.args.tokenId.toString(),
-            price: formatEther(event.args.minBid),
-            listing_type: 'auction',
-            listing_status: 'active',
-            seller_address: event.args.seller.toLowerCase(),
-            marketplace_name: 'openmarket',
-            is_active: true,
-            transaction_hash: event.transactionHash,
-            block_number: Number(event.blockNumber),
-            updated_at: new Date().toISOString(),
-          }, {
-            onConflict: 'collection_address,token_id',
-          });
+          const { error } = await supabase
+            .from('external_marketplace_items')
+            .upsert({
+              collection_address: event.args.token.toLowerCase(),
+              token_id: event.args.tokenId.toString(),
+              price: formatEther(event.args.minBid),
+              listing_type: 'auction',
+              listing_status: 'active',
+              seller_address: event.args.seller.toLowerCase(),
+              marketplace_name: 'openmarket',
+              is_active: true,
+              transaction_hash: event.transactionHash,
+              block_number: Number(event.blockNumber),
+              updated_at: new Date().toISOString(),
+            }, {
+              onConflict: 'collection_address,token_id',
+            });
           
           if (error) {
             addLog(`❌ Failed to write auction to database: ${error.message}`);
@@ -233,21 +237,23 @@ export default function MarketplaceListenerDebug() {
           addLog(`🔍 Processing cancel for ListID ${event.args.listId}, Seller ${event.args.seller}`);
           
           // First, try to find the listing by list_id
-          const { data: existingListing, error: fetchError } = await (supabase.from('external_marketplace_items') as any)
+          const { data: existingListings, error: fetchError } = await supabase
+            .from('external_marketplace_items')
             .select('*')
             .eq('list_id', Number(event.args.listId))
-            .eq('seller_address', event.args.seller.toLowerCase())
-            .single();
+            .eq('seller_address', event.args.seller.toLowerCase());
           
-          if (fetchError && fetchError.code !== 'PGRST116') {
+          if (fetchError) {
             addLog(`❌ Error fetching listing: ${fetchError.message}`);
             continue;
           }
           
-          if (existingListing) {
+          if (existingListings && existingListings.length > 0) {
+            const existingListing = existingListings[0];
             addLog(`   Found listing: ${existingListing.collection_address} #${existingListing.token_id}`);
             
-            const { error: updateError } = await (supabase.from('external_marketplace_items') as any)
+            const { error: updateError } = await supabase
+              .from('external_marketplace_items')
               .update({
                 is_active: false,
                 listing_status: 'cancelled',
