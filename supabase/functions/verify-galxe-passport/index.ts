@@ -23,55 +23,44 @@ serve(async (req) => {
 
     // Galxe Passport contract on BNB Chain (Chain ID 56)
     const GALXE_CONTRACT = '0xE84050261CB0A35982Ea0f6F3D9DFF4b8ED3C012';
-    const ETHERSCAN_API_KEY = Deno.env.get('ETHERSCAN_API_KEY');
-
-    if (!ETHERSCAN_API_KEY) {
-      console.error('ETHERSCAN_API_KEY environment variable not set');
-      return new Response(
-        JSON.stringify({ error: 'API configuration error' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+    const BNB_RPC = 'https://bsc-dataseed.binance.org/';
 
     console.log('Verifying Galxe Passport for wallet:', walletAddress);
     console.log('Checking BNB Chain contract:', GALXE_CONTRACT);
 
-    // Use BscScan API for BNB Chain NFT transactions
-    const txUrl = `https://api.bscscan.com/api?module=account&action=tokennfttx&contractaddress=${GALXE_CONTRACT}&address=${walletAddress}&page=1&offset=100&startblock=0&endblock=99999999&sort=asc&apikey=${ETHERSCAN_API_KEY}`;
+    // Query the blockchain directly using RPC to check ERC721 balanceOf
+    const balanceOfData = {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'eth_call',
+      params: [
+        {
+          to: GALXE_CONTRACT,
+          data: `0x70a08231000000000000000000000000${walletAddress.slice(2)}` // balanceOf(address)
+        },
+        'latest'
+      ]
+    };
+
+    console.log('Querying BNB Chain RPC for NFT balance...');
+    const rpcResponse = await fetch(BNB_RPC, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(balanceOfData)
+    });
     
-    console.log('Querying BscScan API for NFT transactions...');
-    const txResponse = await fetch(txUrl);
-    const txData = await txResponse.json();
-    console.log('BscScan API response status:', txData.status, 'message:', txData.message);
+    const rpcData = await rpcResponse.json();
+    console.log('RPC response:', JSON.stringify(rpcData));
 
     let hasPassport = false;
     
-    if (txData.status === "1" && txData.result && Array.isArray(txData.result) && txData.result.length > 0) {
-      // Track which token IDs the wallet currently owns
-      const ownedTokens = new Set<string>();
-      
-      // Process all transfers chronologically to track current ownership
-      for (const tx of txData.result) {
-        const tokenId = tx.tokenID;
-        
-        if (tx.to?.toLowerCase() === walletAddress.toLowerCase()) {
-          // Wallet received this token
-          ownedTokens.add(tokenId);
-          console.log(`✓ Received token ${tokenId} in tx ${tx.hash}`);
-        } else if (tx.from?.toLowerCase() === walletAddress.toLowerCase()) {
-          // Wallet sent this token away
-          ownedTokens.delete(tokenId);
-          console.log(`✗ Sent away token ${tokenId} in tx ${tx.hash}`);
-        }
-      }
-      
-      hasPassport = ownedTokens.size > 0;
-      console.log(`Final result: ${ownedTokens.size} Galxe Passport token(s) owned`);
-      if (ownedTokens.size > 0) {
-        console.log('Owned token IDs:', Array.from(ownedTokens).join(', '));
-      }
+    if (rpcData.result) {
+      // Convert hex result to number
+      const balance = parseInt(rpcData.result, 16);
+      console.log(`Wallet balance of Galxe Passports: ${balance}`);
+      hasPassport = balance > 0;
     } else {
-      console.log('No NFT transactions found or API error:', txData.message || txData.result);
+      console.log('Error querying RPC:', rpcData.error);
     }
 
     // Update user in Supabase
