@@ -219,6 +219,33 @@ export default function MarketplaceListenerDebug() {
             addLog(`❌ Failed to write to database: ${error.message}`);
           } else {
             addLog(`✅ Written to database: ${event.args.token} #${event.args.tokenId} (listId: ${listId})`);
+            
+            // Record activity for seller
+            try {
+              const { data: sellerUser } = await supabase
+                .from('users')
+                .select('id')
+                .ilike('wallet_address', event.args.seller)
+                .single();
+              
+              if (sellerUser) {
+                await supabase.from('activities').insert({
+                  activity_type: 'list',
+                  user_id: sellerUser.id,
+                  collection_address: event.args.token.toLowerCase(),
+                  token_id: event.args.tokenId.toString(),
+                  seller_address: event.args.seller.toLowerCase(),
+                  price: formatEther(event.args.pricePerUnit),
+                  transaction_hash: event.transactionHash,
+                  data_source: 'blockchain',
+                  is_read: true,
+                  created_at: new Date().toISOString(),
+                });
+                addLog(`   📝 Activity recorded for seller`);
+              }
+            } catch (actError: any) {
+              addLog(`   ⚠️ Failed to record activity: ${actError.message}`);
+            }
           }
         }
         
@@ -350,6 +377,32 @@ export default function MarketplaceListenerDebug() {
             addLog(`   ❌ Failed to update listing: ${updateError.message}`);
           } else {
             addLog(`✅ Updated listing to canceled: ${collection_address} #${token_id}`);
+            
+            // Record delist activity
+            try {
+              const { data: sellerUser } = await supabase
+                .from('users')
+                .select('id')
+                .ilike('wallet_address', event.args.seller)
+                .single();
+              
+              if (sellerUser) {
+                await supabase.from('activities').insert({
+                  activity_type: 'delist',
+                  user_id: sellerUser.id,
+                  collection_address: collection_address,
+                  token_id: token_id,
+                  seller_address: event.args.seller.toLowerCase(),
+                  transaction_hash: event.transactionHash,
+                  data_source: 'blockchain',
+                  is_read: true,
+                  created_at: new Date().toISOString(),
+                });
+                addLog(`   📝 Delist activity recorded`);
+              }
+            } catch (actError: any) {
+              addLog(`   ⚠️ Failed to record delist activity: ${actError.message}`);
+            }
           }
         }
         
@@ -383,6 +436,57 @@ export default function MarketplaceListenerDebug() {
               addLog(`❌ Failed to mark as sold: ${updateError.message}`);
             } else {
               addLog(`✅ Marked as sold: ${event.args.token} #${event.args.tokenId}`);
+              
+              // Record sale and purchase activities
+              try {
+                const { data: sellerUser } = await supabase
+                  .from('users')
+                  .select('id')
+                  .ilike('wallet_address', event.args.seller)
+                  .single();
+                
+                const { data: buyerUser } = await supabase
+                  .from('users')
+                  .select('id')
+                  .ilike('wallet_address', event.args.buyer)
+                  .single();
+                
+                if (sellerUser) {
+                  await supabase.from('activities').insert({
+                    activity_type: 'sale',
+                    user_id: sellerUser.id,
+                    collection_address: event.args.token.toLowerCase(),
+                    token_id: event.args.tokenId.toString(),
+                    seller_address: event.args.seller.toLowerCase(),
+                    buyer_address: event.args.buyer.toLowerCase(),
+                    price: formatEther(event.args.totalPrice),
+                    transaction_hash: event.transactionHash,
+                    data_source: 'blockchain',
+                    is_read: false,
+                    created_at: new Date().toISOString(),
+                  });
+                  addLog(`   📝 Sale activity recorded for seller`);
+                }
+                
+                if (buyerUser) {
+                  await supabase.from('activities').insert({
+                    activity_type: 'purchase',
+                    user_id: buyerUser.id,
+                    collection_address: event.args.token.toLowerCase(),
+                    token_id: event.args.tokenId.toString(),
+                    seller_address: event.args.seller.toLowerCase(),
+                    buyer_address: event.args.buyer.toLowerCase(),
+                    price: formatEther(event.args.totalPrice),
+                    transaction_hash: event.transactionHash,
+                    data_source: 'blockchain',
+                    is_read: false,
+                    created_at: new Date().toISOString(),
+                  });
+                  addLog(`   📝 Purchase activity recorded for buyer`);
+                }
+              } catch (actError: any) {
+                addLog(`   ⚠️ Failed to record activities: ${actError.message}`);
+              }
             }
           }
         }
