@@ -30,7 +30,6 @@ import { NFTOffersDisplay } from "@/components/marketplace/NFTOffersDisplay";
 import { OpenMarketNFTOffersDisplay } from "@/components/marketplace/OpenMarketNFTOffersDisplay";
 import { RoyaltySplitConfig } from "@/components/marketplace/RoyaltySplitConfig";
 import { CollectionVerificationStatus } from "@/components/marketplace/CollectionVerificationStatus";
-import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
 import { useExternalNFTMarketplaceListing } from "@/hooks/useExternalMarketplaceItems";
 
 const NFT_COLLECTION_ABI = [
@@ -93,24 +92,16 @@ export default function NFTProfile() {
     }
   });
   
-  // For external collections, query database for marketplace listing
-  const { data: externalMarketplaceListing } = useExternalNFTMarketplaceListing(
+  // Query database for Open Market listing (FAST - instant display)
+  const { data: externalMarketplaceListing, isLoading: isLoadingDbListing } = useExternalNFTMarketplaceListing(
     collectionAddress || '', 
     tokenId || ''
   );
   
-  // Always query blockchain as well (real-time data)
-  const { listings: openMarketListings } = useOpenMarketListings();
+  // ONLY for debugging - slow blockchain query as fallback (can be removed later)
+  // const { listings: openMarketListings } = useOpenMarketListings();
   
-  // Find the active listing for this specific NFT in Open Market
-  const blockchainOpenMarketListing = openMarketListings.find(
-    (listing) => 
-      listing.token.toLowerCase() === collectionAddress?.toLowerCase() &&
-      listing.tokenId.toString() === tokenId &&
-      listing.isActive
-  );
-  
-  // Prefer database (faster), fall back to blockchain (real-time)
+  // Use database listing (instant) - marketplace listener keeps this updated
   const currentOpenMarketListing = externalMarketplaceListing 
     ? {
         listId: externalMarketplaceListing.list_id || 0,
@@ -122,7 +113,7 @@ export default function NFTProfile() {
         quantity: 1n,
         isActive: externalMarketplaceListing.is_active,
       }
-    : blockchainOpenMarketListing; // Fallback to blockchain if not in database yet
+    : undefined;
   
   const openMarketListId = currentOpenMarketListing?.listId !== undefined 
     ? BigInt(currentOpenMarketListing.listId) 
@@ -132,6 +123,7 @@ export default function NFTProfile() {
   console.log("NFTProfile - externalMarketplaceListing:", externalMarketplaceListing);
   console.log("NFTProfile - currentOpenMarketListing:", currentOpenMarketListing);
   console.log("NFTProfile - openMarketListId:", openMarketListId?.toString());
+  console.log("NFTProfile - isLoadingDbListing:", isLoadingDbListing);
   
   const { writeContractAsync } = useWriteContract();
 

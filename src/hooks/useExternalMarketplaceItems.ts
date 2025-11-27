@@ -72,24 +72,12 @@ export function useExternalCollectionMarketplaceItems(collectionAddress: string)
 
 /**
  * Get marketplace listing for a specific NFT
+ * Optimized for instant display with minimal latency
  */
 export function useExternalNFTMarketplaceListing(collectionAddress: string, tokenId: string) {
   return useQuery({
     queryKey: ['external-nft-marketplace-listing', collectionAddress, tokenId],
     queryFn: async () => {
-      console.log('🔍 Querying external_marketplace_items:', {
-        collection_address: collectionAddress.toLowerCase(),
-        token_id: tokenId,
-      });
-      
-      // First, check if there are ANY items in the table
-      const { data: allItems, error: countError } = await supabase
-        .from('external_marketplace_items')
-        .select('collection_address, token_id, is_active', { count: 'exact' })
-        .limit(5);
-      
-      console.log('📋 Sample items in table:', allItems, 'Total rows available');
-      
       const { data, error } = await supabase
         .from('external_marketplace_items')
         .select('*')
@@ -98,23 +86,19 @@ export function useExternalNFTMarketplaceListing(collectionAddress: string, toke
         .eq('is_active', true)
         .maybeSingle();
 
-      console.log('📊 Query result:', { data, error });
-
       if (error) throw error;
-      if (!data) {
-        console.log('⚠️ No active listing found for this NFT');
-        return null;
-      }
+      if (!data) return null;
       
-      console.log('✅ Found listing:', data);
       return {
         ...data,
         price: String(data.price)
       } as ExternalMarketplaceItem;
     },
     enabled: !!collectionAddress && !!tokenId,
-    staleTime: 1 * 60 * 1000,
-    refetchInterval: 2 * 60 * 1000,
+    staleTime: 30 * 1000, // 30 seconds - fresh enough but not too frequent
+    gcTime: 5 * 60 * 1000, // Keep in cache for 5 minutes
+    refetchOnMount: false, // Don't refetch if data is fresh
+    refetchOnWindowFocus: false, // Don't refetch on window focus
   });
 }
 
