@@ -455,23 +455,34 @@ export default function NFTProfile() {
   let price = "0";
   console.log('💰 Price calculation:', {
     hasListing: !!listing,
+    listingPrice: listing?.price,
     hasAuction: !!auction,
     hasOpenMarketListing: !!currentOpenMarketListing,
     pricePerUnit: currentOpenMarketListing?.pricePerUnit,
+    isLumioCollection,
   });
   
-  if (listing) {
+  // For external collections, prioritize Open Market listing
+  if (!isLumioCollection && currentOpenMarketListing && currentOpenMarketListing.pricePerUnit) {
+    try {
+      console.log('💰 Raw pricePerUnit:', currentOpenMarketListing.pricePerUnit, typeof currentOpenMarketListing.pricePerUnit);
+      price = formatEther(BigInt(currentOpenMarketListing.pricePerUnit));
+      console.log('💰 Using Open Market price:', price);
+    } catch (e) {
+      console.error('Error formatting Open Market price:', e);
+      price = "0";
+    }
+  } else if (listing && listing.price && listing.price > 0n) {
     price = formatEther(listing.price);
     console.log('💰 Using Lumio listing price:', price);
   } else if (auction) {
     price = formatEther(auction.minBid);
     console.log('💰 Using auction minBid:', price);
   } else if (currentOpenMarketListing && currentOpenMarketListing.pricePerUnit) {
-    // Convert Open Market price - pricePerUnit is already a string in wei
+    // Fallback for Lumio collections listed on Open Market
     try {
-      console.log('💰 Raw pricePerUnit:', currentOpenMarketListing.pricePerUnit, typeof currentOpenMarketListing.pricePerUnit);
       price = formatEther(BigInt(currentOpenMarketListing.pricePerUnit));
-      console.log('💰 Formatted Open Market price:', price);
+      console.log('💰 Using Open Market price (fallback):', price);
     } catch (e) {
       console.error('Error formatting Open Market price:', e);
       price = "0";
