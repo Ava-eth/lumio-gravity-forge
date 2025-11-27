@@ -207,7 +207,8 @@ export const useNFTCollection = (collectionAddress?: string) => {
       const isCollectionOwner = owner && address && (owner as string).toLowerCase() === address.toLowerCase();
       
       if (isCollectionOwner) {
-        // Owner mints for free
+        // Owner mints for free (no mint price, no platform fee)
+        // Note: Future collections may require platform fee
         writeContract({
           address: params.collectionAddress as `0x${string}`,
           abi: NFT_COLLECTION_ABI,
@@ -217,7 +218,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
 
         toast({
           title: "Transaction submitted",
-          description: `Minting ${params.amount} NFT${params.amount > 1 ? 's' : ''} for FREE as collection owner. Please wait for confirmation...`,
+          description: `Minting ${params.amount} NFT${params.amount > 1 ? 's' : ''} as collection owner. Please wait for confirmation...`,
         });
       } else {
         // Regular users pay: mint price + 50G platform fee (contract handles the split)
