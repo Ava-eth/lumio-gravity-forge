@@ -604,24 +604,24 @@ export default function NFTProfile() {
             {/* Action Buttons for Non-Owners */}
             {!isOwner && isConnected && (
               <div className="grid grid-cols-2 gap-3">
+                {isListed && (
+                  <Button
+                    onClick={handleBuy}
+                    disabled={isPending}
+                    className="w-full"
+                  >
+                    <ShoppingCart className="w-4 h-4 mr-2" />
+                    {isPending ? "Buying..." : `Buy`}
+                  </Button>
+                )}
                 <Button
                   variant="outline"
                   onClick={() => setIsOfferDialogOpen(true)}
-                  className="w-full"
+                  className={isListed ? "w-full" : "col-span-2"}
                 >
                   <Tag className="w-4 h-4 mr-2" />
                   Make Offer
                 </Button>
-                {isOwner && (
-                  <Button
-                    variant="outline"
-                    onClick={() => setIsRoyaltySplitOpen(true)}
-                    className="w-full"
-                  >
-                    <Users className="w-4 h-4 mr-2" />
-                    Royalty Split
-                  </Button>
-                )}
               </div>
             )}
 
