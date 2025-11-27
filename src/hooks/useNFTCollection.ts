@@ -200,22 +200,43 @@ export const useNFTCollection = (collectionAddress?: string) => {
       return;
     }
 
+    // Ensure mintPrice is loaded before proceeding
+    if (mintPrice === undefined) {
+      toast({
+        title: "Loading...",
+        description: "Please wait for contract data to load and try again",
+        variant: "destructive",
+      });
+      return;
+    }
+
     try {
       setIsLoading(true);
       
       // Check if the user is the collection owner
       const isCollectionOwner = owner && address && (owner as string).toLowerCase() === address.toLowerCase();
       
+      // Get the actual mint price from contract (already a bigint)
+      const price = mintPrice as bigint;
+      const platformFee = parseEther("50"); // 50G platform fee per NFT
+      const mintCost = price * BigInt(params.amount);
+      const totalFee = platformFee * BigInt(params.amount);
+      const totalCost = mintCost + totalFee;
+      
+      console.log('🎯 Mint calculation:', {
+        isOwner: isCollectionOwner,
+        mintPrice: price.toString(),
+        platformFee: platformFee.toString(),
+        mintCost: mintCost.toString(),
+        totalFee: totalFee.toString(),
+        totalCost: totalCost.toString(),
+        amount: params.amount
+      });
+      
       if (isCollectionOwner) {
         // Owner uses regular mint() function - must send full amount (mintPrice + platformFee)
         // Contract requires full payment, but owner gets mintPrice back via withdraw()
         // So effectively owner only pays platform fee
-        const price = mintPrice ? mintPrice as bigint : parseEther("0");
-        const platformFee = parseEther("50"); // 50G platform fee per NFT
-        const mintCost = price * BigInt(params.amount);
-        const totalFee = platformFee * BigInt(params.amount);
-        const totalCost = mintCost + totalFee; // Must send full amount to pass contract validation
-        
         writeContract({
           address: params.collectionAddress as `0x${string}`,
           abi: NFT_COLLECTION_ABI,
@@ -226,16 +247,10 @@ export const useNFTCollection = (collectionAddress?: string) => {
 
         toast({
           title: "Transaction submitted",
-          description: `Minting ${params.amount} NFT${params.amount > 1 ? 's' : ''} (50G platform fee per NFT, mint price stays in contract). Please wait for confirmation...`,
+          description: `Minting ${params.amount} NFT${params.amount > 1 ? 's' : ''} for ${formatEther(totalCost)} G. Please wait for confirmation...`,
         });
       } else {
         // Regular users pay: mint price + 50G platform fee (contract handles the split)
-        const price = mintPrice ? mintPrice as bigint : parseEther("0");
-        const platformFee = parseEther("50"); // 50G platform fee per NFT
-        const mintCost = price * BigInt(params.amount);
-        const totalFee = platformFee * BigInt(params.amount);
-        const totalCost = mintCost + totalFee; // Total amount to send
-        
         // Send full payment to collection contract - it will automatically forward platform fee to factory
         writeContract({
           address: params.collectionAddress as `0x${string}`,
@@ -247,7 +262,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
 
         toast({
           title: "Transaction submitted",
-          description: `Minting ${params.amount} NFT${params.amount > 1 ? 's' : ''}. Please wait for confirmation...`,
+          description: `Minting ${params.amount} NFT${params.amount > 1 ? 's' : ''} for ${formatEther(totalCost)} G. Please wait for confirmation...`,
         });
       }
       
