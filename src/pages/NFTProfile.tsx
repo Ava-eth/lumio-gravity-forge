@@ -111,6 +111,9 @@ export default function NFTProfile() {
   console.log("NFTProfile - openMarketListings count:", openMarketListings.length);
   console.log("NFTProfile - currentOpenMarketListing:", currentOpenMarketListing);
   console.log("NFTProfile - openMarketListId:", openMarketListId?.toString());
+  console.log("NFTProfile - currentOpenMarketListing.pricePerUnit:", currentOpenMarketListing?.pricePerUnit);
+  console.log("NFTProfile - isListed:", isListed);
+  console.log("NFTProfile - listing:", listing);
   
   const { writeContractAsync } = useWriteContract();
 
@@ -436,9 +439,14 @@ export default function NFTProfile() {
     price = formatEther(listing.price);
   } else if (auction) {
     price = formatEther(auction.minBid);
-  } else if (currentOpenMarketListing) {
-    // Convert Open Market price same way as homepage
-    price = (Number(currentOpenMarketListing.pricePerUnit) / 1e18).toFixed(4);
+  } else if (currentOpenMarketListing && currentOpenMarketListing.pricePerUnit) {
+    // Convert Open Market price - pricePerUnit is already a string in wei
+    try {
+      price = formatEther(BigInt(currentOpenMarketListing.pricePerUnit));
+    } catch (e) {
+      console.error('Error formatting Open Market price:', e);
+      price = "0";
+    }
   }
 
   if (!metadata) {
@@ -573,14 +581,14 @@ export default function NFTProfile() {
               )}
 
               {/* Buy Button */}
-              {isListed && isConnected && !isOwner && (
+              {(isListed || currentOpenMarketListing) && isConnected && !isOwner && (
                 <Button onClick={handleBuy} disabled={isPending} size="lg" className="w-full">
                   <ShoppingCart className="w-5 h-5 mr-2" />
                   {isPending ? "Buying..." : `Buy for ${price} G`}
                 </Button>
               )}
 
-              {isOwner && !isListed && (
+              {isOwner && !isListed && !currentOpenMarketListing && (
                 <>
                   {/* For external collections, only show listing button if verified on-chain */}
                   {(isLumioCollection || isVerifiedOnChain) ? (
@@ -601,13 +609,13 @@ export default function NFTProfile() {
                 </>
               )}
 
-              {isOwner && isListed && (
+              {isOwner && (isListed || currentOpenMarketListing) && (
                 <div className="p-4 bg-primary/10 border border-primary/20 rounded-lg text-center">
                   <p className="text-sm font-medium">Your NFT is listed for sale</p>
                 </div>
               )}
 
-              {!isConnected && isListed && (
+              {!isConnected && (isListed || currentOpenMarketListing) && (
                 <Button disabled size="lg" className="w-full">
                   Connect Wallet to Buy
                 </Button>
