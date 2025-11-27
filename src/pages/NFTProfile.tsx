@@ -113,7 +113,7 @@ export default function NFTProfile() {
   // Use database listing for external collections, blockchain listing for Lumio
   const currentOpenMarketListing = !isLumioCollection && externalMarketplaceListing 
     ? {
-        listId: Number(externalMarketplaceListing.id),
+        listId: externalMarketplaceListing.list_id || 0,
         token: externalMarketplaceListing.collection_address,
         tokenId: BigInt(externalMarketplaceListing.token_id),
         seller: externalMarketplaceListing.seller_address,

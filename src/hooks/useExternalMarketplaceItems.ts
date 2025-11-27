@@ -15,6 +15,7 @@ export interface ExternalMarketplaceItem {
   buyer_address?: string;
   marketplace_name: string;
   is_active: boolean;
+  list_id?: number | null;
   transaction_hash?: string;
   block_number?: number;
   created_at: string;
