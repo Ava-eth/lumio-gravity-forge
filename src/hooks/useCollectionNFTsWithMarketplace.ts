@@ -41,21 +41,30 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
     queryKey: ['collection-nfts-with-marketplace', collectionAddress, nfts.length, marketplaceItems.length],
     queryFn: async (): Promise<EnrichedCollectionNFT[]> => {
       console.log(`🔗 Enriching ${nfts.length} NFTs with marketplace data (${marketplaceItems.length} listings)`);
+      console.log('📊 NFTs sample:', nfts.slice(0, 3).map(n => ({ addr: n.collection_address, token_id: n.token_id })));
+      console.log('📊 Marketplace items sample:', marketplaceItems.slice(0, 3).map(m => ({ addr: m.collection_address, token_id: m.token_id, is_active: m.is_active })));
 
       // Create a lookup map for marketplace items
       const marketplaceMap = new Map<string, typeof marketplaceItems[0]>();
       marketplaceItems.forEach(item => {
         const key = `${item.collection_address.toLowerCase()}_${item.token_id}`;
+        console.log(`  🔑 Adding to map: ${key} (is_active: ${item.is_active})`);
         // Only add if active
         if (item.is_active) {
           marketplaceMap.set(key, item);
         }
       });
 
+      console.log(`🗺️ Marketplace map size: ${marketplaceMap.size}`);
+
       // Enrich each NFT
       const enrichedNFTs: EnrichedCollectionNFT[] = nfts.map(nft => {
         const key = `${nft.collection_address.toLowerCase()}_${nft.token_id}`;
         const externalListing = marketplaceMap.get(key);
+
+        if (externalListing) {
+          console.log(`  ✅ Found listing for ${key}: price=${externalListing.price}`);
+        }
 
         // Determine if NFT has any active listing (Lumio or external)
         const hasLumioListing = nft.isListed || nft.isAuction;
