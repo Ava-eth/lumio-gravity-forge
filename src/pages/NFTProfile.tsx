@@ -111,9 +111,6 @@ export default function NFTProfile() {
   console.log("NFTProfile - openMarketListings count:", openMarketListings.length);
   console.log("NFTProfile - currentOpenMarketListing:", currentOpenMarketListing);
   console.log("NFTProfile - openMarketListId:", openMarketListId?.toString());
-  console.log("NFTProfile - currentOpenMarketListing.pricePerUnit:", currentOpenMarketListing?.pricePerUnit);
-  console.log("NFTProfile - isListed:", isListed);
-  console.log("NFTProfile - listing:", listing);
   
   const { writeContractAsync } = useWriteContract();
 
