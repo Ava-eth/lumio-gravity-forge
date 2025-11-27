@@ -140,16 +140,19 @@ export function PublicCollectionMintInterface({
         {/* Cost Breakdown */}
         <div className="space-y-3 py-4">
           {isOwner ? (
-            <div className="bg-green-500/10 border-2 border-green-500 rounded-lg p-4">
+            <div className="bg-primary/10 border-2 border-primary rounded-lg p-4">
               <div className="flex justify-between items-center">
                 <span className="font-bold text-xl text-foreground">Owner Mint</span>
-                <Badge variant="default" className="bg-green-600 text-white text-lg px-4 py-1">
-                  FREE
+                <Badge variant="default" className="bg-primary text-primary-foreground text-lg px-4 py-1">
+                  {(50 * quantity)} G
                 </Badge>
               </div>
               <p className="text-sm text-muted-foreground text-center mt-2">
-                You're the collection owner - mint for free! 🎉
+                Platform fee only - mint price stays in your contract! 🎉
               </p>
+              <div className="text-xs text-muted-foreground text-center mt-1">
+                (Sends {(totalCost + (50 * quantity)).toFixed(2)} G, withdraw mint price later)
+              </div>
             </div>
           ) : (
             <>
@@ -201,8 +204,10 @@ export function PublicCollectionMintInterface({
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                 Minting {quantity} NFT{quantity > 1 ? 's' : ''}...
               </>
+            ) : isOwner ? (
+              `Mint ${quantity} NFT${quantity > 1 ? 's' : ''} (${50 * quantity} G platform fee)`
             ) : (
-              `Mint ${quantity} NFT${quantity > 1 ? 's' : ''} for ${totalCost.toFixed(4)} G`
+              `Mint ${quantity} NFT${quantity > 1 ? 's' : ''} for ${(totalCost + (50 * quantity)).toFixed(4)} G`
             )}
         </Button>
 
