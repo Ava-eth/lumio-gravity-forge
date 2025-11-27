@@ -253,14 +253,19 @@ export default function NFTProfile() {
 
 
   const handleBuy = async () => {
-    if (!listing || !collectionAddress) return;
+    if (!collectionAddress || !tokenId) return;
     
-    if (isLumioCollection) {
-      // Use Main Marketplace for Lumio collections
-      await buyNFT(collectionAddress as `0x${string}`, BigInt(tokenId!), listing.price);
-    } else {
-      // Use Open Marketplace for external collections
-      await buyNFT(collectionAddress as `0x${string}`, BigInt(tokenId!), listing.price);
+    // Handle Open Market listings (external collections)
+    if (currentOpenMarketListing && openMarketListId !== undefined) {
+      const amount = BigInt(1); // Always 1 for ERC721
+      const totalPrice = BigInt(currentOpenMarketListing.pricePerUnit);
+      await openMarketplace.buyItem(openMarketListId, amount, totalPrice);
+      return;
+    }
+    
+    // Handle Main Marketplace listings (Lumio collections or external collections listed there)
+    if (listing) {
+      await buyNFT(collectionAddress as `0x${string}`, BigInt(tokenId), listing.price);
     }
   };
 
@@ -604,7 +609,7 @@ export default function NFTProfile() {
             {/* Action Buttons for Non-Owners */}
             {!isOwner && isConnected && (
               <div className="grid grid-cols-2 gap-3">
-                {isListed && (
+                {(isListed || currentOpenMarketListing) && (
                   <Button
                     onClick={handleBuy}
                     disabled={isPending}
@@ -617,7 +622,7 @@ export default function NFTProfile() {
                 <Button
                   variant="outline"
                   onClick={() => setIsOfferDialogOpen(true)}
-                  className={isListed ? "w-full" : "col-span-2"}
+                  className={(isListed || currentOpenMarketListing) ? "w-full" : "col-span-2"}
                 >
                   <Tag className="w-4 h-4 mr-2" />
                   Make Offer
