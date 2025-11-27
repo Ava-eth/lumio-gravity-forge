@@ -453,18 +453,31 @@ export default function NFTProfile() {
   
   // Calculate price from either marketplace (same logic as homepage)
   let price = "0";
+  console.log('💰 Price calculation:', {
+    hasListing: !!listing,
+    hasAuction: !!auction,
+    hasOpenMarketListing: !!currentOpenMarketListing,
+    pricePerUnit: currentOpenMarketListing?.pricePerUnit,
+  });
+  
   if (listing) {
     price = formatEther(listing.price);
+    console.log('💰 Using Lumio listing price:', price);
   } else if (auction) {
     price = formatEther(auction.minBid);
+    console.log('💰 Using auction minBid:', price);
   } else if (currentOpenMarketListing && currentOpenMarketListing.pricePerUnit) {
     // Convert Open Market price - pricePerUnit is already a string in wei
     try {
+      console.log('💰 Raw pricePerUnit:', currentOpenMarketListing.pricePerUnit, typeof currentOpenMarketListing.pricePerUnit);
       price = formatEther(BigInt(currentOpenMarketListing.pricePerUnit));
+      console.log('💰 Formatted Open Market price:', price);
     } catch (e) {
       console.error('Error formatting Open Market price:', e);
       price = "0";
     }
+  } else {
+    console.log('💰 No price available - all conditions failed');
   }
 
   if (!metadata) {
