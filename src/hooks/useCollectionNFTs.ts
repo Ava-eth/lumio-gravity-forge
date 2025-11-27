@@ -51,6 +51,17 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
   const publicClient = usePublicClient();
   const [progressiveNFTs, setProgressiveNFTs] = useState<CollectionNFT[]>([]);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [abortController, setAbortController] = useState<AbortController | null>(null);
+
+  // Cleanup: abort background fetching when component unmounts
+  useEffect(() => {
+    return () => {
+      if (abortController) {
+        console.log('🛑 Aborting background NFT loading (component unmounted)');
+        abortController.abort();
+      }
+    };
+  }, [abortController]);
 
   // Function to fetch metadata from blockchain for NFTs without image_url
   const enrichWithBlockchainMetadata = async (nfts: CollectionNFT[], limit: number = 20) => {
@@ -221,9 +232,14 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
             if (pagination && pagination.has_more && pagination.total_pages > 1) {
               console.log(`📚 Collection has ${pagination.total_pages} pages total. Loading remaining pages in background...`);
               setIsLoadingMore(true);
+              
+              // Create abort controller for background loading
+              const controller = new AbortController();
+              setAbortController(controller);
+              
               // Fetch remaining pages starting from page 2
               setTimeout(() => {
-                fetchRemainingPages(collectionAddress, 2, 100);
+                fetchRemainingPages(collectionAddress, 2, 100, controller.signal);
               }, 100);
             }
 
@@ -438,13 +454,19 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
   });
 
   // Background function to fetch remaining pages in parallel batches
-  const fetchRemainingPages = async (address: string, startPage: number, limit: number) => {
+  const fetchRemainingPages = async (address: string, startPage: number, limit: number, signal: AbortSignal) => {
     let page = startPage;
     let hasMore = true;
     const BATCH_SIZE = 2; // Fetch 2 pages in parallel (2 x 100 = 200 NFTs per batch) - reduced for better UX
 
-    while (hasMore) {
+    while (hasMore && !signal.aborted) {
       try {
+        // Check if aborted before starting batch
+        if (signal.aborted) {
+          console.log('🛑 Background loading aborted at page', page);
+          break;
+        }
+
         // Create batch of parallel requests
         const batchPromises = [];
         for (let i = 0; i < BATCH_SIZE; i++) {
@@ -452,6 +474,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
           batchPromises.push(
             fetch(`${INDEXER_BASE_URL}/collection/${address}/nfts?page=${currentPage}&limit=${limit}`, {
               cache: 'no-cache', // Prevent stale cached data
+              signal, // Pass abort signal to fetch
             })
               .then(async (response) => {
                 if (!response.ok) {
@@ -470,12 +493,22 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
                   page: currentPage 
                 } : null;
               })
-              .catch(() => null)
+              .catch((error) => {
+                // Ignore abort errors
+                if (error.name === 'AbortError') return null;
+                return null;
+              })
           );
         }
 
         // Wait for all requests in this batch
         const results = await Promise.all(batchPromises);
+        
+        // Check again after async operations
+        if (signal.aborted) {
+          console.log('🛑 Background loading aborted after batch completion');
+          break;
+        }
         
         // Process results
         const validResults = results.filter(r => r !== null);
