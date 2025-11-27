@@ -77,6 +77,19 @@ export function useExternalNFTMarketplaceListing(collectionAddress: string, toke
   return useQuery({
     queryKey: ['external-nft-marketplace-listing', collectionAddress, tokenId],
     queryFn: async () => {
+      console.log('🔍 Querying external_marketplace_items:', {
+        collection_address: collectionAddress.toLowerCase(),
+        token_id: tokenId,
+      });
+      
+      // First, check if there are ANY items in the table
+      const { data: allItems, error: countError } = await supabase
+        .from('external_marketplace_items')
+        .select('collection_address, token_id, is_active', { count: 'exact' })
+        .limit(5);
+      
+      console.log('📋 Sample items in table:', allItems, 'Total rows available');
+      
       const { data, error } = await supabase
         .from('external_marketplace_items')
         .select('*')
@@ -85,9 +98,15 @@ export function useExternalNFTMarketplaceListing(collectionAddress: string, toke
         .eq('is_active', true)
         .maybeSingle();
 
+      console.log('📊 Query result:', { data, error });
+
       if (error) throw error;
-      if (!data) return null;
+      if (!data) {
+        console.log('⚠️ No active listing found for this NFT');
+        return null;
+      }
       
+      console.log('✅ Found listing:', data);
       return {
         ...data,
         price: String(data.price)
