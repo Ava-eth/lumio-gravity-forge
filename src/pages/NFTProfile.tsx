@@ -99,10 +99,10 @@ export default function NFTProfile() {
     tokenId || ''
   );
   
-  // For Lumio collections, use the old blockchain-based approach
+  // Always query blockchain as well (real-time data)
   const { listings: openMarketListings } = useOpenMarketListings();
   
-  // Find the active listing for this specific NFT in Open Market (Lumio collections only)
+  // Find the active listing for this specific NFT in Open Market
   const blockchainOpenMarketListing = openMarketListings.find(
     (listing) => 
       listing.token.toLowerCase() === collectionAddress?.toLowerCase() &&
@@ -110,8 +110,8 @@ export default function NFTProfile() {
       listing.isActive
   );
   
-  // Use database listing for external collections, blockchain listing for Lumio
-  const currentOpenMarketListing = !isLumioCollection && externalMarketplaceListing 
+  // Prefer database (faster), fall back to blockchain (real-time)
+  const currentOpenMarketListing = externalMarketplaceListing 
     ? {
         listId: externalMarketplaceListing.list_id || 0,
         token: externalMarketplaceListing.collection_address,
@@ -122,7 +122,7 @@ export default function NFTProfile() {
         quantity: 1n,
         isActive: externalMarketplaceListing.is_active,
       }
-    : blockchainOpenMarketListing;
+    : blockchainOpenMarketListing; // Fallback to blockchain if not in database yet
   
   const openMarketListId = currentOpenMarketListing?.listId !== undefined 
     ? BigInt(currentOpenMarketListing.listId) 
