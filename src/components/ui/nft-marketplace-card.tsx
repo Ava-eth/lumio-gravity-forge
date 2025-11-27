@@ -1,7 +1,7 @@
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ShoppingCart, User, Heart, Eye } from "lucide-react";
+import { ShoppingCart, Heart, Eye } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { useWallet } from "@/hooks/useWallet";
@@ -88,129 +88,110 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
     : null;
 
   return (
-    <Card className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer" onClick={handleCardClick}>
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          {metadata?.name ? (
-            <h3 className="font-semibold text-lg truncate">{metadata.name}</h3>
-          ) : (
-            <Badge variant="secondary">
-              NFT #{listing.tokenId.toString()}
-            </Badge>
-          )}
-          {listing.isPrivate && (
-            <Badge variant="outline">Private</Badge>
-          )}
-        </div>
-        {metadata?.description && (
-          <p className="text-sm text-muted-foreground line-clamp-2 mt-2">{metadata.description}</p>
-        )}
-      </CardHeader>
-
-      <CardContent className="space-y-4">
+    <Card className="group overflow-hidden border-border bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-lumio-primary/20">
+      <div className="relative aspect-square overflow-hidden cursor-pointer" onClick={handleCardClick}>
         {displayImage ? (
-          <div className="relative w-full h-64 bg-gradient-to-br from-primary/20 to-primary/5 rounded-lg overflow-hidden">
-            <img 
-              src={displayImage} 
-              alt={metadata?.name || `NFT #${listing.tokenId}`} 
-              className="w-full h-full object-cover"
-              onError={(e) => {
-                console.error('Failed to load marketplace NFT image:', displayImage);
-                e.currentTarget.style.display = 'none';
-                const fallback = e.currentTarget.nextElementSibling as HTMLElement;
-                if (fallback) fallback.style.display = 'flex';
-              }}
-            />
-            <div className="absolute inset-0 hidden items-center justify-center bg-gradient-to-br from-primary/20 to-primary/5">
-              <div className="text-center">
-                <div className="text-2xl font-bold mb-1">{metadata?.name || `NFT #${listing.tokenId}`}</div>
-                <div className="text-sm text-muted-foreground">Image unavailable</div>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="w-full h-64 bg-gradient-to-br from-primary/20 to-primary/5 rounded-lg flex items-center justify-center">
-            <div className="text-center">
-              <div className="text-2xl font-bold mb-1">NFT #{listing.tokenId.toString()}</div>
-              <div className="text-sm text-muted-foreground">No image available</div>
-            </div>
-          </div>
-        )}
-
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">Price</span>
-            <span className="font-semibold text-lg">{price} G</span>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <User className="w-3 h-3" />
-              <span>
-                Seller: {listing.seller.slice(0, 6)}...{listing.seller.slice(-4)}
-              </span>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                <Eye className="w-3 h-3" />
-                {views}
-              </div>
-              <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                <Heart className="w-3 h-3" />
-                {likes}
-              </div>
-            </div>
+          <img 
+            src={displayImage} 
+            alt={metadata?.name || `NFT #${listing.tokenId}`} 
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+            onError={(e) => {
+              console.error('Failed to load marketplace NFT image:', displayImage);
+              e.currentTarget.style.display = 'none';
+              const fallback = e.currentTarget.nextElementSibling as HTMLElement;
+              if (fallback) fallback.style.display = 'flex';
+            }}
+          />
+        ) : null}
+        <div 
+          className="absolute inset-0 bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center"
+          style={{ display: displayImage ? 'none' : 'flex' }}
+        >
+          <div className="text-center">
+            <div className="text-2xl font-bold mb-1">{metadata?.name || `NFT #${listing.tokenId}`}</div>
+            <div className="text-sm text-muted-foreground">No image available</div>
           </div>
         </div>
-      </CardContent>
 
-      <CardFooter className="pt-0 flex-col gap-2">
-        {listing.active && isConnected && !isOwner && (
-          <Button 
-            onClick={handleBuyNFT}
-            disabled={isPending}
-            className="w-full"
-          >
-            <ShoppingCart className="w-4 h-4 mr-2" />
-            {isPending ? "Buying..." : `Buy ${isExternalListing ? 'on TheOpenMarket' : ''} for ${price} G`}
-          </Button>
-        )}
+        {/* Hover overlay with details */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+          <div className="absolute inset-0 p-4 flex flex-col justify-end">
+            <h3 className="font-semibold text-lg mb-1 text-white truncate">
+              {metadata?.name || `NFT #${listing.tokenId}`}
+            </h3>
+            <p className="text-white/80 text-sm mb-3 truncate">
+              by {listing.seller.slice(0, 6)}...{listing.seller.slice(-4)}
+            </p>
 
-        {isOwner && listing.active && !isExternalListing && (
-          <Button 
-            onClick={handleDelist}
-            disabled={isPending}
-            variant="outline"
-            className="w-full"
-          >
-            {isPending ? "Delisting..." : "Delist NFT"}
-          </Button>
-        )}
-        
-        {isOwner && listing.active && isExternalListing && (
-          <div className="text-center text-sm text-muted-foreground w-full p-2 bg-blue-500/10 rounded">
-            Listed on TheOpenMarket - manage on marketplace
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1 px-2 py-1 bg-white/10 backdrop-blur-sm rounded-full drop-shadow-md">
+                  <Heart className="w-3 h-3 text-white" />
+                  <span className="text-white text-xs">{likes}</span>
+                </div>
+                <div className="flex items-center gap-1 px-2 py-1 bg-white/10 backdrop-blur-sm rounded-full drop-shadow-md">
+                  <Eye className="w-3 h-3 text-white" />
+                  <span className="text-white text-xs">{views}</span>
+                </div>
+              </div>
+
+              <div className="text-right">
+                <p className="text-xs text-white/60 mb-0.5">Price</p>
+                <p className="font-bold text-base text-white">
+                  {price} G
+                </p>
+              </div>
+            </div>
+
+            {listing.active && isConnected && !isOwner && (
+              <Button
+                onClick={handleBuyNFT}
+                disabled={isPending}
+                className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90 py-2 text-sm drop-shadow-lg"
+                size="sm"
+              >
+                <ShoppingCart className="w-4 h-4 mr-1" />
+                {isPending ? "Buying..." : "Buy Now"}
+              </Button>
+            )}
+
+            {isOwner && listing.active && !isExternalListing && (
+              <Button 
+                onClick={handleDelist}
+                disabled={isPending}
+                variant="outline"
+                className="w-full bg-white/10 text-white border-white/20 hover:bg-white/20 py-2 text-sm"
+                size="sm"
+              >
+                {isPending ? "Delisting..." : "Delist NFT"}
+              </Button>
+            )}
+            
+            {isOwner && listing.active && isExternalListing && (
+              <div className="text-center text-sm text-white/90 bg-white/10 backdrop-blur-sm rounded py-2 drop-shadow-md">
+                You own this NFT
+              </div>
+            )}
+
+            {!isConnected && listing.active && (
+              <Button 
+                disabled 
+                variant="outline" 
+                className="w-full bg-white/10 text-white border-white/20 py-2 text-sm"
+                size="sm"
+              >
+                Connect Wallet
+              </Button>
+            )}
+
+            {!listing.active && (
+              <div className="text-center text-sm text-white/80 bg-white/10 backdrop-blur-sm rounded py-2 drop-shadow-md">
+                Not Listed
+              </div>
+            )}
           </div>
-        )}
-
-        {!isConnected && (
-          <Button disabled variant="outline" className="w-full">
-            Connect Wallet to Buy
-          </Button>
-        )}
-
-        {isOwner && listing.active && (
-          <div className="text-center text-sm text-muted-foreground w-full">
-            You own this NFT
-          </div>
-        )}
-
-        {!listing.active && (
-          <Badge variant="secondary" className="w-full justify-center">
-            Not Listed
-          </Badge>
-        )}
-      </CardFooter>
+        </div>
+      </div>
     </Card>
   );
 }
