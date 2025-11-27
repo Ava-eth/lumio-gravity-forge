@@ -36,6 +36,15 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
     isLoading: marketplaceLoading,
   } = useExternalCollectionMarketplaceItems(collectionAddress);
 
+  console.log('🔍 useCollectionNFTsWithMarketplace status:', {
+    collectionAddress,
+    nftsCount: nfts.length,
+    nftsLoading,
+    marketplaceItemsCount: marketplaceItems.length,
+    marketplaceLoading,
+    willEnrich: !!collectionAddress && nfts.length > 0
+  });
+
   // Merge the data
   const query = useQuery({
     queryKey: ['collection-nfts-with-marketplace', collectionAddress, nfts.length, marketplaceItems.length],
@@ -43,6 +52,18 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
       console.log(`🔗 Enriching ${nfts.length} NFTs with marketplace data (${marketplaceItems.length} listings)`);
       console.log('📊 NFTs sample:', nfts.slice(0, 3).map(n => ({ addr: n.collection_address, token_id: n.token_id })));
       console.log('📊 Marketplace items sample:', marketplaceItems.slice(0, 3).map(m => ({ addr: m.collection_address, token_id: m.token_id, is_active: m.is_active })));
+      
+      // Log all NFT token IDs to check if listed NFT is present
+      const nftTokenIds = nfts.map(n => n.token_id);
+      const marketplaceTokenIds = marketplaceItems.map(m => m.token_id);
+      console.log(`🎯 All NFT token IDs (first 20):`, nftTokenIds.slice(0, 20));
+      console.log(`🎯 All marketplace token IDs:`, marketplaceTokenIds);
+      console.log(`🔍 Checking if marketplace tokens exist in NFT array:`, 
+        marketplaceTokenIds.map(mtid => ({
+          token_id: mtid,
+          exists: nftTokenIds.includes(parseInt(mtid))
+        }))
+      );
 
       // Create a lookup map for marketplace items
       const marketplaceMap = new Map<string, typeof marketplaceItems[0]>();
