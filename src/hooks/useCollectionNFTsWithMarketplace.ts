@@ -118,6 +118,42 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
         };
       });
 
+      // Add placeholder NFTs for marketplace items that weren't in the main NFT array
+      // This ensures listed NFTs show up even if they weren't fetched from indexer yet
+      const nftTokenIdSet = new Set(nfts.map(n => n.token_id));
+      const missingListedNFTs = marketplaceItems.filter(item => 
+        item.is_active && !nftTokenIdSet.has(parseInt(item.token_id))
+      );
+
+      if (missingListedNFTs.length > 0) {
+        console.log(`⚠️ Found ${missingListedNFTs.length} listed NFTs not in main array, adding placeholders...`);
+        
+        missingListedNFTs.forEach(item => {
+          const placeholderNFT: EnrichedCollectionNFT = {
+            collection_address: item.collection_address,
+            token_id: parseInt(item.token_id),
+            name: `#${item.token_id}`,
+            description: null,
+            image_url: null,
+            owner_address: item.seller_address,
+            attributes: null,
+            isListed: false,
+            isAuction: false,
+            externalListing: {
+              price: item.price,
+              listing_type: item.listing_type,
+              listing_status: item.listing_status,
+              seller_address: item.seller_address,
+              is_active: item.is_active,
+              transaction_hash: item.transaction_hash || '',
+            },
+            hasActiveListing: true,
+            listingPrice: String(item.price),
+          };
+          enrichedNFTs.push(placeholderNFT);
+        });
+      }
+
       console.log(`✅ Enriched NFTs: ${enrichedNFTs.filter(n => n.hasActiveListing).length} with active listings`);
       return enrichedNFTs;
     },
