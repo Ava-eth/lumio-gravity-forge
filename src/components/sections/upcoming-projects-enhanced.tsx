@@ -302,53 +302,38 @@ export function UpcomingProjects() {
 
                     {/* Content */}
                     <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-6 text-white">
-                      <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-2 sm:gap-3">
-                        <div className="flex-1 w-full sm:w-auto">
-                          <h3 className="text-lg sm:text-xl font-bold drop-shadow-lg mb-1">{project.title}</h3>
-                          <p className="text-xs sm:text-sm text-gray-200 line-clamp-1 mb-2">{project.description}</p>
+                      <h3 className="text-xl sm:text-2xl font-bold drop-shadow-lg mb-1">{project.title}</h3>
+                      <p className="text-sm text-gray-200 line-clamp-1 mb-3">{project.description}</p>
 
-                          {/* Stats */}
-                          <div className="flex flex-wrap gap-2 sm:gap-3 text-xs text-gray-300 mb-2">
-                            {countdown && <div className="flex items-center gap-1">
-                                <Clock className="w-3 h-3" />
-                                <span className={countdown.live ? "text-green-400 font-bold" : ""}>
-                                  {countdown.text}
-                                </span>
-                              </div>}
-                            <div className="flex items-center gap-1">
-                              <Users className="w-3 h-3" />
-                              {project.total_supply?.toLocaleString()} supply
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <Heart className="w-3 h-3" />
-                              {project.followers?.toLocaleString()} followers
-                            </div>
-                          </div>
-
-                          {/* Price */}
-                          <div className="text-xs sm:text-sm font-semibold">
-                            Mint: {project.mint_price} {project.currency}
-                          </div>
+                      {/* Stats Row */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center gap-4 text-sm text-gray-200">
+                          <span>Supply: {project.total_supply?.toLocaleString()}</span>
+                          <span>Price: {project.mint_price} {project.currency}</span>
+                          <span>Followers: {project.followers?.toLocaleString()}</span>
+                          {countdown && (
+                            <span className={countdown.live ? "text-green-400 font-bold" : ""}>
+                              {countdown.live ? "Live Now!" : countdown.text}
+                            </span>
+                          )}
                         </div>
 
-                        {/* Actions - Stack vertically on mobile, row on larger screens */}
-                        <div className="flex flex-row sm:flex-col gap-2 w-full sm:w-auto sm:ml-4">
-                          <Button size="sm" variant={isFollowing ? "secondary" : "default"} className="backdrop-blur-md flex-1 sm:flex-none" onClick={e => {
-                        e.stopPropagation();
-                        handleFollow(project.id);
-                      }}>
-                            <Heart className={`w-3 h-3 mr-1 ${isFollowing ? "fill-current" : ""}`} />
-                            <span className="hidden xs:inline">{isFollowing ? "Following" : "Follow"}</span>
-                            <span className="xs:hidden">
-                              <Heart className="w-3 h-3" />
-                            </span>
+                        {/* Actions */}
+                        <div className="flex gap-2">
+                          <Button size="icon" variant={isFollowing ? "secondary" : "default"} className="backdrop-blur-md h-10 w-10" onClick={e => {
+                            e.stopPropagation();
+                            handleFollow(project.id);
+                          }}>
+                            <Heart className={`w-4 h-4 ${isFollowing ? "fill-current" : ""}`} />
                           </Button>
-                          {(project.is_live || countdown?.live) && <Button size="sm" className="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 flex-1 sm:flex-none" onClick={e => {
-                        e.stopPropagation();
-                        handleMintNow(project);
-                      }}>
-                              Mint Now
-                            </Button>}
+                          {(project.is_live || countdown?.live) && (
+                            <Button size="icon" className="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 h-10 w-10" onClick={e => {
+                              e.stopPropagation();
+                              handleMintNow(project);
+                            }}>
+                              <Heart className="w-4 h-4" />
+                            </Button>
+                          )}
                         </div>
                       </div>
                     </div>
