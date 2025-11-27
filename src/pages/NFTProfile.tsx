@@ -430,14 +430,15 @@ export default function NFTProfile() {
 
   const isOwner = address?.toLowerCase() === actualOwner?.toLowerCase();
   
-  // Calculate price from either marketplace
+  // Calculate price from either marketplace (same logic as homepage)
   let price = "0";
   if (listing) {
     price = formatEther(listing.price);
   } else if (auction) {
     price = formatEther(auction.minBid);
   } else if (currentOpenMarketListing) {
-    price = formatEther(BigInt(currentOpenMarketListing.pricePerUnit));
+    // Convert Open Market price same way as homepage
+    price = (Number(currentOpenMarketListing.pricePerUnit) / 1e18).toFixed(4);
   }
 
   if (!metadata) {
