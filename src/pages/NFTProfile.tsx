@@ -31,6 +31,7 @@ import { OpenMarketNFTOffersDisplay } from "@/components/marketplace/OpenMarketN
 import { RoyaltySplitConfig } from "@/components/marketplace/RoyaltySplitConfig";
 import { CollectionVerificationStatus } from "@/components/marketplace/CollectionVerificationStatus";
 import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
+import { useExternalNFTMarketplaceListing } from "@/hooks/useExternalMarketplaceItems";
 
 const NFT_COLLECTION_ABI = [
   {
@@ -92,23 +93,43 @@ export default function NFTProfile() {
     }
   });
   
-  // Fetch Open Market listings to find listId for this NFT
+  // For external collections, query database for marketplace listing
+  const { data: externalMarketplaceListing } = useExternalNFTMarketplaceListing(
+    collectionAddress || '', 
+    tokenId || ''
+  );
+  
+  // For Lumio collections, use the old blockchain-based approach
   const { listings: openMarketListings } = useOpenMarketListings();
   
-  // Find the active listing for this specific NFT in Open Market
-  const currentOpenMarketListing = openMarketListings.find(
+  // Find the active listing for this specific NFT in Open Market (Lumio collections only)
+  const blockchainOpenMarketListing = openMarketListings.find(
     (listing) => 
       listing.token.toLowerCase() === collectionAddress?.toLowerCase() &&
       listing.tokenId.toString() === tokenId &&
       listing.isActive
   );
   
+  // Use database listing for external collections, blockchain listing for Lumio
+  const currentOpenMarketListing = !isLumioCollection && externalMarketplaceListing 
+    ? {
+        listId: Number(externalMarketplaceListing.id),
+        token: externalMarketplaceListing.collection_address,
+        tokenId: BigInt(externalMarketplaceListing.token_id),
+        seller: externalMarketplaceListing.seller_address,
+        payToken: '0x0000000000000000000000000000000000000000', // ETH
+        pricePerUnit: parseEther(String(externalMarketplaceListing.price)), // Convert decimal back to wei
+        quantity: 1n,
+        isActive: externalMarketplaceListing.is_active,
+      }
+    : blockchainOpenMarketListing;
+  
   const openMarketListId = currentOpenMarketListing?.listId !== undefined 
     ? BigInt(currentOpenMarketListing.listId) 
     : undefined;
   
   console.log("NFTProfile - isLumioCollection:", isLumioCollection);
-  console.log("NFTProfile - openMarketListings count:", openMarketListings.length);
+  console.log("NFTProfile - externalMarketplaceListing:", externalMarketplaceListing);
   console.log("NFTProfile - currentOpenMarketListing:", currentOpenMarketListing);
   console.log("NFTProfile - openMarketListId:", openMarketListId?.toString());
   

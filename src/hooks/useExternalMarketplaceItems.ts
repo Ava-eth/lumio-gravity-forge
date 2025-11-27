@@ -70,6 +70,35 @@ export function useExternalCollectionMarketplaceItems(collectionAddress: string)
 }
 
 /**
+ * Get marketplace listing for a specific NFT
+ */
+export function useExternalNFTMarketplaceListing(collectionAddress: string, tokenId: string) {
+  return useQuery({
+    queryKey: ['external-nft-marketplace-listing', collectionAddress, tokenId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('external_marketplace_items')
+        .select('*')
+        .eq('collection_address', collectionAddress.toLowerCase())
+        .eq('token_id', tokenId)
+        .eq('is_active', true)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!data) return null;
+      
+      return {
+        ...data,
+        price: String(data.price)
+      } as ExternalMarketplaceItem;
+    },
+    enabled: !!collectionAddress && !!tokenId,
+    staleTime: 1 * 60 * 1000,
+    refetchInterval: 2 * 60 * 1000,
+  });
+}
+
+/**
  * Get floor price for external collection
  */
 export function useExternalCollectionFloorPrice(collectionAddress: string) {
