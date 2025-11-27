@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { ethers } from "npm:ethers@6.7.0";
+import { ethers } from "https://esm.sh/ethers@6.7.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
