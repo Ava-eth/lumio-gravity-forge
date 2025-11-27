@@ -429,7 +429,16 @@ export default function NFTProfile() {
   };
 
   const isOwner = address?.toLowerCase() === actualOwner?.toLowerCase();
-  const price = listing ? formatEther(listing.price) : auction ? formatEther(auction.minBid) : "0";
+  
+  // Calculate price from either marketplace
+  let price = "0";
+  if (listing) {
+    price = formatEther(listing.price);
+  } else if (auction) {
+    price = formatEther(auction.minBid);
+  } else if (currentOpenMarketListing) {
+    price = formatEther(BigInt(currentOpenMarketListing.pricePerUnit));
+  }
 
   if (!metadata) {
     return (
@@ -553,7 +562,7 @@ export default function NFTProfile() {
                 </p>
               </div>
 
-              {(isListed || isAuction) && (
+              {(isListed || isAuction || currentOpenMarketListing) && (
                 <div>
                   <p className="text-sm text-muted-foreground mb-1">{isAuction ? "Minimum Bid" : "Price"}</p>
                   <p className="text-4xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
