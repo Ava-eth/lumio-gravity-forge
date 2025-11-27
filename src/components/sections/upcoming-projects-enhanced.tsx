@@ -297,43 +297,48 @@ export function UpcomingProjects() {
                     {/* Background Image */}
                     <img src={project.image_url || "/placeholder-project.png"} alt={project.title} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
 
-                    {/* Gradient Overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
+                    {/* Gradient Overlay - stronger on hover */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent group-hover:from-black/90 group-hover:via-black/40 transition-all duration-300" />
 
-                    {/* Content */}
+                    {/* Content - at bottom, expands on hover */}
                     <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-6 text-white">
+                      {/* Title - always visible */}
                       <h3 className="text-xl sm:text-2xl font-bold drop-shadow-lg mb-1">{project.title}</h3>
-                      <p className="text-sm text-gray-200 line-clamp-1 mb-3">{project.description}</p>
+                      
+                      {/* Details - hidden by default, shown on hover */}
+                      <div className="max-h-0 overflow-hidden opacity-0 group-hover:max-h-40 group-hover:opacity-100 transition-all duration-300 ease-out">
+                        <p className="text-sm text-gray-200 line-clamp-1 mb-3">{project.description}</p>
 
-                      {/* Stats Row */}
-                      <div className="flex items-center justify-between">
-                        <div className="flex flex-wrap items-center gap-4 text-sm text-gray-200">
-                          <span>Supply: {project.total_supply?.toLocaleString()}</span>
-                          <span>Price: {project.mint_price} {project.currency}</span>
-                          <span>Followers: {project.followers?.toLocaleString()}</span>
-                          {countdown && (
-                            <span className={countdown.live ? "text-green-400 font-bold" : ""}>
-                              {countdown.live ? "Live Now!" : countdown.text}
-                            </span>
-                          )}
-                        </div>
+                        {/* Stats Row */}
+                        <div className="flex items-center justify-between">
+                          <div className="flex flex-wrap items-center gap-4 text-sm text-gray-200">
+                            <span>Supply: {project.total_supply?.toLocaleString()}</span>
+                            <span>Price: {project.mint_price} {project.currency}</span>
+                            <span>Followers: {project.followers?.toLocaleString()}</span>
+                            {countdown && (
+                              <span className={countdown.live ? "text-green-400 font-bold" : ""}>
+                                {countdown.live ? "Live Now!" : countdown.text}
+                              </span>
+                            )}
+                          </div>
 
-                        {/* Actions */}
-                        <div className="flex gap-2">
-                          <Button size="icon" variant={isFollowing ? "secondary" : "default"} className="backdrop-blur-md h-10 w-10" onClick={e => {
-                            e.stopPropagation();
-                            handleFollow(project.id);
-                          }}>
-                            <Heart className={`w-4 h-4 ${isFollowing ? "fill-current" : ""}`} />
-                          </Button>
-                          {(project.is_live || countdown?.live) && (
-                            <Button size="icon" className="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 h-10 w-10" onClick={e => {
+                          {/* Actions */}
+                          <div className="flex gap-2">
+                            <Button size="icon" variant={isFollowing ? "secondary" : "default"} className="backdrop-blur-md h-10 w-10" onClick={e => {
                               e.stopPropagation();
-                              handleMintNow(project);
+                              handleFollow(project.id);
                             }}>
-                              <Heart className="w-4 h-4" />
+                              <Heart className={`w-4 h-4 ${isFollowing ? "fill-current" : ""}`} />
                             </Button>
-                          )}
+                            {(project.is_live || countdown?.live) && (
+                              <Button size="icon" className="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 h-10 w-10" onClick={e => {
+                                e.stopPropagation();
+                                handleMintNow(project);
+                              }}>
+                                <Heart className="w-4 h-4" />
+                              </Button>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </div>
