@@ -15,7 +15,7 @@ export interface CollectionStatsHelper$Type {
   readonly deployedLinkReferences: {};
   readonly immutableReferences: {};
   readonly inputSourceName: "project/contracts/CollectionStatsHelper.sol";
-  readonly buildInfoId: "solc-0_8_21-fd3f9c294f95bbbfc796ca1142a29b4fdd67b21c";
+  readonly buildInfoId: "solc-0_8_21-595932cad455fa968398774c81daa2c86f771fae";
 };
 
 export interface ILumioMarketplace$Type {
@@ -29,7 +29,7 @@ export interface ILumioMarketplace$Type {
   readonly deployedLinkReferences: {};
   readonly immutableReferences: {};
   readonly inputSourceName: "project/contracts/CollectionStatsHelper.sol";
-  readonly buildInfoId: "solc-0_8_21-fd3f9c294f95bbbfc796ca1142a29b4fdd67b21c";
+  readonly buildInfoId: "solc-0_8_21-595932cad455fa968398774c81daa2c86f771fae";
 };
 
 export interface INFTCollection$Type {
@@ -43,7 +43,7 @@ export interface INFTCollection$Type {
   readonly deployedLinkReferences: {};
   readonly immutableReferences: {};
   readonly inputSourceName: "project/contracts/CollectionStatsHelper.sol";
-  readonly buildInfoId: "solc-0_8_21-fd3f9c294f95bbbfc796ca1142a29b4fdd67b21c";
+  readonly buildInfoId: "solc-0_8_21-595932cad455fa968398774c81daa2c86f771fae";
 };
 
 export interface INFTCollectionFactory$Type {
@@ -57,7 +57,7 @@ export interface INFTCollectionFactory$Type {
   readonly deployedLinkReferences: {};
   readonly immutableReferences: {};
   readonly inputSourceName: "project/contracts/CollectionStatsHelper.sol";
-  readonly buildInfoId: "solc-0_8_21-fd3f9c294f95bbbfc796ca1142a29b4fdd67b21c";
+  readonly buildInfoId: "solc-0_8_21-595932cad455fa968398774c81daa2c86f771fae";
 };
 
 export interface IOpenMarketplace$Type {
@@ -71,7 +71,7 @@ export interface IOpenMarketplace$Type {
   readonly deployedLinkReferences: {};
   readonly immutableReferences: {};
   readonly inputSourceName: "project/contracts/CollectionStatsHelper.sol";
-  readonly buildInfoId: "solc-0_8_21-fd3f9c294f95bbbfc796ca1142a29b4fdd67b21c";
+  readonly buildInfoId: "solc-0_8_21-595932cad455fa968398774c81daa2c86f771fae";
 };
 
 import "hardhat/types/artifacts";

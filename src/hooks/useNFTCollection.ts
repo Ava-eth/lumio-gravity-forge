@@ -207,18 +207,22 @@ export const useNFTCollection = (collectionAddress?: string) => {
       const isCollectionOwner = owner && address && (owner as string).toLowerCase() === address.toLowerCase();
       
       if (isCollectionOwner) {
-        // Owner mints for free (no mint price, no platform fee)
-        // Note: Future collections may require platform fee
+        // Owner uses regular mint() function but only pays platform fee
+        // Mint price is free for owner (they set it themselves)
+        const platformFee = parseEther("50"); // 50G platform fee per NFT
+        const totalFee = platformFee * BigInt(params.amount);
+        
         writeContract({
           address: params.collectionAddress as `0x${string}`,
           abi: NFT_COLLECTION_ABI,
-          functionName: 'ownerMint',
-          args: [address as `0x${string}`, BigInt(params.amount)],
+          functionName: 'mint',
+          args: [BigInt(params.amount)],
+          value: totalFee, // Owner pays platform fee only
         } as any);
 
         toast({
           title: "Transaction submitted",
-          description: `Minting ${params.amount} NFT${params.amount > 1 ? 's' : ''} as collection owner. Please wait for confirmation...`,
+          description: `Minting ${params.amount} NFT${params.amount > 1 ? 's' : ''} (50G platform fee per NFT). Please wait for confirmation...`,
         });
       } else {
         // Regular users pay: mint price + 50G platform fee (contract handles the split)
