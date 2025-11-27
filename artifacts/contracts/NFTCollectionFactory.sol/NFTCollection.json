@@ -1199,7 +1199,7 @@
   "linkReferences": {},
   "deployedLinkReferences": {},
   "immutableReferences": {
-    "10313": [
+    "10663": [
       {
         "length": 32,
         "start": 787
@@ -1213,7 +1213,7 @@
         "start": 3421
       }
     ],
-    "10319": [
+    "10669": [
       {
         "length": 32,
         "start": 969
@@ -1225,5 +1225,5 @@
     ]
   },
   "inputSourceName": "project/contracts/NFTCollectionFactory.sol",
-  "buildInfoId": "solc-0_8_21-220b57abbda1a88ea4a27fa95891788bfce5a716"
+  "buildInfoId": "solc-0_8_21-595932cad455fa968398774c81daa2c86f771fae"
 }
