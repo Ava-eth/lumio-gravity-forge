@@ -58,6 +58,17 @@ export function ContractManagement() {
     if (!editingContract || !address) return;
 
     try {
+      // Get user ID first
+      const { data: userData, error: userError } = await supabase
+        .from("users")
+        .select("id")
+        .eq("wallet_address", address.toLowerCase())
+        .single();
+
+      if (userError || !userData?.id) {
+        throw new Error("User not found. Please try reconnecting your wallet.");
+      }
+
       const { error } = await supabase
         .from("user_contracts")
         .update({
@@ -67,7 +78,7 @@ export function ContractManagement() {
           updated_at: new Date().toISOString(),
         })
         .eq("contract_address", editingContract.contract_address)
-        .eq("user_id", (await supabase.from("users").select("id").eq("wallet_address", address).single()).data?.id);
+        .eq("user_id", userData.id);
 
       if (error) throw error;
 
@@ -98,11 +109,22 @@ export function ContractManagement() {
     if (!confirmed) return;
 
     try {
+      // Get user ID first
+      const { data: userData, error: userError } = await supabase
+        .from("users")
+        .select("id")
+        .eq("wallet_address", address.toLowerCase())
+        .single();
+
+      if (userError || !userData?.id) {
+        throw new Error("User not found. Please try reconnecting your wallet.");
+      }
+
       const { error } = await supabase
         .from("user_contracts")
         .delete()
         .eq("contract_address", contractAddress)
-        .eq("user_id", (await supabase.from("users").select("id").eq("wallet_address", address).single()).data?.id);
+        .eq("user_id", userData.id);
 
       if (error) throw error;
 
