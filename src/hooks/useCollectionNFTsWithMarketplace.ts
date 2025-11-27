@@ -1,6 +1,27 @@
 import { useQuery } from '@tanstack/react-query';
+import { usePublicClient } from 'wagmi';
 import { useCollectionNFTs, CollectionNFT } from './useCollectionNFTs';
 import { useExternalCollectionMarketplaceItems } from './useExternalMarketplaceItems';
+
+// ERC721 minimal ABI for tokenURI
+const ERC721_ABI = [
+  {
+    inputs: [{ internalType: 'uint256', name: 'tokenId', type: 'uint256' }],
+    name: 'tokenURI',
+    outputs: [{ internalType: 'string', name: '', type: 'string' }],
+    stateMutability: 'view',
+    type: 'function',
+  },
+] as const;
+
+// Helper to convert IPFS URLs
+const convertIpfsUrl = (url: string | null | undefined): string | null => {
+  if (!url) return null;
+  if (url.startsWith('ipfs://')) {
+    return url.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
+  }
+  return url;
+};
 
 export interface EnrichedCollectionNFT extends CollectionNFT {
   // External marketplace data
@@ -22,6 +43,8 @@ export interface EnrichedCollectionNFT extends CollectionNFT {
  * This allows us to display "Buy Now" buttons for external collection NFTs
  */
 export const useCollectionNFTsWithMarketplace = (collectionAddress: string | undefined) => {
+  const publicClient = usePublicClient();
+  
   // Get base NFT data from indexer
   const {
     data: nfts = [],
@@ -35,6 +58,42 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
     data: marketplaceItems = [],
     isLoading: marketplaceLoading,
   } = useExternalCollectionMarketplaceItems(collectionAddress);
+  
+  // Helper function to fetch metadata for a single NFT
+  const fetchNFTMetadata = async (tokenId: number): Promise<{ name?: string; image_url?: string } | null> => {
+    if (!publicClient || !collectionAddress) return null;
+    
+    try {
+      const tokenURI = await publicClient.readContract({
+        address: collectionAddress as `0x${string}`,
+        abi: ERC721_ABI,
+        functionName: 'tokenURI',
+        args: [BigInt(tokenId)],
+      } as any) as string;
+      
+      if (!tokenURI) return null;
+      
+      const httpUrl = convertIpfsUrl(tokenURI);
+      if (!httpUrl) return null;
+      
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      
+      const response = await fetch(httpUrl, { signal: controller.signal });
+      clearTimeout(timeout);
+      
+      if (!response.ok) return null;
+      
+      const metadata = await response.json();
+      return {
+        name: metadata.name,
+        image_url: convertIpfsUrl(metadata.image),
+      };
+    } catch (error) {
+      console.error(`Error fetching metadata for token ${tokenId}:`, error);
+      return null;
+    }
+  };
 
   // Merge the data
   const query = useQuery({
@@ -52,10 +111,17 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
         }
       });
 
-      // Enrich each NFT
+      // Track which marketplace items have been matched to NFTs
+      const matchedMarketplaceKeys = new Set<string>();
+
+      // Enrich each NFT from indexer
       const enrichedNFTs: EnrichedCollectionNFT[] = nfts.map(nft => {
         const key = `${nft.collection_address.toLowerCase()}_${nft.token_id}`;
         const externalListing = marketplaceMap.get(key);
+        
+        if (externalListing) {
+          matchedMarketplaceKeys.add(key);
+        }
 
         // Determine if NFT has any active listing (Lumio or external)
         const hasLumioListing = nft.isListed || nft.isAuction;
@@ -88,10 +154,48 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
         };
       });
 
-      console.log(`✅ Enriched NFTs: ${enrichedNFTs.filter(n => n.hasActiveListing).length} with active listings`);
-      return enrichedNFTs;
+      // Add marketplace-only NFTs (listed but not in indexer data) with metadata fetching
+      const marketplaceOnlyNFTs: EnrichedCollectionNFT[] = await Promise.all(
+        marketplaceItems
+          .filter(item => {
+            const key = `${item.collection_address.toLowerCase()}_${item.token_id}`;
+            return item.is_active && !matchedMarketplaceKeys.has(key);
+          })
+          .map(async item => {
+            console.log(`➕ Adding marketplace-only NFT: token ${item.token_id}`);
+            
+            // Try to fetch metadata from blockchain
+            const metadata = await fetchNFTMetadata(parseInt(item.token_id));
+            
+            return {
+              collection_address: item.collection_address.toLowerCase(),
+              token_id: parseInt(item.token_id),
+              name: metadata?.name || `NFT #${item.token_id}`,
+              description: null,
+              image_url: metadata?.image_url || null,
+              owner_address: item.seller_address,
+              attributes: [],
+              isListed: false,
+              isAuction: false,
+              externalListing: {
+                price: item.price,
+                listing_type: item.listing_type,
+                listing_status: item.listing_status,
+                seller_address: item.seller_address,
+                is_active: item.is_active,
+                transaction_hash: item.transaction_hash,
+              },
+              hasActiveListing: true,
+              listingPrice: String(item.price),
+            } as EnrichedCollectionNFT;
+          })
+      );
+
+      const allNFTs = [...enrichedNFTs, ...marketplaceOnlyNFTs];
+      console.log(`✅ Total NFTs: ${allNFTs.length} (${enrichedNFTs.length} from indexer + ${marketplaceOnlyNFTs.length} marketplace-only), ${allNFTs.filter(n => n.hasActiveListing).length} with active listings`);
+      return allNFTs;
     },
-    enabled: !!collectionAddress && nfts.length > 0,
+    enabled: !!collectionAddress && (nfts.length > 0 || marketplaceItems.length > 0),
     staleTime: 2 * 60 * 1000, // 2 minutes
     refetchInterval: 2 * 60 * 1000, // Auto-refresh every 2 minutes
   });
