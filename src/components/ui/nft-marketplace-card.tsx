@@ -145,9 +145,9 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
             </div>
 
             {listing.active && isConnected && !isOwner && (
-              isExternalListing && externalListing ? (
+              isExternalListing && externalListing && externalListing.list_id !== null && externalListing.list_id !== undefined ? (
                 <BuyNFTDialog
-                  listId={externalListing.list_id || 0}
+                  listId={externalListing.list_id}
                   price={externalListing.price.toString()}
                   payToken="0x0000000000000000000000000000000000000000"
                   maxAmount={1}
@@ -162,6 +162,15 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
                     Buy Now
                   </Button>
                 </BuyNFTDialog>
+              ) : isExternalListing && externalListing && (externalListing.list_id === null || externalListing.list_id === undefined) ? (
+                <Button
+                  onClick={handleCardClick}
+                  className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90 py-2 text-sm drop-shadow-lg"
+                  size="sm"
+                >
+                  <ShoppingCart className="w-4 h-4 mr-1" />
+                  View Details
+                </Button>
               ) : (
                 <Button
                   onClick={handleBuyNFT}
