@@ -175,6 +175,8 @@ export const useWalletNFTs = (walletAddress?: string) => {
                     } catch (metaError) {
                       console.error(`❌ Failed to fetch metadata for token ${tokenId}:`, metaError);
                     }
+                    
+                    if (metadata?.image) {
                       imageUrl = metadata.image.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
                     }
                   } else {
