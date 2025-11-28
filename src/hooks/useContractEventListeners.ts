@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { usePublicClient } from 'wagmi';
 import { parseAbiItem } from 'viem';
+import { useQueryClient } from '@tanstack/react-query';
 import { useActivityRecorder } from './useActivityRecorder';
 import { supabase } from '@/integrations/supabase/client';
 import { 
@@ -20,6 +21,7 @@ import { toast } from 'sonner';
 export function useContractEventListeners() {
   const publicClient = usePublicClient();
   const activityRecorder = useActivityRecorder();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (!publicClient) return;
@@ -150,10 +152,38 @@ export function useContractEventListeners() {
       address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
       abi: MARKETPLACE_ABI,
       eventName: 'NFTDelisted',
-      onLogs: (logs) => {
-        logs.forEach((log: any) => {
+      onLogs: async (logs) => {
+        for (const log of logs) {
           const { collection, tokenId } = log.args;
           
+          // Update marketplace_items to set is_active = false
+          const { error: updateError } = await supabase
+            .from('marketplace_items')
+            .update({ 
+              is_active: false,
+              updated_at: new Date().toISOString(),
+            })
+            .eq('contract_address', collection.toLowerCase())
+            .eq('token_id', Number(tokenId))
+            .eq('is_active', true);
+
+          if (updateError) {
+            console.error('❌ Error updating marketplace_items on delist:', updateError);
+          } else {
+            console.log(`✅ Delisted ${collection}/${tokenId} - updated marketplace_items`);
+          }
+
+          // Update nft_metadata to clear listing status
+          await supabase
+            .from('nft_metadata')
+            .update({ 
+              is_listed: false,
+              price: null,
+              updated_at: new Date().toISOString(),
+            })
+            .eq('collection_address', collection.toLowerCase())
+            .eq('token_id', Number(tokenId));
+
           activityRecorder.recordDelist({
             collection_address: collection,
             token_id: Number(tokenId),
@@ -161,7 +191,12 @@ export function useContractEventListeners() {
           });
 
           toast.info('NFT delisted from marketplace');
-        });
+          
+          // Invalidate queries to refresh UI
+          queryClient.invalidateQueries({ queryKey: ['marketplace-listings'] });
+          queryClient.invalidateQueries({ queryKey: ['user-marketplace-listings'] });
+          queryClient.invalidateQueries({ queryKey: ['user-nfts-enriched-fast'] });
+        }
       },
     });
 
