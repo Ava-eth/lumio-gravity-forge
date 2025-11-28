@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useMarketplaceEventListener } from '@/hooks/useMarketplaceEventListener';
 import { useExternalMarketplaceItems } from '@/hooks/useExternalMarketplaceItems';
-import { OPEN_MARKET_CONFIG } from '@/config/contracts';
+import { OPEN_MARKET_CONFIG, MARKETPLACE_CONTRACT_ADDRESS } from '@/config/contracts';
 import { Loader2 } from 'lucide-react';
 import TheOpenMarketABI from '@/../artifacts/contracts/TheOpenMarket.sol/TheOpenMarket.json';
 
@@ -622,6 +622,110 @@ export default function MarketplaceListenerDebug() {
     }
   };
 
+  const syncLumioListings = async () => {
+    setIsScanning(true);
+    addLog('🏭 Starting Lumio Marketplace sync...');
+    
+    const COLLECTION_ADDRESS = '0x74316De712D9db0Eb8C2f247fF7689154DEF6C7b'; // The Shard Awakening Begins...
+    
+    const activeListings = [
+      { tokenId: '1', price: '2000', seller: '0x1E57Cf8199d36Ce05432cd487557b764693B9c8C' },
+      { tokenId: '3', price: '1000', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
+      { tokenId: '4', price: '1000', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
+      { tokenId: '5', price: '1000', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
+      { tokenId: '6', price: '1000', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
+      { tokenId: '7', price: '800', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
+      { tokenId: '31', price: '10000', seller: '0xA02549cD0b2ED268dAB4B1D8e98Bb6F4a076262B' },
+      { tokenId: '39', price: '10000', seller: '0xA82eB7116E2b3117be7Ef111fe8e71197Fda2FC7' },
+      { tokenId: '43', price: '750', seller: '0x89c8882bCa9D8E9b86a2290A686E5d53f5A265bE' },
+    ];
+
+    try {
+      // Step 1: Reset
+      addLog('📊 Step 1: Resetting Shard Awakening NFTs to is_listed=false...');
+      const { error: resetError } = await supabase
+        .from('nft_metadata')
+        .update({ is_listed: false, price: null })
+        .eq('collection_address', COLLECTION_ADDRESS.toLowerCase());
+
+      if (resetError) {
+        addLog(`❌ Reset error: ${resetError.message}`);
+      } else {
+        addLog('✅ Reset complete');
+      }
+
+      // Step 2: Update listings
+      addLog('📝 Step 2: Updating 9 active listings...');
+      let successCount = 0;
+
+      for (const listing of activeListings) {
+        addLog(`   Token #${listing.tokenId} - ${listing.price} G by ${listing.seller.slice(0, 10)}...`);
+        
+        const { data, error } = await supabase
+          .from('nft_metadata')
+          .update({
+            is_listed: true,
+            price: listing.price,
+            owner_address: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(),
+            updated_at: new Date().toISOString(),
+          })
+          .eq('collection_address', COLLECTION_ADDRESS.toLowerCase())
+          .eq('token_id', listing.tokenId)
+          .select();
+
+        if (error) {
+          addLog(`      ❌ Error: ${error.message}`);
+        } else if (data && data.length > 0) {
+          addLog(`      ✅ Updated! DB trigger will populate marketplace_items`);
+          successCount++;
+        } else {
+          addLog(`      ⚠️  No matching row - creating new entry...`);
+          
+          const { error: insertError } = await supabase
+            .from('nft_metadata')
+            .insert({
+              collection_address: COLLECTION_ADDRESS.toLowerCase(),
+              token_id: listing.tokenId,
+              is_listed: true,
+              price: listing.price,
+              owner_address: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(),
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            });
+
+          if (insertError) {
+            addLog(`      ❌ Insert error: ${insertError.message}`);
+          } else {
+            addLog(`      ✅ Inserted!`);
+            successCount++;
+          }
+        }
+      }
+
+      // Step 3: Verify
+      addLog('🔍 Verifying...');
+      const { data: verifyData } = await supabase
+        .from('nft_metadata')
+        .select('token_id, price')
+        .eq('collection_address', COLLECTION_ADDRESS.toLowerCase())
+        .eq('is_listed', true)
+        .order('token_id');
+
+      addLog(`✅ Successfully synced: ${successCount}/9`);
+      addLog(`✅ Found ${verifyData?.length || 0} listed NFTs in nft_metadata`);
+      verifyData?.forEach((nft: any) => {
+        addLog(`   Token #${nft.token_id}: ${nft.price} G`);
+      });
+      
+      addLog('🎉 DONE! Database is now in sync with blockchain');
+      addLog('   Event listener will keep it updated automatically');
+    } catch (error: any) {
+      addLog(`❌ Error: ${error.message}`);
+    } finally {
+      setIsScanning(false);
+    }
+  };
+
   return (
     <div className="container mx-auto py-8 space-y-6">
       <Card>
@@ -672,6 +776,16 @@ export default function MarketplaceListenerDebug() {
               )}
             </Button>
             <Button onClick={checkDatabase} variant="outline">Check Database</Button>
+            <Button onClick={syncLumioListings} disabled={isScanning} variant="secondary">
+              {isScanning ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  Syncing...
+                </>
+              ) : (
+                '🏭 Sync Lumio Listings (9 NFTs)'
+              )}
+            </Button>
             <Button onClick={clearLocalStorage} variant="destructive">Clear & Rescan</Button>
           </div>
 
