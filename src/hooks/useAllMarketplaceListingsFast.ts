@@ -11,11 +11,85 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { createPublicClient, http, parseAbi } from 'viem';
+import { gravityChain } from '@/config/wagmi';
 
 const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
+// Create a viem public client for blockchain calls
+const publicClient = createPublicClient({
+  chain: gravityChain,
+  transport: http('https://rpc.gravity.xyz'),
+});
+
+const ERC721_ABI = parseAbi([
+  'function tokenURI(uint256 tokenId) view returns (string)',
+]);
+
 /**
- * Fetch NFT metadata from Indexer API as fallback
+ * Fetch NFT metadata from blockchain (tokenURI) and metadata JSON
+ */
+async function fetchNFTFromBlockchain(collectionAddress: string, tokenId: string) {
+  try {
+    console.log(`🔗 Fetching tokenURI for ${collectionAddress}/${tokenId} from blockchain...`);
+    
+    // Step 1: Get tokenURI from blockchain
+    const tokenURI = await publicClient.readContract({
+      address: collectionAddress as `0x${string}`,
+      abi: ERC721_ABI,
+      functionName: 'tokenURI',
+      args: [BigInt(tokenId)],
+    } as any) as string;
+    
+    if (!tokenURI) {
+      console.warn(`⚠️ No tokenURI returned for ${collectionAddress}/${tokenId}`);
+      return null;
+    }
+    
+    console.log(`📍 TokenURI: ${tokenURI}`);
+    
+    // Step 2: Fetch metadata JSON from URI
+    const metadataUrl = tokenURI.startsWith('ipfs://')
+      ? tokenURI.replace('ipfs://', 'https://ipfs.io/ipfs/')
+      : tokenURI;
+    
+    const response = await fetch(metadataUrl, {
+      signal: AbortSignal.timeout(10000), // 10 second timeout
+    });
+    
+    if (!response.ok) {
+      console.warn(`⚠️ Metadata fetch failed: ${response.status} for ${metadataUrl}`);
+      return null;
+    }
+    
+    const metadata = await response.json();
+    
+    // Convert IPFS image URLs
+    let imageUrl = metadata.image || '';
+    if (imageUrl.startsWith('ipfs://')) {
+      imageUrl = imageUrl.replace('ipfs://', 'https://ipfs.io/ipfs/');
+    }
+    
+    console.log(`✅ Fetched metadata for ${collectionAddress}/${tokenId}:`, {
+      name: metadata.name,
+      hasImage: !!imageUrl,
+    });
+    
+    return {
+      name: metadata.name || `NFT #${tokenId}`,
+      description: metadata.description || '',
+      image_url: imageUrl,
+      attributes: metadata.attributes || [],
+      owner_address: metadata.owner || '',
+    };
+  } catch (error) {
+    console.warn(`⚠️ Error fetching from blockchain:`, error);
+    return null;
+  }
+}
+
+/**
+ * Fetch NFT metadata from Indexer API as fallback (deprecated - Indexer doesn't have metadata)
  */
 async function fetchNFTFromIndexer(collectionAddress: string, tokenId: string) {
   try {
@@ -132,24 +206,24 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
 
       console.log(`🗺️ Created metadata map with ${metadataMap.size} entries`);
 
-      // Step 3: Fetch missing metadata from Indexer API
+      // Step 3: Fetch missing metadata from blockchain
       const missingItems = marketplaceItems.filter(item => {
         const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
         return !metadataMap.has(key);
       });
 
       if (missingItems.length > 0) {
-        console.log(`🌐 Fetching ${missingItems.length} missing NFTs from Indexer API...`);
+        console.log(`🔗 Fetching ${missingItems.length} missing NFTs from blockchain...`);
         
-        const indexerPromises = missingItems.map(item =>
-          fetchNFTFromIndexer(item.collection_address, item.token_id)
+        const blockchainPromises = missingItems.map(item =>
+          fetchNFTFromBlockchain(item.collection_address, item.token_id)
             .then(data => ({ item, data }))
         );
         
-        const indexerResults = await Promise.all(indexerPromises);
+        const blockchainResults = await Promise.all(blockchainPromises);
         
-        let indexerFetched = 0;
-        indexerResults.forEach(({ item, data }) => {
+        let blockchainFetched = 0;
+        blockchainResults.forEach(({ item, data }) => {
           if (data) {
             const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
             metadataMap.set(key, {
@@ -157,11 +231,11 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
               token_id: parseInt(item.token_id, 10),
               ...data,
             } as any);
-            indexerFetched++;
+            blockchainFetched++;
           }
         });
         
-        console.log(`✅ Fetched ${indexerFetched}/${missingItems.length} from Indexer API`);
+        console.log(`✅ Fetched ${blockchainFetched}/${missingItems.length} from blockchain`);
       }
 
       // Step 4: Combine data
@@ -203,8 +277,8 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
 
       const withMetadata = listings.filter(l => l.nft_image_url).length;
       const fromDatabase = metadata?.length || 0;
-      const fromIndexer = metadataMap.size - fromDatabase;
-      console.log(`✅ Fast query: ${marketplaceItems.length} listings → ${withMetadata} with metadata (${fromDatabase} from DB, ${fromIndexer} from Indexer), ${marketplaceItems.length - withMetadata} missing`);
+      const fromBlockchain = metadataMap.size - fromDatabase;
+      console.log(`✅ Fast query: ${marketplaceItems.length} listings → ${withMetadata} with metadata (${fromDatabase} from DB, ${fromBlockchain} from blockchain), ${marketplaceItems.length - withMetadata} missing`);
 
       return listings;
     },
@@ -260,24 +334,24 @@ export const useAllAuctionsFast = (limit = 50) => {
         })
       );
 
-      // Step 3: Fetch missing metadata from Indexer API
+      // Step 3: Fetch missing metadata from blockchain
       const missingItems = marketplaceItems.filter(item => {
         const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
         return !metadataMap.has(key);
       });
 
       if (missingItems.length > 0) {
-        console.log(`🌐 Fetching ${missingItems.length} missing auction NFTs from Indexer API...`);
+        console.log(`🔗 Fetching ${missingItems.length} missing auction NFTs from blockchain...`);
         
-        const indexerResults = await Promise.all(
+        const blockchainResults = await Promise.all(
           missingItems.map(item =>
-            fetchNFTFromIndexer(item.collection_address, item.token_id)
+            fetchNFTFromBlockchain(item.collection_address, item.token_id)
               .then(data => ({ item, data }))
           )
         );
         
-        let indexerFetched = 0;
-        indexerResults.forEach(({ item, data }) => {
+        let blockchainFetched = 0;
+        blockchainResults.forEach(({ item, data }) => {
           if (data) {
             const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
             metadataMap.set(key, {
@@ -285,11 +359,11 @@ export const useAllAuctionsFast = (limit = 50) => {
               token_id: parseInt(item.token_id, 10),
               ...data,
             } as any);
-            indexerFetched++;
+            blockchainFetched++;
           }
         });
         
-        console.log(`✅ Fetched ${indexerFetched}/${missingItems.length} auction metadata from Indexer API`);
+        console.log(`✅ Fetched ${blockchainFetched}/${missingItems.length} auction metadata from blockchain`);
       }
 
       // Step 4: Combine data
@@ -323,8 +397,8 @@ export const useAllAuctionsFast = (limit = 50) => {
 
       const withMetadata = auctions.filter(a => a.nft_image_url).length;
       const fromDatabase = metadata?.length || 0;
-      const fromIndexer = metadataMap.size - fromDatabase;
-      console.log(`✅ Fast query: ${marketplaceItems.length} auctions → ${withMetadata} with metadata (${fromDatabase} from DB, ${fromIndexer} from Indexer)`);
+      const fromBlockchain = metadataMap.size - fromDatabase;
+      console.log(`✅ Fast query: ${marketplaceItems.length} auctions → ${withMetadata} with metadata (${fromDatabase} from DB, ${fromBlockchain} from blockchain)`);
 
       return auctions;
     },
