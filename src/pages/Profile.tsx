@@ -44,8 +44,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useUserStats } from "@/hooks/useUserStats";
 import { FollowersModal } from "@/components/profile/FollowersModal";
 import { useFollow } from "@/hooks/useFollow";
-import { useWalletNFTs } from "@/hooks/useWalletNFTs";
-import { useUserNFTsEnriched } from "@/hooks/useUserNFTsEnriched";
 import { useUserNFTsEnrichedFast } from "@/hooks/useUserNFTsEnrichedFast";
 import { useUserContracts } from "@/hooks/useUserContracts";
 import { useUserMarketplaceListings } from "@/hooks/useUserMarketplaceListings";
@@ -179,21 +177,13 @@ export default function Profile() {
     enabled: profileContracts.length > 0,
   });
 
-  const { nfts: legacyWalletNFTs, loading: isLoadingLegacy, refetch: refetchLegacy } = useWalletNFTs(targetAddress);
-
-  // ⚡ OPTIMIZED: Use fast database query instead of individual blockchain calls
+  // ⚡ OPTIMIZED: Database-first approach (no blockchain fallback)
+  // Uses nft_enriched_view for instant loading (~500ms vs 10-30s)
   const {
     data: enrichedNFTsFast = [],
     isLoading: isLoadingEnrichedFast,
     refetch: refetchEnrichedFast,
   } = useUserNFTsEnrichedFast(targetAddress);
-
-  // Keep old hook as fallback (can be removed after testing)
-  const {
-    data: enrichedNFTs = [],
-    isLoading: isLoadingEnriched,
-    refetch: refetchEnriched,
-  } = useUserNFTsEnriched(targetAddress);
 
   const {
     listings: userListings,
@@ -202,36 +192,9 @@ export default function Profile() {
     refetch: refreshListings,
   } = useUserMarketplaceListings(targetAddress);
 
-  // Combine enriched NFTs (from DB with marketplace data) and legacy NFTs (raw blockchain)
-  // Use enriched NFTs which already have marketplace data
-  // But also include legacy NFTs that might not be in DB yet (no metadata collections)
-  const walletNFTs = useMemo(() => {
-    // ⚡ Use fast enriched NFTs (from database view)
-    const enrichedToUse = enrichedNFTsFast.length > 0 ? enrichedNFTsFast : enrichedNFTs;
-    
-    // Create a Set of unique NFT identifiers from enriched NFTs
-    const enrichedIds = new Set(enrichedToUse.map((nft) => `${nft.collection_address.toLowerCase()}-${nft.token_id}`));
-
-    // Filter legacy NFTs to only include those NOT already in enriched NFTs
-    const uniqueLegacyNFTs = legacyWalletNFTs.filter(
-      (nft) => !enrichedIds.has(`${nft.contract_address.toLowerCase()}-${nft.token_id}`),
-    );
-
-    // Convert legacy NFTs to enriched format
-    const legacyAsEnriched = uniqueLegacyNFTs.map((nft) => ({
-      collection_address: nft.contract_address,
-      token_id: parseInt(nft.token_id),
-      name: nft.name,
-      description: nft.description,
-      image_url: nft.image_url,
-      owner_address: targetAddress?.toLowerCase() || "",
-      attributes: nft.attributes,
-      isListed: false,
-      isAuction: false,
-    }));
-
-    return [...enrichedToUse, ...legacyAsEnriched];
-  }, [enrichedNFTsFast, enrichedNFTs, legacyWalletNFTs, targetAddress]);
+  // ⚡ Direct database query (no blockchain fallback, no merge logic)
+  // All Lumio Factory NFTs are in nft_metadata table, synced via event listeners
+  const walletNFTs = enrichedNFTsFast;
 
   const marketplace = useMarketplace();
   const publicClient = usePublicClient();
@@ -253,14 +216,13 @@ export default function Profile() {
           // Refresh both listings AND wallet NFTs when metadata changes
           refreshListings();
           refetchEnrichedFast(); // ⚡ Refresh fast enriched NFT data
-          refetchEnriched(); // Refresh enriched NFT data (fallback)
         },
       )
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [targetAddress, refreshListings, refetchLegacy]);
+  }, [targetAddress, refreshListings, refetchEnrichedFast]);
 
   // Auto-sync blockchain activities on profile load
   useEffect(() => {
@@ -639,8 +601,8 @@ export default function Profile() {
 
   // Update loading state when any data source is loading
   useEffect(() => {
-    setLoading(isLoadingProfile || isLoadingNFTs || isLoadingLegacy);
-  }, [isLoadingProfile, isLoadingNFTs, isLoadingLegacy]);
+    setLoading(isLoadingProfile || isLoadingNFTs || isLoadingEnrichedFast);
+  }, [isLoadingProfile, isLoadingNFTs, isLoadingEnrichedFast]);
   const {
     data: activities = [],
     isLoading: isLoadingActivity,
@@ -678,15 +640,14 @@ export default function Profile() {
 
       // Clear caches and refetch enriched data
       await queryClient.invalidateQueries({
-        queryKey: ["user-nfts-enriched", targetAddress],
+        queryKey: ["user-nfts-enriched-fast", targetAddress],
       });
       await queryClient.invalidateQueries({
         queryKey: ["user-marketplace-listings", targetAddress],
       });
 
-      // Refetch both enriched NFTs and legacy blockchain NFTs
-      await refetchEnriched();
-      await refetchLegacy();
+      // Refetch enriched NFTs from database
+      await refetchEnrichedFast();
 
       toast({
         title: "✅ Refresh complete!",
@@ -1298,20 +1259,20 @@ export default function Profile() {
                   {isOwnProfile && (
                     <Button
                       onClick={handleRefreshWalletNFTs}
-                      disabled={isRefreshingWalletNFTs || isLoadingEnriched || isLoadingLegacy}
+                      disabled={isRefreshingWalletNFTs || isLoadingEnrichedFast}
                       size="sm"
                       variant="outline"
                       className="w-full sm:w-auto"
                     >
                       {isRefreshingWalletNFTs
                         ? "Syncing..."
-                        : isLoadingEnriched || isLoadingLegacy
+                        : isLoadingEnrichedFast
                           ? "Loading..."
                           : "Refresh NFTs"}
                     </Button>
                   )}
                 </div>
-                {isLoadingLegacy || isLoadingEnriched ? (
+                {isLoadingEnrichedFast ? (
                   <div className="text-center py-12 sm:py-16">
                     <div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-primary mx-auto mb-3 sm:mb-4"></div>
                     <p className="text-sm sm:text-base text-muted-foreground">
@@ -1346,7 +1307,7 @@ export default function Profile() {
                             onUpdate={async () => {
                               // Refresh wallet NFTs and listings after listing/delisting
                               await Promise.all([
-                                refetchLegacy(), // Refetch from blockchain
+                                refetchEnrichedFast(), // Refetch from database
                                 refreshListings(),
                               ]);
                             }}
