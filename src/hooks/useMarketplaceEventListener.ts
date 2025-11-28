@@ -664,7 +664,7 @@ export function useMarketplaceEventListener() {
                 updated_at: new Date().toISOString(),
               })
               .eq('collection_address', collection.toLowerCase())
-              .eq('token_id', Number(tokenId)); // Convert bigint to number
+              .eq('token_id', `${tokenId}`); // Convert to string for PostgREST
 
             if (updateError) {
               console.error(`❌ Error updating nft_metadata for Lumio sale:`, updateError);
@@ -751,7 +751,7 @@ export function useMarketplaceEventListener() {
                 updated_at: new Date().toISOString(),
               })
               .eq('collection_address', collection.toLowerCase())
-              .eq('token_id', Number(tokenId)); // Convert bigint to number
+              .eq('token_id', `${tokenId}`); // Convert to string for PostgREST
 
             if (updateError) {
               console.error(`❌ Error updating nft_metadata for Lumio delist:`, updateError);
