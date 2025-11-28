@@ -49,9 +49,12 @@ async function fetchNFTFromBlockchain(collectionAddress: string, tokenId: string
     console.log(`📍 TokenURI: ${tokenURI}`);
     
     // Step 2: Fetch metadata JSON from URI
-    const metadataUrl = tokenURI.startsWith('ipfs://')
-      ? tokenURI.replace('ipfs://', 'https://ipfs.io/ipfs/')
-      : tokenURI;
+    // Normalize tokenURI: if ipfs://, convert to gateway; else use as-is (R2, S3, custom server)
+    const normalizeUrl = (url: string) =>
+      url.startsWith('ipfs://')
+        ? url.replace('ipfs://', 'https://ipfs.io/ipfs/')
+        : url;
+    const metadataUrl = normalizeUrl(tokenURI);
     
     const response = await fetch(metadataUrl, {
       signal: AbortSignal.timeout(10000), // 10 second timeout
@@ -66,9 +69,7 @@ async function fetchNFTFromBlockchain(collectionAddress: string, tokenId: string
     
     // Convert IPFS image URLs
     let imageUrl = metadata.image || '';
-    if (imageUrl.startsWith('ipfs://')) {
-      imageUrl = imageUrl.replace('ipfs://', 'https://ipfs.io/ipfs/');
-    }
+    imageUrl = normalizeUrl(imageUrl);
     
     console.log(`✅ Fetched metadata for ${collectionAddress}/${tokenId}:`, {
       name: metadata.name,

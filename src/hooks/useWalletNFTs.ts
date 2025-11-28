@@ -155,26 +155,26 @@ export const useWalletNFTs = (walletAddress?: string) => {
 
                   if (hasMetadata) {
                     metadataUrl = `${baseURI}${tokenId}.json`;
-                    
+                    const normalizeUrl = (url: string) =>
+                      url && url.startsWith('ipfs://')
+                        ? url.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/')
+                        : url;
                     try {
-                      const httpUrl = metadataUrl.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
-                      
-                      console.log(`📄 Fetching metadata from: ${httpUrl}`);
-                      const response = await fetch(httpUrl);
-                      
+                      const fetchUrl = normalizeUrl(metadataUrl);
+                      console.log(`📄 Fetching metadata from: ${fetchUrl}`);
+                      const response = await fetch(fetchUrl);
                       if (response.ok) {
                         metadata = await response.json();
                         console.log(`✅ Metadata loaded for token ${tokenId}:`, metadata);
+                        if (metadata.image) {
+                          metadata.image = normalizeUrl(metadata.image);
+                        }
                       } else {
                         console.error(`❌ Failed to fetch metadata (HTTP ${response.status})`);
                       }
                     } catch (metaError) {
                       console.error(`❌ Failed to fetch metadata for token ${tokenId}:`, metaError);
                     }
-
-                    // Process image URL
-                    if (metadata?.image) {
-                      // Convert IPFS image to HTTP gateway
                       imageUrl = metadata.image.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
                     }
                   } else {

@@ -220,17 +220,23 @@ export const useMarketplaceListingsOptimized = (userAddress?: string) => {
                   let metadata: any = {};
                   if (tokenURI) {
                     try {
-                      const httpUrl = tokenURI.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
-                      let response = await fetch(httpUrl);
-                      
+                      // Normalize tokenURI: if ipfs://, convert to gateway; else use as-is
+                      const normalizeUrl = (url: string) =>
+                        url && url.startsWith('ipfs://')
+                          ? url.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/')
+                          : url;
+                      const fetchUrl = normalizeUrl(tokenURI);
+                      let response = await fetch(fetchUrl);
                       // If 404, try appending .json
-                      if (response.status === 404 && !httpUrl.endsWith('.json')) {
-                        console.log(`404 for ${httpUrl}, trying with .json extension`);
-                        response = await fetch(`${httpUrl}.json`);
+                      if (response.status === 404 && !fetchUrl.endsWith('.json')) {
+                        console.log(`404 for ${fetchUrl}, trying with .json extension`);
+                        response = await fetch(`${fetchUrl}.json`);
                       }
-                      
                       if (response.ok) {
                         metadata = await response.json();
+                        if (metadata.image) {
+                          metadata.image = normalizeUrl(metadata.image);
+                        }
                       }
                     } catch (e) {
                       console.error('Failed to fetch metadata:', e);
