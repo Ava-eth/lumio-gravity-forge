@@ -156,40 +156,33 @@ export function useRealNFTMinting() {
       console.log('✅ Metadata uploaded to IPFS:', metadataResult.url);
       const metadataURI = metadataResult.url;
 
-      // Store NFT data in database with IPFS metadata
-      const { data: userData } = await supabase
-        .from('users')
-        .select('id')
-        .eq('wallet_address', address)
-        .single();
-
-      if (userData) {
-        console.log('💾 Saving NFT to database with metadata...');
-        const { error: dbError } = await supabase
-          .from('nfts')
-          .insert({
-            creator_id: userData.id,
-            owner_id: userData.id,
-            name: params.name,
-            description: params.description,
-            image_url: imageURI,
-            attributes: params.attributes,
-            contract_address: params.contractAddress,
-            metadata_uri: metadataURI,
-            price: params.mintPrice,
-            is_minted: true,
-            token_id: tokenId,
-            mint_tx_hash: hash
-          });
-        
-        if (dbError) {
-          console.error('❌ Database error:', dbError);
-        } else {
-          toast({
-            title: "NFT minted successfully!",
-            description: `Token ID ${tokenId} with metadata uploaded`
-          });
-        }
+      // Store NFT data in nft_metadata (blockchain-synced table)
+      console.log('💾 Saving NFT to database with metadata...');
+      const { error: dbError } = await supabase
+        .from('nft_metadata')
+        .upsert({
+          collection_address: params.contractAddress.toLowerCase(),
+          token_id: tokenId,
+          owner_address: address.toLowerCase(),
+          name: params.name,
+          description: params.description,
+          image_url: imageURI,
+          metadata_uri: metadataURI,
+          price: params.mintPrice,
+          attributes: params.attributes,
+          is_listed: false,
+          last_synced_at: new Date().toISOString()
+        }, {
+          onConflict: 'collection_address,token_id'
+        });
+      
+      if (dbError) {
+        console.error('❌ Database error:', dbError);
+      } else {
+        toast({
+          title: "NFT minted successfully!",
+          description: `Token ID ${tokenId} with metadata uploaded`
+        });
       }
 
     } catch (error: any) {
@@ -244,15 +237,15 @@ export function useRealNFTMinting() {
   // Update NFT data when transaction is confirmed
   const updateNFTOnConfirmation = async (tokenId: number, contractAddress: string) => {
     if (hash && isConfirmed) {
+      // Update nft_metadata with token_id after minting
       await supabase
-        .from('nfts')
+        .from('nft_metadata')
         .update({
-          is_minted: true,
           token_id: tokenId,
-          mint_tx_hash: hash
+          last_synced_at: new Date().toISOString()
         })
-        .eq('contract_address', contractAddress)
-        .eq('mint_tx_hash', hash);
+        .eq('collection_address', contractAddress.toLowerCase())
+        .eq('token_id', tokenId);
 
       toast({
         title: "NFT minted successfully!",

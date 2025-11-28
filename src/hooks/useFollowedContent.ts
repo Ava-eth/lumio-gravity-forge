@@ -24,8 +24,16 @@ export function useFollowedContent() {
     queryFn: async (): Promise<FollowedContent[]> => {
       if (!following?.length) return [];
 
-      const followingIds = following.map(f => f.following_id);
+      // Note: nft_metadata doesn't have creator_id (blockchain-synced table)
+      // This feature may need to be redesigned to use user_contracts instead
+      // For now, return empty array as nft_metadata doesn't track creators
+      
+      // TODO: Redesign to fetch from user_contracts and join with nft_metadata
+      // const followingIds = following.map(f => f.following_id);
+      
+      return [];
 
+      /* Original query that used nfts table:
       const { data, error } = await supabase
         .from('nfts')
         .select(`
@@ -47,6 +55,7 @@ export function useFollowedContent() {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
+      */
 
       return data?.map(nft => ({
         nft_id: nft.id,

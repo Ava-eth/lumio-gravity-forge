@@ -45,11 +45,11 @@ export const useMarketplaceNFTs = () => {
 
       try {
         for (const collection of collections as string[]) {
-          // Get NFTs from database for this collection
+          // Get NFTs from nft_metadata for this collection
           const { data: dbNFTs } = await supabase
-            .from('nfts')
+            .from('nft_metadata')
             .select('*')
-            .eq('contract_address', collection.toLowerCase())
+            .eq('collection_address', collection.toLowerCase())
 
           if (dbNFTs && dbNFTs.length > 0) {
             for (const nft of dbNFTs) {
