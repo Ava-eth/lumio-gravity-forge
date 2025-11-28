@@ -46,6 +46,7 @@ import { FollowersModal } from "@/components/profile/FollowersModal";
 import { useFollow } from "@/hooks/useFollow";
 import { useWalletNFTs } from "@/hooks/useWalletNFTs";
 import { useUserNFTsEnriched } from "@/hooks/useUserNFTsEnriched";
+import { useUserNFTsEnrichedFast } from "@/hooks/useUserNFTsEnrichedFast";
 import { useUserContracts } from "@/hooks/useUserContracts";
 import { useUserMarketplaceListings } from "@/hooks/useUserMarketplaceListings";
 import { useMarketplace } from "@/hooks/useMarketplace";
@@ -180,6 +181,14 @@ export default function Profile() {
 
   const { nfts: legacyWalletNFTs, loading: isLoadingLegacy, refetch: refetchLegacy } = useWalletNFTs(targetAddress);
 
+  // ⚡ OPTIMIZED: Use fast database query instead of individual blockchain calls
+  const {
+    data: enrichedNFTsFast = [],
+    isLoading: isLoadingEnrichedFast,
+    refetch: refetchEnrichedFast,
+  } = useUserNFTsEnrichedFast(targetAddress);
+
+  // Keep old hook as fallback (can be removed after testing)
   const {
     data: enrichedNFTs = [],
     isLoading: isLoadingEnriched,
@@ -197,8 +206,11 @@ export default function Profile() {
   // Use enriched NFTs which already have marketplace data
   // But also include legacy NFTs that might not be in DB yet (no metadata collections)
   const walletNFTs = useMemo(() => {
+    // ⚡ Use fast enriched NFTs (from database view)
+    const enrichedToUse = enrichedNFTsFast.length > 0 ? enrichedNFTsFast : enrichedNFTs;
+    
     // Create a Set of unique NFT identifiers from enriched NFTs
-    const enrichedIds = new Set(enrichedNFTs.map((nft) => `${nft.collection_address.toLowerCase()}-${nft.token_id}`));
+    const enrichedIds = new Set(enrichedToUse.map((nft) => `${nft.collection_address.toLowerCase()}-${nft.token_id}`));
 
     // Filter legacy NFTs to only include those NOT already in enriched NFTs
     const uniqueLegacyNFTs = legacyWalletNFTs.filter(
@@ -218,8 +230,8 @@ export default function Profile() {
       isAuction: false,
     }));
 
-    return [...enrichedNFTs, ...legacyAsEnriched];
-  }, [enrichedNFTs, legacyWalletNFTs, targetAddress]);
+    return [...enrichedToUse, ...legacyAsEnriched];
+  }, [enrichedNFTsFast, enrichedNFTs, legacyWalletNFTs, targetAddress]);
 
   const marketplace = useMarketplace();
   const publicClient = usePublicClient();
@@ -240,7 +252,8 @@ export default function Profile() {
         () => {
           // Refresh both listings AND wallet NFTs when metadata changes
           refreshListings();
-          refetchEnriched(); // Refresh enriched NFT data
+          refetchEnrichedFast(); // ⚡ Refresh fast enriched NFT data
+          refetchEnriched(); // Refresh enriched NFT data (fallback)
         },
       )
       .subscribe();
