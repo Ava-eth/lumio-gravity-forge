@@ -644,8 +644,41 @@ export default function NFTProfile() {
               )}
 
               {isOwner && (isListed || currentOpenMarketListing) && (
-                <div className="p-4 bg-primary/10 border border-primary/20 rounded-lg text-center">
-                  <p className="text-sm font-medium">Your NFT is listed for sale</p>
+                <div className="space-y-3">
+                  <div className="p-4 bg-primary/10 border border-primary/20 rounded-lg text-center">
+                    <p className="text-sm font-medium">Your NFT is listed for sale</p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={async () => {
+                      try {
+                        if (currentOpenMarketListing && openMarketListId !== undefined) {
+                          // Delist from Open Market
+                          await openMarketplace.cancelListing(openMarketListId);
+                        } else if (isListed && collectionAddress && tokenId) {
+                          // Delist from Lumio Marketplace
+                          await lumioMarketplace.delistNFT(collectionAddress as `0x\${string}`, BigInt(tokenId));
+                        }
+                        toast({
+                          title: "Success",
+                          description: "NFT delisted successfully",
+                        });
+                        // Refresh page after short delay
+                        setTimeout(() => window.location.reload(), 2000);
+                      } catch (error: any) {
+                        toast({
+                          title: "Error",
+                          description: error.message || "Failed to delist NFT",
+                          variant: "destructive",
+                        });
+                      }
+                    }}
+                    disabled={isPending}
+                    size="lg"
+                    className="w-full"
+                  >
+                    {isPending ? "Delisting..." : "Delist NFT"}
+                  </Button>
                 </div>
               )}
 
@@ -671,14 +704,17 @@ export default function NFTProfile() {
                     {isPending ? "Buying..." : `Buy`}
                   </Button>
                 )}
-                <Button
-                  variant="outline"
-                  onClick={() => setIsOfferDialogOpen(true)}
-                  className={(isListed || currentOpenMarketListing) ? "w-full" : "col-span-2"}
-                >
-                  <Tag className="w-4 h-4 mr-2" />
-                  Make Offer
-                </Button>
+                {/* Only show make offer if not listed - owner can't make offer to themselves */}
+                {!(isListed || currentOpenMarketListing) && (
+                  <Button
+                    variant="outline"
+                    onClick={() => setIsOfferDialogOpen(true)}
+                    className="col-span-2"
+                  >
+                    <Tag className="w-4 h-4 mr-2" />
+                    Make Offer
+                  </Button>
+                )}
               </div>
             )}
 
