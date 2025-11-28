@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { useQuery } from '@tantml:react-query';
+import { useQuery } from '@tanstack/react-query';
 
 export interface MarketplaceListing {
   collection: string;
