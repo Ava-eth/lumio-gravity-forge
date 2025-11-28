@@ -142,7 +142,6 @@ export interface MarketplaceListingFast {
   nft_description: string | null;
   nft_image_url: string | null;
   nft_attributes: any;
-  owner_address: string;
 }
 
 export interface MarketplaceAuctionFast extends MarketplaceListingFast {
@@ -159,8 +158,8 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
     queryFn: async () => {
       console.log('⚡ Fast query: Fetching marketplace listings from database');
 
-      // Step 1: Get marketplace items
-      const { data: marketplaceItems, error: marketplaceError } = await supabase
+      // Step 1a: Get EXTERNAL marketplace items (Galxe, etc.)
+      const { data: externalItems, error: externalError } = await supabase
         .from('external_marketplace_items')
         .select('*')
         .eq('is_active', true)
@@ -168,12 +167,62 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
         .order('price', { ascending: true })
         .limit(limit);
 
-      if (marketplaceError) {
-        console.error('❌ Error fetching marketplace listings:', marketplaceError);
-        throw marketplaceError;
+      if (externalError) {
+        console.error('❌ Error fetching external marketplace listings:', externalError);
+        throw externalError;
       }
 
-      if (!marketplaceItems || marketplaceItems.length === 0) {
+      // Step 1b: Get LUMIO FACTORY marketplace items with NFT data
+      const { data: lumioItems, error: lumioError } = await supabase
+        .from('marketplace_items')
+        .select(`
+          *,
+          nfts (
+            name,
+            description,
+            image_url,
+            attributes
+          )
+        `)
+        .eq('is_active', true)
+        .eq('listing_type', 'fixed_price')
+        .order('price', { ascending: true })
+        .limit(limit);
+
+      if (lumioError) {
+        console.warn('⚠️ Error fetching Lumio factory listings, continuing without:', lumioError);
+      }
+
+      console.log(`📦 Fetched ${externalItems?.length || 0} external listings + ${lumioItems?.length || 0} Lumio factory listings`);
+
+      // Normalize Lumio factory items to match external items structure
+      const normalizedLumioItems = (lumioItems || []).map(item => ({
+        collection_address: item.contract_address,
+        token_id: item.token_id?.toString() || '',
+        price: item.price?.toString() || '0',
+        listing_type: 'fixed' as const,
+        listing_status: 'active' as const,
+        seller_address: item.seller_wallet_address,
+        buyer_address: null,
+        marketplace_name: 'lumio',
+        is_active: item.is_active,
+        transaction_hash: item.transaction_hash,
+        block_number: null,
+        created_at: item.created_at,
+        updated_at: item.updated_at,
+        // Include metadata from joined nfts table
+        _nft_metadata: item.nfts ? {
+          name: item.nfts.name,
+          description: item.nfts.description,
+          image_url: item.nfts.image_url,
+          attributes: item.nfts.attributes,
+        } : null,
+      }));
+
+      // Combine both sources
+      const marketplaceItems = [...(externalItems || []), ...normalizedLumioItems];
+
+      if (marketplaceItems.length === 0) {
         console.log('✅ Fast query: 0 active listings');
         return [];
       }
@@ -185,7 +234,7 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
 
       const { data: metadata, error: metadataError } = await supabase
         .from('nft_metadata')
-        .select('collection_address, token_id, name, description, image_url, attributes, owner_address')
+        .select('collection_address, token_id, name, description, image_url, attributes')
         .in('collection_address', uniqueCollections);
 
       if (metadataError) {
@@ -203,6 +252,21 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
           return [key, m];
         })
       );
+
+      // Add pre-loaded metadata from Lumio factory items
+      marketplaceItems.forEach((item: any) => {
+        if (item._nft_metadata) {
+          const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
+          metadataMap.set(key, {
+            collection_address: item.collection_address.toLowerCase(),
+            token_id: parseInt(item.token_id, 10),
+            name: item._nft_metadata.name,
+            description: item._nft_metadata.description,
+            image_url: item._nft_metadata.image_url,
+            attributes: item._nft_metadata.attributes,
+          } as any);
+        }
+      });
 
       console.log(`🗺️ Created metadata map with ${metadataMap.size} entries`);
 
@@ -271,7 +335,6 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
           nft_description: nft?.description || null,
           nft_image_url: nft?.image_url || null,
           nft_attributes: nft?.attributes || null,
-          owner_address: nft?.owner_address || '',
         };
       });
 
@@ -296,8 +359,8 @@ export const useAllAuctionsFast = (limit = 50) => {
     queryFn: async () => {
       console.log('⚡ Fast query: Fetching marketplace auctions from database');
 
-      // Step 1: Get marketplace items
-      const { data: marketplaceItems, error: marketplaceError } = await supabase
+      // Step 1a: Get EXTERNAL marketplace auction items
+      const { data: externalItems, error: externalError } = await supabase
         .from('external_marketplace_items')
         .select('*')
         .eq('is_active', true)
@@ -305,12 +368,66 @@ export const useAllAuctionsFast = (limit = 50) => {
         .order('created_at', { ascending: false })
         .limit(limit);
 
-      if (marketplaceError) {
-        console.error('❌ Error fetching marketplace auctions:', marketplaceError);
-        throw marketplaceError;
+      if (externalError) {
+        console.error('❌ Error fetching external marketplace auctions:', externalError);
+        throw externalError;
       }
 
-      if (!marketplaceItems || marketplaceItems.length === 0) {
+      // Step 1b: Get LUMIO FACTORY auction items with NFT data
+      const { data: lumioItems, error: lumioError } = await supabase
+        .from('marketplace_items')
+        .select(`
+          *,
+          nfts (
+            name,
+            description,
+            image_url,
+            attributes
+          )
+        `)
+        .eq('is_active', true)
+        .eq('listing_type', 'auction')
+        .order('created_at', { ascending: false })
+        .limit(limit);
+
+      if (lumioError) {
+        console.warn('⚠️ Error fetching Lumio factory auctions, continuing without:', lumioError);
+      }
+
+      console.log(`📦 Fetched ${externalItems?.length || 0} external auctions + ${lumioItems?.length || 0} Lumio factory auctions`);
+
+      // Normalize Lumio factory items to match external items structure
+      const normalizedLumioItems = (lumioItems || []).map(item => ({
+        collection_address: item.contract_address,
+        token_id: item.token_id?.toString() || '',
+        price: item.start_price?.toString() || item.price?.toString() || '0',
+        listing_type: 'auction' as const,
+        listing_status: 'active' as const,
+        seller_address: item.seller_wallet_address,
+        buyer_address: null,
+        marketplace_name: 'lumio',
+        is_active: item.is_active,
+        transaction_hash: item.transaction_hash,
+        block_number: null,
+        created_at: item.created_at,
+        updated_at: item.updated_at,
+        // Auction-specific fields
+        auction_end_time: item.auction_end_time,
+        highest_bid: item.highest_bid?.toString() || '0',
+        highest_bidder: item.highest_bidder_wallet,
+        // Include metadata from joined nfts table
+        _nft_metadata: item.nfts ? {
+          name: item.nfts.name,
+          description: item.nfts.description,
+          image_url: item.nfts.image_url,
+          attributes: item.nfts.attributes,
+        } : null,
+      }));
+
+      // Combine both sources
+      const marketplaceItems = [...(externalItems || []), ...normalizedLumioItems];
+
+      if (marketplaceItems.length === 0) {
         console.log('✅ Fast query: 0 active auctions');
         return [];
       }
