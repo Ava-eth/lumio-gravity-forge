@@ -71,30 +71,44 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
       }
 
       // Step 2: Get NFT metadata for all items in one query
-      const tokenKeys = marketplaceItems.map(item => 
-        `${item.collection_address.toLowerCase()}-${item.token_id}`
-      );
+      const uniqueCollections = [...new Set(marketplaceItems.map(i => i.collection_address.toLowerCase()))];
+      
+      console.log(`🔍 Fetching metadata for ${uniqueCollections.length} collections:`, uniqueCollections);
 
       const { data: metadata, error: metadataError } = await supabase
         .from('nft_metadata')
         .select('collection_address, token_id, name, description, image_url, attributes, owner_address')
-        .in('collection_address', [...new Set(marketplaceItems.map(i => i.collection_address.toLowerCase()))]);
+        .in('collection_address', uniqueCollections);
 
       if (metadataError) {
         console.warn('⚠️ Error fetching NFT metadata, continuing without:', metadataError);
       }
 
+      console.log(`📦 Fetched ${metadata?.length || 0} metadata records for ${marketplaceItems.length} marketplace items`);
+
       // Create lookup map for fast metadata retrieval
+      // CRITICAL: token_id in nft_metadata is BIGINT, in external_marketplace_items is TEXT
+      // So we normalize both to string for comparison
       const metadataMap = new Map(
-        (metadata || []).map(m => [`${m.collection_address}-${m.token_id}`, m])
+        (metadata || []).map(m => {
+          const key = `${m.collection_address.toLowerCase()}-${m.token_id.toString()}`;
+          return [key, m];
+        })
       );
 
-      console.log(`✅ Fast query: ${marketplaceItems.length} active listings with metadata`);
+      console.log(`🗺️ Created metadata map with ${metadataMap.size} entries`);
 
       // Step 3: Combine data
       const listings: MarketplaceListingFast[] = marketplaceItems.map((item: any) => {
         const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
         const nft = metadataMap.get(key);
+        
+        if (!nft) {
+          console.warn(`⚠️ No metadata found for ${key}`, {
+            marketplaceItem: item,
+            availableKeys: Array.from(metadataMap.keys()).slice(0, 5),
+          });
+        }
 
         return {
           id: item.id,
@@ -120,6 +134,9 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
           owner_address: nft?.owner_address || '',
         };
       });
+
+      const withMetadata = listings.filter(l => l.nft_image_url).length;
+      console.log(`✅ Fast query: ${marketplaceItems.length} active listings, ${withMetadata} with metadata, ${marketplaceItems.length - withMetadata} missing metadata`);
 
       return listings;
     },
@@ -157,20 +174,23 @@ export const useAllAuctionsFast = (limit = 50) => {
       }
 
       // Step 2: Get NFT metadata
+      const uniqueCollections = [...new Set(marketplaceItems.map(i => i.collection_address.toLowerCase()))];
+      
       const { data: metadata, error: metadataError } = await supabase
         .from('nft_metadata')
         .select('collection_address, token_id, name, description, image_url, attributes, owner_address')
-        .in('collection_address', [...new Set(marketplaceItems.map(i => i.collection_address.toLowerCase()))]);
+        .in('collection_address', uniqueCollections);
 
       if (metadataError) {
         console.warn('⚠️ Error fetching NFT metadata, continuing without:', metadataError);
       }
 
       const metadataMap = new Map(
-        (metadata || []).map(m => [`${m.collection_address}-${m.token_id}`, m])
+        (metadata || []).map(m => {
+          const key = `${m.collection_address.toLowerCase()}-${m.token_id.toString()}`;
+          return [key, m];
+        })
       );
-
-      console.log(`✅ Fast query: ${marketplaceItems.length} active auctions`);
 
       const auctions: MarketplaceAuctionFast[] = marketplaceItems.map((item: any) => {
         const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
@@ -199,6 +219,9 @@ export const useAllAuctionsFast = (limit = 50) => {
           owner_address: nft?.owner_address || '',
         };
       });
+
+      const withMetadata = auctions.filter(a => a.nft_image_url).length;
+      console.log(`✅ Fast query: ${marketplaceItems.length} active auctions, ${withMetadata} with metadata`);
 
       return auctions;
     },
@@ -232,11 +255,15 @@ export const useCollectionMarketplaceItemsFast = (collectionAddress: string | un
         .eq('collection_address', collectionAddress.toLowerCase());
 
       const metadataMap = new Map(
-        (metadata || []).map(m => [`${m.collection_address}-${m.token_id}`, m])
+        (metadata || []).map(m => {
+          const key = `${m.collection_address.toLowerCase()}-${m.token_id.toString()}`;
+          return [key, m];
+        })
       );
 
       return marketplaceItems.map((item: any) => {
-        const nft = metadataMap.get(`${item.collection_address.toLowerCase()}-${item.token_id}`);
+        const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
+        const nft = metadataMap.get(key);
         return {
           ...item,
           price: item.price?.toString() || '0',
@@ -285,11 +312,15 @@ export const useAllMarketplaceListingsPaginated = (page = 1, limit = 20) => {
         .in('collection_address', [...new Set(marketplaceItems.map(i => i.collection_address.toLowerCase()))]);
 
       const metadataMap = new Map(
-        (metadata || []).map(m => [`${m.collection_address}-${m.token_id}`, m])
+        (metadata || []).map(m => {
+          const key = `${m.collection_address.toLowerCase()}-${m.token_id.toString()}`;
+          return [key, m];
+        })
       );
 
       const listings = marketplaceItems.map((item: any) => {
-        const nft = metadataMap.get(`${item.collection_address.toLowerCase()}-${item.token_id}`);
+        const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
+        const nft = metadataMap.get(key);
         return {
           ...item,
           price: item.price?.toString() || '0',
