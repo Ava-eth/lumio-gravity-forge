@@ -661,12 +661,12 @@ export default function MarketplaceListenerDebug() {
       for (const listing of activeListings) {
         addLog(`   Token #${listing.tokenId} - ${listing.price} G by ${listing.seller.slice(0, 10)}...`);
         
-        // First check if row exists
+        // First check if row exists (cast to text for PostgREST compatibility)
         const { data: existing } = await supabase
           .from('nft_metadata')
           .select('id')
           .eq('collection_address', COLLECTION_ADDRESS.toLowerCase())
-          .eq('token_id', listing.tokenId)
+          .eq('token_id', `${listing.tokenId}`)
           .maybeSingle();
 
         if (existing) {
@@ -680,7 +680,7 @@ export default function MarketplaceListenerDebug() {
               updated_at: new Date().toISOString(),
             })
             .eq('collection_address', COLLECTION_ADDRESS.toLowerCase())
-            .eq('token_id', listing.tokenId);
+            .eq('token_id', `${listing.tokenId}`);
 
           if (error) {
             addLog(`      ❌ Update error: ${error.message}`);
