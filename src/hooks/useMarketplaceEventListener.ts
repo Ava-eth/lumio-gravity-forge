@@ -596,26 +596,49 @@ export function useMarketplaceEventListener() {
             const { collection, tokenId, seller, price } = log.args as any;
             console.log(`📋 Lumio Listed: ${collection}/${tokenId} - ${formatEther(price)} G by ${seller}`);
 
-            // Update nft_metadata (this triggers marketplace_items via DB trigger)
-            // Don't use .select() to avoid potential view/policy errors
-            const { error: updateError } = await supabase
+            // Update nft_metadata
+            const { error: metadataError } = await supabase
               .from('nft_metadata')
               .upsert({
                 collection_address: collection.toLowerCase(),
-                token_id: Number(tokenId), // Convert bigint to number for BIGINT column
+                token_id: Number(tokenId),
                 is_listed: true,
                 price: formatEther(price),
-                owner_address: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(), // In escrow
+                owner_address: seller.toLowerCase(), // Keep seller as owner (not marketplace)
+                seller_address: seller.toLowerCase(),
                 updated_at: new Date().toISOString(),
               }, {
                 onConflict: 'collection_address,token_id',
                 ignoreDuplicates: false,
               });
 
-            if (updateError) {
-              console.error(`❌ Error updating nft_metadata for Lumio listing:`, updateError);
+            if (metadataError) {
+              console.error(`❌ Error updating nft_metadata:`, metadataError);
             } else {
-              console.log(`✅ Updated nft_metadata - DB trigger will populate marketplace_items`);
+              console.log(`✅ Updated nft_metadata`);
+            }
+
+            // Directly insert into marketplace_items (bypass trigger bug)
+            const { error: marketplaceError } = await supabase
+              .from('marketplace_items')
+              .upsert({
+                token_id: Number(tokenId),
+                contract_address: collection.toLowerCase(),
+                seller_wallet_address: seller.toLowerCase(),
+                price: formatEther(price),
+                currency: 'G',
+                listing_type: 'fixed_price',
+                is_active: true,
+                updated_at: new Date().toISOString(),
+              }, {
+                onConflict: 'token_id,contract_address',
+                ignoreDuplicates: false,
+              });
+
+            if (marketplaceError) {
+              console.error(`❌ Error updating marketplace_items:`, marketplaceError);
+            } else {
+              console.log(`✅ Updated marketplace_items directly (bypassed trigger)`);
             }
 
             // Record activity
@@ -647,29 +670,47 @@ export function useMarketplaceEventListener() {
             // Get seller from nft_metadata before updating
             const { data: metadataBefore } = await supabase
               .from('nft_metadata')
-              .select('owner_address')
+              .select('owner_address, seller_address')
               .eq('collection_address', collection.toLowerCase())
               .eq('token_id', tokenId.toString())
               .single();
 
-            const seller = metadataBefore?.owner_address || MARKETPLACE_CONTRACT_ADDRESS.toLowerCase();
+            const seller = metadataBefore?.seller_address || metadataBefore?.owner_address || MARKETPLACE_CONTRACT_ADDRESS.toLowerCase();
 
             // Update nft_metadata (mark as not listed, new owner)
-            const { error: updateError } = await supabase
+            const { error: metadataError } = await supabase
               .from('nft_metadata')
               .update({
                 is_listed: false,
                 price: null,
                 owner_address: buyer.toLowerCase(),
+                seller_address: null,
                 updated_at: new Date().toISOString(),
               })
               .eq('collection_address', collection.toLowerCase())
-              .eq('token_id', `${tokenId}`); // Convert to string for PostgREST
+              .eq('token_id', `${tokenId}`);
 
-            if (updateError) {
-              console.error(`❌ Error updating nft_metadata for Lumio sale:`, updateError);
+            if (metadataError) {
+              console.error(`❌ Error updating nft_metadata:`, metadataError);
             } else {
-              console.log(`✅ Updated nft_metadata - DB trigger will update marketplace_items`);
+              console.log(`✅ Updated nft_metadata`);
+            }
+
+            // Directly update marketplace_items (bypass trigger bug)
+            const { error: marketplaceError } = await supabase
+              .from('marketplace_items')
+              .update({
+                is_active: false,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('contract_address', collection.toLowerCase())
+              .eq('token_id', Number(tokenId))
+              .eq('is_active', true);
+
+            if (marketplaceError) {
+              console.error(`❌ Error updating marketplace_items:`, marketplaceError);
+            } else {
+              console.log(`✅ Deactivated marketplace_items directly (bypassed trigger)`);
             }
 
             // Record sale activity for seller
@@ -742,21 +783,39 @@ export function useMarketplaceEventListener() {
             }) as string;
 
             // Update nft_metadata (mark as not listed, return to owner)
-            const { error: updateError } = await supabase
+            const { error: metadataError } = await supabase
               .from('nft_metadata')
               .update({
                 is_listed: false,
                 price: null,
                 owner_address: currentOwner.toLowerCase(),
+                seller_address: null,
                 updated_at: new Date().toISOString(),
               })
               .eq('collection_address', collection.toLowerCase())
-              .eq('token_id', `${tokenId}`); // Convert to string for PostgREST
+              .eq('token_id', `${tokenId}`);
 
-            if (updateError) {
-              console.error(`❌ Error updating nft_metadata for Lumio delist:`, updateError);
+            if (metadataError) {
+              console.error(`❌ Error updating nft_metadata:`, metadataError);
             } else {
-              console.log(`✅ Updated nft_metadata - DB trigger will update marketplace_items`);
+              console.log(`✅ Updated nft_metadata`);
+            }
+
+            // Directly update marketplace_items (bypass trigger bug)
+            const { error: marketplaceError } = await supabase
+              .from('marketplace_items')
+              .update({
+                is_active: false,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('contract_address', collection.toLowerCase())
+              .eq('token_id', Number(tokenId))
+              .eq('is_active', true);
+
+            if (marketplaceError) {
+              console.error(`❌ Error updating marketplace_items:`, marketplaceError);
+            } else {
+              console.log(`✅ Deactivated marketplace_items directly (bypassed trigger)`);
             }
 
             // Record delist activity
