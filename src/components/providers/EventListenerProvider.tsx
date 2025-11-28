@@ -14,7 +14,7 @@ export function EventListenerProvider({ children }: { children: ReactNode }) {
   useTokenFactoryEventListener();
   useNFTStatsUpdater();
   
-  // External collection marketplace event listener (runs every 2 minutes)
+  // Marketplace event listener (both OpenMarket + LumioMarketplace, runs every 2 minutes)
   useMarketplaceEventListener();
 
   return <>{children}</>;

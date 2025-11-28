@@ -1,4 +1,7 @@
-// Client-side blockchain event listener for external collection marketplace activity
+// Client-side blockchain event listener for BOTH marketplace activities
+// Listens to:
+// 1. TheOpenMarket (external collections like Galxe) - updates external_marketplace_items
+// 2. LumioMarketplace (Lumio Factory NFTs) - updates nft_metadata (triggers marketplace_items via DB trigger)
 // Runs in browser background when app is open - no server costs
 // Distributed across all active users
 
@@ -7,7 +10,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { usePublicClient } from 'wagmi';
 import { parseAbiItem, formatEther, type Log } from 'viem';
 import { supabase } from '@/integrations/supabase/client';
-import { OPEN_MARKET_CONFIG } from '@/config/contracts';
+import { OPEN_MARKET_CONFIG, MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
 
 const POLL_INTERVAL = 2 * 60 * 1000; // 2 minutes
 const BLOCKS_PER_POLL = 100; // Check last 100 blocks each time
@@ -558,17 +561,237 @@ export function useMarketplaceEventListener() {
           }
         }
 
+        // ==================== LUMIO MARKETPLACE EVENTS (Factory NFTs) ====================
+        // These events update nft_metadata table, which triggers marketplace_items via DB trigger
+        console.log('🏭 [LUMIO MARKETPLACE] Scanning for Lumio Factory NFT events...');
+
+        const [lumioListedLogs, lumioSoldLogs, lumioDelistedLogs] = await Promise.all([
+          publicClient.getLogs({
+            address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+            event: parseAbiItem('event NFTListed(address indexed collection, uint256 indexed tokenId, address seller, uint256 price, bool isPrivate)'),
+            fromBlock,
+            toBlock,
+          }),
+          publicClient.getLogs({
+            address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+            event: parseAbiItem('event NFTSold(address indexed collection, uint256 indexed tokenId, address buyer, uint256 price)'),
+            fromBlock,
+            toBlock,
+          }),
+          publicClient.getLogs({
+            address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+            event: parseAbiItem('event NFTDelisted(address indexed collection, uint256 indexed tokenId)'),
+            fromBlock,
+            toBlock,
+          }),
+        ]);
+
+        stats.listed += lumioListedLogs.length;
+        stats.sold += lumioSoldLogs.length;
+        stats.canceled += lumioDelistedLogs.length;
+
+        // Process Lumio NFTListed events
+        for (const log of lumioListedLogs) {
+          try {
+            const { collection, tokenId, seller, price } = log.args as any;
+            console.log(`📋 Lumio Listed: ${collection}/${tokenId} - ${formatEther(price)} G by ${seller}`);
+
+            // Update nft_metadata (this triggers marketplace_items via DB trigger)
+            const { error: updateError } = await supabase
+              .from('nft_metadata')
+              .upsert({
+                collection_address: collection.toLowerCase(),
+                token_id: tokenId.toString(),
+                is_listed: true,
+                price: formatEther(price),
+                owner_address: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(), // In escrow
+                updated_at: new Date().toISOString(),
+              }, {
+                onConflict: 'collection_address,token_id',
+                ignoreDuplicates: false,
+              });
+
+            if (updateError) {
+              console.error(`❌ Error updating nft_metadata for Lumio listing:`, updateError);
+            } else {
+              console.log(`✅ Updated nft_metadata - DB trigger will populate marketplace_items`);
+            }
+
+            // Record activity
+            const sellerId = await getUserIdFromWallet(seller);
+            await supabase.from('activities').insert({
+              activity_type: 'list',
+              user_id: sellerId,
+              collection_address: collection.toLowerCase(),
+              token_id: tokenId.toString(),
+              seller_address: seller.toLowerCase(),
+              price: formatEther(price),
+              transaction_hash: log.transactionHash,
+              data_source: 'blockchain',
+              is_read: true,
+              created_at: new Date().toISOString(),
+            });
+          } catch (error) {
+            console.error('❌ Error processing Lumio NFTListed:', error);
+            stats.errors++;
+          }
+        }
+
+        // Process Lumio NFTSold events
+        for (const log of lumioSoldLogs) {
+          try {
+            const { collection, tokenId, buyer, price } = log.args as any;
+            console.log(`💰 Lumio Sold: ${collection}/${tokenId} - ${formatEther(price)} G to ${buyer}`);
+
+            // Get seller from nft_metadata before updating
+            const { data: metadataBefore } = await supabase
+              .from('nft_metadata')
+              .select('owner_address')
+              .eq('collection_address', collection.toLowerCase())
+              .eq('token_id', tokenId.toString())
+              .single();
+
+            const seller = metadataBefore?.owner_address || MARKETPLACE_CONTRACT_ADDRESS.toLowerCase();
+
+            // Update nft_metadata (mark as not listed, new owner)
+            const { error: updateError } = await supabase
+              .from('nft_metadata')
+              .update({
+                is_listed: false,
+                price: null,
+                owner_address: buyer.toLowerCase(),
+                updated_at: new Date().toISOString(),
+              })
+              .eq('collection_address', collection.toLowerCase())
+              .eq('token_id', tokenId.toString());
+
+            if (updateError) {
+              console.error(`❌ Error updating nft_metadata for Lumio sale:`, updateError);
+            } else {
+              console.log(`✅ Updated nft_metadata - DB trigger will update marketplace_items`);
+            }
+
+            // Record sale activity for seller
+            const sellerId = await getUserIdFromWallet(seller);
+            if (sellerId) {
+              await supabase.from('activities').insert({
+                activity_type: 'sale',
+                user_id: sellerId,
+                collection_address: collection.toLowerCase(),
+                token_id: tokenId.toString(),
+                seller_address: seller.toLowerCase(),
+                buyer_address: buyer.toLowerCase(),
+                price: formatEther(price),
+                transaction_hash: log.transactionHash,
+                data_source: 'blockchain',
+                is_read: false,
+                created_at: new Date().toISOString(),
+              });
+            }
+
+            // Record purchase activity for buyer
+            const buyerId = await getUserIdFromWallet(buyer);
+            if (buyerId) {
+              await supabase.from('activities').insert({
+                activity_type: 'purchase',
+                user_id: buyerId,
+                collection_address: collection.toLowerCase(),
+                token_id: tokenId.toString(),
+                seller_address: seller.toLowerCase(),
+                buyer_address: buyer.toLowerCase(),
+                price: formatEther(price),
+                transaction_hash: log.transactionHash,
+                data_source: 'blockchain',
+                is_read: false,
+                created_at: new Date().toISOString(),
+              });
+            }
+          } catch (error) {
+            console.error('❌ Error processing Lumio NFTSold:', error);
+            stats.errors++;
+          }
+        }
+
+        // Process Lumio NFTDelisted events
+        for (const log of lumioDelistedLogs) {
+          try {
+            const { collection, tokenId } = log.args as any;
+            console.log(`🗑️ Lumio Delisted: ${collection}/${tokenId}`);
+
+            // Get seller from current metadata
+            const { data: metadata } = await supabase
+              .from('nft_metadata')
+              .select('owner_address')
+              .eq('collection_address', collection.toLowerCase())
+              .eq('token_id', tokenId.toString())
+              .single();
+
+            // Query blockchain to get actual current owner (no longer marketplace)
+            const currentOwner = await publicClient.readContract({
+              address: collection as `0x${string}`,
+              abi: [{
+                inputs: [{ name: 'tokenId', type: 'uint256' }],
+                name: 'ownerOf',
+                outputs: [{ name: '', type: 'address' }],
+                stateMutability: 'view',
+                type: 'function',
+              }],
+              functionName: 'ownerOf',
+              args: [tokenId],
+            }) as string;
+
+            // Update nft_metadata (mark as not listed, return to owner)
+            const { error: updateError } = await supabase
+              .from('nft_metadata')
+              .update({
+                is_listed: false,
+                price: null,
+                owner_address: currentOwner.toLowerCase(),
+                updated_at: new Date().toISOString(),
+              })
+              .eq('collection_address', collection.toLowerCase())
+              .eq('token_id', tokenId.toString());
+
+            if (updateError) {
+              console.error(`❌ Error updating nft_metadata for Lumio delist:`, updateError);
+            } else {
+              console.log(`✅ Updated nft_metadata - DB trigger will update marketplace_items`);
+            }
+
+            // Record delist activity
+            const ownerId = await getUserIdFromWallet(currentOwner);
+            await supabase.from('activities').insert({
+              activity_type: 'delist',
+              user_id: ownerId,
+              collection_address: collection.toLowerCase(),
+              token_id: tokenId.toString(),
+              seller_address: currentOwner.toLowerCase(),
+              transaction_hash: log.transactionHash,
+              data_source: 'blockchain',
+              is_read: true,
+              created_at: new Date().toISOString(),
+            });
+          } catch (error) {
+            console.error('❌ Error processing Lumio NFTDelisted:', error);
+            stats.errors++;
+          }
+        }
+
+        console.log(`🏭 [LUMIO MARKETPLACE] Processed ${lumioListedLogs.length} listed, ${lumioSoldLogs.length} sold, ${lumioDelistedLogs.length} delisted`);
+
         // Update state
         stateRef.current.lastProcessedBlock = toBlock;
         localStorage.setItem('marketplace_indexer_last_block', toBlock.toString());
 
         const totalEvents = stats.listed + stats.sold + stats.canceled + stats.auctions;
         if (totalEvents > 0) {
-          console.log(`✅ [MARKETPLACE INDEXER] Processed ${totalEvents} marketplace events:`, stats);
+          console.log(`✅ [MARKETPLACE INDEXER] Processed ${totalEvents} marketplace events (both OpenMarket + Lumio):`, stats);
           console.log(`📍 [MARKETPLACE INDEXER] Progress saved: Now at block ${toBlock.toString()}`);
           
           // Invalidate relevant queries to refresh UI
           queryClient.invalidateQueries({ queryKey: ['external-marketplace-items'] });
+          queryClient.invalidateQueries({ queryKey: ['marketplace-listings-fast'] });
+          queryClient.invalidateQueries({ queryKey: ['marketplace-items'] });
           queryClient.invalidateQueries({ queryKey: ['collection-stats'] });
           queryClient.invalidateQueries({ queryKey: ['activities'] });
         } else {
@@ -576,10 +799,15 @@ export function useMarketplaceEventListener() {
           console.log(`📍 [MARKETPLACE INDEXER] Progress saved: Now at block ${toBlock.toString()}`);
         }
 
-        // Update floor prices for affected collections
+        // Update floor prices for affected collections (both marketplaces)
         const affectedCollections = new Set([
+          // External marketplace (OpenMarket)
           ...listedLogs.map(l => (l.args as any).token?.toLowerCase()),
           ...soldLogs.map(l => (l.args as any).token?.toLowerCase()),
+          // Lumio marketplace
+          ...lumioListedLogs.map(l => (l.args as any).collection?.toLowerCase()),
+          ...lumioSoldLogs.map(l => (l.args as any).collection?.toLowerCase()),
+          ...lumioDelistedLogs.map(l => (l.args as any).collection?.toLowerCase()),
         ].filter(Boolean));
 
         if (affectedCollections.size > 0) {
