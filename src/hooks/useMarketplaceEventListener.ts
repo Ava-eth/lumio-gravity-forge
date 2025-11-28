@@ -597,6 +597,7 @@ export function useMarketplaceEventListener() {
             console.log(`📋 Lumio Listed: ${collection}/${tokenId} - ${formatEther(price)} G by ${seller}`);
 
             // Update nft_metadata (this triggers marketplace_items via DB trigger)
+            // Don't use .select() to avoid potential view/policy errors
             const { error: updateError } = await supabase
               .from('nft_metadata')
               .upsert({

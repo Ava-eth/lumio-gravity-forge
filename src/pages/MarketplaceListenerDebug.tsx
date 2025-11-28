@@ -661,24 +661,35 @@ export default function MarketplaceListenerDebug() {
       for (const listing of activeListings) {
         addLog(`   Token #${listing.tokenId} - ${listing.price} G by ${listing.seller.slice(0, 10)}...`);
         
-        const { data, error } = await supabase
+        // First check if row exists
+        const { data: existing } = await supabase
           .from('nft_metadata')
-          .update({
-            is_listed: true,
-            price: listing.price,
-            owner_address: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(),
-            updated_at: new Date().toISOString(),
-          })
+          .select('id')
           .eq('collection_address', COLLECTION_ADDRESS.toLowerCase())
           .eq('token_id', listing.tokenId)
-          .select();
+          .maybeSingle();
 
-        if (error) {
-          addLog(`      ❌ Error: ${error.message}`);
-        } else if (data && data.length > 0) {
-          addLog(`      ✅ Updated! DB trigger will populate marketplace_items`);
-          successCount++;
+        if (existing) {
+          // Update existing row (don't use .select() to avoid nft_commissions error)
+          const { error } = await supabase
+            .from('nft_metadata')
+            .update({
+              is_listed: true,
+              price: listing.price,
+              owner_address: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(),
+              updated_at: new Date().toISOString(),
+            })
+            .eq('collection_address', COLLECTION_ADDRESS.toLowerCase())
+            .eq('token_id', listing.tokenId);
+
+          if (error) {
+            addLog(`      ❌ Update error: ${error.message}`);
+          } else {
+            addLog(`      ✅ Updated! DB trigger will populate marketplace_items`);
+            successCount++;
+          }
         } else {
+          // Insert new row
           addLog(`      ⚠️  No matching row - creating new entry...`);
           
           const { error: insertError } = await supabase
