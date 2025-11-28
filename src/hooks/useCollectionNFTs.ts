@@ -6,13 +6,12 @@ import { useState, useEffect } from 'react';
 
 const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
-// Helper to convert IPFS URLs to HTTP gateway URLs
-const convertIpfsUrl = (url: string | null | undefined): string | null => {
+// Helper to normalize URLs: if ipfs://, convert to gateway; else use as-is
+const normalizeUrl = (url: string | null | undefined): string | null => {
   if (!url) return null;
-  if (url.startsWith('ipfs://')) {
-    return url.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
-  }
-  return url;
+  return url.startsWith('ipfs://')
+    ? url.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/')
+    : url;
 };
 
 // ERC721 minimal ABI for tokenURI

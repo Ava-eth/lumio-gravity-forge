@@ -455,22 +455,18 @@ export function useWalletAllNFTs(address: `0x${string}` | undefined) {
 
 async function fetchMetadata(uri: string): Promise<{ name?: string; image?: string } | null> {
   try {
-    // Handle IPFS URIs
-    let fetchUrl = uri;
-    if (uri.startsWith("ipfs://")) {
-      fetchUrl = uri.replace("ipfs://", "https://ipfs.io/ipfs/");
-    }
-
+    const normalizeUrl = (url: string) =>
+      url && url.startsWith('ipfs://')
+        ? url.replace('ipfs://', 'https://ipfs.io/ipfs/')
+        : url;
+    const fetchUrl = normalizeUrl(uri);
     const response = await fetch(fetchUrl);
     if (!response.ok) return null;
-
     const metadata = await response.json();
-    
     let image = metadata.image;
-    if (image && image.startsWith("ipfs://")) {
-      image = image.replace("ipfs://", "https://ipfs.io/ipfs/");
+    if (image) {
+      image = normalizeUrl(image);
     }
-
     return {
       name: metadata.name,
       image,

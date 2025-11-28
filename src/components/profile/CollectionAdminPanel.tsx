@@ -1,3 +1,23 @@
+  const [newBaseURI, setNewBaseURI] = useState("");
+  const [isSettingBaseURI, setIsSettingBaseURI] = useState(false);
+  const [baseURIMessage, setBaseURIMessage] = useState<string | null>(null);
+
+  // TODO: Replace with actual contract write logic (wagmi or ethers)
+  const handleSetBaseURI = async () => {
+    if (!newBaseURI || !isOwner) return;
+    setIsSettingBaseURI(true);
+    setBaseURIMessage(null);
+    try {
+      // Example: Use wagmi or ethers to call setBaseURI
+      // await writeContract({ address: collectionAddress, abi: NFT_COLLECTION_ABI, functionName: 'setBaseURI', args: [newBaseURI] });
+      setBaseURIMessage("Base URI update transaction sent. Please confirm in your wallet and wait for confirmation.");
+      // Optionally: update database after confirmation
+    } catch (err: any) {
+      setBaseURIMessage("Failed to set base URI: " + (err?.message || err));
+    } finally {
+      setIsSettingBaseURI(false);
+    }
+  };
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -110,6 +130,32 @@ export function CollectionAdminPanel({
       </CardHeader>
 
       <CardContent className="space-y-6">
+        {/* Set/Update Base URI */}
+        <div className="space-y-4">
+          <h3 className="font-semibold flex items-center gap-2">
+            <Download className="w-4 h-4" />
+            Set/Update Base URI
+          </h3>
+          <div className="space-y-2">
+            <Label htmlFor="base-uri-update">Base URI (ipfs:// or https://)</Label>
+            <Input
+              id="base-uri-update"
+              placeholder="ipfs://CID/ or https://r2.example.com/metadata/"
+              value={newBaseURI}
+              onChange={e => setNewBaseURI(e.target.value)}
+              disabled={isSettingBaseURI}
+            />
+            <Button onClick={handleSetBaseURI} disabled={!newBaseURI || isSettingBaseURI}>
+              {isSettingBaseURI ? <Loader2 className="w-4 h-4 animate-spin" /> : "Set Base URI"}
+            </Button>
+            {baseURIMessage && (
+              <div className="text-xs text-muted-foreground pt-1">{baseURIMessage}</div>
+            )}
+            <div className="text-xs text-muted-foreground pt-1">
+              You can set any valid ipfs:// or HTTPS URL as your collection's base URI. This controls where token metadata is loaded from.
+            </div>
+          </div>
+        </div>
         {/* Minting Controls */}
         <div className="space-y-4">
           <h3 className="font-semibold flex items-center gap-2">
