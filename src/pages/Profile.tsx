@@ -45,6 +45,7 @@ import { useUserStats } from "@/hooks/useUserStats";
 import { FollowersModal } from "@/components/profile/FollowersModal";
 import { useFollow } from "@/hooks/useFollow";
 import { useUserNFTsEnrichedFast } from "@/hooks/useUserNFTsEnrichedFast";
+import { useSyncUserNFTs } from "@/hooks/useSyncUserNFTs";
 import { useUserContracts } from "@/hooks/useUserContracts";
 import { useUserMarketplaceListings } from "@/hooks/useUserMarketplaceListings";
 import { useMarketplace } from "@/hooks/useMarketplace";
@@ -184,6 +185,9 @@ export default function Profile() {
     isLoading: isLoadingEnrichedFast,
     refetch: refetchEnrichedFast,
   } = useUserNFTsEnrichedFast(targetAddress);
+
+  // Manual sync hook for blockchain → database sync
+  const { syncNFTs, isSyncing: isSyncingNFTs, progress: syncProgress } = useSyncUserNFTs(targetAddress);
 
   const {
     listings: userListings,
@@ -1255,21 +1259,41 @@ export default function Profile() {
               {/* NFTs Tab */}
               <TabsContent value="nfts" className="mt-4 sm:mt-6">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-4">
-                  <h3 className="text-base sm:text-lg font-semibold">Wallet NFTs</h3>
+                  <div className="flex flex-col gap-1">
+                    <h3 className="text-base sm:text-lg font-semibold">Wallet NFTs</h3>
+                    {isSyncingNFTs && syncProgress && (
+                      <p className="text-xs text-muted-foreground">
+                        Syncing {syncProgress.collectionName || 'collection'} ({syncProgress.current}/{syncProgress.total})
+                      </p>
+                    )}
+                  </div>
                   {isOwnProfile && (
-                    <Button
-                      onClick={handleRefreshWalletNFTs}
-                      disabled={isRefreshingWalletNFTs || isLoadingEnrichedFast}
-                      size="sm"
-                      variant="outline"
-                      className="w-full sm:w-auto"
-                    >
-                      {isRefreshingWalletNFTs
-                        ? "Syncing..."
-                        : isLoadingEnrichedFast
-                          ? "Loading..."
-                          : "Refresh NFTs"}
-                    </Button>
+                    <div className="flex gap-2 w-full sm:w-auto">
+                      <Button
+                        onClick={handleRefreshWalletNFTs}
+                        disabled={isRefreshingWalletNFTs || isLoadingEnrichedFast || isSyncingNFTs}
+                        size="sm"
+                        variant="outline"
+                        className="flex-1 sm:flex-initial"
+                      >
+                        {isRefreshingWalletNFTs
+                          ? "Refreshing..."
+                          : isLoadingEnrichedFast
+                            ? "Loading..."
+                            : "Refresh"}
+                      </Button>
+                      <Button
+                        onClick={syncNFTs}
+                        disabled={isSyncingNFTs || isLoadingEnrichedFast}
+                        size="sm"
+                        variant="default"
+                        className="flex-1 sm:flex-initial"
+                      >
+                        {isSyncingNFTs
+                          ? "Syncing..."
+                          : "Sync from Blockchain"}
+                      </Button>
+                    </div>
                   )}
                 </div>
                 {isLoadingEnrichedFast ? (
