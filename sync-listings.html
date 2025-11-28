@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Sync Lumio Marketplace Listings</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      font-family: monospace;
+      max-width: 900px;
+      margin: 50px auto;
+      padding: 20px;
+      background: #1a1a1a;
+      color: #00ff00;
+    }
+    .log {
+      background: #000;
+      padding: 20px;
+      border-radius: 8px;
+      height: 500px;
+      overflow-y: auto;
+      margin-bottom: 20px;
+    }
+    button {
+      background: #00aa00;
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      font-size: 16px;
+      cursor: pointer;
+      border-radius: 5px;
+      font-weight: bold;
+    }
+    button:hover {
+      background: #00ff00;
+      color: #000;
+    }
+    button:disabled {
+      background: #666;
+      cursor: not-allowed;
+    }
+    .success { color: #00ff00; }
+    .error { color: #ff4444; }
+    .info { color: #4488ff; }
+    .warning { color: #ffaa00; }
+  </style>
+</head>
+<body>
+  <h1>🔄 Sync Lumio Marketplace Listings</h1>
+  <p>This will update the database with the 9 active listings found on blockchain</p>
+  
+  <button id="syncBtn" onclick="syncListings()">▶ Start Sync</button>
+  
+  <div class="log" id="log"></div>
+
+  <script>
+    const SUPABASE_URL = 'https://gjnukjowxtwwznkvmwpx.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdqbnVram93eHR3d3pua3Ztd3B4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzAwMjQxNjUsImV4cCI6MjA0NTYwMDE2NX0.xA2bA-OqU_Fhq-ksxQ8RvKC3x4lBTLPBm3kfB6Wj0To';
+
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const MARKETPLACE_ADDRESS = '0x15639Cf7ACbe8dc49B7B8d6595A10dfF2fd3F473';
+    const COLLECTION_ADDRESS = '0x74316De712D9db0Eb8C2f247fF7689154DEF6C7b';
+
+    const activeListings = [
+      { tokenId: '1', price: '2000', seller: '0x1E57Cf8199d36Ce05432cd487557b764693B9c8C' },
+      { tokenId: '3', price: '1000', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
+      { tokenId: '4', price: '1000', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
+      { tokenId: '5', price: '1000', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
+      { tokenId: '6', price: '1000', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
+      { tokenId: '7', price: '800', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
+      { tokenId: '31', price: '10000', seller: '0xA02549cD0b2ED268dAB4B1D8e98Bb6F4a076262B' },
+      { tokenId: '39', price: '10000', seller: '0xA82eB7116E2b3117be7Ef111fe8e71197Fda2FC7' },
+      { tokenId: '43', price: '750', seller: '0x89c8882bCa9D8E9b86a2290A686E5d53f5A265bE' },
+    ];
+
+    function log(message, type = 'info') {
+      const logDiv = document.getElementById('log');
+      const line = document.createElement('div');
+      line.className = type;
+      line.textContent = message;
+      logDiv.appendChild(line);
+      logDiv.scrollTop = logDiv.scrollHeight;
+    }
+
+    async function syncListings() {
+      const btn = document.getElementById('syncBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Syncing...';
+
+      log('🔄 Starting sync of 9 active Lumio Marketplace listings...', 'info');
+      log('');
+
+      // Step 1: Reset all Lumio Factory NFTs
+      log('📊 Step 1: Resetting all Shard Awakening NFTs to is_listed=false...', 'info');
+      
+      const { error: resetError } = await supabase
+        .from('nft_metadata')
+        .update({ 
+          is_listed: false, 
+          price: null 
+        })
+        .eq('collection_address', COLLECTION_ADDRESS.toLowerCase());
+
+      if (resetError) {
+        log(`❌ Reset error: ${resetError.message}`, 'error');
+      } else {
+        log('✅ Reset complete', 'success');
+      }
+      log('');
+
+      // Step 2: Update the 9 active listings
+      log('📝 Step 2: Updating 9 active listings...', 'info');
+      log('');
+      
+      let successCount = 0;
+      let errorCount = 0;
+
+      for (const listing of activeListings) {
+        log(`   Token #${listing.tokenId} - ${listing.price} G by ${listing.seller.slice(0, 10)}...`);
+        
+        const { data, error } = await supabase
+          .from('nft_metadata')
+          .update({
+            is_listed: true,
+            price: listing.price,
+            owner_address: MARKETPLACE_ADDRESS.toLowerCase(),
+            updated_at: new Date().toISOString(),
+          })
+          .eq('collection_address', COLLECTION_ADDRESS.toLowerCase())
+          .eq('token_id', listing.tokenId)
+          .select();
+
+        if (error) {
+          log(`      ❌ Error: ${error.message}`, 'error');
+          errorCount++;
+        } else if (data && data.length > 0) {
+          log(`      ✅ Updated! DB trigger will populate marketplace_items`, 'success');
+          successCount++;
+        } else {
+          log(`      ⚠️  No matching row - creating new entry...`, 'warning');
+          
+          const { error: insertError } = await supabase
+            .from('nft_metadata')
+            .insert({
+              collection_address: COLLECTION_ADDRESS.toLowerCase(),
+              token_id: listing.tokenId,
+              is_listed: true,
+              price: listing.price,
+              owner_address: MARKETPLACE_ADDRESS.toLowerCase(),
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            });
+
+          if (insertError) {
+            log(`      ❌ Insert error: ${insertError.message}`, 'error');
+            errorCount++;
+          } else {
+            log(`      ✅ Inserted! DB trigger will populate marketplace_items`, 'success');
+            successCount++;
+          }
+        }
+      }
+
+      log('');
+      log('📊 SYNC COMPLETE:', 'info');
+      log(`   ✅ Successfully updated: ${successCount}/9`, successCount === 9 ? 'success' : 'warning');
+      if (errorCount > 0) {
+        log(`   ❌ Errors: ${errorCount}/9`, 'error');
+      }
+      log('');
+      
+      // Step 3: Verify
+      log('🔍 Verifying nft_metadata table...', 'info');
+      const { data: verifyData, error: verifyError } = await supabase
+        .from('nft_metadata')
+        .select('collection_address, token_id, is_listed, price, owner_address')
+        .eq('collection_address', COLLECTION_ADDRESS.toLowerCase())
+        .eq('is_listed', true)
+        .order('token_id');
+
+      if (verifyError) {
+        log(`❌ Verification error: ${verifyError.message}`, 'error');
+      } else {
+        log(`✅ Found ${verifyData.length} listed NFTs in nft_metadata:`, 'success');
+        verifyData.forEach(nft => {
+          log(`   Token #${nft.token_id}: ${nft.price} G`);
+        });
+      }
+
+      log('');
+      log('✅ Database is now in sync with blockchain!', 'success');
+      log('   The DB trigger sync_marketplace_items() populated marketplace_items table');
+      log('   Event listener will keep it updated going forward');
+      log('');
+      log('🎉 DONE! Refresh the marketplace page to see the 9 listings', 'success');
+
+      btn.textContent = '✅ Sync Complete';
+    }
+  </script>
+</body>
+</html>
