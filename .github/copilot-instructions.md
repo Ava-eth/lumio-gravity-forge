@@ -7,6 +7,7 @@
 - **Web3**: Wagmi v2 + Viem for blockchain interactions
 - **Backend**: Supabase (auth, database, edge functions)
 - **Storage**: IPFS via Pinata (metadata & assets)
+- **Dev Environment**: Dev container on Ubuntu 24.04 LTS with Docker, Node.js, Git, Hardhat pre-configured
 
 ### Key Smart Contracts (Gravity Mainnet)
 
@@ -30,7 +31,7 @@ export const NFT_COLLECTION_FACTORY_CONFIG = {
 
 ### Hook Pattern (React Query + Wagmi)
 
-All hooks follow this structure - check `src/hooks/use*.ts` for 80+ examples:
+All hooks follow this structure - check `src/hooks/use*.ts` for 83 examples:
 
 ```typescript
 // Read pattern (useReadContract + React Query)
@@ -93,7 +94,14 @@ Three-tier strategy:
 2. **Supabase**: 200-500ms - Database query for synced data
 3. **Blockchain**: 2000ms+ - Live RPC calls to fetch recent data
 
-See `src/hooks/useWalletNFTsHybrid.ts` for implementation pattern.
+See `src/hooks/useWalletNFTsHybrid.ts` for implementation pattern. Cache layer utilities in `src/lib/indexeddb-cache.ts` and `src/database/`.
+
+**Cache Invalidation:**
+- Manual: After marketplace operations (list/delist/buy/sell)
+- Automatic: Real-time Supabase subscriptions via `useWatchContractEvent`
+- TTL: 30 second expiry in IndexedDB (configurable)
+
+See `CACHING_SYSTEM.md` for complete documentation of the 3-layer architecture.
 
 ### Component Styling Pattern
 
@@ -155,7 +163,7 @@ npx hardhat run scripts/deploy-stats-helper.ts --network gravity
 
 ### Supabase Workflows
 
-Database schema in `supabase/migrations/*.sql` (100+ migrations - use semantic search to find tables).
+Database schema in `supabase/migrations/*.sql` (142 migrations - use semantic search to find tables).
 
 ```powershell
 # Migrations auto-applied via Supabase dashboard
@@ -244,6 +252,16 @@ node test-stats-helper.mjs
 - `/omp-test` - Test Open Marketplace with 3 tabs (Wallet NFTs, Active Listings, All Items)
 - `MarketplaceDiagnostics.tsx` exists but not routed - add route to test marketplace fee configuration
 
+**Diagnostic Scripts:**
+Root directory contains utility scripts for blockchain/database debugging:
+- `test-stats-helper.mjs` - Verify CollectionStatsHelper contract integration
+- `check_nft.mjs`, `check_wallet_nft.mjs` - NFT ownership verification
+- `check-activities.mjs` - Activity tracking diagnostics
+- `check-db-data.mjs` - Database integrity checks
+- `analyze-database-usage.mjs`, `analyze-unused-code.mjs` - Code analysis tools
+
+Run with: `node <script-name>.mjs`
+
 ### React Query Debugging
 
 ```typescript
@@ -279,7 +297,7 @@ await indexedDB.deleteDatabase('nft-cache');
 ```
 src/
 ├── config/           # Contract addresses, ABIs, Wagmi config (EDIT AFTER DEPLOYS)
-├── hooks/            # 80+ React Query + Wagmi hooks (use-*.ts pattern)
+├── hooks/            # 83 React Query + Wagmi hooks (use-*.ts pattern)
 ├── components/       # Feature-organized components (marketplace, nft, collections, etc.)
 │   └── ui/          # shadcn components (accordion, button, dialog, etc.)
 ├── services/         # IPFS, external APIs
@@ -289,7 +307,8 @@ src/
 
 contracts/           # Solidity source files
 scripts/             # Deployment scripts (deploy.ts, deploy-factory.ts, etc.)
-supabase/migrations/ # SQL schema (100+ files, use search to find tables)
+supabase/migrations/ # SQL schema (142 files, use search to find tables)
+*.mjs                # Diagnostic scripts (test-stats-helper.mjs, check-*.mjs, etc.)
 ```
 
 ## Common Implementation Patterns
@@ -357,9 +376,9 @@ const { data, dataSource } = useWalletNFTsHybrid(address);
 ## Need Help?
 
 - **Contract addresses or ABIs?** → `src/config/contracts.ts` (single source of truth)
-- **Hook already exists?** → Search `src/hooks/use*.ts` (80+ hooks - likely something similar exists)
+- **Hook already exists?** → Search `src/hooks/use*.ts` (83 hooks - likely something similar exists)
 - **Component patterns?** → Look in `src/components/[feature]/` (e.g., marketplace/, nft/, collections/)
-- **Database schema?** → Search `supabase/migrations/*.sql` (100+ migration files - use semantic search)
+- **Database schema?** → Search `supabase/migrations/*.sql` (142 migration files - use semantic search)
 - **Deployment/env errors?** → Check `viaIR: true` in `hardhat.config.ts`, verify PRIVATE_KEY format
 - **Data not showing?** → Use `/omp-test` page for marketplace items (MarketplaceDiagnostics page exists but needs routing)
 - **Slow performance?** → Prefer `useWalletNFTsHybrid` over direct contract calls (caching strategy)

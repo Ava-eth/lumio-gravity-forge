@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useTopNFTs } from "@/hooks/useTopNFTs";
 import { useAllMarketplaceListings } from "@/hooks/useAllMarketplaceListings";
+import { useAllMarketplaceListingsFast, useAllAuctionsFast } from "@/hooks/useAllMarketplaceListingsFast";
 import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
 import { useOpenMarketAuctions } from "@/hooks/useOpenMarketAuctions";
 import { useMarketplace } from "@/hooks/useMarketplace";
@@ -54,13 +55,19 @@ export function NFTSortedList() {
   const [bidAmount, setBidAmount] = useState("");
   
   const { data: nfts, isLoading: topNFTsLoading } = useTopNFTs(sortBy, 50);
+  
+  // ⚡ OPTIMIZED: Use fast database queries instead of blockchain loops
+  const { data: listingsFast = [], isLoading: listingsFastLoading } = useAllMarketplaceListingsFast(100);
+  const { data: auctionsFast = [], isLoading: auctionsFastLoading } = useAllAuctionsFast(50);
+  
+  // Keep old hooks as fallback (can be removed after testing)
   const { listings, auctions, loading: listingsLoading } = useAllMarketplaceListings();
   const { listings: openMarketListings, loading: openMarketLoading } = useOpenMarketListings();
   const { auctions: openMarketAuctions, loading: openAuctionsLoading } = useOpenMarketAuctions();
   const { placeBid: placeLumioAuctionBid, isPending: isLumioPending } = useMarketplace();
   const openMarketplace = useOpenMarketplace();
 
-  const isLoading = topNFTsLoading || listingsLoading || openMarketLoading || openAuctionsLoading;
+  const isLoading = topNFTsLoading || listingsFastLoading || auctionsFastLoading;
 
   // Combine top NFTs and marketplace listings (separate auctions from listings)
   const { allListings, allAuctions } = useMemo(() => {
@@ -70,7 +77,26 @@ export function NFTSortedList() {
       listingTime: null as number | null,
     })) : [];
     
-    // Main Marketplace fixed-price listings - add current timestamp as listingTime
+    // ⚡ OPTIMIZED: Use fast database listings
+    const listingsFastAsNFTs = listingsFast.map((listing) => ({
+      nft_id: `listing-fast-${listing.collection_address}-${listing.token_id}`,
+      nft_name: listing.nft_name || `NFT #${listing.token_id}`,
+      nft_image_url: listing.nft_image_url || "",
+      creator_display_name: `${listing.seller_address.slice(0, 6)}...${listing.seller_address.slice(-4)}`,
+      creator_wallet: listing.seller_address,
+      price: listing.price,
+      is_listed: true,
+      metric_value: 0,
+      collection_address: listing.collection_address,
+      token_id: listing.token_id,
+      seller: listing.seller_address,
+      isMarketplaceListing: true,
+      marketplace: listing.marketplace_name || 'openmarket',
+      listId: listing.list_id,
+      listingTime: new Date(listing.created_at).getTime(),
+    }));
+    
+    // Fallback to old listings if fast query returns nothing
     const listingsAsNFTs = listings.map((listing) => ({
       nft_id: `listing-${listing.collection}-${listing.tokenId.toString()}`,
       nft_name: listing.metadata?.name || `NFT #${listing.tokenId.toString()}`,
@@ -109,6 +135,25 @@ export function NFTSortedList() {
         listingTime: Date.now(),
       }));
     
+    // ⚡ OPTIMIZED: Use fast database auctions
+    const auctionsFastFormatted = auctionsFast.map((auction) => ({
+      collection: auction.collection_address,
+      tokenId: BigInt(auction.token_id),
+      seller: auction.seller_address,
+      minBid: BigInt(auction.price || '0'),
+      highestBid: BigInt(auction.price || '0'),
+      highestBidder: auction.buyer_address || '0x0000000000000000000000000000000000000000',
+      endTime: BigInt(Math.floor(new Date(auction.created_at).getTime() / 1000) + 86400), // 24h default
+      metadata: {
+        name: auction.nft_name || `NFT #${auction.token_id}`,
+        image: auction.nft_image_url || "",
+        description: auction.nft_description || "",
+        attributes: auction.nft_attributes || [],
+      },
+      marketplace: auction.marketplace_name || 'openmarket',
+      auctionId: auction.list_id || 0,
+    }));
+    
     // Main Marketplace auctions - normalize to auction card format
     const mainAuctions = auctions.map((auction) => ({
       ...auction,
@@ -137,14 +182,21 @@ export function NFTSortedList() {
         auctionId: auction.auctionId,
       }));
     
-    // Combine all listings
-    const combinedListings = [...listingsAsNFTs, ...openMarketListingsAsNFTs, ...displayNFTs];
+    // Combine all listings - prefer fast data when available
+    const combinedListings = listingsFast.length > 0 
+      ? [...listingsFastAsNFTs, ...displayNFTs]
+      : [...listingsAsNFTs, ...openMarketListingsAsNFTs, ...displayNFTs];
+    
+    // Combine all auctions - prefer fast data when available
+    const combinedAuctions = auctionsFast.length > 0
+      ? auctionsFastFormatted
+      : [...mainAuctions, ...openAuctions];
     
     return {
       allListings: combinedListings,
-      allAuctions: [...mainAuctions, ...openAuctions],
+      allAuctions: combinedAuctions,
     };
-  }, [nfts, listings, auctions, openMarketListings, openMarketAuctions]);
+  }, [nfts, listingsFast, auctionsFast, listings, auctions, openMarketListings, openMarketAuctions]);
 
   // Fetch real-time metrics for all NFTs
   const nftAddresses = useMemo(() => 

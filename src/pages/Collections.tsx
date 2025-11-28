@@ -3,6 +3,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { HorizontalNFTGrid } from "@/components/collections/HorizontalNFTGrid";
 import { useAllMarketplaceListings } from "@/hooks/useAllMarketplaceListings";
+import { useAllMarketplaceListingsFast, useAllAuctionsFast } from "@/hooks/useAllMarketplaceListingsFast";
 import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
 import { useOpenMarketAuctions } from "@/hooks/useOpenMarketAuctions";
 import { useAllCollectionStats } from "@/hooks/useAllCollectionStats";
@@ -23,6 +24,12 @@ import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
 const Collections = () => {
   const navigate = useNavigate();
+  
+  // ⚡ OPTIMIZED: Use fast database queries
+  const { data: listingsFast = [], isLoading: listingsFastLoading } = useAllMarketplaceListingsFast(100);
+  const { data: auctionsFast = [], isLoading: auctionsFastLoading } = useAllAuctionsFast(50);
+  
+  // Keep old hooks as fallback
   const {
     listings,
     auctions,
@@ -40,48 +47,86 @@ const Collections = () => {
   const marketplace = useMarketplace();
   const openMarketplace = useOpenMarketplace();
 
-  // Combine listings from both marketplaces
-  const combinedListings = [...listings, ...openMarketListings.filter(listing => listing.isActive).map(listing => ({
-    collection: listing.token,
-    tokenId: BigInt(listing.tokenId),
-    seller: listing.seller,
-    price: BigInt(listing.pricePerUnit),
-    metadata: {
-      name: listing.name || '',
-      image: listing.image || '',
-      description: '',
-      attributes: []
-    },
-    collectionName: listing.collectionName,
-    verified: listing.verified,
-    isPrivate: listing.isPrivate,
-    allowedBuyer: listing.allowedBuyer || ''
-  }))];
+  // ⚡ OPTIMIZED: Combine listings - prefer fast data when available
+  const combinedListings = listingsFast.length > 0 
+    ? listingsFast.map(listing => ({
+        collection: listing.collection_address,
+        tokenId: BigInt(listing.token_id),
+        seller: listing.seller_address,
+        price: BigInt(listing.price || '0'),
+        metadata: {
+          name: listing.nft_name || '',
+          image: listing.nft_image_url || '',
+          description: listing.nft_description || '',
+          attributes: listing.nft_attributes || []
+        },
+        collectionName: listing.nft_name || '',
+        verified: false,
+        isPrivate: false,
+        allowedBuyer: listing.buyer_address || ''
+      }))
+    : [...listings, ...openMarketListings.filter(listing => listing.isActive).map(listing => ({
+        collection: listing.token,
+        tokenId: BigInt(listing.tokenId),
+        seller: listing.seller,
+        price: BigInt(listing.pricePerUnit),
+        metadata: {
+          name: listing.name || '',
+          image: listing.image || '',
+          description: '',
+          attributes: []
+        },
+        collectionName: listing.collectionName,
+        verified: listing.verified,
+        isPrivate: listing.isPrivate,
+        allowedBuyer: listing.allowedBuyer || ''
+      }))];
 
-  // Combine auctions from both marketplaces
-  const combinedAuctions = [...auctions.map(a => ({
-    ...a,
-    marketplace: 'lumio' as const
-  })), ...openMarketAuctions.filter(auction => auction.isActive).map(auction => ({
-    collection: auction.token,
-    tokenId: BigInt(auction.tokenId),
-    seller: auction.seller,
-    minBid: BigInt(auction.minBid),
-    highestBid: BigInt(auction.highestBid),
-    highestBidder: auction.highestBidder,
-    endTime: BigInt(auction.endTime),
-    metadata: {
-      name: auction.name || '',
-      image: auction.image || '',
-      description: '',
-      attributes: []
-    },
-    collectionName: auction.collectionName,
-    verified: auction.verified,
-    marketplace: 'openmarket' as const,
-    auctionId: auction.auctionId
-  }))];
-  const isLoadingAll = loading || openMarketLoading || openAuctionsLoading;
+  // ⚡ OPTIMIZED: Combine auctions - prefer fast data when available
+  const combinedAuctions = auctionsFast.length > 0
+    ? auctionsFast.map(auction => ({
+        collection: auction.collection_address,
+        tokenId: BigInt(auction.token_id),
+        seller: auction.seller_address,
+        minBid: BigInt(auction.price || '0'),
+        highestBid: BigInt(auction.price || '0'),
+        highestBidder: auction.buyer_address || '0x0000000000000000000000000000000000000000',
+        endTime: BigInt(Math.floor(new Date(auction.created_at).getTime() / 1000) + 86400),
+        metadata: {
+          name: auction.nft_name || '',
+          image: auction.nft_image_url || '',
+          description: auction.nft_description || '',
+          attributes: auction.nft_attributes || []
+        },
+        collectionName: auction.nft_name || '',
+        verified: false,
+        marketplace: auction.marketplace_name || 'openmarket',
+        auctionId: auction.list_id || 0
+      }))
+    : [...auctions.map(a => ({
+        ...a,
+        marketplace: 'lumio' as const
+      })), ...openMarketAuctions.filter(auction => auction.isActive).map(auction => ({
+        collection: auction.token,
+        tokenId: BigInt(auction.tokenId),
+        seller: auction.seller,
+        minBid: BigInt(auction.minBid),
+        highestBid: BigInt(auction.highestBid),
+        highestBidder: auction.highestBidder,
+        endTime: BigInt(auction.endTime),
+        metadata: {
+          name: auction.name || '',
+          image: auction.image || '',
+          description: '',
+          attributes: []
+        },
+        collectionName: auction.collectionName,
+        verified: auction.verified,
+        marketplace: 'openmarket' as const,
+        auctionId: auction.auctionId
+      }))];
+  
+  const isLoadingAll = listingsFastLoading || auctionsFastLoading;
   const [selectedAuction, setSelectedAuction] = useState<any>(null);
   const [bidAmount, setBidAmount] = useState("");
   const [bidDialogOpen, setBidDialogOpen] = useState(false);
