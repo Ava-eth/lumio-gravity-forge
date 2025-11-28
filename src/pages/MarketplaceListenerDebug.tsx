@@ -629,15 +629,15 @@ export default function MarketplaceListenerDebug() {
     const COLLECTION_ADDRESS = '0x74316De712D9db0Eb8C2f247fF7689154DEF6C7b'; // The Shard Awakening Begins...
     
     const activeListings = [
-      { tokenId: '1', price: '2000', seller: '0x1E57Cf8199d36Ce05432cd487557b764693B9c8C' },
-      { tokenId: '3', price: '1000', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
-      { tokenId: '4', price: '1000', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
-      { tokenId: '5', price: '1000', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
-      { tokenId: '6', price: '1000', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
-      { tokenId: '7', price: '800', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
-      { tokenId: '31', price: '10000', seller: '0xA02549cD0b2ED268dAB4B1D8e98Bb6F4a076262B' },
-      { tokenId: '39', price: '10000', seller: '0xA82eB7116E2b3117be7Ef111fe8e71197Fda2FC7' },
-      { tokenId: '43', price: '750', seller: '0x89c8882bCa9D8E9b86a2290A686E5d53f5A265bE' },
+      { tokenId: 1, price: '2000', seller: '0x1E57Cf8199d36Ce05432cd487557b764693B9c8C' },
+      { tokenId: 3, price: '1000', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
+      { tokenId: 4, price: '1000', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
+      { tokenId: 5, price: '1000', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
+      { tokenId: 6, price: '1000', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
+      { tokenId: 7, price: '800', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
+      { tokenId: 31, price: '10000', seller: '0xA02549cD0b2ED268dAB4B1D8e98Bb6F4a076262B' },
+      { tokenId: 39, price: '10000', seller: '0xA82eB7116E2b3117be7Ef111fe8e71197Fda2FC7' },
+      { tokenId: 43, price: '750', seller: '0x89c8882bCa9D8E9b86a2290A686E5d53f5A265bE' },
     ];
 
     try {
