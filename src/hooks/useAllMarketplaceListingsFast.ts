@@ -172,51 +172,44 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
         throw externalError;
       }
 
-      // Step 1b: Get LUMIO FACTORY marketplace items with NFT data
+      // Step 1b: Get LUMIO FACTORY marketplace items from nft_metadata (kept up-to-date by listNFT/delistNFT)
       const { data: lumioItems, error: lumioError } = await supabase
-        .from('marketplace_items')
-        .select(`
-          *,
-          nfts (
-            name,
-            description,
-            image_url,
-            attributes
-          )
-        `)
-        .eq('is_active', true)
-        .eq('listing_type', 'fixed_price')
+        .from('nft_metadata')
+        .select('*')
+        .eq('is_listed', true)
+        .not('price', 'is', null)
+        .not('seller_address', 'is', null)
         .order('price', { ascending: true })
         .limit(limit);
 
       if (lumioError) {
-        console.warn('⚠️ Error fetching Lumio factory listings, continuing without:', lumioError);
+        console.warn('⚠️ Error fetching Lumio factory listings from nft_metadata:', lumioError);
       }
 
-      console.log(`📦 Fetched ${externalItems?.length || 0} external listings + ${lumioItems?.length || 0} Lumio factory listings`);
+      console.log(`📦 Fetched ${externalItems?.length || 0} external listings + ${lumioItems?.length || 0} Lumio factory listings from nft_metadata`);
 
-      // Normalize Lumio factory items to match external items structure
+      // Normalize Lumio factory items (from nft_metadata) to match external items structure
       const normalizedLumioItems = (lumioItems || []).map(item => ({
-        collection_address: item.contract_address,
+        collection_address: item.collection_address, // ✅ correct field name
         token_id: item.token_id?.toString() || '',
         price: item.price?.toString() || '0',
         listing_type: 'fixed' as const,
         listing_status: 'active' as const,
-        seller_address: item.seller_wallet_address,
+        seller_address: item.seller_address || '', // ✅ correct field name
         buyer_address: null,
         marketplace_name: 'lumio',
-        is_active: item.is_active,
-        transaction_hash: item.transaction_hash,
+        is_active: item.is_listed || false, // ✅ use is_listed from nft_metadata
+        transaction_hash: null, // nft_metadata doesn't track tx hash
         block_number: null,
         created_at: item.created_at,
         updated_at: item.updated_at,
-        // Include metadata from joined nfts table
-        _nft_metadata: item.nfts ? {
-          name: item.nfts.name,
-          description: item.nfts.description,
-          image_url: item.nfts.image_url,
-          attributes: item.nfts.attributes,
-        } : null,
+        // Metadata is already in the nft_metadata row
+        _nft_metadata: {
+          name: item.name,
+          description: item.description,
+          image_url: item.image_url,
+          attributes: item.attributes,
+        },
       }));
 
       // Combine both sources
@@ -374,6 +367,8 @@ export const useAllAuctionsFast = (limit = 50) => {
       }
 
       // Step 1b: Get LUMIO FACTORY auction items with NFT data
+      // NOTE: marketplace_items is NOT being updated by listNFT/delistNFT hooks
+      // TODO: Add event listener to sync auction data or query blockchain directly
       const { data: lumioItems, error: lumioError } = await supabase
         .from('marketplace_items')
         .select(`
@@ -391,10 +386,10 @@ export const useAllAuctionsFast = (limit = 50) => {
         .limit(limit);
 
       if (lumioError) {
-        console.warn('⚠️ Error fetching Lumio factory auctions, continuing without:', lumioError);
+        console.warn('⚠️ Error fetching Lumio factory auctions (marketplace_items not synced):', lumioError);
       }
 
-      console.log(`📦 Fetched ${externalItems?.length || 0} external auctions + ${lumioItems?.length || 0} Lumio factory auctions`);
+      console.log(`📦 Fetched ${externalItems?.length || 0} external auctions + ${lumioItems?.length || 0} Lumio factory auctions (NOTE: marketplace_items may be stale)`);
 
       // Normalize Lumio factory items to match external items structure
       const normalizedLumioItems = (lumioItems || []).map(item => ({
