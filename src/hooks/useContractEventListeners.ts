@@ -77,19 +77,60 @@ export function useContractEventListeners() {
       address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
       abi: MARKETPLACE_ABI,
       eventName: 'NFTListed',
-      onLogs: (logs) => {
-        logs.forEach((log: any) => {
+      onLogs: async (logs) => {
+        for (const log of logs) {
           const { collection, tokenId, seller, price } = log.args;
+          const priceInG = Number(price) / 1e18;
           
+          // Insert or update marketplace_items
+          const { error: upsertError } = await supabase
+            .from('marketplace_items')
+            .upsert({
+              contract_address: collection.toLowerCase(),
+              token_id: Number(tokenId),
+              price: priceInG.toString(),
+              seller_wallet_address: seller.toLowerCase(),
+              is_active: true,
+              listing_type: 'fixed_price',
+              transaction_hash: log.transactionHash,
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            }, {
+              onConflict: 'contract_address,token_id,seller_wallet_address',
+              ignoreDuplicates: false,
+            });
+
+          if (upsertError) {
+            console.error('❌ Error upserting marketplace_items on list:', upsertError);
+          } else {
+            console.log(`✅ Listed ${collection}/${tokenId} at ${priceInG}G - updated marketplace_items`);
+          }
+
+          // Update nft_metadata to set listing status
+          await supabase
+            .from('nft_metadata')
+            .update({ 
+              is_listed: true,
+              price: priceInG.toString(),
+              updated_at: new Date().toISOString(),
+            })
+            .eq('collection_address', collection.toLowerCase())
+            .eq('token_id', Number(tokenId));
+
           activityRecorder.recordList({
             collection_address: collection,
             token_id: Number(tokenId),
-            price: Number(price) / 1e18,
+            price: priceInG,
             transaction_hash: log.transactionHash,
           });
 
           toast.info('NFT listed on marketplace');
-        });
+          
+          // Invalidate queries to refresh UI
+          queryClient.invalidateQueries({ queryKey: ['marketplace-listings'] });
+          queryClient.invalidateQueries({ queryKey: ['user-marketplace-listings'] });
+          queryClient.invalidateQueries({ queryKey: ['user-nfts-enriched-fast'] });
+        }
       },
     });
 
@@ -115,6 +156,31 @@ export function useContractEventListeners() {
             const seller = listingData?.seller_wallet_address || '0x0000000000000000000000000000000000000000';
             const priceInG = Number(price) / 1e18;
             
+            // Update marketplace_items to set is_active = false (sold)
+            await supabase
+              .from('marketplace_items')
+              .update({ 
+                is_active: false,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('contract_address', collection.toLowerCase())
+              .eq('token_id', Number(tokenId))
+              .eq('is_active', true);
+
+            // Update nft_metadata to clear listing and update owner
+            await supabase
+              .from('nft_metadata')
+              .update({ 
+                is_listed: false,
+                price: null,
+                owner_address: buyer.toLowerCase(),
+                updated_at: new Date().toISOString(),
+              })
+              .eq('collection_address', collection.toLowerCase())
+              .eq('token_id', Number(tokenId));
+
+            console.log(`✅ Sold ${collection}/${tokenId} - updated marketplace_items and ownership`);
+            
             // Only record if we have a valid seller (not contract address)
             if (seller !== '0x0000000000000000000000000000000000000000' && 
                 seller.toLowerCase() !== MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()) {
@@ -137,6 +203,12 @@ export function useContractEventListeners() {
                 transaction_hash: log.transactionHash,
               });
             }
+            
+            // Invalidate queries to refresh UI
+            queryClient.invalidateQueries({ queryKey: ['marketplace-listings'] });
+            queryClient.invalidateQueries({ queryKey: ['user-marketplace-listings'] });
+            queryClient.invalidateQueries({ queryKey: ['user-nfts-enriched-fast'] });
+            queryClient.invalidateQueries({ queryKey: ['wallet-nfts'] });
             
             toast.success('NFT sold successfully!');
           } catch (error) {
