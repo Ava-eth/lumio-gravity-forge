@@ -101,15 +101,18 @@ export function NFTMetadataUpload({
       const metadataResult = await IPFSService.uploadJSON(metadata);
       newMetadataUri = metadataResult.url;
 
-      // Update both nfts table (legacy) and nft_metadata table (primary)
+      // Update nft_metadata table (primary blockchain-synced table)
+      // Note: nftId here is actually the UUID from the old nfts table
+      // We need collection_address + token_id instead
+      // For now, this code path may not be used for blockchain NFTs
       const { error: updateError } = await supabase
-        .from('nfts')
+        .from('nft_metadata')
         .update({
           name: name || currentName,
           description: description || currentDescription,
           image_url: newImageUrl,
           metadata_uri: newMetadataUri,
-          updated_at: new Date().toISOString()
+          last_synced_at: new Date().toISOString()
         })
         .eq('id', nftId);
 

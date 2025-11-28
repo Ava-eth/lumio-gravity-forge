@@ -83,11 +83,11 @@ export function useContractSync() {
       // Fetch all tokens and their owners
       for (let tokenId = 0; tokenId < totalMinted; tokenId++) {
         try {
-          // Check if already in database
+          // Check if already in nft_metadata database
           const { data: existing } = await supabase
-            .from('nfts')
-            .select('id, owner_id')
-            .eq('contract_address', contractAddress.toLowerCase())
+            .from('nft_metadata')
+            .select('id, owner_address')
+            .eq('collection_address', contractAddress.toLowerCase())
             .eq('token_id', tokenId)
             .maybeSingle();
 
@@ -109,23 +109,17 @@ export function useContractSync() {
           const ownerData = await ownerResponse.json();
           if (!ownerData.result || ownerData.result === '0x') continue;
 
-          const ownerWallet = '0x' + ownerData.result.slice(-40);
-
-          // Find owner in database
-          const { data: ownerUser } = await supabase
-            .from('users')
-            .select('id')
-            .eq('wallet_address', ownerWallet)
-            .maybeSingle();
-
-          if (!ownerUser) continue; // Skip if owner not in database
+          const ownerWallet = ('0x' + ownerData.result.slice(-40)).toLowerCase();
 
           // If exists, update owner if changed
           if (existing) {
-            if (existing.owner_id !== ownerUser.id) {
+            if (existing.owner_address.toLowerCase() !== ownerWallet) {
               await supabase
-                .from('nfts')
-                .update({ owner_id: ownerUser.id })
+                .from('nft_metadata')
+                .update({ 
+                  owner_address: ownerWallet,
+                  last_synced_at: new Date().toISOString()
+                })
                 .eq('id', existing.id);
               syncedCount++;
             }
@@ -184,26 +178,21 @@ export function useContractSync() {
             console.log(`No metadata for token ${tokenId}, using defaults`);
           }
 
-          // Get contract creator for creator_id
-          const { data: contractData } = await supabase
-            .from('user_contracts')
-            .select('user_id')
-            .eq('contract_address', contractAddress.toLowerCase())
-            .maybeSingle();
-
-          // Insert NFT
+          // Insert/upsert NFT into nft_metadata
           const { error: insertError } = await supabase
-            .from('nfts')
-            .insert({
+            .from('nft_metadata')
+            .upsert({
+              collection_address: contractAddress.toLowerCase(),
+              token_id: tokenId,
+              owner_address: ownerWallet,
               name: nftName,
               description: nftDescription,
               image_url: nftImage,
               attributes: attributes,
-              token_id: tokenId,
-              contract_address: contractAddress.toLowerCase(),
-              is_minted: true,
-              owner_id: ownerUser.id,
-              creator_id: contractData?.user_id || ownerUser.id,
+              is_listed: false,
+              last_synced_at: new Date().toISOString()
+            }, {
+              onConflict: 'collection_address,token_id'
             });
 
           if (!insertError) {

@@ -69,25 +69,30 @@ export function useLike() {
       if (error) throw error;
 
       // Get NFT details to record activity for owner (as notification)
+      // Note: nft_metadata uses collection_address + token_id, not UUID
+      // This feature needs the nft UUID which we're phasing out
+      // For now, skip the activity notification for likes
+      
+      /* TODO: Redesign likes to use collection_address + token_id
       try {
         const { data: nft } = await supabase
-          .from('nfts')
-          .select('id, name, image_url, contract_address, token_id, owner_id')
+          .from('nft_metadata')
+          .select('id, name, image_url, collection_address, token_id, owner_address')
           .eq('id', nftId)
           .single();
 
-        if (nft && nft.owner_id) {
+        if (nft && nft.owner_address) {
           // Check if the owner is not the current user
           const { data: ownerData } = await supabase
             .from('users')
             .select('id, wallet_address')
-            .eq('id', nft.owner_id)
+            .eq('wallet_address', nft.owner_address.toLowerCase())
             .single();
 
           if (ownerData && ownerData.wallet_address?.toLowerCase() !== address.toLowerCase()) {
             // Record activity for NFT owner (this creates a notification)
             recordActivity({
-              user_id: nft.owner_id,
+              user_id: ownerData.id,
               activity_type: 'like',
               collection_address: nft.contract_address || undefined,
               token_id: nft.token_id || undefined,

@@ -128,26 +128,27 @@ export function LiveMintInterface() {
 
       console.log(`Creating ${mintedAmount} NFT records, token IDs: ${startTokenId} to ${currentCounter - 1}`);
 
-      // Create NFT records for each minted token
+      // Create NFT records for each minted token in nft_metadata
       const nftRecords = [];
       for (let i = 0; i < mintedAmount; i++) {
         const tokenId = startTokenId + i;
         nftRecords.push({
+          collection_address: selectedContract.toLowerCase(),
+          token_id: tokenId,
+          owner_address: address.toLowerCase(),
           name: `${selectedContractData?.contract_name || 'NFT'} #${tokenId}`,
           description: `Minted from ${selectedContractData?.contract_name} collection`,
           image_url: 'https://via.placeholder.com/400', // Placeholder until metadata is set
-          token_id: tokenId,
-          contract_address: selectedContract.toLowerCase(),
-          is_minted: true,
-          owner_id: userData.id,
-          creator_id: userData.id,
-          mint_tx_hash: hash,
+          is_listed: false,
+          last_synced_at: new Date().toISOString()
         });
       }
 
       const { error: insertError } = await supabase
-        .from('nfts')
-        .insert(nftRecords);
+        .from('nft_metadata')
+        .upsert(nftRecords, {
+          onConflict: 'collection_address,token_id'
+        });
 
       if (insertError) {
         console.error('Error inserting NFT records:', insertError);
