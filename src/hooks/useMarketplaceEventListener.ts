@@ -602,7 +602,7 @@ export function useMarketplaceEventListener() {
               .from('nft_metadata')
               .upsert({
                 collection_address: collection.toLowerCase(),
-                token_id: tokenId.toString(),
+                token_id: Number(tokenId), // Convert bigint to number for BIGINT column
                 is_listed: true,
                 price: formatEther(price),
                 owner_address: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(), // In escrow
@@ -664,7 +664,7 @@ export function useMarketplaceEventListener() {
                 updated_at: new Date().toISOString(),
               })
               .eq('collection_address', collection.toLowerCase())
-              .eq('token_id', tokenId.toString());
+              .eq('token_id', Number(tokenId)); // Convert bigint to number
 
             if (updateError) {
               console.error(`❌ Error updating nft_metadata for Lumio sale:`, updateError);
@@ -751,7 +751,7 @@ export function useMarketplaceEventListener() {
                 updated_at: new Date().toISOString(),
               })
               .eq('collection_address', collection.toLowerCase())
-              .eq('token_id', tokenId.toString());
+              .eq('token_id', Number(tokenId)); // Convert bigint to number
 
             if (updateError) {
               console.error(`❌ Error updating nft_metadata for Lumio delist:`, updateError);
