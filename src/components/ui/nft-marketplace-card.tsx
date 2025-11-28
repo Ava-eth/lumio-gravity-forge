@@ -7,6 +7,7 @@ import { useMarketplace } from "@/hooks/useMarketplace";
 import { useWallet } from "@/hooks/useWallet";
 import type { Listing } from "@/hooks/useMarketplaceListings";
 import { useNFTStats } from "@/hooks/useNFTStats";
+import { BuyNFTDialog } from "@/components/marketplace/BuyNFTDialog";
 
 interface NFTMarketplaceCardProps {
   listing: Listing;
@@ -144,15 +145,34 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
             </div>
 
             {listing.active && isConnected && !isOwner && (
-              <Button
-                onClick={handleBuyNFT}
-                disabled={isPending}
-                className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90 py-2 text-sm drop-shadow-lg"
-                size="sm"
-              >
-                <ShoppingCart className="w-4 h-4 mr-1" />
-                {isPending ? "Buying..." : "Buy Now"}
-              </Button>
+              isExternalListing && externalListing ? (
+                <BuyNFTDialog
+                  listId={externalListing.list_id || 0}
+                  price={externalListing.price.toString()}
+                  payToken="0x0000000000000000000000000000000000000000"
+                  maxAmount={1}
+                  isERC1155={false}
+                  sellerAddress={externalListing.seller_address}
+                >
+                  <Button
+                    className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90 py-2 text-sm drop-shadow-lg"
+                    size="sm"
+                  >
+                    <ShoppingCart className="w-4 h-4 mr-1" />
+                    Buy Now
+                  </Button>
+                </BuyNFTDialog>
+              ) : (
+                <Button
+                  onClick={handleBuyNFT}
+                  disabled={isPending}
+                  className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90 py-2 text-sm drop-shadow-lg"
+                  size="sm"
+                >
+                  <ShoppingCart className="w-4 h-4 mr-1" />
+                  {isPending ? "Buying..." : "Buy Now"}
+                </Button>
+              )
             )}
 
             {isOwner && listing.active && !isExternalListing && (
