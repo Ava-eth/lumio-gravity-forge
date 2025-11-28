@@ -172,22 +172,36 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
         throw externalError;
       }
 
-      // Step 1b: Get LUMIO FACTORY marketplace items with NFT data
-      const { data: lumioItems, error: lumioError } = await supabase
-        .from('marketplace_items')
-        .select(`
-          *,
-          nfts (
-            name,
-            description,
-            image_url,
-            attributes
-          )
-        `)
-        .eq('is_active', true)
-        .eq('listing_type', 'fixed_price')
-        .order('price', { ascending: true })
+      // Step 1b: Get LUMIO FACTORY marketplace items from enhanced view
+      // The view already joins nft_metadata, so we get all data in one query
+      const { data: lumioItemsRaw, error: lumioError } = await supabase
+        .from('nft_enriched_view' as any)
+        .select('*')
+        .eq('lumio_is_active', true)
+        .not('lumio_marketplace_id', 'is', null)
+        .order('lumio_marketplace_price', { ascending: true })
         .limit(limit);
+
+      // Convert to marketplace_items format
+      const lumioItems = (lumioItemsRaw as any[] || []).map((item: any) => ({
+        id: item.lumio_marketplace_id,
+        contract_address: item.collection_address,
+        token_id: item.token_id,
+        price: item.lumio_marketplace_price,
+        listing_type: item.lumio_listing_type || 'fixed_price',
+        seller_wallet_address: item.lumio_seller_address,
+        is_active: item.lumio_is_active,
+        transaction_hash: null,
+        created_at: item.created_at,
+        updated_at: item.updated_at,
+        // NFT metadata already in the view
+        nft_metadata: {
+          name: item.name,
+          description: item.description,
+          image_url: item.image_url,
+          attributes: item.attributes,
+        },
+      }));
 
       if (lumioError) {
         console.warn('⚠️ Error fetching Lumio factory listings, continuing without:', lumioError);
@@ -210,12 +224,12 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
         block_number: null,
         created_at: item.created_at,
         updated_at: item.updated_at,
-        // Include metadata from joined nfts table
-        _nft_metadata: item.nfts ? {
-          name: item.nfts.name,
-          description: item.nfts.description,
-          image_url: item.nfts.image_url,
-          attributes: item.nfts.attributes,
+        // Include metadata from enhanced view (nft_metadata table)
+        _nft_metadata: item.nft_metadata ? {
+          name: item.nft_metadata.name,
+          description: item.nft_metadata.description,
+          image_url: item.nft_metadata.image_url,
+          attributes: item.nft_metadata.attributes,
         } : null,
       }));
 
