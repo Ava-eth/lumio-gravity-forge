@@ -387,26 +387,40 @@ export const useAllAuctionsFast = (limit = 50) => {
         throw externalError;
       }
 
-      // Step 1b: Get LUMIO FACTORY auction items with NFT data
-      const { data: lumioItems, error: lumioError } = await supabase
-        .from('marketplace_items')
-        .select(`
-          *,
-          nfts (
-            name,
-            description,
-            image_url,
-            attributes
-          )
-        `)
-        .eq('is_active', true)
-        .eq('listing_type', 'auction')
+      // Step 1b: Get LUMIO FACTORY auction items from enhanced view
+      const { data: lumioItemsRaw, error: lumioError } = await supabase
+        .from('nft_enriched_view' as any)
+        .select('*')
+        .eq('lumio_is_active', true)
+        .eq('lumio_listing_type', 'auction')
+        .not('lumio_marketplace_id', 'is', null)
         .order('created_at', { ascending: false })
         .limit(limit);
 
       if (lumioError) {
         console.warn('⚠️ Error fetching Lumio factory auctions, continuing without:', lumioError);
       }
+
+      // Convert to marketplace_items format
+      const lumioItems = (lumioItemsRaw as any[] || []).map((item: any) => ({
+        id: item.lumio_marketplace_id,
+        contract_address: item.collection_address,
+        token_id: item.token_id,
+        price: item.lumio_marketplace_price,
+        listing_type: item.lumio_listing_type,
+        seller_wallet_address: item.lumio_seller_address,
+        is_active: item.lumio_is_active,
+        transaction_hash: null,
+        created_at: item.created_at,
+        updated_at: item.updated_at,
+        // NFT metadata from view
+        nfts: {
+          name: item.name,
+          description: item.description,
+          image_url: item.image_url,
+          attributes: item.attributes,
+        },
+      }));
 
       console.log(`📦 Fetched ${externalItems?.length || 0} external auctions + ${lumioItems?.length || 0} Lumio factory auctions`);
 
