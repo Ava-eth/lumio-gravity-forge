@@ -51,54 +51,75 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
     queryFn: async () => {
       console.log('⚡ Fast query: Fetching marketplace listings from database');
 
-      const { data, error } = await supabase
+      // Step 1: Get marketplace items
+      const { data: marketplaceItems, error: marketplaceError } = await supabase
         .from('external_marketplace_items')
-        .select(`
-          *,
-          nft:nft_metadata!inner(
-            name,
-            description,
-            image_url,
-            attributes,
-            owner_address
-          )
-        `)
+        .select('*')
         .eq('is_active', true)
         .eq('listing_type', 'fixed')
         .order('price', { ascending: true })
         .limit(limit);
 
-      if (error) {
-        console.error('❌ Error fetching marketplace listings:', error);
-        throw error;
+      if (marketplaceError) {
+        console.error('❌ Error fetching marketplace listings:', marketplaceError);
+        throw marketplaceError;
       }
 
-      console.log(`✅ Fast query: ${data?.length || 0} active listings`);
+      if (!marketplaceItems || marketplaceItems.length === 0) {
+        console.log('✅ Fast query: 0 active listings');
+        return [];
+      }
 
-      // Transform to flat structure
-      const listings: MarketplaceListingFast[] = (data || []).map((item: any) => ({
-        id: item.id,
-        collection_address: item.collection_address,
-        token_id: item.token_id,
-        price: item.price?.toString() || '0',
-        listing_type: item.listing_type,
-        listing_status: item.listing_status,
-        seller_address: item.seller_address,
-        buyer_address: item.buyer_address,
-        marketplace_name: item.marketplace_name,
-        is_active: item.is_active,
-        list_id: item.list_id,
-        transaction_hash: item.transaction_hash,
-        block_number: item.block_number,
-        created_at: item.created_at,
-        updated_at: item.updated_at,
-        // NFT metadata from join
-        nft_name: item.nft?.name || null,
-        nft_description: item.nft?.description || null,
-        nft_image_url: item.nft?.image_url || null,
-        nft_attributes: item.nft?.attributes || null,
-        owner_address: item.nft?.owner_address || '',
-      }));
+      // Step 2: Get NFT metadata for all items in one query
+      const tokenKeys = marketplaceItems.map(item => 
+        `${item.collection_address.toLowerCase()}-${item.token_id}`
+      );
+
+      const { data: metadata, error: metadataError } = await supabase
+        .from('nft_metadata')
+        .select('collection_address, token_id, name, description, image_url, attributes, owner_address')
+        .in('collection_address', [...new Set(marketplaceItems.map(i => i.collection_address.toLowerCase()))]);
+
+      if (metadataError) {
+        console.warn('⚠️ Error fetching NFT metadata, continuing without:', metadataError);
+      }
+
+      // Create lookup map for fast metadata retrieval
+      const metadataMap = new Map(
+        (metadata || []).map(m => [`${m.collection_address}-${m.token_id}`, m])
+      );
+
+      console.log(`✅ Fast query: ${marketplaceItems.length} active listings with metadata`);
+
+      // Step 3: Combine data
+      const listings: MarketplaceListingFast[] = marketplaceItems.map((item: any) => {
+        const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
+        const nft = metadataMap.get(key);
+
+        return {
+          id: item.id,
+          collection_address: item.collection_address,
+          token_id: item.token_id,
+          price: item.price?.toString() || '0',
+          listing_type: item.listing_type,
+          listing_status: item.listing_status,
+          seller_address: item.seller_address,
+          buyer_address: item.buyer_address,
+          marketplace_name: item.marketplace_name,
+          is_active: item.is_active,
+          list_id: item.list_id,
+          transaction_hash: item.transaction_hash,
+          block_number: item.block_number,
+          created_at: item.created_at,
+          updated_at: item.updated_at,
+          // NFT metadata from lookup
+          nft_name: nft?.name || null,
+          nft_description: nft?.description || null,
+          nft_image_url: nft?.image_url || null,
+          nft_attributes: nft?.attributes || null,
+          owner_address: nft?.owner_address || '',
+        };
+      });
 
       return listings;
     },
@@ -116,59 +137,73 @@ export const useAllAuctionsFast = (limit = 50) => {
     queryFn: async () => {
       console.log('⚡ Fast query: Fetching marketplace auctions from database');
 
-      const { data, error } = await supabase
+      // Step 1: Get marketplace items
+      const { data: marketplaceItems, error: marketplaceError } = await supabase
         .from('external_marketplace_items')
-        .select(`
-          *,
-          nft:nft_metadata!inner(
-            name,
-            description,
-            image_url,
-            attributes,
-            owner_address
-          )
-        `)
+        .select('*')
         .eq('is_active', true)
         .eq('listing_type', 'auction')
         .order('created_at', { ascending: false })
         .limit(limit);
 
-      if (error) {
-        console.error('❌ Error fetching marketplace auctions:', error);
-        throw error;
+      if (marketplaceError) {
+        console.error('❌ Error fetching marketplace auctions:', marketplaceError);
+        throw marketplaceError;
       }
 
-      console.log(`✅ Fast query: ${data?.length || 0} active auctions`);
+      if (!marketplaceItems || marketplaceItems.length === 0) {
+        console.log('✅ Fast query: 0 active auctions');
+        return [];
+      }
 
-      // Transform to flat structure
-      const auctions: MarketplaceAuctionFast[] = (data || []).map((item: any) => ({
-        id: item.id,
-        collection_address: item.collection_address,
-        token_id: item.token_id,
-        price: item.price?.toString() || '0',
-        listing_type: item.listing_type,
-        listing_status: item.listing_status,
-        seller_address: item.seller_address,
-        buyer_address: item.buyer_address,
-        marketplace_name: item.marketplace_name,
-        is_active: item.is_active,
-        list_id: item.list_id,
-        transaction_hash: item.transaction_hash,
-        block_number: item.block_number,
-        created_at: item.created_at,
-        updated_at: item.updated_at,
-        // NFT metadata from join
-        nft_name: item.nft?.name || null,
-        nft_description: item.nft?.description || null,
-        nft_image_url: item.nft?.image_url || null,
-        nft_attributes: item.nft?.attributes || null,
-        owner_address: item.nft?.owner_address || '',
-      }));
+      // Step 2: Get NFT metadata
+      const { data: metadata, error: metadataError } = await supabase
+        .from('nft_metadata')
+        .select('collection_address, token_id, name, description, image_url, attributes, owner_address')
+        .in('collection_address', [...new Set(marketplaceItems.map(i => i.collection_address.toLowerCase()))]);
+
+      if (metadataError) {
+        console.warn('⚠️ Error fetching NFT metadata, continuing without:', metadataError);
+      }
+
+      const metadataMap = new Map(
+        (metadata || []).map(m => [`${m.collection_address}-${m.token_id}`, m])
+      );
+
+      console.log(`✅ Fast query: ${marketplaceItems.length} active auctions`);
+
+      const auctions: MarketplaceAuctionFast[] = marketplaceItems.map((item: any) => {
+        const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
+        const nft = metadataMap.get(key);
+
+        return {
+          id: item.id,
+          collection_address: item.collection_address,
+          token_id: item.token_id,
+          price: item.price?.toString() || '0',
+          listing_type: item.listing_type,
+          listing_status: item.listing_status,
+          seller_address: item.seller_address,
+          buyer_address: item.buyer_address,
+          marketplace_name: item.marketplace_name,
+          is_active: item.is_active,
+          list_id: item.list_id,
+          transaction_hash: item.transaction_hash,
+          block_number: item.block_number,
+          created_at: item.created_at,
+          updated_at: item.updated_at,
+          nft_name: nft?.name || null,
+          nft_description: nft?.description || null,
+          nft_image_url: nft?.image_url || null,
+          nft_attributes: nft?.attributes || null,
+          owner_address: nft?.owner_address || '',
+        };
+      });
 
       return auctions;
     },
-    staleTime: 30000, // 30 seconds - auctions need fresher data
-    refetchInterval: 60000, // Auto-refresh every 1 minute
+    staleTime: 30000,
+    refetchInterval: 60000,
   });
 };
 
@@ -181,33 +216,37 @@ export const useCollectionMarketplaceItemsFast = (collectionAddress: string | un
     queryFn: async () => {
       if (!collectionAddress) return [];
 
-      const { data, error } = await supabase
+      const { data: marketplaceItems, error: marketplaceError } = await supabase
         .from('external_marketplace_items')
-        .select(`
-          *,
-          nft:nft_metadata!inner(
-            name,
-            description,
-            image_url,
-            attributes,
-            owner_address
-          )
-        `)
+        .select('*')
         .eq('collection_address', collectionAddress.toLowerCase())
         .eq('is_active', true)
         .order('price', { ascending: true });
 
-      if (error) throw error;
+      if (marketplaceError) throw marketplaceError;
+      if (!marketplaceItems || marketplaceItems.length === 0) return [];
 
-      return (data || []).map((item: any) => ({
-        ...item,
-        price: item.price?.toString() || '0',
-        nft_name: item.nft?.name || null,
-        nft_description: item.nft?.description || null,
-        nft_image_url: item.nft?.image_url || null,
-        nft_attributes: item.nft?.attributes || null,
-        owner_address: item.nft?.owner_address || '',
-      }));
+      const { data: metadata } = await supabase
+        .from('nft_metadata')
+        .select('collection_address, token_id, name, description, image_url, attributes, owner_address')
+        .eq('collection_address', collectionAddress.toLowerCase());
+
+      const metadataMap = new Map(
+        (metadata || []).map(m => [`${m.collection_address}-${m.token_id}`, m])
+      );
+
+      return marketplaceItems.map((item: any) => {
+        const nft = metadataMap.get(`${item.collection_address.toLowerCase()}-${item.token_id}`);
+        return {
+          ...item,
+          price: item.price?.toString() || '0',
+          nft_name: nft?.name || null,
+          nft_description: nft?.description || null,
+          nft_image_url: nft?.image_url || null,
+          nft_attributes: nft?.attributes || null,
+          owner_address: nft?.owner_address || '',
+        };
+      });
     },
     enabled: !!collectionAddress,
     staleTime: 30000,
@@ -224,34 +263,43 @@ export const useAllMarketplaceListingsPaginated = (page = 1, limit = 20) => {
       const from = (page - 1) * limit;
       const to = from + limit - 1;
 
-      const { data, error, count } = await supabase
+      const { data: marketplaceItems, error: marketplaceError, count } = await supabase
         .from('external_marketplace_items')
-        .select(`
-          *,
-          nft:nft_metadata!inner(
-            name,
-            description,
-            image_url,
-            attributes,
-            owner_address
-          )
-        `, { count: 'exact' })
+        .select('*', { count: 'exact' })
         .eq('is_active', true)
         .eq('listing_type', 'fixed')
         .order('price', { ascending: true })
         .range(from, to);
 
-      if (error) throw error;
+      if (marketplaceError) throw marketplaceError;
+      if (!marketplaceItems || marketplaceItems.length === 0) {
+        return {
+          listings: [],
+          pagination: { page, limit, total: 0, totalPages: 0, hasMore: false },
+        };
+      }
 
-      const listings = (data || []).map((item: any) => ({
-        ...item,
-        price: item.price?.toString() || '0',
-        nft_name: item.nft?.name || null,
-        nft_description: item.nft?.description || null,
-        nft_image_url: item.nft?.image_url || null,
-        nft_attributes: item.nft?.attributes || null,
-        owner_address: item.nft?.owner_address || '',
-      }));
+      const { data: metadata } = await supabase
+        .from('nft_metadata')
+        .select('collection_address, token_id, name, description, image_url, attributes, owner_address')
+        .in('collection_address', [...new Set(marketplaceItems.map(i => i.collection_address.toLowerCase()))]);
+
+      const metadataMap = new Map(
+        (metadata || []).map(m => [`${m.collection_address}-${m.token_id}`, m])
+      );
+
+      const listings = marketplaceItems.map((item: any) => {
+        const nft = metadataMap.get(`${item.collection_address.toLowerCase()}-${item.token_id}`);
+        return {
+          ...item,
+          price: item.price?.toString() || '0',
+          nft_name: nft?.name || null,
+          nft_description: nft?.description || null,
+          nft_image_url: nft?.image_url || null,
+          nft_attributes: nft?.attributes || null,
+          owner_address: nft?.owner_address || '',
+        };
+      });
 
       return {
         listings,
@@ -265,6 +313,6 @@ export const useAllMarketplaceListingsPaginated = (page = 1, limit = 20) => {
       };
     },
     staleTime: 60000,
-    keepPreviousData: true, // Smooth pagination transitions
+    placeholderData: (previousData) => previousData,
   });
 };
