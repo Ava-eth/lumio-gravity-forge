@@ -12,6 +12,40 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
+const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
+
+/**
+ * Fetch NFT metadata from Indexer API as fallback
+ */
+async function fetchNFTFromIndexer(collectionAddress: string, tokenId: string) {
+  try {
+    const url = `${INDEXER_BASE_URL}/nft/${collectionAddress}/${tokenId}`;
+    const response = await fetch(url);
+    
+    if (!response.ok) {
+      console.warn(`⚠️ Indexer API returned ${response.status} for ${collectionAddress}/${tokenId}`);
+      return null;
+    }
+    
+    const result = await response.json();
+    
+    if (result.success && result.data) {
+      return {
+        name: result.data.name,
+        description: result.data.description,
+        image_url: result.data.image_url,
+        attributes: result.data.attributes,
+        owner_address: result.data.owner_address,
+      };
+    }
+    
+    return null;
+  } catch (error) {
+    console.warn(`⚠️ Error fetching from Indexer API:`, error);
+    return null;
+  }
+}
+
 export interface MarketplaceListingFast {
   // Marketplace item fields
   id: string;
@@ -98,7 +132,39 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
 
       console.log(`🗺️ Created metadata map with ${metadataMap.size} entries`);
 
-      // Step 3: Combine data
+      // Step 3: Fetch missing metadata from Indexer API
+      const missingItems = marketplaceItems.filter(item => {
+        const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
+        return !metadataMap.has(key);
+      });
+
+      if (missingItems.length > 0) {
+        console.log(`🌐 Fetching ${missingItems.length} missing NFTs from Indexer API...`);
+        
+        const indexerPromises = missingItems.map(item =>
+          fetchNFTFromIndexer(item.collection_address, item.token_id)
+            .then(data => ({ item, data }))
+        );
+        
+        const indexerResults = await Promise.all(indexerPromises);
+        
+        let indexerFetched = 0;
+        indexerResults.forEach(({ item, data }) => {
+          if (data) {
+            const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
+            metadataMap.set(key, {
+              collection_address: item.collection_address.toLowerCase(),
+              token_id: parseInt(item.token_id, 10),
+              ...data,
+            } as any);
+            indexerFetched++;
+          }
+        });
+        
+        console.log(`✅ Fetched ${indexerFetched}/${missingItems.length} from Indexer API`);
+      }
+
+      // Step 4: Combine data
       const listings: MarketplaceListingFast[] = marketplaceItems.map((item: any) => {
         const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
         const nft = metadataMap.get(key);
@@ -136,7 +202,9 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
       });
 
       const withMetadata = listings.filter(l => l.nft_image_url).length;
-      console.log(`✅ Fast query: ${marketplaceItems.length} active listings, ${withMetadata} with metadata, ${marketplaceItems.length - withMetadata} missing metadata`);
+      const fromDatabase = metadata?.length || 0;
+      const fromIndexer = metadataMap.size - fromDatabase;
+      console.log(`✅ Fast query: ${marketplaceItems.length} listings → ${withMetadata} with metadata (${fromDatabase} from DB, ${fromIndexer} from Indexer), ${marketplaceItems.length - withMetadata} missing`);
 
       return listings;
     },
@@ -192,6 +260,39 @@ export const useAllAuctionsFast = (limit = 50) => {
         })
       );
 
+      // Step 3: Fetch missing metadata from Indexer API
+      const missingItems = marketplaceItems.filter(item => {
+        const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
+        return !metadataMap.has(key);
+      });
+
+      if (missingItems.length > 0) {
+        console.log(`🌐 Fetching ${missingItems.length} missing auction NFTs from Indexer API...`);
+        
+        const indexerResults = await Promise.all(
+          missingItems.map(item =>
+            fetchNFTFromIndexer(item.collection_address, item.token_id)
+              .then(data => ({ item, data }))
+          )
+        );
+        
+        let indexerFetched = 0;
+        indexerResults.forEach(({ item, data }) => {
+          if (data) {
+            const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
+            metadataMap.set(key, {
+              collection_address: item.collection_address.toLowerCase(),
+              token_id: parseInt(item.token_id, 10),
+              ...data,
+            } as any);
+            indexerFetched++;
+          }
+        });
+        
+        console.log(`✅ Fetched ${indexerFetched}/${missingItems.length} auction metadata from Indexer API`);
+      }
+
+      // Step 4: Combine data
       const auctions: MarketplaceAuctionFast[] = marketplaceItems.map((item: any) => {
         const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
         const nft = metadataMap.get(key);
@@ -221,7 +322,9 @@ export const useAllAuctionsFast = (limit = 50) => {
       });
 
       const withMetadata = auctions.filter(a => a.nft_image_url).length;
-      console.log(`✅ Fast query: ${marketplaceItems.length} active auctions, ${withMetadata} with metadata`);
+      const fromDatabase = metadata?.length || 0;
+      const fromIndexer = metadataMap.size - fromDatabase;
+      console.log(`✅ Fast query: ${marketplaceItems.length} auctions → ${withMetadata} with metadata (${fromDatabase} from DB, ${fromIndexer} from Indexer)`);
 
       return auctions;
     },
