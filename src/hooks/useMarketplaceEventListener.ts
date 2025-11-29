@@ -599,15 +599,15 @@ export function useMarketplaceEventListener() {
             // Update nft_metadata
             const { error: metadataError } = await supabase
               .from('nft_metadata')
-              .upsert({
+              .upsert([{
                 collection_address: collection.toLowerCase(),
                 token_id: Number(tokenId),
                 is_listed: true,
-                price: formatEther(price),
+                price: Number(formatEther(price)),
                 owner_address: seller.toLowerCase(), // Keep seller as owner (not marketplace)
                 seller_address: seller.toLowerCase(),
                 updated_at: new Date().toISOString(),
-              }, {
+              }], {
                 onConflict: 'collection_address,token_id',
                 ignoreDuplicates: false,
               });
@@ -621,16 +621,16 @@ export function useMarketplaceEventListener() {
             // Directly insert into marketplace_items (bypass trigger bug)
             const { error: marketplaceError } = await supabase
               .from('marketplace_items')
-              .upsert({
+              .upsert([{
                 token_id: Number(tokenId),
                 contract_address: collection.toLowerCase(),
                 seller_wallet_address: seller.toLowerCase(),
-                price: formatEther(price),
+                price: Number(formatEther(price)),
                 currency: 'G',
                 listing_type: 'fixed_price',
                 is_active: true,
                 updated_at: new Date().toISOString(),
-              }, {
+              }], {
                 onConflict: 'token_id,contract_address',
                 ignoreDuplicates: false,
               });
@@ -643,18 +643,18 @@ export function useMarketplaceEventListener() {
 
             // Record activity
             const sellerId = await getUserIdFromWallet(seller);
-            await supabase.from('activities').insert({
+            await supabase.from('activities').insert([{
               activity_type: 'list',
               user_id: sellerId,
               collection_address: collection.toLowerCase(),
-              token_id: tokenId.toString(),
+              token_id: Number(tokenId),
               seller_address: seller.toLowerCase(),
-              price: formatEther(price),
+              price: Number(formatEther(price)),
               transaction_hash: log.transactionHash,
               data_source: 'blockchain',
               is_read: true,
               created_at: new Date().toISOString(),
-            });
+            }]);
           } catch (error) {
             console.error('❌ Error processing Lumio NFTListed:', error);
             stats.errors++;
@@ -688,7 +688,7 @@ export function useMarketplaceEventListener() {
                 updated_at: new Date().toISOString(),
               })
               .eq('collection_address', collection.toLowerCase())
-              .eq('token_id', `${tokenId}`);
+              .eq('token_id', Number(tokenId));
 
             if (metadataError) {
               console.error(`❌ Error updating nft_metadata:`, metadataError);
@@ -716,37 +716,37 @@ export function useMarketplaceEventListener() {
             // Record sale activity for seller
             const sellerId = await getUserIdFromWallet(seller);
             if (sellerId) {
-              await supabase.from('activities').insert({
+              await supabase.from('activities').insert([{
                 activity_type: 'sale',
                 user_id: sellerId,
                 collection_address: collection.toLowerCase(),
-                token_id: tokenId.toString(),
+                token_id: Number(tokenId),
                 seller_address: seller.toLowerCase(),
                 buyer_address: buyer.toLowerCase(),
-                price: formatEther(price),
+                price: Number(formatEther(price)),
                 transaction_hash: log.transactionHash,
                 data_source: 'blockchain',
                 is_read: false,
                 created_at: new Date().toISOString(),
-              });
+              }]);
             }
 
             // Record purchase activity for buyer
             const buyerId = await getUserIdFromWallet(buyer);
             if (buyerId) {
-              await supabase.from('activities').insert({
+              await supabase.from('activities').insert([{
                 activity_type: 'purchase',
                 user_id: buyerId,
                 collection_address: collection.toLowerCase(),
-                token_id: tokenId.toString(),
+                token_id: Number(tokenId),
                 seller_address: seller.toLowerCase(),
                 buyer_address: buyer.toLowerCase(),
-                price: formatEther(price),
+                price: Number(formatEther(price)),
                 transaction_hash: log.transactionHash,
                 data_source: 'blockchain',
                 is_read: false,
                 created_at: new Date().toISOString(),
-              });
+              }]);
             }
           } catch (error) {
             console.error('❌ Error processing Lumio NFTSold:', error);
@@ -765,7 +765,7 @@ export function useMarketplaceEventListener() {
               .from('nft_metadata')
               .select('owner_address')
               .eq('collection_address', collection.toLowerCase())
-              .eq('token_id', tokenId.toString())
+              .eq('token_id', Number(tokenId))
               .single();
 
             // Query blockchain to get actual current owner (no longer marketplace)
@@ -777,10 +777,10 @@ export function useMarketplaceEventListener() {
                 outputs: [{ name: '', type: 'address' }],
                 stateMutability: 'view',
                 type: 'function',
-              }],
+              }] as const,
               functionName: 'ownerOf',
               args: [tokenId],
-            }) as string;
+            } as any) as string;
 
             // Update nft_metadata (mark as not listed, return to owner)
             const { error: metadataError } = await supabase
@@ -793,7 +793,7 @@ export function useMarketplaceEventListener() {
                 updated_at: new Date().toISOString(),
               })
               .eq('collection_address', collection.toLowerCase())
-              .eq('token_id', `${tokenId}`);
+              .eq('token_id', Number(tokenId));
 
             if (metadataError) {
               console.error(`❌ Error updating nft_metadata:`, metadataError);
