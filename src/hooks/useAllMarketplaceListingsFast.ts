@@ -401,7 +401,7 @@ export const useAllAuctionsFast = (limit = 50) => {
         console.warn('⚠️ Error fetching Lumio factory auctions, continuing without:', lumioError);
       }
 
-      // Convert to marketplace_items format
+      // Convert to marketplace_items format with auction fields
       const lumioItems = (lumioItemsRaw as any[] || []).map((item: any) => ({
         id: item.lumio_marketplace_id,
         contract_address: item.collection_address,
@@ -413,6 +413,11 @@ export const useAllAuctionsFast = (limit = 50) => {
         transaction_hash: null,
         created_at: item.created_at,
         updated_at: item.updated_at,
+        // Auction-specific fields from view
+        start_price: item.lumio_marketplace_price, // Use price as start_price
+        auction_end_time: item.lumio_auction_end_time || null,
+        highest_bid: item.lumio_highest_bid || null,
+        highest_bidder_wallet: item.lumio_highest_bidder || null,
         // NFT metadata from view
         nfts: {
           name: item.name,

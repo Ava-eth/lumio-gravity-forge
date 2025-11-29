@@ -666,7 +666,7 @@ export default function MarketplaceListenerDebug() {
           .from('nft_metadata')
           .select('id')
           .eq('collection_address', COLLECTION_ADDRESS.toLowerCase())
-          .eq('token_id', `${listing.tokenId}`)
+          .eq('token_id', Number(listing.tokenId))
           .maybeSingle();
 
         if (existing) {
@@ -675,12 +675,12 @@ export default function MarketplaceListenerDebug() {
             .from('nft_metadata')
             .update({
               is_listed: true,
-              price: listing.price,
+              price: Number(listing.price),
               owner_address: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(),
               updated_at: new Date().toISOString(),
             })
             .eq('collection_address', COLLECTION_ADDRESS.toLowerCase())
-            .eq('token_id', `${listing.tokenId}`);
+            .eq('token_id', Number(listing.tokenId));
 
           if (error) {
             addLog(`      ❌ Update error: ${error.message}`);
@@ -694,15 +694,15 @@ export default function MarketplaceListenerDebug() {
           
           const { error: insertError } = await supabase
             .from('nft_metadata')
-            .insert({
+            .insert([{
               collection_address: COLLECTION_ADDRESS.toLowerCase(),
-              token_id: listing.tokenId,
+              token_id: Number(listing.tokenId),
               is_listed: true,
-              price: listing.price,
+              price: Number(listing.price),
               owner_address: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(),
               created_at: new Date().toISOString(),
               updated_at: new Date().toISOString(),
-            });
+            }]);
 
           if (insertError) {
             addLog(`      ❌ Insert error: ${insertError.message}`);
