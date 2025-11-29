@@ -41,6 +41,16 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Validate address format (must be 42 chars: 0x + 40 hex)
+    const addressRegex = /^0x[a-fA-F0-9]{40}$/;
+    if (!addressRegex.test(collectionAddress)) {
+      console.error(`Invalid collection address format: ${collectionAddress}`);
+      return new Response(
+        JSON.stringify({ error: 'Invalid collection address format', details: `Address must be 42 characters (0x + 40 hex). Got: ${collectionAddress}` }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     console.log(`Starting metadata sync for collection: ${collectionAddress}`);
 
     // Create sync status record
