@@ -49,6 +49,7 @@ import { useSyncUserNFTs } from "@/hooks/useSyncUserNFTs";
 import { useUserContracts } from "@/hooks/useUserContracts";
 import { useUserMarketplaceListings } from "@/hooks/useUserMarketplaceListings";
 import { useMarketplace } from "@/hooks/useMarketplace";
+import { useCollectionFloorListing } from "@/hooks/useCollectionFloorListing";
 import VerificationPanel from "@/components/profile/VerificationPanel";
 import { AuctionInterface } from "@/components/profile/AuctionInterface";
 import { GravityCollectibles } from "@/components/profile/GravityCollectibles";
@@ -1353,6 +1354,33 @@ export default function Profile() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-6">
                     {displayedContracts.map((contract: any) => {
                       const nftCount = nftCounts[contract.contract_address.toLowerCase()] || 0;
+                      // Use the custom hook to get the floor listing for this collection
+                      const { data: floorListing, isLoading: floorLoading } = useCollectionFloorListing(contract.contract_address);
+                      const { buyNFT, isPending } = useMarketplace();
+                      const [buying, setBuying] = useState(false);
+
+                      // Handler for buying the floor NFT
+                      const handleBuyFloor = async () => {
+                        if (!floorListing) return;
+                        setBuying(true);
+                        try {
+                          // Determine price and tokenId fields for both sources
+                          let price, tokenId;
+                          if (floorListing.source === 'external') {
+                            price = BigInt(floorListing.price);
+                            tokenId = BigInt(floorListing.token_id);
+                          } else {
+                            price = BigInt(floorListing.lumio_marketplace_price);
+                            tokenId = BigInt(floorListing.token_id);
+                          }
+                          await buyNFT(contract.contract_address, tokenId, price);
+                        } catch (err) {
+                          // Optionally show error toast
+                        } finally {
+                          setBuying(false);
+                        }
+                      };
+
                       return (
                         <Card key={contract.contract_id} className="overflow-hidden bg-lumio-surface border-border">
                           <div className="aspect-video bg-gradient-to-br from-lumio-primary to-lumio-secondary relative flex items-center justify-center">
@@ -1398,6 +1426,25 @@ export default function Profile() {
                                   {contract.is_public ? "Public" : "Private"}
                                 </Badge>
                               </div>
+                            </div>
+
+                            {/* Buy Floor Button Section */}
+                            <div className="pt-2 border-t border-border flex flex-col gap-2">
+                              {floorLoading ? (
+                                <span className="text-xs text-muted-foreground">Loading floor price...</span>
+                              ) : floorListing ? (
+                                <Button
+                                  onClick={handleBuyFloor}
+                                  disabled={buying || isPending}
+                                  size="sm"
+                                  variant="default"
+                                  className="w-full"
+                                >
+                                  {buying ? "Buying..." : `Buy Floor (${floorListing.source === 'external' ? (Number(floorListing.price) / 1e18).toFixed(4) : (Number(floorListing.lumio_marketplace_price) / 1e18).toFixed(4)} G)`}
+                                </Button>
+                              ) : (
+                                <span className="text-xs text-muted-foreground">No listed NFT</span>
+                              )}
                             </div>
 
                             {isOwnProfile && (
