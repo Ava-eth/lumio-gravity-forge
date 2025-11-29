@@ -665,6 +665,13 @@ export type Database = {
             referencedRelation: "marketplace_items"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "marketplace_bids_item_id_fkey"
+            columns: ["marketplace_item_id"]
+            isOneToOne: false
+            referencedRelation: "nft_enriched_view"
+            referencedColumns: ["lumio_marketplace_id"]
+          },
         ]
       }
       marketplace_items: {
@@ -769,13 +776,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "marketplace_items_nft_id_fkey"
-            columns: ["nft_id"]
-            isOneToOne: false
-            referencedRelation: "nfts"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "marketplace_items_seller_id_fkey"
             columns: ["seller_id"]
             isOneToOne: false
@@ -797,6 +797,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      nft_commissions: {
+        Row: {
+          collection_address: string
+          commission_percentage: number
+          commission_type: string
+          created_at: string | null
+          id: string
+          recipient_address: string
+          token_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          collection_address: string
+          commission_percentage?: number
+          commission_type?: string
+          created_at?: string | null
+          id?: string
+          recipient_address: string
+          token_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          collection_address?: string
+          commission_percentage?: number
+          commission_type?: string
+          created_at?: string | null
+          id?: string
+          recipient_address?: string
+          token_id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
       }
       nft_likes: {
         Row: {
@@ -1849,6 +1882,57 @@ export type Database = {
       }
     }
     Views: {
+      nft_enriched_view: {
+        Row: {
+          active_marketplace: string | null
+          attributes: Json | null
+          buyer_address: string | null
+          collection_address: string | null
+          created_at: string | null
+          description: string | null
+          effective_price: number | null
+          external_block_number: number | null
+          external_buyer_address: string | null
+          external_is_active: boolean | null
+          external_list_id: number | null
+          external_listing_status: string | null
+          external_listing_type: string | null
+          external_marketplace_id: string | null
+          external_marketplace_name: string | null
+          external_marketplace_price: number | null
+          external_seller_address: string | null
+          external_tx_hash: string | null
+          has_active_listing: boolean | null
+          id: string | null
+          image_url: string | null
+          is_listed: boolean | null
+          last_synced_at: string | null
+          list_id: number | null
+          listing_status: string | null
+          listing_type: string | null
+          lumio_contract_address: string | null
+          lumio_is_active: boolean | null
+          lumio_listing_type: string | null
+          lumio_marketplace_id: string | null
+          lumio_marketplace_price: number | null
+          lumio_seller_address: string | null
+          lumio_token_id: number | null
+          marketplace_block: number | null
+          marketplace_id: string | null
+          marketplace_is_active: boolean | null
+          marketplace_name: string | null
+          marketplace_price: number | null
+          marketplace_tx_hash: string | null
+          metadata_uri: string | null
+          name: string | null
+          nft_price: number | null
+          owner_address: string | null
+          seller_address: string | null
+          token_id: number | null
+          updated_at: string | null
+        }
+        Relationships: []
+      }
       user_public_profiles: {
         Row: {
           avatar_url: string | null
