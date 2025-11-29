@@ -220,8 +220,7 @@ export function useMarketplaceEventListener() {
               }
 
               // Verify the update
-              const { data: afterUpdate } = await (supabase
-                .from('external_marketplace_items') as any)
+              const { data: afterUpdate } = await supabase
                 .from('external_marketplace_items')
                 .select('is_active, listing_status, block_number')
                 .eq('collection_address', token.toLowerCase())
@@ -259,8 +258,7 @@ export function useMarketplaceEventListener() {
             const { seller, token, tokenId, minBid } = log.args as any;
             
             // Check if this event is newer than existing data
-            const { data: existing } = await (supabase
-              .from('external_marketplace_items') as any)
+            const { data: existing } = await supabase
               .from('external_marketplace_items')
               .select('block_number')
               .eq('collection_address', token.toLowerCase())
@@ -294,8 +292,7 @@ export function useMarketplaceEventListener() {
               }
 
               // Verify the update
-              const { data: afterUpdate } = await (supabase
-                .from('external_marketplace_items') as any)
+              const { data: afterUpdate } = await supabase
                 .from('external_marketplace_items')
                 .select('is_active, listing_status, block_number')
                 .eq('collection_address', token.toLowerCase())
@@ -510,8 +507,7 @@ export function useMarketplaceEventListener() {
               // that are older than this cancel event (old behavior)
               console.warn(`⚠️ Falling back to canceling all active listings for seller ${seller}`);
               
-              const { data: activeListings } = await (supabase
-                .from('external_marketplace_items') as any)
+              const { data: activeListings } = await supabase
                 .from('external_marketplace_items')
                 .select('collection_address, token_id, block_number')
                 .eq('seller_address', seller.toLowerCase())
@@ -520,8 +516,7 @@ export function useMarketplaceEventListener() {
               if (activeListings && activeListings.length > 0) {
                 for (const listing of activeListings) {
                   if (Number(log.blockNumber) > (listing.block_number || 0)) {
-                    const { error: updateError } = await (supabase
-                      .from('external_marketplace_items') as any)
+                    const { error: updateError } = await supabase
                       .from('external_marketplace_items')
                       .update({ 
                         is_active: false,
