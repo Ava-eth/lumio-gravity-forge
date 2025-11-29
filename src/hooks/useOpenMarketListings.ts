@@ -220,18 +220,21 @@ export function useOpenMarketListings() {
 
 async function fetchMetadata(uri: string): Promise<{ name?: string; image?: string } | null> {
   try {
-    const normalizeUrl = (url: string) =>
-      url && url.startsWith('ipfs://')
-        ? url.replace('ipfs://', 'https://ipfs.io/ipfs/')
-        : url;
-    const fetchUrl = normalizeUrl(uri);
+    let fetchUrl = uri;
+    if (uri.startsWith("ipfs://")) {
+      fetchUrl = uri.replace("ipfs://", "https://ipfs.io/ipfs/");
+    }
+
     const response = await fetch(fetchUrl);
     if (!response.ok) return null;
+
     const metadata = await response.json();
+    
     let image = metadata.image;
-    if (image) {
-      image = normalizeUrl(image);
+    if (image && image.startsWith("ipfs://")) {
+      image = image.replace("ipfs://", "https://ipfs.io/ipfs/");
     }
+
     return {
       name: metadata.name,
       image,

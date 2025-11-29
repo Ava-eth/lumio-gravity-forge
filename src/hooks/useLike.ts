@@ -105,7 +105,6 @@ export function useLike() {
       } catch (notifError) {
         console.error('Failed to create like notification:', notifError);
       }
-      */
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user-likes'] });
