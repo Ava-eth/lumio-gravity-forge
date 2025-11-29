@@ -21,6 +21,39 @@ const MARKETPLACE_ABI = [
   'function listings(address collection, uint256 tokenId) view returns (address collection, uint256 tokenId, address seller, uint256 price, bool active, bool isPrivate, address allowedBuyer)',
 ];
 
+// Helper function to delay execution
+const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+// Helper function to retry with exponential backoff
+async function withRetry<T>(
+  fn: () => Promise<T>,
+  maxRetries = 3,
+  baseDelay = 1000
+): Promise<T> {
+  let lastError: Error | null = null;
+  
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (error: any) {
+      lastError = error;
+      const isRateLimit = error?.message?.includes('Too many requests') || 
+                          error?.message?.includes('rate limit') ||
+                          error?.code === -32090;
+      
+      if (isRateLimit && attempt < maxRetries - 1) {
+        const waitTime = baseDelay * Math.pow(2, attempt);
+        console.log(`Rate limited, waiting ${waitTime}ms before retry ${attempt + 1}/${maxRetries}`);
+        await delay(waitTime);
+      } else if (attempt < maxRetries - 1) {
+        await delay(baseDelay);
+      }
+    }
+  }
+  
+  throw lastError;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -78,17 +111,17 @@ Deno.serve(async (req) => {
     let totalSupply: number;
     try {
       // Try tokenCounter first (our custom contracts use this)
-      const counter = await collectionContract.tokenCounter();
+      const counter = await withRetry(() => collectionContract.tokenCounter());
       totalSupply = Number(counter);
       console.log(`Token counter: ${totalSupply}`);
-    } catch (error) {
+    } catch (error: any) {
       console.warn('tokenCounter not available, trying maxSupply:', error.message);
       try {
         // Fall back to maxSupply and scan all possible tokens
-        const maxSupply = await collectionContract.maxSupply();
+        const maxSupply = await withRetry(() => collectionContract.maxSupply());
         totalSupply = Number(maxSupply);
         console.log(`Using maxSupply: ${totalSupply}`);
-      } catch (error2) {
+      } catch (error2: any) {
         console.error('Error fetching supply info:', error2);
         await supabase
           .from('nft_sync_status')
@@ -110,26 +143,40 @@ Deno.serve(async (req) => {
     let failed = 0;
     const errors: string[] = [];
 
-    // Sync each token
+    // Process tokens in smaller batches with delays to avoid rate limiting
+    const BATCH_SIZE = 5;
+    const BATCH_DELAY = 2000; // 2 seconds between batches
+
     for (let tokenId = 0; tokenId < totalSupply; tokenId++) {
       try {
         console.log(`Syncing token ${tokenId}/${totalSupply - 1}`);
 
-        // Fetch owner
-        const owner = await collectionContract.ownerOf(tokenId);
+        // Add delay every BATCH_SIZE tokens
+        if (tokenId > 0 && tokenId % BATCH_SIZE === 0) {
+          console.log(`Batch complete, waiting ${BATCH_DELAY}ms...`);
+          await delay(BATCH_DELAY);
+        }
 
-        // Fetch metadata URI
-        let tokenURI: string;
+        // Fetch owner with retry
+        let owner: string;
         try {
-          tokenURI = await collectionContract.tokenURI(tokenId);
+          owner = await withRetry(() => collectionContract.ownerOf(tokenId));
+        } catch (ownerError: any) {
+          console.warn(`Token ${tokenId} may not exist (ownerOf failed): ${ownerError.message}`);
+          continue; // Skip non-existent tokens
+        }
+
+        // Fetch metadata URI with retry
+        let tokenURI: string = '';
+        try {
+          tokenURI = await withRetry(() => collectionContract.tokenURI(tokenId));
           
           // Convert IPFS to HTTP gateway
           if (tokenURI.startsWith('ipfs://')) {
             tokenURI = tokenURI.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
           }
-        } catch (error) {
+        } catch (error: any) {
           console.warn(`No tokenURI for token ${tokenId}, skipping metadata fetch`);
-          tokenURI = '';
         }
 
         // Fetch metadata JSON
@@ -147,25 +194,25 @@ Deno.serve(async (req) => {
             
             if (response.ok) {
               metadata = await response.json();
-              console.log(`Metadata fetched for token ${tokenId}:`, metadata);
+              console.log(`Metadata fetched for token ${tokenId}:`, metadata.name || 'unnamed');
             } else {
               console.warn(`Failed to fetch metadata for token ${tokenId}, status: ${response.status}`);
             }
-          } catch (error) {
+          } catch (error: any) {
             console.warn(`Failed to fetch metadata for token ${tokenId}:`, error.message);
           }
         }
 
-        // Check marketplace listing
+        // Check marketplace listing with retry
         let isListed = false;
         let price = 0;
         try {
-          const listing = await marketplaceContract.listings(collectionAddress, tokenId);
+          const listing = await withRetry(() => marketplaceContract.listings(collectionAddress, tokenId));
           isListed = listing.active;
           if (isListed) {
             price = Number(ethers.formatEther(listing.price));
           }
-        } catch (error) {
+        } catch (error: any) {
           console.warn(`Failed to fetch listing for token ${tokenId}:`, error.message);
         }
 
@@ -175,12 +222,15 @@ Deno.serve(async (req) => {
           imageUrl = imageUrl.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
         }
 
-        // Upsert metadata
+        // Ensure token_id is a proper integer for database
+        const tokenIdInt = parseInt(String(tokenId), 10);
+
+        // Upsert metadata - handle type conflicts by ensuring proper types
         const { error: upsertError } = await supabase
           .from('nft_metadata')
           .upsert({
             collection_address: collectionAddress.toLowerCase(),
-            token_id: tokenId,
+            token_id: tokenIdInt,
             owner_address: owner.toLowerCase(),
             name: metadata.name || `Token #${tokenId}`,
             description: metadata.description || '',
@@ -192,17 +242,47 @@ Deno.serve(async (req) => {
             last_synced_at: new Date().toISOString(),
             chain_id: 1625,
           }, {
-            onConflict: 'collection_address,token_id'
+            onConflict: 'collection_address,token_id',
+            ignoreDuplicates: false
           });
 
         if (upsertError) {
           console.error(`Error upserting token ${tokenId}:`, upsertError);
-          failed++;
-          errors.push(`Token ${tokenId}: ${upsertError.message}`);
+          
+          // Try update instead if upsert failed due to type conflict
+          if (upsertError.message?.includes('type')) {
+            console.log(`Attempting direct update for token ${tokenId} due to type conflict`);
+            const { error: updateError } = await supabase
+              .from('nft_metadata')
+              .update({
+                owner_address: owner.toLowerCase(),
+                name: metadata.name || `Token #${tokenId}`,
+                description: metadata.description || '',
+                image_url: imageUrl,
+                price: price,
+                metadata_uri: tokenURI,
+                attributes: metadata.attributes || [],
+                is_listed: isListed,
+                last_synced_at: new Date().toISOString(),
+              })
+              .eq('collection_address', collectionAddress.toLowerCase())
+              .eq('token_id', tokenIdInt);
+            
+            if (updateError) {
+              console.error(`Update also failed for token ${tokenId}:`, updateError);
+              failed++;
+              errors.push(`Token ${tokenId}: ${updateError.message}`);
+            } else {
+              synced++;
+            }
+          } else {
+            failed++;
+            errors.push(`Token ${tokenId}: ${upsertError.message}`);
+          }
         } else {
           synced++;
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error(`Error syncing token ${tokenId}:`, error);
         failed++;
         errors.push(`Token ${tokenId}: ${error.message}`);
@@ -234,7 +314,7 @@ Deno.serve(async (req) => {
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
-  } catch (error) {
+  } catch (error: any) {
     console.error('Sync error:', error);
     return new Response(
       JSON.stringify({ error: error.message }),
