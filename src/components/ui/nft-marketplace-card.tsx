@@ -26,6 +26,7 @@ interface NFTMarketplaceCardProps {
     seller_address: string;
     is_active: boolean;
     transaction_hash: string;
+    list_id?: number | null;
   };
 }
 
@@ -147,7 +148,7 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
             {listing.active && isConnected && !isOwner && (
               isExternalListing && externalListing && externalListing.list_id !== null && externalListing.list_id !== undefined ? (
                 <BuyNFTDialog
-                  listId={externalListing.list_id}
+                  listId={String(externalListing.list_id)}
                   price={externalListing.price.toString()}
                   payToken="0x0000000000000000000000000000000000000000"
                   maxAmount={1}

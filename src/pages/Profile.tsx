@@ -1026,7 +1026,7 @@ export default function Profile() {
                     : "All NFTs owned by this user from blockchain - includes listed, unlisted, and unverified NFTs"}
                 </p>
               </div>
-              {isLoadingEnriched ? (
+              {isLoadingEnrichedFast ? (
                 <div className="text-center py-16 sm:py-20">
                   <div className="animate-spin rounded-full h-10 w-10 sm:h-12 sm:w-12 border-b-2 border-primary mx-auto mb-4"></div>
                   <p className="text-base sm:text-lg text-muted-foreground">Loading NFTs from blockchain...</p>
@@ -1049,7 +1049,7 @@ export default function Profile() {
                           creator_id: profileUser?.id || "",
                           attributes: nft.attributes,
                           price: priceInG,
-                          is_listed: nft.isListed || nft.isAuction,
+                          is_listed: nft.is_listed || false,
                           created_at: new Date().toISOString(),
                         }}
                         showActions={false}
@@ -1441,7 +1441,7 @@ export default function Profile() {
                   <h3 className="text-base sm:text-lg font-semibold">Listed NFTs</h3>
                   {isOwnProfile && (
                     <Button
-                      onClick={refreshListings}
+                      onClick={() => refreshListings()}
                       disabled={isLoadingMarketplace}
                       size="sm"
                       variant="outline"
