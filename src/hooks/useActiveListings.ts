@@ -137,17 +137,17 @@ export const useActiveListings = () => {
                   })
                   let tokenURI = tokenURIResult as string
                   
+                  // Handle IPFS URLs
+                  if (tokenURI.startsWith('ipfs://')) {
+                    tokenURI = tokenURI.replace('ipfs://', 'https://ipfs.io/ipfs/')
+                  }
 
-                  // Normalize tokenURI: if ipfs://, convert to gateway; else use as-is
-                  const normalizeUrl = (url: string) =>
-                    url && url.startsWith('ipfs://')
-                      ? url.replace('ipfs://', 'https://ipfs.io/ipfs/')
-                      : url;
-                  const fetchUrl = normalizeUrl(tokenURI);
-                  const response = await fetch(fetchUrl);
-                  const metadata = await response.json();
-                  if (metadata.image) {
-                    metadata.image = normalizeUrl(metadata.image);
+                  const response = await fetch(tokenURI)
+                  const metadata = await response.json()
+
+                  // Handle IPFS image URLs in metadata
+                  if (metadata.image?.startsWith('ipfs://')) {
+                    metadata.image = metadata.image.replace('ipfs://', 'https://ipfs.io/ipfs/')
                   }
 
                   allListings.push({

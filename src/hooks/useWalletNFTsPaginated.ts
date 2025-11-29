@@ -290,17 +290,15 @@ const ITEMS_PER_PAGE = 12;
 
 async function fetchMetadata(uri: string): Promise<{ name?: string; image?: string } | null> {
   try {
-    const normalizeUrl = (url: string) =>
-      url && url.startsWith('ipfs://')
-        ? url.replace('ipfs://', 'https://ipfs.io/ipfs/')
-        : url;
-    const fetchUrl = normalizeUrl(uri);
-    const response = await fetch(fetchUrl);
+    if (uri.startsWith("ipfs://")) {
+      uri = uri.replace("ipfs://", "https://ipfs.io/ipfs/");
+    }
+    const response = await fetch(uri);
     if (!response.ok) return null;
     const data = await response.json();
     let image = data.image;
-    if (image) {
-      image = normalizeUrl(image);
+    if (image && image.startsWith("ipfs://")) {
+      image = image.replace("ipfs://", "https://ipfs.io/ipfs/");
     }
     return { name: data.name, image };
   } catch (error) {

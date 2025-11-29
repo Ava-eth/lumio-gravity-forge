@@ -29,12 +29,13 @@ const ERC721_ABI = [
   },
 ] as const;
 
-// Helper to normalize URLs: if ipfs://, convert to gateway; else use as-is
-const normalizeUrl = (url: string | null | undefined): string | null => {
+// Helper to convert IPFS URLs to HTTP gateway URLs
+const convertIpfsUrl = (url: string | null | undefined): string | null => {
   if (!url) return null;
-  return url.startsWith('ipfs://')
-    ? url.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/')
-    : url;
+  if (url.startsWith('ipfs://')) {
+    return url.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
+  }
+  return url;
 };
 
 /**
@@ -55,15 +56,15 @@ async function fetchNFTMetadataViaRPC(
 
     if (!tokenURI) return '';
 
-    // Normalize URL: if ipfs://, convert to gateway; else use as-is
-    const metadataUrl = normalizeUrl(tokenURI) || tokenURI;
+    // Convert IPFS URL if needed
+    const metadataUrl = convertIpfsUrl(tokenURI) || tokenURI;
 
     // Fetch metadata JSON
     const metadataResponse = await fetch(metadataUrl);
     if (!metadataResponse.ok) return '';
 
     const metadata = await metadataResponse.json();
-    return normalizeUrl(metadata.image) || '';
+    return convertIpfsUrl(metadata.image) || '';
   } catch (error) {
     console.error(`Error fetching NFT metadata via RPC for token ${tokenId}:`, error);
     return '';

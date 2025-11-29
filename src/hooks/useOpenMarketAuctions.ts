@@ -162,16 +162,18 @@ export function useOpenMarketAuctions() {
               } as any) as string;
 
               if (tokenURI) {
+                const ipfsGateway = 'https://gateway.pinata.cloud/ipfs/';
+                const metadataUrl = tokenURI.startsWith('ipfs://')
+                  ? tokenURI.replace('ipfs://', ipfsGateway)
+                  : tokenURI;
 
-                // Normalize tokenURI: if ipfs://, convert to gateway; else use as-is
-                const normalizeUrl = (url: string) =>
-                  url && url.startsWith('ipfs://')
-                    ? url.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/')
-                    : url;
-                const metadataUrl = normalizeUrl(tokenURI);
                 const response = await fetch(metadataUrl);
                 const metadata = await response.json();
-                let imageUrl = normalizeUrl(metadata.image || '');
+
+                let imageUrl = metadata.image || '';
+                if (imageUrl.startsWith('ipfs://')) {
+                  imageUrl = imageUrl.replace('ipfs://', ipfsGateway);
+                }
 
                 return {
                   ...auction,
