@@ -1,14 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Settings, Link2, Unlink } from 'lucide-react';
+import { Settings, Link2, Unlink, Upload, Loader2, ImageIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
-
 interface ProfileSettingsProps {
   profileUser: any;
   onUpdateProfile: (data: any) => void;
@@ -16,6 +15,8 @@ interface ProfileSettingsProps {
 
 export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSettingsProps) {
   const queryClient = useQueryClient();
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const bannerInputRef = useRef<HTMLInputElement>(null);
   const [editForm, setEditForm] = useState({
     display_name: profileUser?.display_name || '',
     bio: profileUser?.bio || '',
@@ -27,6 +28,8 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
   });
   const [discordConnected, setDiscordConnected] = useState<string | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [uploadingBanner, setUploadingBanner] = useState(false);
 
   // Only sync form when profileUser initially loads or Discord status changes
   // Don't reset form on every profileUser update (which happens after save)
@@ -67,6 +70,45 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
   const handleFormChange = (field: string, value: string) => {
     setEditForm(prev => ({ ...prev, [field]: value }));
     setHasUnsavedChanges(true);
+  };
+
+  const handleImageUpload = async (file: File, type: 'avatar' | 'banner') => {
+    const setUploading = type === 'avatar' ? setUploadingAvatar : setUploadingBanner;
+    const field = type === 'avatar' ? 'avatar_url' : 'banner_url';
+    
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select an image file');
+      return;
+    }
+    
+    // Validate file size (5MB max)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image must be less than 5MB');
+      return;
+    }
+    
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('pinataMetadata', JSON.stringify({ name: `profile-${type}-${Date.now()}` }));
+      
+      const { data, error } = await supabase.functions.invoke('upload-to-ipfs', {
+        body: formData,
+      });
+      
+      if (error) throw error;
+      
+      const ipfsUrl = data.url || `https://ipfs.io/ipfs/${data.hash}`;
+      handleFormChange(field, ipfsUrl);
+      toast.success(`${type === 'avatar' ? 'Avatar' : 'Banner'} uploaded successfully`);
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast.error(`Failed to upload ${type}. Please try again.`);
+    } finally {
+      setUploading(false);
+    }
   };
 
   const handleDiscordConnect = async () => {
@@ -173,27 +215,91 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
         <CardHeader>
           <CardTitle>Images</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="avatar">Avatar Image URL</Label>
-            <Input
-              id="avatar"
-              type="url"
-              value={editForm.avatar_url}
-              onChange={(e) => handleFormChange('avatar_url', e.target.value)}
-              placeholder="https://example.com/avatar.jpg"
-            />
+        <CardContent className="space-y-6">
+          <div className="space-y-3">
+            <Label>Avatar Image</Label>
+            <div className="flex gap-3 items-start">
+              {editForm.avatar_url && (
+                <div className="w-16 h-16 rounded-full overflow-hidden border border-border flex-shrink-0">
+                  <img src={editForm.avatar_url} alt="Avatar preview" className="w-full h-full object-cover" />
+                </div>
+              )}
+              <div className="flex-1 space-y-2">
+                <div className="flex gap-2">
+                  <input
+                    ref={avatarInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleImageUpload(file, 'avatar');
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => avatarInputRef.current?.click()}
+                    disabled={uploadingAvatar}
+                    className="gap-2"
+                  >
+                    {uploadingAvatar ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                    Upload Image
+                  </Button>
+                </div>
+                <Input
+                  id="avatar"
+                  type="url"
+                  value={editForm.avatar_url}
+                  onChange={(e) => handleFormChange('avatar_url', e.target.value)}
+                  placeholder="Or paste image URL"
+                  className="text-sm"
+                />
+              </div>
+            </div>
           </div>
           
-          <div className="space-y-2">
-            <Label htmlFor="banner">Banner Image URL</Label>
-            <Input
-              id="banner"
-              type="url"
-              value={editForm.banner_url}
-              onChange={(e) => handleFormChange('banner_url', e.target.value)}
-              placeholder="https://example.com/banner.jpg"
-            />
+          <div className="space-y-3">
+            <Label>Banner Image</Label>
+            <div className="space-y-2">
+              {editForm.banner_url && (
+                <div className="w-full h-24 rounded-lg overflow-hidden border border-border">
+                  <img src={editForm.banner_url} alt="Banner preview" className="w-full h-full object-cover" />
+                </div>
+              )}
+              <div className="flex gap-2">
+                <input
+                  ref={bannerInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleImageUpload(file, 'banner');
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => bannerInputRef.current?.click()}
+                  disabled={uploadingBanner}
+                  className="gap-2"
+                >
+                  {uploadingBanner ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                  Upload Image
+                </Button>
+              </div>
+              <Input
+                id="banner"
+                type="url"
+                value={editForm.banner_url}
+                onChange={(e) => handleFormChange('banner_url', e.target.value)}
+                placeholder="Or paste image URL"
+                className="text-sm"
+              />
+            </div>
           </div>
         </CardContent>
       </Card>
