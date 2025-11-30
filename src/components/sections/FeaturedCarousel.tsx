@@ -168,7 +168,6 @@ export function FeaturedCarousel() {
   return <section className="container px-4 mx-auto py-4 space-y-6">
       {/* Collection Types */}
       <div>
-        <SectionHeader icon={Palette} title="Types" viewAllLink="/collections" />
         <Carousel opts={{
         align: "start",
         loop: true
