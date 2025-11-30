@@ -1,5 +1,6 @@
 import { Navbar } from "@/components/layout/navbar";
 import { Spotlight } from "@/components/sections/spotlight";
+import { FeaturedCarousel } from "@/components/sections/FeaturedCarousel";
 import { UpcomingProjects } from "@/components/sections/upcoming-projects-enhanced";
 import { Footer } from "@/components/layout/footer";
 import TrendingCollectionsChart from "@/components/sections/TrendingCollectionsChart";
@@ -35,6 +36,9 @@ const Index = () => {
 
       <div className="flex-1 space-y-12">
         <Spotlight />
+        
+        {/* Featured Carousel - Types, New, Hot, Top Sellers */}
+        <FeaturedCarousel />
 
         {/* Two-column layout: Explore NFTs + Collection Stats */}
         <div className="container px-4 mx-auto">
