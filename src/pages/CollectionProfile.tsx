@@ -426,19 +426,19 @@ const CollectionProfile = () => {
               {/* Tags Row */}
               <div className="flex flex-wrap items-center gap-2">
                 {'collection_type' in collection && collection.collection_type === 'external' ? (
-                  <Badge variant="outline" className="text-xs px-2 py-1 bg-blue-500/10 border-blue-500/30 text-blue-400">
-                    <span className="mr-1">◆</span> GRAVITY
-                  </Badge>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-foreground text-background text-xs font-medium">
+                    <span>◆</span> GRAVITY
+                  </span>
                 ) : (
-                  <Badge variant="outline" className="text-xs px-2 py-1 bg-primary/10 border-primary/30 text-primary">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-foreground text-background text-xs font-medium">
                     LUMIO
-                  </Badge>
+                  </span>
                 )}
-                <Badge variant="secondary" className="text-xs px-2 py-1">
+                <Badge variant="secondary" className="text-xs px-2 py-1 bg-foreground/10 border-foreground/20">
                   <Package className="w-3 h-3 mr-1" />
                   {collection.total_supply?.toLocaleString() || 0}
                 </Badge>
-                <Badge variant="secondary" className="text-xs px-2 py-1">
+                <Badge variant="secondary" className="text-xs px-2 py-1 bg-foreground/10 border-foreground/20">
                   <Tag className="w-3 h-3 mr-1" />
                   {listedCount} Listed
                 </Badge>
