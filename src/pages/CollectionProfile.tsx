@@ -547,7 +547,7 @@ const CollectionProfile = () => {
         </div>
 
         {/* Sticky Section - Tabs and Filters */}
-        <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-md border-b border-border/50">
+        <div className="sticky top-16 z-40 bg-background/95 backdrop-blur-md border-b border-border/50">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4">
             <Tabs value={activeTab} onValueChange={setActiveTab}>
               <TabsList className="bg-transparent border-b border-border rounded-none w-full justify-start gap-2 h-auto p-0 pb-3">
