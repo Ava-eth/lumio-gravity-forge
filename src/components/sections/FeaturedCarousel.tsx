@@ -33,25 +33,26 @@ function SectionHeader({
 }
 
 const COLLECTION_TYPES = [
-  { id: "art", label: "Art", icon: Palette, color: "text-pink-500" },
-  { id: "music", label: "Music", icon: Music, color: "text-purple-500" },
-  { id: "2d", label: "2D", icon: Box, color: "text-blue-500" },
-  { id: "3d", label: "3D", icon: Box, color: "text-green-500" },
-  { id: "video", label: "Video", icon: Video, color: "text-orange-500" }
+  { id: "art", label: "Art", icon: Palette, color: "text-pink-500", imageUrl: "https://via.placeholder.com/150?text=Art" },
+  { id: "music", label: "Music", icon: Music, color: "text-purple-500", imageUrl: "https://via.placeholder.com/150?text=Music" },
+  { id: "2d", label: "2D", icon: Box, color: "text-blue-500", imageUrl: "https://via.placeholder.com/150?text=2D" },
+  { id: "3d", label: "3D", icon: Box, color: "text-green-500", imageUrl: "https://via.placeholder.com/150?text=3D" },
+  { id: "video", label: "Video", icon: Video, color: "text-orange-500", imageUrl: "https://via.placeholder.com/150?text=Video" }
 ];
 
 function CollectionTypeCard({ type }: { type: typeof COLLECTION_TYPES[0] }) {
   const navigate = useNavigate();
-  const Icon = type.icon;
   return (
     <div 
       onClick={() => navigate(`/collections?type=${type.id}`)} 
       className="relative h-40 rounded-3xl cursor-pointer group border-b-2 border-primary/30 hover:border-primary/50 transition-all duration-300 bg-transparent"
     >
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-        <div className={`p-4 rounded-full bg-background/50 backdrop-blur-sm ${type.color}`}>
-          <Icon className="w-8 h-8" />
-        </div>
+        <img 
+          src={type.imageUrl} 
+          alt={type.label}
+          className="w-16 h-16 object-cover rounded-lg"
+        />
         <span className="font-semibold text-lg text-foreground">{type.label}</span>
       </div>
       <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
