@@ -466,7 +466,7 @@ const CollectionProfile = () => {
                             >
                               <Button size="sm" variant="secondary" className="ml-1 h-6 text-xs">
                                 <ShoppingCart className="w-3 h-3 mr-1" />
-                                Buy
+                                Buy Floor
                               </Button>
                             </BuyNFTDialog>
                           )}
@@ -478,7 +478,7 @@ const CollectionProfile = () => {
                               onClick={() => navigate(`/nft/${floorListing.collection_address}/${floorListing.token_id}`)}
                             >
                               <ShoppingCart className="w-3 h-3 mr-1" />
-                              Buy
+                              Buy Floor
                             </Button>
                           )}
                           {floorListingSource === 'lumio' && 'contract_address' in floorListing && (
@@ -489,7 +489,7 @@ const CollectionProfile = () => {
                               onClick={() => navigate(`/nft/${floorListing.contract_address}/${floorListing.token_id}`)}
                             >
                               <ShoppingCart className="w-3 h-3 mr-1" />
-                              Buy
+                              Buy Floor
                             </Button>
                           )}
                         </>
