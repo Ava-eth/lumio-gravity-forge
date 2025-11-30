@@ -173,13 +173,7 @@ const Collections = () => {
                  bg-cover bg-center bg-fixed bg-no-repeat">
       <Navbar />
 
-      <main className="container mx-auto px-4 py-12 space-y-12 flex-1">
-        {/* Header */}
-        <div className="text-center space-y-4">
-          
-          
-        </div>
-
+      <main className="container mx-auto px-4 py-6 space-y-6 flex-1">
         {/* Horizontal categories */}
         <HorizontalNFTGrid title={<span className="flex items-center gap-2">
               <img src="https://imgur.com/TZws6Z9.png" alt="Logo" className="w-10 h-10 object-contain" />
@@ -197,7 +191,7 @@ const Collections = () => {
             </span>} metricType="most_bought" />
 
         {/* Listed NFTs */}
-        <div className="space-y-6">
+        <div className="space-y-3">
           <h2 className="text-xl font-semibold text-foreground flex items-center gap-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
             <ShoppingCart className="w-5 h-5" />
             Buy Now Listings
@@ -228,7 +222,7 @@ const Collections = () => {
         </div>
 
         {/* Auctions */}
-        <div className="space-y-6">
+        <div className="space-y-3">
           <h2 className="text-xl font-semibold text-foreground flex items-center gap-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
             <Gavel className="w-5 h-5" />
             Active Auctions
@@ -252,7 +246,7 @@ const Collections = () => {
         </div>
 
         {/* Popular Collections */}
-        <div className="space-y-6">
+        <div className="space-y-3">
           <h2 className="text-xl font-semibold text-foreground flex items-center gap-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
             <TrendingUp className="w-5 h-5" />
             Popular Collections
