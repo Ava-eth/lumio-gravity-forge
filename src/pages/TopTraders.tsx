@@ -15,6 +15,7 @@ const truncateAddress = (address: string) => `${address.slice(0, 6)}...${address
 const formatNumber = (num: number) => new Intl.NumberFormat('en-US').format(num);
 
 const metricConfig: Record<LeaderboardMetric, { label: string; icon: React.ReactNode; valueLabel: string }> = {
+  overall: { label: 'Overall', icon: <Trophy className="h-4 w-4" />, valueLabel: 'LP Level' },
   sales: { label: 'Top Sellers', icon: <TrendingUp className="h-4 w-4" />, valueLabel: 'Sales' },
   earned: { label: 'Top Earners', icon: <Coins className="h-4 w-4" />, valueLabel: 'Earned' },
   mints: { label: 'Top Minters', icon: <Layers className="h-4 w-4" />, valueLabel: 'Mints' },
@@ -156,6 +157,9 @@ function LeaderboardTable({ metric }: { metric: LeaderboardMetric }) {
   }
 
   const formatMetricValue = (user: LeaderboardUser) => {
+    if (metric === 'overall') {
+      return `${formatNumber(user.lp_data?.total_lp || 0)} LP`;
+    }
     if (metric === 'earned' || metric === 'spent') {
       return `${formatNumber(user.metric_value)} G`;
     }
@@ -242,7 +246,7 @@ function LeaderboardTable({ metric }: { metric: LeaderboardMetric }) {
 }
 
 export default function TopTraders() {
-  const [selectedMetric, setSelectedMetric] = useState<LeaderboardMetric>('sales');
+  const [selectedMetric, setSelectedMetric] = useState<LeaderboardMetric>('overall');
 
   return (
     <div className="min-h-screen bg-background">
