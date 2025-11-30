@@ -70,14 +70,11 @@ function RankBadge({ rank }: { rank: number }) {
 function LPBadge({ lpData }: { lpData: { total_lp: number; level: number; rank: number } | null }) {
   if (!lpData || lpData.total_lp <= 0) return null;
   
-  // Calculate level from LP if not provided (rough estimate: every 100 LP = 1 level)
-  const level = lpData.level || Math.max(1, Math.floor(lpData.total_lp / 100));
-  const style = getLPLevelStyle(level);
+  const style = getLPLevelStyle(lpData.level);
   
   return (
     <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${style.text} bg-current/10`}>
-      <span>Lv.{level}</span>
-      <span className="opacity-70">•</span>
+      {lpData.level > 0 && <><span>Lv.{lpData.level}</span><span className="opacity-70">•</span></>}
       <span>{formatNumber(lpData.total_lp)} LP</span>
     </div>
   );
