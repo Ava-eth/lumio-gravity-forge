@@ -26,7 +26,7 @@ const Live = () => {
     return (
       <div
         className="min-h-screen flex flex-col
-                 bg-[url('https://imgur.com/2EkoEgp')] 
+                 bg-[url('')] 
                  bg-cover bg-center bg-fixed bg-no-repeat"
       >
         <Navbar />
@@ -124,7 +124,7 @@ const Live = () => {
   return (
     <div
       className="min-h-screen flex flex-col
-               bg-[url('https://imgur.com/2EkoEgp.png')] 
+               bg-[url('')] 
                bg-cover bg-center bg-fixed bg-no-repeat"
     >
       <Navbar />
