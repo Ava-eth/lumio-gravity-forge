@@ -207,18 +207,15 @@ const Collections = () => {
           align: "start",
           loop: true
         }} className="w-full">
-              <CarouselContent className="-ml-4">
-                {combinedListings.map(listing => <CarouselItem key={`${listing.collection}-${listing.tokenId.toString()}`} className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4">
-                    <div className="border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card">
-                      <img src={listing.metadata?.image || '/placeholder.svg'} alt={listing.metadata?.name || `NFT #${listing.tokenId.toString()}`} className="w-full h-56 object-cover" />
-                      <div className="p-6 space-y-2">
-                        <h3 className="font-bold text-lg truncate">
+              <CarouselContent className="-ml-3">
+                {combinedListings.map(listing => <CarouselItem key={`${listing.collection}-${listing.tokenId.toString()}`} className="pl-3 basis-1/3 md:basis-1/4 lg:basis-1/5 xl:basis-1/6">
+                    <div className="border border-border rounded-xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card">
+                      <img src={listing.metadata?.image || '/placeholder.svg'} alt={listing.metadata?.name || `NFT #${listing.tokenId.toString()}`} className="w-full h-32 object-cover" />
+                      <div className="p-3 space-y-1">
+                        <h3 className="font-bold text-sm truncate">
                           {listing.metadata?.name}
                         </h3>
-                        <p className="text-sm text-muted-foreground truncate">
-                          {listing.metadata?.description}
-                        </p>
-                        <p className="text-sm font-semibold text-primary">
+                        <p className="text-xs font-semibold text-primary">
                           {formatEther(listing.price)} G
                         </p>
                       </div>
@@ -241,12 +238,12 @@ const Collections = () => {
           align: "start",
           loop: true
         }} className="w-full">
-              <CarouselContent className="-ml-4">
-                {combinedAuctions.map(auction => <CarouselItem key={`${auction.marketplace}-${auction.collection}-${auction.tokenId.toString()}`} className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4">
+              <CarouselContent className="-ml-3">
+                {combinedAuctions.map(auction => <CarouselItem key={`${auction.marketplace}-${auction.collection}-${auction.tokenId.toString()}`} className="pl-3 basis-1/3 md:basis-1/4 lg:basis-1/5 xl:basis-1/6">
                     <AuctionCardWithTimer auction={auction} onBidClick={auction => {
                 setSelectedAuction(auction);
                 setBidDialogOpen(true);
-              }} bidDialogOpen={bidDialogOpen} selectedAuction={selectedAuction} setBidDialogOpen={setBidDialogOpen} setSelectedAuction={setSelectedAuction} bidAmount={bidAmount} setBidAmount={setBidAmount} handlePlaceBid={handlePlaceBid} isPending={marketplace.isPending || openMarketplace.isPending} />
+              }} bidDialogOpen={bidDialogOpen} selectedAuction={selectedAuction} setBidDialogOpen={setBidDialogOpen} setSelectedAuction={setSelectedAuction} bidAmount={bidAmount} setBidAmount={setBidAmount} handlePlaceBid={handlePlaceBid} isPending={marketplace.isPending || openMarketplace.isPending} compact />
                   </CarouselItem>)}
               </CarouselContent>
               <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
