@@ -211,8 +211,13 @@ export function Navbar() {
                   </div>
                 )}
               </div>
-              <Button variant="ghost" size="icon" className="h-9 w-9">
-                <Trophy className="h-5 w-5" />
+              <Button 
+                variant="ghost" 
+                className="h-9 px-3 gap-1.5"
+                onClick={() => navigate("/top-traders")}
+              >
+                <Trophy className="h-4 w-4" />
+                <span className="text-sm">Top Traders</span>
               </Button>
             </div>
 
