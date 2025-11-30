@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Music, Palette, Box, Video, Flame, Clock, Crown, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext } from "@/components/ui/carousel";
+import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
 import { useAllCollectionStats } from "@/hooks/useAllCollectionStats";
 import { useMarketplaceLeaderboard } from "@/hooks/useMarketplaceAPI";
 function SectionHeader({
@@ -170,15 +170,14 @@ export function FeaturedCarousel() {
       <div>
         <Carousel opts={{
         align: "start",
-        loop: true
-      }} className="w-full">
+        loop: true,
+        dragFree: true
+      }} className="w-full cursor-grab active:cursor-grabbing">
           <CarouselContent className="-ml-4">
             {COLLECTION_TYPES.map(type => <CarouselItem key={type.id} className="pl-4 basis-1/2 md:basis-1/3 lg:basis-1/5">
                 <CollectionTypeCard type={type} />
               </CarouselItem>)}
           </CarouselContent>
-          <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-border hover:bg-background/80" />
-          <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-border hover:bg-background/80" />
         </Carousel>
       </div>
 
@@ -189,15 +188,14 @@ export function FeaturedCarousel() {
             {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
           </div> : newCollections.length > 0 ? <Carousel opts={{
         align: "start",
-        loop: true
-      }} className="w-full">
+        loop: true,
+        dragFree: true
+      }} className="w-full cursor-grab active:cursor-grabbing">
             <CarouselContent className="-ml-4">
               {newCollections.map(collection => <CarouselItem key={collection.collection_address} className="pl-4 basis-1/2 md:basis-1/3 lg:basis-1/4">
                   <CollectionCard collection={collection} />
                 </CarouselItem>)}
             </CarouselContent>
-            <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-border hover:bg-background/80" />
-            <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-border hover:bg-background/80" />
           </Carousel> : <p className="text-center text-muted-foreground py-8">No new collections found.</p>}
       </div>
 
@@ -208,15 +206,14 @@ export function FeaturedCarousel() {
             {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
           </div> : hotCollections.length > 0 ? <Carousel opts={{
         align: "start",
-        loop: true
-      }} className="w-full">
+        loop: true,
+        dragFree: true
+      }} className="w-full cursor-grab active:cursor-grabbing">
             <CarouselContent className="-ml-4">
               {hotCollections.map((collection, index) => <CarouselItem key={collection.collection_address} className="pl-4 basis-1/2 md:basis-1/3 lg:basis-1/4">
                   <CollectionCard collection={collection} rank={index + 1} />
                 </CarouselItem>)}
             </CarouselContent>
-            <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-border hover:bg-background/80" />
-            <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-border hover:bg-background/80" />
           </Carousel> : <p className="text-center text-muted-foreground py-8">No hot collections found.</p>}
       </div>
 
@@ -227,15 +224,14 @@ export function FeaturedCarousel() {
             {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
           </div> : leaderboard && leaderboard.length > 0 ? <Carousel opts={{
         align: "start",
-        loop: true
-      }} className="w-full">
+        loop: true,
+        dragFree: true
+      }} className="w-full cursor-grab active:cursor-grabbing">
             <CarouselContent className="-ml-4">
               {leaderboard.map(seller => <CarouselItem key={seller.wallet_address} className="pl-4 basis-1/2 md:basis-1/3 lg:basis-1/4">
                   <TopSellerCard seller={seller} rank={seller.rank} />
                 </CarouselItem>)}
             </CarouselContent>
-            <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-border hover:bg-background/80" />
-            <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-border hover:bg-background/80" />
           </Carousel> : <p className="text-center text-muted-foreground py-8">No top sellers data available.</p>}
       </div>
     </section>;
