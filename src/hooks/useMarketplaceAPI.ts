@@ -104,7 +104,9 @@ export function useMarketplaceLeaderboard(metric: LeaderboardMetric = 'sales', l
       
       // For "overall" metric, sort by LP level and total_lp
       if (metric === 'overall') {
+        // Filter to only users with LP data (Discord verified)
         enrichedLeaderboard = enrichedLeaderboard
+          .filter(user => user.lp_data && user.lp_data.total_lp > 0)
           .sort((a, b) => {
             const aLP = a.lp_data?.total_lp || 0;
             const bLP = b.lp_data?.total_lp || 0;
