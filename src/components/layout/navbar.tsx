@@ -1,4 +1,5 @@
-import { Search, User, Plus, Menu, ChevronDown, LogOut, UserIcon, Activity, Award, Trophy, Palette, Music, Gamepad2, Camera, Flame, X, ShieldCheck } from "lucide-react";
+import { Search, User, Plus, Menu, ChevronDown, LogOut, UserIcon, Activity, Award, Palette, Music, Gamepad2, Camera, Flame, X, ShieldCheck } from "lucide-react";
+import { FaTrophy } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -133,7 +134,7 @@ export function Navbar() {
                   </div>}
               </div>
               <Button variant="ghost" className="h-9 px-3 gap-1.5" onClick={() => navigate("/top-traders")}>
-                <Trophy className="h-4 w-4" />
+                <FaTrophy className="h-4 w-4" />
                 <span className="text-sm">
               </span>
               </Button>
