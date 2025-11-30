@@ -126,6 +126,7 @@ export interface ExternalCollectionStats {
   collection_image: string;
   floor_price: number;
   total_volume: number;
+  volume_1h: number;
   volume_24h: number;
   volume_7d: number;
   volume_change_24h: number;
@@ -133,6 +134,9 @@ export interface ExternalCollectionStats {
   total_supply: number;
   total_holders: number;
   total_sales: number;
+  sales_1h: number;
+  sales_24h: number;
+  sales_7d: number;
   listed_count: number;
   avg_price: number;
   highest_sale: number;
@@ -255,6 +259,7 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
             collection_image: collectionImage,
             floor_price: 0, // Will be enriched with database data below
             total_volume: 0,
+            volume_1h: 0,
             volume_24h: 0,
             volume_7d: 0,
             volume_change_24h: 0,
@@ -262,6 +267,9 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
             total_supply: col.total_supply,
             total_holders: col.stats?.unique_holders || 0,
             total_sales: 0,
+            sales_1h: 0,
+            sales_24h: 0,
+            sales_7d: 0,
             listed_count: col.stats?.listed_count || 0,
             avg_price: 0,
             highest_sale: 0,
@@ -269,27 +277,56 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
           };
         });
 
-        // Enrich with database floor prices from external_marketplace_items
-        console.log('🔗 Enriching external collections with database floor prices...');
+        // Enrich with database floor prices and volume from activities
+        console.log('🔗 Enriching external collections with database floor prices and volume...');
         const enrichedCollections = await Promise.all(
           transformedCollections.map(async (col) => {
             try {
+              // Fetch floor price
               const { data: floorData } = await supabase
                 .rpc('calculate_external_collection_floor_price', {
                   p_collection_address: col.collection_address.toLowerCase()
                 });
               
-              if (floorData) {
-                return {
-                  ...col,
-                  floor_price: typeof floorData === 'number' ? floorData : parseFloat(String(floorData)) || 0,
-                };
-              }
+              // Fetch sales data for volume calculation
+              const { data: sales } = await supabase
+                .from('activities')
+                .select('price, created_at')
+                .eq('collection_address', col.collection_address.toLowerCase())
+                .eq('activity_type', 'sale')
+                .not('price', 'is', null);
+              
+              // Calculate time-based volumes
+              const now = Date.now();
+              const oneHourAgo = now - (60 * 60 * 1000);
+              const oneDayAgo = now - (24 * 60 * 60 * 1000);
+              const sevenDaysAgo = now - (7 * 24 * 60 * 60 * 1000);
+              
+              const sales1h = sales?.filter(s => new Date(s.created_at).getTime() >= oneHourAgo) || [];
+              const sales24h = sales?.filter(s => new Date(s.created_at).getTime() >= oneDayAgo) || [];
+              const sales7d = sales?.filter(s => new Date(s.created_at).getTime() >= sevenDaysAgo) || [];
+              
+              const totalVolume = sales?.reduce((sum, s) => sum + Number(s.price), 0) || 0;
+              const volume1h = sales1h.reduce((sum, s) => sum + Number(s.price), 0);
+              const volume24h = sales24h.reduce((sum, s) => sum + Number(s.price), 0);
+              const volume7d = sales7d.reduce((sum, s) => sum + Number(s.price), 0);
+              
+              return {
+                ...col,
+                floor_price: floorData ? (typeof floorData === 'number' ? floorData : parseFloat(String(floorData)) || 0) : 0,
+                total_volume: totalVolume,
+                volume_1h: volume1h,
+                volume_24h: volume24h,
+                volume_7d: volume7d,
+                total_sales: sales?.length || 0,
+                sales_1h: sales1h.length,
+                sales_24h: sales24h.length,
+                sales_7d: sales7d.length,
+              };
             } catch (error) {
-              console.error(`❌ Error fetching floor price for ${col.collection_address}:`, error);
+              console.error(`❌ Error enriching ${col.collection_address}:`, error);
+              return col;
             }
-            
-            return col;
           })
         );
 
@@ -391,6 +428,7 @@ export function useExternalCollection(collectionAddress: string | undefined) {
         collection_image: collectionImage,
         floor_price: 0,
         total_volume: 0,
+        volume_1h: 0,
         volume_24h: 0,
         volume_7d: 0,
         volume_change_24h: 0,
@@ -398,6 +436,9 @@ export function useExternalCollection(collectionAddress: string | undefined) {
         total_supply: col.total_supply,
         total_holders: col.stats?.unique_holders || 0,
         total_sales: 0,
+        sales_1h: 0,
+        sales_24h: 0,
+        sales_7d: 0,
         listed_count: col.stats?.listed_count || 0,
         avg_price: 0,
         highest_sale: 0,
