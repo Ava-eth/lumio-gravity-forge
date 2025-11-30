@@ -5,7 +5,7 @@ import { Footer } from "@/components/layout/footer";
 import { useAllCollectionStats } from "@/hooks/useAllCollectionStats";
 import { useExternalCollection } from "@/hooks/useExternalCollectionStats";
 import { useCollectionNFTsWithMarketplace } from "@/hooks/useCollectionNFTsWithMarketplace";
-import { useExternalCollectionStats } from "@/hooks/useExternalMarketplaceItems";
+import { useExternalCollectionStats, useExternalCollectionMarketplaceItems } from "@/hooks/useExternalMarketplaceItems";
 import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,6 +27,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCollectionFollow } from "@/hooks/useCollectionFollow";
 import { useWallet } from "@/hooks/useWallet";
 import { convertImgurUrl } from "@/lib/imgurUtils";
+import { BuyNFTDialog } from "@/components/marketplace/BuyNFTDialog";
+import { ShoppingCart } from "lucide-react";
 
 // Removed pagination - displaying all NFTs
 
@@ -49,6 +51,8 @@ const CollectionProfile = () => {
   
   // Get external marketplace stats for floor price
   const { data: externalMarketplaceStats } = useExternalCollectionStats(collectionAddress);
+  // Get external marketplace items directly for floor buying
+  const { data: externalMarketplaceItems = [] } = useExternalCollectionMarketplaceItems(collectionAddress || '');
   const { followCollection, unfollowCollection, isFollowingCollection, isFollowingMutation, isUnfollowing } =
     useCollectionFollow();
 
@@ -165,6 +169,11 @@ const CollectionProfile = () => {
   const calculatedFloorPrice = externalMarketplaceStats?.floor_price 
     ? Number(externalMarketplaceStats.floor_price) 
     : 0;
+
+  // Find the floor listing (cheapest active listing) from external marketplace items
+  const floorListing = externalMarketplaceItems
+    .filter((item) => item.is_active)
+    .sort((a, b) => parseFloat(String(a.price)) - parseFloat(String(b.price)))[0];
 
   const isLoading = statsLoading || nftsLoading;
 
@@ -287,8 +296,24 @@ const CollectionProfile = () => {
               <TrendingUp className="w-4 h-4" />
               Floor Price
             </div>
-            <div className="text-2xl font-bold text-foreground">
-              {calculatedFloorPrice > 0 ? `${calculatedFloorPrice.toFixed(3)} G` : "Not Listed"}
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-2xl font-bold text-foreground">
+                {calculatedFloorPrice > 0 ? `${calculatedFloorPrice.toFixed(3)} G` : "Not Listed"}
+              </div>
+              {floorListing && floorListing.list_id && (
+                <BuyNFTDialog
+                  listId={String(floorListing.list_id)}
+                  price={String(floorListing.price)}
+                  payToken="0x0000000000000000000000000000000000000000"
+                  maxAmount={1}
+                  sellerAddress={floorListing.seller_address}
+                >
+                  <Button size="sm" className="gap-1">
+                    <ShoppingCart className="w-3 h-3" />
+                    Buy Floor
+                  </Button>
+                </BuyNFTDialog>
+              )}
             </div>
           </Card>
 
