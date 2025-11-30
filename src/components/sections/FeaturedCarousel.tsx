@@ -167,14 +167,18 @@ export function FeaturedCarousel() {
   const { data: leaderboardData, isLoading: leaderboardLoading } = useMarketplaceLeaderboard("earned", 12);
   const leaderboard = leaderboardData?.leaderboard || [];
 
-  const newCollections = useMemo(() => {
+  // Filter to only show collections with profile images on homepage
+  const collectionsWithImages = useMemo(() => {
     if (!collections) return [];
-    return collections.slice(0, 12);
+    return collections.filter(c => c.collection_image && c.collection_image.trim() !== '');
   }, [collections]);
 
+  const newCollections = useMemo(() => {
+    return collectionsWithImages.slice(0, 12);
+  }, [collectionsWithImages]);
+
   const hotCollections = useMemo(() => {
-    if (!collections) return [];
-    return [...collections]
+    return [...collectionsWithImages]
       .filter(c => (c.total_volume > 0 || c.total_sales > 0 || (typeof c.floor_price === 'number' && c.floor_price > 0)))
       .sort((a, b) => {
         // Prioritize by volume, then floor price, then sales
@@ -183,7 +187,7 @@ export function FeaturedCarousel() {
         return scoreB - scoreA;
       })
       .slice(0, 12);
-  }, [collections]);
+  }, [collectionsWithImages]);
 
   return (
     <section className="container px-4 mx-auto py-4 space-y-6">
