@@ -189,22 +189,24 @@ const Collections = () => {
                   <ChevronUp className="w-4 h-4 text-muted-foreground" />
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {CATEGORIES.map((category) => (
-                    <Button
-                      key={category}
-                      variant={
-                        (category === "All" && selectedCategories.length === 0) ||
-                        selectedCategories.includes(category)
-                          ? "default"
-                          : "outline"
-                      }
-                      size="sm"
-                      className="h-8 text-xs"
-                      onClick={() => toggleCategory(category)}
-                    >
-                      {category}
-                    </Button>
-                  ))}
+                  {CATEGORIES.map((category) => {
+                    const isActive = (category === "All" && selectedCategories.length === 0) ||
+                      selectedCategories.includes(category);
+                    return (
+                      <button
+                        key={category}
+                        className={cn(
+                          "h-8 px-3 text-xs font-medium rounded-lg transition-colors",
+                          isActive
+                            ? "bg-foreground text-background"
+                            : "bg-transparent border border-border hover:bg-muted/50 text-foreground"
+                        )}
+                        onClick={() => toggleCategory(category)}
+                      >
+                        {category}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -238,36 +240,45 @@ const Collections = () => {
                   <div className="flex items-center gap-4">
                     <div className="flex items-center gap-1 bg-muted/50 rounded-lg p-1">
                       {TIME_PERIODS.map((period) => (
-                        <Button
+                        <button
                           key={period.value}
-                          variant={timePeriod === period.value ? "default" : "ghost"}
-                          size="sm"
-                          className="h-7 px-2 text-xs"
+                          className={cn(
+                            "h-7 px-2 text-xs font-medium rounded-md transition-colors",
+                            timePeriod === period.value
+                              ? "bg-foreground text-background"
+                              : "hover:bg-muted/50 text-foreground"
+                          )}
                           onClick={() => setTimePeriod(period.value)}
                         >
                           {period.label}
-                        </Button>
+                        </button>
                       ))}
                     </div>
 
                     {/* View Toggle */}
                     <div className="flex items-center gap-1 bg-muted/50 rounded-lg p-1">
-                      <Button
-                        variant={viewMode === "table" ? "default" : "ghost"}
-                        size="sm"
-                        className="h-7 w-7 p-0"
+                      <button
+                        className={cn(
+                          "h-7 w-7 flex items-center justify-center rounded-md transition-colors",
+                          viewMode === "table"
+                            ? "bg-foreground text-background"
+                            : "hover:bg-muted/50 text-foreground"
+                        )}
                         onClick={() => setViewMode("table")}
                       >
                         <List className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        variant={viewMode === "grid" ? "default" : "ghost"}
-                        size="sm"
-                        className="h-7 w-7 p-0"
+                      </button>
+                      <button
+                        className={cn(
+                          "h-7 w-7 flex items-center justify-center rounded-md transition-colors",
+                          viewMode === "grid"
+                            ? "bg-foreground text-background"
+                            : "hover:bg-muted/50 text-foreground"
+                        )}
                         onClick={() => setViewMode("grid")}
                       >
                         <LayoutGrid className="w-4 h-4" />
-                      </Button>
+                      </button>
                     </div>
                   </div>
                 </div>
