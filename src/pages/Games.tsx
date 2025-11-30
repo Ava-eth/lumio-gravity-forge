@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Gamepad2, Trophy, Swords, Car, CircleDot, Zap } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const gameGenres = [
   { id: "all", name: "All Games", icon: Gamepad2 },
@@ -55,15 +56,19 @@ export default function Games() {
                   {gameGenres.map((genre) => {
                     const Icon = genre.icon;
                     return (
-                      <Button
+                      <button
                         key={genre.id}
-                        variant={selectedGenre === genre.id ? "default" : "ghost"}
-                        className="w-full justify-start"
+                        className={cn(
+                          "w-full flex items-center justify-start px-3 py-2 rounded-lg text-sm font-medium transition-colors",
+                          selectedGenre === genre.id
+                            ? "bg-foreground text-background"
+                            : "hover:bg-muted/50 text-foreground"
+                        )}
                         onClick={() => setSelectedGenre(genre.id)}
                       >
                         <Icon className="w-4 h-4 mr-2" />
                         {genre.name}
-                      </Button>
+                      </button>
                     );
                   })}
                 </div>

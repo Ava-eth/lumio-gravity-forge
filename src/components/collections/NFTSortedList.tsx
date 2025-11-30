@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Grid, List, ChevronRight, ChevronLeft } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { formatEther, parseEther } from "viem";
 import { Clock } from "lucide-react";
 import { useAuctionTimer } from "@/hooks/useAuctionTimer";
@@ -378,22 +379,28 @@ export function NFTSortedList() {
           </Select>
 
           <div className="flex rounded-lg border">
-            <Button
-              variant={viewMode === "grid" ? "default" : "ghost"}
-              size="sm"
+            <button
+              className={cn(
+                "px-3 py-1.5 rounded-l-lg transition-colors",
+                viewMode === "grid"
+                  ? "bg-foreground text-background"
+                  : "hover:bg-muted/50 text-foreground"
+              )}
               onClick={() => setViewMode("grid")}
-              className="rounded-r-none"
             >
               <Grid className="h-4 w-4" />
-            </Button>
-            <Button
-              variant={viewMode === "list" ? "default" : "ghost"}
-              size="sm"
+            </button>
+            <button
+              className={cn(
+                "px-3 py-1.5 rounded-r-lg transition-colors",
+                viewMode === "list"
+                  ? "bg-foreground text-background"
+                  : "hover:bg-muted/50 text-foreground"
+              )}
               onClick={() => setViewMode("list")}
-              className="rounded-l-none"
             >
               <List className="h-4 w-4" />
-            </Button>
+            </button>
           </div>
         </div>
       </div>
