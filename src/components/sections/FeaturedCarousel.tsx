@@ -46,7 +46,7 @@ function CollectionTypeCard({ type }: { type: typeof COLLECTION_TYPES[0] }) {
   return (
     <div 
       onClick={() => navigate(`/collections?type=${type.id}`)} 
-      className="relative h-40 rounded-xl overflow-hidden cursor-pointer group border border-primary/20 bg-gradient-to-br from-primary/10 to-primary/5 hover:from-primary/20 hover:to-primary/10 transition-all duration-300"
+      className="relative h-40 rounded-3xl cursor-pointer group border-b-2 border-primary/30 hover:border-primary/50 transition-all duration-300 bg-transparent"
     >
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
         <div className={`p-4 rounded-full bg-background/50 backdrop-blur-sm ${type.color}`}>
