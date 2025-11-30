@@ -62,7 +62,7 @@ const DISCORD_GUILD_ID = '1419996272906993787';
 
 export function useMarketplaceLeaderboard(metric: LeaderboardMetric = 'sales', limit: number = 20) {
   return useQuery({
-    queryKey: ['marketplace-leaderboard', metric, limit],
+    queryKey: ['marketplace-leaderboard', metric, limit, DISCORD_GUILD_ID],
     queryFn: async (): Promise<LeaderboardResponse> => {
       // Fetch leaderboard from external API with guild_id for LP data
       const response = await fetch(`${API_BASE}/api/marketplace/leaderboard?metric=${metric}&limit=${limit}&guild_id=${DISCORD_GUILD_ID}`);
