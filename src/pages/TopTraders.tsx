@@ -243,8 +243,9 @@ function StatsOverview() {
   const statCards = [{
     label: 'Total Volume',
     value: `${formatNumber(stats.total_volume)} G`,
-    icon: <TrendingUp className="h-5 w-5" />,
-    highlight: true
+    icon: null,
+    highlight: true,
+    largeLabel: true
   }, {
     label: 'Total Sales',
     value: formatNumber(stats.total_sales),
@@ -261,9 +262,9 @@ function StatsOverview() {
   return <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
       {statCards.map((stat, i) => <Card key={i} className={`bg-card/50 backdrop-blur border-border/50 transition-all hover:scale-105 ${stat.highlight ? 'bg-gradient-to-br from-primary/20 to-primary/5 border-primary/30' : ''}`}>
           <CardContent className="p-6">
-            <div className="flex items-center gap-2 text-muted-foreground mb-2">
+            <div className="flex items-center gap-2 mb-2">
               {stat.icon}
-              <span className="text-sm">{stat.label}</span>
+              <span className={stat.largeLabel ? "text-base font-semibold text-foreground" : "text-sm text-muted-foreground"}>{stat.label}</span>
             </div>
             <p className={`text-2xl font-bold ${stat.highlight ? 'text-primary' : 'text-foreground'}`}>
               {stat.value}
