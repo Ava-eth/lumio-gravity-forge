@@ -175,8 +175,13 @@ export function FeaturedCarousel() {
   const hotCollections = useMemo(() => {
     if (!collections) return [];
     return [...collections]
-      .filter(c => typeof c.floor_price === 'number' && c.floor_price > 0)
-      .sort((a, b) => (b.floor_price || 0) - (a.floor_price || 0))
+      .filter(c => (c.total_volume > 0 || c.total_sales > 0 || (typeof c.floor_price === 'number' && c.floor_price > 0)))
+      .sort((a, b) => {
+        // Prioritize by volume, then floor price, then sales
+        const scoreA = (a.total_volume || 0) + (a.floor_price || 0) * 10 + (a.total_sales || 0);
+        const scoreB = (b.total_volume || 0) + (b.floor_price || 0) * 10 + (b.total_sales || 0);
+        return scoreB - scoreA;
+      })
       .slice(0, 12);
   }, [collections]);
 
