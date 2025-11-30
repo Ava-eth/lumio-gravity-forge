@@ -211,8 +211,8 @@ export function Navbar() {
                   </div>
                 )}
               </div>
-              <Button variant="ghost" size="icon" className="h-9 w-9 p-1">
-                <img src={creatorBadgeIcon} alt="Creator Badge" className="h-6 w-6 invert dark:invert-0" />
+              <Button variant="ghost" size="icon" className="h-9 w-9">
+                <Trophy className="h-5 w-5" />
               </Button>
             </div>
 
