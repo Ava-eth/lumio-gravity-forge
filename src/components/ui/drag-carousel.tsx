@@ -56,8 +56,8 @@ const DragCarousel = React.forwardRef<HTMLDivElement, DragCarouselProps>(
           onMouseLeave={handleMouseLeave}
           onMouseMove={handleMouseMove}
           className={cn(
-            "flex gap-4 overflow-x-auto scrollbar-hide scroll-smooth snap-x snap-mandatory",
-            isDragging ? "cursor-grabbing" : "cursor-grab",
+            "flex gap-4 overflow-x-auto scrollbar-hide",
+            isDragging ? "cursor-grabbing scroll-auto" : "cursor-grab scroll-smooth",
             "select-none"
           )}
           style={{
