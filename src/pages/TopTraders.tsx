@@ -151,7 +151,16 @@ function LeaderboardTable({ metric }: { metric: LeaderboardMetric }) {
     return (
       <div className="text-center py-12 text-muted-foreground">
         <Trophy className="h-12 w-12 mx-auto mb-4 opacity-50" />
-        <p>No traders data available yet</p>
+        {metric === 'overall' ? (
+          <>
+            <p className="font-medium mb-2">No verified users yet</p>
+            <p className="text-sm max-w-md mx-auto">
+              Connect your Discord to Lumio Marketplace to appear on the Overall leaderboard and earn LP rewards!
+            </p>
+          </>
+        ) : (
+          <p>No traders data available yet</p>
+        )}
       </div>
     );
   }
