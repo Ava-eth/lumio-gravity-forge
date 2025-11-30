@@ -42,11 +42,11 @@ serve(async (req) => {
   try {
     console.log('Upload to R2 function called');
     
-    const R2_ACCOUNT_ID = Deno.env.get('R2_ACCOUNT_ID');
-    const R2_ACCESS_KEY_ID = Deno.env.get('R2_ACCESS_KEY_ID');
-    const R2_SECRET_ACCESS_KEY = Deno.env.get('R2_SECRET_ACCESS_KEY');
-    const R2_BUCKET_NAME = Deno.env.get('R2_BUCKET_NAME');
-    const R2_PUBLIC_URL = Deno.env.get('R2_PUBLIC_URL');
+    const R2_ACCOUNT_ID = Deno.env.get('R2_ACCOUNT_ID')?.trim();
+    const R2_ACCESS_KEY_ID = Deno.env.get('R2_ACCESS_KEY_ID')?.trim();
+    const R2_SECRET_ACCESS_KEY = Deno.env.get('R2_SECRET_ACCESS_KEY')?.trim();
+    const R2_BUCKET_NAME = Deno.env.get('R2_BUCKET_NAME')?.trim();
+    const R2_PUBLIC_URL = Deno.env.get('R2_PUBLIC_URL')?.trim();
 
     if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET_NAME) {
       console.error('R2 credentials not configured');
