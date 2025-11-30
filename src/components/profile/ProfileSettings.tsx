@@ -92,16 +92,15 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
     try {
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('pinataMetadata', JSON.stringify({ name: `profile-${type}-${Date.now()}` }));
+      formData.append('folder', type === 'avatar' ? 'avatars' : 'banners');
       
-      const { data, error } = await supabase.functions.invoke('upload-to-ipfs', {
+      const { data, error } = await supabase.functions.invoke('upload-to-r2', {
         body: formData,
       });
       
       if (error) throw error;
       
-      const ipfsUrl = data.url || `https://ipfs.io/ipfs/${data.hash}`;
-      handleFormChange(field, ipfsUrl);
+      handleFormChange(field, data.url);
       toast.success(`${type === 'avatar' ? 'Avatar' : 'Banner'} uploaded successfully`);
     } catch (error) {
       console.error('Upload error:', error);
