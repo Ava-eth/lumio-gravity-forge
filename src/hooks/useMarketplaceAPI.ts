@@ -43,7 +43,7 @@ export interface LeaderboardResponse {
   leaderboard: LeaderboardUser[];
 }
 
-export type LeaderboardMetric = 'mints' | 'purchases' | 'sales' | 'spent' | 'earned' | 'collections';
+export type LeaderboardMetric = 'overall' | 'mints' | 'purchases' | 'sales' | 'spent' | 'earned' | 'collections';
 
 export function useMarketplaceStats() {
   return useQuery({
@@ -64,8 +64,11 @@ export function useMarketplaceLeaderboard(metric: LeaderboardMetric = 'sales', l
   return useQuery({
     queryKey: ['marketplace-leaderboard', metric, limit, DISCORD_GUILD_ID],
     queryFn: async (): Promise<LeaderboardResponse> => {
+      // For "overall" metric, fetch sales data and sort by LP
+      const apiMetric = metric === 'overall' ? 'sales' : metric;
+      
       // Fetch leaderboard from external API with guild_id for LP data
-      const response = await fetch(`${API_BASE}/api/marketplace/leaderboard?metric=${metric}&limit=${limit}&guild_id=${DISCORD_GUILD_ID}`);
+      const response = await fetch(`${API_BASE}/api/marketplace/leaderboard?metric=${apiMetric}&limit=${limit}&guild_id=${DISCORD_GUILD_ID}`);
       if (!response.ok) throw new Error('Failed to fetch leaderboard');
       const data: LeaderboardResponse = await response.json();
       
@@ -90,7 +93,7 @@ export function useMarketplaceLeaderboard(metric: LeaderboardMetric = 'sales', l
       });
       
       // Enrich leaderboard data with avatar URLs
-      const enrichedLeaderboard = data.leaderboard.map(user => {
+      let enrichedLeaderboard = data.leaderboard.map(user => {
         const localUser = userMap.get(user.wallet_address.toLowerCase());
         return {
           ...user,
@@ -99,8 +102,28 @@ export function useMarketplaceLeaderboard(metric: LeaderboardMetric = 'sales', l
         };
       });
       
+      // For "overall" metric, sort by LP level and total_lp
+      if (metric === 'overall') {
+        enrichedLeaderboard = enrichedLeaderboard
+          .sort((a, b) => {
+            const aLP = a.lp_data?.total_lp || 0;
+            const bLP = b.lp_data?.total_lp || 0;
+            const aLevel = a.lp_data?.level || 0;
+            const bLevel = b.lp_data?.level || 0;
+            // Sort by level first, then by total LP
+            if (bLevel !== aLevel) return bLevel - aLevel;
+            return bLP - aLP;
+          })
+          .map((user, index) => ({
+            ...user,
+            rank: index + 1,
+            metric_value: user.lp_data?.total_lp || 0
+          }));
+      }
+      
       return {
         ...data,
+        metric: metric,
         leaderboard: enrichedLeaderboard
       };
     },
