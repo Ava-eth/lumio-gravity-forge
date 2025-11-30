@@ -37,6 +37,34 @@ export function useMarketplaceEventListener() {
       return null;
     }
   };
+
+  // Helper function to check if activity already exists (prevents duplicates)
+  const activityExists = async (
+    activityType: string,
+    collectionAddress: string,
+    tokenId: string | number,
+    transactionHash: string | null
+  ): Promise<boolean> => {
+    try {
+      // Check by transaction_hash if available (most reliable)
+      if (transactionHash) {
+        const { data, error } = await supabase
+          .from('activities')
+          .select('id')
+          .eq('activity_type', activityType)
+          .eq('transaction_hash', transactionHash)
+          .limit(1);
+        
+        if (!error && data && data.length > 0) {
+          console.log(`⏭️ Activity already exists: ${activityType} for tx ${transactionHash}`);
+          return true;
+        }
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  };
   
   const stateRef = useRef<IndexerState>({
     lastProcessedBlock: 0n,
@@ -229,20 +257,22 @@ export function useMarketplaceEventListener() {
               
               console.log(`✅ AFTER UPSERT - Listed ${token}/${tokenId}:`, afterUpdate);
 
-              // Record activity and notify seller
+              // Record activity and notify seller (with deduplication)
               const sellerId = await getUserIdFromWallet(seller);
-              await (supabase.from('activities') as any).insert({
-                activity_type: 'list',
-                user_id: sellerId,
-                collection_address: token.toLowerCase(),
-                token_id: tokenId.toString(),
-                seller_address: seller.toLowerCase(),
-                price: formatEther(pricePerUnit),
-                transaction_hash: log.transactionHash,
-                data_source: 'blockchain',
-                is_read: true, // Don't notify for own listings
-                created_at: new Date().toISOString(),
-              });
+              if (!await activityExists('list', token.toLowerCase(), tokenId.toString(), log.transactionHash)) {
+                await (supabase.from('activities') as any).insert({
+                  activity_type: 'list',
+                  user_id: sellerId,
+                  collection_address: token.toLowerCase(),
+                  token_id: tokenId.toString(),
+                  seller_address: seller.toLowerCase(),
+                  price: formatEther(pricePerUnit),
+                  transaction_hash: log.transactionHash,
+                  data_source: 'blockchain',
+                  is_read: true, // Don't notify for own listings
+                  created_at: new Date().toISOString(),
+                });
+              }
 
               stats.listed++;
             }
@@ -362,9 +392,9 @@ export function useMarketplaceEventListener() {
               console.log(`   ✅ Database updated successfully`);
             }
 
-            // Record sale activity - notify seller (their NFT was sold)
+            // Record sale activity - notify seller (with deduplication)
             const sellerId = await getUserIdFromWallet(seller_address);
-            if (sellerId) {
+            if (sellerId && !await activityExists('sale', token.toLowerCase(), tokenId.toString(), log.transactionHash)) {
               await (supabase.from('activities') as any).insert({
                 activity_type: 'sale',
                 user_id: sellerId,
@@ -381,9 +411,9 @@ export function useMarketplaceEventListener() {
               console.log(`   📧 Created sale notification for seller`);
             }
 
-            // Record purchase activity - notify buyer (they bought an NFT)
+            // Record purchase activity - notify buyer (with deduplication)
             const buyerId = await getUserIdFromWallet(buyer);
-            if (buyerId) {
+            if (buyerId && !await activityExists('purchase', token.toLowerCase(), tokenId.toString(), log.transactionHash)) {
               await (supabase.from('activities') as any).insert({
                 activity_type: 'purchase',
                 user_id: buyerId,
@@ -486,19 +516,21 @@ export function useMarketplaceEventListener() {
                 
                 console.log(`🔍 VERIFIED STATE after cancel: ${canceledCollection}/#${canceledTokenId}:`, verification);
 
-                // Record delist activity and notify seller
+                // Record delist activity (with deduplication)
                 const sellerId = await getUserIdFromWallet(seller);
-                await (supabase.from('activities') as any).insert({
-                  activity_type: 'delist',
-                  user_id: sellerId,
-                  collection_address: canceledCollection,
-                  token_id: canceledTokenId,
-                  seller_address: seller.toLowerCase(),
-                  transaction_hash: log.transactionHash,
-                  data_source: 'blockchain',
-                  is_read: true, // Don't notify for own delisting
-                  created_at: new Date().toISOString(),
-                });
+                if (!await activityExists('delist', canceledCollection, canceledTokenId, log.transactionHash)) {
+                  await (supabase.from('activities') as any).insert({
+                    activity_type: 'delist',
+                    user_id: sellerId,
+                    collection_address: canceledCollection,
+                    token_id: canceledTokenId,
+                    seller_address: seller.toLowerCase(),
+                    transaction_hash: log.transactionHash,
+                    data_source: 'blockchain',
+                    is_read: true, // Don't notify for own delisting
+                    created_at: new Date().toISOString(),
+                  });
+                }
 
                 stats.canceled++;
               }
@@ -534,16 +566,18 @@ export function useMarketplaceEventListener() {
 
                     console.log(`✅ Cancelled (fallback): ${listing.collection_address}/#${listing.token_id} at block ${log.blockNumber}`);
 
-                    // Record delist activity
-                  await (supabase.from('activities') as any).insert({
-                    activity_type: 'delist',
-                      collection_address: listing.collection_address,
-                      token_id: listing.token_id,
-                      seller_address: seller.toLowerCase(),
-                      transaction_hash: log.transactionHash,
-                      data_source: 'blockchain',
-                      created_at: new Date().toISOString(),
-                    });
+                    // Record delist activity (with deduplication)
+                    if (!await activityExists('delist', listing.collection_address, listing.token_id, log.transactionHash)) {
+                      await (supabase.from('activities') as any).insert({
+                        activity_type: 'delist',
+                        collection_address: listing.collection_address,
+                        token_id: listing.token_id,
+                        seller_address: seller.toLowerCase(),
+                        transaction_hash: log.transactionHash,
+                        data_source: 'blockchain',
+                        created_at: new Date().toISOString(),
+                      });
+                    }
 
                     stats.canceled++;
                   }
@@ -636,20 +670,22 @@ export function useMarketplaceEventListener() {
               console.log(`✅ Updated marketplace_items directly (bypassed trigger)`);
             }
 
-            // Record activity
+            // Record activity (with deduplication)
             const sellerId = await getUserIdFromWallet(seller);
-            await supabase.from('activities').insert([{
-              activity_type: 'list',
-              user_id: sellerId,
-              collection_address: collection.toLowerCase(),
-              token_id: Number(tokenId),
-              seller_address: seller.toLowerCase(),
-              price: Number(formatEther(price)),
-              transaction_hash: log.transactionHash,
-              data_source: 'blockchain',
-              is_read: true,
-              created_at: new Date().toISOString(),
-            }]);
+            if (!await activityExists('list', collection.toLowerCase(), Number(tokenId), log.transactionHash)) {
+              await supabase.from('activities').insert([{
+                activity_type: 'list',
+                user_id: sellerId,
+                collection_address: collection.toLowerCase(),
+                token_id: Number(tokenId),
+                seller_address: seller.toLowerCase(),
+                price: Number(formatEther(price)),
+                transaction_hash: log.transactionHash,
+                data_source: 'blockchain',
+                is_read: true,
+                created_at: new Date().toISOString(),
+              }]);
+            }
           } catch (error) {
             console.error('❌ Error processing Lumio NFTListed:', error);
             stats.errors++;
@@ -708,9 +744,9 @@ export function useMarketplaceEventListener() {
               console.log(`✅ Deactivated marketplace_items directly (bypassed trigger)`);
             }
 
-            // Record sale activity for seller
+            // Record sale activity for seller (with deduplication)
             const sellerId = await getUserIdFromWallet(seller);
-            if (sellerId) {
+            if (sellerId && !await activityExists('sale', collection.toLowerCase(), Number(tokenId), log.transactionHash)) {
               await supabase.from('activities').insert([{
                 activity_type: 'sale',
                 user_id: sellerId,
@@ -726,9 +762,9 @@ export function useMarketplaceEventListener() {
               }]);
             }
 
-            // Record purchase activity for buyer
+            // Record purchase activity for buyer (with deduplication)
             const buyerId = await getUserIdFromWallet(buyer);
-            if (buyerId) {
+            if (buyerId && !await activityExists('purchase', collection.toLowerCase(), Number(tokenId), log.transactionHash)) {
               await supabase.from('activities').insert([{
                 activity_type: 'purchase',
                 user_id: buyerId,
@@ -813,19 +849,21 @@ export function useMarketplaceEventListener() {
               console.log(`✅ Deactivated marketplace_items directly (bypassed trigger)`);
             }
 
-            // Record delist activity
+            // Record delist activity (with deduplication)
             const ownerId = await getUserIdFromWallet(currentOwner);
-            await supabase.from('activities').insert({
-              activity_type: 'delist',
-              user_id: ownerId,
-              collection_address: collection.toLowerCase(),
-              token_id: tokenId.toString(),
-              seller_address: currentOwner.toLowerCase(),
-              transaction_hash: log.transactionHash,
-              data_source: 'blockchain',
-              is_read: true,
-              created_at: new Date().toISOString(),
-            });
+            if (!await activityExists('delist', collection.toLowerCase(), tokenId.toString(), log.transactionHash)) {
+              await supabase.from('activities').insert({
+                activity_type: 'delist',
+                user_id: ownerId,
+                collection_address: collection.toLowerCase(),
+                token_id: tokenId.toString(),
+                seller_address: currentOwner.toLowerCase(),
+                transaction_hash: log.transactionHash,
+                data_source: 'blockchain',
+                is_read: true,
+                created_at: new Date().toISOString(),
+              });
+            }
           } catch (error) {
             console.error('❌ Error processing Lumio NFTDelisted:', error);
             stats.errors++;
