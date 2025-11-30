@@ -153,3 +153,12 @@ All colors MUST be HSL.
   animation: marquee 30s linear infinite;
 }
 
+/* Hide scrollbar for drag carousels */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
