@@ -351,7 +351,7 @@ const CollectionProfile = () => {
               <div className="text-2xl font-bold text-foreground">
                 {calculatedFloorPrice > 0 ? `${calculatedFloorPrice.toFixed(3)} G` : "Not Listed"}
               </div>
-              {/* External marketplace (OpenMarket) floor listing */}
+              {/* External marketplace (OpenMarket) floor listing with list_id */}
               {floorListing && floorListingSource === 'external' && 'list_id' in floorListing && floorListing.list_id && (
                 <BuyNFTDialog
                   listId={String(floorListing.list_id)}
@@ -365,6 +365,19 @@ const CollectionProfile = () => {
                     Buy Floor
                   </Button>
                 </BuyNFTDialog>
+              )}
+              {/* External marketplace without list_id - navigate to NFT page */}
+              {floorListing && floorListingSource === 'external' && 'token_id' in floorListing && !floorListing.list_id && (
+                <Button 
+                  size="sm" 
+                  className="gap-1"
+                  onClick={() => {
+                    navigate(`/nft/${floorListing.collection_address}/${floorListing.token_id}`);
+                  }}
+                >
+                  <ShoppingCart className="w-3 h-3" />
+                  Buy Floor
+                </Button>
               )}
               {/* Lumio marketplace floor listing */}
               {floorListing && floorListingSource === 'lumio' && 'contract_address' in floorListing && (
