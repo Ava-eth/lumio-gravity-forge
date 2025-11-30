@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Music, Palette, Box, Video, Flame, Clock, Crown, ChevronRight } from "lucide-react";
+import { Music, Palette, Box, Video, Flame, Clock, Crown, ChevronRight, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DragCarousel, DragCarouselItem } from "@/components/ui/drag-carousel";
@@ -108,11 +108,31 @@ function TopSellerCard({ seller, rank }: { seller: any; rank: number }) {
       className="border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card cursor-pointer p-4"
     >
       <div className="flex items-center gap-3 mb-3">
-        <div className={`w-10 h-10 rounded-full flex items-center justify-center ${rank === 1 ? 'bg-yellow-500/20 text-yellow-500' : rank === 2 ? 'bg-gray-400/20 text-gray-400' : rank === 3 ? 'bg-amber-600/20 text-amber-600' : 'bg-primary/20 text-primary'}`}>
-          {rank <= 3 ? <Crown className="w-5 h-5" /> : <span className="font-bold">#{rank}</span>}
+        {/* User Avatar */}
+        <div className="relative">
+          {seller.avatar_url ? (
+            <img 
+              src={seller.avatar_url} 
+              alt={seller.display_name || 'User'} 
+              className="w-10 h-10 rounded-full object-cover"
+            />
+          ) : (
+            <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+              <User className="w-5 h-5 text-muted-foreground" />
+            </div>
+          )}
+          {/* Rank badge overlay */}
+          {rank <= 3 && (
+            <div className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center ${rank === 1 ? 'bg-yellow-500' : rank === 2 ? 'bg-gray-400' : 'bg-amber-600'}`}>
+              <Crown className="w-3 h-3 text-black" />
+            </div>
+          )}
         </div>
         <div className="flex-1 min-w-0">
-          <h3 className="font-bold text-sm truncate">{seller.display_name || truncateAddress(seller.wallet_address)}</h3>
+          <div className="flex items-center gap-1">
+            <h3 className="font-bold text-sm truncate">{seller.display_name || truncateAddress(seller.wallet_address)}</h3>
+            {rank > 3 && <span className="text-xs text-muted-foreground">#{rank}</span>}
+          </div>
           <p className="text-xs text-muted-foreground truncate">{truncateAddress(seller.wallet_address)}</p>
         </div>
       </div>
