@@ -544,32 +544,42 @@ const CollectionProfile = () => {
             </div>
           </div>
 
-          {/* Tabs Section */}
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-8">
-            <TabsList className="bg-transparent border-b border-border rounded-none w-full justify-start gap-2 h-auto p-0 pb-3">
-              {[
-                { value: 'items', icon: LayoutGrid, label: 'Items' },
-                { value: 'activity', icon: Activity, label: 'Activity' },
-                { value: 'analytics', icon: BarChart3, label: 'Analytics' },
-              ].map(tab => (
-                <button
-                  key={tab.value}
-                  onClick={() => setActiveTab(tab.value)}
-                  className={cn(
-                    "flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl transition-colors",
-                    activeTab === tab.value
-                      ? "bg-foreground text-background"
-                      : "border border-border hover:bg-muted/50 text-foreground"
-                  )}
-                >
-                  <tab.icon className="w-4 h-4" />
-                  {tab.label}
-                </button>
-              ))}
-            </TabsList>
+        </div>
 
+        {/* Sticky Section - Tabs and Filters */}
+        <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-md border-b border-border/50">
+          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsList className="bg-transparent border-b border-border rounded-none w-full justify-start gap-2 h-auto p-0 pb-3">
+                {[
+                  { value: 'items', icon: LayoutGrid, label: 'Items' },
+                  { value: 'activity', icon: Activity, label: 'Activity' },
+                  { value: 'analytics', icon: BarChart3, label: 'Analytics' },
+                ].map(tab => (
+                  <button
+                    key={tab.value}
+                    onClick={() => setActiveTab(tab.value)}
+                    className={cn(
+                      "flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl transition-colors",
+                      activeTab === tab.value
+                        ? "bg-foreground text-background"
+                        : "border border-border hover:bg-muted/50 text-foreground"
+                    )}
+                  >
+                    <tab.icon className="w-4 h-4" />
+                    {tab.label}
+                  </button>
+                ))}
+              </TabsList>
+            </Tabs>
+          </div>
+        </div>
+
+        {/* Content Section */}
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
             {/* Items Tab */}
-            <TabsContent value="items" className="mt-6">
+            <TabsContent value="items" className="mt-0">
               {/* Filter Bar */}
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-6">
                 {/* Filter Toggle */}
