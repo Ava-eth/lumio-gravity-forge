@@ -79,15 +79,7 @@ export function useContractEventListeners() {
       eventName: 'NFTListed',
       onLogs: (logs) => {
         logs.forEach((log: any) => {
-          const { collection, tokenId, seller, price } = log.args;
-          
-          activityRecorder.recordList({
-            collection_address: collection,
-            token_id: Number(tokenId),
-            price: Number(price) / 1e18,
-            transaction_hash: log.transactionHash,
-          });
-
+          // Activity recording is handled by useMarketplaceEventListener to prevent duplicates
           toast.info('NFT listed on marketplace');
         });
       },
@@ -100,49 +92,8 @@ export function useContractEventListeners() {
       eventName: 'NFTSold',
       onLogs: async (logs) => {
         for (const log of logs) {
-          const { collection, tokenId, buyer, price } = log.args;
-          
-          // Get seller from database marketplace_items BEFORE the listing is deleted
-          try {
-            const { supabase } = await import('@/integrations/supabase/client');
-            const { data: listingData } = await supabase
-              .from('marketplace_items')
-              .select('seller_wallet_address')
-              .eq('contract_address', (collection as string).toLowerCase())
-              .eq('token_id', Number(tokenId))
-              .maybeSingle();
-            
-            const seller = listingData?.seller_wallet_address || '0x0000000000000000000000000000000000000000';
-            const priceInG = Number(price) / 1e18;
-            
-            // Only record if we have a valid seller (not contract address)
-            if (seller !== '0x0000000000000000000000000000000000000000' && 
-                seller.toLowerCase() !== MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()) {
-              // Record sale activity for seller
-              activityRecorder.recordSale({
-                collection_address: collection,
-                token_id: Number(tokenId),
-                price: priceInG,
-                buyer_address: buyer,
-                seller_address: seller, // Use seller from database
-                transaction_hash: log.transactionHash,
-              });
-              
-              // Record purchase activity for buyer
-              activityRecorder.recordPurchase({
-                collection_address: collection,
-                token_id: Number(tokenId),
-                price: priceInG,
-                seller_address: seller, // Use seller from database
-                transaction_hash: log.transactionHash,
-              });
-            }
-            
-            toast.success('NFT sold successfully!');
-          } catch (error) {
-            console.error('Error recording NFT sale activity:', error);
-            toast.success('NFT sold successfully!');
-          }
+          // Activity recording is handled by useMarketplaceEventListener to prevent duplicates
+          toast.success('NFT sold successfully!');
         }
       },
     });
@@ -184,11 +135,7 @@ export function useContractEventListeners() {
             .eq('collection_address', collection.toLowerCase())
             .eq('token_id', Number(tokenId));
 
-          activityRecorder.recordDelist({
-            collection_address: collection,
-            token_id: Number(tokenId),
-            transaction_hash: log.transactionHash,
-          });
+          // Activity recording is handled by useMarketplaceEventListener to prevent duplicates
 
           toast.info('NFT delisted from marketplace');
           
@@ -365,44 +312,8 @@ export function useContractEventListeners() {
                 .maybeSingle();
               
               const seller = listingData?.seller_wallet_address || '0x0000000000000000000000000000000000000000';
-              const priceInG = Number(amount) / 1e18;
               
-              // Only record if we have a valid seller
-              if (seller !== '0x0000000000000000000000000000000000000000' &&
-                  seller.toLowerCase() !== MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()) {
-                // Record sale activity for seller
-                activityRecorder.recordSale({
-                  collection_address: collection,
-                  token_id: Number(tokenId),
-                  price: priceInG,
-                  buyer_address: winner,
-                  seller_address: seller, // Use seller from database
-                  transaction_hash: log.transactionHash,
-                });
-                
-                // Record purchase activity for buyer
-                activityRecorder.recordPurchase({
-                  collection_address: collection,
-                  token_id: Number(tokenId),
-                  price: priceInG,
-                  seller_address: seller, // Use seller from database
-                  transaction_hash: log.transactionHash,
-                });
-                
-                // Record auction_completed activity (for tracking auctions won)
-                await supabase.from('activities').insert({
-                  activity_type: 'auction_completed',
-                  from_address: seller.toLowerCase(),
-                  to_address: (winner as string).toLowerCase(),
-                  buyer_address: (winner as string).toLowerCase(),
-                  seller_address: seller.toLowerCase(),
-                  collection_address: (collection as string).toLowerCase(),
-                  token_id: Number(tokenId),
-                  price: priceInG,
-                  currency: 'G',
-                  transaction_hash: log.transactionHash,
-                });
-              }
+              // Activity recording is handled by useMarketplaceEventListener to prevent duplicates
               
               // Mark marketplace item as inactive (auction ended)
               await supabase
