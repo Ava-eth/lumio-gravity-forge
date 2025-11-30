@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Trophy, TrendingUp, Users, Coins, ShoppingCart, Gavel, Layers, Crown, Medal, Award, User } from 'lucide-react';
 import { Navbar } from '@/components/layout/navbar';
@@ -132,9 +132,25 @@ function StatsOverview() {
 }
 
 function LeaderboardTable({ metric }: { metric: LeaderboardMetric }) {
-  const { data, isLoading } = useMarketplaceLeaderboard(metric, 20);
+  const [page, setPage] = useState(1);
+  const pageSize = 20;
+  const totalLimit = metric === 'overall' ? 200 : 100;
+  
+  const { data, isLoading } = useMarketplaceLeaderboard(metric, totalLimit);
   const navigate = useNavigate();
   const config = metricConfig[metric];
+
+  // Calculate pagination
+  const totalUsers = data?.leaderboard?.length || 0;
+  const totalPages = Math.ceil(totalUsers / pageSize);
+  const startIndex = (page - 1) * pageSize;
+  const endIndex = startIndex + pageSize;
+  const paginatedUsers = data?.leaderboard?.slice(startIndex, endIndex) || [];
+
+  // Reset page when metric changes
+  useEffect(() => {
+    setPage(1);
+  }, [metric]);
 
   if (isLoading) {
     return (
@@ -187,7 +203,7 @@ function LeaderboardTable({ metric }: { metric: LeaderboardMetric }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {data.leaderboard.map((user) => {
+          {paginatedUsers.map((user) => {
             const lpStyle = getLPLevelStyle(user.lp_data?.level);
             const hasLP = user.lp_data && user.lp_data.level > 0;
             
@@ -249,6 +265,36 @@ function LeaderboardTable({ metric }: { metric: LeaderboardMetric }) {
           })}
         </TableBody>
       </Table>
+      
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between px-4 py-3 border-t border-border/50 bg-muted/20">
+          <span className="text-sm text-muted-foreground">
+            Showing {startIndex + 1}-{Math.min(endIndex, totalUsers)} of {totalUsers} users
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              disabled={page === 1}
+            >
+              Previous
+            </Button>
+            <span className="text-sm text-muted-foreground px-2">
+              Page {page} of {totalPages}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+              disabled={page === totalPages}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
