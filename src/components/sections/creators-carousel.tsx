@@ -1,13 +1,13 @@
 import { useState, useEffect } from "react";
 import { TrendingUp } from "lucide-react";
-import { useBlockchainCollectionStats } from "@/hooks/useBlockchainCollectionStats";
+import { useAllCollectionStats } from "@/hooks/useAllCollectionStats";
 import { useNavigate } from "react-router-dom";
 import { FloorPriceChart } from "@/components/charts/FloorPriceChart";
 
 type Timeframe = '24h' | '3d' | '7d';
 
 export function CreatorsCarousel() {
-  const { data: collections, isLoading } = useBlockchainCollectionStats();
+  const { data: collections, isLoading } = useAllCollectionStats();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [timeframe] = useState<Timeframe>('24h');
   const navigate = useNavigate();
