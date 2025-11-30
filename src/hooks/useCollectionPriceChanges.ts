@@ -9,17 +9,33 @@ export interface CollectionPriceChange {
 }
 
 /**
- * Fast, lightweight hook to fetch only price changes for collections
- * Much faster than useCollectionStatistics() which does full stats calculation
+ * Hook to fetch price changes for collections from the database
+ * Returns a Map for fast lookups by collection address
  */
 export function useCollectionPriceChanges() {
-  // TODO: Implement get_collection_price_changes database function
-  // For now, return empty map
   return useQuery({
     queryKey: ['collection-price-changes'],
     queryFn: async () => {
-      return new Map<string, CollectionPriceChange>();
+      const { data, error } = await supabase.rpc('get_collection_price_changes');
+      
+      if (error) {
+        console.error('Error fetching collection price changes:', error);
+        // Return empty map on error instead of throwing
+        return new Map<string, CollectionPriceChange>();
+      }
+      
+      // Create a Map for O(1) lookups
+      const priceChangesMap = new Map<string, CollectionPriceChange>();
+      
+      if (data && Array.isArray(data)) {
+        data.forEach((item: CollectionPriceChange) => {
+          priceChangesMap.set(item.collection_address.toLowerCase(), item);
+        });
+      }
+      
+      return priceChangesMap;
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchInterval: 5 * 60 * 1000, // Refetch every 5 minutes
   });
 }
