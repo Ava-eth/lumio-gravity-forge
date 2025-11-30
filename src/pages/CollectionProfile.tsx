@@ -382,196 +382,195 @@ const CollectionProfile = () => {
           <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-transparent" />
         </div>
 
-        {/* Collection Info Section */}
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 -mt-20 relative z-10">
-          <div className="flex flex-col md:flex-row gap-6 items-start">
-            {/* Collection Avatar */}
-            <div className="w-28 h-28 md:w-32 md:h-32 rounded-xl overflow-hidden border-4 border-background shadow-xl flex-shrink-0 bg-card">
-              {collectionImage && !imageError ? (
-                <img
-                  src={collectionImage}
-                  alt={collection.collection_name}
-                  className="w-full h-full object-cover"
-                  onError={() => setImageError(true)}
-                />
-              ) : (
-                <div className="w-full h-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
-                  <Package className="w-12 h-12 text-muted-foreground" />
-                </div>
-              )}
-            </div>
-
-            {/* Collection Details */}
-            <div className="flex-1 space-y-1">
-              {/* Name and Actions Row */}
-              <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-3xl md:text-4xl font-bold text-foreground">
-                  {collection.collection_name}
-                </h1>
-                {collection.is_verified && (
-                  <img src="https://imgur.com/2OGgRaf.png" alt="Verified" className="h-7 w-7" />
+        {/* Sticky Collection Info + Tabs Section */}
+        <div className="sticky top-16 z-40 bg-background border-b border-border/50">
+          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div className="flex flex-col md:flex-row gap-4 items-start">
+              {/* Collection Avatar */}
+              <div className="w-24 h-24 md:w-28 md:h-28 rounded-xl overflow-hidden border-2 border-border shadow-lg flex-shrink-0 bg-card">
+                {collectionImage && !imageError ? (
+                  <img
+                    src={collectionImage}
+                    alt={collection.collection_name}
+                    className="w-full h-full object-cover"
+                    onError={() => setImageError(true)}
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
+                    <Package className="w-10 h-10 text-muted-foreground" />
+                  </div>
                 )}
-                <div className="flex items-center gap-1 ml-auto">
-                  <Button variant="ghost" size="icon" onClick={handleCopyAddress} className="h-9 w-9">
-                    {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
-                  </Button>
-                  <Button variant="ghost" size="icon" onClick={handleShare} className="h-9 w-9">
-                    <Share2 className="w-4 h-4" />
-                  </Button>
-                  <Button variant="ghost" size="icon" className="h-9 w-9">
-                    <Info className="w-4 h-4" />
-                  </Button>
+              </div>
+
+              {/* Collection Details */}
+              <div className="flex-1 min-w-0">
+                {/* Name and Actions Row */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-2xl md:text-3xl font-bold text-foreground truncate">
+                    {collection.collection_name}
+                  </h1>
+                  {collection.is_verified && (
+                    <img src="https://imgur.com/2OGgRaf.png" alt="Verified" className="h-6 w-6" />
+                  )}
+                  <div className="flex items-center gap-1 ml-auto">
+                    <Button variant="ghost" size="icon" onClick={handleCopyAddress} className="h-8 w-8">
+                      {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={handleShare} className="h-8 w-8">
+                      <Share2 className="w-4 h-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                      <Info className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </div>
-              </div>
 
-              {/* Creator Row */}
-              <div className="flex items-center gap-1.5 -mt-0.5">
-                <span className="text-foreground font-medium">
-                  {'collection_type' in collection && collection.collection_type === 'external' ? 'Gravity' : 'Lumio'}
-                </span>
-                <img src={verifiedBadge} alt="Verified Creator" className="h-5 w-5" />
-              </div>
+                {/* Creator Row */}
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span className="text-foreground font-medium text-sm">
+                    {'collection_type' in collection && collection.collection_type === 'external' ? 'Gravity' : 'Lumio'}
+                  </span>
+                  <img src={verifiedBadge} alt="Verified Creator" className="h-4 w-4" />
+                </div>
 
-              {/* Tags Row */}
-              <div className="flex flex-wrap items-center gap-2 pt-2">
-                <Badge variant="secondary" className="text-xs px-2 py-1 bg-foreground/10 border-foreground/20">
-                  <Package className="w-3 h-3 mr-1" />
-                  {collection.total_supply?.toLocaleString() || 0}
-                </Badge>
-                <Badge variant="secondary" className="text-xs px-2 py-1 bg-foreground/10 border-foreground/20">
-                  <Tag className="w-3 h-3 mr-1" />
-                  {listedCount} Listed
-                </Badge>
-              </div>
+                {/* Tags Row */}
+                <div className="flex flex-wrap items-center gap-2 mt-2">
+                  <Badge variant="secondary" className="text-xs px-2 py-0.5 bg-foreground/10 border-foreground/20">
+                    <Package className="w-3 h-3 mr-1" />
+                    {collection.total_supply?.toLocaleString() || 0}
+                  </Badge>
+                  <Badge variant="secondary" className="text-xs px-2 py-0.5 bg-foreground/10 border-foreground/20">
+                    <Tag className="w-3 h-3 mr-1" />
+                    {listedCount} Listed
+                  </Badge>
+                </div>
 
-              {/* Stats Row */}
-              <div className="flex flex-wrap items-center gap-6 md:gap-10 pt-4">
-                <div className="space-y-1">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Floor Price</p>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xl font-bold text-foreground">
-                      {calculatedFloorPrice > 0 ? `${calculatedFloorPrice.toFixed(3)}` : "—"}
-                    </span>
-                    <span className="text-sm text-muted-foreground">G</span>
-                    {floorListing && (
-                      <>
-                        {floorListingSource === 'external' && 'list_id' in floorListing && floorListing.list_id && (
-                          <BuyNFTDialog
-                            listId={String(floorListing.list_id)}
-                            price={String(floorListing.price)}
-                            payToken="0x0000000000000000000000000000000000000000"
-                            maxAmount={1}
-                            sellerAddress={floorListing.seller_address}
-                          >
-                            <Button size="sm" variant="secondary" className="ml-2 h-7">
+                {/* Stats Row */}
+                <div className="flex flex-wrap items-center gap-4 md:gap-8 mt-3">
+                  <div>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Floor Price</p>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-lg font-bold text-foreground">
+                        {calculatedFloorPrice > 0 ? `${calculatedFloorPrice.toFixed(3)}` : "—"}
+                      </span>
+                      <span className="text-xs text-muted-foreground">G</span>
+                      {floorListing && (
+                        <>
+                          {floorListingSource === 'external' && 'list_id' in floorListing && floorListing.list_id && (
+                            <BuyNFTDialog
+                              listId={String(floorListing.list_id)}
+                              price={String(floorListing.price)}
+                              payToken="0x0000000000000000000000000000000000000000"
+                              maxAmount={1}
+                              sellerAddress={floorListing.seller_address}
+                            >
+                              <Button size="sm" variant="secondary" className="ml-1 h-6 text-xs">
+                                <ShoppingCart className="w-3 h-3 mr-1" />
+                                Buy
+                              </Button>
+                            </BuyNFTDialog>
+                          )}
+                          {floorListingSource === 'external' && !floorListing.list_id && 'token_id' in floorListing && (
+                            <Button 
+                              size="sm" 
+                              variant="secondary"
+                              className="ml-1 h-6 text-xs"
+                              onClick={() => navigate(`/nft/${floorListing.collection_address}/${floorListing.token_id}`)}
+                            >
                               <ShoppingCart className="w-3 h-3 mr-1" />
                               Buy
                             </Button>
-                          </BuyNFTDialog>
-                        )}
-                        {floorListingSource === 'external' && !floorListing.list_id && 'token_id' in floorListing && (
-                          <Button 
-                            size="sm" 
-                            variant="secondary"
-                            className="ml-2 h-7"
-                            onClick={() => navigate(`/nft/${floorListing.collection_address}/${floorListing.token_id}`)}
-                          >
-                            <ShoppingCart className="w-3 h-3 mr-1" />
-                            Buy
-                          </Button>
-                        )}
-                        {floorListingSource === 'lumio' && 'contract_address' in floorListing && (
-                          <Button 
-                            size="sm" 
-                            variant="secondary"
-                            className="ml-2 h-7"
-                            onClick={() => navigate(`/nft/${floorListing.contract_address}/${floorListing.token_id}`)}
-                          >
-                            <ShoppingCart className="w-3 h-3 mr-1" />
-                            Buy
-                          </Button>
-                        )}
-                      </>
-                    )}
+                          )}
+                          {floorListingSource === 'lumio' && 'contract_address' in floorListing && (
+                            <Button 
+                              size="sm" 
+                              variant="secondary"
+                              className="ml-1 h-6 text-xs"
+                              onClick={() => navigate(`/nft/${floorListing.contract_address}/${floorListing.token_id}`)}
+                            >
+                              <ShoppingCart className="w-3 h-3 mr-1" />
+                              Buy
+                            </Button>
+                          )}
+                        </>
+                      )}
+                    </div>
                   </div>
-                </div>
 
-                <div className="space-y-1">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Total Volume</p>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xl font-bold text-foreground">
-                      {totalVolume > 0 ? totalVolume.toFixed(2) : "—"}
-                    </span>
-                    <span className="text-sm text-muted-foreground">G</span>
+                  <div>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Total Volume</p>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-lg font-bold text-foreground">
+                        {totalVolume > 0 ? totalVolume.toFixed(2) : "—"}
+                      </span>
+                      <span className="text-xs text-muted-foreground">G</span>
+                    </div>
                   </div>
-                </div>
 
-                <div className="space-y-1">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Owners (Unique)</p>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xl font-bold text-foreground">
-                      {collection.total_holders?.toLocaleString() || "—"}
-                    </span>
-                    {holdersPercentage && (
-                      <span className="text-sm text-muted-foreground">({holdersPercentage}%)</span>
-                    )}
+                  <div>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Owners (Unique)</p>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-lg font-bold text-foreground">
+                        {collection.total_holders?.toLocaleString() || "—"}
+                      </span>
+                      {holdersPercentage && (
+                        <span className="text-xs text-muted-foreground">({holdersPercentage}%)</span>
+                      )}
+                    </div>
                   </div>
-                </div>
 
-                {/* Follow Button */}
-                {address && (
-                  <Button
-                    variant={isFollowing ? "outline" : "default"}
-                    size="sm"
-                    onClick={handleFollowToggle}
-                    disabled={isFollowingMutation || isUnfollowing}
-                    className="ml-auto"
-                  >
-                    {isFollowing ? (
-                      <>
-                        <UserMinus className="w-4 h-4 mr-2" />
-                        Following
-                      </>
-                    ) : (
-                      <>
-                        <UserPlus className="w-4 h-4 mr-2" />
-                        Follow
-                      </>
-                    )}
-                  </Button>
-                )}
+                  {/* Follow Button */}
+                  {address && (
+                    <Button
+                      variant={isFollowing ? "outline" : "default"}
+                      size="sm"
+                      onClick={handleFollowToggle}
+                      disabled={isFollowingMutation || isUnfollowing}
+                      className="ml-auto h-8"
+                    >
+                      {isFollowing ? (
+                        <>
+                          <UserMinus className="w-4 h-4 mr-1" />
+                          Following
+                        </>
+                      ) : (
+                        <>
+                          <UserPlus className="w-4 h-4 mr-1" />
+                          Follow
+                        </>
+                      )}
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
 
-        </div>
-
-        {/* Sticky Section - Tabs and Filters */}
-        <div className="sticky top-16 z-40 bg-background/95 backdrop-blur-md border-b border-border/50">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4">
-            <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="bg-transparent border-b border-border rounded-none w-full justify-start gap-2 h-auto p-0 pb-3">
-                {[
-                  { value: 'items', icon: LayoutGrid, label: 'Items' },
-                  { value: 'activity', icon: Activity, label: 'Activity' },
-                  { value: 'analytics', icon: BarChart3, label: 'Analytics' },
-                ].map(tab => (
-                  <button
-                    key={tab.value}
-                    onClick={() => setActiveTab(tab.value)}
-                    className={cn(
-                      "flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl transition-colors",
-                      activeTab === tab.value
-                        ? "bg-foreground text-background"
-                        : "border border-border hover:bg-muted/50 text-foreground"
-                    )}
-                  >
-                    <tab.icon className="w-4 h-4" />
-                    {tab.label}
-                  </button>
-                ))}
-              </TabsList>
-            </Tabs>
+            {/* Tabs */}
+            <div className="mt-4 pt-3 border-t border-border/30">
+              <Tabs value={activeTab} onValueChange={setActiveTab}>
+                <TabsList className="bg-transparent rounded-none w-full justify-start gap-2 h-auto p-0">
+                  {[
+                    { value: 'items', icon: LayoutGrid, label: 'Items' },
+                    { value: 'activity', icon: Activity, label: 'Activity' },
+                    { value: 'analytics', icon: BarChart3, label: 'Analytics' },
+                  ].map(tab => (
+                    <button
+                      key={tab.value}
+                      onClick={() => setActiveTab(tab.value)}
+                      className={cn(
+                        "flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg transition-colors",
+                        activeTab === tab.value
+                          ? "bg-foreground text-background"
+                          : "border border-border hover:bg-muted/50 text-foreground"
+                      )}
+                    >
+                      <tab.icon className="w-4 h-4" />
+                      {tab.label}
+                    </button>
+                  ))}
+                </TabsList>
+              </Tabs>
+            </div>
           </div>
         </div>
 
