@@ -21,7 +21,7 @@ function SectionHeader({
   return <div className="flex items-center justify-between mb-4">
       <div className="flex items-center gap-2">
         
-        <h3 className="text-lg font-semibold text-foreground">{title}</h3>
+        <h3 className="text-2xl font-bold text-foreground drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">{title}</h3>
       </div>
       <button onClick={() => navigate(viewAllLink)} className="text-sm text-primary hover:text-primary/80 flex items-center gap-1 transition-colors">
         View All <ChevronRight className="w-4 h-4" />
@@ -165,7 +165,7 @@ export function FeaturedCarousel() {
     if (!collections) return [];
     return [...collections].filter(c => typeof c.floor_price === 'number' && c.floor_price > 0).sort((a, b) => (b.floor_price || 0) - (a.floor_price || 0)).slice(0, 12);
   }, [collections]);
-  return <section className="container px-4 mx-auto py-6 space-y-10">
+  return <section className="container px-4 mx-auto py-4 space-y-6">
       {/* Collection Types */}
       <div>
         <SectionHeader icon={Palette} title="Types" viewAllLink="/collections" />
