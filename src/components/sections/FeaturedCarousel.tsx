@@ -165,7 +165,7 @@ export function FeaturedCarousel() {
     if (!collections) return [];
     return [...collections].filter(c => typeof c.floor_price === 'number' && c.floor_price > 0).sort((a, b) => (b.floor_price || 0) - (a.floor_price || 0)).slice(0, 12);
   }, [collections]);
-  return <section className="relative py-6 px-4 max-w-7xl mx-auto space-y-10">
+  return <section className="container px-4 mx-auto py-6 space-y-10">
       {/* Collection Types */}
       <div>
         <SectionHeader icon={Palette} title="Types" viewAllLink="/collections" />
