@@ -6,7 +6,7 @@ import { useCollectionPriceChanges } from "@/hooks/useCollectionPriceChanges";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
-import { Star, TrendingUp, Flame, ChevronUp, ChevronDown, X, LayoutGrid, List, Heart } from "lucide-react";
+import { Star, Trophy, Flame, ChevronUp, ChevronDown, X, LayoutGrid, List } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -33,9 +33,9 @@ const TIME_PERIODS = [
 
 // Tabs
 const TABS = [
-  { label: "Top", icon: TrendingUp, value: "top" },
+  { label: "Top", icon: Trophy, value: "top" },
   { label: "Trending", icon: Flame, value: "trending" },
-  { label: "Watchlist", icon: Heart, value: "watchlist" },
+  { label: "Watchlist", icon: Star, value: "watchlist" },
 ];
 
 type SortField = "floor_price" | "change" | "volume" | "sales" | "owners";
@@ -218,16 +218,19 @@ const Collections = () => {
                   {/* Tabs */}
                   <div className="flex items-center gap-2">
                     {TABS.map((tab) => (
-                      <Button
+                      <button
                         key={tab.value}
-                        variant={activeTab === tab.value ? "default" : "ghost"}
-                        size="sm"
-                        className="gap-2"
+                        className={cn(
+                          "inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors",
+                          activeTab === tab.value
+                            ? "bg-foreground text-background"
+                            : "bg-transparent border border-border hover:bg-muted/50 text-foreground"
+                        )}
                         onClick={() => setActiveTab(tab.value)}
                       >
                         <tab.icon className="w-4 h-4" />
-                        {tab.label}
-                      </Button>
+                        <span>{tab.label}</span>
+                      </button>
                     ))}
                   </div>
 
@@ -402,8 +405,8 @@ const Collections = () => {
                                   className="w-10 h-10 rounded-lg object-cover"
                                 />
                               ) : (
-                                <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
-                                  <TrendingUp className="w-5 h-5 text-muted-foreground" />
+                              <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
+                                  <LayoutGrid className="w-5 h-5 text-muted-foreground" />
                                 </div>
                               )}
                               <div className="flex items-center gap-2 min-w-0">
@@ -532,7 +535,7 @@ const Collections = () => {
                             />
                           ) : (
                             <div className="w-full h-48 bg-primary/20 flex items-center justify-center">
-                              <TrendingUp className="w-12 h-12 text-muted-foreground" />
+                              <LayoutGrid className="w-12 h-12 text-muted-foreground" />
                             </div>
                           )}
                           <div className="p-4 space-y-2">
