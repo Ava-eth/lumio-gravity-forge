@@ -13,6 +13,7 @@ import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { formatEther, parseEther } from "viem";
 import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { MarketplaceAuctionCard } from "@/components/marketplace/MarketplaceAuctionCard";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
@@ -167,27 +168,42 @@ export default function Marketplace() {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-4 mb-6">
-          <Button
-            variant={activeTab === "all" ? "default" : "outline"}
+        <div className="flex gap-2 mb-6">
+          <button
+            className={cn(
+              "inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors",
+              activeTab === "all"
+                ? "bg-foreground text-background"
+                : "bg-transparent border border-border hover:bg-muted/50 text-foreground"
+            )}
             onClick={() => setActiveTab("all")}
           >
             All Items ({listings.length + auctions.length})
-          </Button>
-          <Button
-            variant={activeTab === "listings" ? "default" : "outline"}
+          </button>
+          <button
+            className={cn(
+              "inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors",
+              activeTab === "listings"
+                ? "bg-foreground text-background"
+                : "bg-transparent border border-border hover:bg-muted/50 text-foreground"
+            )}
             onClick={() => setActiveTab("listings")}
           >
-            <ShoppingCart className="w-4 h-4 mr-2" />
+            <ShoppingCart className="w-4 h-4" />
             Buy Now ({listings.length})
-          </Button>
-          <Button
-            variant={activeTab === "auctions" ? "default" : "outline"}
+          </button>
+          <button
+            className={cn(
+              "inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors",
+              activeTab === "auctions"
+                ? "bg-foreground text-background"
+                : "bg-transparent border border-border hover:bg-muted/50 text-foreground"
+            )}
             onClick={() => setActiveTab("auctions")}
           >
-            <Gavel className="w-4 h-4 mr-2" />
+            <Gavel className="w-4 h-4" />
             Auctions ({auctions.length})
-          </Button>
+          </button>
         </div>
 
         {/* Auto-sync indicator */}
