@@ -401,7 +401,7 @@ const CollectionProfile = () => {
             </div>
 
             {/* Collection Details */}
-            <div className="flex-1 space-y-3">
+            <div className="flex-1 space-y-2">
               {/* Name and Actions Row */}
               <div className="flex flex-wrap items-center gap-3">
                 <h1 className="text-3xl md:text-4xl font-bold text-foreground">
@@ -421,6 +421,14 @@ const CollectionProfile = () => {
                     <Info className="w-4 h-4" />
                   </Button>
                 </div>
+              </div>
+
+              {/* Creator Row */}
+              <div className="flex items-center gap-1.5">
+                <span className="text-foreground font-medium">
+                  {'collection_type' in collection && collection.collection_type === 'external' ? 'Gravity' : 'Lumio'}
+                </span>
+                <img src="https://imgur.com/2OGgRaf.png" alt="Verified" className="h-5 w-5" />
               </div>
 
               {/* Tags Row */}
