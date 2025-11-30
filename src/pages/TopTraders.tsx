@@ -333,7 +333,7 @@ export default function TopTraders() {
               </CardTitle>
               
               <Tabs value={selectedMetric} onValueChange={(v) => setSelectedMetric(v as LeaderboardMetric)}>
-                <TabsList className="grid grid-cols-3 md:grid-cols-6 h-auto">
+                <TabsList className="grid grid-cols-4 md:grid-cols-7 h-auto gap-1">
                   {(Object.keys(metricConfig) as LeaderboardMetric[]).map((metric) => (
                     <TabsTrigger 
                       key={metric} 
