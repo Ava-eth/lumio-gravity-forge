@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 
 const API_BASE = 'https://lumio-bot-production.up.railway.app';
 
@@ -53,9 +54,45 @@ export function useMarketplaceLeaderboard(metric: LeaderboardMetric = 'sales', l
   return useQuery({
     queryKey: ['marketplace-leaderboard', metric, limit],
     queryFn: async (): Promise<LeaderboardResponse> => {
+      // Fetch leaderboard from external API
       const response = await fetch(`${API_BASE}/api/marketplace/leaderboard?metric=${metric}&limit=${limit}`);
       if (!response.ok) throw new Error('Failed to fetch leaderboard');
-      return response.json();
+      const data: LeaderboardResponse = await response.json();
+      
+      // Get wallet addresses from leaderboard
+      const walletAddresses = data.leaderboard.map(user => user.wallet_address.toLowerCase());
+      
+      if (walletAddresses.length === 0) return data;
+      
+      // Fetch avatar URLs from local database
+      const { data: users } = await supabase
+        .from('users')
+        .select('wallet_address, avatar_url, display_name')
+        .in('wallet_address', walletAddresses);
+      
+      // Create a map for quick lookup
+      const userMap = new Map<string, { avatar_url: string | null; display_name: string | null }>();
+      users?.forEach(user => {
+        userMap.set(user.wallet_address.toLowerCase(), {
+          avatar_url: user.avatar_url,
+          display_name: user.display_name
+        });
+      });
+      
+      // Enrich leaderboard data with avatar URLs
+      const enrichedLeaderboard = data.leaderboard.map(user => {
+        const localUser = userMap.get(user.wallet_address.toLowerCase());
+        return {
+          ...user,
+          avatar_url: localUser?.avatar_url || user.avatar_url || null,
+          display_name: localUser?.display_name || user.display_name || null
+        };
+      });
+      
+      return {
+        ...data,
+        leaderboard: enrichedLeaderboard
+      };
     },
     staleTime: 30000,
     refetchInterval: 30000,
