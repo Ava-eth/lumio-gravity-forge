@@ -19,6 +19,7 @@ export interface LeaderboardUser {
   user_id: string;
   wallet_address: string;
   display_name: string | null;
+  avatar_url: string | null;
   metric_value: number;
   total_mints: number;
   total_purchases: number;
