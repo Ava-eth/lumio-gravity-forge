@@ -1,7 +1,6 @@
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Music, Palette, Box, Video, Flame, Clock, Crown, ChevronRight } from "lucide-react";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -13,6 +12,25 @@ import {
 } from "@/components/ui/carousel";
 import { useAllCollectionStats } from "@/hooks/useAllCollectionStats";
 import { useMarketplaceLeaderboard } from "@/hooks/useMarketplaceAPI";
+
+function SectionHeader({ icon: Icon, title, viewAllLink }: { icon: React.ComponentType<{ className?: string }>; title: string; viewAllLink: string }) {
+  const navigate = useNavigate();
+  
+  return (
+    <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center gap-2">
+        <Icon className="w-5 h-5 text-primary" />
+        <h3 className="text-lg font-semibold text-foreground">{title}</h3>
+      </div>
+      <button 
+        onClick={() => navigate(viewAllLink)}
+        className="text-sm text-primary hover:text-primary/80 flex items-center gap-1 transition-colors"
+      >
+        View All <ChevronRight className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}
 
 // Collection type categories with icons
 const COLLECTION_TYPES = [
@@ -143,20 +161,15 @@ function SkeletonCard() {
 }
 
 export function FeaturedCarousel() {
-  const [activeTab, setActiveTab] = useState("types");
-  const navigate = useNavigate();
-  
   const { data: collections, isLoading: collectionsLoading } = useAllCollectionStats();
   const { data: leaderboardData, isLoading: leaderboardLoading } = useMarketplaceLeaderboard("earned", 12);
   const leaderboard = leaderboardData?.leaderboard || [];
 
-  // New collections - sort by most recent (placeholder: use all and take first 12)
   const newCollections = useMemo(() => {
     if (!collections) return [];
     return collections.slice(0, 12);
   }, [collections]);
 
-  // Hot collections - sort by floor price (highest first)
   const hotCollections = useMemo(() => {
     if (!collections) return [];
     return [...collections]
@@ -166,120 +179,94 @@ export function FeaturedCarousel() {
   }, [collections]);
 
   return (
-    <section className="relative py-6 px-4 max-w-7xl mx-auto">
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <div className="flex items-center justify-between mb-6">
-          <TabsList className="bg-primary/10 border border-primary/20">
-            <TabsTrigger value="types" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              <Palette className="w-4 h-4 mr-2" />
-              Types
-            </TabsTrigger>
-            <TabsTrigger value="new" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              <Clock className="w-4 h-4 mr-2" />
-              New
-            </TabsTrigger>
-            <TabsTrigger value="hot" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              <Flame className="w-4 h-4 mr-2" />
-              Hot
-            </TabsTrigger>
-            <TabsTrigger value="sellers" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              <Crown className="w-4 h-4 mr-2" />
-              Top Sellers
-            </TabsTrigger>
-          </TabsList>
-          
-          <button 
-            onClick={() => navigate(activeTab === 'sellers' ? '/top-traders' : '/collections')}
-            className="text-sm text-primary hover:text-primary/80 flex items-center gap-1 transition-colors"
-          >
-            View All <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
+    <section className="relative py-6 px-4 max-w-7xl mx-auto space-y-10">
+      {/* Collection Types */}
+      <div>
+        <SectionHeader icon={Palette} title="Types" viewAllLink="/collections" />
+        <Carousel opts={{ align: "start", loop: true }} className="w-full">
+          <CarouselContent className="-ml-4">
+            {COLLECTION_TYPES.map((type) => (
+              <CarouselItem key={type.id} className="pl-4 basis-1/2 md:basis-1/3 lg:basis-1/5">
+                <CollectionTypeCard type={type} />
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+          <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-border hover:bg-background/80" />
+          <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-border hover:bg-background/80" />
+        </Carousel>
+      </div>
 
-        {/* Collection Types - Banner Height */}
-        <TabsContent value="types" className="mt-0">
+      {/* New Collections */}
+      <div>
+        <SectionHeader icon={Clock} title="New" viewAllLink="/collections" />
+        {collectionsLoading ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
+          </div>
+        ) : newCollections.length > 0 ? (
           <Carousel opts={{ align: "start", loop: true }} className="w-full">
             <CarouselContent className="-ml-4">
-              {COLLECTION_TYPES.map((type) => (
-                <CarouselItem key={type.id} className="pl-4 basis-1/2 md:basis-1/3 lg:basis-1/5">
-                  <CollectionTypeCard type={type} />
+              {newCollections.map((collection) => (
+                <CarouselItem key={collection.collection_address} className="pl-4 basis-1/2 md:basis-1/3 lg:basis-1/4">
+                  <CollectionCard collection={collection} />
                 </CarouselItem>
               ))}
             </CarouselContent>
-            <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
-            <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
+            <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-border hover:bg-background/80" />
+            <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-border hover:bg-background/80" />
           </Carousel>
-        </TabsContent>
+        ) : (
+          <p className="text-center text-muted-foreground py-8">No new collections found.</p>
+        )}
+      </div>
 
-        {/* New Collections */}
-        <TabsContent value="new" className="mt-0">
-          {collectionsLoading ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
-            </div>
-          ) : newCollections.length > 0 ? (
-            <Carousel opts={{ align: "start", loop: true }} className="w-full">
-              <CarouselContent className="-ml-4">
-                {newCollections.map((collection) => (
-                  <CarouselItem key={collection.collection_address} className="pl-4 basis-1/2 md:basis-1/3 lg:basis-1/4">
-                    <CollectionCard collection={collection} />
-                  </CarouselItem>
-                ))}
-              </CarouselContent>
-              <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
-              <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
-            </Carousel>
-          ) : (
-            <p className="text-center text-muted-foreground py-8">No new collections found.</p>
-          )}
-        </TabsContent>
+      {/* Hot Collections */}
+      <div>
+        <SectionHeader icon={Flame} title="Hot" viewAllLink="/collections" />
+        {collectionsLoading ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
+          </div>
+        ) : hotCollections.length > 0 ? (
+          <Carousel opts={{ align: "start", loop: true }} className="w-full">
+            <CarouselContent className="-ml-4">
+              {hotCollections.map((collection, index) => (
+                <CarouselItem key={collection.collection_address} className="pl-4 basis-1/2 md:basis-1/3 lg:basis-1/4">
+                  <CollectionCard collection={collection} rank={index + 1} />
+                </CarouselItem>
+              ))}
+            </CarouselContent>
+            <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-border hover:bg-background/80" />
+            <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-border hover:bg-background/80" />
+          </Carousel>
+        ) : (
+          <p className="text-center text-muted-foreground py-8">No hot collections found.</p>
+        )}
+      </div>
 
-        {/* Hot Collections */}
-        <TabsContent value="hot" className="mt-0">
-          {collectionsLoading ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
-            </div>
-          ) : hotCollections.length > 0 ? (
-            <Carousel opts={{ align: "start", loop: true }} className="w-full">
-              <CarouselContent className="-ml-4">
-                {hotCollections.map((collection, index) => (
-                  <CarouselItem key={collection.collection_address} className="pl-4 basis-1/2 md:basis-1/3 lg:basis-1/4">
-                    <CollectionCard collection={collection} rank={index + 1} />
-                  </CarouselItem>
-                ))}
-              </CarouselContent>
-              <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
-              <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
-            </Carousel>
-          ) : (
-            <p className="text-center text-muted-foreground py-8">No hot collections found.</p>
-          )}
-        </TabsContent>
-
-        {/* Top Sellers */}
-        <TabsContent value="sellers" className="mt-0">
-          {leaderboardLoading ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
-            </div>
-          ) : leaderboard && leaderboard.length > 0 ? (
-            <Carousel opts={{ align: "start", loop: true }} className="w-full">
-              <CarouselContent className="-ml-4">
-                {leaderboard.map((seller) => (
-                  <CarouselItem key={seller.wallet_address} className="pl-4 basis-1/2 md:basis-1/3 lg:basis-1/4">
-                    <TopSellerCard seller={seller} rank={seller.rank} />
-                  </CarouselItem>
-                ))}
-              </CarouselContent>
-              <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
-              <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
-            </Carousel>
-          ) : (
-            <p className="text-center text-muted-foreground py-8">No top sellers data available.</p>
-          )}
-        </TabsContent>
-      </Tabs>
+      {/* Top Sellers */}
+      <div>
+        <SectionHeader icon={Crown} title="Top Sellers" viewAllLink="/top-traders" />
+        {leaderboardLoading ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
+          </div>
+        ) : leaderboard && leaderboard.length > 0 ? (
+          <Carousel opts={{ align: "start", loop: true }} className="w-full">
+            <CarouselContent className="-ml-4">
+              {leaderboard.map((seller) => (
+                <CarouselItem key={seller.wallet_address} className="pl-4 basis-1/2 md:basis-1/3 lg:basis-1/4">
+                  <TopSellerCard seller={seller} rank={seller.rank} />
+                </CarouselItem>
+              ))}
+            </CarouselContent>
+            <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-border hover:bg-background/80" />
+            <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-border hover:bg-background/80" />
+          </Carousel>
+        ) : (
+          <p className="text-center text-muted-foreground py-8">No top sellers data available.</p>
+        )}
+      </div>
     </section>
   );
 }
