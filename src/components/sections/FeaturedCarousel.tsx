@@ -186,7 +186,7 @@ export function FeaturedCarousel() {
       <div>
         <DragCarousel>
           {COLLECTION_TYPES.map(type => (
-            <DragCarouselItem key={type.id} className="w-[calc(50%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(20%-13px)]">
+            <DragCarouselItem key={type.id} className="min-w-[150px] sm:min-w-[160px] md:min-w-[180px]">
               <CollectionTypeCard type={type} />
             </DragCarouselItem>
           ))}
@@ -203,7 +203,7 @@ export function FeaturedCarousel() {
         ) : newCollections.length > 0 ? (
           <DragCarousel>
             {newCollections.map(collection => (
-              <DragCarouselItem key={collection.collection_address} className="w-[calc(50%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]">
+              <DragCarouselItem key={collection.collection_address} className="min-w-[200px] sm:min-w-[220px] md:min-w-[240px] lg:min-w-[260px]">
                 <CollectionCard collection={collection} />
               </DragCarouselItem>
             ))}
@@ -223,7 +223,7 @@ export function FeaturedCarousel() {
         ) : hotCollections.length > 0 ? (
           <DragCarousel>
             {hotCollections.map((collection, index) => (
-              <DragCarouselItem key={collection.collection_address} className="w-[calc(50%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]">
+              <DragCarouselItem key={collection.collection_address} className="min-w-[200px] sm:min-w-[220px] md:min-w-[240px] lg:min-w-[260px]">
                 <CollectionCard collection={collection} rank={index + 1} />
               </DragCarouselItem>
             ))}
@@ -243,7 +243,7 @@ export function FeaturedCarousel() {
         ) : leaderboard && leaderboard.length > 0 ? (
           <DragCarousel>
             {leaderboard.map(seller => (
-              <DragCarouselItem key={seller.wallet_address} className="w-[calc(50%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]">
+              <DragCarouselItem key={seller.wallet_address} className="min-w-[200px] sm:min-w-[220px] md:min-w-[240px] lg:min-w-[260px]">
                 <TopSellerCard seller={seller} rank={seller.rank} />
               </DragCarouselItem>
             ))}
