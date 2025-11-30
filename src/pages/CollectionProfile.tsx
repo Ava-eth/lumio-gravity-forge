@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { cn } from "@/lib/utils";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { useAllCollectionStats } from "@/hooks/useAllCollectionStats";
@@ -545,28 +546,26 @@ const CollectionProfile = () => {
 
           {/* Tabs Section */}
           <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-8">
-            <TabsList className="bg-transparent border-b border-border rounded-none w-full justify-start gap-2 h-auto p-0">
-              <TabsTrigger 
-                value="items" 
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3"
-              >
-                <LayoutGrid className="w-4 h-4 mr-2" />
-                Items
-              </TabsTrigger>
-              <TabsTrigger 
-                value="activity" 
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3"
-              >
-                <Activity className="w-4 h-4 mr-2" />
-                Activity
-              </TabsTrigger>
-              <TabsTrigger 
-                value="analytics" 
-                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3"
-              >
-                <BarChart3 className="w-4 h-4 mr-2" />
-                Analytics
-              </TabsTrigger>
+            <TabsList className="bg-transparent border-b border-border rounded-none w-full justify-start gap-2 h-auto p-0 pb-3">
+              {[
+                { value: 'items', icon: LayoutGrid, label: 'Items' },
+                { value: 'activity', icon: Activity, label: 'Activity' },
+                { value: 'analytics', icon: BarChart3, label: 'Analytics' },
+              ].map(tab => (
+                <button
+                  key={tab.value}
+                  onClick={() => setActiveTab(tab.value)}
+                  className={cn(
+                    "flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl transition-colors",
+                    activeTab === tab.value
+                      ? "bg-foreground text-background"
+                      : "border border-border hover:bg-muted/50 text-foreground"
+                  )}
+                >
+                  <tab.icon className="w-4 h-4" />
+                  {tab.label}
+                </button>
+              ))}
             </TabsList>
 
             {/* Items Tab */}
@@ -574,31 +573,21 @@ const CollectionProfile = () => {
               {/* Filter Bar */}
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-6">
                 {/* Filter Toggle */}
-                <div className="flex items-center gap-1 bg-card border border-border rounded-lg p-1">
-                  <Button
-                    variant={filterMode === "all" ? "secondary" : "ghost"}
-                    size="sm"
-                    onClick={() => setFilterMode("all")}
-                    className="h-8"
-                  >
-                    All
-                  </Button>
-                  <Button
-                    variant={filterMode === "listed" ? "secondary" : "ghost"}
-                    size="sm"
-                    onClick={() => setFilterMode("listed")}
-                    className="h-8"
-                  >
-                    Listed
-                  </Button>
-                  <Button
-                    variant={filterMode === "unlisted" ? "secondary" : "ghost"}
-                    size="sm"
-                    onClick={() => setFilterMode("unlisted")}
-                    className="h-8"
-                  >
-                    Unlisted
-                  </Button>
+                <div className="flex items-center gap-1 bg-card border border-border rounded-xl p-1">
+                  {(['all', 'listed', 'unlisted'] as const).map(mode => (
+                    <button
+                      key={mode}
+                      onClick={() => setFilterMode(mode)}
+                      className={cn(
+                        "px-3 py-1.5 text-sm font-medium rounded-lg transition-colors capitalize",
+                        filterMode === mode
+                          ? "bg-foreground text-background"
+                          : "hover:bg-muted/50 text-foreground"
+                      )}
+                    >
+                      {mode === 'all' ? 'All' : mode === 'listed' ? 'Listed' : 'Unlisted'}
+                    </button>
+                  ))}
                 </div>
 
                 {/* Search */}
@@ -626,23 +615,29 @@ const CollectionProfile = () => {
                   </Select>
 
                   {/* View Mode */}
-                  <div className="flex items-center border border-border rounded-lg">
-                    <Button
-                      variant={viewMode === "grid" ? "secondary" : "ghost"}
-                      size="icon"
+                  <div className="flex items-center border border-border rounded-xl overflow-hidden">
+                    <button
                       onClick={() => setViewMode("grid")}
-                      className="h-10 w-10 rounded-r-none"
+                      className={cn(
+                        "h-10 w-10 flex items-center justify-center transition-colors",
+                        viewMode === "grid"
+                          ? "bg-foreground text-background"
+                          : "hover:bg-muted/50 text-foreground"
+                      )}
                     >
                       <LayoutGrid className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      variant={viewMode === "list" ? "secondary" : "ghost"}
-                      size="icon"
+                    </button>
+                    <button
                       onClick={() => setViewMode("list")}
-                      className="h-10 w-10 rounded-l-none"
+                      className={cn(
+                        "h-10 w-10 flex items-center justify-center transition-colors",
+                        viewMode === "list"
+                          ? "bg-foreground text-background"
+                          : "hover:bg-muted/50 text-foreground"
+                      )}
                     >
                       <List className="w-4 h-4" />
-                    </Button>
+                    </button>
                   </div>
 
                   {/* Refresh */}
