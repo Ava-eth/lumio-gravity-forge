@@ -24,7 +24,7 @@ export default function TrendingCollectionsChart() {
   // Use unified data source (Lumio Factory + External Gravity collections)
   const { data: collections, isLoading, error } = useAllCollectionStats();
 
-  // Remove duplicates but preserve indexer order
+  // Remove duplicates and filter to only collections with images
   const uniqueCollections = useMemo(() => {
     if (!collections) return [];
 
@@ -34,8 +34,8 @@ export default function TrendingCollectionsChart() {
       new Map(collections.map(c => [c.collection_address, c])).values()
     );
 
-    // Don't sort - keep indexer order which is the correct hierarchy
-    return unique;
+    // Filter to only show collections with profile images on homepage
+    return unique.filter(c => c.collection_image && c.collection_image.trim() !== '');
   }, [collections]);
 
   // Limit to 5 collections on mobile, show 20 on desktop to match NFTSortedList height
