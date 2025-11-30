@@ -146,7 +146,8 @@ interface IndexerCollection {
   contract_type: string;
   total_supply: number;
   is_verified?: boolean;
-  image_url?: string | null;
+  profile_image?: string | null; // New field from API
+  image_url?: string | null; // Legacy field
   stats?: {
     nft_count: number;
     unique_holders: number;
@@ -245,7 +246,8 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
 
         // Transform indexer format to marketplace stats format
         const transformedCollections: ExternalCollectionStats[] = filteredCollections.map(col => {
-          const collectionImage = convertIpfsUrl(col.image_url) || '';
+          // Prefer profile_image (new API field), fall back to image_url (legacy)
+          const collectionImage = convertIpfsUrl(col.profile_image) || convertIpfsUrl(col.image_url) || '';
           
           return {
             collection_address: col.contract_address,
@@ -373,8 +375,8 @@ export function useExternalCollection(collectionAddress: string | undefined) {
 
       const col: IndexerCollection = await response.json();
 
-      // Try indexer image first
-      let collectionImage = convertIpfsUrl(col.image_url) || '';
+      // Try profile_image first (new API field), then image_url (legacy)
+      let collectionImage = convertIpfsUrl(col.profile_image) || convertIpfsUrl(col.image_url) || '';
 
       // If no image from indexer, try RPC fallback
       if (!collectionImage) {
