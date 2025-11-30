@@ -125,8 +125,24 @@ const Collections = () => {
           bVal = b.floor_price || 0;
           break;
         case "volume":
-          aVal = a.total_volume || 0;
-          bVal = b.total_volume || 0;
+          // Use time-period specific volume for sorting
+          switch (timePeriod) {
+            case "1h":
+              aVal = (a as any).volume_1h || 0;
+              bVal = (b as any).volume_1h || 0;
+              break;
+            case "24h":
+              aVal = (a as any).volume_24h || 0;
+              bVal = (b as any).volume_24h || 0;
+              break;
+            case "7d":
+              aVal = (a as any).volume_7d || 0;
+              bVal = (b as any).volume_7d || 0;
+              break;
+            default:
+              aVal = a.total_volume || 0;
+              bVal = b.total_volume || 0;
+          }
           break;
         case "owners":
           aVal = a.unique_holders || 0;
@@ -141,7 +157,7 @@ const Collections = () => {
     });
 
     return filtered;
-  }, [allCollections, selectedCategories, activeTab, watchlist, sortField, sortDirection]);
+  }, [allCollections, selectedCategories, activeTab, watchlist, sortField, sortDirection, timePeriod]);
 
   // Scroll to top on mount
   useEffect(() => {
@@ -429,14 +445,44 @@ const Collections = () => {
 
                             {/* Volume */}
                             <div className="font-medium">
-                              {collection.total_volume && collection.total_volume > 0
-                                ? `${collection.total_volume.toFixed(2)} G`
-                                : "—"}
+                              {(() => {
+                                let volume = 0;
+                                switch (timePeriod) {
+                                  case "1h":
+                                    volume = (collection as any).volume_1h || 0;
+                                    break;
+                                  case "24h":
+                                    volume = (collection as any).volume_24h || 0;
+                                    break;
+                                  case "7d":
+                                    volume = (collection as any).volume_7d || 0;
+                                    break;
+                                  default:
+                                    volume = collection.total_volume || 0;
+                                }
+                                return volume > 0 ? `${volume.toFixed(2)} G` : "—";
+                              })()}
                             </div>
 
                             {/* Sales */}
                             <div className="text-center">
-                              {"total_sales" in collection ? (collection as any).total_sales : "—"}
+                              {(() => {
+                                let salesCount = 0;
+                                switch (timePeriod) {
+                                  case "1h":
+                                    salesCount = (collection as any).sales_1h || 0;
+                                    break;
+                                  case "24h":
+                                    salesCount = (collection as any).sales_24h || 0;
+                                    break;
+                                  case "7d":
+                                    salesCount = (collection as any).sales_7d || 0;
+                                    break;
+                                  default:
+                                    salesCount = (collection as any).total_sales || 0;
+                                }
+                                return salesCount > 0 ? salesCount : "—";
+                              })()}
                             </div>
 
                             {/* Owners */}

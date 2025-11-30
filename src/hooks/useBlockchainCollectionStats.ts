@@ -10,6 +10,7 @@ export interface BlockchainCollectionStats {
   collection_image: string;
   floor_price: number;
   total_volume: number;
+  volume_1h: number;
   volume_24h: number;
   volume_7d: number;
   volume_change_24h: number;
@@ -17,6 +18,9 @@ export interface BlockchainCollectionStats {
   total_supply: number;
   total_holders: number;
   total_sales: number;
+  sales_1h: number;
+  sales_24h: number;
+  sales_7d: number;
   listed_count: number;
   avg_price: number;
   highest_sale: number;
@@ -145,12 +149,18 @@ export function useBlockchainCollectionStats() {
             console.log(`  Sales found: ${sales?.length || 0}`);
 
            const now = Date.now();
+const oneHourAgo = now - (60 * 60 * 1000);
 const oneDayAgo = now - (24 * 60 * 60 * 1000);
 const twoDaysAgo = now - (48 * 60 * 60 * 1000);
 const sevenDaysAgo = now - (7 * 24 * 60 * 60 * 1000);
 const fourteenDaysAgo = now - (14 * 24 * 60 * 60 * 1000);
 
 // Filter by timestamp directly
+const sales1h = sales?.filter((s) => {
+  const saleTime = new Date(s.created_at).getTime();
+  return saleTime >= oneHourAgo;
+}) || [];
+
 const sales24h = sales?.filter((s) => {
   const saleTime = new Date(s.created_at).getTime();
   return saleTime >= oneDayAgo;
@@ -173,21 +183,27 @@ const sales7dTo14d = sales?.filter((s) => {
 
 // Calculate volumes correctly
 const totalVolume = sales?.reduce((sum, s) => sum + Number(s.price), 0) || 0;
+const volume1h = sales1h.reduce((sum, s) => sum + Number(s.price), 0);
 const volume24h = sales24h.reduce((sum, s) => sum + Number(s.price), 0);
 const volume7d = sales7d.reduce((sum, s) => sum + Number(s.price), 0);
 const volume24hTo48h = sales24hTo48h.reduce((sum, s) => sum + Number(s.price), 0);
 const volume7dTo14d = sales7dTo14d.reduce((sum, s) => sum + Number(s.price), 0);
 
+// Calculate sales counts for each period
+const sales1hCount = sales1h.length;
+const sales24hCount = sales24h.length;
+const sales7dCount = sales7d.length;
+
 // Calculate volume change percentages
 const volume_change_24h =
   volume24hTo48h > 0 
     ? ((volume24h - volume24hTo48h) / volume24hTo48h) * 100 
-    : volume24h > 0 ? 100 : 0;  // Changed Infinity to 100 for new collections
+    : volume24h > 0 ? 100 : 0;
     
 const volume_change_7d =
   volume7dTo14d > 0 
     ? ((volume7d - volume7dTo14d) / volume7dTo14d) * 100 
-    : volume7d > 0 ? 100 : 0;  // Changed Infinity to 100 for new collections
+    : volume7d > 0 ? 100 : 0;
             // REMOVED Floor price change calculations
 
             // Get unique holders count from nft_metadata
@@ -212,6 +228,7 @@ const volume_change_7d =
               collection_image: contract.display_image || firstNFT?.image_url || "",
               floor_price: floorPrice,
               total_volume: totalVolume,
+              volume_1h: volume1h,
               volume_24h: volume24h,
               volume_7d: volume7d,
               volume_change_24h,
@@ -219,6 +236,9 @@ const volume_change_7d =
               total_supply: contract.max_supply,
               total_holders: totalHolders,
               total_sales: sales?.length || 0,
+              sales_1h: sales1hCount,
+              sales_24h: sales24hCount,
+              sales_7d: sales7dCount,
               listed_count: listedCount,
               avg_price: avgPrice,
               highest_sale: highestSale,
@@ -236,6 +256,7 @@ const volume_change_7d =
               collection_image: contract.display_image || "",
               floor_price: 0,
               total_volume: 0,
+              volume_1h: 0,
               volume_24h: 0,
               volume_7d: 0,
               volume_change_24h: 0,
@@ -243,6 +264,9 @@ const volume_change_7d =
               total_supply: contract.max_supply,
               total_holders: 0,
               total_sales: 0,
+              sales_1h: 0,
+              sales_24h: 0,
+              sales_7d: 0,
               listed_count: 0,
               avg_price: 0,
               highest_sale: 0,
