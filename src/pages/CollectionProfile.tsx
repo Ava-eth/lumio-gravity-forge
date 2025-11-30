@@ -7,18 +7,25 @@ import { useExternalCollection } from "@/hooks/useExternalCollectionStats";
 import { useCollectionNFTsWithMarketplace } from "@/hooks/useCollectionNFTsWithMarketplace";
 import { useExternalCollectionStats, useExternalCollectionMarketplaceItems } from "@/hooks/useExternalMarketplaceItems";
 import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
-import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   ArrowLeft,
   Users,
   Package,
   TrendingUp,
-  Eye,
   RefreshCw,
-  CheckCircle,
   UserPlus,
   UserMinus,
+  Copy,
+  Share2,
+  Info,
+  Search,
+  LayoutGrid,
+  List,
+  SlidersHorizontal,
+  Activity,
+  Tag,
+  BarChart3,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
@@ -28,10 +35,13 @@ import { useCollectionFollow } from "@/hooks/useCollectionFollow";
 import { useWallet } from "@/hooks/useWallet";
 import { convertImgurUrl } from "@/lib/imgurUtils";
 import { BuyNFTDialog } from "@/components/marketplace/BuyNFTDialog";
-import { ShoppingCart } from "lucide-react";
+import { ShoppingCart, Check } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-
-// Removed pagination - displaying all NFTs
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "sonner";
+import { ActivityFeed } from "@/components/ui/activity-feed";
 
 const CollectionProfile = () => {
   const { collectionAddress } = useParams<{ collectionAddress: string }>();
@@ -75,6 +85,32 @@ const CollectionProfile = () => {
     staleTime: 60 * 1000,
   });
 
+  // Get collection activity
+  const { data: collectionActivity = [] } = useQuery({
+    queryKey: ['collection-activity', collectionAddress],
+    queryFn: async () => {
+      if (!collectionAddress) return [];
+      const { data, error } = await supabase
+        .from('activities')
+        .select('*')
+        .eq('collection_address', collectionAddress.toLowerCase())
+        .order('created_at', { ascending: false })
+        .limit(50);
+      
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!collectionAddress,
+    staleTime: 60 * 1000,
+  });
+
+  // Calculate total volume from activities
+  const totalVolume = useMemo(() => {
+    return collectionActivity
+      .filter(a => a.activity_type === 'sale' || a.activity_type === 'bought')
+      .reduce((sum, a) => sum + (a.price || 0), 0);
+  }, [collectionActivity]);
+
   const { followCollection, unfollowCollection, isFollowingCollection, isFollowingMutation, isUnfollowing } =
     useCollectionFollow();
 
@@ -83,7 +119,11 @@ const CollectionProfile = () => {
   const [filterMode, setFilterMode] = useState<"all" | "listed" | "unlisted">("all");
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [collectionImage, setCollectionImage] = useState<string>("");
-  // Removed pagination state
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState("price_low");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [activeTab, setActiveTab] = useState("items");
+  const [copied, setCopied] = useState(false);
 
   const isFollowing = collectionAddress ? isFollowingCollection(collectionAddress) : false;
 
@@ -97,14 +137,28 @@ const CollectionProfile = () => {
     }
   };
 
+  const handleCopyAddress = async () => {
+    if (!collectionAddress) return;
+    await navigator.clipboard.writeText(collectionAddress);
+    setCopied(true);
+    toast.success("Address copied to clipboard");
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleShare = async () => {
+    const url = window.location.href;
+    if (navigator.share) {
+      await navigator.share({ title: collection?.collection_name, url });
+    } else {
+      await navigator.clipboard.writeText(url);
+      toast.success("Link copied to clipboard");
+    }
+  };
+
   useEffect(() => {
     if (!collectionAddress) return;
 
     const fetchCollectionData = async () => {
-      console.log('🔍 CollectionProfile - Fetching data for:', collectionAddress);
-      console.log('📊 AllCollections loaded:', allCollections?.length || 0);
-      console.log('⏳ Stats loading:', statsLoading);
-      
       // Try to fetch from user_contracts first (Lumio Factory collections)
       const { data: contractData, error } = await supabase
         .from("user_contracts")
@@ -124,7 +178,6 @@ const CollectionProfile = () => {
         const found = allCollections.find(
           (c) => c.collection_address.toLowerCase() === collectionAddress.toLowerCase(),
         );
-        console.log('🔎 Found in allCollections:', !!found, found?.collection_name);
         if (found) {
           foundCollection = found;
           
@@ -140,9 +193,7 @@ const CollectionProfile = () => {
       }
       
       // If not found in unified stats, try external collection API
-      console.log('🌐 ExternalCollection loaded:', !!externalCollection, externalCollection?.collection_name);
       if (!foundCollection && externalCollection) {
-        console.log('✅ Using external collection data');
         foundCollection = externalCollection;
         if (externalCollection.collection_image) {
           foundImage = convertImgurUrl(externalCollection.collection_image);
@@ -157,8 +208,6 @@ const CollectionProfile = () => {
           setImageError(false);
         }
       } else if (!statsLoading) {
-        // Only set to null if we're done loading and still nothing found
-        console.log('❌ No collection data found');
         setCollection(null);
       }
     };
@@ -176,12 +225,37 @@ const CollectionProfile = () => {
     setIsRefreshing(false);
   };
 
-  // Filter NFTs based on mode
-  const filteredNFTs = collectionNFTs.filter((nft) => {
-    if (filterMode === "listed") return nft.hasActiveListing;
-    if (filterMode === "unlisted") return !nft.hasActiveListing;
-    return true; // "all"
-  });
+  // Filter and sort NFTs
+  const filteredNFTs = useMemo(() => {
+    let nfts = collectionNFTs.filter((nft) => {
+      if (filterMode === "listed") return nft.hasActiveListing;
+      if (filterMode === "unlisted") return !nft.hasActiveListing;
+      return true;
+    });
+
+    // Search filter
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      nfts = nfts.filter(nft => 
+        nft.name?.toLowerCase().includes(query) ||
+        String(nft.token_id).includes(query)
+      );
+    }
+
+    // Sort
+    return nfts.sort((a, b) => {
+      switch (sortBy) {
+        case "price_low":
+          return Number(a.price || 0) - Number(b.price || 0);
+        case "price_high":
+          return Number(b.price || 0) - Number(a.price || 0);
+        case "token_id":
+          return Number(a.token_id) - Number(b.token_id);
+        default:
+          return 0;
+      }
+    });
+  }, [collectionNFTs, filterMode, searchQuery, sortBy]);
 
   // Calculate floor price and floor listing from BOTH sources
   const { calculatedFloorPrice, floorListing, floorListingSource } = useMemo(() => {
@@ -227,15 +301,27 @@ const CollectionProfile = () => {
 
   const isLoading = statsLoading || nftsLoading;
 
-  // Display all filtered NFTs without pagination
+  // Calculate unique holders percentage
+  const holdersPercentage = collection?.total_supply && collection?.total_holders 
+    ? ((collection.total_holders / collection.total_supply) * 100).toFixed(1)
+    : null;
 
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex flex-col">
         <Navbar />
-        <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 flex-1">
-          <Skeleton className="h-64 w-full rounded-lg" />
-          <Skeleton className="h-96 w-full rounded-lg" />
+        <main className="flex-1">
+          <Skeleton className="h-48 w-full" />
+          <div className="container mx-auto px-4 -mt-16 relative z-10">
+            <Skeleton className="h-32 w-32 rounded-xl" />
+            <Skeleton className="h-8 w-64 mt-4" />
+            <div className="flex gap-8 mt-6">
+              <Skeleton className="h-16 w-32" />
+              <Skeleton className="h-16 w-32" />
+              <Skeleton className="h-16 w-32" />
+              <Skeleton className="h-16 w-32" />
+            </div>
+          </div>
         </main>
         <Footer />
       </div>
@@ -267,69 +353,177 @@ const CollectionProfile = () => {
     <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
 
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 flex-1">
-        {/* Back Button */}
-        <Button onClick={() => navigate(-1)} variant="ghost" className="mb-4">
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Back
-        </Button>
+      <main className="flex-1">
+        {/* Banner Section */}
+        <div className="relative h-48 md:h-64 w-full overflow-hidden">
+          {collectionImage && !imageError ? (
+            <img
+              src={collectionImage}
+              alt="Banner"
+              className="w-full h-full object-cover blur-sm scale-110 opacity-60"
+              onError={() => setImageError(true)}
+            />
+          ) : (
+            <div className="w-full h-full bg-gradient-to-br from-primary/30 via-accent/20 to-background" />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-transparent" />
+        </div>
 
-        {/* Collection Header */}
-        <div className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-primary/20 via-accent/20 to-background border border-border">
-          <div className="p-8 sm:p-12">
-            <div className="flex flex-col md:flex-row gap-8 items-start">
-              {/* Collection Image */}
-              <div className="w-32 h-32 rounded-2xl overflow-hidden border-4 border-background shadow-2xl flex-shrink-0 bg-accent/50">
-                {collectionImage && !imageError ? (
-                  <img
-                    src={collectionImage}
-                    alt={collection.collection_name}
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      console.error("Failed to load collection image:", collectionImage);
-                      setImageError(true);
-                    }}
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
-                    <Package className="w-16 h-16 text-muted-foreground" />
-                  </div>
+        {/* Collection Info Section */}
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 -mt-20 relative z-10">
+          <div className="flex flex-col md:flex-row gap-6 items-start">
+            {/* Collection Avatar */}
+            <div className="w-28 h-28 md:w-32 md:h-32 rounded-xl overflow-hidden border-4 border-background shadow-xl flex-shrink-0 bg-card">
+              {collectionImage && !imageError ? (
+                <img
+                  src={collectionImage}
+                  alt={collection.collection_name}
+                  className="w-full h-full object-cover"
+                  onError={() => setImageError(true)}
+                />
+              ) : (
+                <div className="w-full h-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
+                  <Package className="w-12 h-12 text-muted-foreground" />
+                </div>
+              )}
+            </div>
+
+            {/* Collection Details */}
+            <div className="flex-1 space-y-3">
+              {/* Name and Actions Row */}
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="text-3xl md:text-4xl font-bold text-foreground">
+                  {collection.collection_name}
+                </h1>
+                {collection.is_verified && (
+                  <img src="https://imgur.com/2OGgRaf.png" alt="Verified" className="h-7 w-7" />
                 )}
+                <div className="flex items-center gap-1 ml-auto">
+                  <Button variant="ghost" size="icon" onClick={handleCopyAddress} className="h-9 w-9">
+                    {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+                  </Button>
+                  <Button variant="ghost" size="icon" onClick={handleShare} className="h-9 w-9">
+                    <Share2 className="w-4 h-4" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-9 w-9">
+                    <Info className="w-4 h-4" />
+                  </Button>
+                </div>
               </div>
 
-              {/* Collection Info */}
-              <div className="flex-1 space-y-4">
-                <div className="flex items-center gap-3 flex-wrap">
-                  <h1 className="text-4xl font-bold text-foreground">{collection.collection_name}</h1>
-                  {collection.is_verified && (
-                    <img src="https://imgur.com/2OGgRaf.png" alt="Verified Collection" className="h-8 w-8 shrink-0" />
-                  )}
-                  {'collection_type' in collection && collection.collection_type === 'external' && (
-                    <Badge variant="outline" className="text-sm px-3 py-1 border-blue-500/30 bg-blue-500/10 text-blue-400">
-                      Gravity NFT Collection
-                    </Badge>
-                  )}
+              {/* Tags Row */}
+              <div className="flex flex-wrap items-center gap-2">
+                {'collection_type' in collection && collection.collection_type === 'external' ? (
+                  <Badge variant="outline" className="text-xs px-2 py-1 bg-blue-500/10 border-blue-500/30 text-blue-400">
+                    <span className="mr-1">◆</span> GRAVITY
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" className="text-xs px-2 py-1 bg-primary/10 border-primary/30 text-primary">
+                    LUMIO
+                  </Badge>
+                )}
+                <Badge variant="secondary" className="text-xs px-2 py-1">
+                  <Package className="w-3 h-3 mr-1" />
+                  {collection.total_supply?.toLocaleString() || 0}
+                </Badge>
+                <Badge variant="secondary" className="text-xs px-2 py-1">
+                  <Tag className="w-3 h-3 mr-1" />
+                  {listedCount} Listed
+                </Badge>
+              </div>
+
+              {/* Stats Row */}
+              <div className="flex flex-wrap items-center gap-6 md:gap-10 pt-4">
+                <div className="space-y-1">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Floor Price</p>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xl font-bold text-foreground">
+                      {calculatedFloorPrice > 0 ? `${calculatedFloorPrice.toFixed(3)}` : "—"}
+                    </span>
+                    <span className="text-sm text-muted-foreground">G</span>
+                    {floorListing && (
+                      <>
+                        {floorListingSource === 'external' && 'list_id' in floorListing && floorListing.list_id && (
+                          <BuyNFTDialog
+                            listId={String(floorListing.list_id)}
+                            price={String(floorListing.price)}
+                            payToken="0x0000000000000000000000000000000000000000"
+                            maxAmount={1}
+                            sellerAddress={floorListing.seller_address}
+                          >
+                            <Button size="sm" variant="secondary" className="ml-2 h-7">
+                              <ShoppingCart className="w-3 h-3 mr-1" />
+                              Buy
+                            </Button>
+                          </BuyNFTDialog>
+                        )}
+                        {floorListingSource === 'external' && !floorListing.list_id && 'token_id' in floorListing && (
+                          <Button 
+                            size="sm" 
+                            variant="secondary"
+                            className="ml-2 h-7"
+                            onClick={() => navigate(`/nft/${floorListing.collection_address}/${floorListing.token_id}`)}
+                          >
+                            <ShoppingCart className="w-3 h-3 mr-1" />
+                            Buy
+                          </Button>
+                        )}
+                        {floorListingSource === 'lumio' && 'contract_address' in floorListing && (
+                          <Button 
+                            size="sm" 
+                            variant="secondary"
+                            className="ml-2 h-7"
+                            onClick={() => navigate(`/nft/${floorListing.contract_address}/${floorListing.token_id}`)}
+                          >
+                            <ShoppingCart className="w-3 h-3 mr-1" />
+                            Buy
+                          </Button>
+                        )}
+                      </>
+                    )}
+                  </div>
                 </div>
-                <p className="text-sm text-muted-foreground font-mono break-all">{collectionAddress}</p>
+
+                <div className="space-y-1">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Total Volume</p>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xl font-bold text-foreground">
+                      {totalVolume > 0 ? totalVolume.toFixed(2) : "—"}
+                    </span>
+                    <span className="text-sm text-muted-foreground">G</span>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider">Owners (Unique)</p>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xl font-bold text-foreground">
+                      {collection.total_holders?.toLocaleString() || "—"}
+                    </span>
+                    {holdersPercentage && (
+                      <span className="text-sm text-muted-foreground">({holdersPercentage}%)</span>
+                    )}
+                  </div>
+                </div>
 
                 {/* Follow Button */}
                 {address && (
                   <Button
                     variant={isFollowing ? "outline" : "default"}
-                    size="default"
+                    size="sm"
                     onClick={handleFollowToggle}
                     disabled={isFollowingMutation || isUnfollowing}
-                    className="mt-4"
+                    className="ml-auto"
                   >
                     {isFollowing ? (
                       <>
                         <UserMinus className="w-4 h-4 mr-2" />
-                        Unfollow Collection
+                        Following
                       </>
                     ) : (
                       <>
                         <UserPlus className="w-4 h-4 mr-2" />
-                        Follow Collection
+                        Follow
                       </>
                     )}
                   </Button>
@@ -337,215 +531,271 @@ const CollectionProfile = () => {
               </div>
             </div>
           </div>
-        </div>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Card className="p-6 space-y-2 bg-card/50 backdrop-blur">
-            <div className="flex items-center gap-2 text-muted-foreground text-sm">
-              <TrendingUp className="w-4 h-4" />
-              Floor Price
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-2xl font-bold text-foreground">
-                {calculatedFloorPrice > 0 ? `${calculatedFloorPrice.toFixed(3)} G` : "Not Listed"}
-              </div>
-              {/* External marketplace (OpenMarket) floor listing with list_id */}
-              {floorListing && floorListingSource === 'external' && 'list_id' in floorListing && floorListing.list_id && (
-                <BuyNFTDialog
-                  listId={String(floorListing.list_id)}
-                  price={String(floorListing.price)}
-                  payToken="0x0000000000000000000000000000000000000000"
-                  maxAmount={1}
-                  sellerAddress={floorListing.seller_address}
-                >
-                  <Button size="sm" className="gap-1">
-                    <ShoppingCart className="w-3 h-3" />
-                    Buy Floor
+          {/* Tabs Section */}
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-8">
+            <TabsList className="bg-transparent border-b border-border rounded-none w-full justify-start gap-2 h-auto p-0">
+              <TabsTrigger 
+                value="items" 
+                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3"
+              >
+                <LayoutGrid className="w-4 h-4 mr-2" />
+                Items
+              </TabsTrigger>
+              <TabsTrigger 
+                value="activity" 
+                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3"
+              >
+                <Activity className="w-4 h-4 mr-2" />
+                Activity
+              </TabsTrigger>
+              <TabsTrigger 
+                value="analytics" 
+                className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3"
+              >
+                <BarChart3 className="w-4 h-4 mr-2" />
+                Analytics
+              </TabsTrigger>
+            </TabsList>
+
+            {/* Items Tab */}
+            <TabsContent value="items" className="mt-6">
+              {/* Filter Bar */}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-6">
+                {/* Filter Toggle */}
+                <div className="flex items-center gap-1 bg-card border border-border rounded-lg p-1">
+                  <Button
+                    variant={filterMode === "all" ? "secondary" : "ghost"}
+                    size="sm"
+                    onClick={() => setFilterMode("all")}
+                    className="h-8"
+                  >
+                    All
                   </Button>
-                </BuyNFTDialog>
-              )}
-              {/* External marketplace without list_id - navigate to NFT page */}
-              {floorListing && floorListingSource === 'external' && 'token_id' in floorListing && !floorListing.list_id && (
-                <Button 
-                  size="sm" 
-                  className="gap-1"
-                  onClick={() => {
-                    navigate(`/nft/${floorListing.collection_address}/${floorListing.token_id}`);
-                  }}
-                >
-                  <ShoppingCart className="w-3 h-3" />
-                  Buy Floor
-                </Button>
-              )}
-              {/* Lumio marketplace floor listing */}
-              {floorListing && floorListingSource === 'lumio' && 'contract_address' in floorListing && (
-                <Button 
-                  size="sm" 
-                  className="gap-1"
-                  onClick={() => {
-                    // Navigate to NFT page for Lumio marketplace purchase
-                    navigate(`/nft/${floorListing.contract_address}/${floorListing.token_id}`);
-                  }}
-                >
-                  <ShoppingCart className="w-3 h-3" />
-                  Buy Floor
-                </Button>
-              )}
-            </div>
-          </Card>
+                  <Button
+                    variant={filterMode === "listed" ? "secondary" : "ghost"}
+                    size="sm"
+                    onClick={() => setFilterMode("listed")}
+                    className="h-8"
+                  >
+                    Listed
+                  </Button>
+                  <Button
+                    variant={filterMode === "unlisted" ? "secondary" : "ghost"}
+                    size="sm"
+                    onClick={() => setFilterMode("unlisted")}
+                    className="h-8"
+                  >
+                    Unlisted
+                  </Button>
+                </div>
 
-          <Card className="p-6 space-y-2 bg-card/50 backdrop-blur">
-            <div className="flex items-center gap-2 text-muted-foreground text-sm">
-              <Users className="w-4 h-4" />
-              Holders
-            </div>
-            <div className="text-2xl font-bold text-foreground">{collection.total_holders ?? 0}</div>
-          </Card>
+                {/* Search */}
+                <div className="relative flex-1 max-w-md">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search by name or token ID"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-9 h-10"
+                  />
+                </div>
 
-          <Card className="p-6 space-y-2 bg-card/50 backdrop-blur">
-            <div className="flex items-center gap-2 text-muted-foreground text-sm">
-              <Package className="w-4 h-4" />
-              Total Supply
-            </div>
-            <div className="text-2xl font-bold text-foreground">{collection.total_supply ?? 0}</div>
-          </Card>
+                <div className="flex items-center gap-2 ml-auto">
+                  {/* Sort */}
+                  <Select value={sortBy} onValueChange={setSortBy}>
+                    <SelectTrigger className="w-40 h-10">
+                      <SelectValue placeholder="Sort by" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="price_low">Price: Low to High</SelectItem>
+                      <SelectItem value="price_high">Price: High to Low</SelectItem>
+                      <SelectItem value="token_id">Token ID</SelectItem>
+                    </SelectContent>
+                  </Select>
 
-          <Card className="p-6 space-y-2 bg-card/50 backdrop-blur">
-            <div className="flex items-center gap-2 text-muted-foreground text-sm">
-              <Eye className="w-4 h-4" />
-              Listed
-            </div>
-            <div className="text-2xl font-bold text-foreground">{listedCount}</div>
-          </Card>
-        </div>
+                  {/* View Mode */}
+                  <div className="flex items-center border border-border rounded-lg">
+                    <Button
+                      variant={viewMode === "grid" ? "secondary" : "ghost"}
+                      size="icon"
+                      onClick={() => setViewMode("grid")}
+                      className="h-10 w-10 rounded-r-none"
+                    >
+                      <LayoutGrid className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant={viewMode === "list" ? "secondary" : "ghost"}
+                      size="icon"
+                      onClick={() => setViewMode("list")}
+                      className="h-10 w-10 rounded-l-none"
+                    >
+                      <List className="w-4 h-4" />
+                    </Button>
+                  </div>
 
-        {/* NFTs Section */}
-        <Card className="p-6 space-y-6 bg-card/50 backdrop-blur">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div>
-              <h2 className="text-2xl font-bold text-foreground">Collection NFTs</h2>
-              <span className="text-muted-foreground text-sm">
-                {filteredNFTs.length} {filteredNFTs.length === 1 ? "item" : "items"}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Filter buttons */}
-              <div className="flex gap-1 border border-border rounded-lg p-1">
-                <Button
-                  variant={filterMode === "all" ? "secondary" : "ghost"}
-                  size="sm"
-                  onClick={() => setFilterMode("all")}
-                >
-                  All ({collectionNFTs.length})
-                </Button>
-                <Button
-                  variant={filterMode === "listed" ? "secondary" : "ghost"}
-                  size="sm"
-                  onClick={() => setFilterMode("listed")}
-                >
-                  Listed ({listedCount})
-                </Button>
-                <Button
-                  variant={filterMode === "unlisted" ? "secondary" : "ghost"}
-                  size="sm"
-                  onClick={() => setFilterMode("unlisted")}
-                >
-                  Unlisted ({collectionNFTs.length - listedCount})
-                </Button>
+                  {/* Refresh */}
+                  <Button variant="outline" size="icon" onClick={handleRefresh} disabled={isRefreshing} className="h-10 w-10">
+                    <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
+                  </Button>
+                </div>
               </div>
 
-              {/* Refresh button */}
-              <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isRefreshing}>
-                <RefreshCw className={`w-4 h-4 mr-2 ${isRefreshing ? "animate-spin" : ""}`} />
-                Refresh
-              </Button>
-            </div>
-          </div>
-
-          {nftsLoading ? (
-            <ShimmerGrid count={8} variant="nft" columns={4} />
-          ) : filteredNFTs.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
-              <Package className="w-12 h-12 mx-auto mb-4 opacity-50" />
-              <p className="text-lg font-medium">
-                {filterMode === "listed"
-                  ? "No NFTs currently listed for sale"
-                  : filterMode === "unlisted"
-                    ? "No unlisted NFTs in this collection"
-                    : "No NFTs in this collection"}
+              {/* Item Count */}
+              <p className="text-sm text-muted-foreground mb-4">
+                {filteredNFTs.length} / {collectionNFTs.length} items
               </p>
-              <p className="text-sm mt-2">{filterMode !== "all" && "Try changing the filter to see more NFTs."}</p>
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {filteredNFTs.map((nft) => {
-                  // Determine listing type and status
-                  const hasExternalListing = !!nft.externalListing;
-                  const hasLumioListing = nft.isListed || nft.isAuction;
-                  const isAnyAuction = nft.isAuction || (hasExternalListing && nft.externalListing?.listing_type === 'auction');
-                  
-                  return (
-                    <div key={`${nft.collection_address}-${nft.token_id}`} className="relative">
-                      {!nft.hasActiveListing && (
-                        <div className="absolute top-4 right-4 z-10">
-                          <Badge variant="secondary">Not Listed</Badge>
-                        </div>
-                      )}
-                      {isAnyAuction && (
-                        <div className="absolute top-4 right-4 z-10">
-                          <Badge variant="default">Auction</Badge>
-                        </div>
-                      )}
-                      {hasExternalListing && (
-                        <div className="absolute top-4 left-4 z-10">
-                          <Badge variant="outline" className="bg-blue-500/20 border-blue-500/50 text-blue-400">
-                            Gravity NFT
-                          </Badge>
-                        </div>
-                      )}
-                      <NFTMarketplaceCard
-                        listing={{
-                          collection: nft.collection_address,
-                          tokenId: BigInt(nft.token_id),
-                          seller: nft.externalListing?.seller_address || nft.seller || nft.owner_address,
-                          price: hasExternalListing 
-                            ? BigInt(Math.floor(parseFloat(String(nft.externalListing!.price)) * 1e18))
-                            : BigInt(Math.floor(Number(nft.price || 0))),
-                          active: nft.hasActiveListing,
-                          isPrivate: nft.isPrivate || false,
-                          allowedBuyer: nft.allowedBuyer || "",
-                        }}
-                        collectionAddress={nft.collection_address}
-                        metadata={{
-                          name: nft.name || `NFT #${nft.token_id}`,
-                          description: nft.description || "",
-                          image: nft.image_url || "",
-                          attributes: Array.isArray(nft.attributes) ? nft.attributes : [],
-                        }}
-                        externalListing={nft.externalListing ? {
-                          ...nft.externalListing,
-                          price: String(nft.externalListing.price)
-                        } : undefined}
-                        key={`${nft.collection_address}-${nft.token_id}`}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
 
-              {/* Loading More Indicator */}
-              {isLoadingMore && (
-                <div className="flex items-center justify-center py-8 text-muted-foreground">
-                  <RefreshCw className="w-5 h-5 mr-2 animate-spin" />
-                  <span>Loading more NFTs in background...</span>
+              {/* NFT Grid */}
+              {nftsLoading ? (
+                <ShimmerGrid count={8} variant="nft" columns={4} />
+              ) : filteredNFTs.length === 0 ? (
+                <div className="text-center py-12 text-muted-foreground">
+                  <Package className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <p className="text-lg font-medium">
+                    {searchQuery ? "No NFTs match your search" : 
+                     filterMode === "listed" ? "No NFTs currently listed" :
+                     filterMode === "unlisted" ? "No unlisted NFTs" : "No NFTs in this collection"}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className={viewMode === "grid" 
+                    ? "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4" 
+                    : "flex flex-col gap-2"
+                  }>
+                    {filteredNFTs.map((nft) => {
+                      const hasExternalListing = !!nft.externalListing;
+                      const isAnyAuction = nft.isAuction || (hasExternalListing && nft.externalListing?.listing_type === 'auction');
+                      
+                      return (
+                        <div key={`${nft.collection_address}-${nft.token_id}`} className="relative">
+                          {!nft.hasActiveListing && (
+                            <div className="absolute top-3 right-3 z-10">
+                              <Badge variant="secondary" className="text-xs">Not Listed</Badge>
+                            </div>
+                          )}
+                          {isAnyAuction && (
+                            <div className="absolute top-3 right-3 z-10">
+                              <Badge variant="default" className="text-xs">Auction</Badge>
+                            </div>
+                          )}
+                          {hasExternalListing && (
+                            <div className="absolute top-3 left-3 z-10">
+                              <Badge variant="outline" className="bg-blue-500/20 border-blue-500/50 text-blue-400 text-xs">
+                                Gravity
+                              </Badge>
+                            </div>
+                          )}
+                          <NFTMarketplaceCard
+                            listing={{
+                              collection: nft.collection_address,
+                              tokenId: BigInt(nft.token_id),
+                              seller: nft.externalListing?.seller_address || nft.seller || nft.owner_address,
+                              price: hasExternalListing 
+                                ? BigInt(Math.floor(parseFloat(String(nft.externalListing!.price)) * 1e18))
+                                : BigInt(Math.floor(Number(nft.price || 0))),
+                              active: nft.hasActiveListing,
+                              isPrivate: nft.isPrivate || false,
+                              allowedBuyer: nft.allowedBuyer || "",
+                            }}
+                            collectionAddress={nft.collection_address}
+                            metadata={{
+                              name: nft.name || `NFT #${nft.token_id}`,
+                              description: nft.description || "",
+                              image: nft.image_url || "",
+                              attributes: Array.isArray(nft.attributes) ? nft.attributes : [],
+                            }}
+                            externalListing={nft.externalListing ? {
+                              ...nft.externalListing,
+                              price: String(nft.externalListing.price)
+                            } : undefined}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {isLoadingMore && (
+                    <div className="flex items-center justify-center py-8 text-muted-foreground">
+                      <RefreshCw className="w-5 h-5 mr-2 animate-spin" />
+                      <span>Loading more NFTs...</span>
+                    </div>
+                  )}
+                </>
+              )}
+            </TabsContent>
+
+            {/* Activity Tab */}
+            <TabsContent value="activity" className="mt-6">
+              {collectionActivity.length === 0 ? (
+                <div className="text-center py-12 text-muted-foreground">
+                  <Activity className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <p className="text-lg font-medium">No activity recorded yet</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {collectionActivity.map((activity) => (
+                    <div 
+                      key={activity.id} 
+                      className="flex items-center gap-4 p-4 bg-card rounded-lg border border-border hover:bg-accent/5 transition-colors cursor-pointer"
+                      onClick={() => activity.token_id && navigate(`/nft/${activity.collection_address}/${activity.token_id}`)}
+                    >
+                      {activity.nft_image_url && (
+                        <img src={activity.nft_image_url} alt="" className="w-12 h-12 rounded-lg object-cover" />
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-foreground truncate">{activity.nft_name || `#${activity.token_id}`}</p>
+                        <p className="text-sm text-muted-foreground capitalize">{activity.activity_type}</p>
+                      </div>
+                      {activity.price && (
+                        <div className="text-right">
+                          <p className="font-medium text-foreground">{activity.price} G</p>
+                        </div>
+                      )}
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(activity.created_at || '').toLocaleDateString()}
+                      </p>
+                    </div>
+                  ))}
                 </div>
               )}
-            </>
-          )}
-        </Card>
+            </TabsContent>
+
+            {/* Analytics Tab */}
+            <TabsContent value="analytics" className="mt-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="bg-card rounded-lg border border-border p-6">
+                  <div className="flex items-center gap-2 text-muted-foreground text-sm mb-2">
+                    <TrendingUp className="w-4 h-4" />
+                    Floor Price
+                  </div>
+                  <p className="text-3xl font-bold text-foreground">
+                    {calculatedFloorPrice > 0 ? `${calculatedFloorPrice.toFixed(3)} G` : "—"}
+                  </p>
+                </div>
+                <div className="bg-card rounded-lg border border-border p-6">
+                  <div className="flex items-center gap-2 text-muted-foreground text-sm mb-2">
+                    <Users className="w-4 h-4" />
+                    Total Holders
+                  </div>
+                  <p className="text-3xl font-bold text-foreground">
+                    {collection.total_holders?.toLocaleString() || "—"}
+                  </p>
+                </div>
+                <div className="bg-card rounded-lg border border-border p-6">
+                  <div className="flex items-center gap-2 text-muted-foreground text-sm mb-2">
+                    <BarChart3 className="w-4 h-4" />
+                    Total Volume
+                  </div>
+                  <p className="text-3xl font-bold text-foreground">
+                    {totalVolume > 0 ? `${totalVolume.toFixed(2)} G` : "—"}
+                  </p>
+                </div>
+              </div>
+            </TabsContent>
+          </Tabs>
+        </div>
       </main>
 
       <Footer />
