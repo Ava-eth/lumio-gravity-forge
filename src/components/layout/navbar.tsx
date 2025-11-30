@@ -133,10 +133,8 @@ export function Navbar() {
                     <SearchResults results={results} onResultClick={() => setSearchOpen(false)} />
                   </div>}
               </div>
-              <Button variant="ghost" className="h-9 px-3 gap-1.5" onClick={() => navigate("/top-traders")}>
+              <Button variant="ghost" className="h-9 px-3" onClick={() => navigate("/top-traders")}>
                 <FaTrophy className="h-4 w-4 text-amber-600" />
-                <span className="text-sm">
-              </span>
               </Button>
             </div>
 
