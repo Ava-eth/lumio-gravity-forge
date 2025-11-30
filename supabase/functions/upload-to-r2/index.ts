@@ -1,10 +1,38 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { AwsClient } from "https://deno.land/x/aws_fetch@v0.3.0/mod.ts";
+import { encode as hexEncode } from "https://deno.land/std@0.168.0/encoding/hex.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+// Helper to create HMAC-SHA256
+async function hmacSha256(key: ArrayBuffer, message: string): Promise<ArrayBuffer> {
+  const cryptoKey = await crypto.subtle.importKey(
+    "raw",
+    key,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  return await crypto.subtle.sign("HMAC", cryptoKey, new TextEncoder().encode(message));
+}
+
+// Helper to create SHA256 hash
+async function sha256(message: string | ArrayBuffer): Promise<string> {
+  const data = typeof message === "string" ? new TextEncoder().encode(message) : message;
+  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+  return new TextDecoder().decode(hexEncode(new Uint8Array(hashBuffer)));
+}
+
+// Get signing key for AWS Signature V4
+async function getSigningKey(secretKey: string, dateStamp: string, region: string, service: string): Promise<ArrayBuffer> {
+  const kDate = await hmacSha256(new TextEncoder().encode("AWS4" + secretKey), dateStamp);
+  const kRegion = await hmacSha256(kDate, region);
+  const kService = await hmacSha256(kRegion, service);
+  const kSigning = await hmacSha256(kService, "aws4_request");
+  return kSigning;
+}
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -47,33 +75,68 @@ serve(async (req) => {
     const extension = file.name.split('.').pop() || 'bin';
     const fileName = `${folder}/${timestamp}-${randomStr}.${extension}`;
 
-    // Create AWS client for R2
-    const client = new AwsClient({
-      accessKeyId: R2_ACCESS_KEY_ID,
-      secretAccessKey: R2_SECRET_ACCESS_KEY,
-      service: "s3",
-      region: "auto",
-    });
-
     // Read file as ArrayBuffer
     const fileBuffer = await file.arrayBuffer();
+    const fileBytes = new Uint8Array(fileBuffer);
+
+    // AWS Signature V4 signing
+    const host = `${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+    const region = "auto";
+    const service = "s3";
+    const method = "PUT";
+    const path = `/${R2_BUCKET_NAME}/${fileName}`;
+    const contentType = file.type || 'application/octet-stream';
+
+    const now = new Date();
+    const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
+    const dateStamp = amzDate.substring(0, 8);
+
+    // Create payload hash
+    const payloadHash = await sha256(fileBuffer);
+
+    // Create canonical request
+    const canonicalUri = path;
+    const canonicalQuerystring = '';
+    const canonicalHeaders = `content-type:${contentType}\nhost:${host}\nx-amz-content-sha256:${payloadHash}\nx-amz-date:${amzDate}\n`;
+    const signedHeaders = 'content-type;host;x-amz-content-sha256;x-amz-date';
+    
+    const canonicalRequest = `${method}\n${canonicalUri}\n${canonicalQuerystring}\n${canonicalHeaders}\n${signedHeaders}\n${payloadHash}`;
+
+    // Create string to sign
+    const algorithm = 'AWS4-HMAC-SHA256';
+    const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`;
+    const canonicalRequestHash = await sha256(canonicalRequest);
+    const stringToSign = `${algorithm}\n${amzDate}\n${credentialScope}\n${canonicalRequestHash}`;
+
+    // Calculate signature
+    const signingKey = await getSigningKey(R2_SECRET_ACCESS_KEY, dateStamp, region, service);
+    const signatureBuffer = await hmacSha256(signingKey, stringToSign);
+    const signature = new TextDecoder().decode(hexEncode(new Uint8Array(signatureBuffer)));
+
+    // Create authorization header
+    const authorizationHeader = `${algorithm} Credential=${R2_ACCESS_KEY_ID}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
 
     // Upload to R2
-    const r2Endpoint = `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${R2_BUCKET_NAME}/${fileName}`;
-    
-    const uploadResponse = await client.fetch(r2Endpoint, {
+    const r2Endpoint = `https://${host}${path}`;
+    console.log(`Uploading to: ${r2Endpoint}`);
+
+    const uploadResponse = await fetch(r2Endpoint, {
       method: 'PUT',
       headers: {
-        'Content-Type': file.type || 'application/octet-stream',
+        'Content-Type': contentType,
+        'Host': host,
+        'x-amz-content-sha256': payloadHash,
+        'x-amz-date': amzDate,
+        'Authorization': authorizationHeader,
       },
-      body: fileBuffer,
+      body: fileBytes,
     });
 
     if (!uploadResponse.ok) {
       const errorText = await uploadResponse.text();
       console.error('R2 upload failed:', errorText);
       return new Response(
-        JSON.stringify({ error: `R2 upload failed: ${uploadResponse.statusText}` }),
+        JSON.stringify({ error: `R2 upload failed: ${uploadResponse.status} ${errorText}` }),
         { status: uploadResponse.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
