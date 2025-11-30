@@ -2,11 +2,31 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface ShimmerCardProps {
-  variant?: "nft" | "creator" | "collection" | "auction" | "list-item";
+  variant?: "nft" | "creator" | "collection" | "auction" | "list-item" | "nft-compact" | "auction-compact";
   className?: string;
 }
 
 export function ShimmerCard({ variant = "nft", className = "" }: ShimmerCardProps) {
+  if (variant === "nft-compact") {
+    return (
+      <Card className={`overflow-hidden rounded-xl ${className}`}>
+        <Skeleton className="w-full h-32" />
+        <CardContent className="p-3 space-y-1">
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-3 w-1/2" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (variant === "auction-compact") {
+    return (
+      <Card className={`overflow-hidden rounded-lg ${className}`}>
+        <Skeleton className="w-full h-32" />
+      </Card>
+    );
+  }
+
   if (variant === "nft") {
     return (
       <Card className={`overflow-hidden ${className}`}>
@@ -99,21 +119,25 @@ export function ShimmerCard({ variant = "nft", className = "" }: ShimmerCardProp
 export function ShimmerGrid({ 
   count = 6, 
   variant = "nft",
-  columns = 4 
+  columns = 4,
+  compact = false
 }: { 
   count?: number;
-  variant?: "nft" | "creator" | "collection" | "auction";
+  variant?: "nft" | "creator" | "collection" | "auction" | "nft-compact" | "auction-compact";
   columns?: number;
+  compact?: boolean;
 }) {
-  const gridCols = {
-    1: "grid-cols-1",
-    2: "grid-cols-1 sm:grid-cols-2",
-    3: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
-    4: "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4",
-  }[columns] || "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4";
+  const gridCols = compact 
+    ? "grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+    : {
+        1: "grid-cols-1",
+        2: "grid-cols-1 sm:grid-cols-2",
+        3: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
+        4: "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4",
+      }[columns] || "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4";
 
   return (
-    <div className={`grid ${gridCols} gap-6`}>
+    <div className={`grid ${gridCols} gap-3`}>
       {Array.from({ length: count }).map((_, i) => (
         <ShimmerCard key={i} variant={variant} />
       ))}
