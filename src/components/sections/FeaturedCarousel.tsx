@@ -105,45 +105,59 @@ function TopSellerCard({ seller, rank }: { seller: any; rank: number }) {
   return (
     <div 
       onClick={() => navigate(`/profile/${seller.wallet_address}`)} 
-      className="border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card cursor-pointer p-4"
+      className="relative border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card cursor-pointer p-4"
     >
-      <div className="flex items-center gap-3 mb-3">
-        {/* User Avatar */}
-        <div className="relative">
-          {seller.avatar_url ? (
-            <img 
-              src={seller.avatar_url} 
-              alt={seller.display_name || 'User'} 
-              className="w-10 h-10 rounded-full object-cover"
-            />
-          ) : (
-            <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-              <User className="w-5 h-5 text-muted-foreground" />
-            </div>
-          )}
-          {/* Rank badge overlay */}
-          {rank <= 3 && (
-            <div className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center ${rank === 1 ? 'bg-yellow-500' : rank === 2 ? 'bg-gray-400' : 'bg-amber-600'}`}>
-              <Crown className="w-3 h-3 text-black" />
-            </div>
-          )}
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1">
-            <h3 className="font-bold text-sm truncate">{seller.display_name || truncateAddress(seller.wallet_address)}</h3>
-            {rank > 3 && <span className="text-xs text-muted-foreground">#{rank}</span>}
+      {/* Banner background */}
+      {seller.banner_url && (
+        <>
+          <img 
+            src={seller.banner_url} 
+            alt="User banner"
+            className="absolute inset-0 w-full h-full object-cover opacity-20"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-background/80 to-background/95" />
+        </>
+      )}
+      
+      <div className="relative z-10">
+        <div className="flex items-center gap-3 mb-3">
+          {/* User Avatar */}
+          <div className="relative">
+            {seller.avatar_url ? (
+              <img 
+                src={seller.avatar_url} 
+                alt={seller.display_name || 'User'} 
+                className="w-10 h-10 rounded-full object-cover"
+              />
+            ) : (
+              <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+                <User className="w-5 h-5 text-muted-foreground" />
+              </div>
+            )}
+            {/* Rank badge overlay */}
+            {rank <= 3 && (
+              <div className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center ${rank === 1 ? 'bg-yellow-500' : rank === 2 ? 'bg-gray-400' : 'bg-amber-600'}`}>
+                <Crown className="w-3 h-3 text-black" />
+              </div>
+            )}
           </div>
-          <p className="text-xs text-muted-foreground truncate">{truncateAddress(seller.wallet_address)}</p>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-1">
+              <h3 className="font-bold text-sm truncate">{seller.display_name || truncateAddress(seller.wallet_address)}</h3>
+              {rank > 3 && <span className="text-xs text-muted-foreground">#{rank}</span>}
+            </div>
+            <p className="text-xs text-muted-foreground truncate">{truncateAddress(seller.wallet_address)}</p>
+          </div>
         </div>
-      </div>
-      <div className="grid grid-cols-2 gap-2 text-xs">
-        <div className="bg-primary/10 rounded-lg p-2 text-center">
-          <p className="text-muted-foreground">Sales</p>
-          <p className="font-bold text-foreground">{seller.total_sales || 0}</p>
-        </div>
-        <div className="bg-primary/10 rounded-lg p-2 text-center">
-          <p className="text-muted-foreground">Earned</p>
-          <p className="font-bold text-foreground">{(seller.total_earned || 0).toFixed(1)} G</p>
+        <div className="grid grid-cols-2 gap-2 text-xs">
+          <div className="bg-primary/10 rounded-lg p-2 text-center">
+            <p className="text-muted-foreground">Sales</p>
+            <p className="font-bold text-foreground">{seller.total_sales || 0}</p>
+          </div>
+          <div className="bg-primary/10 rounded-lg p-2 text-center">
+            <p className="text-muted-foreground">Earned</p>
+            <p className="font-bold text-foreground">{(seller.total_earned || 0).toFixed(1)} G</p>
+          </div>
         </div>
       </div>
     </div>
