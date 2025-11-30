@@ -107,9 +107,6 @@ export function Navbar() {
                             <Link to="/staking">NFT Staking</Link>
                           </Button>
                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface" asChild>
-                            <Link to="/top-traders">Top Traders</Link>
-                          </Button>
-                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface" asChild>
                             <Link to="/games">Games</Link>
                           </Button>
                         </div>
