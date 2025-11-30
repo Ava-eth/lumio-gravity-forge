@@ -19,7 +19,7 @@ import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
 import { parseEther } from "viem";
 import { toast } from "sonner";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
+import { DragCarousel, DragCarouselItem } from "@/components/ui/drag-carousel";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
 const Collections = () => {
@@ -197,28 +197,25 @@ const Collections = () => {
             Buy Now Listings
           </h2>
 
-          {isLoadingAll ? <ShimmerGrid count={6} variant="nft-compact" compact /> : hasListedNFTs ? <Carousel opts={{
-          align: "start",
-          loop: true
-        }} className="w-full">
-              <CarouselContent className="-ml-3">
-                {combinedListings.map(listing => <CarouselItem key={`${listing.collection}-${listing.tokenId.toString()}`} className="pl-3 basis-1/3 md:basis-1/4 lg:basis-1/5 xl:basis-1/6">
-                    <div className="border border-border rounded-xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card">
-                      <img src={listing.metadata?.image || '/placeholder.svg'} alt={listing.metadata?.name || `NFT #${listing.tokenId.toString()}`} className="w-full h-32 object-cover" />
-                      <div className="p-3 space-y-1">
-                        <h3 className="font-bold text-sm truncate">
-                          {listing.metadata?.name}
-                        </h3>
-                        <p className="text-xs font-semibold text-primary">
-                          {formatEther(listing.price)} G
-                        </p>
-                      </div>
+          {isLoadingAll ? <ShimmerGrid count={6} variant="nft-compact" compact /> : hasListedNFTs ? (
+            <DragCarousel>
+              {combinedListings.map(listing => (
+                <DragCarouselItem key={`${listing.collection}-${listing.tokenId.toString()}`} className="w-[calc(33.333%-11px)] md:w-[calc(25%-12px)] lg:w-[calc(20%-13px)] xl:w-[calc(16.666%-14px)]">
+                  <div className="border border-border rounded-xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card">
+                    <img src={listing.metadata?.image || '/placeholder.svg'} alt={listing.metadata?.name || `NFT #${listing.tokenId.toString()}`} className="w-full h-32 object-cover" />
+                    <div className="p-3 space-y-1">
+                      <h3 className="font-bold text-sm truncate">
+                        {listing.metadata?.name}
+                      </h3>
+                      <p className="text-xs font-semibold text-primary">
+                        {formatEther(listing.price)} G
+                      </p>
                     </div>
-                  </CarouselItem>)}
-              </CarouselContent>
-              <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
-              <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
-            </Carousel> : <p className="text-center text-muted-foreground">No NFTs listed for sale yet.</p>}
+                  </div>
+                </DragCarouselItem>
+              ))}
+            </DragCarousel>
+          ) : <p className="text-center text-muted-foreground">No NFTs listed for sale yet.</p>}
         </div>
 
         {/* Auctions */}
@@ -228,21 +225,18 @@ const Collections = () => {
             Active Auctions
           </h2>
 
-          {loading ? <ShimmerGrid count={6} variant="auction-compact" compact /> : hasAuctions ? <Carousel opts={{
-          align: "start",
-          loop: true
-        }} className="w-full">
-              <CarouselContent className="-ml-3">
-                {combinedAuctions.map(auction => <CarouselItem key={`${auction.marketplace}-${auction.collection}-${auction.tokenId.toString()}`} className="pl-3 basis-1/3 md:basis-1/4 lg:basis-1/5 xl:basis-1/6">
-                    <AuctionCardWithTimer auction={auction} onBidClick={auction => {
-                setSelectedAuction(auction);
-                setBidDialogOpen(true);
-              }} bidDialogOpen={bidDialogOpen} selectedAuction={selectedAuction} setBidDialogOpen={setBidDialogOpen} setSelectedAuction={setSelectedAuction} bidAmount={bidAmount} setBidAmount={setBidAmount} handlePlaceBid={handlePlaceBid} isPending={marketplace.isPending || openMarketplace.isPending} compact />
-                  </CarouselItem>)}
-              </CarouselContent>
-              <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
-              <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
-            </Carousel> : <p className="text-center text-muted-foreground">No active auctions yet.</p>}
+          {loading ? <ShimmerGrid count={6} variant="auction-compact" compact /> : hasAuctions ? (
+            <DragCarousel>
+              {combinedAuctions.map(auction => (
+                <DragCarouselItem key={`${auction.marketplace}-${auction.collection}-${auction.tokenId.toString()}`} className="w-[calc(33.333%-11px)] md:w-[calc(25%-12px)] lg:w-[calc(20%-13px)] xl:w-[calc(16.666%-14px)]">
+                  <AuctionCardWithTimer auction={auction} onBidClick={auction => {
+                    setSelectedAuction(auction);
+                    setBidDialogOpen(true);
+                  }} bidDialogOpen={bidDialogOpen} selectedAuction={selectedAuction} setBidDialogOpen={setBidDialogOpen} setSelectedAuction={setSelectedAuction} bidAmount={bidAmount} setBidAmount={setBidAmount} handlePlaceBid={handlePlaceBid} isPending={marketplace.isPending || openMarketplace.isPending} compact />
+                </DragCarouselItem>
+              ))}
+            </DragCarousel>
+          ) : <p className="text-center text-muted-foreground">No active auctions yet.</p>}
         </div>
 
         {/* Popular Collections */}
@@ -252,43 +246,46 @@ const Collections = () => {
             Popular Collections
           </h2>
 
-          {collectionsLoading ? <ShimmerGrid count={8} variant="nft" columns={4} /> : allCollections && allCollections.length > 0 ? <Carousel opts={{
-          align: "start",
-          loop: true
-        }} className="w-full">
-              <CarouselContent className="-ml-4">
-                {allCollections.map(collection => <CarouselItem key={collection.collection_address} className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4">
-                    <div onClick={() => navigate(`/collection/${collection.collection_address}`)} className="border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card cursor-pointer">
-                      {collection.collection_image ? <img src={collection.collection_image} alt={collection.collection_name} className="w-full h-56 object-cover" /> : <div className="w-full h-56 bg-primary/20 flex items-center justify-center">
-                          <TrendingUp className="w-12 h-12 text-muted-foreground" />
-                        </div>}
-                      <div className="p-6 space-y-2">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h3 className="font-bold text-lg truncate flex-1">
-                            {collection.collection_name}
-                          </h3>
-                          {collection.is_verified && <img src="https://imgur.com/2OGgRaf.png" alt="Verified Collection" className="h-5 w-5 shrink-0" />}
-                          {'collection_type' in collection && collection.collection_type === 'external' && <Badge variant="outline" className="text-[8px] px-1.5 py-0 h-4 border-blue-500/30 bg-blue-500/10 text-blue-400">
-                              Gravity
-                            </Badge>}
-                        </div>
-                        <div className="flex justify-between items-center text-sm">
-                          <span className="text-muted-foreground">Floor Price:</span>
-                          <span className="font-semibold text-primary">
-                            {typeof collection.floor_price === "number" && collection.floor_price > 0 ? `${collection.floor_price.toFixed(2)} G` : "—"}
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-center text-sm">
-                          <span className="text-muted-foreground">Total Supply:</span>
-                          <span className="font-semibold">{collection.total_supply || 0}</span>
-                        </div>
+          {collectionsLoading ? <ShimmerGrid count={8} variant="nft" columns={4} /> : allCollections && allCollections.length > 0 ? (
+            <DragCarousel>
+              {allCollections.map(collection => (
+                <DragCarouselItem key={collection.collection_address} className="w-full md:w-[calc(50%-8px)] lg:w-[calc(33.333%-11px)] xl:w-[calc(25%-12px)]">
+                  <div onClick={() => navigate(`/collection/${collection.collection_address}`)} className="border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card cursor-pointer">
+                    {collection.collection_image ? (
+                      <img src={collection.collection_image} alt={collection.collection_name} className="w-full h-56 object-cover" />
+                    ) : (
+                      <div className="w-full h-56 bg-primary/20 flex items-center justify-center">
+                        <TrendingUp className="w-12 h-12 text-muted-foreground" />
+                      </div>
+                    )}
+                    <div className="p-6 space-y-2">
+                      <div className="flex items-center gap-2 mb-1">
+                        <h3 className="font-bold text-lg truncate flex-1">
+                          {collection.collection_name}
+                        </h3>
+                        {collection.is_verified && <img src="https://imgur.com/2OGgRaf.png" alt="Verified Collection" className="h-5 w-5 shrink-0" />}
+                        {'collection_type' in collection && collection.collection_type === 'external' && (
+                          <Badge variant="outline" className="text-[8px] px-1.5 py-0 h-4 border-blue-500/30 bg-blue-500/10 text-blue-400">
+                            Gravity
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-muted-foreground">Floor Price:</span>
+                        <span className="font-semibold text-primary">
+                          {typeof collection.floor_price === "number" && collection.floor_price > 0 ? `${collection.floor_price.toFixed(2)} G` : "—"}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-muted-foreground">Total Supply:</span>
+                        <span className="font-semibold">{collection.total_supply || 0}</span>
                       </div>
                     </div>
-                  </CarouselItem>)}
-              </CarouselContent>
-              <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
-              <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
-            </Carousel> : <p className="text-center text-muted-foreground">No collections found.</p>}
+                  </div>
+                </DragCarouselItem>
+              ))}
+            </DragCarousel>
+          ) : <p className="text-center text-muted-foreground">No collections found.</p>}
         </div>
       </main>
 
