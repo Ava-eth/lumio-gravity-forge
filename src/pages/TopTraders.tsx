@@ -1,14 +1,16 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Trophy, TrendingUp, Users, Coins, ShoppingCart, Gavel, Layers, Crown, Medal, Award, User } from 'lucide-react';
+import { Trophy, TrendingUp, Users, Coins, ShoppingCart, Gavel, Layers, Crown, Medal, Award, User, ChevronRight } from 'lucide-react';
 import { Navbar } from '@/components/layout/navbar';
 import { useMarketplaceStats, useMarketplaceLeaderboard, LeaderboardMetric, LeaderboardUser } from '@/hooks/useMarketplaceAPI';
+import { useWallet } from '@/hooks/useWallet';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 const truncateAddress = (address: string) => `${address.slice(0, 6)}...${address.slice(-4)}`;
 const formatNumber = (num: number) => new Intl.NumberFormat('en-US').format(num);
 const metricConfig: Record<LeaderboardMetric, {
@@ -118,6 +120,110 @@ function LPBadge({
       <span>{formatNumber(lpData.total_lp)} LP</span>
     </div>;
 }
+function MyStatsCard({ metric, leaderboardData }: { metric: LeaderboardMetric; leaderboardData: LeaderboardUser[] | undefined }) {
+  const { address, user } = useWallet();
+  const navigate = useNavigate();
+  
+  const myData = useMemo(() => {
+    if (!address || !leaderboardData) return null;
+    return leaderboardData.find(u => u.wallet_address.toLowerCase() === address.toLowerCase());
+  }, [address, leaderboardData]);
+  
+  if (!address) {
+    return (
+      <Card className="mb-6 bg-card/50 backdrop-blur border-border/50">
+        <CardContent className="py-6">
+          <div className="text-center text-muted-foreground">
+            <p>Connect your wallet to see your ranking</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+  
+  if (!myData) {
+    return (
+      <Card className="mb-6 bg-card/50 backdrop-blur border-border/50">
+        <CardContent className="py-6">
+          <div className="flex items-center gap-4">
+            <Avatar className="h-14 w-14 border-2 border-border">
+              {user?.avatar_url ? (
+                <AvatarImage src={user.avatar_url} alt="Your avatar" />
+              ) : (
+                <AvatarFallback><User className="h-6 w-6" /></AvatarFallback>
+              )}
+            </Avatar>
+            <div className="flex-1">
+              <p className="font-medium text-foreground">
+                {user?.display_name || truncateAddress(address)}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Not ranked yet. Start trading or connect Discord to earn LP!
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-xs text-muted-foreground">My Rank</p>
+              <p className="text-xl font-bold text-muted-foreground">--</p>
+            </div>
+            <div className="text-right">
+              <p className="text-xs text-muted-foreground">{metricConfig[metric].valueLabel}</p>
+              <p className="text-xl font-bold text-muted-foreground">0</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+  
+  const lpStyle = getLPLevelStyle(myData.lp_data?.level);
+  const formatValue = () => {
+    if (metric === 'overall') return `${formatNumber(myData.lp_data?.total_lp || 0)} LP`;
+    if (metric === 'earned' || metric === 'spent') return `${formatNumber(myData.metric_value)} G`;
+    return formatNumber(myData.metric_value);
+  };
+  
+  return (
+    <Card 
+      className={`mb-6 backdrop-blur border-border/50 cursor-pointer transition-all hover:scale-[1.01] ${
+        myData.lp_data?.level ? `${lpStyle.bg} ${lpStyle.border} ${lpStyle.glow}` : 'bg-card/50'
+      }`}
+      onClick={() => navigate(`/profile/${address}`)}
+    >
+      <CardContent className="py-6">
+        <div className="flex items-center gap-4">
+          <Avatar className={`h-14 w-14 border-2 ${myData.lp_data?.level && myData.lp_data.level >= 10 ? 'border-yellow-500' : 'border-border'}`}>
+            {myData.avatar_url || user?.avatar_url ? (
+              <AvatarImage src={myData.avatar_url || user?.avatar_url} alt="Your avatar" />
+            ) : (
+              <AvatarFallback><User className="h-6 w-6" /></AvatarFallback>
+            )}
+          </Avatar>
+          <div className="flex-1">
+            <div className="flex items-center gap-2">
+              <p className="font-medium text-foreground text-lg">
+                {myData.display_name || user?.display_name || truncateAddress(address)}
+              </p>
+              <LPBadge lpData={myData.lp_data} />
+            </div>
+            <p className="text-sm text-muted-foreground">{truncateAddress(address)}</p>
+          </div>
+          <div className="text-right">
+            <p className="text-xs text-muted-foreground">My Rank</p>
+            <div className="flex items-center justify-end gap-1">
+              <p className="text-2xl font-bold text-foreground">NO.{myData.rank}</p>
+              <ChevronRight className="h-5 w-5 text-muted-foreground" />
+            </div>
+          </div>
+          <div className="text-right">
+            <p className="text-xs text-muted-foreground">{metricConfig[metric].valueLabel}</p>
+            <p className="text-2xl font-bold text-foreground">{formatValue()}</p>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 function StatsOverview() {
   const {
     data: stats,
@@ -294,11 +400,14 @@ function LeaderboardTable({
 }
 export default function TopTraders() {
   const [selectedMetric, setSelectedMetric] = useState<LeaderboardMetric>('overall');
+  const totalLimit = selectedMetric === 'overall' ? 200 : 100;
+  const { data: leaderboardData } = useMarketplaceLeaderboard(selectedMetric, totalLimit);
+  
   return <div className="min-h-screen bg-background">
       <Navbar />
       <div className="container mx-auto px-4 py-8 max-w-6xl">
-        {/* Header */}
-        
+        {/* My Stats Card */}
+        <MyStatsCard metric={selectedMetric} leaderboardData={leaderboardData?.leaderboard} />
 
         {/* Stats Overview */}
         <StatsOverview />
