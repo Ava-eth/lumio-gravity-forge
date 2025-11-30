@@ -23,11 +23,61 @@ const metricConfig: Record<LeaderboardMetric, { label: string; icon: React.React
   collections: { label: 'Top Creators', icon: <Gavel className="h-4 w-4" />, valueLabel: 'Collections' },
 };
 
+// LP Level styling configuration
+const getLPLevelStyle = (level: number | null | undefined) => {
+  if (!level) return { bg: '', border: '', text: '', glow: '' };
+  
+  if (level >= 10) return { 
+    bg: 'bg-gradient-to-r from-yellow-500/20 via-amber-500/15 to-orange-500/10', 
+    border: 'border-l-4 border-l-yellow-500',
+    text: 'text-yellow-500',
+    glow: 'shadow-[0_0_15px_rgba(234,179,8,0.3)]'
+  };
+  if (level >= 7) return { 
+    bg: 'bg-gradient-to-r from-purple-500/15 to-violet-500/5', 
+    border: 'border-l-4 border-l-purple-500',
+    text: 'text-purple-500',
+    glow: ''
+  };
+  if (level >= 5) return { 
+    bg: 'bg-gradient-to-r from-blue-500/10 to-cyan-500/5', 
+    border: 'border-l-4 border-l-blue-500',
+    text: 'text-blue-500',
+    glow: ''
+  };
+  if (level >= 3) return { 
+    bg: 'bg-gradient-to-r from-emerald-500/10 to-green-500/5', 
+    border: 'border-l-4 border-l-emerald-500',
+    text: 'text-emerald-500',
+    glow: ''
+  };
+  return { 
+    bg: 'bg-muted/20', 
+    border: 'border-l-4 border-l-muted-foreground/30',
+    text: 'text-muted-foreground',
+    glow: ''
+  };
+};
+
 function RankBadge({ rank }: { rank: number }) {
   if (rank === 1) return <Crown className="h-5 w-5 text-yellow-500" />;
   if (rank === 2) return <Medal className="h-5 w-5 text-gray-400" />;
   if (rank === 3) return <Award className="h-5 w-5 text-amber-600" />;
   return <span className="text-muted-foreground font-medium">#{rank}</span>;
+}
+
+function LPBadge({ lpData }: { lpData: { total_lp: number; level: number; rank: number } | null }) {
+  if (!lpData) return null;
+  
+  const style = getLPLevelStyle(lpData.level);
+  
+  return (
+    <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${style.text} bg-current/10`}>
+      <span>Lv.{lpData.level}</span>
+      <span className="opacity-70">•</span>
+      <span>{formatNumber(lpData.total_lp)} LP</span>
+    </div>
+  );
 }
 
 function StatsOverview() {
@@ -125,58 +175,66 @@ function LeaderboardTable({ metric }: { metric: LeaderboardMetric }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {data.leaderboard.map((user) => (
-            <TableRow 
-              key={user.rank} 
-              onClick={() => navigate(`/profile/${user.wallet_address}`)}
-              className={`transition-colors cursor-pointer hover:bg-muted/50 ${
-                user.rank <= 3 ? 'bg-gradient-to-r from-primary/5 to-transparent' : ''
-              }`}
-            >
-              <TableCell>
-                <div className="flex items-center justify-center w-8">
-                  <RankBadge rank={user.rank} />
-                </div>
-              </TableCell>
-              <TableCell>
-                <div className="flex items-center gap-3">
-                  {/* User Avatar */}
-                  {user.avatar_url ? (
-                    <img 
-                      src={user.avatar_url} 
-                      alt={user.display_name || 'User'} 
-                      className="w-8 h-8 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
-                      <User className="w-4 h-4 text-muted-foreground" />
-                    </div>
-                  )}
-                  <div className="flex flex-col">
-                    <span className="font-medium text-foreground">
-                      {user.display_name || truncateAddress(user.wallet_address)}
-                    </span>
-                    {user.display_name && (
-                      <span className="text-xs text-muted-foreground">
-                        {truncateAddress(user.wallet_address)}
-                      </span>
-                    )}
+          {data.leaderboard.map((user) => {
+            const lpStyle = getLPLevelStyle(user.lp_data?.level);
+            const hasLP = user.lp_data && user.lp_data.level > 0;
+            
+            return (
+              <TableRow 
+                key={user.rank} 
+                onClick={() => navigate(`/profile/${user.wallet_address}`)}
+                className={`transition-all cursor-pointer hover:bg-muted/50 ${
+                  hasLP ? `${lpStyle.bg} ${lpStyle.border} ${lpStyle.glow}` : ''
+                } ${user.rank <= 3 && !hasLP ? 'bg-gradient-to-r from-primary/5 to-transparent' : ''}`}
+              >
+                <TableCell>
+                  <div className="flex items-center justify-center w-8">
+                    <RankBadge rank={user.rank} />
                   </div>
-                </div>
-              </TableCell>
-              <TableCell className="text-right">
-                <Badge variant="secondary" className="font-mono">
-                  {formatMetricValue(user)}
-                </Badge>
-              </TableCell>
-              <TableCell className="text-right hidden md:table-cell text-muted-foreground">
-                {formatNumber(user.total_earned)} G
-              </TableCell>
-              <TableCell className="text-right hidden md:table-cell text-muted-foreground">
-                {formatNumber(user.total_sales)}
-              </TableCell>
-            </TableRow>
-          ))}
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-3">
+                    {/* User Avatar */}
+                    {user.avatar_url ? (
+                      <img 
+                        src={user.avatar_url} 
+                        alt={user.display_name || 'User'} 
+                        className={`w-8 h-8 rounded-full object-cover ${hasLP && lpStyle.glow ? 'ring-2 ring-yellow-500/50' : ''}`}
+                      />
+                    ) : (
+                      <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
+                        <User className="w-4 h-4 text-muted-foreground" />
+                      </div>
+                    )}
+                    <div className="flex flex-col gap-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-foreground">
+                          {user.display_name || truncateAddress(user.wallet_address)}
+                        </span>
+                        <LPBadge lpData={user.lp_data} />
+                      </div>
+                      {user.display_name && (
+                        <span className="text-xs text-muted-foreground">
+                          {truncateAddress(user.wallet_address)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell className="text-right">
+                  <Badge variant="secondary" className="font-mono">
+                    {formatMetricValue(user)}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-right hidden md:table-cell text-muted-foreground">
+                  {formatNumber(user.total_earned)} G
+                </TableCell>
+                <TableCell className="text-right hidden md:table-cell text-muted-foreground">
+                  {formatNumber(user.total_sales)}
+                </TableCell>
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
     </div>
