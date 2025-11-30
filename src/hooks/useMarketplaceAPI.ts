@@ -15,18 +15,26 @@ export interface MarketplaceStats {
   total_earned: number;
 }
 
+export interface LPData {
+  total_lp: number;
+  level: number;
+  rank: number;
+}
+
 export interface LeaderboardUser {
   rank: number;
   user_id: string;
   wallet_address: string;
   display_name: string | null;
   avatar_url: string | null;
+  discord_id: string | null;
   metric_value: number;
   total_mints: number;
   total_purchases: number;
   total_sales: number;
   total_spent: number;
   total_earned: number;
+  lp_data: LPData | null;
 }
 
 export interface LeaderboardResponse {
@@ -50,12 +58,14 @@ export function useMarketplaceStats() {
   });
 }
 
+const DISCORD_GUILD_ID = '1419996272906993787';
+
 export function useMarketplaceLeaderboard(metric: LeaderboardMetric = 'sales', limit: number = 20) {
   return useQuery({
     queryKey: ['marketplace-leaderboard', metric, limit],
     queryFn: async (): Promise<LeaderboardResponse> => {
-      // Fetch leaderboard from external API
-      const response = await fetch(`${API_BASE}/api/marketplace/leaderboard?metric=${metric}&limit=${limit}`);
+      // Fetch leaderboard from external API with guild_id for LP data
+      const response = await fetch(`${API_BASE}/api/marketplace/leaderboard?metric=${metric}&limit=${limit}&guild_id=${DISCORD_GUILD_ID}`);
       if (!response.ok) throw new Error('Failed to fetch leaderboard');
       const data: LeaderboardResponse = await response.json();
       
