@@ -21,7 +21,7 @@ function SectionHeader({
   return <div className="flex items-center justify-between mb-4">
       <div className="flex items-center gap-2">
         
-        <h3 className="text-2xl font-bold text-foreground drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">{title}</h3>
+        <h3 className="text-2xl font-bold text-foreground drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">{title}</h3><h3 className="text-2xl font-bold text-foreground drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">{title}</h3>
       </div>
       <button onClick={() => navigate(viewAllLink)} className="text-sm text-primary hover:text-primary/80 flex items-center gap-1 transition-colors">
         View All <ChevronRight className="w-4 h-4" />
@@ -185,7 +185,7 @@ export function FeaturedCarousel() {
 
       {/* New Collections */}
       <div>
-        <SectionHeader icon={Clock} title="" viewAllLink="/collections" />
+        <SectionHeader icon={Clock} title="New" viewAllLink="/collections" />
         {collectionsLoading ? <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
           </div> : newCollections.length > 0 ? <Carousel opts={{
