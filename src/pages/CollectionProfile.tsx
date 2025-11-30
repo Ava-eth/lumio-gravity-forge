@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
@@ -29,6 +29,8 @@ import { useWallet } from "@/hooks/useWallet";
 import { convertImgurUrl } from "@/lib/imgurUtils";
 import { BuyNFTDialog } from "@/components/marketplace/BuyNFTDialog";
 import { ShoppingCart } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { formatEther } from "viem";
 
 // Removed pagination - displaying all NFTs
 
@@ -53,6 +55,27 @@ const CollectionProfile = () => {
   const { data: externalMarketplaceStats } = useExternalCollectionStats(collectionAddress);
   // Get external marketplace items directly for floor buying
   const { data: externalMarketplaceItems = [] } = useExternalCollectionMarketplaceItems(collectionAddress || '');
+  
+  // Get Lumio marketplace items for this collection
+  const { data: lumioMarketplaceItems = [] } = useQuery({
+    queryKey: ['lumio-marketplace-items', collectionAddress],
+    queryFn: async () => {
+      if (!collectionAddress) return [];
+      const { data, error } = await supabase
+        .from('marketplace_items')
+        .select('*')
+        .eq('contract_address', collectionAddress.toLowerCase())
+        .eq('is_active', true)
+        .eq('listing_type', 'fixed_price')
+        .order('price', { ascending: true });
+      
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!collectionAddress,
+    staleTime: 60 * 1000,
+  });
+
   const { followCollection, unfollowCollection, isFollowingCollection, isFollowingMutation, isUnfollowing } =
     useCollectionFollow();
 
@@ -161,19 +184,47 @@ const CollectionProfile = () => {
     return true; // "all"
   });
 
-  // Use database stats for floor price and listed count (same as Collections page)
-  const listedCount = externalMarketplaceStats?.total_listed 
-    ? Number(externalMarketplaceStats.total_listed) 
-    : collectionNFTs.filter((nft) => nft.hasActiveListing).length;
-  
-  const calculatedFloorPrice = externalMarketplaceStats?.floor_price 
-    ? Number(externalMarketplaceStats.floor_price) 
-    : 0;
+  // Calculate floor price and floor listing from BOTH sources
+  const { calculatedFloorPrice, floorListing, floorListingSource } = useMemo(() => {
+    // External marketplace floor
+    const externalFloor = externalMarketplaceItems
+      .filter((item) => item.is_active)
+      .sort((a, b) => parseFloat(String(a.price)) - parseFloat(String(b.price)))[0];
+    const externalFloorPrice = externalFloor ? parseFloat(String(externalFloor.price)) : Infinity;
 
-  // Find the floor listing (cheapest active listing) from external marketplace items
-  const floorListing = externalMarketplaceItems
-    .filter((item) => item.is_active)
-    .sort((a, b) => parseFloat(String(a.price)) - parseFloat(String(b.price)))[0];
+    // Lumio marketplace floor
+    const lumioFloor = lumioMarketplaceItems[0]; // Already sorted by price ascending
+    const lumioFloorPrice = lumioFloor ? parseFloat(formatEther(BigInt(lumioFloor.price))) : Infinity;
+
+    // Determine which is cheaper
+    if (externalFloorPrice <= lumioFloorPrice && externalFloor) {
+      return {
+        calculatedFloorPrice: externalFloorPrice,
+        floorListing: externalFloor,
+        floorListingSource: 'external' as const,
+      };
+    } else if (lumioFloor) {
+      return {
+        calculatedFloorPrice: lumioFloorPrice,
+        floorListing: lumioFloor,
+        floorListingSource: 'lumio' as const,
+      };
+    }
+
+    // Fallback to external stats if no active listings
+    return {
+      calculatedFloorPrice: externalMarketplaceStats?.floor_price 
+        ? Number(externalMarketplaceStats.floor_price) 
+        : 0,
+      floorListing: null,
+      floorListingSource: null,
+    };
+  }, [externalMarketplaceItems, lumioMarketplaceItems, externalMarketplaceStats]);
+
+  // Listed count from both sources
+  const listedCount = (externalMarketplaceStats?.total_listed 
+    ? Number(externalMarketplaceStats.total_listed) 
+    : 0) + lumioMarketplaceItems.length || collectionNFTs.filter((nft) => nft.hasActiveListing).length;
 
   const isLoading = statsLoading || nftsLoading;
 
@@ -300,7 +351,8 @@ const CollectionProfile = () => {
               <div className="text-2xl font-bold text-foreground">
                 {calculatedFloorPrice > 0 ? `${calculatedFloorPrice.toFixed(3)} G` : "Not Listed"}
               </div>
-              {floorListing && floorListing.list_id && (
+              {/* External marketplace (OpenMarket) floor listing */}
+              {floorListing && floorListingSource === 'external' && 'list_id' in floorListing && floorListing.list_id && (
                 <BuyNFTDialog
                   listId={String(floorListing.list_id)}
                   price={String(floorListing.price)}
@@ -313,6 +365,20 @@ const CollectionProfile = () => {
                     Buy Floor
                   </Button>
                 </BuyNFTDialog>
+              )}
+              {/* Lumio marketplace floor listing */}
+              {floorListing && floorListingSource === 'lumio' && 'contract_address' in floorListing && (
+                <Button 
+                  size="sm" 
+                  className="gap-1"
+                  onClick={() => {
+                    // Navigate to NFT page for Lumio marketplace purchase
+                    navigate(`/nft/${floorListing.contract_address}/${floorListing.token_id}`);
+                  }}
+                >
+                  <ShoppingCart className="w-3 h-3" />
+                  Buy Floor
+                </Button>
               )}
             </div>
           </Card>
