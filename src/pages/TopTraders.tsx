@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Trophy, TrendingUp, Users, Coins, ShoppingCart, Gavel, Layers, ArrowUpRight, Crown, Medal, Award } from 'lucide-react';
+import { Trophy, TrendingUp, Users, Coins, ShoppingCart, Gavel, Layers, ArrowUpRight, Crown, Medal, Award, User } from 'lucide-react';
 import { useMarketplaceStats, useMarketplaceLeaderboard, LeaderboardMetric, LeaderboardUser } from '@/hooks/useMarketplaceAPI';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -137,15 +137,29 @@ function LeaderboardTable({ metric }: { metric: LeaderboardMetric }) {
                 </div>
               </TableCell>
               <TableCell>
-                <div className="flex flex-col">
-                  <span className="font-medium text-foreground">
-                    {user.display_name || truncateAddress(user.wallet_address)}
-                  </span>
-                  {user.display_name && (
-                    <span className="text-xs text-muted-foreground">
-                      {truncateAddress(user.wallet_address)}
-                    </span>
+                <div className="flex items-center gap-3">
+                  {/* User Avatar */}
+                  {user.avatar_url ? (
+                    <img 
+                      src={user.avatar_url} 
+                      alt={user.display_name || 'User'} 
+                      className="w-8 h-8 rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
+                      <User className="w-4 h-4 text-muted-foreground" />
+                    </div>
                   )}
+                  <div className="flex flex-col">
+                    <span className="font-medium text-foreground">
+                      {user.display_name || truncateAddress(user.wallet_address)}
+                    </span>
+                    {user.display_name && (
+                      <span className="text-xs text-muted-foreground">
+                        {truncateAddress(user.wallet_address)}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </TableCell>
               <TableCell className="text-right">
