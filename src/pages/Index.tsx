@@ -36,7 +36,7 @@ const Index = () => {
 
       <div className="flex-1 space-y-6">
         <Spotlight />
-        
+
         {/* Featured Carousel - Types, New, Hot, Top Sellers */}
         <FeaturedCarousel />
 
@@ -53,11 +53,6 @@ const Index = () => {
               <TrendingCollectionsChart />
             </div>
           </div>
-        </div>
-
-        {/* Upcoming Projects Section */}
-        <div className="container px-4 mx-auto">
-          <UpcomingProjects />
         </div>
       </div>
       <Footer />
