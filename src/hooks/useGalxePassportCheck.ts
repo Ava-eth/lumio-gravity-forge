@@ -3,14 +3,14 @@ import { supabase } from "@/integrations/supabase/client";
 
 export function useGalxePassportCheck(walletAddress: string | undefined) {
   return useQuery({
-    queryKey: ['galxePassport', walletAddress],
+    queryKey: ['galxePassport', walletAddress?.toLowerCase()],
     queryFn: async () => {
       if (!walletAddress) return { verified: false };
 
       const { data, error } = await supabase
         .from('users')
         .select('galxe_passport_verified')
-        .eq('wallet_address', walletAddress)
+        .ilike('wallet_address', walletAddress)
         .single();
 
       if (error) {
