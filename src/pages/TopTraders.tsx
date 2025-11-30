@@ -9,113 +9,151 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-
 const truncateAddress = (address: string) => `${address.slice(0, 6)}...${address.slice(-4)}`;
-
 const formatNumber = (num: number) => new Intl.NumberFormat('en-US').format(num);
-
-const metricConfig: Record<LeaderboardMetric, { label: string; icon: React.ReactNode; valueLabel: string }> = {
-  overall: { label: 'Overall', icon: <Trophy className="h-4 w-4" />, valueLabel: 'LP Level' },
-  sales: { label: 'Top Sellers', icon: <TrendingUp className="h-4 w-4" />, valueLabel: 'Sales' },
-  earned: { label: 'Top Earners', icon: <Coins className="h-4 w-4" />, valueLabel: 'Earned' },
-  mints: { label: 'Top Minters', icon: <Layers className="h-4 w-4" />, valueLabel: 'Mints' },
-  purchases: { label: 'Top Buyers', icon: <ShoppingCart className="h-4 w-4" />, valueLabel: 'Purchases' },
-  spent: { label: 'Top Spenders', icon: <Coins className="h-4 w-4" />, valueLabel: 'Spent' },
-  collections: { label: 'Top Creators', icon: <Gavel className="h-4 w-4" />, valueLabel: 'Collections' },
+const metricConfig: Record<LeaderboardMetric, {
+  label: string;
+  icon: React.ReactNode;
+  valueLabel: string;
+}> = {
+  overall: {
+    label: 'Overall',
+    icon: <Trophy className="h-4 w-4" />,
+    valueLabel: 'LP Level'
+  },
+  sales: {
+    label: 'Top Sellers',
+    icon: <TrendingUp className="h-4 w-4" />,
+    valueLabel: 'Sales'
+  },
+  earned: {
+    label: 'Top Earners',
+    icon: <Coins className="h-4 w-4" />,
+    valueLabel: 'Earned'
+  },
+  mints: {
+    label: 'Top Minters',
+    icon: <Layers className="h-4 w-4" />,
+    valueLabel: 'Mints'
+  },
+  purchases: {
+    label: 'Top Buyers',
+    icon: <ShoppingCart className="h-4 w-4" />,
+    valueLabel: 'Purchases'
+  },
+  spent: {
+    label: 'Top Spenders',
+    icon: <Coins className="h-4 w-4" />,
+    valueLabel: 'Spent'
+  },
+  collections: {
+    label: 'Top Creators',
+    icon: <Gavel className="h-4 w-4" />,
+    valueLabel: 'Collections'
+  }
 };
 
 // LP Level styling configuration
 const getLPLevelStyle = (level: number | null | undefined) => {
-  if (!level) return { bg: '', border: '', text: '', glow: '' };
-  
-  if (level >= 10) return { 
-    bg: 'bg-gradient-to-r from-yellow-500/20 via-amber-500/15 to-orange-500/10', 
+  if (!level) return {
+    bg: '',
+    border: '',
+    text: '',
+    glow: ''
+  };
+  if (level >= 10) return {
+    bg: 'bg-gradient-to-r from-yellow-500/20 via-amber-500/15 to-orange-500/10',
     border: 'border-l-4 border-l-yellow-500',
     text: 'text-yellow-500',
     glow: 'shadow-[0_0_15px_rgba(234,179,8,0.3)]'
   };
-  if (level >= 7) return { 
-    bg: 'bg-gradient-to-r from-purple-500/15 to-violet-500/5', 
+  if (level >= 7) return {
+    bg: 'bg-gradient-to-r from-purple-500/15 to-violet-500/5',
     border: 'border-l-4 border-l-purple-500',
     text: 'text-purple-500',
     glow: ''
   };
-  if (level >= 5) return { 
-    bg: 'bg-gradient-to-r from-blue-500/10 to-cyan-500/5', 
+  if (level >= 5) return {
+    bg: 'bg-gradient-to-r from-blue-500/10 to-cyan-500/5',
     border: 'border-l-4 border-l-blue-500',
     text: 'text-blue-500',
     glow: ''
   };
-  if (level >= 3) return { 
-    bg: 'bg-gradient-to-r from-emerald-500/10 to-green-500/5', 
+  if (level >= 3) return {
+    bg: 'bg-gradient-to-r from-emerald-500/10 to-green-500/5',
     border: 'border-l-4 border-l-emerald-500',
     text: 'text-emerald-500',
     glow: ''
   };
-  return { 
-    bg: 'bg-muted/20', 
+  return {
+    bg: 'bg-muted/20',
     border: 'border-l-4 border-l-muted-foreground/30',
     text: 'text-muted-foreground',
     glow: ''
   };
 };
-
-function RankBadge({ rank }: { rank: number }) {
+function RankBadge({
+  rank
+}: {
+  rank: number;
+}) {
   if (rank === 1) return <Crown className="h-5 w-5 text-yellow-500" />;
   if (rank === 2) return <Medal className="h-5 w-5 text-gray-400" />;
   if (rank === 3) return <Award className="h-5 w-5 text-amber-600" />;
   return <span className="text-muted-foreground font-medium">#{rank}</span>;
 }
-
-function LPBadge({ lpData }: { lpData: { total_lp: number; level: number; rank: number } | null }) {
+function LPBadge({
+  lpData
+}: {
+  lpData: {
+    total_lp: number;
+    level: number;
+    rank: number;
+  } | null;
+}) {
   if (!lpData || lpData.total_lp <= 0) return null;
-  
   const style = getLPLevelStyle(lpData.level);
-  
-  return (
-    <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${style.text} bg-current/10`}>
+  return <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${style.text} bg-current/10`}>
       {lpData.level > 0 && <><span>Lv.{lpData.level}</span><span className="opacity-70">•</span></>}
       <span>{formatNumber(lpData.total_lp)} LP</span>
-    </div>
-  );
+    </div>;
 }
-
 function StatsOverview() {
-  const { data: stats, isLoading } = useMarketplaceStats();
-
+  const {
+    data: stats,
+    isLoading
+  } = useMarketplaceStats();
   if (isLoading) {
-    return (
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-        {[...Array(4)].map((_, i) => (
-          <Card key={i} className="bg-card/50 backdrop-blur border-border/50">
+    return <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        {[...Array(4)].map((_, i) => <Card key={i} className="bg-card/50 backdrop-blur border-border/50">
             <CardContent className="p-6">
               <Skeleton className="h-8 w-24 mb-2" />
               <Skeleton className="h-4 w-16" />
             </CardContent>
-          </Card>
-        ))}
-      </div>
-    );
+          </Card>)}
+      </div>;
   }
-
   if (!stats) return null;
-
-  const statCards = [
-    { label: 'Total Volume', value: `${formatNumber(stats.total_volume)} G`, icon: <TrendingUp className="h-5 w-5" />, highlight: true },
-    { label: 'Total Sales', value: formatNumber(stats.total_sales), icon: <ShoppingCart className="h-5 w-5" /> },
-    { label: 'Active Users', value: formatNumber(stats.total_users), icon: <Users className="h-5 w-5" /> },
-    { label: 'Collections', value: formatNumber(stats.total_collections_deployed), icon: <Layers className="h-5 w-5" /> },
-  ];
-
-  return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-      {statCards.map((stat, i) => (
-        <Card 
-          key={i} 
-          className={`bg-card/50 backdrop-blur border-border/50 transition-all hover:scale-105 ${
-            stat.highlight ? 'bg-gradient-to-br from-primary/20 to-primary/5 border-primary/30' : ''
-          }`}
-        >
+  const statCards = [{
+    label: 'Total Volume',
+    value: `${formatNumber(stats.total_volume)} G`,
+    icon: <TrendingUp className="h-5 w-5" />,
+    highlight: true
+  }, {
+    label: 'Total Sales',
+    value: formatNumber(stats.total_sales),
+    icon: <ShoppingCart className="h-5 w-5" />
+  }, {
+    label: 'Active Users',
+    value: formatNumber(stats.total_users),
+    icon: <Users className="h-5 w-5" />
+  }, {
+    label: 'Collections',
+    value: formatNumber(stats.total_collections_deployed),
+    icon: <Layers className="h-5 w-5" />
+  }];
+  return <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      {statCards.map((stat, i) => <Card key={i} className={`bg-card/50 backdrop-blur border-border/50 transition-all hover:scale-105 ${stat.highlight ? 'bg-gradient-to-br from-primary/20 to-primary/5 border-primary/30' : ''}`}>
           <CardContent className="p-6">
             <div className="flex items-center gap-2 text-muted-foreground mb-2">
               {stat.icon}
@@ -125,18 +163,21 @@ function StatsOverview() {
               {stat.value}
             </p>
           </CardContent>
-        </Card>
-      ))}
-    </div>
-  );
+        </Card>)}
+    </div>;
 }
-
-function LeaderboardTable({ metric }: { metric: LeaderboardMetric }) {
+function LeaderboardTable({
+  metric
+}: {
+  metric: LeaderboardMetric;
+}) {
   const [page, setPage] = useState(1);
   const pageSize = 20;
   const totalLimit = metric === 'overall' ? 200 : 100;
-  
-  const { data, isLoading } = useMarketplaceLeaderboard(metric, totalLimit);
+  const {
+    data,
+    isLoading
+  } = useMarketplaceLeaderboard(metric, totalLimit);
   const navigate = useNavigate();
   const config = metricConfig[metric];
 
@@ -151,35 +192,22 @@ function LeaderboardTable({ metric }: { metric: LeaderboardMetric }) {
   useEffect(() => {
     setPage(1);
   }, [metric]);
-
   if (isLoading) {
-    return (
-      <div className="space-y-3">
-        {[...Array(10)].map((_, i) => (
-          <Skeleton key={i} className="h-16 w-full" />
-        ))}
-      </div>
-    );
+    return <div className="space-y-3">
+        {[...Array(10)].map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}
+      </div>;
   }
-
   if (!data?.leaderboard?.length) {
-    return (
-      <div className="text-center py-12 text-muted-foreground">
+    return <div className="text-center py-12 text-muted-foreground">
         <Trophy className="h-12 w-12 mx-auto mb-4 opacity-50" />
-        {metric === 'overall' ? (
-          <>
+        {metric === 'overall' ? <>
             <p className="font-medium mb-2">No verified users yet</p>
             <p className="text-sm max-w-md mx-auto">
               Connect your Discord to Lumio Marketplace to appear on the Overall leaderboard and earn LP rewards!
             </p>
-          </>
-        ) : (
-          <p>No traders data available yet</p>
-        )}
-      </div>
-    );
+          </> : <p>No traders data available yet</p>}
+      </div>;
   }
-
   const formatMetricValue = (user: LeaderboardUser) => {
     if (metric === 'overall') {
       return `${formatNumber(user.lp_data?.total_lp || 0)} LP`;
@@ -189,9 +217,7 @@ function LeaderboardTable({ metric }: { metric: LeaderboardMetric }) {
     }
     return formatNumber(user.metric_value);
   };
-
-  return (
-    <div className="rounded-lg border border-border/50 overflow-hidden">
+  return <div className="rounded-lg border border-border/50 overflow-hidden">
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/30 hover:bg-muted/30">
@@ -203,18 +229,10 @@ function LeaderboardTable({ metric }: { metric: LeaderboardMetric }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {paginatedUsers.map((user) => {
-            const lpStyle = getLPLevelStyle(user.lp_data?.level);
-            const hasLP = user.lp_data && user.lp_data.level > 0;
-            
-            return (
-              <TableRow 
-                key={user.rank} 
-                onClick={() => navigate(`/profile/${user.wallet_address}`)}
-                className={`transition-all cursor-pointer hover:bg-muted/50 ${
-                  hasLP ? `${lpStyle.bg} ${lpStyle.border} ${lpStyle.glow}` : ''
-                } ${user.rank <= 3 && !hasLP ? 'bg-gradient-to-r from-primary/5 to-transparent' : ''}`}
-              >
+          {paginatedUsers.map(user => {
+          const lpStyle = getLPLevelStyle(user.lp_data?.level);
+          const hasLP = user.lp_data && user.lp_data.level > 0;
+          return <TableRow key={user.rank} onClick={() => navigate(`/profile/${user.wallet_address}`)} className={`transition-all cursor-pointer hover:bg-muted/50 ${hasLP ? `${lpStyle.bg} ${lpStyle.border} ${lpStyle.glow}` : ''} ${user.rank <= 3 && !hasLP ? 'bg-gradient-to-r from-primary/5 to-transparent' : ''}`}>
                 <TableCell>
                   <div className="flex items-center justify-center w-8">
                     <RankBadge rank={user.rank} />
@@ -223,17 +241,9 @@ function LeaderboardTable({ metric }: { metric: LeaderboardMetric }) {
                 <TableCell>
                   <div className="flex items-center gap-3">
                     {/* User Avatar */}
-                    {user.avatar_url ? (
-                      <img 
-                        src={user.avatar_url} 
-                        alt={user.display_name || 'User'} 
-                        className={`w-8 h-8 rounded-full object-cover ${hasLP && lpStyle.glow ? 'ring-2 ring-yellow-500/50' : ''}`}
-                      />
-                    ) : (
-                      <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
+                    {user.avatar_url ? <img src={user.avatar_url} alt={user.display_name || 'User'} className={`w-8 h-8 rounded-full object-cover ${hasLP && lpStyle.glow ? 'ring-2 ring-yellow-500/50' : ''}`} /> : <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
                         <User className="w-4 h-4 text-muted-foreground" />
-                      </div>
-                    )}
+                      </div>}
                     <div className="flex flex-col gap-0.5">
                       <div className="flex items-center gap-2">
                         <span className="font-medium text-foreground">
@@ -241,11 +251,9 @@ function LeaderboardTable({ metric }: { metric: LeaderboardMetric }) {
                         </span>
                         <LPBadge lpData={user.lp_data} />
                       </div>
-                      {user.display_name && (
-                        <span className="text-xs text-muted-foreground">
+                      {user.display_name && <span className="text-xs text-muted-foreground">
                           {truncateAddress(user.wallet_address)}
-                        </span>
-                      )}
+                        </span>}
                     </div>
                   </div>
                 </TableCell>
@@ -260,65 +268,37 @@ function LeaderboardTable({ metric }: { metric: LeaderboardMetric }) {
                 <TableCell className="text-right hidden md:table-cell text-muted-foreground">
                   {formatNumber(user.total_sales)}
                 </TableCell>
-              </TableRow>
-            );
-          })}
+              </TableRow>;
+        })}
         </TableBody>
       </Table>
       
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between px-4 py-3 border-t border-border/50 bg-muted/20">
+      {totalPages > 1 && <div className="flex items-center justify-between px-4 py-3 border-t border-border/50 bg-muted/20">
           <span className="text-sm text-muted-foreground">
             Showing {startIndex + 1}-{Math.min(endIndex, totalUsers)} of {totalUsers} users
           </span>
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage(p => Math.max(1, p - 1))}
-              disabled={page === 1}
-            >
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}>
               Previous
             </Button>
             <span className="text-sm text-muted-foreground px-2">
               Page {page} of {totalPages}
             </span>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-              disabled={page === totalPages}
-            >
+            <Button variant="outline" size="sm" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}>
               Next
             </Button>
           </div>
-        </div>
-      )}
-    </div>
-  );
+        </div>}
+    </div>;
 }
-
 export default function TopTraders() {
   const [selectedMetric, setSelectedMetric] = useState<LeaderboardMetric>('overall');
-
-  return (
-    <div className="min-h-screen bg-background">
+  return <div className="min-h-screen bg-background">
       <Navbar />
       <div className="container mx-auto px-4 py-8 max-w-6xl">
         {/* Header */}
-        <div className="text-center mb-12">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 mb-4">
-            <Trophy className="h-4 w-4 text-primary" />
-            <span className="text-sm font-medium text-primary">Marketplace Leaderboard</span>
-          </div>
-          <h1 className="text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
-            Top Traders
-          </h1>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
-            Discover the most active traders on Lumio Marketplace. Rankings update in real-time based on marketplace activity.
-          </p>
-        </div>
+        
 
         {/* Stats Overview */}
         <StatsOverview />
@@ -332,18 +312,12 @@ export default function TopTraders() {
                 {metricConfig[selectedMetric].label}
               </CardTitle>
               
-              <Tabs value={selectedMetric} onValueChange={(v) => setSelectedMetric(v as LeaderboardMetric)}>
+              <Tabs value={selectedMetric} onValueChange={v => setSelectedMetric(v as LeaderboardMetric)}>
                 <TabsList className="grid grid-cols-4 md:grid-cols-7 h-auto gap-1">
-                  {(Object.keys(metricConfig) as LeaderboardMetric[]).map((metric) => (
-                    <TabsTrigger 
-                      key={metric} 
-                      value={metric}
-                      className="text-xs md:text-sm px-2 md:px-3 py-1.5"
-                    >
+                  {(Object.keys(metricConfig) as LeaderboardMetric[]).map(metric => <TabsTrigger key={metric} value={metric} className="text-xs md:text-sm px-2 md:px-3 py-1.5">
                       <span className="hidden md:inline">{metricConfig[metric].label.replace('Top ', '')}</span>
                       <span className="md:hidden">{metricConfig[metric].valueLabel}</span>
-                    </TabsTrigger>
-                  ))}
+                    </TabsTrigger>)}
                 </TabsList>
               </Tabs>
             </div>
@@ -358,6 +332,5 @@ export default function TopTraders() {
           Data refreshes automatically every 30 seconds • Rankings based on verified marketplace activity
         </p>
       </div>
-    </div>
-  );
+    </div>;
 }
