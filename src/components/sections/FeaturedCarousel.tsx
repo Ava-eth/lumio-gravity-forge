@@ -45,17 +45,14 @@ function CollectionTypeCard({ type }: { type: typeof COLLECTION_TYPES[0] }) {
   return (
     <div 
       onClick={() => navigate(`/collections?type=${type.id}`)} 
-      className="relative h-40 rounded-3xl cursor-pointer group border-b-2 border-primary/30 hover:border-primary/50 transition-all duration-300 bg-transparent"
+      className="relative h-40 rounded-3xl cursor-pointer group border-b-2 border-primary/30 hover:border-primary/50 transition-all duration-300 bg-cover bg-center"
+      style={{ backgroundImage: `url(${type.imageUrl})` }}
     >
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-        <img 
-          src={type.imageUrl} 
-          alt={type.label}
-          className="w-16 h-16 object-cover rounded-lg"
-        />
-        <span className="font-semibold text-lg text-foreground">{type.label}</span>
+      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-black/20 rounded-3xl" />
+      <div className="absolute inset-0 flex items-center justify-center">
+        <span className="font-semibold text-lg text-white drop-shadow-lg relative z-10">{type.label}</span>
       </div>
-      <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+      <div className="absolute inset-0 bg-primary/20 opacity-0 group-hover:opacity-100 transition-opacity rounded-3xl" />
     </div>
   );
 }
