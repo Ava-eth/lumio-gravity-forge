@@ -85,7 +85,7 @@ const CollectionProfile = () => {
     staleTime: 60 * 1000,
   });
 
-  // Get collection activity
+  // Get collection activity (limited for display)
   const { data: collectionActivity = [] } = useQuery({
     queryKey: ['collection-activity', collectionAddress],
     queryFn: async () => {
@@ -104,12 +104,23 @@ const CollectionProfile = () => {
     staleTime: 60 * 1000,
   });
 
-  // Calculate total volume from activities
-  const totalVolume = useMemo(() => {
-    return collectionActivity
-      .filter(a => a.activity_type === 'sale' || a.activity_type === 'bought')
-      .reduce((sum, a) => sum + (a.price || 0), 0);
-  }, [collectionActivity]);
+  // Get total volume from ALL sales (not limited)
+  const { data: totalVolume = 0 } = useQuery({
+    queryKey: ['collection-total-volume', collectionAddress],
+    queryFn: async () => {
+      if (!collectionAddress) return 0;
+      const { data, error } = await supabase
+        .from('activities')
+        .select('price')
+        .eq('collection_address', collectionAddress.toLowerCase())
+        .in('activity_type', ['sale', 'bought']);
+      
+      if (error) throw error;
+      return (data || []).reduce((sum, a) => sum + (a.price || 0), 0);
+    },
+    enabled: !!collectionAddress,
+    staleTime: 60 * 1000,
+  });
 
   const { followCollection, unfollowCollection, isFollowingCollection, isFollowingMutation, isUnfollowing } =
     useCollectionFollow();
