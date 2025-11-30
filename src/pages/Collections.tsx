@@ -203,7 +203,7 @@ const Collections = () => {
             Buy Now Listings
           </h2>
 
-          {isLoadingAll ? <ShimmerGrid count={8} variant="nft" columns={4} /> : hasListedNFTs ? <Carousel opts={{
+          {isLoadingAll ? <ShimmerGrid count={6} variant="nft-compact" compact /> : hasListedNFTs ? <Carousel opts={{
           align: "start",
           loop: true
         }} className="w-full">
@@ -234,7 +234,7 @@ const Collections = () => {
             Active Auctions
           </h2>
 
-          {loading ? <ShimmerGrid count={6} variant="auction" columns={4} /> : hasAuctions ? <Carousel opts={{
+          {loading ? <ShimmerGrid count={6} variant="auction-compact" compact /> : hasAuctions ? <Carousel opts={{
           align: "start",
           loop: true
         }} className="w-full">
