@@ -34,7 +34,7 @@ const Index = () => {
       {/* Onboarding Dialog for new users */}
       <OnboardingDialog />
 
-      <div className="flex-1 space-y-12">
+      <div className="flex-1 space-y-6">
         <Spotlight />
         
         {/* Featured Carousel - Types, New, Hot, Top Sellers */}
