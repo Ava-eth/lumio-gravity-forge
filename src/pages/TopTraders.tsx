@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Trophy, TrendingUp, Users, Coins, ShoppingCart, Gavel, Layers, ArrowUpRight, Crown, Medal, Award, User } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Trophy, TrendingUp, Users, Coins, ShoppingCart, Gavel, Layers, Crown, Medal, Award, User } from 'lucide-react';
 import { useMarketplaceStats, useMarketplaceLeaderboard, LeaderboardMetric, LeaderboardUser } from '@/hooks/useMarketplaceAPI';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -82,6 +82,7 @@ function StatsOverview() {
 
 function LeaderboardTable({ metric }: { metric: LeaderboardMetric }) {
   const { data, isLoading } = useMarketplaceLeaderboard(metric, 20);
+  const navigate = useNavigate();
   const config = metricConfig[metric];
 
   if (isLoading) {
@@ -120,14 +121,14 @@ function LeaderboardTable({ metric }: { metric: LeaderboardMetric }) {
             <TableHead className="text-right">{config.valueLabel}</TableHead>
             <TableHead className="text-right hidden md:table-cell">Total Earned</TableHead>
             <TableHead className="text-right hidden md:table-cell">Sales</TableHead>
-            <TableHead className="w-20"></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {data.leaderboard.map((user) => (
             <TableRow 
               key={user.rank} 
-              className={`transition-colors ${
+              onClick={() => navigate(`/profile/${user.wallet_address}`)}
+              className={`transition-colors cursor-pointer hover:bg-muted/50 ${
                 user.rank <= 3 ? 'bg-gradient-to-r from-primary/5 to-transparent' : ''
               }`}
             >
@@ -172,13 +173,6 @@ function LeaderboardTable({ metric }: { metric: LeaderboardMetric }) {
               </TableCell>
               <TableCell className="text-right hidden md:table-cell text-muted-foreground">
                 {formatNumber(user.total_sales)}
-              </TableCell>
-              <TableCell>
-                <Link to={`/profile/${user.wallet_address}`}>
-                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                    <ArrowUpRight className="h-4 w-4" />
-                  </Button>
-                </Link>
               </TableCell>
             </TableRow>
           ))}
