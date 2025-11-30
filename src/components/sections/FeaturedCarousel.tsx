@@ -50,7 +50,7 @@ function CollectionTypeCard({ type }: { type: typeof COLLECTION_TYPES[0] }) {
       <img 
         src={type.imageUrl} 
         alt={type.label}
-        className="absolute inset-0 w-full h-full object-cover opacity-20 group-hover:opacity-30 transition-opacity"
+        className="absolute inset-0 w-full h-full object-cover object-bottom opacity-20 group-hover:opacity-30 transition-opacity"
       />
       <div className="absolute inset-0 flex items-center justify-center">
         <span className="font-semibold text-lg text-foreground drop-shadow-lg relative z-10">{type.label}</span>
