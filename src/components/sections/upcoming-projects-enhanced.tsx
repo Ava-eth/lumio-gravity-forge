@@ -211,38 +211,23 @@ export function UpcomingProjects() {
     }
   };
   if (loading) {
-    return <section className="relative py-6">
-        <div className="text-left mb-10">
-          <h2 className="text-2xl font-bold text-foreground drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Upcoming Projects</h2>
-          <p className="text-muted-foreground mt-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Discover the next generation of NFT drops</p>
-        </div>
+    return <section className="relative pt-2 pb-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {[1, 2, 3, 4].map(i => <Skeleton key={i} className="aspect-video sm:aspect-[2.6/1] rounded-lg" />)}
         </div>
       </section>;
   }
   if (projects.length === 0) {
-    return <section className="relative py-6">
-        <div className="text-left mb-10">
-          <h2 className="text-2xl font-bold text-foreground drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
-            Upcoming Projects
-          </h2>
-          <p className="text-muted-foreground mt-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
+    return <section className="relative pt-2 pb-4">
+        <div className="text-center py-8">
+          <p className="text-muted-foreground drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
             No upcoming projects yet. Check back soon for exciting NFT drops!
           </p>
         </div>
       </section>;
   }
   return <>
-      <section className="relative py-6">
-        {/* Header */}
-        <div className="text-left mb-10">
-          <h2 className="text-2xl font-bold text-foreground drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Upcoming Projects</h2>
-          <p className="text-muted-foreground mt-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] text-slate-50">Discover the next generation of NFT drops</p>
-          
-          
-        </div>
-
+      <section className="relative pt-2 pb-4">
         {/* Carousel */}
         <Carousel opts={{
         align: "start",
