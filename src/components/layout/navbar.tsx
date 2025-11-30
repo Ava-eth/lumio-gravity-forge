@@ -49,6 +49,7 @@ import { TokenDeployerDialog } from "@/components/contract/TokenDeployerDialog";
 import { NetworkSwitcher } from "@/components/ui/network-switcher";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import logo from "@/assets/logo.png";
+import creatorBadgeIcon from "@/assets/creator-badge-icon.png";
 
 export function Navbar() {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
@@ -193,21 +194,26 @@ export function Navbar() {
             </div>
 
             {/* Desktop search bar - Only shows on large screens */}
-            <div className="hidden lg:block relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-              <Input
-                placeholder="Search NFTs, creators, collections..."
-                className="pl-10 w-64 bg-lumio-surface border-border focus:border-lumio-primary"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onFocus={() => setSearchOpen(true)}
-                onBlur={() => setTimeout(() => setSearchOpen(false), 200)}
-              />
-              {searchOpen && query && (
-                <div className="absolute top-full left-0 right-0 bg-background border border-border rounded-lg shadow-lg mt-1 z-[60]">
-                  <SearchResults results={results} onResultClick={() => setSearchOpen(false)} />
-                </div>
-              )}
+            <div className="hidden lg:flex items-center gap-2">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                <Input
+                  placeholder="Search NFTs, creators, collections..."
+                  className="pl-10 w-64 bg-lumio-surface border-border focus:border-lumio-primary"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onFocus={() => setSearchOpen(true)}
+                  onBlur={() => setTimeout(() => setSearchOpen(false), 200)}
+                />
+                {searchOpen && query && (
+                  <div className="absolute top-full left-0 right-0 bg-background border border-border rounded-lg shadow-lg mt-1 z-[60]">
+                    <SearchResults results={results} onResultClick={() => setSearchOpen(false)} />
+                  </div>
+                )}
+              </div>
+              <Button variant="ghost" size="icon" className="h-9 w-9 p-1">
+                <img src={creatorBadgeIcon} alt="Creator Badge" className="h-6 w-6 invert dark:invert-0" />
+              </Button>
             </div>
 
             {/* User Actions */}
