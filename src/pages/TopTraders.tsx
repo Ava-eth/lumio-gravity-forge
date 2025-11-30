@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Trophy, TrendingUp, Users, Coins, ShoppingCart, Gavel, Layers, Crown, Medal, Award, User } from 'lucide-react';
+import { Navbar } from '@/components/layout/navbar';
 import { useMarketplaceStats, useMarketplaceLeaderboard, LeaderboardMetric, LeaderboardUser } from '@/hooks/useMarketplaceAPI';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -187,6 +188,7 @@ export default function TopTraders() {
 
   return (
     <div className="min-h-screen bg-background">
+      <Navbar />
       <div className="container mx-auto px-4 py-8 max-w-6xl">
         {/* Header */}
         <div className="text-center mb-12">
