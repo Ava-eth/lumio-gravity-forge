@@ -30,7 +30,6 @@ import { convertImgurUrl } from "@/lib/imgurUtils";
 import { BuyNFTDialog } from "@/components/marketplace/BuyNFTDialog";
 import { ShoppingCart } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { formatEther } from "viem";
 
 // Removed pagination - displaying all NFTs
 
@@ -192,9 +191,9 @@ const CollectionProfile = () => {
       .sort((a, b) => parseFloat(String(a.price)) - parseFloat(String(b.price)))[0];
     const externalFloorPrice = externalFloor ? parseFloat(String(externalFloor.price)) : Infinity;
 
-    // Lumio marketplace floor
+    // Lumio marketplace floor - price is stored in G units directly (not Wei)
     const lumioFloor = lumioMarketplaceItems[0]; // Already sorted by price ascending
-    const lumioFloorPrice = lumioFloor ? parseFloat(formatEther(BigInt(lumioFloor.price))) : Infinity;
+    const lumioFloorPrice = lumioFloor ? parseFloat(String(lumioFloor.price)) : Infinity;
 
     // Determine which is cheaper
     if (externalFloorPrice <= lumioFloorPrice && externalFloor) {
