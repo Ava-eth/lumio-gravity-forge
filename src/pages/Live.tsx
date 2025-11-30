@@ -103,10 +103,10 @@ const Live = () => {
       </div>
 
       {/* Public Live Contracts Section */}
-      <section className="py-12 bg-background flex-1 bg-transparent">
+      <section className="bg-background flex-1 bg-transparent py-[2px]">
         <div className="container mx-auto px-4">
           <div className="flex items-center gap-2 sm:gap-3 mb-6 sm:mb-8 flex-wrap">
-            <Globe className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
+            
             <h2 className="text-2xl sm:text-3xl font-bold drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Mint Now</h2>
             <Badge variant="secondary" className="bg-primary/20 text-xs sm:text-sm whitespace-nowrap">
               {publicContracts.length} Public
