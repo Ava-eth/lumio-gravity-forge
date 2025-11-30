@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo } from "react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { useAllCollectionStats } from "@/hooks/useAllCollectionStats";
+import { useCollectionPriceChanges } from "@/hooks/useCollectionPriceChanges";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
@@ -23,16 +24,11 @@ const CATEGORIES = [
   "Virtual Worlds",
 ];
 
-// Time period filters
+// Time period filters - limited to what we have price change data for
 const TIME_PERIODS = [
-  { label: "All", value: "all" },
-  { label: "30d", value: "30d" },
-  { label: "7d", value: "7d" },
-  { label: "1d", value: "1d" },
   { label: "1h", value: "1h" },
-  { label: "15m", value: "15m" },
-  { label: "5m", value: "5m" },
-  { label: "1m", value: "1m" },
+  { label: "24h", value: "24h" },
+  { label: "7d", value: "7d" },
 ];
 
 // Tabs
@@ -48,11 +44,12 @@ type SortDirection = "asc" | "desc";
 const Collections = () => {
   const navigate = useNavigate();
   const { data: allCollections, isLoading: collectionsLoading } = useAllCollectionStats();
+  const { data: priceChangesMap } = useCollectionPriceChanges();
 
   // Filters state
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<string>("top");
-  const [timePeriod, setTimePeriod] = useState<string>("1d");
+  const [timePeriod, setTimePeriod] = useState<string>("24h");
   const [viewMode, setViewMode] = useState<"table" | "grid">("table");
   const [sortField, setSortField] = useState<SortField>("volume");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
@@ -295,7 +292,7 @@ const Collections = () => {
                     >
                       FLOOR PRICE <SortIcon field="floor_price" />
                     </button>
-                    <div className="text-center">1D CHANGE</div>
+                    <div className="text-center">{timePeriod.toUpperCase()} CHANGE</div>
                     <button
                       className="flex items-center gap-1 hover:text-foreground transition-colors"
                       onClick={() => handleSort("volume")}
@@ -335,13 +332,31 @@ const Collections = () => {
                   ) : filteredCollections.length > 0 ? (
                     <div className="divide-y divide-border">
                       {filteredCollections.map((collection) => {
-                        const priceChange = Math.random() * 20 - 10; // Mock data
+                        const collectionPriceData = priceChangesMap?.get(collection.collection_address.toLowerCase());
+                        
+                        // Get price change based on selected time period
+                        let priceChange = 0;
+                        if (collectionPriceData) {
+                          switch (timePeriod) {
+                            case "1h":
+                              priceChange = collectionPriceData.price_change_1h || 0;
+                              break;
+                            case "24h":
+                              priceChange = collectionPriceData.price_change_24h || 0;
+                              break;
+                            case "7d":
+                              priceChange = collectionPriceData.price_change_7d || 0;
+                              break;
+                          }
+                        }
+                        
                         const isPositive = priceChange > 0;
                         const isWatchlisted = watchlist.has(collection.collection_address);
 
                         return (
                           <div
                             key={collection.collection_address}
+                            onClick={() => navigate(`/collection/${collection.collection_address}`)}
                             className="grid grid-cols-[40px_1fr_120px_100px_120px_100px_100px] gap-4 px-4 py-3 items-center hover:bg-muted/30 transition-colors cursor-pointer group"
                           >
                             {/* Watchlist Star */}
@@ -363,10 +378,7 @@ const Collections = () => {
                             </button>
 
                             {/* Collection Info */}
-                            <div
-                              className="flex items-center gap-3 min-w-0"
-                              onClick={() => navigate(`/collection/${collection.collection_address}`)}
-                            >
+                            <div className="flex items-center gap-3 min-w-0">
                               {collection.collection_image ? (
                                 <img
                                   src={collection.collection_image}
@@ -409,11 +421,10 @@ const Collections = () => {
                             <div
                               className={cn(
                                 "text-center font-medium",
-                                isPositive ? "text-green-500" : "text-red-500"
+                                priceChange === 0 ? "text-muted-foreground" : isPositive ? "text-green-500" : "text-red-500"
                               )}
                             >
-                              {isPositive ? "+" : ""}
-                              {priceChange.toFixed(1)}%
+                              {priceChange === 0 ? "—" : `${isPositive ? "+" : ""}${priceChange.toFixed(1)}%`}
                             </div>
 
                             {/* Volume */}
@@ -424,10 +435,18 @@ const Collections = () => {
                             </div>
 
                             {/* Sales */}
-                            <div className="text-center">{Math.floor(Math.random() * 100)}</div>
+                            <div className="text-center">
+                              {"total_sales" in collection ? (collection as any).total_sales : "—"}
+                            </div>
 
                             {/* Owners */}
-                            <div>{collection.unique_holders?.toLocaleString() || "—"}</div>
+                            <div>
+                              {"unique_holders" in collection 
+                                ? (collection as any).unique_holders?.toLocaleString() 
+                                : "total_holders" in collection 
+                                  ? (collection as any).total_holders?.toLocaleString()
+                                  : "—"}
+                            </div>
                           </div>
                         );
                       })}
