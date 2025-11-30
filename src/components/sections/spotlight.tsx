@@ -85,7 +85,7 @@ export function Spotlight() {
 
   if (isLoading) {
     return (
-      <section className="relative py-6 px-4 max-w-7xl mx-auto">
+      <section className="container px-4 mx-auto py-6">
         <div className="flex items-center justify-center py-12">
           <div className="animate-pulse text-muted-foreground">Loading spotlight...</div>
         </div>
@@ -98,7 +98,7 @@ export function Spotlight() {
   }
 
   return (
-    <section className="relative py-6 px-4 max-w-7xl mx-auto">
+    <section className="container px-4 mx-auto py-6">
       <div className="relative rounded-2xl overflow-hidden">
         <div className="relative aspect-[16/9] md:aspect-[21/9] w-full">
           {cards.map((card, index) => (
