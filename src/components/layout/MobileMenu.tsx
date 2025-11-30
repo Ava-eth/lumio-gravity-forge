@@ -21,7 +21,8 @@ import {
   Grid,
   Plus,
   Rocket,
-  GraduationCap
+  GraduationCap,
+  Trophy
 } from "lucide-react";
 import {
   Sheet,
@@ -136,6 +137,15 @@ export function MobileMenu() {
             >
               <GraduationCap className="w-4 h-4 mr-3" />
               Bootcamp
+            </Button>
+
+            <Button
+              variant="ghost"
+              className="w-full justify-start"
+              onClick={() => handleNavigate('/top-traders')}
+            >
+              <Trophy className="w-4 h-4 mr-3" />
+              Top Traders
             </Button>
 
             {isConnected && user && (
