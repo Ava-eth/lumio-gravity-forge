@@ -30,6 +30,7 @@ import { BootcampPage } from "./pages/Bootcamp";
 import OpenMarketTest from "./pages/OpenMarketTest";
 import Staking from "./pages/Staking";
 import MarketplaceListenerDebug from "./pages/MarketplaceListenerDebug";
+import TopTraders from "./pages/TopTraders";
 
 // Set to true to enable maintenance mode
 const MAINTENANCE_MODE = false;
@@ -85,6 +86,7 @@ const App = () => {
               <Route path="/lumio-bot" element={<LumioBot />} />
               <Route path="/omp-test" element={<OpenMarketTest />} />
               <Route path="/marketplace-debug" element={<MarketplaceListenerDebug />} />
+              <Route path="/top-traders" element={<TopTraders />} />
 
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
