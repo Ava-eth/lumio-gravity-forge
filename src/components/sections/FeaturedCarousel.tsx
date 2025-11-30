@@ -178,15 +178,25 @@ export function FeaturedCarousel() {
   }, [collectionsWithImages]);
 
   const hotCollections = useMemo(() => {
-    return [...collectionsWithImages]
+    // First get collections with activity, sorted by score
+    const activeCollections = [...collectionsWithImages]
       .filter(c => (c.total_volume > 0 || c.total_sales > 0 || (typeof c.floor_price === 'number' && c.floor_price > 0)))
       .sort((a, b) => {
-        // Prioritize by volume, then floor price, then sales
         const scoreA = (a.total_volume || 0) + (a.floor_price || 0) * 10 + (a.total_sales || 0);
         const scoreB = (b.total_volume || 0) + (b.floor_price || 0) * 10 + (b.total_sales || 0);
         return scoreB - scoreA;
-      })
-      .slice(0, 12);
+      });
+    
+    // If not enough active collections, fill with random collections that have images
+    if (activeCollections.length < 12) {
+      const activeAddresses = new Set(activeCollections.map(c => c.collection_address));
+      const remainingCollections = collectionsWithImages
+        .filter(c => !activeAddresses.has(c.collection_address))
+        .sort(() => Math.random() - 0.5); // Shuffle randomly
+      return [...activeCollections, ...remainingCollections].slice(0, 12);
+    }
+    
+    return activeCollections.slice(0, 12);
   }, [collectionsWithImages]);
 
   return (
