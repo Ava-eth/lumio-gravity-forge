@@ -402,7 +402,7 @@ const CollectionProfile = () => {
             </div>
 
             {/* Collection Details */}
-            <div className="flex-1 space-y-2">
+            <div className="flex-1 space-y-1">
               {/* Name and Actions Row */}
               <div className="flex flex-wrap items-center gap-3">
                 <h1 className="text-3xl md:text-4xl font-bold text-foreground">
@@ -425,7 +425,7 @@ const CollectionProfile = () => {
               </div>
 
               {/* Creator Row */}
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 -mt-0.5">
                 <span className="text-foreground font-medium">
                   {'collection_type' in collection && collection.collection_type === 'external' ? 'Gravity' : 'Lumio'}
                 </span>
@@ -433,16 +433,7 @@ const CollectionProfile = () => {
               </div>
 
               {/* Tags Row */}
-              <div className="flex flex-wrap items-center gap-2">
-                {'collection_type' in collection && collection.collection_type === 'external' ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-foreground text-background text-xs font-medium">
-                    <span>◆</span> GRAVITY
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-foreground text-background text-xs font-medium">
-                    LUMIO
-                  </span>
-                )}
+              <div className="flex flex-wrap items-center gap-2 pt-2">
                 <Badge variant="secondary" className="text-xs px-2 py-1 bg-foreground/10 border-foreground/20">
                   <Package className="w-3 h-3 mr-1" />
                   {collection.total_supply?.toLocaleString() || 0}
