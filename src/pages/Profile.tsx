@@ -779,7 +779,7 @@ export default function Profile() {
             </div>
 
             <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 sm:gap-6 -mt-20 sm:-mt-24 relative z-10 px-4">
-              <div className="w-32 h-32 sm:w-36 sm:h-36 md:w-40 md:h-40 bg-background border-4 border-background rounded-full overflow-hidden shrink-0 shadow-xl">
+              <div className="w-32 h-32 sm:w-36 sm:h-36 md:w-40 md:h-40 bg-transparent border-4 border-white/20 rounded-full overflow-hidden shrink-0 shadow-xl backdrop-blur-sm">
                 {profileUser?.avatar_url ? (
                   <img src={profileUser.avatar_url} alt="Profile avatar" className="w-full h-full object-cover" />
                 ) : (
@@ -890,14 +890,14 @@ export default function Profile() {
 
           {/* Stats cards */}
           <div className="grid grid-cols-3 gap-3 sm:gap-4 md:gap-6 max-w-3xl mx-auto">
-            <Card className="hover:shadow-lg transition-shadow">
+            <Card className="hover:shadow-lg transition-shadow bg-transparent backdrop-blur-sm border-border/30">
               <CardContent className="p-4 sm:p-6 text-center">
                 <div className="text-2xl sm:text-3xl md:text-4xl font-bold text-lumio-primary">{walletNFTs.length}</div>
                 <div className="text-sm sm:text-base text-muted-foreground mt-1">NFTs</div>
               </CardContent>
             </Card>
 
-            <Card className="hover:shadow-lg transition-shadow">
+            <Card className="hover:shadow-lg transition-shadow bg-transparent backdrop-blur-sm border-border/30">
               <CardContent className="p-4 sm:p-6 text-center">
                 <div className="text-2xl sm:text-3xl md:text-4xl font-bold text-lumio-primary">
                   {profileContracts.length}
@@ -906,7 +906,7 @@ export default function Profile() {
               </CardContent>
             </Card>
 
-            <Card className="hover:shadow-lg transition-shadow">
+            <Card className="hover:shadow-lg transition-shadow bg-transparent backdrop-blur-sm border-border/30">
               <CardContent className="p-4 sm:p-6 text-center">
                 <div className="text-2xl sm:text-3xl md:text-4xl font-bold text-lumio-primary">
                   {userStats?.followers || 0}
@@ -1088,7 +1088,7 @@ export default function Profile() {
                     return (
                       <Card
                         key={contract.contract_id}
-                        className="overflow-hidden bg-card border-border hover:shadow-xl transition-all duration-300 group"
+                        className="overflow-hidden bg-transparent backdrop-blur-sm border-border/30 hover:shadow-xl transition-all duration-300 group"
                       >
                         <div className="aspect-video bg-gradient-to-br from-primary/20 via-secondary/10 to-accent/20 relative flex items-center justify-center overflow-hidden">
                           <div className="text-center text-foreground p-6 z-10">
@@ -1320,7 +1320,7 @@ export default function Profile() {
 
             {/* Stats */}
             <div className="grid grid-cols-3 md:grid-cols-5 gap-2 sm:gap-3 md:gap-4 px-2 sm:px-0">
-              <Card>
+              <Card className="bg-transparent backdrop-blur-sm border-border/30">
                 <CardContent className="p-3 sm:p-4 text-center">
                   <div className="text-lg sm:text-xl md:text-2xl font-bold text-lumio-primary">
                     {walletNFTs.length || userStats?.totalNFTs || nfts.length}
@@ -1329,7 +1329,7 @@ export default function Profile() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="bg-transparent backdrop-blur-sm border-border/30">
                 <CardContent className="p-3 sm:p-4 text-center">
                   <div className="text-lg sm:text-xl md:text-2xl font-bold text-lumio-primary">
                     {profileContracts.length}
@@ -1339,7 +1339,7 @@ export default function Profile() {
               </Card>
 
               <FollowersModal userAddress={targetAddress || ""}>
-                <Card className="cursor-pointer hover:shadow-md transition-shadow">
+                <Card className="cursor-pointer hover:shadow-md transition-shadow bg-transparent backdrop-blur-sm border-border/30">
                   <CardContent className="p-3 sm:p-4 text-center">
                     <div className="text-lg sm:text-xl md:text-2xl font-bold text-lumio-primary">
                       {userStats?.followers || 0}
@@ -1468,7 +1468,7 @@ export default function Profile() {
                     {displayedContracts.map((contract: any) => {
                       const nftCount = nftCounts[contract.contract_address.toLowerCase()] || 0;
                       return (
-                        <Card key={contract.contract_id} className="overflow-hidden bg-lumio-surface border-border">
+                        <Card key={contract.contract_id} className="overflow-hidden bg-transparent backdrop-blur-sm border-border/30">
                           <div className="aspect-video bg-gradient-to-br from-lumio-primary to-lumio-secondary relative flex items-center justify-center">
                             <div className="text-center text-white p-4">
                               <h4 className="text-2xl font-bold">{contract.contract_symbol}</h4>
@@ -1712,7 +1712,7 @@ export default function Profile() {
             />
             <SidebarInset className="flex-1 w-full overflow-x-hidden">
               {/* Mobile sticky header with sidebar trigger */}
-              <div className="sticky top-0 z-50 flex h-14 sm:h-16 items-center gap-3 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-3 sm:px-4">
+              <div className="sticky top-0 z-50 flex h-14 sm:h-16 items-center gap-3 border-b border-border/30 bg-transparent backdrop-blur-md px-3 sm:px-4">
                 <SidebarTrigger className="md:hidden -ml-1 shrink-0" />
                 <div className="flex items-center gap-2 min-w-0">
                   <h2 className="text-base sm:text-lg font-semibold truncate">
