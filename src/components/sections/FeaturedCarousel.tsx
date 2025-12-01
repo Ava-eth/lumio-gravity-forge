@@ -1,11 +1,23 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Music, Palette, Box, Video, Flame, Clock, Crown, ChevronRight, User } from "lucide-react";
+import { Palette, Flame, Clock, Crown, ChevronRight, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DragCarousel, DragCarouselItem } from "@/components/ui/drag-carousel";
 import { useAllCollectionStats } from "@/hooks/useAllCollectionStats";
 import { useMarketplaceLeaderboard } from "@/hooks/useMarketplaceAPI";
+
+// Import collection type images
+import artImage from "@/assets/collection-types/art.png";
+import artHoverImage from "@/assets/collection-types/art-hover.png";
+import musicImage from "@/assets/collection-types/music.png";
+import musicHoverImage from "@/assets/collection-types/music-hover.png";
+import badgesImage from "@/assets/collection-types/badges.png";
+import badgesHoverImage from "@/assets/collection-types/badges-hover.png";
+import abstractImage from "@/assets/collection-types/abstract.png";
+import abstractHoverImage from "@/assets/collection-types/abstract-hover.png";
+import motionImage from "@/assets/collection-types/motion.png";
+import motionHoverImage from "@/assets/collection-types/motion-hover.png";
 
 function SectionHeader({
   icon: Icon,
@@ -33,28 +45,34 @@ function SectionHeader({
 }
 
 const COLLECTION_TYPES = [
-  { id: "art", label: "Art", icon: Palette, color: "text-pink-500", imageUrl: "https://via.placeholder.com/150?text=Art" },
-  { id: "music", label: "Music", icon: Music, color: "text-purple-500", imageUrl: "https://via.placeholder.com/150?text=Music" },
-  { id: "2d", label: "Badges", icon: Box, color: "text-blue-500", imageUrl: "https://via.placeholder.com/150?text=2D" },
-  { id: "3d", label: "Abstract", icon: Box, color: "text-green-500", imageUrl: "https://via.placeholder.com/150?text=3D" },
-  { id: "video", label: "Motion", icon: Video, color: "text-orange-500", imageUrl: "https://via.placeholder.com/150?text=Video" }
+  { id: "art", label: "Art", imageUrl: artImage, hoverImageUrl: artHoverImage },
+  { id: "music", label: "Music", imageUrl: musicImage, hoverImageUrl: musicHoverImage },
+  { id: "2d", label: "Badges", imageUrl: badgesImage, hoverImageUrl: badgesHoverImage },
+  { id: "3d", label: "Abstract", imageUrl: abstractImage, hoverImageUrl: abstractHoverImage },
+  { id: "video", label: "Motion", imageUrl: motionImage, hoverImageUrl: motionHoverImage }
 ];
 
 function CollectionTypeCard({ type }: { type: typeof COLLECTION_TYPES[0] }) {
   const navigate = useNavigate();
+  
   return (
     <div 
       onClick={() => navigate(`/collections?type=${type.id}`)} 
-      className="relative h-20 rounded-3xl cursor-pointer group bg-transparent border-b-4 border-primary/40 hover:border-primary/70 transition-all duration-300 overflow-hidden"
+      className="relative rounded-2xl cursor-pointer group overflow-hidden"
+      style={{ aspectRatio: '3/1' }}
     >
+      {/* Default image */}
       <img 
         src={type.imageUrl} 
         alt={type.label}
-        className="absolute inset-0 w-full h-full object-cover object-bottom opacity-20 group-hover:opacity-30 transition-opacity"
+        className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-0"
       />
-      <div className="absolute inset-0 flex items-center justify-center">
-        <span className="font-semibold text-lg text-foreground drop-shadow-lg relative z-10">{type.label}</span>
-      </div>
+      {/* Hover image */}
+      <img 
+        src={type.hoverImageUrl} 
+        alt={`${type.label} hover`}
+        className="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+      />
     </div>
   );
 }
@@ -219,7 +237,7 @@ export function FeaturedCarousel() {
       <div>
         <DragCarousel>
           {COLLECTION_TYPES.map(type => (
-            <DragCarouselItem key={type.id} className="w-[calc(50%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(20%-13px)]">
+            <DragCarouselItem key={type.id} className="w-[calc(90%-8px)] md:w-[calc(50%-8px)] lg:w-[calc(33.333%-11px)]">
               <CollectionTypeCard type={type} />
             </DragCarouselItem>
           ))}
