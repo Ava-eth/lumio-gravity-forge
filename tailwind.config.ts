@@ -17,6 +17,12 @@ export default {
         sans: ['Quicksand', 'sans-serif'],
         quicksand: ['Quicksand', 'sans-serif'],
       },
+      backgroundImage: {
+        'gradient-orange-dark': 'radial-gradient(ellipse at top, hsl(30 85% 45% / 0.4) 0%, hsl(25 60% 25% / 0.2) 40%, transparent 70%)',
+        'gradient-card': 'linear-gradient(145deg, hsl(25 30% 12%) 0%, hsl(210 14% 3%) 100%)',
+        'gradient-hero': 'radial-gradient(ellipse at 30% 20%, hsl(30 90% 50% / 0.3) 0%, hsl(25 70% 35% / 0.15) 30%, transparent 60%), radial-gradient(ellipse at 80% 80%, hsl(35 80% 40% / 0.2) 0%, transparent 50%)',
+        'gradient-primary': 'linear-gradient(135deg, hsl(30 90% 50%), hsl(25 80% 35%))',
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
