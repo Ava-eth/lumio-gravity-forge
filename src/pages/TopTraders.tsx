@@ -266,7 +266,7 @@ function StatsOverview() {
               {stat.icon}
               <span className={stat.largeLabel ? "text-base font-semibold text-foreground" : "text-sm text-muted-foreground"}>{stat.label}</span>
             </div>
-            <p className={`text-2xl font-bold ${stat.highlight ? 'text-primary' : 'text-foreground'}`}>
+            <p className="text-2xl font-bold text-foreground">
               {stat.value}
             </p>
           </CardContent>
@@ -423,8 +423,8 @@ export default function TopTraders() {
               </CardTitle>
               
               <Tabs value={selectedMetric} onValueChange={v => setSelectedMetric(v as LeaderboardMetric)}>
-                <TabsList className="grid grid-cols-4 md:grid-cols-7 h-auto gap-1">
-                  {(Object.keys(metricConfig) as LeaderboardMetric[]).map(metric => <TabsTrigger key={metric} value={metric} className="text-xs md:text-sm px-2 md:px-3 py-1.5">
+                <TabsList className="grid grid-cols-4 md:grid-cols-7 h-auto gap-1 bg-transparent">
+                  {(Object.keys(metricConfig) as LeaderboardMetric[]).map(metric => <TabsTrigger key={metric} value={metric} className="text-xs md:text-sm px-3 md:px-4 py-2 rounded-xl border border-border data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:border-transparent data-[state=inactive]:bg-transparent data-[state=inactive]:text-foreground hover:bg-muted/50 transition-colors">
                       <span className="hidden md:inline">{metricConfig[metric].label.replace('Top ', '')}</span>
                       <span className="md:hidden">{metricConfig[metric].valueLabel}</span>
                     </TabsTrigger>)}
