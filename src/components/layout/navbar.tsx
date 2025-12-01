@@ -133,13 +133,15 @@ export function Navbar() {
                     <SearchResults results={results} onResultClick={() => setSearchOpen(false)} />
                   </div>}
               </div>
-              <Button variant="ghost" className="h-9 px-3" onClick={() => navigate("/top-traders")}>
-                <FaTrophy className="h-4 w-4 text-amber-600" />
-              </Button>
             </div>
 
             {/* User Actions */}
             <div className="flex items-center gap-3">
+              {/* Top Traders Button - Always visible */}
+              <Button variant="ghost" className="h-9 px-3" onClick={() => navigate("/top-traders")}>
+                <FaTrophy className="h-4 w-4 text-amber-600" />
+              </Button>
+              
               {/* Network Switcher - Shows for connected users */}
               <NetworkSwitcher />
               
