@@ -30,15 +30,15 @@ function SectionHeader({
 }) {
   const navigate = useNavigate();
   return (
-    <div className="flex items-center justify-between mb-4">
+    <div className="flex items-center justify-between mb-3 sm:mb-4">
       <div className="flex items-center gap-2">
-        <h3 className="text-2xl font-bold text-foreground drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">{title}</h3>
+        <h3 className="text-lg sm:text-2xl font-bold text-foreground drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">{title}</h3>
       </div>
       <button 
         onClick={() => navigate(viewAllLink)} 
-        className="text-sm text-primary hover:text-primary/80 flex items-center gap-1 transition-colors"
+        className="text-xs sm:text-sm text-primary hover:text-primary/80 flex items-center gap-1 transition-colors"
       >
-        View All <ChevronRight className="w-4 h-4" />
+        View All <ChevronRight className="w-3 h-3 sm:w-4 sm:h-4" />
       </button>
     </div>
   );
@@ -58,7 +58,7 @@ function CollectionTypeCard({ type }: { type: typeof COLLECTION_TYPES[0] }) {
   return (
     <div 
       onClick={() => navigate(`/collections?type=${type.id}`)} 
-      className="relative h-[66px] lg:h-[69px] rounded-xl cursor-pointer group bg-transparent border-b-4 border-primary/40 hover:border-primary/70 transition-all duration-300"
+      className="relative h-14 sm:h-[66px] lg:h-[69px] rounded-lg sm:rounded-xl cursor-pointer group bg-transparent border-b-4 border-primary/40 hover:border-primary/70 transition-all duration-300"
       style={{
         boxShadow: `0 0 30px ${type.glowColor}, 0 0 80px ${type.glowColor}`
       }}
@@ -67,13 +67,13 @@ function CollectionTypeCard({ type }: { type: typeof COLLECTION_TYPES[0] }) {
       <img 
         src={type.imageUrl} 
         alt={type.label}
-        className="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-300 rounded-xl"
+        className="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-300 rounded-lg sm:rounded-xl"
       />
       {/* Hover image */}
       <img 
         src={type.hoverImageUrl} 
         alt={`${type.label} hover`}
-        className="absolute inset-0 w-full h-full object-cover object-center opacity-0 transition-opacity duration-300 group-hover:opacity-100 rounded-xl"
+        className="absolute inset-0 w-full h-full object-cover object-center opacity-0 transition-opacity duration-300 group-hover:opacity-100 rounded-lg sm:rounded-xl"
       />
     </div>
   );
@@ -84,31 +84,31 @@ function CollectionCard({ collection, rank }: { collection: any; rank?: number }
   return (
     <div 
       onClick={() => navigate(`/collection/${collection.collection_address}`)} 
-      className="border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card cursor-pointer"
+      className="border border-border rounded-xl sm:rounded-2xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card cursor-pointer"
     >
       <div className="relative">
         {collection.collection_image ? (
-          <img src={collection.collection_image} alt={collection.collection_name} className="w-full h-48 object-cover" />
+          <img src={collection.collection_image} alt={collection.collection_name} className="w-full h-32 sm:h-48 object-cover" />
         ) : (
-          <div className="w-full h-48 bg-primary/20 flex items-center justify-center">
-            <Palette className="w-12 h-12 text-muted-foreground" />
+          <div className="w-full h-32 sm:h-48 bg-primary/20 flex items-center justify-center">
+            <Palette className="w-8 h-8 sm:w-12 sm:h-12 text-muted-foreground" />
           </div>
         )}
         {rank && rank <= 3 && (
-          <div className="absolute top-3 left-3">
-            <Badge className={`${rank === 1 ? 'bg-yellow-500' : rank === 2 ? 'bg-gray-400' : 'bg-amber-600'} text-black border-0`}>
-              <Crown className="w-3 h-3 mr-1" />
+          <div className="absolute top-2 left-2 sm:top-3 sm:left-3">
+            <Badge className={`${rank === 1 ? 'bg-yellow-500' : rank === 2 ? 'bg-gray-400' : 'bg-amber-600'} text-black border-0 text-[10px] sm:text-xs`}>
+              <Crown className="w-2.5 h-2.5 sm:w-3 sm:h-3 mr-0.5 sm:mr-1" />
               #{rank}
             </Badge>
           </div>
         )}
       </div>
-      <div className="p-4 space-y-2">
-        <div className="flex items-center gap-2">
-          <h3 className="font-bold text-base truncate flex-1">{collection.collection_name}</h3>
-          {collection.is_verified && <img src="https://imgur.com/2OGgRaf.png" alt="Verified" className="h-4 w-4 shrink-0" />}
+      <div className="p-2.5 sm:p-4 space-y-1.5 sm:space-y-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <h3 className="font-bold text-sm sm:text-base truncate flex-1">{collection.collection_name}</h3>
+          {collection.is_verified && <img src="https://imgur.com/2OGgRaf.png" alt="Verified" className="h-3 w-3 sm:h-4 sm:w-4 shrink-0" />}
         </div>
-        <div className="flex justify-between items-center text-sm">
+        <div className="flex justify-between items-center text-xs sm:text-sm">
           <span className="text-muted-foreground">Floor</span>
           <span className="font-semibold text-primary">
             {typeof collection.floor_price === "number" && collection.floor_price > 0 ? `${collection.floor_price.toFixed(2)} G` : "—"}
@@ -125,7 +125,7 @@ function TopSellerCard({ seller, rank }: { seller: any; rank: number }) {
   return (
     <div 
       onClick={() => navigate(`/profile/${seller.wallet_address}`)} 
-      className="relative border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card cursor-pointer p-4"
+      className="relative border border-border rounded-xl sm:rounded-2xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card cursor-pointer p-3 sm:p-4"
     >
       {/* Banner background */}
       {seller.banner_url && (
@@ -140,41 +140,41 @@ function TopSellerCard({ seller, rank }: { seller: any; rank: number }) {
       )}
       
       <div className="relative z-10">
-        <div className="flex items-center gap-3 mb-3">
+        <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
           {/* User Avatar */}
           <div className="relative">
             {seller.avatar_url ? (
               <img 
                 src={seller.avatar_url} 
                 alt={seller.display_name || 'User'} 
-                className="w-10 h-10 rounded-full object-cover"
+                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover"
               />
             ) : (
-              <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-                <User className="w-5 h-5 text-muted-foreground" />
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-muted flex items-center justify-center">
+                <User className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
               </div>
             )}
             {/* Rank badge overlay */}
             {rank <= 3 && (
-              <div className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center ${rank === 1 ? 'bg-yellow-500' : rank === 2 ? 'bg-gray-400' : 'bg-amber-600'}`}>
-                <Crown className="w-3 h-3 text-black" />
+              <div className={`absolute -bottom-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 rounded-full flex items-center justify-center ${rank === 1 ? 'bg-yellow-500' : rank === 2 ? 'bg-gray-400' : 'bg-amber-600'}`}>
+                <Crown className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-black" />
               </div>
             )}
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1">
-              <h3 className="font-bold text-sm truncate">{seller.display_name || truncateAddress(seller.wallet_address)}</h3>
-              {rank > 3 && <span className="text-xs text-muted-foreground">#{rank}</span>}
+              <h3 className="font-bold text-xs sm:text-sm truncate">{seller.display_name || truncateAddress(seller.wallet_address)}</h3>
+              {rank > 3 && <span className="text-[10px] sm:text-xs text-muted-foreground">#{rank}</span>}
             </div>
-            <p className="text-xs text-muted-foreground truncate">{truncateAddress(seller.wallet_address)}</p>
+            <p className="text-[10px] sm:text-xs text-muted-foreground truncate">{truncateAddress(seller.wallet_address)}</p>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-2 text-xs">
-          <div className="bg-primary/10 rounded-lg p-2 text-center">
+        <div className="grid grid-cols-2 gap-1.5 sm:gap-2 text-[10px] sm:text-xs">
+          <div className="bg-primary/10 rounded-lg p-1.5 sm:p-2 text-center">
             <p className="text-muted-foreground">Sales</p>
             <p className="font-bold text-foreground">{seller.total_sales || 0}</p>
           </div>
-          <div className="bg-primary/10 rounded-lg p-2 text-center">
+          <div className="bg-primary/10 rounded-lg p-1.5 sm:p-2 text-center">
             <p className="text-muted-foreground">Earned</p>
             <p className="font-bold text-foreground">{(seller.total_earned || 0).toFixed(1)} G</p>
           </div>
@@ -234,7 +234,7 @@ export function FeaturedCarousel() {
   }, [collectionsWithImages]);
 
   return (
-    <section className="container px-4 mx-auto py-4 space-y-6">
+    <section className="container px-3 sm:px-4 mx-auto py-3 sm:py-4 space-y-4 sm:space-y-6">
       {/* Collection Types */}
       <div>
         <DragCarousel>
