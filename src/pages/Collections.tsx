@@ -174,7 +174,7 @@ const Collections = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: 'linear-gradient(135deg, hsl(200 90% 50%) 0%, hsl(220 80% 45%) 50%, hsl(225 85% 35%) 100%)', backgroundAttachment: 'fixed' }}>
+    <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
       <Navbar />
 
       <main className="flex-1">
@@ -436,7 +436,7 @@ const Collections = () => {
                                 {"collection_type" in collection && collection.collection_type === "external" && (
                                   <Badge
                                     variant="outline"
-                                    className="text-[8px] px-1.5 py-0 h-4 border-blue-500/30 bg-blue-500/10 text-blue-400"
+                                    className="text-[8px] px-1.5 py-0 h-4 border-primary/30 bg-primary/10 text-primary"
                                   >
                                     Gravity
                                   </Badge>

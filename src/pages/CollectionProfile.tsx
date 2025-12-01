@@ -321,7 +321,7 @@ const CollectionProfile = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex flex-col" style={{ background: 'linear-gradient(135deg, hsl(200 90% 50%) 0%, hsl(220 80% 45%) 50%, hsl(225 85% 35%) 100%)', backgroundAttachment: 'fixed' }}>
+      <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
         <Navbar />
         <main className="flex-1">
           <Skeleton className="h-48 w-full" />
@@ -343,7 +343,7 @@ const CollectionProfile = () => {
 
   if (!collection) {
     return (
-      <div className="min-h-screen flex flex-col" style={{ background: 'linear-gradient(135deg, hsl(200 90% 50%) 0%, hsl(220 80% 45%) 50%, hsl(225 85% 35%) 100%)', backgroundAttachment: 'fixed' }}>
+      <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
         <Navbar />
         <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1">
           <div className="text-center py-12">
@@ -363,7 +363,7 @@ const CollectionProfile = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: 'linear-gradient(135deg, hsl(200 90% 50%) 0%, hsl(220 80% 45%) 50%, hsl(225 85% 35%) 100%)', backgroundAttachment: 'fixed' }}>
+    <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
       <Navbar />
 
       <main className="flex-1">
@@ -697,7 +697,7 @@ const CollectionProfile = () => {
                           )}
                           {hasExternalListing && (
                             <div className="absolute top-3 left-3 z-10">
-                              <Badge variant="outline" className="bg-blue-500/20 border-blue-500/50 text-blue-400 text-xs">
+                              <Badge variant="outline" className="bg-primary/20 border-primary/50 text-primary text-xs">
                                 Gravity
                               </Badge>
                             </div>

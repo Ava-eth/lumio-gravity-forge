@@ -175,7 +175,7 @@ export default function TrendingCollectionsChart() {
                             />
                           )}
                           {'collection_type' in col && col.collection_type === 'external' && (
-                            <Badge variant="outline" className="text-[8px] px-1 py-0 h-4 border-blue-500/30 bg-blue-500/10 text-blue-400">
+                            <Badge variant="outline" className="text-[8px] px-1 py-0 h-4 border-primary/30 bg-primary/10 text-primary">
                               Gravity
                             </Badge>
                           )}
@@ -234,7 +234,7 @@ export default function TrendingCollectionsChart() {
                     <img src="https://imgur.com/2OGgRaf.png" alt="Verified" className="h-4 w-4 shrink-0" />
                   )}
                   {'collection_type' in col && col.collection_type === 'external' && (
-                    <Badge variant="outline" className="text-[8px] px-1 py-0 h-4 border-blue-500/30 bg-blue-500/10 text-blue-400">
+                    <Badge variant="outline" className="text-[8px] px-1 py-0 h-4 border-primary/30 bg-primary/10 text-primary">
                       Gravity NFT
                     </Badge>
                   )}
