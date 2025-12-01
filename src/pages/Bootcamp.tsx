@@ -10,32 +10,7 @@ import { useBootcampClasses, useUserProgress, useUserXP, useBootcampActions } fr
 import { useWallet } from "@/hooks/useWallet";
 import BootcampSignupDialog from "@/components/bootcamp/BootcampSignupDialog";
 import FloatingVideoButton from "@/components/bootcamp/FloatingVideoButton";
-import {
-  GraduationCap,
-  Trophy,
-  Calendar,
-  Clock,
-  PlayCircle,
-  CheckCircle2,
-  Sparkles,
-  TrendingUp,
-  Users,
-  Target,
-  Palette,
-  Rocket,
-  Shield,
-  Code,
-  Heart,
-  Zap,
-  Gift,
-  Award,
-  BookOpen,
-  Building,
-  Megaphone,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
-
+import { GraduationCap, Trophy, Calendar, Clock, PlayCircle, CheckCircle2, Sparkles, TrendingUp, Users, Palette, Rocket, Shield, Code, Heart, Zap, Gift, Award, BookOpen, Building, Megaphone, ChevronLeft, ChevronRight, Briefcase } from "lucide-react";
 interface BootcampClass {
   id: string;
   title: string;
@@ -48,84 +23,82 @@ interface BootcampClass {
   xp_reward: number;
   thumbnail_url?: string;
 }
-
 export function BootcampPage() {
-  const { address } = useWallet();
-  const { classes, loading: loadingClasses } = useBootcampClasses();
-  const { progress, loading: loadingProgress } = useUserProgress(address);
-  const { xp } = useUserXP(address);
-  const { updateProgress } = useBootcampActions(address);
+  const {
+    address
+  } = useWallet();
+  const {
+    classes,
+    loading: loadingClasses
+  } = useBootcampClasses();
+  const {
+    progress,
+    loading: loadingProgress
+  } = useUserProgress(address);
+  const {
+    xp
+  } = useUserXP(address);
+  const {
+    updateProgress
+  } = useBootcampActions(address);
   const [selectedClass, setSelectedClass] = useState<BootcampClass | null>(null);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [showSignupDialog, setShowSignupDialog] = useState(false);
 
   // Carousel slides data
-  const carouselSlides = [
-    {
-      title: "Welcome to Lumio Bootcamp",
-      description: "Your gateway to mastering NFT creation and launching successful projects on Gravity Chain",
-      icon: Rocket,
-      gradient: "from-blue-500 to-purple-500",
-    },
-    {
-      title: "Learn & Build",
-      description: "Master NFT collection creation, smart contracts, metadata management, and community building",
-      icon: BookOpen,
-      gradient: "from-purple-500 to-pink-500",
-    },
-    {
-      title: "Community Support",
-      description: "Get guidance on website development, marketing strategies, and Galxe Passport verification",
-      icon: Users,
-      gradient: "from-pink-500 to-red-500",
-    },
-    {
-      title: "Earn Rewards",
-      description: "Complete modules to earn XP, level up, and unlock exclusive rewards and recognition",
-      icon: Trophy,
-      gradient: "from-red-500 to-orange-500",
-    },
-  ];
+  const carouselSlides = [{
+    title: "Welcome to Lumio Bootcamp",
+    description: "Your gateway to mastering NFT creation and launching successful projects on Gravity Chain",
+    icon: Rocket,
+    gradient: "from-blue-500 to-purple-500"
+  }, {
+    title: "Learn & Build",
+    description: "Master NFT collection creation, smart contracts, metadata management, and community building",
+    icon: BookOpen,
+    gradient: "from-purple-500 to-pink-500"
+  }, {
+    title: "Community Support",
+    description: "Get guidance on website development, marketing strategies, and Galxe Passport verification",
+    icon: Users,
+    gradient: "from-pink-500 to-red-500"
+  }, {
+    title: "Earn Rewards",
+    description: "Complete modules to earn XP, level up, and unlock exclusive rewards and recognition",
+    icon: Trophy,
+    gradient: "from-red-500 to-orange-500"
+  }];
 
   // Auto-advance carousel
   useEffect(() => {
     const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % carouselSlides.length);
+      setCurrentSlide(prev => (prev + 1) % carouselSlides.length);
     }, 5000);
     return () => clearInterval(timer);
   }, []);
-
   const nextSlide = () => {
-    setCurrentSlide((prev) => (prev + 1) % carouselSlides.length);
+    setCurrentSlide(prev => (prev + 1) % carouselSlides.length);
   };
-
   const prevSlide = () => {
-    setCurrentSlide((prev) => (prev - 1 + carouselSlides.length) % carouselSlides.length);
+    setCurrentSlide(prev => (prev - 1 + carouselSlides.length) % carouselSlides.length);
   };
-
   const getProgressForClass = (classId: string) => {
-    return progress.find((p) => p.class_id === classId);
+    return progress.find(p => p.class_id === classId);
   };
-
   const isClassCompleted = (classId: string) => {
     const classProgress = getProgressForClass(classId);
     return classProgress?.completed || false;
   };
-
   const isClassAvailable = (scheduledDate: string) => {
     return new Date(scheduledDate) <= new Date();
   };
-
   const handleWatchClass = (classItem: BootcampClass) => {
     setSelectedClass(classItem);
   };
-
   const handleCompleteClass = async () => {
     if (!selectedClass || !address) return;
     await updateProgress(selectedClass.id, 100, selectedClass.xp_reward);
     setSelectedClass(null);
   };
-
   const getDifficultyColor = (difficulty?: string) => {
     switch (difficulty?.toLowerCase()) {
       case "beginner":
@@ -138,10 +111,8 @@ export function BootcampPage() {
         return "bg-gray-500";
     }
   };
-
   if (loadingClasses || loadingProgress) {
-    return (
-      <div className="min-h-screen bg-background flex flex-col">
+    return <div className="min-h-screen bg-background flex flex-col">
         <Navbar />
         <div className="container mx-auto px-4 py-12 flex-1">
           <div className="text-center">
@@ -150,12 +121,9 @@ export function BootcampPage() {
           </div>
         </div>
         <Footer />
-      </div>
-    );
+      </div>;
   }
-
-  return (
-    <div className="min-h-screen bg-background flex flex-col">
+  return <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
       <div className="min-h-screen bg-gradient-to-b from-background to-accent/5 flex-1">
         <div className="container mx-auto px-4 py-12">
@@ -164,49 +132,28 @@ export function BootcampPage() {
           <div className="relative mb-12 rounded-2xl overflow-hidden">
             <div className="relative h-[400px] md:h-[500px]">
               {carouselSlides.map((slide, index) => {
-                const Icon = slide.icon;
-                return (
-                  <div
-                    key={index}
-                    className={`absolute inset-0 transition-opacity duration-1000 ${
-                      index === currentSlide ? "opacity-100" : "opacity-0"
-                    }`}
-                  >
+              const Icon = slide.icon;
+              return <div key={index} className={`absolute inset-0 transition-opacity duration-1000 ${index === currentSlide ? "opacity-100" : "opacity-0"}`}>
                     <div className={`h-full bg-gradient-to-br ${slide.gradient} p-8 md:p-12 flex flex-col items-center justify-center text-white text-center`}>
                       <Icon className="w-20 h-20 md:w-24 md:h-24 mb-6 animate-pulse" />
                       <h2 className="text-3xl md:text-5xl font-bold mb-4">{slide.title}</h2>
                       <p className="text-lg md:text-xl max-w-3xl opacity-90">{slide.description}</p>
                     </div>
-                  </div>
-                );
-              })}
+                  </div>;
+            })}
             </div>
 
             {/* Navigation Buttons */}
-            <button
-              onClick={prevSlide}
-              className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full transition-all"
-            >
+            <button onClick={prevSlide} className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full transition-all">
               <ChevronLeft className="w-6 h-6" />
             </button>
-            <button
-              onClick={nextSlide}
-              className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full transition-all"
-            >
+            <button onClick={nextSlide} className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full transition-all">
               <ChevronRight className="w-6 h-6" />
             </button>
 
             {/* Dots Indicator */}
             <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2">
-              {carouselSlides.map((_, index) => (
-                <button
-                  key={index}
-                  onClick={() => setCurrentSlide(index)}
-                  className={`w-3 h-3 rounded-full transition-all ${
-                    index === currentSlide ? "bg-white w-8" : "bg-white/50"
-                  }`}
-                />
-              ))}
+              {carouselSlides.map((_, index) => <button key={index} onClick={() => setCurrentSlide(index)} className={`w-3 h-3 rounded-full transition-all ${index === currentSlide ? "bg-white w-8" : "bg-white/50"}`} />)}
             </div>
           </div>
 
@@ -223,11 +170,7 @@ export function BootcampPage() {
                     Sign up now to track your progress and connect with other creators building on Gravity Chain
                   </p>
                 </div>
-                <Button 
-                  size="lg" 
-                  onClick={() => setShowSignupDialog(true)}
-                  className="bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90"
-                >
+                <Button size="lg" onClick={() => setShowSignupDialog(true)} className="bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90">
                   <Sparkles className="w-5 h-5 mr-2" />
                   Sign Up for Free
                 </Button>
@@ -239,7 +182,7 @@ export function BootcampPage() {
           <Card className="mb-12 border-primary/20 bg-gradient-to-br from-primary/5 to-accent/5">
             <CardHeader>
               <CardTitle className="text-3xl flex items-center gap-3">
-                <Target className="w-8 h-8 text-primary" />
+                
                 Bootcamp Overview
               </CardTitle>
             </CardHeader>
@@ -414,7 +357,7 @@ export function BootcampPage() {
               <div className="grid md:grid-cols-4 gap-6">
                 <div className="text-center p-6 rounded-lg bg-background/50 border border-border">
                   <div className="bg-blue-500/10 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <Sparkles className="w-8 h-8 text-blue-500" />
+                    <Briefcase className="w-8 h-8 text-blue-500" />
                   </div>
                   <h4 className="font-semibold mb-2">XP System</h4>
                   <p className="text-sm text-muted-foreground">
@@ -500,8 +443,7 @@ export function BootcampPage() {
           </div>
 
           {/* XP Dashboard */}
-          {address && xp && (
-            <Card className="mb-8 border-primary/20 bg-gradient-to-br from-primary/5 to-accent/5">
+          {address && xp && <Card className="mb-8 border-primary/20 bg-gradient-to-br from-primary/5 to-accent/5">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Trophy className="w-5 h-5 text-yellow-500" />
@@ -522,10 +464,7 @@ export function BootcampPage() {
                       Level {xp.current_level || 1}
                     </div>
                     <div className="text-sm text-muted-foreground mt-1">Current Level</div>
-                    <Progress 
-                      value={((xp.total_xp || 0) % 100)} 
-                      className="mt-2 h-2"
-                    />
+                    <Progress value={(xp.total_xp || 0) % 100} className="mt-2 h-2" />
                   </div>
                   <div className="text-center">
                     <div className="text-3xl font-bold text-green-500 flex items-center justify-center gap-2">
@@ -543,17 +482,14 @@ export function BootcampPage() {
                   </div>
                 </div>
               </CardContent>
-            </Card>
-          )}
+            </Card>}
 
-          {!address && (
-            <Card className="mb-8 border-orange-500/50 bg-orange-500/5">
+          {!address && <Card className="mb-8 border-orange-500/50 bg-orange-500/5">
               <CardContent className="py-6 text-center">
                 <Trophy className="w-12 h-12 mx-auto mb-3 text-orange-500" />
                 <p className="text-lg font-medium">Connect your wallet to track progress and earn XP!</p>
               </CardContent>
-            </Card>
-          )}
+            </Card>}
 
           {/* Classes Grid */}
           <div className="space-y-6">
@@ -569,19 +505,11 @@ export function BootcampPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {classes.map((classItem) => {
-                const classProgress = getProgressForClass(classItem.id);
-                const completed = isClassCompleted(classItem.id);
-                const available = isClassAvailable(classItem.scheduled_date);
-
-                return (
-                  <Card
-                    key={classItem.id}
-                    className={`group hover:shadow-xl transition-all duration-300 ${
-                      completed ? "border-green-500/50 bg-green-500/5" : 
-                      !available ? "opacity-60" : ""
-                    }`}
-                  >
+              {classes.map(classItem => {
+              const classProgress = getProgressForClass(classItem.id);
+              const completed = isClassCompleted(classItem.id);
+              const available = isClassAvailable(classItem.scheduled_date);
+              return <Card key={classItem.id} className={`group hover:shadow-xl transition-all duration-300 ${completed ? "border-green-500/50 bg-green-500/5" : !available ? "opacity-60" : ""}`}>
                     <CardHeader className="space-y-2">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex-1">
@@ -589,21 +517,15 @@ export function BootcampPage() {
                             {classItem.title}
                           </CardTitle>
                           <div className="flex items-center gap-2 mt-2">
-                            {classItem.difficulty && (
-                              <Badge variant="outline" className={`text-xs ${getDifficultyColor(classItem.difficulty)}/10`}>
+                            {classItem.difficulty && <Badge variant="outline" className={`text-xs ${getDifficultyColor(classItem.difficulty)}/10`}>
                                 {classItem.difficulty}
-                              </Badge>
-                            )}
-                            {classItem.category && (
-                              <Badge variant="secondary" className="text-xs">
+                              </Badge>}
+                            {classItem.category && <Badge variant="secondary" className="text-xs">
                                 {classItem.category}
-                              </Badge>
-                            )}
+                              </Badge>}
                           </div>
                         </div>
-                        {completed && (
-                          <CheckCircle2 className="w-8 h-8 text-green-500 flex-shrink-0" />
-                        )}
+                        {completed && <CheckCircle2 className="w-8 h-8 text-green-500 flex-shrink-0" />}
                       </div>
                     </CardHeader>
 
@@ -616,74 +538,57 @@ export function BootcampPage() {
                         <div className="flex items-center gap-2">
                           <Calendar className="w-4 h-4" />
                           {new Date(classItem.scheduled_date).toLocaleDateString("en-US", {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          })}
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric"
+                      })}
                         </div>
                         <div className="flex items-center gap-2">
                           <Clock className="w-4 h-4" />
                           {new Date(classItem.scheduled_date).toLocaleTimeString("en-US", {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
+                        hour: "2-digit",
+                        minute: "2-digit"
+                      })}
                         </div>
-                        {classItem.instructor_name && (
-                          <div className="flex items-center gap-2">
+                        {classItem.instructor_name && <div className="flex items-center gap-2">
                             <GraduationCap className="w-4 h-4" />
                             {classItem.instructor_name}
-                          </div>
-                        )}
+                          </div>}
                         <div className="flex items-center gap-2 text-primary font-medium">
                           <Sparkles className="w-4 h-4" />
                           +{classItem.xp_reward} XP
                         </div>
                       </div>
 
-                      {classProgress && !completed && classProgress.watch_progress > 0 && (
-                        <div>
+                      {classProgress && !completed && classProgress.watch_progress > 0 && <div>
                           <div className="text-xs text-muted-foreground mb-1">
                             Progress: {Math.round(classProgress.watch_progress)}%
                           </div>
                           <Progress value={classProgress.watch_progress} className="h-2" />
-                        </div>
-                      )}
+                        </div>}
 
-                      <Button
-                        className="w-full"
-                        disabled={!available || completed}
-                        onClick={() => handleWatchClass(classItem)}
-                        variant={completed ? "outline" : "default"}
-                      >
-                        {completed ? (
-                          <>
+                      <Button className="w-full" disabled={!available || completed} onClick={() => handleWatchClass(classItem)} variant={completed ? "outline" : "default"}>
+                        {completed ? <>
                             <CheckCircle2 className="w-4 h-4 mr-2" />
                             Completed
-                          </>
-                        ) : !available ? (
-                          <>
+                          </> : !available ? <>
                             <Clock className="w-4 h-4 mr-2" />
                             Coming Soon
-                          </>
-                        ) : (
-                          <>
+                          </> : <>
                             <PlayCircle className="w-4 h-4 mr-2" />
                             {classProgress ? "Continue" : "Watch Class"}
-                          </>
-                        )}
+                          </>}
                       </Button>
                     </CardContent>
-                  </Card>
-                );
-              })}
+                  </Card>;
+            })}
             </div>
           </div>
         </div>
       </div>
 
       {/* Video Dialog */}
-      {selectedClass && (
-        <Dialog open={!!selectedClass} onOpenChange={() => setSelectedClass(null)}>
+      {selectedClass && <Dialog open={!!selectedClass} onOpenChange={() => setSelectedClass(null)}>
           <DialogContent className="max-w-4xl">
             <DialogHeader>
               <DialogTitle className="text-2xl">{selectedClass.title}</DialogTitle>
@@ -692,24 +597,17 @@ export function BootcampPage() {
             <div className="space-y-4">
               {/* Video Player */}
               <div className="aspect-video bg-black rounded-lg overflow-hidden">
-                <iframe
-                  src={selectedClass.video_url.replace("watch?v=", "embed/")}
-                  className="w-full h-full"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
+                <iframe src={selectedClass.video_url.replace("watch?v=", "embed/")} className="w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
               </div>
 
               {/* Class Info */}
               <div className="space-y-2">
                 <p className="text-muted-foreground">{selectedClass.description}</p>
                 <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                  {selectedClass.instructor_name && (
-                    <div className="flex items-center gap-1">
+                  {selectedClass.instructor_name && <div className="flex items-center gap-1">
                       <GraduationCap className="w-4 h-4" />
                       {selectedClass.instructor_name}
-                    </div>
-                  )}
+                    </div>}
                   <div className="flex items-center gap-1 text-primary font-medium">
                     <Sparkles className="w-4 h-4" />
                     Earn +{selectedClass.xp_reward} XP
@@ -718,36 +616,20 @@ export function BootcampPage() {
               </div>
 
               {/* Complete Button */}
-              {address && !isClassCompleted(selectedClass.id) && (
-                <Button
-                  className="w-full"
-                  size="lg"
-                  onClick={handleCompleteClass}
-                >
+              {address && !isClassCompleted(selectedClass.id) && <Button className="w-full" size="lg" onClick={handleCompleteClass}>
                   <CheckCircle2 className="w-5 h-5 mr-2" />
                   Mark as Complete & Earn {selectedClass.xp_reward} XP
-                </Button>
-              )}
+                </Button>}
             </div>
           </DialogContent>
-        </Dialog>
-      )}
+        </Dialog>}
 
       {/* Bootcamp Signup Dialog */}
-      <BootcampSignupDialog 
-        open={showSignupDialog} 
-        onOpenChange={setShowSignupDialog}
-      />
+      <BootcampSignupDialog open={showSignupDialog} onOpenChange={setShowSignupDialog} />
 
       {/* Floating Video Button */}
-      {selectedClass && (
-        <FloatingVideoButton 
-          videoUrl={selectedClass.video_url}
-          onOpenVideoPanel={() => setSelectedClass(selectedClass)}
-        />
-      )}
+      {selectedClass && <FloatingVideoButton videoUrl={selectedClass.video_url} onOpenVideoPanel={() => setSelectedClass(selectedClass)} />}
 
       <Footer />
-    </div>
-  );
+    </div>;
 }
