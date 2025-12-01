@@ -9,37 +9,41 @@ export function Spotlight() {
   const { data: spotlightCollections = [], isLoading } = useSpotlightCollections();
 
   // Transform data into card format
-  const cards = spotlightCollections.map((collection) => {
-    const isCustomUrl = collection.spotlight_action === "custom_url" && collection.spotlight_url;
-    const link = isCustomUrl ? collection.spotlight_url! : `/profile/${collection.users?.wallet_address || "#"}`;
-
-    // Check if this is an advertisement or collection
-    const isAdvertisement = collection.spotlight_type === "advertisement";
-
-    // Use custom fields for advertisements, fall back to collection data
-    const title = isAdvertisement && collection.spotlight_title ? collection.spotlight_title : collection.contract_name;
-
-    const description =
-      isAdvertisement && collection.spotlight_description
-        ? collection.spotlight_description
-        : `${collection.total_minted} / ${collection.max_supply} minted`;
-
-    const buttonText = collection.spotlight_button_text || (isCustomUrl ? "Learn More" : "View Creator");
-
-    return {
-      title,
-      desc: description,
-      tag: "Featured",
-      price: collection.users?.display_name || "Creator",
-      img: collection.spotlight_image || collection.display_image || "https://i.imgur.com/H1yanNv.gif",
-      btn: buttonText,
-      link: link,
-      collection_id: collection.id,
-      contract_address: collection.contract_address,
-      isVerifiedCreator: collection.users?.is_verified_creator || false,
-      isVerifiedCollection: collection.is_verified || false,
-      isAdvertisement: isAdvertisement,
-    };
+  const cards = spotlightCollections.map((item) => {
+    if (item.type === 'collection' && item.collection) {
+      // Collection spotlight
+      const collection = item.collection;
+      return {
+        title: collection.contract_name,
+        desc: `${collection.total_minted} / ${collection.max_supply} minted`,
+        tag: "Featured",
+        price: collection.users?.display_name || "Creator",
+        img: collection.display_image || "https://i.imgur.com/H1yanNv.gif",
+        btn: "View Creator",
+        link: `/profile/${collection.users?.wallet_address || "#"}`,
+        collection_id: item.id,
+        contract_address: collection.contract_address,
+        isVerifiedCreator: collection.users?.is_verified_creator || false,
+        isVerifiedCollection: collection.is_verified || false,
+        isAdvertisement: false,
+      };
+    } else {
+      // Advertisement spotlight
+      return {
+        title: item.title || "Featured",
+        desc: item.description || "",
+        tag: "Featured",
+        price: "Advertisement",
+        img: item.image_url || "https://i.imgur.com/H1yanNv.gif",
+        btn: item.button_text || "Learn More",
+        link: item.target_url || "#",
+        collection_id: item.id,
+        contract_address: undefined,
+        isVerifiedCreator: false,
+        isVerifiedCollection: false,
+        isAdvertisement: true,
+      };
+    }
   });
 
   // Auto-advance carousel
