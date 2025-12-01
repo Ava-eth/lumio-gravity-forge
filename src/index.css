@@ -7,100 +7,102 @@ All colors MUST be HSL.
 */
 @layer base {
   :root {
-    /* Ultra Dark Theme */
-    --background: 210 14% 3%; /* #060708 - near black with subtle blue */
+    /* Ultra Dark Theme with Orange Accent */
+    --background: 210 14% 3%; /* #060708 - near black */
     --foreground: 0 0% 98%;
 
-    --card: 210 14% 4%;
+    --card: 20 15% 8%;
     --card-foreground: 0 0% 98%;
 
-    --popover: 210 14% 4%;
+    --popover: 20 15% 8%;
     --popover-foreground: 0 0% 98%;
 
-    --primary: 225 80% 25%; /* main royal blue accent */
+    --primary: 30 90% 50%; /* warm orange */
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 225 70% 35%; /* lighter variant */
+    --secondary: 25 70% 35%; /* darker orange */
     --secondary-foreground: 0 0% 100%;
 
-    --muted: 225 35% 12%;
-    --muted-foreground: 225 20% 75%;
+    --muted: 20 10% 12%;
+    --muted-foreground: 30 20% 70%;
 
-    --accent: 220 90% 45%; /* electric-blue edge, subtle glow */
+    --accent: 35 95% 55%; /* bright orange accent */
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 75% 50%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 225 50% 15%;
-    --input: 225 50% 15%;
-    --ring: 225 80% 25%;
+    --border: 25 20% 15%;
+    --input: 25 20% 15%;
+    --ring: 30 90% 50%;
 
     --radius: 0.75rem;
 
-    /* Custom LUMIO tokens */
-    --lumio-primary: 225 80% 25%;
-    --lumio-secondary: 225 70% 35%;
-    --lumio-accent: 220 90% 45%;
+    /* Custom LUMIO tokens - Orange theme */
+    --lumio-primary: 30 90% 50%;
+    --lumio-secondary: 25 70% 35%;
+    --lumio-accent: 35 95% 55%;
     --lumio-surface: 210 14% 3%;
-    --lumio-surface-hover: 210 14% 6%;
+    --lumio-surface-hover: 20 15% 8%;
 
-    /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(225 80% 25%), hsl(220 90% 45%));
-    --gradient-secondary: linear-gradient(135deg, hsl(225 60% 10%), hsl(220 90% 45%));
-    --gradient-hero: linear-gradient(135deg, hsl(225 65% 5%) 0%, hsl(225 80% 18%) 50%, hsl(220 90% 28%) 100%);
+    /* Orange-Dark Gradients */
+    --gradient-primary: linear-gradient(135deg, hsl(30 90% 50%), hsl(25 80% 35%));
+    --gradient-card: linear-gradient(145deg, hsl(25 30% 12%) 0%, hsl(210 14% 3%) 100%);
+    --gradient-orange-dark: radial-gradient(ellipse at top, hsl(30 85% 45% / 0.4) 0%, hsl(25 60% 25% / 0.2) 40%, transparent 70%);
+    --gradient-hero: radial-gradient(ellipse at 30% 20%, hsl(30 90% 50% / 0.3) 0%, hsl(25 70% 35% / 0.15) 30%, transparent 60%), 
+                     radial-gradient(ellipse at 80% 80%, hsl(35 80% 40% / 0.2) 0%, transparent 50%);
 
     /* Shadows */
-    --shadow-glow: 0 0 25px hsl(225 80% 30% / 0.25);
-    --shadow-card: 0 8px 25px -10px hsl(225 50% 5% / 0.7);
-    --shadow-elevated: 0 15px 40px -15px hsl(225 50% 5% / 0.8);
+    --shadow-glow: 0 0 25px hsl(30 90% 50% / 0.2);
+    --shadow-card: 0 8px 25px -10px hsl(0 0% 0% / 0.7);
+    --shadow-elevated: 0 15px 40px -15px hsl(0 0% 0% / 0.8);
 
     /* Sidebar */
-    --sidebar-background: 225 65% 6%;
+    --sidebar-background: 210 14% 3%;
     --sidebar-foreground: 0 0% 98%;
-    --sidebar-primary: 225 80% 25%;
+    --sidebar-primary: 30 90% 50%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 225 60% 15%;
+    --sidebar-accent: 25 30% 12%;
     --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 225 50% 14%;
-    --sidebar-ring: 225 80% 25%;
+    --sidebar-border: 25 20% 15%;
+    --sidebar-ring: 30 90% 50%;
   }
 
   .dark {
     --background: 210 14% 3%;
     --foreground: 0 0% 100%;
 
-    --card: 210 14% 4%;
+    --card: 20 15% 8%;
     --card-foreground: 0 0% 100%;
 
-    --popover: 210 14% 4%;
+    --popover: 20 15% 8%;
     --popover-foreground: 0 0% 100%;
 
-    --primary: 225 85% 22%;
+    --primary: 30 90% 50%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 225 75% 32%;
+    --secondary: 25 70% 35%;
     --secondary-foreground: 0 0% 100%;
 
-    --muted: 225 35% 10%;
-    --muted-foreground: 225 20% 80%;
+    --muted: 20 10% 10%;
+    --muted-foreground: 30 20% 75%;
 
-    --accent: 220 95% 42%;
+    --accent: 35 95% 55%;
     --accent-foreground: 0 0% 100%;
 
-    --border: 225 50% 12%;
-    --input: 225 50% 12%;
-    --ring: 225 85% 22%;
+    --border: 25 20% 12%;
+    --input: 25 20% 12%;
+    --ring: 30 90% 50%;
 
     /* Sidebar */
     --sidebar-background: 210 14% 3%;
     --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 225 85% 22%;
+    --sidebar-primary: 30 90% 50%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 225 65% 12%;
+    --sidebar-accent: 25 30% 12%;
     --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 225 50% 12%;
-    --sidebar-ring: 225 85% 22%;
+    --sidebar-border: 25 20% 12%;
+    --sidebar-ring: 30 90% 50%;
   }
 }
 
