@@ -44,7 +44,7 @@ export function Navbar() {
     setIsOpen: setSearchOpen
   } = useSearch();
   const navigate = useNavigate();
-  return <nav className="sticky top-0 z-50 border-border border-b border-t border-blue-220
+  return <nav className="sticky top-0 z-50 border-border border-b border-t
              bg-[url('')] bg-cover bg-center 
              backdrop-blur-lg rounded-3xl">
       <div className="container mx-auto px-4">

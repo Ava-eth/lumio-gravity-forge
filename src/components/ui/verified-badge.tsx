@@ -31,12 +31,12 @@ export default function VerifiedBadge({
         <CheckCircle2 
           className={cn(
             sizeClasses[size],
-            "text-blue-500 fill-blue-500/20"
+            "text-primary fill-primary/20"
           )} 
         />
         <span className={cn(
           textSizeClasses[size],
-          "font-medium text-blue-500"
+          "font-medium text-primary"
         )}>
           Verified
         </span>
@@ -49,7 +49,7 @@ export default function VerifiedBadge({
       <CheckCircle2 
         className={cn(
           sizeClasses[size],
-          "text-blue-500 fill-blue-500/20"
+          "text-primary fill-primary/20"
         )} 
       />
     </div>
