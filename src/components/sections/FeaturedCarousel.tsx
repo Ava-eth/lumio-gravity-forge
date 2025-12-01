@@ -37,7 +37,7 @@ const COLLECTION_TYPES = [
   { id: "music", label: "Music", icon: Music, color: "text-purple-500", imageUrl: "https://via.placeholder.com/150?text=Music" },
   { id: "2d", label: "Badges", icon: Box, color: "text-blue-500", imageUrl: "https://via.placeholder.com/150?text=2D" },
   { id: "3d", label: "Abstract", icon: Box, color: "text-green-500", imageUrl: "https://via.placeholder.com/150?text=3D" },
-  { id: "video", label: "Video", icon: Video, color: "text-orange-500", imageUrl: "https://via.placeholder.com/150?text=Video" }
+  { id: "video", label: "Motion", icon: Video, color: "text-orange-500", imageUrl: "https://via.placeholder.com/150?text=Video" }
 ];
 
 function CollectionTypeCard({ type }: { type: typeof COLLECTION_TYPES[0] }) {
