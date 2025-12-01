@@ -236,7 +236,7 @@ export function FeaturedCarousel() {
       <div>
         <DragCarousel>
           {COLLECTION_TYPES.map(type => (
-            <DragCarouselItem key={type.id} className="w-[calc(50%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(20%-13px)]">
+            <DragCarouselItem key={type.id} className="w-[calc(33.333%-11px)] md:w-[calc(25%-12px)] lg:w-[calc(16.666%-14px)]">
               <CollectionTypeCard type={type} />
             </DragCarouselItem>
           ))}
