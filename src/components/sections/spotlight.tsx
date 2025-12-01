@@ -103,7 +103,7 @@ export function Spotlight() {
 
   return (
     <section className="container px-3 sm:px-4 mx-auto pt-1 pb-4 sm:pb-6">
-      <div className="relative rounded-xl sm:rounded-2xl overflow-hidden">
+      <div className="relative rounded-xl sm:rounded-2xl overflow-hidden" style={{ boxShadow: '0 0 20px hsl(35 100% 57% / 0.3), 0 0 40px hsl(35 100% 57% / 0.15)' }}>
         <div className="relative aspect-[16/9] sm:aspect-[21/9] md:aspect-[3/1] w-full">
           {cards.map((card, index) => (
             <div
