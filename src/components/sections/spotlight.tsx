@@ -102,9 +102,9 @@ export function Spotlight() {
   }
 
   return (
-    <section className="container px-4 mx-auto pt-1 pb-6">
-      <div className="relative rounded-2xl overflow-hidden">
-        <div className="relative aspect-[21/9] md:aspect-[3/1] w-full">
+    <section className="container px-3 sm:px-4 mx-auto pt-1 pb-4 sm:pb-6">
+      <div className="relative rounded-xl sm:rounded-2xl overflow-hidden">
+        <div className="relative aspect-[16/9] sm:aspect-[21/9] md:aspect-[3/1] w-full">
           {cards.map((card, index) => (
             <div
               key={index}
@@ -119,45 +119,45 @@ export function Spotlight() {
               </div>
 
               {/* Hover Content - Bottom Left with Full Details */}
-              <div className="absolute bottom-0 left-0 right-0 p-6 md:p-8 lg:p-10 text-white opacity-0 hover:opacity-100 transition-opacity duration-300 bg-gradient-to-t from-black/95 via-black/80 to-transparent">
+              <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-6 md:p-8 lg:p-10 text-white opacity-100 sm:opacity-0 sm:hover:opacity-100 transition-opacity duration-300 bg-gradient-to-t from-black/95 via-black/80 to-transparent">
                 {/* Featured Badge */}
-                <span className="inline-block bg-yellow-500 text-black text-xs font-semibold px-3 py-1.5 rounded-full mb-3">
+                <span className="inline-block bg-yellow-500 text-black text-[10px] sm:text-xs font-semibold px-2 sm:px-3 py-1 sm:py-1.5 rounded-full mb-2 sm:mb-3">
                   {card.tag}
                 </span>
 
                 {/* Title with Verification */}
-                <div className="flex items-center gap-2 mb-2">
-                  <h2 className="text-2xl md:text-4xl lg:text-5xl font-bold">{card.title}</h2>
+                <div className="flex items-center gap-1.5 sm:gap-2 mb-1.5 sm:mb-2">
+                  <h2 className="text-lg sm:text-2xl md:text-4xl lg:text-5xl font-bold line-clamp-1">{card.title}</h2>
                   {!card.isAdvertisement && card.isVerifiedCollection && (
                     <img
                       src="https://imgur.com/2OGgRaf.png"
                       alt="Verified Collection"
-                      className="h-5 w-5 md:h-7 md:w-7 shrink-0"
+                      className="h-4 w-4 sm:h-5 sm:w-5 md:h-7 md:w-7 shrink-0"
                     />
                   )}
                 </div>
 
                 {/* Creator with Verification */}
-                <div className="flex items-center gap-2 mb-4">
-                  <p className="text-sm md:text-lg opacity-90">{card.price}</p>
+                <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-4">
+                  <p className="text-xs sm:text-sm md:text-lg opacity-90">{card.price}</p>
                   {card.isVerifiedCreator && (
                     <img
                       src="https://imgur.com/XnJjBmi.png"
                       alt="Verified Creator"
-                      className="h-4 w-4 md:h-5 md:w-5 shrink-0"
+                      className="h-3 w-3 sm:h-4 sm:w-4 md:h-5 md:w-5 shrink-0"
                     />
                   )}
                 </div>
 
-                {/* Description */}
-                <p className="text-sm md:text-base lg:text-lg opacity-80 mb-4 md:mb-6 leading-relaxed max-w-2xl">
+                {/* Description - hidden on mobile */}
+                <p className="hidden sm:block text-sm md:text-base lg:text-lg opacity-80 mb-4 md:mb-6 leading-relaxed max-w-2xl line-clamp-2">
                   {card.desc}
                 </p>
 
                 {/* CTA Button */}
                 <button
                   onClick={(e) => handleCardClick(e, card.link, card.collection_id)}
-                  className="bg-blue-600 hover:bg-blue-700 text-white text-sm md:text-base font-semibold px-6 py-2.5 md:px-8 md:py-3 rounded-lg transition-all transform hover:scale-105 shadow-lg inline-flex items-center gap-2"
+                  className="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm md:text-base font-semibold px-4 py-2 sm:px-6 sm:py-2.5 md:px-8 md:py-3 rounded-lg transition-all transform hover:scale-105 shadow-lg inline-flex items-center gap-1.5 sm:gap-2"
                 >
                   {card.btn}
                   <span>→</span>
