@@ -18,7 +18,7 @@ export function LiveCollections() {
             <Flame className="w-6 h-6 text-red-500" />
             <h2 className="text-3xl font-bold text-red-500">LIVE Collections</h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {[1, 2, 3].map(i => <Card key={i} className="animate-pulse bg-lumio-surface">
                 <div className="aspect-square bg-muted rounded-t-lg" />
                 <CardContent className="p-4">
@@ -54,7 +54,7 @@ export function LiveCollections() {
           </Badge>
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {liveCollections.map(collection => <Card key={collection.id} className="group overflow-hidden border-red-500/30 bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-red-500/20">
       <div className="relative aspect-square overflow-hidden">
                 <img 

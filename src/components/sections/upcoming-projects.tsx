@@ -59,7 +59,7 @@ export function UpcomingProjects() {
           <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Coming to Lumio</h2>
           <p className="text-muted-foreground mt-2">Discover the next generation of NFT drops</p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-3 md:grid-cols-3 gap-4">
           {[1, 2, 3, 4].map((i) => (
             <Skeleton key={i} className="aspect-[2.6/1] rounded-lg" />
           ))}
