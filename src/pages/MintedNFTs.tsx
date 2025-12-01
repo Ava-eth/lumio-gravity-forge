@@ -31,7 +31,7 @@ const MintedNFTs = () => {
           )}
 
           {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div className="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
               {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
                 <Card key={i}>
                   <Skeleton className="aspect-square w-full" />
@@ -60,7 +60,7 @@ const MintedNFTs = () => {
                 </Badge>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              <div className="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                 {nfts.map((nft) => (
                   <Card key={nft.id} className="group overflow-hidden hover:shadow-lg transition-shadow">
                     <div className="relative aspect-square bg-muted">

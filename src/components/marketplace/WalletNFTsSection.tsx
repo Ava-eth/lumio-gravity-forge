@@ -52,7 +52,7 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
             Discovering NFTs... This may take a moment
           </p>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
           {[...Array(12)].map((_, i) => (
             <Card key={i}>
               <CardContent className="p-4">
@@ -114,7 +114,7 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
 
       {/* NFT Grid */}
       {loading && nfts.length === 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
           {[...Array(12)].map((_, i) => (
             <Card key={i}>
               <CardContent className="p-4">
@@ -126,7 +126,7 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
           {nfts.map((nft, index) => (
           <Card 
             key={`${nft.contractAddress}-${nft.tokenId}-${index}`} 
