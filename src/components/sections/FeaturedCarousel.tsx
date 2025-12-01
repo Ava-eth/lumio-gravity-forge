@@ -231,7 +231,7 @@ export function FeaturedCarousel() {
       <div>
         {/* <div className="rounded-xl p-2" style={{ boxShadow: '0 0 20px hsl(35 100% 57% / 0.25), 0 0 40px hsl(35 100% 57% / 0.1)' }}> */}
         <DragCarousel>
-          {COLLECTION_TYPES.map(type => <DragCarouselItem key={type.id} className="w-[calc(50%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]">
+          {COLLECTION_TYPES.map(type => <DragCarouselItem key={type.id} className="w-[calc(33.333%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]">
               <CollectionTypeCard type={type} />
             </DragCarouselItem>)}
         </DragCarousel>
@@ -240,10 +240,10 @@ export function FeaturedCarousel() {
       {/* New Collections */}
       <div>
         <SectionHeader icon={FaClock} title="New Collections" viewAllLink="/collections" />
-        {collectionsLoading ? <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        {collectionsLoading ? <div className="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
           </div> : newCollections.length > 0 ? <DragCarousel>
-            {newCollections.map(collection => <DragCarouselItem key={collection.collection_address} className="w-[calc(50%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]">
+            {newCollections.map(collection => <DragCarouselItem key={collection.collection_address} className="w-[calc(33.333%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]">
                 <CollectionCard collection={collection} />
               </DragCarouselItem>)}
           </DragCarousel> : <p className="text-center text-muted-foreground py-8">No new collections found.</p>}
@@ -252,10 +252,10 @@ export function FeaturedCarousel() {
       {/* Hot Collections */}
       <div>
         <SectionHeader icon={FaFire} title="Hot Collections" viewAllLink="/collections" />
-        {collectionsLoading ? <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        {collectionsLoading ? <div className="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
           </div> : hotCollections.length > 0 ? <DragCarousel>
-            {hotCollections.map((collection, index) => <DragCarouselItem key={collection.collection_address} className="w-[calc(50%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]">
+            {hotCollections.map((collection, index) => <DragCarouselItem key={collection.collection_address} className="w-[calc(33.333%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]">
                 <CollectionCard collection={collection} rank={index + 1} />
               </DragCarouselItem>)}
           </DragCarousel> : <p className="text-center text-muted-foreground py-8">No hot collections found.</p>}
@@ -264,10 +264,10 @@ export function FeaturedCarousel() {
       {/* Top Buyers */}
       <div>
         <SectionHeader icon={FaTrophy} title="Top Buyers" viewAllLink="/top-traders" />
-        {leaderboardLoading ? <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        {leaderboardLoading ? <div className="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
           </div> : leaderboard && leaderboard.length > 0 ? <DragCarousel>
-            {leaderboard.map(buyer => <DragCarouselItem key={buyer.wallet_address} className="w-[calc(50%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]">
+            {leaderboard.map(buyer => <DragCarouselItem key={buyer.wallet_address} className="w-[calc(33.333%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]">
                 <TopBuyerCard buyer={buyer} rank={buyer.rank} />
               </DragCarouselItem>)}
           </DragCarousel> : <p className="text-center text-muted-foreground py-8">No top buyers data available.</p>}
