@@ -182,31 +182,35 @@ const Collections = () => {
           <div className="flex gap-6">
             {/* Left Sidebar */}
             <div className="w-64 shrink-0 hidden lg:block">
-            {/* Category Section */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-semibold text-foreground">Explore</h3>
-                  <ChevronUp className="w-4 h-4 text-muted-foreground" />
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {CATEGORIES.map((category) => {
-                    const isActive = (category === "All" && selectedCategories.length === 0) ||
-                      selectedCategories.includes(category);
-                    return (
-                      <button
-                        key={category}
-                        className={cn(
-                          "h-9 px-4 text-xs font-medium rounded-full transition-all duration-300",
-                          isActive
-                            ? "bg-gradient-to-r from-primary/90 to-primary text-primary-foreground shadow-lg shadow-primary/30 scale-105"
-                            : "bg-white/10 backdrop-blur-md border border-white/20 text-foreground hover:bg-white/20 hover:border-white/40 hover:shadow-lg hover:shadow-white/10"
-                        )}
-                        onClick={() => toggleCategory(category)}
-                      >
-                        {category}
-                      </button>
-                    );
-                  })}
+              <div className="sticky top-24">
+                {/* Category Section */}
+                <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-5 shadow-xl">
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-semibold text-foreground">Explore</h3>
+                      <ChevronUp className="w-4 h-4 text-muted-foreground" />
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {CATEGORIES.map((category) => {
+                        const isActive = (category === "All" && selectedCategories.length === 0) ||
+                          selectedCategories.includes(category);
+                        return (
+                          <button
+                            key={category}
+                            className={cn(
+                              "h-9 px-4 text-xs font-medium rounded-full transition-all duration-300",
+                              isActive
+                                ? "bg-gradient-to-r from-primary/90 to-primary text-primary-foreground shadow-lg shadow-primary/30 scale-105"
+                                : "bg-white/10 backdrop-blur-md border border-white/20 text-foreground hover:bg-white/20 hover:border-white/40 hover:shadow-lg hover:shadow-white/10"
+                            )}
+                            onClick={() => toggleCategory(category)}
+                          >
+                            {category}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
