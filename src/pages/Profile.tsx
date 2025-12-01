@@ -946,7 +946,7 @@ export default function Profile() {
                   <p className="text-muted-foreground">NFTs currently listed on the marketplace</p>
                 </div>
                 {localUserListings && localUserListings.length > 0 ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+                  <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
                     {localUserListings
                       .filter((listing) => listing?.nft)
                       .map((listing) => (
@@ -999,7 +999,7 @@ export default function Profile() {
                       <p className="text-muted-foreground">Loading Gravity NFTs...</p>
                     </div>
                   ) : indexerNFTs.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
                       {indexerNFTs.map((nft: any) => (
                         <Card 
                           key={nft.id} 
@@ -1081,7 +1081,7 @@ export default function Profile() {
                 <p className="text-muted-foreground">Explore collections created by this artist</p>
               </div>
               {displayedContracts.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                   {displayedContracts.map((contract: any) => {
                     const nftCount = nftCounts[contract.contract_address.toLowerCase()] || 0;
                     return (
@@ -1145,7 +1145,7 @@ export default function Profile() {
                   <p className="text-base sm:text-lg text-muted-foreground">Loading NFTs from blockchain...</p>
                 </div>
               ) : walletNFTs.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+                <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
                   {walletNFTs.map((nft) => {
                     const priceInG = "price" in nft && nft.price ? (Number(nft.price) / 1e18).toFixed(4) : null;
                     return (
@@ -1421,7 +1421,7 @@ export default function Profile() {
                     <p className="text-xs sm:text-sm text-muted-foreground">
                       Showing {walletNFTs.length} NFT{walletNFTs.length !== 1 ? "s" : ""} from wallet
                     </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
+                    <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 md:gap-4">
                       {walletNFTs.map((walletNft: any) => (
                         <div key={`${walletNft.contract_address}-${walletNft.token_id}`} className="aspect-square">
                           <ProfileNFTCard
@@ -1463,7 +1463,7 @@ export default function Profile() {
               {/* Collections tab */}
               <TabsContent value="collections" className="mt-4 sm:mt-6">
                 {displayedContracts.length > 0 ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-6">
+                  <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 md:gap-4">
                     {displayedContracts.map((contract: any) => {
                       const nftCount = nftCounts[contract.contract_address.toLowerCase()] || 0;
                       return (

@@ -221,7 +221,7 @@ export default function Marketplace() {
           <ShimmerGrid count={8} variant="nft" columns={4} />
         ) : (combinedListings.length > 0 || auctions.length > 0) ? (
           <div className={viewMode === "grid" 
-            ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" 
+            ? "grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4" 
             : "flex flex-col gap-3 max-w-4xl mx-auto"
           }>
             {/* Show listings */}
