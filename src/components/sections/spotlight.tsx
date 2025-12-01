@@ -100,7 +100,7 @@ export function Spotlight() {
   return (
     <section className="container px-4 mx-auto py-6">
       <div className="relative rounded-2xl overflow-hidden">
-        <div className="relative aspect-[16/9] md:aspect-[21/9] w-full">
+        <div className="relative aspect-[21/9] md:aspect-[3/1] w-full">
           {cards.map((card, index) => (
             <div
               key={index}
