@@ -58,7 +58,7 @@ function CollectionTypeCard({ type }: { type: typeof COLLECTION_TYPES[0] }) {
   return (
     <div 
       onClick={() => navigate(`/collections?type=${type.id}`)} 
-      className="relative h-[66px] lg:h-[69px] rounded-xl cursor-pointer group bg-transparent border-b-4 border-primary/40 hover:border-primary/70 transition-all duration-300 overflow-hidden"
+      className="relative h-[66px] lg:h-[69px] rounded-xl cursor-pointer group bg-transparent border-b-4 border-primary/40 hover:border-primary/70 transition-all duration-300"
       style={{
         boxShadow: `0 4px 20px ${type.glowColor}, 0 0 40px ${type.glowColor}`
       }}
@@ -67,13 +67,13 @@ function CollectionTypeCard({ type }: { type: typeof COLLECTION_TYPES[0] }) {
       <img 
         src={type.imageUrl} 
         alt={type.label}
-        className="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-300"
+        className="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-300 rounded-xl"
       />
       {/* Hover image */}
       <img 
         src={type.hoverImageUrl} 
         alt={`${type.label} hover`}
-        className="absolute inset-0 w-full h-full object-cover object-center opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        className="absolute inset-0 w-full h-full object-cover object-center opacity-0 transition-opacity duration-300 group-hover:opacity-100 rounded-xl"
       />
     </div>
   );
