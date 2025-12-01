@@ -64,17 +64,14 @@ function CollectionTypeCard({ type }: { type: typeof COLLECTION_TYPES[0] }) {
       <img 
         src={type.imageUrl} 
         alt={type.label}
-        className="absolute inset-0 w-full h-full object-cover object-bottom opacity-20 transition-opacity duration-300"
+        className="absolute inset-0 w-full h-full object-contain transition-opacity duration-300"
       />
       {/* Hover image */}
       <img 
         src={type.hoverImageUrl} 
         alt={`${type.label} hover`}
-        className="absolute inset-0 w-full h-full object-cover object-bottom opacity-0 transition-opacity duration-300 group-hover:opacity-30"
+        className="absolute inset-0 w-full h-full object-contain opacity-0 transition-opacity duration-300 group-hover:opacity-100"
       />
-      <div className="absolute inset-0 flex items-center justify-center">
-        <span className="font-semibold text-lg text-foreground drop-shadow-lg relative z-10">{type.label}</span>
-      </div>
     </div>
   );
 }
