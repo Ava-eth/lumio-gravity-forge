@@ -27,11 +27,12 @@ export function AuctionInterface() {
   const [cancellingAuction, setCancellingAuction] = useState<string | null>(null);
   const [endingAuction, setEndingAuction] = useState<string | null>(null);
 
-  // Filter Open Market auctions for current user
+  // Filter Open Market auctions for current user - include ended auctions that need claiming
   const userOpenAuctions = useMemo(() => {
     if (!address) return [];
     return openAuctions.filter(
-      auction => auction.seller.toLowerCase() === address.toLowerCase() && auction.isActive
+      auction => auction.seller.toLowerCase() === address.toLowerCase() && 
+      (auction.isActive || auction.needsClaiming)
     );
   }, [openAuctions, address]);
 
