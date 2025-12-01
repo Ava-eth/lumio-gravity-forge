@@ -114,7 +114,8 @@ All colors MUST be HSL.
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans;
+    font-family: 'Quicksand', sans-serif;
   }
 
   /* Hide scrollbars globally while maintaining scroll functionality */
