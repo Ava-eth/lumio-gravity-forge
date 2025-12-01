@@ -35,7 +35,7 @@ function SectionHeader({
 const COLLECTION_TYPES = [
   { id: "art", label: "Art", icon: Palette, color: "text-pink-500", imageUrl: "https://via.placeholder.com/150?text=Art" },
   { id: "music", label: "Music", icon: Music, color: "text-purple-500", imageUrl: "https://via.placeholder.com/150?text=Music" },
-  { id: "2d", label: "2D", icon: Box, color: "text-blue-500", imageUrl: "https://via.placeholder.com/150?text=2D" },
+  { id: "2d", label: "EVENTS", icon: Box, color: "text-blue-500", imageUrl: "https://via.placeholder.com/150?text=2D" },
   { id: "3d", label: "3D", icon: Box, color: "text-green-500", imageUrl: "https://via.placeholder.com/150?text=3D" },
   { id: "video", label: "Video", icon: Video, color: "text-orange-500", imageUrl: "https://via.placeholder.com/150?text=Video" }
 ];
