@@ -98,7 +98,7 @@ export function Spotlight() {
   }
 
   return (
-    <section className="container px-4 mx-auto pb-6">
+    <section className="container px-4 mx-auto pt-1 pb-6">
       <div className="relative rounded-2xl overflow-hidden">
         <div className="relative aspect-[21/9] md:aspect-[3/1] w-full">
           {cards.map((card, index) => (
