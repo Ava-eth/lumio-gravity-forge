@@ -114,7 +114,9 @@ All colors MUST be HSL.
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
+    background: linear-gradient(135deg, hsl(225 60% 9%) 0%, hsl(225 70% 12%) 50%, hsl(220 65% 10%) 100%);
+    background-attachment: fixed;
   }
 
   /* Hide scrollbars globally while maintaining scroll functionality */
