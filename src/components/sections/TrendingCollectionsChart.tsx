@@ -204,85 +204,86 @@ export default function TrendingCollectionsChart() {
         </table>
       </div>
 
-      {/* Collections List - Mobile View */}
-      <div className="md:hidden rounded-lg border border-primary/20 bg-primary/10 backdrop-blur-sm overflow-hidden">
-        {displayedCollections.map((col, i) => (
-          <div
-            key={col.collection_address}
-            className="border-b border-primary/20 last:border-b-0 cursor-pointer hover:bg-primary/15 transition-all duration-200"
-            onClick={() => navigate(`/collection/${col.collection_address}`)}
-          >
-            {/* Header Row - Collection Info */}
-            <div className="flex items-center gap-3 p-3 pb-2">
-              <div className="relative flex-shrink-0">
-                {col.collection_image ? (
-                  <img
-                    src={col.collection_image}
-                    alt={col.collection_name}
-                    className="w-10 h-10 rounded-lg border border-primary/30 object-cover"
-                  />
-                ) : (
-                  <div className="w-10 h-10 rounded-lg border border-primary/30 bg-primary/20 flex items-center justify-center">
-                    <TrendingUp className="w-5 h-5 text-muted-foreground" />
-                  </div>
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <h3 className="font-semibold text-sm text-foreground truncate">{col.collection_name}</h3>
-                  {col.is_verified && (
-                    <img src="https://imgur.com/2OGgRaf.png" alt="Verified" className="h-4 w-4 shrink-0" />
-                  )}
-                  {'collection_type' in col && col.collection_type === 'external' && (
-                    <Badge variant="outline" className="text-[8px] px-1 py-0 h-4 border-primary/30 bg-primary/10 text-primary">
-                      Gravity NFT
-                    </Badge>
+      {/* Collections Table - Mobile View (matching desktop) */}
+      <div className="md:hidden rounded-lg border border-primary/20 bg-primary/10 backdrop-blur-sm w-full">
+        {/* Mobile Header */}
+        <div className="flex items-center justify-between px-3 py-2 bg-primary/10 border-b border-primary/20">
+          <span className="text-[10px] font-semibold text-muted-foreground uppercase">Collection</span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] font-semibold text-muted-foreground uppercase">Vol</span>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="h-5 text-xs bg-primary/20 border-primary/30 hover:bg-primary/30 px-1.5">
+                  {timeframe === '1h' ? '1H' : timeframe === '24h' ? '24H' : timeframe === '3d' ? '3D' : '7D'}
+                  <ChevronDown className="ml-0.5 h-2.5 w-2.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="bg-card border-primary/30">
+                <DropdownMenuItem onClick={() => setTimeframe('1h')} className="cursor-pointer">1 Hour</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setTimeframe('24h')} className="cursor-pointer">24 Hours</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setTimeframe('3d')} className="cursor-pointer">3 Days</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setTimeframe('7d')} className="cursor-pointer">7 Days</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+        
+        {/* Mobile Rows */}
+        <div className="bg-primary/5">
+          {displayedCollections.map((col) => (
+            <div
+              key={col.collection_address}
+              className="flex items-center justify-between p-2 border-b border-primary/20 last:border-b-0 hover:bg-primary/15 transition-all duration-200 cursor-pointer"
+              onClick={() => navigate(`/collection/${col.collection_address}`)}
+            >
+              {/* Collection Info */}
+              <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                <div className="relative flex-shrink-0">
+                  {col.collection_image ? (
+                    <img
+                      src={col.collection_image}
+                      alt={col.collection_name}
+                      className="w-8 h-8 rounded-lg border border-primary/30 object-cover"
+                    />
+                  ) : (
+                    <div className="w-8 h-8 rounded-lg border border-primary/30 bg-primary/20 flex items-center justify-center">
+                      <TrendingUp className="w-4 h-4 text-muted-foreground" />
+                    </div>
                   )}
                 </div>
-                <span className="text-xs text-muted-foreground">Rank #{i + 1}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1 mb-0.5">
+                    <span className="font-semibold text-foreground text-xs truncate">{col.collection_name}</span>
+                    {col.is_verified && (
+                      <img src="https://imgur.com/2OGgRaf.png" alt="Verified" className="h-3 w-3 shrink-0" />
+                    )}
+                    {'collection_type' in col && col.collection_type === 'external' && (
+                      <Badge variant="outline" className="text-[8px] px-1 py-0 h-4 border-primary/30 bg-primary/10 text-primary">
+                        Gravity
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="text-[10px] text-muted-foreground">
+                    <span className="font-semibold text-foreground">{typeof col.floor_price === "number" && col.floor_price > 0 ? `${col.floor_price.toFixed(2)} G` : "—"}</span>
+                  </div>
+                </div>
               </div>
-            </div>
-
-            {/* Floor Price Row */}
-            <div className="flex items-center justify-between px-3 py-2 border-t border-primary/10">
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground uppercase font-medium">FLOOR</span>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="sm" className="h-5 text-[10px] bg-primary/20 border-primary/30 hover:bg-primary/30 px-1.5">
-                      {timeframe === '1h' ? '1H' : timeframe === '24h' ? '24H' : timeframe === '3d' ? '3D' : '7D'}
-                      <ChevronDown className="ml-0.5 h-2.5 w-2.5" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="bg-card border-primary/30">
-                    <DropdownMenuItem onClick={() => setTimeframe('1h')} className="cursor-pointer text-xs">1 Hour</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setTimeframe('24h')} className="cursor-pointer text-xs">24 Hours</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setTimeframe('3d')} className="cursor-pointer text-xs">3 Days</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setTimeframe('7d')} className="cursor-pointer text-xs">7 Days</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-foreground text-sm">
-                  {typeof col.floor_price === "number" && col.floor_price > 0 ? `${col.floor_price.toFixed(2)} G` : "—"}
-                </span>
-                {typeof col.floor_price === "number" && col.floor_price > 0 && (
+              
+              {/* Floor Price Chart */}
+              <div className="flex-shrink-0 ml-2">
+                {typeof col.floor_price === "number" && col.floor_price > 0 ? (
                   <FloorPriceChart
                     currentPrice={col.floor_price}
                     timeframe={timeframe as '24h' | '3d' | '7d'}
                     collectionAddress={col.collection_address}
                   />
+                ) : (
+                  <div className="text-xs text-muted-foreground">No data</div>
                 )}
               </div>
             </div>
-
-            {/* Volume Row */}
-            <div className="flex items-center justify-between px-3 py-2 border-t border-primary/10">
-              <span className="text-xs text-muted-foreground uppercase font-medium">VOLUME</span>
-              <span className="font-semibold text-foreground text-sm">—</span>
-            </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
 
       {/* See More Button - Always show */}
