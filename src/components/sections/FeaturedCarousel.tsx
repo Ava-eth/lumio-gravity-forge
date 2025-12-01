@@ -88,27 +88,27 @@ function CollectionCard({ collection, rank }: { collection: any; rank?: number }
     >
       <div className="relative">
         {collection.collection_image ? (
-          <img src={collection.collection_image} alt={collection.collection_name} className="w-full h-32 sm:h-48 object-cover" />
+          <img src={collection.collection_image} alt={collection.collection_name} className="w-full h-28 sm:h-32 md:h-36 lg:h-48 object-cover" />
         ) : (
-          <div className="w-full h-32 sm:h-48 bg-primary/20 flex items-center justify-center">
-            <Palette className="w-8 h-8 sm:w-12 sm:h-12 text-muted-foreground" />
+          <div className="w-full h-28 sm:h-32 md:h-36 lg:h-48 bg-primary/20 flex items-center justify-center">
+            <Palette className="w-6 h-6 sm:w-8 sm:h-8 lg:w-12 lg:h-12 text-muted-foreground" />
           </div>
         )}
         {rank && rank <= 3 && (
-          <div className="absolute top-2 left-2 sm:top-3 sm:left-3">
-            <Badge className={`${rank === 1 ? 'bg-yellow-500' : rank === 2 ? 'bg-gray-400' : 'bg-amber-600'} text-black border-0 text-[10px] sm:text-xs`}>
-              <Crown className="w-2.5 h-2.5 sm:w-3 sm:h-3 mr-0.5 sm:mr-1" />
+          <div className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 lg:top-3 lg:left-3">
+            <Badge className={`${rank === 1 ? 'bg-yellow-500' : rank === 2 ? 'bg-gray-400' : 'bg-amber-600'} text-black border-0 text-[9px] sm:text-[10px] lg:text-xs px-1.5 sm:px-2`}>
+              <Crown className="w-2 h-2 sm:w-2.5 sm:h-2.5 lg:w-3 lg:h-3 mr-0.5" />
               #{rank}
             </Badge>
           </div>
         )}
       </div>
-      <div className="p-2.5 sm:p-4 space-y-1.5 sm:space-y-2">
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          <h3 className="font-bold text-sm sm:text-base truncate flex-1">{collection.collection_name}</h3>
-          {collection.is_verified && <img src="https://imgur.com/2OGgRaf.png" alt="Verified" className="h-3 w-3 sm:h-4 sm:w-4 shrink-0" />}
+      <div className="p-2 sm:p-2.5 md:p-3 lg:p-4 space-y-1 sm:space-y-1.5 lg:space-y-2">
+        <div className="flex items-center gap-1 sm:gap-1.5 lg:gap-2">
+          <h3 className="font-bold text-xs sm:text-sm lg:text-base truncate flex-1">{collection.collection_name}</h3>
+          {collection.is_verified && <img src="https://imgur.com/2OGgRaf.png" alt="Verified" className="h-3 w-3 lg:h-4 lg:w-4 shrink-0" />}
         </div>
-        <div className="flex justify-between items-center text-xs sm:text-sm">
+        <div className="flex justify-between items-center text-[10px] sm:text-xs lg:text-sm">
           <span className="text-muted-foreground">Floor</span>
           <span className="font-semibold text-primary">
             {typeof collection.floor_price === "number" && collection.floor_price > 0 ? `${collection.floor_price.toFixed(2)} G` : "—"}
