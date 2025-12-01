@@ -228,7 +228,7 @@ export function FeaturedCarousel() {
 
       {/* New Collections */}
       <div>
-        <SectionHeader icon={Clock} title="New" viewAllLink="/collections" />
+        <SectionHeader icon={Clock} title="New Collections" viewAllLink="/collections" />
         {collectionsLoading ? (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
@@ -248,7 +248,7 @@ export function FeaturedCarousel() {
 
       {/* Hot Collections */}
       <div>
-        <SectionHeader icon={Flame} title="Hot" viewAllLink="/collections" />
+        <SectionHeader icon={Flame} title="Hot Collections" viewAllLink="/collections" />
         {collectionsLoading ? (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
@@ -268,7 +268,7 @@ export function FeaturedCarousel() {
 
       {/* Top Sellers */}
       <div>
-        <SectionHeader icon={Crown} title="Top Sellers" viewAllLink="/top-traders" />
+        <SectionHeader icon={Crown} title="Top Traders" viewAllLink="/top-traders" />
         {leaderboardLoading ? (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
