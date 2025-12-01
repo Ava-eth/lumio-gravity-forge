@@ -108,7 +108,7 @@ export default function TrendingCollectionsChart() {
           <thead className="bg-primary/10 text-muted-foreground uppercase text-xs border-b border-primary/20">
             <tr>
               <th className="p-2 pr-1 text-left font-semibold text-[10px]">Collection</th>
-              <th className="p-2 pl-1 text-right font-semibold whitespace-nowrap text-[10px]">
+              <th className="p-2 pl-1 text-right font-semibold whitespace-nowrap text-[10px] hidden lg:table-cell">
                 <div className="flex items-center justify-end gap-1.5">
                   <span className="text-xs">Vol</span>
                   {/* Timeframe Selector Dropdown - Desktop */}
@@ -186,7 +186,7 @@ export default function TrendingCollectionsChart() {
                       </div>
                     </div>
                   </td>
-                  <td className="p-2 pl-1 text-right">
+                  <td className="p-2 pl-1 text-right hidden lg:table-cell">
                     {typeof col.floor_price === "number" && col.floor_price > 0 ? (
                       <FloorPriceChart
                         currentPrice={col.floor_price}
