@@ -84,31 +84,31 @@ function CollectionCard({ collection, rank }: { collection: any; rank?: number }
   return (
     <div 
       onClick={() => navigate(`/collection/${collection.collection_address}`)} 
-      className="border border-border rounded-xl sm:rounded-2xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card cursor-pointer"
+      className="border border-border rounded-lg sm:rounded-xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card cursor-pointer"
     >
       <div className="relative">
         {collection.collection_image ? (
-          <img src={collection.collection_image} alt={collection.collection_name} className="w-full h-28 sm:h-32 md:h-36 lg:h-48 object-cover" />
+          <img src={collection.collection_image} alt={collection.collection_name} className="w-full h-20 sm:h-28 md:h-32 lg:h-40 object-cover" />
         ) : (
-          <div className="w-full h-28 sm:h-32 md:h-36 lg:h-48 bg-primary/20 flex items-center justify-center">
-            <Palette className="w-6 h-6 sm:w-8 sm:h-8 lg:w-12 lg:h-12 text-muted-foreground" />
+          <div className="w-full h-20 sm:h-28 md:h-32 lg:h-40 bg-primary/20 flex items-center justify-center">
+            <Palette className="w-5 h-5 sm:w-6 sm:h-6 lg:w-10 lg:h-10 text-muted-foreground" />
           </div>
         )}
         {rank && rank <= 3 && (
-          <div className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 lg:top-3 lg:left-3">
-            <Badge className={`${rank === 1 ? 'bg-yellow-500' : rank === 2 ? 'bg-gray-400' : 'bg-amber-600'} text-black border-0 text-[9px] sm:text-[10px] lg:text-xs px-1.5 sm:px-2`}>
-              <Crown className="w-2 h-2 sm:w-2.5 sm:h-2.5 lg:w-3 lg:h-3 mr-0.5" />
+          <div className="absolute top-1 left-1 sm:top-1.5 sm:left-1.5">
+            <Badge className={`${rank === 1 ? 'bg-yellow-500' : rank === 2 ? 'bg-gray-400' : 'bg-amber-600'} text-black border-0 text-[8px] sm:text-[9px] px-1 sm:px-1.5`}>
+              <Crown className="w-2 h-2 mr-0.5" />
               #{rank}
             </Badge>
           </div>
         )}
       </div>
-      <div className="p-2 sm:p-2.5 md:p-3 lg:p-4 space-y-1 sm:space-y-1.5 lg:space-y-2">
-        <div className="flex items-center gap-1 sm:gap-1.5 lg:gap-2">
-          <h3 className="font-bold text-xs sm:text-sm lg:text-base truncate flex-1">{collection.collection_name}</h3>
-          {collection.is_verified && <img src="https://imgur.com/2OGgRaf.png" alt="Verified" className="h-3 w-3 lg:h-4 lg:w-4 shrink-0" />}
+      <div className="p-1.5 sm:p-2 md:p-2.5 space-y-0.5 sm:space-y-1">
+        <div className="flex items-center gap-1">
+          <h3 className="font-semibold text-[10px] sm:text-xs md:text-sm truncate flex-1">{collection.collection_name}</h3>
+          {collection.is_verified && <img src="https://imgur.com/2OGgRaf.png" alt="Verified" className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0" />}
         </div>
-        <div className="flex justify-between items-center text-[10px] sm:text-xs lg:text-sm">
+        <div className="flex justify-between items-center text-[9px] sm:text-[10px] md:text-xs">
           <span className="text-muted-foreground">Floor</span>
           <span className="font-semibold text-primary">
             {typeof collection.floor_price === "number" && collection.floor_price > 0 ? `${collection.floor_price.toFixed(2)} G` : "—"}
@@ -125,7 +125,7 @@ function TopSellerCard({ seller, rank }: { seller: any; rank: number }) {
   return (
     <div 
       onClick={() => navigate(`/profile/${seller.wallet_address}`)} 
-      className="relative border border-border rounded-xl sm:rounded-2xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card cursor-pointer p-3 sm:p-4"
+      className="relative border border-border rounded-lg sm:rounded-xl overflow-hidden hover:shadow-lg transition-transform transform hover:scale-[1.02] bg-card cursor-pointer p-2 sm:p-3"
     >
       {/* Banner background */}
       {seller.banner_url && (
@@ -140,41 +140,41 @@ function TopSellerCard({ seller, rank }: { seller: any; rank: number }) {
       )}
       
       <div className="relative z-10">
-        <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
+        <div className="flex items-center gap-2 mb-2">
           {/* User Avatar */}
           <div className="relative">
             {seller.avatar_url ? (
               <img 
                 src={seller.avatar_url} 
                 alt={seller.display_name || 'User'} 
-                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover"
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover"
               />
             ) : (
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-muted flex items-center justify-center">
-                <User className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
+              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-muted flex items-center justify-center">
+                <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-muted-foreground" />
               </div>
             )}
             {/* Rank badge overlay */}
             {rank <= 3 && (
-              <div className={`absolute -bottom-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 rounded-full flex items-center justify-center ${rank === 1 ? 'bg-yellow-500' : rank === 2 ? 'bg-gray-400' : 'bg-amber-600'}`}>
-                <Crown className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-black" />
+              <div className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full flex items-center justify-center ${rank === 1 ? 'bg-yellow-500' : rank === 2 ? 'bg-gray-400' : 'bg-amber-600'}`}>
+                <Crown className="w-2 h-2 sm:w-2.5 sm:h-2.5 text-black" />
               </div>
             )}
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1">
-              <h3 className="font-bold text-xs sm:text-sm truncate">{seller.display_name || truncateAddress(seller.wallet_address)}</h3>
-              {rank > 3 && <span className="text-[10px] sm:text-xs text-muted-foreground">#{rank}</span>}
+              <h3 className="font-bold text-[10px] sm:text-xs truncate">{seller.display_name || truncateAddress(seller.wallet_address)}</h3>
+              {rank > 3 && <span className="text-[9px] sm:text-[10px] text-muted-foreground">#{rank}</span>}
             </div>
-            <p className="text-[10px] sm:text-xs text-muted-foreground truncate">{truncateAddress(seller.wallet_address)}</p>
+            <p className="text-[9px] sm:text-[10px] text-muted-foreground truncate">{truncateAddress(seller.wallet_address)}</p>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-1.5 sm:gap-2 text-[10px] sm:text-xs">
-          <div className="bg-primary/10 rounded-lg p-1.5 sm:p-2 text-center">
+        <div className="grid grid-cols-2 gap-1 sm:gap-1.5 text-[9px] sm:text-[10px]">
+          <div className="bg-primary/10 rounded p-1 sm:p-1.5 text-center">
             <p className="text-muted-foreground">Sales</p>
             <p className="font-bold text-foreground">{seller.total_sales || 0}</p>
           </div>
-          <div className="bg-primary/10 rounded-lg p-1.5 sm:p-2 text-center">
+          <div className="bg-primary/10 rounded p-1 sm:p-1.5 text-center">
             <p className="text-muted-foreground">Earned</p>
             <p className="font-bold text-foreground">{(seller.total_earned || 0).toFixed(1)} G</p>
           </div>
