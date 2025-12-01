@@ -236,7 +236,7 @@ export function FeaturedCarousel() {
   return (
     <section className="container px-3 sm:px-4 mx-auto py-3 sm:py-4 space-y-4 sm:space-y-6">
       {/* Collection Types */}
-      <div>
+      <div className="rounded-xl p-2" style={{ boxShadow: '0 0 20px hsl(35 100% 57% / 0.25), 0 0 40px hsl(35 100% 57% / 0.1)' }}>
         <DragCarousel>
           {COLLECTION_TYPES.map(type => (
             <DragCarouselItem key={type.id} className="w-[calc(50%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]">
