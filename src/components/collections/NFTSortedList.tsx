@@ -362,11 +362,11 @@ export function NFTSortedList() {
   return (
     // Removed container and px-4 to align with parent grid
     <div className="space-y-6 w-full">
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-foreground drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Explore NFTs</h2>
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <h2 className="text-xl sm:text-2xl font-bold text-foreground drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Explore NFTs</h2>
+        <div className="flex items-center gap-2 sm:gap-4">
           <Select value={sortBy} onValueChange={handleSortChange}>
-            <SelectTrigger className="w-40">
+            <SelectTrigger className="w-32 sm:w-40 h-9 text-xs sm:text-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -381,7 +381,7 @@ export function NFTSortedList() {
           <div className="flex rounded-lg border">
             <button
               className={cn(
-                "px-3 py-1.5 rounded-l-lg transition-colors",
+                "px-2 sm:px-3 py-1.5 rounded-l-lg transition-colors",
                 viewMode === "grid"
                   ? "bg-foreground text-background"
                   : "hover:bg-muted/50 text-foreground"
@@ -392,7 +392,7 @@ export function NFTSortedList() {
             </button>
             <button
               className={cn(
-                "px-3 py-1.5 rounded-r-lg transition-colors",
+                "px-2 sm:px-3 py-1.5 rounded-r-lg transition-colors",
                 viewMode === "list"
                   ? "bg-foreground text-background"
                   : "hover:bg-muted/50 text-foreground"
@@ -416,8 +416,8 @@ export function NFTSortedList() {
             <div
               className={
                 viewMode === "grid"
-                  ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6"
-                  : "space-y-4"
+                  ? "grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6"
+                  : "space-y-3 sm:space-y-4"
               }
             >
               {paginatedListings.map((nft: any) => (
