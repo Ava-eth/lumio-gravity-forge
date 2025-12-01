@@ -42,14 +42,14 @@ const Index = () => {
 
         {/* Two-column layout: Explore NFTs + Collection Stats */}
         <div className="container px-3 sm:px-4 mx-auto pb-6">
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 md:gap-6">
-            {/* Left: Explore NFTs (2 columns on xl screens) */}
-            <div className="xl:col-span-2 order-1">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5 lg:gap-6">
+            {/* Left: Explore NFTs - shows second on mobile, first on tablet+ */}
+            <div className="md:col-span-2 order-2 md:order-1">
               <NFTSortedList />
             </div>
 
-            {/* Right: Collection Statistics - shows below on mobile/tablet, beside on xl */}
-            <div className="xl:col-span-1 order-2">
+            {/* Right: Collection Statistics - shows first on mobile (above NFTs), beside on tablet+ */}
+            <div className="md:col-span-1 order-1 md:order-2">
               <TrendingCollectionsChart />
             </div>
           </div>
