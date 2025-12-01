@@ -58,21 +58,23 @@ function CollectionTypeCard({ type }: { type: typeof COLLECTION_TYPES[0] }) {
   return (
     <div 
       onClick={() => navigate(`/collections?type=${type.id}`)} 
-      className="relative rounded-2xl cursor-pointer group overflow-hidden"
-      style={{ aspectRatio: '3/1' }}
+      className="relative h-16 rounded-3xl cursor-pointer group bg-transparent border-b-4 border-primary/40 hover:border-primary/70 transition-all duration-300 overflow-hidden"
     >
       {/* Default image */}
       <img 
         src={type.imageUrl} 
         alt={type.label}
-        className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-0"
+        className="absolute inset-0 w-full h-full object-cover object-bottom opacity-20 transition-opacity duration-300"
       />
       {/* Hover image */}
       <img 
         src={type.hoverImageUrl} 
         alt={`${type.label} hover`}
-        className="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        className="absolute inset-0 w-full h-full object-cover object-bottom opacity-0 transition-opacity duration-300 group-hover:opacity-30"
       />
+      <div className="absolute inset-0 flex items-center justify-center">
+        <span className="font-semibold text-lg text-foreground drop-shadow-lg relative z-10">{type.label}</span>
+      </div>
     </div>
   );
 }
@@ -237,7 +239,7 @@ export function FeaturedCarousel() {
       <div>
         <DragCarousel>
           {COLLECTION_TYPES.map(type => (
-            <DragCarouselItem key={type.id} className="w-[calc(90%-8px)] md:w-[calc(50%-8px)] lg:w-[calc(33.333%-11px)]">
+            <DragCarouselItem key={type.id} className="w-[calc(50%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(20%-13px)]">
               <CollectionTypeCard type={type} />
             </DragCarouselItem>
           ))}
