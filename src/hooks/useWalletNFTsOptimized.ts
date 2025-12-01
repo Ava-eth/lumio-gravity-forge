@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAccount, usePublicClient } from 'wagmi';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { resolveUrl } from '@/lib/ipfs-resolver';
 
 const ERC721_ABI = [
   {

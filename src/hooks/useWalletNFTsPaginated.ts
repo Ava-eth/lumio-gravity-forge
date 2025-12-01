@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { usePublicClient } from "wagmi";
 import { parseAbiItem } from "viem";
+import { resolveUrl } from "@/lib/ipfs-resolver";
 
 interface NFT {
   contractAddress: string;
