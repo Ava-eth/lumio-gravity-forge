@@ -11,7 +11,7 @@ import { useExternalCollections } from './useExternalCollectionStats';
  */
 export function useAllCollectionStats() {
   const { data: lumioCollections, isLoading: lumioLoading, error: lumioError } = useBlockchainCollectionStats();
-  const { data: externalData, isLoading: externalLoading, error: externalError } = useExternalCollections(1, 100, true);
+  const { data: externalData, isLoading: externalLoading, error: externalError } = useExternalCollections(1, 100, false);
 
   console.log('🔍 useAllCollectionStats called');
   console.log('📊 Lumio collections:', lumioCollections?.length || 0, 'loading:', lumioLoading);
