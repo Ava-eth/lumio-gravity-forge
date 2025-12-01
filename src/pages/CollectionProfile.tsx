@@ -162,7 +162,7 @@ const CollectionProfile = () => {
 
   const handleShare = async () => {
     if (!collectionAddress) return;
-    const url = `${window.location.origin}/collection/${collectionAddress}`;
+    const url = `https://lumio.markets/collections/${collectionAddress}`;
     
     if (navigator.share) {
       try {
