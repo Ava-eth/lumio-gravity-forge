@@ -32,15 +32,15 @@ function SectionHeader({
   const navigate = useNavigate();
   return <div className="flex items-center justify-between mb-4 sm:mb-5">
       <div className="flex items-center gap-2.5">
-        <div className="p-2 rounded-lg bg-gradient-to-br from-primary/20 to-primary/5 border border-primary/20">
-          <Icon className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
+        <div className="p-2 sm:p-2.5 md:p-3 rounded-lg bg-gradient-to-br from-primary/20 to-primary/5 border border-primary/20">
+          <Icon className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-primary" />
         </div>
-        <h3 className="text-lg sm:text-xl font-bold text-foreground">
+        <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-foreground">
           {title}
         </h3>
       </div>
-      <button onClick={() => navigate(viewAllLink)} className="text-xs sm:text-sm text-primary/80 hover:text-primary flex items-center gap-1.5 transition-colors font-medium group">
-        View All <FaChevronRight className="w-2.5 h-2.5 sm:w-3 sm:h-3 group-hover:translate-x-0.5 transition-transform" />
+      <button onClick={() => navigate(viewAllLink)} className="text-xs sm:text-sm md:text-base text-primary/80 hover:text-primary flex items-center gap-1.5 transition-colors font-medium group">
+        View All <FaChevronRight className="w-2.5 h-2.5 sm:w-3 sm:h-3 md:w-3.5 md:h-3.5 group-hover:translate-x-0.5 transition-transform" />
       </button>
     </div>;
 }
