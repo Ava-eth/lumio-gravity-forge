@@ -45,11 +45,11 @@ function SectionHeader({
 }
 
 const COLLECTION_TYPES = [
-  { id: "art", label: "Art", imageUrl: artImage, hoverImageUrl: artHoverImage },
-  { id: "music", label: "Music", imageUrl: musicImage, hoverImageUrl: musicHoverImage },
-  { id: "2d", label: "Badges", imageUrl: badgesImage, hoverImageUrl: badgesHoverImage },
-  { id: "3d", label: "Abstract", imageUrl: abstractImage, hoverImageUrl: abstractHoverImage },
-  { id: "video", label: "Motion", imageUrl: motionImage, hoverImageUrl: motionHoverImage }
+  { id: "art", label: "Art", imageUrl: artImage, hoverImageUrl: artHoverImage, glowColor: "rgba(147, 51, 234, 0.5)" },
+  { id: "music", label: "Music", imageUrl: musicImage, hoverImageUrl: musicHoverImage, glowColor: "rgba(236, 72, 153, 0.5)" },
+  { id: "2d", label: "Badges", imageUrl: badgesImage, hoverImageUrl: badgesHoverImage, glowColor: "rgba(59, 130, 246, 0.5)" },
+  { id: "3d", label: "Abstract", imageUrl: abstractImage, hoverImageUrl: abstractHoverImage, glowColor: "rgba(251, 146, 60, 0.5)" },
+  { id: "video", label: "Motion", imageUrl: motionImage, hoverImageUrl: motionHoverImage, glowColor: "rgba(34, 197, 94, 0.5)" }
 ];
 
 function CollectionTypeCard({ type }: { type: typeof COLLECTION_TYPES[0] }) {
@@ -59,6 +59,9 @@ function CollectionTypeCard({ type }: { type: typeof COLLECTION_TYPES[0] }) {
     <div 
       onClick={() => navigate(`/collections?type=${type.id}`)} 
       className="relative h-[66px] lg:h-[69px] rounded-xl cursor-pointer group bg-transparent border-b-4 border-primary/40 hover:border-primary/70 transition-all duration-300 overflow-hidden"
+      style={{
+        boxShadow: `0 4px 20px ${type.glowColor}, 0 0 40px ${type.glowColor}`
+      }}
     >
       {/* Default image */}
       <img 
