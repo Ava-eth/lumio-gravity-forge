@@ -499,7 +499,7 @@ export default function NFTProfile() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen" style={{ background: 'linear-gradient(135deg, hsl(200 90% 50%) 0%, hsl(220 80% 45%) 50%, hsl(225 85% 35%) 100%)', backgroundAttachment: 'fixed' }}>
       {metadata && (
         <Helmet>
           <title>{metadata.name || "NFT"} - Lumio NFT Marketplace</title>
