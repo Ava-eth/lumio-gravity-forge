@@ -83,7 +83,7 @@ const Contact = () => {
     setActiveIndex(activeIndex === index ? null : index);
   };
   return (
-    <div className="min-h-screen" style={{ background: 'linear-gradient(135deg, hsl(200 90% 50%) 0%, hsl(220 80% 45%) 50%, hsl(225 85% 35%) 100%)', backgroundAttachment: 'fixed' }}>
+    <div className="min-h-screen bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
       <Navbar />
 
       <main className="container mx-auto px-4 py-12">
@@ -107,7 +107,7 @@ const Contact = () => {
                   {faqs.map((faq, index) => (
                     <div
                       key={index}
-                      className="border border-blue-500/40 bg-transparent rounded-2xl overflow-hidden shadow-sm shadow-blue-900/30"
+                      className="border border-primary/40 bg-transparent rounded-2xl overflow-hidden shadow-sm shadow-primary/20"
                     >
                       <button
                         onClick={() => toggleFAQ(index)}
@@ -115,11 +115,11 @@ const Contact = () => {
                       >
                         <span className="text-lg font-medium text-white">{faq.question}</span>
                         <ChevronDown
-                          className={`w-5 h-5 text-blue-400 transition-transform ${activeIndex === index ? "rotate-180" : ""}`}
+                          className={`w-5 h-5 text-primary transition-transform ${activeIndex === index ? "rotate-180" : ""}`}
                         />
                       </button>
 
-                      {activeIndex === index && <div className="px-6 pb-4 text-blue-200 text-sm">{faq.answer}</div>}
+                      {activeIndex === index && <div className="px-6 pb-4 text-muted-foreground text-sm">{faq.answer}</div>}
                     </div>
                   ))}
                 </div>

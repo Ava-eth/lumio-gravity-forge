@@ -404,7 +404,7 @@ export default function TopTraders() {
   const totalLimit = selectedMetric === 'overall' ? 200 : 100;
   const { data: leaderboardData } = useMarketplaceLeaderboard(selectedMetric, totalLimit);
   
-  return <div className="min-h-screen flex flex-col" style={{ background: 'linear-gradient(135deg, hsl(200 90% 50%) 0%, hsl(220 80% 45%) 50%, hsl(225 85% 35%) 100%)', backgroundAttachment: 'fixed' }}>
+  return <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
       <Navbar />
       <div className="container mx-auto px-4 py-8 max-w-6xl">
         {/* My Stats Card */}

@@ -105,9 +105,8 @@ export default function Marketplace() {
 
   return (
     <div
-      className="min-h-screen flex flex-col
-                 bg-[url('https://imgur.com/2EkoEgp.png')] 
-                 bg-cover bg-center bg-fixed bg-no-repeat"
+      className="min-h-screen flex flex-col bg-background bg-gradient-hero"
+      style={{ backgroundAttachment: 'fixed' }}
     >
       <Navbar />
       
