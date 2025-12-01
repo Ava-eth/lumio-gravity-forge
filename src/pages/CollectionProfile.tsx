@@ -163,14 +163,21 @@ const CollectionProfile = () => {
   const handleShare = async () => {
     if (!collectionAddress) return;
     const url = `${window.location.origin}/collection/${collectionAddress}`;
+    
     if (navigator.share) {
       try {
         await navigator.share({ 
           title: collection?.collection_name || 'Collection',
           url 
         });
-      } catch (err) {
-        // User cancelled share
+        toast.success("Shared successfully");
+      } catch (err: any) {
+        // User cancelled or error occurred
+        if (err.name !== 'AbortError') {
+          console.error('Share error:', err);
+          await navigator.clipboard.writeText(url);
+          toast.success("Link copied to clipboard");
+        }
       }
     } else {
       await navigator.clipboard.writeText(url);
