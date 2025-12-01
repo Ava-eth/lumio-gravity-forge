@@ -129,19 +129,19 @@ function CollectionCard({
       </div>
     </div>;
 }
-function TopSellerCard({
-  seller,
+function TopBuyerCard({
+  buyer,
   rank
 }: {
-  seller: any;
+  buyer: any;
   rank: number;
 }) {
   const navigate = useNavigate();
   const truncateAddress = (addr: string) => `${addr.slice(0, 6)}...${addr.slice(-4)}`;
-  return <div onClick={() => navigate(`/profile/${seller.wallet_address}`)} className="relative rounded-xl overflow-hidden cursor-pointer group bg-gradient-to-b from-card/80 to-card border border-border/50 hover:border-primary/30 transition-all duration-300 hover:shadow-[0_0_20px_hsl(var(--primary)/0.15)] p-2.5 sm:p-3">
+  return <div onClick={() => navigate(`/profile/${buyer.wallet_address}`)} className="relative rounded-xl overflow-hidden cursor-pointer group bg-gradient-to-b from-card/80 to-card border border-border/50 hover:border-primary/30 transition-all duration-300 hover:shadow-[0_0_20px_hsl(var(--primary)/0.15)] p-2.5 sm:p-3">
       {/* Banner background */}
-      {seller.banner_url && <>
-          <img src={seller.banner_url} alt="User banner" className="absolute inset-0 w-full h-full object-cover opacity-15 group-hover:opacity-20 transition-opacity" />
+      {buyer.banner_url && <>
+          <img src={buyer.banner_url} alt="User banner" className="absolute inset-0 w-full h-full object-cover opacity-15 group-hover:opacity-20 transition-opacity" />
           <div className="absolute inset-0 bg-gradient-to-b from-background/70 to-background/95" />
         </>}
 
@@ -149,7 +149,7 @@ function TopSellerCard({
         <div className="flex items-center gap-2.5 mb-2.5">
           {/* User Avatar */}
           <div className="relative">
-            {seller.avatar_url ? <img src={seller.avatar_url} alt={seller.display_name || "User"} className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover ring-2 ring-primary/20" /> : <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center ring-2 ring-primary/20">
+            {buyer.avatar_url ? <img src={buyer.avatar_url} alt={buyer.display_name || "User"} className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover ring-2 ring-primary/20" /> : <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center ring-2 ring-primary/20">
                 <FaUser className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary/60" />
               </div>}
             {/* Rank badge overlay */}
@@ -160,23 +160,23 @@ function TopSellerCard({
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5">
               <h3 className="font-bold text-[10px] sm:text-xs truncate text-foreground">
-                {seller.display_name || truncateAddress(seller.wallet_address)}
+                {buyer.display_name || truncateAddress(buyer.wallet_address)}
               </h3>
               {rank > 3 && <span className="text-[9px] sm:text-[10px] text-primary/60 font-medium">#{rank}</span>}
             </div>
             <p className="text-[9px] sm:text-[10px] text-muted-foreground truncate">
-              {truncateAddress(seller.wallet_address)}
+              {truncateAddress(buyer.wallet_address)}
             </p>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-1.5 sm:gap-2 text-[9px] sm:text-[10px]">
           <div className="bg-gradient-to-br from-primary/15 to-primary/5 rounded-lg p-1.5 sm:p-2 text-center border border-primary/10">
-            <p className="text-muted-foreground text-[8px] sm:text-[9px]">Sales</p>
-            <p className="font-bold text-foreground">{seller.total_sales || 0}</p>
+            <p className="text-muted-foreground text-[8px] sm:text-[9px]">Purchases</p>
+            <p className="font-bold text-foreground">{buyer.total_purchases || 0}</p>
           </div>
           <div className="bg-gradient-to-br from-primary/15 to-primary/5 rounded-lg p-1.5 sm:p-2 text-center border border-primary/10">
-            <p className="text-muted-foreground text-[8px] sm:text-[9px]">Earned</p>
-            <p className="font-bold text-primary">{(seller.total_earned || 0).toFixed(1)} G</p>
+            <p className="text-muted-foreground text-[8px] sm:text-[9px]">Spent</p>
+            <p className="font-bold text-primary">{(buyer.total_spent || 0).toFixed(1)} G</p>
           </div>
         </div>
       </div>
@@ -199,7 +199,7 @@ export function FeaturedCarousel() {
   const {
     data: leaderboardData,
     isLoading: leaderboardLoading
-  } = useMarketplaceLeaderboard("earned", 12);
+  } = useMarketplaceLeaderboard("spent", 12);
   const leaderboard = leaderboardData?.leaderboard || [];
 
   // Filter to only show collections with profile images on homepage
@@ -261,16 +261,16 @@ export function FeaturedCarousel() {
           </DragCarousel> : <p className="text-center text-muted-foreground py-8">No hot collections found.</p>}
       </div>
 
-      {/* Top Traders */}
+      {/* Top Buyers */}
       <div>
-        <SectionHeader icon={FaTrophy} title="Top Traders" viewAllLink="/top-traders" />
+        <SectionHeader icon={FaTrophy} title="Top Buyers" viewAllLink="/top-traders" />
         {leaderboardLoading ? <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
           </div> : leaderboard && leaderboard.length > 0 ? <DragCarousel>
-            {leaderboard.map(seller => <DragCarouselItem key={seller.wallet_address} className="w-[calc(50%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]">
-                <TopSellerCard seller={seller} rank={seller.rank} />
+            {leaderboard.map(buyer => <DragCarouselItem key={buyer.wallet_address} className="w-[calc(50%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]">
+                <TopBuyerCard buyer={buyer} rank={buyer.rank} />
               </DragCarouselItem>)}
-          </DragCarousel> : <p className="text-center text-muted-foreground py-8">No top sellers data available.</p>}
+          </DragCarousel> : <p className="text-center text-muted-foreground py-8">No top buyers data available.</p>}
       </div>
     </section>;
 }
