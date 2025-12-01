@@ -10,18 +10,18 @@ import { Star, Trophy, Flame, ChevronUp, ChevronDown, X, LayoutGrid, List } from
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-// Categories based on OpenSea
+// Unique category names
 const CATEGORIES = [
   "All",
-  "Art",
-  "Gaming",
-  "Memberships",
-  "Music",
-  "PFPs",
-  "Photography",
-  "Domain Names",
-  "Sports Collectibles",
-  "Virtual Worlds",
+  "Digital Art",
+  "GameFi",
+  "Access Passes",
+  "Audio",
+  "Avatars",
+  "Captures",
+  "Name Services",
+  "Sports",
+  "Metaverse",
 ];
 
 // Time period filters - limited to what we have price change data for
@@ -182,10 +182,10 @@ const Collections = () => {
           <div className="flex gap-6">
             {/* Left Sidebar */}
             <div className="w-64 shrink-0 hidden lg:block">
-              {/* Category Section */}
+            {/* Category Section */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-semibold text-foreground">Category</h3>
+                  <h3 className="font-semibold text-foreground">Explore</h3>
                   <ChevronUp className="w-4 h-4 text-muted-foreground" />
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -196,10 +196,10 @@ const Collections = () => {
                       <button
                         key={category}
                         className={cn(
-                          "h-8 px-3 text-xs font-medium rounded-lg transition-colors",
+                          "h-9 px-4 text-xs font-medium rounded-full transition-all duration-300",
                           isActive
-                            ? "bg-foreground text-background"
-                            : "bg-transparent border border-border hover:bg-muted/50 text-foreground"
+                            ? "bg-gradient-to-r from-primary/90 to-primary text-primary-foreground shadow-lg shadow-primary/30 scale-105"
+                            : "bg-white/10 backdrop-blur-md border border-white/20 text-foreground hover:bg-white/20 hover:border-white/40 hover:shadow-lg hover:shadow-white/10"
                         )}
                         onClick={() => toggleCategory(category)}
                       >
