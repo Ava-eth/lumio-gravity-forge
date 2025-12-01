@@ -684,9 +684,8 @@ export default function Profile() {
   if (loading) {
     return (
       <div
-        className="min-h-screen flex flex-col
-                 bg-[url('https://imgur.com/2EkoEgp.png')] 
-                 bg-cover bg-center bg-fixed bg-no-repeat"
+        className="min-h-screen flex flex-col bg-background bg-gradient-hero"
+        style={{ backgroundAttachment: 'fixed' }}
       >
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
