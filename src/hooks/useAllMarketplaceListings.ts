@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { usePublicClient, useReadContract } from 'wagmi'
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI, NFT_COLLECTION_FACTORY_CONFIG, NFT_COLLECTION_ABI } from '@/config/contracts'
+import { resolveUrl } from '@/lib/ipfs-resolver';
 
 export interface MarketplaceListing {
   collection: string
@@ -140,17 +141,15 @@ export const useAllMarketplaceListings = () => {
                 })
                 let tokenURI = tokenURIResult as string
                 
-                if (tokenURI.startsWith('ipfs://')) {
-                  tokenURI = tokenURI.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/')
-                }
+                const metadataUrl = resolveUrl(tokenURI) || tokenURI;
 
                 // Try fetching metadata, with fallback for .json extension
-                let response = await fetch(tokenURI)
+                let response = await fetch(metadataUrl)
                 
                 // If 404, try appending .json
-                if (response.status === 404 && !tokenURI.endsWith('.json')) {
-                  console.log(`404 for ${tokenURI}, trying with .json extension`)
-                  response = await fetch(`${tokenURI}.json`)
+                if (response.status === 404 && !metadataUrl.endsWith('.json')) {
+                  console.log(`404 for ${metadataUrl}, trying with .json extension`)
+                  response = await fetch(`${metadataUrl}.json`)
                 }
                 
                 if (!response.ok) {
@@ -159,8 +158,8 @@ export const useAllMarketplaceListings = () => {
                 
                 metadata = await response.json()
 
-                if (metadata.image?.startsWith('ipfs://')) {
-                  metadata.image = metadata.image.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/')
+                if (metadata.image) {
+                  metadata.image = resolveUrl(metadata.image) || metadata.image;
                 }
               } catch (metaErr) {
                 console.error(`Failed to fetch metadata for ${collection}/${tokenId}:`, metaErr)

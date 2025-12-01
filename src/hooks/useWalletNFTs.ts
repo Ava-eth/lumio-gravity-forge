@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAccount, usePublicClient } from 'wagmi';
+import { resolveUrl } from '@/lib/ipfs-resolver';
 
 const ERC721_ABI = [
   {

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { createPublicClient, http } from 'viem';
 import { gravityChain } from '@/config/wagmi';
+import { resolveUrl } from '@/lib/ipfs-resolver';
 
 const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
@@ -29,14 +30,6 @@ const ERC721_ABI = [
   },
 ] as const;
 
-// Helper to convert IPFS URLs to HTTP gateway URLs
-const convertIpfsUrl = (url: string | null | undefined): string | null => {
-  if (!url) return null;
-  if (url.startsWith('ipfs://')) {
-    return url.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
-  }
-  return url;
-};
 
 /**
  * Fetch NFT metadata from tokenURI via RPC call
@@ -57,14 +50,14 @@ async function fetchNFTMetadataViaRPC(
     if (!tokenURI) return '';
 
     // Convert IPFS URL if needed
-    const metadataUrl = convertIpfsUrl(tokenURI) || tokenURI;
+    const metadataUrl = resolveUrl(tokenURI) || tokenURI;
 
     // Fetch metadata JSON
     const metadataResponse = await fetch(metadataUrl);
     if (!metadataResponse.ok) return '';
 
     const metadata = await metadataResponse.json();
-    return convertIpfsUrl(metadata.image) || '';
+    return resolveUrl(metadata.image) || '';
   } catch (error) {
     console.error(`Error fetching NFT metadata via RPC for token ${tokenId}:`, error);
     return '';
@@ -93,7 +86,7 @@ async function fetchFirstNFTImage(collectionAddress: string): Promise<string> {
       if (nftsArray.length > 0) {
         const firstNFT = nftsArray[0];
         const imageUrl = firstNFT.image_url || firstNFT.image;
-        const convertedUrl = convertIpfsUrl(imageUrl);
+        const convertedUrl = resolveUrl(imageUrl);
         
         // If we have a valid image URL from indexer, use it
         if (convertedUrl) {
@@ -251,7 +244,7 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
         // Transform indexer format to marketplace stats format
         const transformedCollections: ExternalCollectionStats[] = filteredCollections.map(col => {
           // Prefer profile_image (new API field), fall back to image_url (legacy)
-          const collectionImage = convertIpfsUrl(col.profile_image) || convertIpfsUrl(col.image_url) || '';
+          const collectionImage = resolveUrl(col.profile_image) || resolveUrl(col.image_url) || '';
           
           return {
             collection_address: col.contract_address,
@@ -413,7 +406,7 @@ export function useExternalCollection(collectionAddress: string | undefined) {
       const col: IndexerCollection = await response.json();
 
       // Try profile_image first (new API field), then image_url (legacy)
-      let collectionImage = convertIpfsUrl(col.profile_image) || convertIpfsUrl(col.image_url) || '';
+      let collectionImage = resolveUrl(col.profile_image) || resolveUrl(col.image_url) || '';
 
       // If no image from indexer, try RPC fallback
       if (!collectionImage) {

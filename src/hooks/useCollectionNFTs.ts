@@ -3,17 +3,9 @@ import { usePublicClient } from 'wagmi';
 import { supabase } from '@/integrations/supabase/client';
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
 import { useState, useEffect } from 'react';
+import { resolveUrl } from '@/lib/ipfs-resolver';
 
 const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
-
-// Helper to convert IPFS URLs to HTTP gateway URLs
-const convertIpfsUrl = (url: string | null | undefined): string | null => {
-  if (!url) return null;
-  if (url.startsWith('ipfs://')) {
-    return url.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
-  }
-  return url;
-};
 
 // ERC721 minimal ABI for tokenURI
 const ERC721_ABI = [
@@ -92,7 +84,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
             if (!tokenURI) return null;
 
             // Convert IPFS URLs to HTTP
-            let httpUrl = tokenURI.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
+            let httpUrl = resolveUrl(tokenURI) || tokenURI;
             
             // Fetch metadata with timeout
             const controller = new AbortController();
@@ -105,15 +97,15 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
 
             const metadata = await metadataResponse.json();
             
-            return {
-              tokenId: nft.token_id,
-              metadata: {
-                name: metadata.name,
-                description: metadata.description,
-                image_url: metadata.image?.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/'),
-                attributes: metadata.attributes,
-              }
-            };
+              return {
+                tokenId: nft.token_id,
+                metadata: {
+                  name: metadata.name,
+                  description: metadata.description,
+                  image_url: resolveUrl(metadata.image) || metadata.image,
+                  attributes: metadata.attributes,
+                }
+              };
           } catch (error) {
             // Silently fail - NFT will use collection image fallback
             return null;
@@ -216,7 +208,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
               token_id: parseInt(nft.token_id),
               name: nft.name,
               description: nft.description,
-              image_url: convertIpfsUrl(nft.image_url || nft.image),
+              image_url: resolveUrl(nft.image_url || nft.image),
               owner_address: nft.owner_address,
               attributes: nft.attributes,
               isListed: nft.is_listed || false,
@@ -529,7 +521,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
               token_id: parseInt(nft.token_id),
               name: nft.name,
               description: nft.description,
-              image_url: convertIpfsUrl(nft.image_url || nft.image),
+              image_url: resolveUrl(nft.image_url || nft.image),
               owner_address: nft.owner_address,
               attributes: nft.attributes,
               isListed: nft.is_listed || false,

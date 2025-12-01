@@ -3,6 +3,7 @@ import { useReadContract } from 'wagmi';
 import { supabase } from '@/integrations/supabase/client';
 import { NFT_COLLECTION_ABI } from '@/config/contracts';
 import { useToast } from './use-toast';
+import { resolveUrl } from '@/lib/ipfs-resolver';
 
 export function useContractSync() {
   const { toast } = useToast();
@@ -156,20 +157,14 @@ export function useContractSync() {
                 .replace(/\x00/g, '');
 
               if (tokenURI) {
-                const metadataUrl = tokenURI.includes('ipfs://') 
-                  ? tokenURI.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/')
-                  : tokenURI;
+                const metadataUrl = resolveUrl(tokenURI) || tokenURI;
 
                 const metadataResponse = await fetch(metadataUrl);
                 if (metadataResponse.ok) {
                   const metadata = await metadataResponse.json();
                   nftName = metadata.name || nftName;
                   nftDescription = metadata.description || nftDescription;
-                  nftImage = metadata.image 
-                    ? (metadata.image.includes('ipfs://') 
-                        ? metadata.image.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/')
-                        : metadata.image)
-                    : nftImage;
+                  nftImage = resolveUrl(metadata.image) || nftImage;
                   attributes = metadata.attributes || [];
                 }
               }

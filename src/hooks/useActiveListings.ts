@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { usePublicClient, useReadContract } from 'wagmi'
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI, NFT_COLLECTION_FACTORY_CONFIG } from '@/config/contracts'
 import { NFT_COLLECTION_ABI } from '@/config/contracts'
+import { resolveUrl } from '@/lib/ipfs-resolver';
 
 export interface ActiveListing {
   collection: string
@@ -138,16 +139,14 @@ export const useActiveListings = () => {
                   let tokenURI = tokenURIResult as string
                   
                   // Handle IPFS URLs
-                  if (tokenURI.startsWith('ipfs://')) {
-                    tokenURI = tokenURI.replace('ipfs://', 'https://ipfs.io/ipfs/')
-                  }
+                  const metadataUrl = resolveUrl(tokenURI) || tokenURI;
 
-                  const response = await fetch(tokenURI)
+                  const response = await fetch(metadataUrl)
                   const metadata = await response.json()
 
                   // Handle IPFS image URLs in metadata
-                  if (metadata.image?.startsWith('ipfs://')) {
-                    metadata.image = metadata.image.replace('ipfs://', 'https://ipfs.io/ipfs/')
+                  if (metadata.image) {
+                    metadata.image = resolveUrl(metadata.image) || metadata.image;
                   }
 
                   allListings.push({
@@ -199,16 +198,14 @@ export const useActiveListings = () => {
                   let tokenURI = tokenURIResult as string
                   
                   // Handle IPFS URLs
-                  if (tokenURI.startsWith('ipfs://')) {
-                    tokenURI = tokenURI.replace('ipfs://', 'https://ipfs.io/ipfs/')
-                  }
+                  const metadataUrl = resolveUrl(tokenURI) || tokenURI;
 
-                  const response = await fetch(tokenURI)
+                  const response = await fetch(metadataUrl)
                   const metadata = await response.json()
 
                   // Handle IPFS image URLs in metadata
-                  if (metadata.image?.startsWith('ipfs://')) {
-                    metadata.image = metadata.image.replace('ipfs://', 'https://ipfs.io/ipfs/')
+                  if (metadata.image) {
+                    metadata.image = resolveUrl(metadata.image) || metadata.image;
                   }
 
                   allAuctions.push({
