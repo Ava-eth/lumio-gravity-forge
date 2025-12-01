@@ -13,6 +13,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { createPublicClient, http, parseAbi } from 'viem';
 import { gravityChain } from '@/config/wagmi';
+import { resolveUrl } from '@/lib/ipfs-resolver';
 
 const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
@@ -49,9 +50,7 @@ async function fetchNFTFromBlockchain(collectionAddress: string, tokenId: string
     console.log(`📍 TokenURI: ${tokenURI}`);
     
     // Step 2: Fetch metadata JSON from URI
-    const metadataUrl = tokenURI.startsWith('ipfs://')
-      ? tokenURI.replace('ipfs://', 'https://ipfs.io/ipfs/')
-      : tokenURI;
+    const metadataUrl = resolveUrl(tokenURI) || tokenURI;
     
     const response = await fetch(metadataUrl, {
       signal: AbortSignal.timeout(10000), // 10 second timeout
@@ -65,10 +64,7 @@ async function fetchNFTFromBlockchain(collectionAddress: string, tokenId: string
     const metadata = await response.json();
     
     // Convert IPFS image URLs
-    let imageUrl = metadata.image || '';
-    if (imageUrl.startsWith('ipfs://')) {
-      imageUrl = imageUrl.replace('ipfs://', 'https://ipfs.io/ipfs/');
-    }
+    let imageUrl = resolveUrl(metadata.image) || '';
     
     console.log(`✅ Fetched metadata for ${collectionAddress}/${tokenId}:`, {
       name: metadata.name,

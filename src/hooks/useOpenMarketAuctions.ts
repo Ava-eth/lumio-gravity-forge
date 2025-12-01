@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { usePublicClient } from "wagmi";
 import { OPEN_MARKET_CONFIG } from "@/config/contracts";
 import { supabase } from "@/integrations/supabase/client";
+import { resolveUrl } from "@/lib/ipfs-resolver";
 
 export interface Auction {
   auctionId: number;
