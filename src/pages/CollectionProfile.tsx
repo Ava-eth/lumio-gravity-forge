@@ -41,6 +41,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { ActivityFeed } from "@/components/ui/activity-feed";
 import verifiedBadge from "@/assets/verified.png";
@@ -137,6 +138,7 @@ const CollectionProfile = () => {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [activeTab, setActiveTab] = useState("items");
   const [copied, setCopied] = useState(false);
+  const [showInfoDialog, setShowInfoDialog] = useState(false);
 
   const isFollowing = collectionAddress ? isFollowingCollection(collectionAddress) : false;
 
@@ -159,9 +161,17 @@ const CollectionProfile = () => {
   };
 
   const handleShare = async () => {
-    const url = window.location.href;
+    if (!collectionAddress) return;
+    const url = `${window.location.origin}/collection/${collectionAddress}`;
     if (navigator.share) {
-      await navigator.share({ title: collection?.collection_name, url });
+      try {
+        await navigator.share({ 
+          title: collection?.collection_name || 'Collection',
+          url 
+        });
+      } catch (err) {
+        // User cancelled share
+      }
     } else {
       await navigator.clipboard.writeText(url);
       toast.success("Link copied to clipboard");
@@ -419,7 +429,7 @@ const CollectionProfile = () => {
                     <Button variant="ghost" size="icon" onClick={handleShare} className="h-8 w-8">
                       <Share2 className="w-4 h-4" />
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                    <Button variant="ghost" size="icon" onClick={() => setShowInfoDialog(true)} className="h-8 w-8">
                       <Info className="w-4 h-4" />
                     </Button>
                   </div>
@@ -812,6 +822,53 @@ const CollectionProfile = () => {
           </Tabs>
         </div>
       </main>
+
+      {/* Collection Info Dialog */}
+      <Dialog open={showInfoDialog} onOpenChange={setShowInfoDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Collection Information</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <p className="text-sm text-muted-foreground mb-1">Contract Address</p>
+              <div className="flex items-center gap-2">
+                <code className="text-xs bg-muted px-2 py-1 rounded flex-1 truncate">
+                  {collectionAddress}
+                </code>
+                <Button variant="ghost" size="icon" onClick={handleCopyAddress} className="h-7 w-7">
+                  {copied ? <Check className="w-3 h-3 text-green-500" /> : <Copy className="w-3 h-3" />}
+                </Button>
+              </div>
+            </div>
+            {collection && (
+              <>
+                <div>
+                  <p className="text-sm text-muted-foreground mb-1">Network</p>
+                  <p className="text-sm font-medium">
+                    {'collection_type' in collection && collection.collection_type === 'external' ? 'Gravity' : 'Lumio'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground mb-1">Total Supply</p>
+                  <p className="text-sm font-medium">{collection.total_supply?.toLocaleString() || 0}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground mb-1">Unique Holders</p>
+                  <p className="text-sm font-medium">
+                    {collection.total_holders?.toLocaleString() || 0}
+                    {holdersPercentage && ` (${holdersPercentage}%)`}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground mb-1">Items Listed</p>
+                  <p className="text-sm font-medium">{listedCount.toLocaleString()}</p>
+                </div>
+              </>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Footer />
     </div>
