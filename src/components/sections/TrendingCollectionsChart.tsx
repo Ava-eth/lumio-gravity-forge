@@ -97,7 +97,7 @@ export default function TrendingCollectionsChart() {
   }
 
   return (
-    <section id="collection-stats" className="relative py-6 space-y-6 w-full">
+    <section id="collection-stats" className="relative py-4 sm:py-6 space-y-4 sm:space-y-6 w-full">
       {/* Collections Table - Desktop View */}
       <div className="hidden md:block rounded-lg border border-primary/20 bg-primary/10 backdrop-blur-sm w-full">
         <table className="w-full text-sm table-fixed">
@@ -205,14 +205,14 @@ export default function TrendingCollectionsChart() {
       </div>
 
       {/* Collections Cards - Mobile View (Limited to 5) */}
-      <div className="md:hidden space-y-3 px-2">
+      <div className="md:hidden space-y-2 sm:space-y-3">
         {/* Collection Cards */}
         {displayedCollections.map((col, i) => {
           
           return (
             <div
               key={col.collection_address}
-              className="bg-primary/10 backdrop-blur-sm border border-primary/20 rounded-lg p-3 space-y-2 cursor-pointer hover:bg-primary/15 transition-all duration-200 overflow-hidden"
+              className="bg-primary/10 backdrop-blur-sm border border-primary/20 rounded-lg p-2.5 sm:p-3 space-y-1.5 sm:space-y-2 cursor-pointer hover:bg-primary/15 transition-all duration-200 overflow-hidden"
               onClick={() => navigate(`/collection/${col.collection_address}`)}
             >
               {/* Header with Image and Name */}
