@@ -703,9 +703,8 @@ export default function Profile() {
   if (!profileUser && targetAddress && targetAddress !== "undefined") {
     return (
       <div
-        className="min-h-screen
-                 bg-[url('https://imgur.com/2EkoEgp.png')] 
-                 bg-cover bg-center bg-fixed bg-no-repeat"
+        className="min-h-screen"
+        style={{ background: 'linear-gradient(135deg, hsl(200 90% 50%) 0%, hsl(220 80% 45%) 50%, hsl(225 85% 35%) 100%)', backgroundAttachment: 'fixed' }}
       >
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -723,9 +722,8 @@ export default function Profile() {
   if (!targetAddress || targetAddress === "undefined") {
     return (
       <div
-        className="min-h-screen
-                 bg-[url('https://imgur.com/2EkoEgp.png')] 
-                 bg-cover bg-center bg-fixed bg-no-repeat"
+        className="min-h-screen"
+        style={{ background: 'linear-gradient(135deg, hsl(200 90% 50%) 0%, hsl(220 80% 45%) 50%, hsl(225 85% 35%) 100%)', backgroundAttachment: 'fixed' }}
       >
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -745,9 +743,8 @@ export default function Profile() {
   if (profileUser?.profile_visibility === "private" && !isOwnProfile) {
     return (
       <div
-        className="min-h-screen
-                 bg-[url('https://imgur.com/2EkoEgp.png')] 
-                 bg-cover bg-center bg-fixed bg-no-repeat"
+        className="min-h-screen"
+        style={{ background: 'linear-gradient(135deg, hsl(200 90% 50%) 0%, hsl(220 80% 45%) 50%, hsl(225 85% 35%) 100%)', backgroundAttachment: 'fixed' }}
       >
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
@@ -1693,9 +1690,8 @@ export default function Profile() {
   };
   return (
     <div
-      className="min-h-screen w-full
-              bg-[url('https://imgur.com/2EkoEgp')]
-               bg-cover bg-center bg-fixed bg-no-repeat"
+      className="min-h-screen w-full"
+      style={{ background: 'linear-gradient(135deg, hsl(200 90% 50%) 0%, hsl(220 80% 45%) 50%, hsl(225 85% 35%) 100%)', backgroundAttachment: 'fixed' }}
     >
       <Navbar />
 
