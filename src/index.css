@@ -8,7 +8,7 @@ All colors MUST be HSL.
 @layer base {
   :root {
     /* Darker Royal Blue Theme */
-    --background: 225 65% 6%; /* deeper, almost navy royal blue */
+    --background: 225 60% 9%; /* deeper, almost navy royal blue */
     --foreground: 0 0% 98%;
 
     --card: 225 60% 8%;
@@ -67,7 +67,7 @@ All colors MUST be HSL.
   }
 
   .dark {
-    --background: 225 70% 5%;
+    --background: 225 65% 8%;
     --foreground: 0 0% 100%;
 
     --card: 225 70% 6%;
