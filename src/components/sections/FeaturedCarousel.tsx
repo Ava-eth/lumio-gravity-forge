@@ -45,11 +45,11 @@ function SectionHeader({
 }
 
 const COLLECTION_TYPES = [
-  { id: "art", label: "Art", imageUrl: artImage, hoverImageUrl: artHoverImage, glowColor: "hsl(200 100% 60% / 0.7)" },
-  { id: "music", label: "Music", imageUrl: musicImage, hoverImageUrl: musicHoverImage, glowColor: "hsl(208 95% 58% / 0.7)" },
-  { id: "2d", label: "Badges", imageUrl: badgesImage, hoverImageUrl: badgesHoverImage, glowColor: "hsl(215 90% 55% / 0.7)" },
-  { id: "3d", label: "Abstract", imageUrl: abstractImage, hoverImageUrl: abstractHoverImage, glowColor: "hsl(220 85% 52% / 0.7)" },
-  { id: "video", label: "Motion", imageUrl: motionImage, hoverImageUrl: motionHoverImage, glowColor: "hsl(225 80% 50% / 0.7)" }
+  { id: "art", label: "Art", imageUrl: artImage, hoverImageUrl: artHoverImage, glowColor: "hsl(280 90% 60% / 0.7)" },
+  { id: "music", label: "Music", imageUrl: musicImage, hoverImageUrl: musicHoverImage, glowColor: "hsl(320 90% 60% / 0.7)" },
+  { id: "2d", label: "Badges", imageUrl: badgesImage, hoverImageUrl: badgesHoverImage, glowColor: "hsl(215 90% 65% / 0.7)" },
+  { id: "3d", label: "Abstract", imageUrl: abstractImage, hoverImageUrl: abstractHoverImage, glowColor: "hsl(30 95% 65% / 0.7)" },
+  { id: "video", label: "Motion", imageUrl: motionImage, hoverImageUrl: motionHoverImage, glowColor: "hsl(145 80% 55% / 0.7)" }
 ];
 
 function CollectionTypeCard({ type }: { type: typeof COLLECTION_TYPES[0] }) {
