@@ -34,6 +34,7 @@ export default function MarketplaceListenerDebug() {
   const [isBackfilling, setIsBackfilling] = useState(false);
   const [backfillProgress, setBackfillProgress] = useState<BackfillProgress | null>(null);
   const [backfillRange, setBackfillRange] = useState({ from: '', to: '', collection: '' });
+  const [backfillAbortController, setBackfillAbortController] = useState<AbortController | null>(null);
 
   useEffect(() => {
     if (publicClient) {
@@ -69,6 +70,11 @@ export default function MarketplaceListenerDebug() {
 
     setIsBackfilling(true);
     setBackfillProgress(null);
+    
+    // Create abort controller
+    const controller = new AbortController();
+    setBackfillAbortController(controller);
+    
     addLog(`🔄 Starting backfill from block ${fromBlock} to ${toBlock}...`);
     if (backfillRange.collection) {
       addLog(`🎯 Filtering for collection: ${backfillRange.collection}`);
@@ -80,6 +86,7 @@ export default function MarketplaceListenerDebug() {
         toBlock,
         collectionAddress: backfillRange.collection || undefined,
         batchSize: 1000,
+        abortSignal: controller.signal,
         onProgress: (progress) => {
           setBackfillProgress(progress);
           const percent = ((progress.processedBlocks / progress.totalBlocks) * 100).toFixed(1);
@@ -87,13 +94,30 @@ export default function MarketplaceListenerDebug() {
         },
       });
 
-      addLog(`✅ Backfill complete! Processed ${finalProgress.totalTransfers} transfers`);
-      addLog(`   ${finalProgress.successfulUpdates} successful, ${finalProgress.errors} errors`);
+      if (controller.signal.aborted) {
+        addLog(`🛑 Backfill stopped by user at block ${finalProgress.currentBlock}`);
+        addLog(`   Processed ${finalProgress.successfulUpdates} transfers before stopping`);
+      } else {
+        addLog(`✅ Backfill complete! Processed ${finalProgress.totalTransfers} transfers`);
+        addLog(`   ${finalProgress.successfulUpdates} successful, ${finalProgress.errors} errors`);
+      }
       setBackfillProgress(finalProgress);
     } catch (error: any) {
-      addLog(`❌ Backfill failed: ${error.message}`);
+      if (error.name === 'AbortError') {
+        addLog(`🛑 Backfill cancelled`);
+      } else {
+        addLog(`❌ Backfill failed: ${error.message}`);
+      }
     } finally {
       setIsBackfilling(false);
+      setBackfillAbortController(null);
+    }
+  };
+
+  const stopBackfill = () => {
+    if (backfillAbortController) {
+      backfillAbortController.abort();
+      addLog('🛑 Stopping backfill...');
     }
   };
 
@@ -1069,21 +1093,38 @@ export default function MarketplaceListenerDebug() {
               />
             </div>
 
-            {/* Start Backfill Button */}
-            <Button
-              onClick={handleBackfill}
-              disabled={isBackfilling || !backfillRange.from || !backfillRange.to}
-              className="w-full"
-            >
-              {isBackfilling ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Backfilling... {backfillProgress ? `${((backfillProgress.processedBlocks / backfillProgress.totalBlocks) * 100).toFixed(1)}%` : ''}
-                </>
-              ) : (
-                'Start Backfill'
-              )}
-            </Button>
+            {/* Start/Stop Backfill Buttons */}
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                onClick={handleBackfill}
+                disabled={isBackfilling || !backfillRange.from || !backfillRange.to}
+                className="w-full"
+              >
+                {isBackfilling ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Backfilling...
+                  </>
+                ) : (
+                  'Start Backfill'
+                )}
+              </Button>
+              <Button
+                onClick={stopBackfill}
+                disabled={!isBackfilling}
+                variant="destructive"
+                className="w-full"
+              >
+                Stop Backfill
+              </Button>
+            </div>
+            
+            {/* Progress Percentage Display */}
+            {isBackfilling && backfillProgress && (
+              <div className="text-center text-sm font-semibold">
+                {((backfillProgress.processedBlocks / backfillProgress.totalBlocks) * 100).toFixed(1)}%
+              </div>
+            )}
 
             {/* Backfill Progress */}
             {backfillProgress && (
