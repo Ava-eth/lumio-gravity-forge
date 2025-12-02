@@ -43,32 +43,32 @@ const COLLECTION_TYPES = [{
   id: "art",
   label: "Art",
   icon: iconArt,
-  bgColor: "bg-gradient-to-br from-orange-500 to-slate-900",
-  innerBg: "bg-orange-700",
+  bgColor: "bg-black",
+  innerBg: "bg-gradient-to-br from-orange-500 to-slate-900",
 }, {
   id: "music",
   label: "Music",
   icon: iconMusic,
-  bgColor: "bg-gradient-to-br from-orange-500 to-slate-900",
-  innerBg: "bg-orange-700",
+  bgColor: "bg-black",
+  innerBg: "bg-gradient-to-br from-orange-500 to-slate-900",
 }, {
   id: "2d",
   label: "Badges",
   icon: iconBadges,
-  bgColor: "bg-gradient-to-br from-orange-500 to-slate-900",
-  innerBg: "bg-orange-700",
+  bgColor: "bg-black",
+  innerBg: "bg-gradient-to-br from-orange-500 to-slate-900",
 }, {
   id: "3d",
   label: "Abstract",
   icon: iconAbstract,
-  bgColor: "bg-gradient-to-br from-orange-500 to-slate-900",
-  innerBg: "bg-orange-700",
+  bgColor: "bg-black",
+  innerBg: "bg-gradient-to-br from-orange-500 to-slate-900",
 }, {
   id: "video",
   label: "Motion",
   icon: iconMotion,
-  bgColor: "bg-gradient-to-br from-orange-500 to-slate-900",
-  innerBg: "bg-orange-700",
+  bgColor: "bg-black",
+  innerBg: "bg-gradient-to-br from-orange-500 to-slate-900",
 }];
 function CollectionTypeCard({
   type
