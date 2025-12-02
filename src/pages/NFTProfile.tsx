@@ -31,7 +31,6 @@ import { OpenMarketNFTOffersDisplay } from "@/components/marketplace/OpenMarketN
 import { RoyaltySplitConfig } from "@/components/marketplace/RoyaltySplitConfig";
 import { CollectionVerificationStatus } from "@/components/marketplace/CollectionVerificationStatus";
 import { useExternalNFTMarketplaceListing } from "@/hooks/useExternalMarketplaceItems";
-import { useOpenMarketListingFallback } from "@/hooks/useOpenMarketListingFallback";
 
 const NFT_COLLECTION_ABI = [
   {
@@ -99,69 +98,32 @@ export default function NFTProfile() {
     tokenId || ''
   );
   
-  // Check if database listing has a valid list_id
-  const dbListId = externalMarketplaceListing?.list_id;
-  const hasValidDbListId = dbListId !== null && dbListId !== undefined && dbListId > 0;
+  // ONLY for debugging - slow blockchain query as fallback (can be removed later)
+  // const { listings: openMarketListings } = useOpenMarketListings();
   
-  // Fallback: Query contract directly if database has active listing but missing/invalid list_id
-  // This ensures we can always buy/delist even if event listener didn't capture list_id properly
-  const { data: contractListingFallback, isLoading: isLoadingContractFallback } = useOpenMarketListingFallback(
-    collectionAddress || '',
-    tokenId || '',
-    !isLumioCollection && !!externalMarketplaceListing?.is_active && !hasValidDbListId
-  );
-  
-  // Merge database listing with contract fallback data
-  // Priority: Contract fallback (more reliable) > Database listing
-  const currentOpenMarketListing = (() => {
-    // If we have valid contract fallback data, use it
-    if (contractListingFallback) {
-      return {
-        listId: Number(contractListingFallback.listId),
-        token: contractListingFallback.token,
-        tokenId: contractListingFallback.tokenId,
-        seller: contractListingFallback.seller,
-        payToken: contractListingFallback.payToken,
-        pricePerUnit: contractListingFallback.pricePerUnit,
-        quantity: contractListingFallback.amount,
-        isActive: contractListingFallback.isActive,
-      };
-    }
-    
-    // Otherwise use database listing if available
-    if (externalMarketplaceListing) {
-      return {
+  // Use database listing (instant) - marketplace listener keeps this updated
+  const currentOpenMarketListing = externalMarketplaceListing 
+    ? {
         listId: externalMarketplaceListing.list_id || 0,
         token: externalMarketplaceListing.collection_address,
         tokenId: BigInt(externalMarketplaceListing.token_id),
         seller: externalMarketplaceListing.seller_address,
-        payToken: '0x0000000000000000000000000000000000000000',
-        pricePerUnit: parseEther(String(externalMarketplaceListing.price)),
+        payToken: '0x0000000000000000000000000000000000000000', // ETH
+        pricePerUnit: parseEther(String(externalMarketplaceListing.price)), // Convert decimal back to wei
         quantity: 1n,
         isActive: externalMarketplaceListing.is_active,
-      };
-    }
-    
-    return undefined;
-  })();
+      }
+    : undefined;
   
-  // Get the valid listId (prefer contract fallback)
-  const openMarketListId = currentOpenMarketListing?.listId && currentOpenMarketListing.listId > 0
+  const openMarketListId = currentOpenMarketListing?.listId !== undefined 
     ? BigInt(currentOpenMarketListing.listId) 
     : undefined;
   
-  // Check if we have valid data for buy/delist operations
-  const hasValidOpenMarketListing = currentOpenMarketListing?.isActive && openMarketListId !== undefined && openMarketListId > 0n;
-  
   console.log("NFTProfile - isLumioCollection:", isLumioCollection);
   console.log("NFTProfile - externalMarketplaceListing:", externalMarketplaceListing);
-  console.log("NFTProfile - hasValidDbListId:", hasValidDbListId);
-  console.log("NFTProfile - contractListingFallback:", contractListingFallback);
   console.log("NFTProfile - currentOpenMarketListing:", currentOpenMarketListing);
   console.log("NFTProfile - openMarketListId:", openMarketListId?.toString());
-  console.log("NFTProfile - hasValidOpenMarketListing:", hasValidOpenMarketListing);
   console.log("NFTProfile - isLoadingDbListing:", isLoadingDbListing);
-  console.log("NFTProfile - isLoadingContractFallback:", isLoadingContractFallback);
   
   const { writeContractAsync } = useWriteContract();
 
@@ -311,20 +273,10 @@ export default function NFTProfile() {
     if (!collectionAddress || !tokenId) return;
     
     // Handle Open Market listings (external collections)
-    if (hasValidOpenMarketListing && openMarketListId !== undefined && openMarketListId > 0n) {
+    if (currentOpenMarketListing && openMarketListId !== undefined) {
       const amount = BigInt(1); // Always 1 for ERC721
-      const totalPrice = BigInt(currentOpenMarketListing!.pricePerUnit);
+      const totalPrice = BigInt(currentOpenMarketListing.pricePerUnit);
       await openMarketplace.buyItem(openMarketListId, amount, totalPrice);
-      return;
-    }
-    
-    // Check if we have an Open Market listing but no valid listId - show error
-    if (currentOpenMarketListing?.isActive && (!openMarketListId || openMarketListId === 0n)) {
-      toast({
-        title: "Unable to Buy",
-        description: "Listing data is incomplete. Please try refreshing the page.",
-        variant: "destructive",
-      });
       return;
     }
     
@@ -667,23 +619,11 @@ export default function NFTProfile() {
               )}
 
               {/* Buy Button */}
-              {(isListed || hasValidOpenMarketListing) && isConnected && !isOwner && (
-                <Button onClick={handleBuy} disabled={isPending || isLoadingContractFallback} size="lg" className="w-full">
+              {(isListed || currentOpenMarketListing) && isConnected && !isOwner && (
+                <Button onClick={handleBuy} disabled={isPending} size="lg" className="w-full">
                   <ShoppingCart className="w-5 h-5 mr-2" />
-                  {isPending ? "Buying..." : isLoadingContractFallback ? "Loading..." : `Buy for ${price} G`}
+                  {isPending ? "Buying..." : `Buy for ${price} G`}
                 </Button>
-              )}
-              
-              {/* Show warning if listing exists but list_id is missing */}
-              {currentOpenMarketListing?.isActive && !hasValidOpenMarketListing && !isLoadingContractFallback && !isOwner && isConnected && (
-                <div className="p-4 bg-orange-500/10 border border-orange-500/20 rounded-lg text-center">
-                  <p className="text-sm font-medium text-orange-600 dark:text-orange-400">
-                    Unable to load listing data
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Please refresh the page or try again later
-                  </p>
-                </div>
               )}
 
               {isOwner && !isListed && !currentOpenMarketListing && (
@@ -712,49 +652,37 @@ export default function NFTProfile() {
                   <div className="p-4 bg-primary/10 border border-primary/20 rounded-lg text-center">
                     <p className="text-sm font-medium">Your NFT is listed for sale</p>
                   </div>
-                  {/* Show delist button only if we have valid listing data */}
-                  {(isListed || hasValidOpenMarketListing) ? (
-                    <Button
-                      variant="outline"
-                      onClick={async () => {
-                        try {
-                          if (hasValidOpenMarketListing && openMarketListId && openMarketListId > 0n) {
-                            // Delist from Open Market
-                            await openMarketplace.cancelListing(openMarketListId);
-                          } else if (isListed && collectionAddress && tokenId) {
-                            // Delist from Lumio Marketplace
-                            await lumioMarketplace.delistNFT(collectionAddress as `0x${string}`, BigInt(tokenId));
-                          }
-                          toast({
-                            title: "Success",
-                            description: "NFT delisted successfully",
-                          });
-                          // Refresh page after short delay
-                          setTimeout(() => window.location.reload(), 2000);
-                        } catch (error: any) {
-                          toast({
-                            title: "Error",
-                            description: error.message || "Failed to delist NFT",
-                            variant: "destructive",
-                          });
+                  <Button
+                    variant="outline"
+                    onClick={async () => {
+                      try {
+                        if (currentOpenMarketListing && openMarketListId !== undefined) {
+                          // Delist from Open Market
+                          await openMarketplace.cancelListing(openMarketListId);
+                        } else if (isListed && collectionAddress && tokenId) {
+                          // Delist from Lumio Marketplace
+                          await lumioMarketplace.delistNFT(collectionAddress as `0x\${string}`, BigInt(tokenId));
                         }
-                      }}
-                      disabled={isPending || isLoadingContractFallback}
-                      size="lg"
-                      className="w-full"
-                    >
-                      {isPending ? "Delisting..." : isLoadingContractFallback ? "Loading..." : "Delist NFT"}
-                    </Button>
-                  ) : (
-                    <div className="p-4 bg-orange-500/10 border border-orange-500/20 rounded-lg text-center">
-                      <p className="text-sm font-medium text-orange-600 dark:text-orange-400">
-                        Unable to delist - listing data incomplete
-                      </p>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Please refresh or wait for data to sync
-                      </p>
-                    </div>
-                  )}
+                        toast({
+                          title: "Success",
+                          description: "NFT delisted successfully",
+                        });
+                        // Refresh page after short delay
+                        setTimeout(() => window.location.reload(), 2000);
+                      } catch (error: any) {
+                        toast({
+                          title: "Error",
+                          description: error.message || "Failed to delist NFT",
+                          variant: "destructive",
+                        });
+                      }
+                    }}
+                    disabled={isPending}
+                    size="lg"
+                    className="w-full"
+                  >
+                    {isPending ? "Delisting..." : "Delist NFT"}
+                  </Button>
                 </div>
               )}
 
@@ -770,10 +698,10 @@ export default function NFTProfile() {
             {/* Action Buttons for Non-Owners */}
             {!isOwner && isConnected && (
               <div className="grid grid-cols-2 gap-3">
-                {(isListed || hasValidOpenMarketListing) && (
+                {(isListed || currentOpenMarketListing) && (
                   <Button
                     onClick={handleBuy}
-                    disabled={isPending || isLoadingContractFallback}
+                    disabled={isPending}
                     className="w-full"
                   >
                     <ShoppingCart className="w-4 h-4 mr-2" />
