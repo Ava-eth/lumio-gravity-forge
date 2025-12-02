@@ -7,17 +7,12 @@ import { DragCarousel, DragCarouselItem } from "@/components/ui/drag-carousel";
 import { useAllCollectionStats } from "@/hooks/useAllCollectionStats";
 import { useMarketplaceLeaderboard } from "@/hooks/useMarketplaceAPI";
 
-// Import collection type images
-import artImage from "@/assets/collection-types/art.png";
-import artHoverImage from "@/assets/collection-types/art-hover.png";
-import musicImage from "@/assets/collection-types/music.png";
-import musicHoverImage from "@/assets/collection-types/music-hover.png";
-import badgesImage from "@/assets/collection-types/badges.png";
-import badgesHoverImage from "@/assets/collection-types/badges-hover.png";
-import abstractImage from "@/assets/collection-types/abstract.png";
-import abstractHoverImage from "@/assets/collection-types/abstract-hover.png";
-import motionImage from "@/assets/collection-types/motion.png";
-import motionHoverImage from "@/assets/collection-types/motion-hover.png";
+// Import collection type 3D icons
+import iconArt from "@/assets/collection-types/icon-art.png";
+import iconMusic from "@/assets/collection-types/icon-music.png";
+import iconBadges from "@/assets/collection-types/icon-badges.png";
+import iconAbstract from "@/assets/collection-types/icon-abstract.png";
+import iconMotion from "@/assets/collection-types/icon-motion.png";
 function SectionHeader({
   icon: Icon,
   title,
@@ -47,33 +42,33 @@ function SectionHeader({
 const COLLECTION_TYPES = [{
   id: "art",
   label: "Art",
-  imageUrl: artImage,
-  hoverImageUrl: artHoverImage,
-  glowColor: "hsl(280 90% 60% / 0.7)"
+  icon: iconArt,
+  bgColor: "bg-cyan-100",
+  stackColors: ["bg-cyan-200", "bg-cyan-300"],
 }, {
   id: "music",
   label: "Music",
-  imageUrl: musicImage,
-  hoverImageUrl: musicHoverImage,
-  glowColor: "hsl(320 90% 60% / 0.7)"
+  icon: iconMusic,
+  bgColor: "bg-amber-100",
+  stackColors: ["bg-amber-200", "bg-amber-300"],
 }, {
   id: "2d",
   label: "Badges",
-  imageUrl: badgesImage,
-  hoverImageUrl: badgesHoverImage,
-  glowColor: "hsl(215 90% 65% / 0.7)"
+  icon: iconBadges,
+  bgColor: "bg-pink-100",
+  stackColors: ["bg-pink-200", "bg-pink-300"],
 }, {
   id: "3d",
   label: "Abstract",
-  imageUrl: abstractImage,
-  hoverImageUrl: abstractHoverImage,
-  glowColor: "hsl(30 95% 65% / 0.7)"
+  icon: iconAbstract,
+  bgColor: "bg-violet-100",
+  stackColors: ["bg-violet-200", "bg-violet-300"],
 }, {
   id: "video",
   label: "Motion",
-  imageUrl: motionImage,
-  hoverImageUrl: motionHoverImage,
-  glowColor: "hsl(145 80% 55% / 0.7)"
+  icon: iconMotion,
+  bgColor: "bg-emerald-100",
+  stackColors: ["bg-emerald-200", "bg-emerald-300"],
 }];
 function CollectionTypeCard({
   type
@@ -81,14 +76,47 @@ function CollectionTypeCard({
   type: (typeof COLLECTION_TYPES)[0];
 }) {
   const navigate = useNavigate();
-  return <div onClick={() => navigate(`/collections?type=${type.id}`)} className="relative h-14 sm:h-[66px] lg:h-[69px] rounded-lg sm:rounded-xl cursor-pointer group bg-transparent border-b-4 border-primary/40 hover:border-primary/70 transition-all duration-300" style={{
-    boxShadow: `0 0 30px ${type.glowColor}, 0 0 80px ${type.glowColor}`
-  }}>
-      {/* Default image */}
-      <img src={type.imageUrl} alt={type.label} className="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-300 rounded-lg sm:rounded-xl" />
-      {/* Hover image */}
-      <img src={type.hoverImageUrl} alt={`${type.label} hover`} className="absolute inset-0 w-full h-full object-center opacity-0 transition-opacity duration-300 group-hover:opacity-100 rounded-lg sm:rounded-xl object-fill" />
-    </div>;
+  return (
+    <div 
+      onClick={() => navigate(`/collections?type=${type.id}`)} 
+      className="flex flex-col items-center cursor-pointer group"
+    >
+      {/* Stacked Cards Container */}
+      <div className="relative w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28">
+        {/* Back card 2 (furthest) */}
+        <div 
+          className={`absolute inset-0 ${type.stackColors[1]} rounded-xl sm:rounded-2xl shadow-md 
+            transition-all duration-300 ease-out
+            group-hover:rotate-[12deg] group-hover:translate-x-3 group-hover:-translate-y-1`}
+          style={{ transform: 'rotate(6deg)' }}
+        />
+        {/* Back card 1 */}
+        <div 
+          className={`absolute inset-0 ${type.stackColors[0]} rounded-xl sm:rounded-2xl shadow-md 
+            transition-all duration-300 ease-out
+            group-hover:rotate-[-12deg] group-hover:-translate-x-3 group-hover:-translate-y-1`}
+          style={{ transform: 'rotate(-6deg)' }}
+        />
+        {/* Front card */}
+        <div 
+          className={`absolute inset-0 ${type.bgColor} rounded-xl sm:rounded-2xl shadow-lg 
+            flex items-center justify-center
+            transition-all duration-300 ease-out
+            group-hover:scale-105 group-hover:-translate-y-2`}
+        >
+          <img 
+            src={type.icon} 
+            alt={type.label} 
+            className="w-10 h-10 sm:w-12 sm:h-12 md:w-14 md:h-14 object-contain drop-shadow-md" 
+          />
+        </div>
+      </div>
+      {/* Label */}
+      <span className="mt-2 sm:mt-3 text-xs sm:text-sm font-semibold text-foreground/90 group-hover:text-foreground transition-colors">
+        {type.label}
+      </span>
+    </div>
+  );
 }
 function CollectionCard({
   collection,
@@ -229,9 +257,8 @@ export function FeaturedCarousel() {
   return <section className="container px-3 sm:px-4 mx-auto py-3 sm:py-4 space-y-4 sm:space-y-6">
       {/* Collection Types */}
       <div>
-        {/* <div className="rounded-xl p-2" style={{ boxShadow: '0 0 20px hsl(35 100% 57% / 0.25), 0 0 40px hsl(35 100% 57% / 0.1)' }}> */}
         <DragCarousel>
-          {COLLECTION_TYPES.map(type => <DragCarouselItem key={type.id} className="w-[calc(33.333%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]">
+          {COLLECTION_TYPES.map(type => <DragCarouselItem key={type.id} className="w-[calc(20%-10px)] sm:w-[calc(20%-12px)] md:w-[calc(20%-14px)]">
               <CollectionTypeCard type={type} />
             </DragCarouselItem>)}
         </DragCarousel>
