@@ -45,30 +45,35 @@ const COLLECTION_TYPES = [{
   icon: iconArt,
   bgColor: "bg-black",
   innerBg: "bg-gradient-to-br from-orange-500 to-slate-900",
+  iconScale: "scale-100",
 }, {
   id: "music",
   label: "Music",
   icon: iconMusic,
   bgColor: "bg-black",
   innerBg: "bg-gradient-to-br from-orange-500 to-slate-900",
+  iconScale: "scale-150",
 }, {
   id: "2d",
   label: "Badges",
   icon: iconBadges,
   bgColor: "bg-black",
   innerBg: "bg-gradient-to-br from-orange-500 to-slate-900",
+  iconScale: "scale-100",
 }, {
   id: "3d",
   label: "Abstract",
   icon: iconAbstract,
   bgColor: "bg-black",
   innerBg: "bg-gradient-to-br from-orange-500 to-slate-900",
+  iconScale: "scale-100",
 }, {
   id: "video",
   label: "Motion",
   icon: iconMotion,
   bgColor: "bg-black",
   innerBg: "bg-gradient-to-br from-orange-500 to-slate-900",
+  iconScale: "scale-150",
 }];
 function CollectionTypeCard({
   type
@@ -94,8 +99,8 @@ function CollectionTypeCard({
           <img 
             src={type.icon} 
             alt={type.label} 
-            className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 object-contain drop-shadow-md 
-              opacity-0 group-hover:opacity-100 transition-opacity duration-300" 
+            className={`w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 object-contain drop-shadow-md 
+              opacity-0 group-hover:opacity-100 transition-opacity duration-300 ${type.iconScale}`} 
           />
         </div>
         {/* Front card - fans left on hover */}
@@ -108,7 +113,7 @@ function CollectionTypeCard({
           <img 
             src={type.icon} 
             alt={type.label} 
-            className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 object-contain drop-shadow-md" 
+            className={`w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 object-contain drop-shadow-md ${type.iconScale}`} 
           />
         </div>
       </div>
