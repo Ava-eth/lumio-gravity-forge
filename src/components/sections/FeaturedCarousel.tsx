@@ -43,32 +43,32 @@ const COLLECTION_TYPES = [{
   id: "art",
   label: "Art",
   icon: iconArt,
-  bgColor: "bg-blue-100",
-  stackColors: ["bg-blue-200", "bg-blue-300"],
+  bgColor: "bg-gradient-to-br from-orange-500 to-slate-900",
+  innerBg: "bg-orange-700",
 }, {
   id: "music",
   label: "Music",
   icon: iconMusic,
-  bgColor: "bg-blue-100",
-  stackColors: ["bg-blue-200", "bg-blue-300"],
+  bgColor: "bg-gradient-to-br from-orange-500 to-slate-900",
+  innerBg: "bg-orange-700",
 }, {
   id: "2d",
   label: "Badges",
   icon: iconBadges,
-  bgColor: "bg-blue-100",
-  stackColors: ["bg-blue-200", "bg-blue-300"],
+  bgColor: "bg-gradient-to-br from-orange-500 to-slate-900",
+  innerBg: "bg-orange-700",
 }, {
   id: "3d",
   label: "Abstract",
   icon: iconAbstract,
-  bgColor: "bg-blue-100",
-  stackColors: ["bg-blue-200", "bg-blue-300"],
+  bgColor: "bg-gradient-to-br from-orange-500 to-slate-900",
+  innerBg: "bg-orange-700",
 }, {
   id: "video",
   label: "Motion",
   icon: iconMotion,
-  bgColor: "bg-blue-100",
-  stackColors: ["bg-blue-200", "bg-blue-300"],
+  bgColor: "bg-gradient-to-br from-orange-500 to-slate-900",
+  innerBg: "bg-orange-700",
 }];
 function CollectionTypeCard({
   type
@@ -85,7 +85,7 @@ function CollectionTypeCard({
       <div className="relative w-16 h-16 sm:w-[4.5rem] sm:h-[4.5rem] md:w-20 md:h-20">
         {/* Back card - fans right on hover */}
         <div 
-          className={`absolute inset-0 ${type.stackColors[1]} rounded-lg sm:rounded-xl shadow-md 
+          className={`absolute inset-0 ${type.bgColor} rounded-lg sm:rounded-xl shadow-md 
             flex items-center justify-center
             transition-all duration-300 ease-out
             translate-x-0.5 -translate-y-0.5
@@ -100,7 +100,7 @@ function CollectionTypeCard({
         </div>
         {/* Front card - fans left on hover */}
         <div 
-          className={`absolute inset-0 ${type.bgColor} rounded-lg sm:rounded-xl shadow-lg 
+          className={`absolute inset-0 ${type.innerBg} rounded-lg sm:rounded-xl shadow-lg 
             flex items-center justify-center
             transition-all duration-300 ease-out
             group-hover:-translate-x-4 group-hover:-translate-y-1 group-hover:-rotate-12`}
