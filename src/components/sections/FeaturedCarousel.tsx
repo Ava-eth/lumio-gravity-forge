@@ -83,26 +83,27 @@ function CollectionTypeCard({
     >
       {/* Stacked Cards Container */}
       <div className="relative w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28">
-        {/* Back card 2 (furthest) - offset up and right */}
+        {/* Back card - fans right on hover */}
         <div 
-          className={`absolute inset-0 ${type.stackColors[1]} rounded-xl sm:rounded-2xl shadow-sm 
+          className={`absolute inset-0 ${type.stackColors[1]} rounded-xl sm:rounded-2xl shadow-md 
+            flex items-center justify-center
             transition-all duration-300 ease-out
-            translate-x-1 -translate-y-1
-            group-hover:translate-x-4 group-hover:-translate-y-2 group-hover:rotate-6`}
-        />
-        {/* Back card 1 - offset up and left */}
-        <div 
-          className={`absolute inset-0 ${type.stackColors[0]} rounded-xl sm:rounded-2xl shadow-sm 
-            transition-all duration-300 ease-out
-            -translate-x-1 -translate-y-0.5
-            group-hover:-translate-x-4 group-hover:-translate-y-2 group-hover:-rotate-6`}
-        />
-        {/* Front card */}
+            translate-x-0.5 -translate-y-0.5
+            group-hover:translate-x-5 group-hover:-translate-y-1 group-hover:rotate-12`}
+        >
+          <img 
+            src={type.icon} 
+            alt={type.label} 
+            className="w-10 h-10 sm:w-12 sm:h-12 md:w-14 md:h-14 object-contain drop-shadow-md 
+              opacity-0 group-hover:opacity-100 transition-opacity duration-300" 
+          />
+        </div>
+        {/* Front card - fans left on hover */}
         <div 
           className={`absolute inset-0 ${type.bgColor} rounded-xl sm:rounded-2xl shadow-lg 
             flex items-center justify-center
             transition-all duration-300 ease-out
-            group-hover:-translate-y-1 group-hover:scale-[1.02]`}
+            group-hover:-translate-x-5 group-hover:-translate-y-1 group-hover:-rotate-12`}
         >
           <img 
             src={type.icon} 
