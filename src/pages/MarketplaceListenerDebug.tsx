@@ -3,22 +3,37 @@ import { usePublicClient } from 'wagmi';
 import { parseAbiItem, formatEther } from 'viem';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { supabase } from '@/integrations/supabase/client';
 import { useMarketplaceEventListener } from '@/hooks/useMarketplaceEventListener';
 import { useExternalMarketplaceItems } from '@/hooks/useExternalMarketplaceItems';
 import { OPEN_MARKET_CONFIG, MARKETPLACE_CONTRACT_ADDRESS } from '@/config/contracts';
-import { Loader2 } from 'lucide-react';
+import { Loader2, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
+import { backfillTransferEvents, getCurrentBlockNumber, estimateBlocksForTimeRange, type BackfillProgress } from '@/services/transfer-backfill-service';
 import TheOpenMarketABI from '@/../artifacts/contracts/TheOpenMarket.sol/TheOpenMarket.json';
 
 export default function MarketplaceListenerDebug() {
   const publicClient = usePublicClient();
-  const { lastProcessedBlock, isProcessing } = useMarketplaceEventListener();
+  const { 
+    lastProcessedBlock, 
+    isProcessing, 
+    transferSyncEnabled, 
+    transferSyncStats,
+    setTransferSyncEnabled 
+  } = useMarketplaceEventListener();
   const { data: marketplaceItems, isLoading } = useExternalMarketplaceItems();
   const [currentBlock, setCurrentBlock] = useState<bigint>(0n);
   const [logs, setLogs] = useState<string[]>([]);
   const [isScanning, setIsScanning] = useState(false);
   const [customBlockRange, setCustomBlockRange] = useState({ from: '111565900', to: '111566100' });
   const [searchBackwards, setSearchBackwards] = useState(false);
+  
+  // Transfer backfill state
+  const [isBackfilling, setIsBackfilling] = useState(false);
+  const [backfillProgress, setBackfillProgress] = useState<BackfillProgress | null>(null);
+  const [backfillRange, setBackfillRange] = useState({ from: '', to: '', collection: '' });
 
   useEffect(() => {
     if (publicClient) {
@@ -36,6 +51,64 @@ export default function MarketplaceListenerDebug() {
   const clearLocalStorage = () => {
     localStorage.removeItem('marketplace_indexer_last_block');
     addLog('🗑️ Cleared localStorage - refresh page to rescan last 1000 blocks');
+  };
+
+  const handleBackfill = async () => {
+    if (!backfillRange.from || !backfillRange.to) {
+      addLog('❌ Please specify both From Block and To Block');
+      return;
+    }
+
+    const fromBlock = BigInt(backfillRange.from);
+    const toBlock = BigInt(backfillRange.to);
+
+    if (fromBlock >= toBlock) {
+      addLog('❌ From Block must be less than To Block');
+      return;
+    }
+
+    setIsBackfilling(true);
+    setBackfillProgress(null);
+    addLog(`🔄 Starting backfill from block ${fromBlock} to ${toBlock}...`);
+    if (backfillRange.collection) {
+      addLog(`🎯 Filtering for collection: ${backfillRange.collection}`);
+    }
+
+    try {
+      const finalProgress = await backfillTransferEvents({
+        fromBlock,
+        toBlock,
+        collectionAddress: backfillRange.collection || undefined,
+        batchSize: 1000,
+        onProgress: (progress) => {
+          setBackfillProgress(progress);
+          const percent = ((progress.processedBlocks / progress.totalBlocks) * 100).toFixed(1);
+          addLog(`📊 Progress: ${percent}% (${progress.successfulUpdates} synced, ${progress.errors} errors)`);
+        },
+      });
+
+      addLog(`✅ Backfill complete! Processed ${finalProgress.totalTransfers} transfers`);
+      addLog(`   ${finalProgress.successfulUpdates} successful, ${finalProgress.errors} errors`);
+      setBackfillProgress(finalProgress);
+    } catch (error: any) {
+      addLog(`❌ Backfill failed: ${error.message}`);
+    } finally {
+      setIsBackfilling(false);
+    }
+  };
+
+  const setQuickBackfillRange = async (hours: number) => {
+    const current = await getCurrentBlockNumber();
+    const blocksToScan = estimateBlocksForTimeRange(hours);
+    const from = current - BigInt(blocksToScan);
+    
+    setBackfillRange({
+      from: from.toString(),
+      to: current.toString(),
+      collection: '',
+    });
+    
+    addLog(`📅 Set range for last ${hours} hours: ${from} to ${current} (~${blocksToScan} blocks)`);
   };
 
   const scanCustomRange = async () => {
@@ -859,6 +932,186 @@ export default function MarketplaceListenerDebug() {
                 ))
               )}
             </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Transfer Event Indexer Sync</CardTitle>
+          <CardDescription>
+            Automatically sync all ERC721 Transfer events to external indexer API to keep ownership data up-to-date
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Auto-Sync Toggle */}
+          <div className="flex items-center justify-between border rounded-lg p-4 bg-muted/50">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Label htmlFor="transfer-sync">Auto-Sync Transfers</Label>
+                {transferSyncEnabled ? (
+                  <CheckCircle2 className="h-4 w-4 text-green-500" />
+                ) : (
+                  <XCircle className="h-4 w-4 text-muted-foreground" />
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Automatically sync Transfer events during marketplace event polling (every 2 minutes)
+              </p>
+            </div>
+            <Switch
+              id="transfer-sync"
+              checked={transferSyncEnabled}
+              onCheckedChange={setTransferSyncEnabled}
+            />
+          </div>
+
+          {/* Sync Stats */}
+          {transferSyncStats && (transferSyncStats.success > 0 || transferSyncStats.errors > 0) && (
+            <div className="grid grid-cols-3 gap-4 text-sm">
+              <div className="border rounded p-3">
+                <div className="flex items-center gap-2 text-green-600">
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span className="font-semibold">{transferSyncStats.success}</span>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">Synced</p>
+              </div>
+              <div className="border rounded p-3">
+                <div className="flex items-center gap-2 text-red-600">
+                  <XCircle className="h-4 w-4" />
+                  <span className="font-semibold">{transferSyncStats.errors}</span>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">Errors</p>
+              </div>
+              <div className="border rounded p-3">
+                <div className="flex items-center gap-2 text-blue-600">
+                  <AlertCircle className="h-4 w-4" />
+                  <span className="font-semibold">{transferSyncStats.skipped}</span>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">Skipped (Mints)</p>
+              </div>
+            </div>
+          )}
+
+          {/* Manual Backfill Section */}
+          <div className="border-t pt-4">
+            <h3 className="font-semibold mb-3 flex items-center gap-2">
+              Manual Backfill
+              <span className="text-xs font-normal text-muted-foreground">(Sync historical transfers)</span>
+            </h3>
+            
+            {/* Quick Time Range Buttons */}
+            <div className="flex gap-2 mb-3">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setQuickBackfillRange(24)}
+                disabled={isBackfilling}
+              >
+                Last 24h
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setQuickBackfillRange(7 * 24)}
+                disabled={isBackfilling}
+              >
+                Last 7d
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setQuickBackfillRange(30 * 24)}
+                disabled={isBackfilling}
+              >
+                Last 30d
+              </Button>
+            </div>
+
+            {/* Custom Block Range */}
+            <div className="grid grid-cols-2 gap-3 mb-3">
+              <div>
+                <Label htmlFor="backfill-from" className="text-xs">From Block</Label>
+                <Input
+                  id="backfill-from"
+                  type="text"
+                  placeholder="111000000"
+                  value={backfillRange.from}
+                  onChange={(e) => setBackfillRange(prev => ({ ...prev, from: e.target.value }))}
+                  disabled={isBackfilling}
+                />
+              </div>
+              <div>
+                <Label htmlFor="backfill-to" className="text-xs">To Block</Label>
+                <Input
+                  id="backfill-to"
+                  type="text"
+                  placeholder="111100000"
+                  value={backfillRange.to}
+                  onChange={(e) => setBackfillRange(prev => ({ ...prev, to: e.target.value }))}
+                  disabled={isBackfilling}
+                />
+              </div>
+            </div>
+
+            {/* Collection Filter (Optional) */}
+            <div className="mb-3">
+              <Label htmlFor="backfill-collection" className="text-xs">
+                Collection Address (Optional - leave empty for all collections)
+              </Label>
+              <Input
+                id="backfill-collection"
+                type="text"
+                placeholder="0x..."
+                value={backfillRange.collection}
+                onChange={(e) => setBackfillRange(prev => ({ ...prev, collection: e.target.value }))}
+                disabled={isBackfilling}
+              />
+            </div>
+
+            {/* Start Backfill Button */}
+            <Button
+              onClick={handleBackfill}
+              disabled={isBackfilling || !backfillRange.from || !backfillRange.to}
+              className="w-full"
+            >
+              {isBackfilling ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Backfilling... {backfillProgress ? `${((backfillProgress.processedBlocks / backfillProgress.totalBlocks) * 100).toFixed(1)}%` : ''}
+                </>
+              ) : (
+                'Start Backfill'
+              )}
+            </Button>
+
+            {/* Backfill Progress */}
+            {backfillProgress && (
+              <div className="mt-3 p-3 border rounded bg-muted/30 text-sm space-y-1">
+                <div className="flex justify-between">
+                  <span>Progress:</span>
+                  <span className="font-semibold">
+                    {backfillProgress.processedBlocks} / {backfillProgress.totalBlocks} blocks
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Transfers Found:</span>
+                  <span className="font-semibold">{backfillProgress.totalTransfers}</span>
+                </div>
+                <div className="flex justify-between text-green-600">
+                  <span>Synced:</span>
+                  <span className="font-semibold">{backfillProgress.successfulUpdates}</span>
+                </div>
+                <div className="flex justify-between text-red-600">
+                  <span>Errors:</span>
+                  <span className="font-semibold">{backfillProgress.errors}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Current Block:</span>
+                  <span className="font-mono text-xs">{backfillProgress.currentBlock.toString()}</span>
+                </div>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>

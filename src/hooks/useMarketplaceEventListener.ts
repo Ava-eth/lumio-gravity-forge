@@ -11,6 +11,7 @@ import { usePublicClient } from 'wagmi';
 import { parseAbiItem, formatEther, type Log } from 'viem';
 import { supabase } from '@/integrations/supabase/client';
 import { OPEN_MARKET_CONFIG, MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
+import { updateIndexerOwnership } from '@/services/indexer-transfer-service';
 
 const POLL_INTERVAL = 2 * 60 * 1000; // 2 minutes
 const BLOCKS_PER_POLL = 100; // Check last 100 blocks each time
@@ -18,6 +19,8 @@ const BLOCKS_PER_POLL = 100; // Check last 100 blocks each time
 interface IndexerState {
   lastProcessedBlock: bigint;
   isProcessing: boolean;
+  transferSyncEnabled: boolean; // Toggle for indexer sync
+  transferSyncStats?: { success: number; errors: number; skipped: number };
 }
 
 export function useMarketplaceEventListener() {
@@ -72,6 +75,8 @@ export function useMarketplaceEventListener() {
   const stateRef = useRef<IndexerState>({
     lastProcessedBlock: 0n,
     isProcessing: false,
+    transferSyncEnabled: true, // Enable indexer sync by default
+    transferSyncStats: { success: 0, errors: 0, skipped: 0 },
   });
   const intervalRef = useRef<NodeJS.Timeout>();
 
@@ -969,8 +974,64 @@ export function useMarketplaceEventListener() {
 
         console.log(`🏭 [LUMIO MARKETPLACE] Processed ${lumioListedLogs.length} listed, ${lumioSoldLogs.length} sold, ${lumioDelistedLogs.length} delisted`);
 
+        // Sync Transfer events to external indexer (if enabled)
+        let transferSyncStats = { success: 0, errors: 0, skipped: 0 };
+        if (stateRef.current.transferSyncEnabled) {
+          try {
+            console.log(`🔄 [TRANSFER SYNC] Fetching Transfer events from blocks ${fromBlock} to ${toBlock}...`);
+            
+            // Fetch all ERC721 Transfer events (no address filter - all collections)
+            const transferLogs = await publicClient.getLogs({
+              event: parseAbiItem('event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)'),
+              fromBlock,
+              toBlock,
+            });
+
+            console.log(`📦 [TRANSFER SYNC] Found ${transferLogs.length} Transfer events`);
+
+            // Process each transfer
+            for (const log of transferLogs) {
+              try {
+                const { from, to, tokenId } = log.args as any;
+                const collectionAddress = log.address;
+
+                // Skip mint events (from zero address) - indexer might not have minted NFTs yet
+                if (from === '0x0000000000000000000000000000000000000000') {
+                  transferSyncStats.skipped++;
+                  continue;
+                }
+
+                // Update indexer with new owner
+                const result = await updateIndexerOwnership({
+                  collection: collectionAddress.toLowerCase(),
+                  tokenId: tokenId.toString(),
+                  from: from.toLowerCase(),
+                  to: to.toLowerCase(),
+                  txHash: log.transactionHash,
+                  blockNumber: Number(log.blockNumber),
+                });
+
+                if (result.success) {
+                  transferSyncStats.success++;
+                } else {
+                  console.warn(`⚠️ [TRANSFER SYNC] Failed to update indexer for ${collectionAddress}/${tokenId}:`, result.error);
+                  transferSyncStats.errors++;
+                }
+              } catch (error) {
+                console.error('❌ [TRANSFER SYNC] Error processing Transfer event:', error);
+                transferSyncStats.errors++;
+              }
+            }
+
+            console.log(`✅ [TRANSFER SYNC] Complete: ${transferSyncStats.success} updated, ${transferSyncStats.errors} errors, ${transferSyncStats.skipped} skipped (mints)`);
+          } catch (error) {
+            console.error('❌ [TRANSFER SYNC] Failed to fetch Transfer events:', error);
+          }
+        }
+
         // Update state
         stateRef.current.lastProcessedBlock = toBlock;
+        stateRef.current.transferSyncStats = transferSyncStats;
         localStorage.setItem('marketplace_indexer_last_block', toBlock.toString());
 
         const totalEvents = stats.listed + stats.sold + stats.canceled + stats.auctions;
@@ -1031,5 +1092,11 @@ export function useMarketplaceEventListener() {
   return {
     lastProcessedBlock: stateRef.current.lastProcessedBlock,
     isProcessing: stateRef.current.isProcessing,
+    transferSyncEnabled: stateRef.current.transferSyncEnabled,
+    transferSyncStats: stateRef.current.transferSyncStats,
+    setTransferSyncEnabled: (enabled: boolean) => {
+      stateRef.current.transferSyncEnabled = enabled;
+      console.log(`🔄 [TRANSFER SYNC] ${enabled ? 'Enabled' : 'Disabled'}`);
+    },
   };
 }
