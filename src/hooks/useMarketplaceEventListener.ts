@@ -46,17 +46,20 @@ export function useMarketplaceEventListener() {
     transactionHash: string | null
   ): Promise<boolean> => {
     try {
-      // Check by transaction_hash if available (most reliable)
+      // Check by composite key: transaction_hash + activity_type + collection + token
+      // This prevents multiple activity types for the same transaction from being blocked
       if (transactionHash) {
         const { data, error } = await supabase
           .from('activities')
           .select('id')
           .eq('activity_type', activityType)
           .eq('transaction_hash', transactionHash)
+          .eq('collection_address', collectionAddress.toLowerCase())
+          .eq('token_id', tokenId.toString())
           .limit(1);
         
         if (!error && data && data.length > 0) {
-          console.log(`⏭️ Activity already exists: ${activityType} for tx ${transactionHash}`);
+          console.log(`⏭️ Activity already exists: ${activityType} for ${collectionAddress}/${tokenId} tx ${transactionHash}`);
           return true;
         }
       }
@@ -80,12 +83,17 @@ export function useMarketplaceEventListener() {
       const storedBlock = localStorage.getItem('marketplace_indexer_last_block');
       const currentBlock = await publicClient.getBlockNumber();
       
+      // Only scan last 24 hours worth of blocks on first run (Gravity: ~3s/block = 7200 blocks/day)
+      // Prevents re-processing old events on every page reload
+      const BLOCKS_PER_DAY = 28800n; // 24 hours * 3600 seconds / 3 seconds per block
+      
       stateRef.current.lastProcessedBlock = storedBlock 
         ? BigInt(storedBlock)
-        : currentBlock - 1000n; // Start from 1000 blocks ago on first run
+        : currentBlock - BLOCKS_PER_DAY; // Start from 24 hours ago on first run
       
       console.log('🎧 [MARKETPLACE INDEXER] Initialized at block:', stateRef.current.lastProcessedBlock.toString());
       console.log('🎧 [MARKETPLACE INDEXER] Current block:', currentBlock.toString());
+      console.log('🎧 [MARKETPLACE INDEXER] Scanning last ~24 hours of blocks');
       console.log('🎧 [MARKETPLACE INDEXER] Will scan immediately, then every 2 minutes');
       
       // Process immediately, then every 2 minutes
@@ -259,8 +267,10 @@ export function useMarketplaceEventListener() {
 
               // Record activity and notify seller (with deduplication)
               const sellerId = await getUserIdFromWallet(seller);
-              if (!await activityExists('list', token.toLowerCase(), tokenId.toString(), log.transactionHash)) {
-                await (supabase.from('activities') as any).insert({
+              const listExists = await activityExists('list', token.toLowerCase(), tokenId.toString(), log.transactionHash);
+              
+              if (sellerId && !listExists) {
+                const { error: listInsertError } = await (supabase.from('activities') as any).insert({
                   activity_type: 'list',
                   user_id: sellerId,
                   collection_address: token.toLowerCase(),
@@ -272,6 +282,14 @@ export function useMarketplaceEventListener() {
                   is_read: true, // Don't notify for own listings
                   created_at: new Date().toISOString(),
                 });
+                
+                if (!listInsertError) {
+                  console.log(`   📧 Created list activity for seller`);
+                } else {
+                  console.log(`   ⚠️ Failed to insert list activity (might be duplicate):`, listInsertError.message);
+                }
+              } else if (listExists) {
+                console.log(`   ⏭️ Skipping list notification - already exists in database`);
               }
 
               stats.listed++;
@@ -393,9 +411,12 @@ export function useMarketplaceEventListener() {
             }
 
             // Record sale activity - notify seller (with deduplication)
+            // Check if activity already exists BEFORE attempting insert
             const sellerId = await getUserIdFromWallet(seller_address);
-            if (sellerId && !await activityExists('sale', token.toLowerCase(), tokenId.toString(), log.transactionHash)) {
-              await (supabase.from('activities') as any).insert({
+            const saleExists = await activityExists('sale', token.toLowerCase(), tokenId.toString(), log.transactionHash);
+            
+            if (sellerId && !saleExists) {
+              const { error: saleInsertError } = await (supabase.from('activities') as any).insert({
                 activity_type: 'sale',
                 user_id: sellerId,
                 collection_address: token.toLowerCase(),
@@ -408,13 +429,22 @@ export function useMarketplaceEventListener() {
                 is_read: false,
                 created_at: new Date().toISOString(),
               });
-              console.log(`   📧 Created sale notification for seller`);
+              
+              if (!saleInsertError) {
+                console.log(`   📧 Created sale notification for seller`);
+              } else {
+                console.log(`   ⚠️ Failed to insert sale activity (might be duplicate):`, saleInsertError.message);
+              }
+            } else if (saleExists) {
+              console.log(`   ⏭️ Skipping sale notification - already exists in database`);
             }
 
             // Record purchase activity - notify buyer (with deduplication)
             const buyerId = await getUserIdFromWallet(buyer);
-            if (buyerId && !await activityExists('purchase', token.toLowerCase(), tokenId.toString(), log.transactionHash)) {
-              await (supabase.from('activities') as any).insert({
+            const purchaseExists = await activityExists('purchase', token.toLowerCase(), tokenId.toString(), log.transactionHash);
+            
+            if (buyerId && !purchaseExists) {
+              const { error: purchaseInsertError } = await (supabase.from('activities') as any).insert({
                 activity_type: 'purchase',
                 user_id: buyerId,
                 collection_address: token.toLowerCase(),
@@ -427,7 +457,14 @@ export function useMarketplaceEventListener() {
                 is_read: false,
                 created_at: new Date().toISOString(),
               });
-              console.log(`   📧 Created purchase notification for buyer`);
+              
+              if (!purchaseInsertError) {
+                console.log(`   📧 Created purchase notification for buyer`);
+              } else {
+                console.log(`   ⚠️ Failed to insert purchase activity (might be duplicate):`, purchaseInsertError.message);
+              }
+            } else if (purchaseExists) {
+              console.log(`   ⏭️ Skipping purchase notification - already exists in database`);
             }
 
             stats.sold++;
@@ -518,8 +555,10 @@ export function useMarketplaceEventListener() {
 
                 // Record delist activity (with deduplication)
                 const sellerId = await getUserIdFromWallet(seller);
-                if (!await activityExists('delist', canceledCollection, canceledTokenId, log.transactionHash)) {
-                  await (supabase.from('activities') as any).insert({
+                const delistExists = await activityExists('delist', canceledCollection, canceledTokenId, log.transactionHash);
+                
+                if (sellerId && !delistExists) {
+                  const { error: delistInsertError } = await (supabase.from('activities') as any).insert({
                     activity_type: 'delist',
                     user_id: sellerId,
                     collection_address: canceledCollection,
@@ -530,6 +569,14 @@ export function useMarketplaceEventListener() {
                     is_read: true, // Don't notify for own delisting
                     created_at: new Date().toISOString(),
                   });
+                  
+                  if (!delistInsertError) {
+                    console.log(`   📧 Created delist activity for seller`);
+                  } else {
+                    console.log(`   ⚠️ Failed to insert delist activity (might be duplicate):`, delistInsertError.message);
+                  }
+                } else if (delistExists) {
+                  console.log(`   ⏭️ Skipping delist notification - already exists in database`);
                 }
 
                 stats.canceled++;
@@ -567,8 +614,10 @@ export function useMarketplaceEventListener() {
                     console.log(`✅ Cancelled (fallback): ${listing.collection_address}/#${listing.token_id} at block ${log.blockNumber}`);
 
                     // Record delist activity (with deduplication)
-                    if (!await activityExists('delist', listing.collection_address, listing.token_id, log.transactionHash)) {
-                      await (supabase.from('activities') as any).insert({
+                    const delistExists2 = await activityExists('delist', listing.collection_address, listing.token_id, log.transactionHash);
+                    
+                    if (!delistExists2) {
+                      const { error: delistInsertError2 } = await (supabase.from('activities') as any).insert({
                         activity_type: 'delist',
                         collection_address: listing.collection_address,
                         token_id: listing.token_id,
@@ -577,6 +626,14 @@ export function useMarketplaceEventListener() {
                         data_source: 'blockchain',
                         created_at: new Date().toISOString(),
                       });
+                      
+                      if (!delistInsertError2) {
+                        console.log(`   📧 Created delist activity (fallback path)`);
+                      } else {
+                        console.log(`   ⚠️ Failed to insert delist activity (might be duplicate):`, delistInsertError2.message);
+                      }
+                    } else {
+                      console.log(`   ⏭️ Skipping delist notification (fallback path) - already exists`);
                     }
 
                     stats.canceled++;
@@ -672,8 +729,10 @@ export function useMarketplaceEventListener() {
 
             // Record activity (with deduplication)
             const sellerId = await getUserIdFromWallet(seller);
-            if (!await activityExists('list', collection.toLowerCase(), Number(tokenId), log.transactionHash)) {
-              await supabase.from('activities').insert([{
+            const listExists2 = await activityExists('list', collection.toLowerCase(), Number(tokenId), log.transactionHash);
+            
+            if (sellerId && !listExists2) {
+              const { error: listInsertError2 } = await supabase.from('activities').insert([{
                 activity_type: 'list',
                 user_id: sellerId,
                 collection_address: collection.toLowerCase(),
@@ -685,6 +744,14 @@ export function useMarketplaceEventListener() {
                 is_read: true,
                 created_at: new Date().toISOString(),
               }]);
+              
+              if (!listInsertError2) {
+                console.log(`   📧 Created Lumio list activity`);
+              } else {
+                console.log(`   ⚠️ Failed to insert Lumio list activity (might be duplicate):`, listInsertError2.message);
+              }
+            } else if (listExists2) {
+              console.log(`   ⏭️ Skipping Lumio list notification - already exists`);
             }
           } catch (error) {
             console.error('❌ Error processing Lumio NFTListed:', error);
@@ -746,8 +813,10 @@ export function useMarketplaceEventListener() {
 
             // Record sale activity for seller (with deduplication)
             const sellerId = await getUserIdFromWallet(seller);
-            if (sellerId && !await activityExists('sale', collection.toLowerCase(), Number(tokenId), log.transactionHash)) {
-              await supabase.from('activities').insert([{
+            const saleExists2 = await activityExists('sale', collection.toLowerCase(), Number(tokenId), log.transactionHash);
+            
+            if (sellerId && !saleExists2) {
+              const { error: saleInsertError2 } = await supabase.from('activities').insert([{
                 activity_type: 'sale',
                 user_id: sellerId,
                 collection_address: collection.toLowerCase(),
@@ -760,12 +829,22 @@ export function useMarketplaceEventListener() {
                 is_read: false,
                 created_at: new Date().toISOString(),
               }]);
+              
+              if (!saleInsertError2) {
+                console.log(`   📧 Created Lumio sale activity for seller`);
+              } else {
+                console.log(`   ⚠️ Failed to insert Lumio sale activity (might be duplicate):`, saleInsertError2.message);
+              }
+            } else if (saleExists2) {
+              console.log(`   ⏭️ Skipping Lumio sale notification - already exists`);
             }
 
             // Record purchase activity for buyer (with deduplication)
             const buyerId = await getUserIdFromWallet(buyer);
-            if (buyerId && !await activityExists('purchase', collection.toLowerCase(), Number(tokenId), log.transactionHash)) {
-              await supabase.from('activities').insert([{
+            const purchaseExists2 = await activityExists('purchase', collection.toLowerCase(), Number(tokenId), log.transactionHash);
+            
+            if (buyerId && !purchaseExists2) {
+              const { error: purchaseInsertError2 } = await supabase.from('activities').insert([{
                 activity_type: 'purchase',
                 user_id: buyerId,
                 collection_address: collection.toLowerCase(),
@@ -778,6 +857,14 @@ export function useMarketplaceEventListener() {
                 is_read: false,
                 created_at: new Date().toISOString(),
               }]);
+              
+              if (!purchaseInsertError2) {
+                console.log(`   📧 Created Lumio purchase activity for buyer`);
+              } else {
+                console.log(`   ⚠️ Failed to insert Lumio purchase activity (might be duplicate):`, purchaseInsertError2.message);
+              }
+            } else if (purchaseExists2) {
+              console.log(`   ⏭️ Skipping Lumio purchase notification - already exists`);
             }
           } catch (error) {
             console.error('❌ Error processing Lumio NFTSold:', error);
@@ -851,8 +938,10 @@ export function useMarketplaceEventListener() {
 
             // Record delist activity (with deduplication)
             const ownerId = await getUserIdFromWallet(currentOwner);
-            if (!await activityExists('delist', collection.toLowerCase(), tokenId.toString(), log.transactionHash)) {
-              await supabase.from('activities').insert({
+            const delistExists3 = await activityExists('delist', collection.toLowerCase(), tokenId.toString(), log.transactionHash);
+            
+            if (ownerId && !delistExists3) {
+              const { error: delistInsertError3 } = await supabase.from('activities').insert({
                 activity_type: 'delist',
                 user_id: ownerId,
                 collection_address: collection.toLowerCase(),
@@ -863,6 +952,14 @@ export function useMarketplaceEventListener() {
                 is_read: true,
                 created_at: new Date().toISOString(),
               });
+              
+              if (!delistInsertError3) {
+                console.log(`   📧 Created Lumio delist activity`);
+              } else {
+                console.log(`   ⚠️ Failed to insert Lumio delist activity (might be duplicate):`, delistInsertError3.message);
+              }
+            } else if (delistExists3) {
+              console.log(`   ⏭️ Skipping Lumio delist notification - already exists`);
             }
           } catch (error) {
             console.error('❌ Error processing Lumio NFTDelisted:', error);

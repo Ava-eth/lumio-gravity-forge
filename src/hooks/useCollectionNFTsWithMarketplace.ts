@@ -21,14 +21,14 @@ export interface EnrichedCollectionNFT extends CollectionNFT {
  * Enhanced version of useCollectionNFTs that merges external marketplace data
  * This allows us to display "Buy Now" buttons for external collection NFTs
  */
-export const useCollectionNFTsWithMarketplace = (collectionAddress: string | undefined) => {
+export const useCollectionNFTsWithMarketplace = (collectionAddress: string | undefined, isLumioCollection?: boolean) => {
   // Get base NFT data from indexer
   const {
     data: nfts = [],
     isLoading: nftsLoading,
     isLoadingMore,
     refetch: refetchNFTs,
-  } = useCollectionNFTs(collectionAddress);
+  } = useCollectionNFTs(collectionAddress, isLumioCollection);
 
   // Get external marketplace listings for this collection
   const {
