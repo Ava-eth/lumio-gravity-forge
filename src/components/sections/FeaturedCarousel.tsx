@@ -43,14 +43,14 @@ const COLLECTION_TYPES = [{
   id: "art",
   label: "Art",
   icon: iconArt,
-  bgColor: "bg-cyan-100",
-  stackColors: ["bg-cyan-200", "bg-cyan-300"],
+  bgColor: "bg-blue-100",
+  stackColors: ["bg-blue-200", "bg-blue-300"],
 }, {
   id: "music",
   label: "Music",
   icon: iconMusic,
-  bgColor: "bg-amber-100",
-  stackColors: ["bg-amber-200", "bg-amber-300"],
+  bgColor: "bg-blue-100",
+  stackColors: ["bg-blue-200", "bg-blue-300"],
 }, {
   id: "2d",
   label: "Badges",
@@ -61,14 +61,14 @@ const COLLECTION_TYPES = [{
   id: "3d",
   label: "Abstract",
   icon: iconAbstract,
-  bgColor: "bg-violet-100",
-  stackColors: ["bg-violet-200", "bg-violet-300"],
+  bgColor: "bg-blue-100",
+  stackColors: ["bg-blue-200", "bg-blue-300"],
 }, {
   id: "video",
   label: "Motion",
   icon: iconMotion,
-  bgColor: "bg-emerald-100",
-  stackColors: ["bg-emerald-200", "bg-emerald-300"],
+  bgColor: "bg-blue-100",
+  stackColors: ["bg-blue-200", "bg-blue-300"],
 }];
 function CollectionTypeCard({
   type
@@ -82,33 +82,33 @@ function CollectionTypeCard({
       className="flex flex-col items-center cursor-pointer group"
     >
       {/* Stacked Cards Container */}
-      <div className="relative w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28">
+      <div className="relative w-16 h-16 sm:w-[4.5rem] sm:h-[4.5rem] md:w-20 md:h-20">
         {/* Back card - fans right on hover */}
         <div 
-          className={`absolute inset-0 ${type.stackColors[1]} rounded-xl sm:rounded-2xl shadow-md 
+          className={`absolute inset-0 ${type.stackColors[1]} rounded-lg sm:rounded-xl shadow-md 
             flex items-center justify-center
             transition-all duration-300 ease-out
             translate-x-0.5 -translate-y-0.5
-            group-hover:translate-x-5 group-hover:-translate-y-1 group-hover:rotate-12`}
+            group-hover:translate-x-4 group-hover:-translate-y-1 group-hover:rotate-12`}
         >
           <img 
             src={type.icon} 
             alt={type.label} 
-            className="w-10 h-10 sm:w-12 sm:h-12 md:w-14 md:h-14 object-contain drop-shadow-md 
+            className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 object-contain drop-shadow-md 
               opacity-0 group-hover:opacity-100 transition-opacity duration-300" 
           />
         </div>
         {/* Front card - fans left on hover */}
         <div 
-          className={`absolute inset-0 ${type.bgColor} rounded-xl sm:rounded-2xl shadow-lg 
+          className={`absolute inset-0 ${type.bgColor} rounded-lg sm:rounded-xl shadow-lg 
             flex items-center justify-center
             transition-all duration-300 ease-out
-            group-hover:-translate-x-5 group-hover:-translate-y-1 group-hover:-rotate-12`}
+            group-hover:-translate-x-4 group-hover:-translate-y-1 group-hover:-rotate-12`}
         >
           <img 
             src={type.icon} 
             alt={type.label} 
-            className="w-10 h-10 sm:w-12 sm:h-12 md:w-14 md:h-14 object-contain drop-shadow-md" 
+            className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 object-contain drop-shadow-md" 
           />
         </div>
       </div>
