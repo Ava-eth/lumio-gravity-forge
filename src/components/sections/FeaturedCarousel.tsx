@@ -257,9 +257,9 @@ export function FeaturedCarousel() {
   }, [collectionsWithImages]);
   return <section className="container px-3 sm:px-4 mx-auto py-3 sm:py-4 space-y-4 sm:space-y-6">
       {/* Collection Types */}
-      <div className="py-4">
+      <div className="pt-6 pb-4">
         <DragCarousel>
-          {COLLECTION_TYPES.map(type => <DragCarouselItem key={type.id} className="w-[calc(20%-10px)] sm:w-[calc(20%-12px)] md:w-[calc(20%-14px)] py-2 px-3">
+          {COLLECTION_TYPES.map(type => <DragCarouselItem key={type.id} className="w-[calc(20%-10px)] sm:w-[calc(20%-12px)] md:w-[calc(20%-14px)] pt-4 pb-2 px-3">
               <CollectionTypeCard type={type} />
             </DragCarouselItem>)}
         </DragCarousel>
