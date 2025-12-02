@@ -39,7 +39,7 @@ export interface CollectionNFT {
   endTime?: bigint;
 }
 
-export const useCollectionNFTs = (collectionAddress: string | undefined) => {
+export const useCollectionNFTs = (collectionAddress: string | undefined, isLumioCollection?: boolean) => {
   const publicClient = usePublicClient();
   const [progressiveNFTs, setProgressiveNFTs] = useState<CollectionNFT[]>([]);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -168,8 +168,16 @@ export const useCollectionNFTs = (collectionAddress: string | undefined) => {
         console.error('Error fetching collection NFTs from Supabase:', error);
       }
 
-      // If no NFTs found in Supabase, fetch from Indexer API for external collections
+      // If no NFTs found in Supabase
       if (!nfts || nfts.length === 0) {
+        // For Lumio Factory collections, don't use Indexer API (it may have stale data)
+        // Instead, we should fetch from blockchain or wait for Supabase sync
+        if (isLumioCollection) {
+          console.log(`⚠️ Lumio Factory collection found but no NFTs in Supabase. This collection needs to be synced.`);
+          console.log(`📝 To fix: NFT metadata must be added to Supabase nft_metadata table after minting.`);
+          return []; // Return empty - blockchain fallback will be handled by enrichment
+        }
+        
         console.log(`⚠️ No NFTs in Supabase, trying Indexer API for external collection...`);
         
         try {

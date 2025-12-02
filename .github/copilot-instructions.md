@@ -12,8 +12,11 @@
 ### Key Smart Contracts (Gravity Mainnet)
 
 1. **NFTCollectionFactory** (`0xB1d1143d1b693b348c3b60936b27F4B24D68D131`) - Deploy ERC721 collections with royalties
-2. **TheOpenMarket** (`0x8Aa4264b11dDceb272DE50CE5792D3B299845184`) - Marketplace for listings & auctions
-3. **CollectionStatsHelper** (`0x59fa25258B7b45F6aE320a33c9E421A81EeD5444`) - Aggregates stats from Factory + both marketplaces (reduces RPC calls)
+2. **TheOpenMarket** (`0x8Aa4264b11dDceb272DE50CE5792D3B299845184`) - Marketplace for external/public NFT collections (any Gravity collection)
+3. **Main Lumio Marketplace** (`0x15639Cf7ACbe8dc49B7B8d6595A10dfF2fd3F473`) - Marketplace for Lumio Factory collections only
+4. **CollectionStatsHelper** (`0x59fa25258B7b45F6aE320a33c9E421A81EeD5444`) - Aggregates stats from Factory + both marketplaces (reduces RPC calls)
+
+**Note:** There are TWO marketplace contracts - TheOpenMarket (for all external collections) and Main Lumio Marketplace (for Factory collections only). Make sure to use the correct contract address based on collection type.
 
 ## Critical Code Patterns
 
@@ -72,11 +75,12 @@ export function useCollections() {
 - Hooks invalidate React Query cache with `queryClient.invalidateQueries({ queryKey: ['namespace'] })`
 - Event listeners auto-refresh data using `useWatchContractEvent` (see `src/hooks/useCollectionStatsHelper.ts`)
 - Cache keys match pattern: `['feature-name', address/id]`
-- Data sources: blockchain (slow RPC) → Supabase (medium) → IndexedDB (instant cache)
+- Data sources priority: IndexedDB (instant cache) → Indexer API (fast) → Supabase (medium) → Blockchain RPC (slow, fallback only)
+- **NEW:** External NFT data now fetched from Cloudflare Worker Indexer API first, then falls back to blockchain if needed
 
 ### Data Fetching Strategy (Critical for Performance)
 
-**Hybrid NFT Fetching** (`useWalletNFTsHybrid`) prioritizes data sources to minimize RPC calls:
+**Hybrid NFT Fetching** (`useWalletNFTsHybrid`, `useIndexerNFTs`, `useCollectionNFTs`) prioritizes data sources to minimize RPC calls:
 
 ```typescript
 // ❌ INEFFICIENT: Direct blockchain calls for every NFT
@@ -84,15 +88,20 @@ collections.forEach(c => {
   useReadContract({ address: c, functionName: 'balanceOf' });
 });
 
-// ✅ EFFICIENT: Prioritize cache layers
+// ✅ EFFICIENT: Prioritize cache layers + external indexer
 const { dataSource } = useWalletNFTsHybrid(address);
-// Returns: 'indexeddb' (instant) → 'supabase' → 'blockchain' (slow)
+// Returns: 'indexeddb' (instant) → 'indexer-api' (fast) → 'supabase' → 'blockchain' (slow)
+
+// For external collections, use indexer API first
+const { data: nfts } = useIndexerNFTs(walletAddress, page, limit);
+// Fetches from Cloudflare Worker API, falls back to blockchain if needed
 ```
 
-Three-tier strategy:
+Four-tier strategy:
 1. **IndexedDB**: 0ms - Instant local cache (browser storage)
-2. **Supabase**: 200-500ms - Database query for synced data
-3. **Blockchain**: 2000ms+ - Live RPC calls to fetch recent data
+2. **Indexer API**: 100-200ms - Cloudflare Worker with pre-indexed Gravity NFT data (NEW)
+3. **Supabase**: 200-500ms - Database query for Lumio Factory collections
+4. **Blockchain RPC**: 2000ms+ - Live RPC calls as fallback only
 
 See `src/hooks/useWalletNFTsHybrid.ts` for implementation pattern. Cache layer utilities in `src/lib/indexeddb-cache.ts` and `src/database/`.
 
@@ -202,6 +211,33 @@ import { supabase } from "@/integrations/supabase/client";
 // Use in hooks with React Query for caching
 ```
 
+### External NFT Indexer API
+
+**NEW: Cloudflare Worker API** - Indexes all Gravity blockchain NFT collections (1,500+ collections)
+
+**Base URL:** `https://lumio-nft-api.possibleorieke.workers.dev/v1`
+
+**Key Endpoints:**
+- `GET /collections?page=1&limit=50` - List all Gravity NFT collections
+- `GET /collection/{address}` - Collection details (name, symbol, total_supply)
+- `GET /collection/{address}/index?page=1&limit=50` - NFTs in collection with metadata
+- `GET /wallet/{address}?page=1&limit=50` - NFTs owned by wallet address
+- `GET /nft/{collectionAddress}/{tokenId}` - Single NFT details with metadata
+- `GET /health` - API health check
+
+**Important Notes:**
+- This API indexes **ALL** Gravity blockchain NFT collections, not just Lumio Factory collections
+- Supports pagination for large datasets
+- Returns metadata enriched from IPFS/tokenURI when available
+- Used by `useIndexerNFTs`, `useExternalCollectionStats`, `useCollectionNFTs` hooks
+- Fallback: If API data is missing, hooks fetch directly from blockchain via RPC
+
+**See `INDEXER_API_ENHANCEMENT_SPEC.md` for:**
+- Complete API specification
+- Open Marketplace integration details
+- Event tracking implementation
+- Database schema for sales/stats tracking
+
 ### Helper Contract Pattern (Critical for Performance)
 
 **Problem:** Fetching data for 50+ collections = 200+ RPC calls  
@@ -233,7 +269,9 @@ Each helper contract needs:
 5. **Event Decoding**: Use `decodeEventLog` from Viem to parse transaction receipts (see `src/hooks/useNFTCollectionFactory.ts:40`)
 6. **React Query Keys**: Match existing patterns - check `src/hooks/` for conventions before creating new keys
 7. **Contract Address Updates**: Changes to contract addresses MUST be in `src/config/contracts.ts` - this is the single source of truth
-8. **NFT Data Sources**: When building hooks, prefer IndexedDB → Supabase → Blockchain order to minimize RPC costs
+8. **NFT Data Sources**: When building hooks, prefer IndexedDB → Indexer API → Supabase → Blockchain order to minimize RPC costs
+9. **Marketplace Distinction**: There are TWO marketplaces - TheOpenMarket (`0x8Aa4...`) for external collections and Main Lumio Marketplace (`0x1563...`) for Factory collections. Use the correct contract based on collection type.
+10. **Indexer API Usage**: For external/Gravity collections, always try `useIndexerNFTs` or fetch from Indexer API before falling back to blockchain RPC calls
 
 ## Testing & Debugging
 
@@ -366,11 +404,18 @@ export function useMyData() {
 For NFT/collection queries that need instant UI updates:
 
 ```typescript
-// Don't fetch from blockchain if we have cache
+// Don't fetch from blockchain if we have cache or indexer data
 const { data, dataSource } = useWalletNFTsHybrid(address);
-
 // React immediately if IndexedDB has data
-// Then refresh from Supabase/blockchain in background
+// Then refresh from Indexer API/Supabase/blockchain in background
+
+// For external Gravity collections, use Indexer API hook
+const { data: walletNFTs } = useIndexerNFTs(walletAddress, 1, 50);
+// Returns: { nfts: IndexerNFT[], pagination: { page, total, hasMore } }
+
+// For collection NFT lists
+const { data: collectionNFTs } = useCollectionNFTs(collectionAddress);
+// Fetches from Indexer API first, enriches with blockchain data if needed
 ```
 
 ## Need Help?
@@ -379,8 +424,10 @@ const { data, dataSource } = useWalletNFTsHybrid(address);
 - **Hook already exists?** → Search `src/hooks/use*.ts` (83 hooks - likely something similar exists)
 - **Component patterns?** → Look in `src/components/[feature]/` (e.g., marketplace/, nft/, collections/)
 - **Database schema?** → Search `supabase/migrations/*.sql` (142 migration files - use semantic search)
+- **API documentation?** → See `INDEXER_API_ENHANCEMENT_SPEC.md` for Cloudflare Worker API details
 - **Deployment/env errors?** → Check `viaIR: true` in `hardhat.config.ts`, verify PRIVATE_KEY format
 - **Data not showing?** → Use `/omp-test` page for marketplace items (MarketplaceDiagnostics page exists but needs routing)
-- **Slow performance?** → Prefer `useWalletNFTsHybrid` over direct contract calls (caching strategy)
-- **RPC errors?** → Implement helper contract pattern (see CollectionStatsHelper) to batch queries
+- **Slow performance?** → Prefer Indexer API (`useIndexerNFTs`) or `useWalletNFTsHybrid` over direct contract calls
+- **RPC errors?** → Implement helper contract pattern (see CollectionStatsHelper) to batch queries, OR use Indexer API for external collections
 - **Test contracts?** → Run `node test-stats-helper.mjs` or open `test-dual-marketplace.html`
+- **External NFT collections?** → Use `useIndexerNFTs` or `useExternalCollectionStats` hooks that query Cloudflare Worker API

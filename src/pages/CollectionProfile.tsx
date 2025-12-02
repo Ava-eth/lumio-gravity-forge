@@ -44,23 +44,27 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { ActivityFeed } from "@/components/ui/activity-feed";
 import verifiedBadge from "@/assets/verified.png";
+import { useIsLumioCollection } from "@/hooks/useIsLumioCollection";
 
 const CollectionProfile = () => {
   const { collectionAddress } = useParams<{ collectionAddress: string }>();
   const navigate = useNavigate();
   const { address } = useWallet();
   
+  // Check if this is a Lumio Factory collection
+  const { isLumioCollection } = useIsLumioCollection(collectionAddress);
+  
   // Try to get collection from both sources
   const { data: allCollections, isLoading: statsLoading } = useAllCollectionStats();
   const { data: externalCollection } = useExternalCollection(collectionAddress);
   
-  // Get NFTs enriched with marketplace data
+  // Get NFTs enriched with marketplace data (pass isLumioCollection to avoid stale indexer data)
   const {
     data: collectionNFTs = [],
     isLoading: nftsLoading,
     isLoadingMore,
     refetch: refetchNFTs,
-  } = useCollectionNFTsWithMarketplace(collectionAddress);
+  } = useCollectionNFTsWithMarketplace(collectionAddress, isLumioCollection);
   
   // Get external marketplace stats for floor price
   const { data: externalMarketplaceStats } = useExternalCollectionStats(collectionAddress);

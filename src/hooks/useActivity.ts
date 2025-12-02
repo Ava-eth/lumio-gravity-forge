@@ -119,44 +119,63 @@ export function useActivity() {
   });
 
   // Real-time subscription for activity updates
- useEffect(() => {
-  if (!address) return;
+  useEffect(() => {
+    if (!address) return;
 
-  console.log('🔴 Setting up real-time activity listener for:', address);
+    console.log('🔴 Setting up real-time activity listener for:', address);
 
-  // Get user_id first
-  const getUserId = async () => {
-    const { data: userData } = await supabase
-      .from('users')
-      .select('id')
-      .ilike('wallet_address', address)
-      .single();
-    
-    if (!userData) return;
+    let cleanup: (() => void) | undefined;
 
-    // Subscribe to activities where this user is the actor
-    const channel = supabase
-      .channel('user-activities-realtime')
-      .on('postgres_changes', {
-        event: 'INSERT',
-        schema: 'public',
-        table: 'activities',
-        filter: `user_id=eq.${userData.id}`  // ✅ Filter by user_id
-      }, (payload) => {
-        console.log('🔴 New activity detected:', payload);
-        queryClient.invalidateQueries({ queryKey: ['user-activity', address] });
-        queryClient.invalidateQueries({ queryKey: ['unread-activity-count', address] });
-      })
-      .subscribe();
+    // Get user_id first
+    const getUserId = async () => {
+      const { data: userData } = await supabase
+        .from('users')
+        .select('id')
+        .ilike('wallet_address', address)
+        .single();
+      
+      if (!userData) {
+        console.log('🔴 No user found for address:', address);
+        return;
+      }
 
-    return () => {
-      console.log('🔴 Cleaning up activity listener');
-      supabase.removeChannel(channel);
+      // Subscribe to activities where this user is the actor
+      // IMPORTANT: Each user gets their own unique channel to prevent cross-user notifications
+      const channelName = `user-activities-${userData.id}`;
+      console.log('🔴 Subscribing to channel:', channelName);
+      
+      const channel = supabase
+        .channel(channelName)
+        .on('postgres_changes', {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'activities',
+          filter: `user_id=eq.${userData.id}`  // ✅ Filter by user_id
+        }, (payload) => {
+          console.log('🔴 New activity detected for user:', userData.id, payload);
+          queryClient.invalidateQueries({ queryKey: ['user-activity', address] });
+          queryClient.invalidateQueries({ queryKey: ['unread-activity-count', address] });
+        })
+        .subscribe((status) => {
+          console.log('🔴 Subscription status:', status);
+          if (status === 'SUBSCRIBED') {
+            console.log('✅ Successfully subscribed to user activity notifications');
+          }
+        });
+
+      cleanup = () => {
+        console.log('🔴 Cleaning up activity listener for channel:', channelName);
+        supabase.removeChannel(channel);
+      };
     };
-  };
 
-  getUserId();
-}, [address, queryClient]);
+    getUserId();
+
+    // Cleanup on unmount
+    return () => {
+      if (cleanup) cleanup();
+    };
+  }, [address, queryClient]);
 
   // Mark activity/notification as read
   const markAsRead = useMutation({
