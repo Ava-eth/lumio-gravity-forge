@@ -5,7 +5,7 @@
 
 import { createPublicClient, http, parseAbiItem } from 'viem';
 import { gravityChain } from '@/config/wagmi';
-import { batchUpdateIndexer } from './indexer-transfer-service';
+import { batchUpdateIndexer, type TransferUpdateData } from './indexer-transfer-service';
 
 const publicClient = createPublicClient({
   chain: gravityChain,
@@ -27,6 +27,7 @@ export interface BackfillOptions {
   collectionAddress?: string; // Optional filter for specific collection
   batchSize?: number; // Blocks per batch (default 1000)
   onProgress?: (progress: BackfillProgress) => void;
+  abortSignal?: AbortSignal; // Signal to cancel backfill
 }
 
 /**
@@ -58,6 +59,12 @@ export async function backfillTransferEvents(options: BackfillOptions): Promise<
 
   // Process in batches to avoid RPC limits
   for (let currentFrom = fromBlock; currentFrom <= toBlock; currentFrom += BigInt(batchSize)) {
+    // Check if backfill was aborted
+    if (options.abortSignal?.aborted) {
+      console.log('🛑 [BACKFILL] Aborted by user');
+      break;
+    }
+    
     const currentTo = currentFrom + BigInt(batchSize) - 1n > toBlock 
       ? toBlock 
       : currentFrom + BigInt(batchSize) - 1n;
@@ -89,15 +96,22 @@ export async function backfillTransferEvents(options: BackfillOptions): Promise<
       // Prepare batch data
       const transferData = nonMintTransfers.map(log => {
         const { from, to, tokenId } = log.args as any;
+        
+        // Validate tokenId exists
+        if (!tokenId && tokenId !== 0n && tokenId !== 0) {
+          console.error('⚠️ Transfer event missing tokenId:', log);
+          return null;
+        }
+        
         return {
           collection: log.address.toLowerCase(),
           tokenId: tokenId.toString(),
-          from: from.toLowerCase(),
-          to: to.toLowerCase(),
+          from: from?.toLowerCase() || '0x0000000000000000000000000000000000000000',
+          to: to?.toLowerCase() || '0x0000000000000000000000000000000000000000',
           txHash: log.transactionHash,
           blockNumber: Number(log.blockNumber),
         };
-      });
+      }).filter(Boolean) as TransferUpdateData[];
 
       // Batch update indexer
       if (transferData.length > 0) {
