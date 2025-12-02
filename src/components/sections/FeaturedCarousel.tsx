@@ -55,8 +55,8 @@ const COLLECTION_TYPES = [{
   id: "2d",
   label: "Badges",
   icon: iconBadges,
-  bgColor: "bg-pink-100",
-  stackColors: ["bg-pink-200", "bg-pink-300"],
+  bgColor: "bg-blue-100",
+  stackColors: ["bg-blue-200", "bg-blue-300"],
 }, {
   id: "3d",
   label: "Abstract",
