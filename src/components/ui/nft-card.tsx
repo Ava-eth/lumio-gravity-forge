@@ -177,7 +177,7 @@ export function NFTCard({
     >
       <div className="relative aspect-square overflow-hidden cursor-pointer" onClick={handleCardClick}>
         <img
-          src={image}
+          src={image || '/placeholder.svg'}
           alt={displayTitle}
           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
         />

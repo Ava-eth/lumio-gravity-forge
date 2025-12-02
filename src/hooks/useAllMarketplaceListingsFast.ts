@@ -312,38 +312,35 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
         console.log(`✅ Fetched ${blockchainFetched}/${missingItems.length} from blockchain`);
       }
 
-      // Step 4: Combine data
+      // Step 4: Combine data - always include listings even without metadata
       const listings: MarketplaceListingFast[] = marketplaceItems.map((item: any) => {
         const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
         const nft = metadataMap.get(key);
         
-        if (!nft) {
-          console.warn(`⚠️ No metadata found for ${key}`, {
-            marketplaceItem: item,
-            availableKeys: Array.from(metadataMap.keys()).slice(0, 5),
-          });
-        }
+        // Generate fallback name/image for display
+        const fallbackName = `NFT #${item.token_id}`;
+        const fallbackImage = ''; // Empty string will trigger placeholder in UI
 
         return {
           id: item.id,
           collection_address: item.collection_address,
           token_id: item.token_id,
           price: item.price?.toString() || '0',
-          listing_type: item.listing_type,
-          listing_status: item.listing_status,
+          listing_type: item.listing_type || 'fixed',
+          listing_status: item.listing_status || 'active',
           seller_address: item.seller_address,
           buyer_address: item.buyer_address,
-          marketplace_name: item.marketplace_name,
+          marketplace_name: item.marketplace_name || 'openmarket',
           is_active: item.is_active,
           list_id: item.list_id,
           transaction_hash: item.transaction_hash,
           block_number: item.block_number,
           created_at: item.created_at,
           updated_at: item.updated_at,
-          // NFT metadata from lookup
-          nft_name: nft?.name || null,
+          // NFT metadata from lookup with fallbacks
+          nft_name: nft?.name || fallbackName,
           nft_description: nft?.description || null,
-          nft_image_url: nft?.image_url || null,
+          nft_image_url: nft?.image_url || fallbackImage,
           nft_attributes: nft?.attributes || null,
         };
       });
@@ -351,7 +348,7 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
       const withMetadata = listings.filter(l => l.nft_image_url).length;
       const fromDatabase = metadata?.length || 0;
       const fromBlockchain = metadataMap.size - fromDatabase;
-      console.log(`✅ Fast query: ${marketplaceItems.length} listings → ${withMetadata} with metadata (${fromDatabase} from DB, ${fromBlockchain} from blockchain), ${marketplaceItems.length - withMetadata} missing`);
+      console.log(`✅ Fast query: ${marketplaceItems.length} listings total, ${withMetadata} with images (${fromDatabase} from DB, ${fromBlockchain} from blockchain)`);
 
       return listings;
     },
