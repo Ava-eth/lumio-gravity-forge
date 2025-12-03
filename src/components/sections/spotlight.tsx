@@ -70,7 +70,8 @@ export function Spotlight() {
           {spotlightItems.map((item, index) => (
             <div
               key={item.id}
-              className={`absolute inset-0 transition-opacity duration-1000 ${
+              onClick={(e) => handleCardClick(e, item.target_url)}
+              className={`absolute inset-0 transition-opacity duration-1000 cursor-pointer ${
                 index === currentSlide ? "opacity-100 z-10" : "opacity-0 z-0"
               }`}
             >
@@ -108,7 +109,10 @@ export function Spotlight() {
 
                 {/* CTA Button */}
                 <button
-                  onClick={(e) => handleCardClick(e, item.target_url)}
+                  onClick={(e) => {
+                    e.stopPropagation(); // Prevent double navigation
+                    handleCardClick(e, item.target_url);
+                  }}
                   className="bg-primary hover:bg-primary/90 text-white text-xs sm:text-sm md:text-base font-semibold px-4 py-2 sm:px-6 sm:py-2.5 md:px-8 md:py-3 rounded-lg transition-all transform hover:scale-105 shadow-lg inline-flex items-center gap-1.5 sm:gap-2"
                 >
                   {item.button_text}
@@ -121,14 +125,20 @@ export function Spotlight() {
 
         {/* Navigation Buttons */}
         <button
-          onClick={prevSlide}
+          onClick={(e) => {
+            e.stopPropagation();
+            prevSlide();
+          }}
           className="absolute left-2 md:left-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-2 md:p-3 rounded-full transition-all z-30"
           aria-label="Previous slide"
         >
           <ChevronLeft className="w-5 h-5 md:w-6 md:h-6" />
         </button>
         <button
-          onClick={nextSlide}
+          onClick={(e) => {
+            e.stopPropagation();
+            nextSlide();
+          }}
           className="absolute right-2 md:right-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-2 md:p-3 rounded-full transition-all z-30"
           aria-label="Next slide"
         >
@@ -140,7 +150,10 @@ export function Spotlight() {
           {spotlightItems.map((_, index) => (
             <button
               key={index}
-              onClick={() => setCurrentSlide(index)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setCurrentSlide(index);
+              }}
               className={`h-2 md:h-3 rounded-full transition-all ${
                 index === currentSlide ? "bg-white w-6 md:w-8" : "bg-white/50 w-2 md:w-3"
               }`}
