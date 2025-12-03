@@ -109,7 +109,7 @@ export function Spotlight() {
                 {/* CTA Button */}
                 <button
                   onClick={(e) => handleCardClick(e, item.target_url)}
-                  className="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm md:text-base font-semibold px-4 py-2 sm:px-6 sm:py-2.5 md:px-8 md:py-3 rounded-lg transition-all transform hover:scale-105 shadow-lg inline-flex items-center gap-1.5 sm:gap-2"
+                  className="bg-primary hover:bg-primary/90 text-white text-xs sm:text-sm md:text-base font-semibold px-4 py-2 sm:px-6 sm:py-2.5 md:px-8 md:py-3 rounded-lg transition-all transform hover:scale-105 shadow-lg inline-flex items-center gap-1.5 sm:gap-2"
                 >
                   {item.button_text}
                   <span>→</span>
