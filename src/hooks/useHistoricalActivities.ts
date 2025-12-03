@@ -263,6 +263,13 @@ export function useHistoricalActivities(walletAddress?: string) {
 
             // Insert each activity individually, checking for duplicates first
             for (const activity of chunk) {
+              // IMPORTANT: Only insert if from_address matches user's wallet
+              // This prevents wrong attribution when event filters don't work as expected
+              if (activity.from_address && 
+                  activity.from_address.toLowerCase() !== walletAddress.toLowerCase()) {
+                continue; // Skip - this activity doesn't belong to this user
+              }
+
               // Check if this exact activity already exists (same tx, user, type)
               const { data: existing } = await supabase
                 .from('activities')
