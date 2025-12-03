@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useWallet } from '@/hooks/useWallet';
-import { useWriteContract, useWaitForTransactionReceipt, useReadContract, useAccount } from 'wagmi';
+import { useWriteContract, useReadContract, useAccount, useBalance } from 'wagmi';
 import { formatEther } from 'viem';
 import { Loader2, Wallet, ArrowDownToLine } from 'lucide-react';
 import { NFT_COLLECTION_ABI } from '@/config/contracts';
@@ -22,11 +22,9 @@ export function CollectionWithdrawal({ contractAddress, collectionName, onWithdr
 
   const { writeContractAsync } = useWriteContract();
 
-  // Get contract balance
-  const { data: balance, refetch: refetchBalance } = useReadContract({
+  // Get contract balance using native balance query (works for all contracts)
+  const { data: balanceData, refetch: refetchBalance } = useBalance({
     address: contractAddress as `0x${string}`,
-    abi: NFT_COLLECTION_ABI,
-    functionName: 'getBalance',
   });
 
   // Get owner
@@ -37,8 +35,8 @@ export function CollectionWithdrawal({ contractAddress, collectionName, onWithdr
   });
 
   const isOwner = address && owner && address.toLowerCase() === (owner as string).toLowerCase();
-  const balanceInG = balance ? formatEther(balance as bigint) : '0';
-  const hasBalance = balance && (balance as bigint) > 0n;
+  const balanceInG = balanceData ? formatEther(balanceData.value) : '0';
+  const hasBalance = balanceData && balanceData.value > 0n;
 
   const handleWithdraw = async () => {
     if (!address || !isOwner) {
