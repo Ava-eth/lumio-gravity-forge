@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,8 +23,6 @@ import {
   Wallet,
 } from "lucide-react";
 import { useWallet } from "@/hooks/useWallet";
-import { useWriteContract, useAccount } from "wagmi";
-import { NFT_COLLECTION_ABI } from "@/config/contracts";
 import { ContractMetadataManager } from "./ContractMetadataManager";
 import { ContractWhitelistManager } from "./ContractWhitelistManager";
 import { MetadataFolderUpload } from "./MetadataFolderUpload";
@@ -34,15 +32,12 @@ import { CollectionWithdrawal } from "../contract/CollectionWithdrawal";
 export function ContractManagement() {
   const { toast } = useToast();
   const { address } = useWallet();
-  const { chain } = useAccount();
   const { contracts, isLoading } = useUserContracts();
   const { syncMetadata, isSyncing } = useSyncMetadata();
-  const { writeContractAsync } = useWriteContract();
   const [editingContract, setEditingContract] = useState<UserContract | null>(null);
   const [editForm, setEditForm] = useState({ name: "", symbol: "", display_image: "" });
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedContract, setSelectedContract] = useState<UserContract | null>(null);
-  const [isWithdrawingAll, setIsWithdrawingAll] = useState(false);
 
   const handleEdit = (contract: UserContract) => {
     setEditingContract(contract);
@@ -161,89 +156,32 @@ export function ContractManagement() {
             <Settings className="w-5 h-5" />
             Manage Contracts
           </CardTitle>
-          <div className="flex items-center gap-2">
-            <Button
-              onClick={() => {
-                contracts.forEach((contract) => {
-                  syncMetadata(contract.contract_address);
-                });
-              }}
-              disabled={isSyncing || contracts.length === 0}
-              size="sm"
-            >
-              {isSyncing ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Syncing...
-                </>
-              ) : (
-                <>
-                  <Database className="h-4 w-4 mr-2" />
-                  Sync All Metadata
-                </>
-              )}
-            </Button>
-            <Button
-              onClick={async () => {
-                // Withdraw all will call withdraw() on each collection the user owns.
-                // This will require a separate transaction per collection and will prompt the wallet per tx.
-                if (!address) {
-                  toast({
-                    title: "Wallet not connected",
-                    description: "Connect your wallet to withdraw funds",
-                    variant: "destructive",
-                  });
-                  return;
-                }
-
-                if (contracts.length === 0) return;
-
-                const confirmed = window.confirm(
-                  "Withdraw all funds from your collections? This will submit one transaction per collection and require multiple confirmations. Continue?",
-                );
-                if (!confirmed) return;
-
-                setIsWithdrawingAll(true);
-                for (const contract of contracts) {
-                  try {
-                    await writeContractAsync({
-                      address: contract.contract_address as `0x${string}`,
-                      abi: NFT_COLLECTION_ABI,
-                      functionName: "withdraw",
-                      account: address as `0x${string}`,
-                      chain: chain,
-                    });
-
-                    toast({
-                      title: "Withdraw submitted",
-                      description: `Withdraw called for ${contract.contract_name}`,
-                    });
-                  } catch (err: any) {
-                    console.error("Withdraw error for", contract.contract_address, err);
-                    const msg = err?.message || "Failed to withdraw";
-                    toast({
-                      title: `Withdraw failed: ${contract.contract_name}`,
-                      description: msg,
-                      variant: "destructive",
-                    });
-                    // continue with next contract
-                  }
-                }
-
-                setIsWithdrawingAll(false);
-              }}
-              disabled={contracts.length === 0 || isWithdrawingAll}
-              size="sm"
-              variant="outline"
-            >
-              {isWithdrawingAll ? "Withdrawing..." : "Withdraw All"}
-            </Button>
-          </div>
+          <Button
+            onClick={() => {
+              contracts.forEach((contract) => {
+                syncMetadata(contract.contract_address);
+              });
+            }}
+            disabled={isSyncing || contracts.length === 0}
+            size="sm"
+          >
+            {isSyncing ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Syncing...
+              </>
+            ) : (
+              <>
+                <Database className="h-4 w-4 mr-2" />
+                Sync All Metadata
+              </>
+            )}
+          </Button>
         </div>
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="list" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-4">
+          <TabsList className="grid w-full grid-cols-4 mb-4">
             <TabsTrigger value="list" className="flex items-center gap-2">
               <List className="w-4 h-4" />
               Contract List
@@ -255,6 +193,10 @@ export function ContractManagement() {
             <TabsTrigger value="whitelist" className="flex items-center gap-2">
               <Shield className="w-4 h-4" />
               Whitelist
+            </TabsTrigger>
+            <TabsTrigger value="funds" className="flex items-center gap-2">
+              <Wallet className="w-4 h-4" />
+              Funds
             </TabsTrigger>
           </TabsList>
 
@@ -366,6 +308,25 @@ export function ContractManagement() {
                 contractName={contract.contract_name}
               />
             ))}
+          </TabsContent>
+
+          {/* Funds Tab - Withdraw from individual collections */}
+          <TabsContent value="funds" className="space-y-4">
+            {contracts.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                No contracts found. Deploy a contract first.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {contracts.map((contract) => (
+                  <CollectionWithdrawal
+                    key={contract.contract_address}
+                    contractAddress={contract.contract_address}
+                    collectionName={contract.contract_name}
+                  />
+                ))}
+              </div>
+            )}
           </TabsContent>
         </Tabs>
 
