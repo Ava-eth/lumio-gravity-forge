@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -311,10 +311,19 @@ const { data: deployedCollections, refetch } = useReadContract({
     }
   };
 
-  // Auto-save when deployment confirmed
-  if (isConfirmed && deployedContractAddress && hash) {
-    handleDeploymentSuccess();
-  }
+  // Track if we've already saved this contract to prevent duplicate saves
+  const [savedContractAddress, setSavedContractAddress] = useState<string | null>(null);
+
+  // Auto-save when deployment confirmed - use useEffect for proper async handling
+  useEffect(() => {
+    const saveContract = async () => {
+      if (isConfirmed && deployedContractAddress && hash && savedContractAddress !== deployedContractAddress) {
+        setSavedContractAddress(deployedContractAddress); // Mark as being saved
+        await handleDeploymentSuccess();
+      }
+    };
+    saveContract();
+  }, [isConfirmed, deployedContractAddress, hash, savedContractAddress]);
 
   const resetForm = () => {
     setContractData({
