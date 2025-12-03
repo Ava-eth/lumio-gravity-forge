@@ -227,11 +227,11 @@ const { data: deployedCollections, refetch } = useReadContract({
         return;
       }
 
-      // Get user UUID from wallet address
+      // Get user UUID from wallet address (case-insensitive)
       const { data: userData, error: userError } = await supabase
         .from('users')
         .select('id')
-        .eq('wallet_address', address)
+        .ilike('wallet_address', address)
         .maybeSingle();
 
       if (userError || !userData) {
