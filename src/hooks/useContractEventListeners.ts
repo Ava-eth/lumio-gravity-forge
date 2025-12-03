@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { usePublicClient } from 'wagmi';
+import { usePublicClient, useAccount } from 'wagmi';
 import { parseAbiItem } from 'viem';
 import { useQueryClient } from '@tanstack/react-query';
 import { useActivityRecorder } from './useActivityRecorder';
@@ -20,6 +20,7 @@ import { toast } from 'sonner';
  */
 export function useContractEventListeners() {
   const publicClient = usePublicClient();
+  const { address: connectedAddress } = useAccount();
   const activityRecorder = useActivityRecorder();
   const queryClient = useQueryClient();
 
@@ -35,12 +36,16 @@ export function useContractEventListeners() {
         logs.forEach((log: any) => {
           const { collection, deployer, name, symbol } = log.args;
           
-          activityRecorder.recordDeploy({
-            collection_address: collection,
-            transaction_hash: log.transactionHash,
-            contract_name: `${name} (${symbol})`,
-            deployment_type: 'nft',
-          });
+          // Only record activity if the connected user is the deployer
+          // This prevents duplicate records when multiple users have the app open
+          if (connectedAddress && deployer?.toLowerCase() === connectedAddress.toLowerCase()) {
+            activityRecorder.recordDeploy({
+              collection_address: collection,
+              transaction_hash: log.transactionHash,
+              contract_name: `${name} (${symbol})`,
+              deployment_type: 'nft',
+            });
+          }
 
           toast.success(`Collection "${name}" deployed successfully!`);
         });
@@ -551,6 +556,7 @@ export function useStakingEventListener() {
  */
 export function useTokenFactoryEventListener() {
   const publicClient = usePublicClient();
+  const { address: connectedAddress } = useAccount();
   const activityRecorder = useActivityRecorder();
 
   useEffect(() => {
@@ -565,12 +571,16 @@ export function useTokenFactoryEventListener() {
         logs.forEach((log: any) => {
           const { token, creator, name, symbol, supply } = log.args;
           
-          activityRecorder.recordDeploy({
-            collection_address: token,
-            transaction_hash: log.transactionHash,
-            contract_name: `${name} (${symbol})`,
-            deployment_type: 'token',
-          });
+          // Only record activity if the connected user is the creator
+          // This prevents duplicate records when multiple users have the app open
+          if (connectedAddress && creator?.toLowerCase() === connectedAddress.toLowerCase()) {
+            activityRecorder.recordDeploy({
+              collection_address: token,
+              transaction_hash: log.transactionHash,
+              contract_name: `${name} (${symbol})`,
+              deployment_type: 'token',
+            });
+          }
           
           toast.success(`Token "${name}" (${symbol}) deployed successfully!`);
         });
