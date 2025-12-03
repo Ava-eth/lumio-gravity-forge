@@ -58,7 +58,7 @@ export function useMarketplaceEventListener() {
           .eq('activity_type', activityType)
           .eq('transaction_hash', transactionHash)
           .eq('collection_address', collectionAddress.toLowerCase())
-          .eq('token_id', tokenId.toString())
+          .eq('token_id', Number(tokenId))
           .limit(1);
         
         if (!error && data && data.length > 0) {
