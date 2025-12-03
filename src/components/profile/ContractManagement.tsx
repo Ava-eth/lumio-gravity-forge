@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +21,7 @@ import {
   Loader2,
   ArrowLeft,
   Wallet,
+  ImageIcon,
 } from "lucide-react";
 import { useWallet } from "@/hooks/useWallet";
 import { ContractMetadataManager } from "./ContractMetadataManager";
@@ -38,6 +39,41 @@ export function ContractManagement() {
   const [editForm, setEditForm] = useState({ name: "", symbol: "", display_image: "" });
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedContract, setSelectedContract] = useState<UserContract | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string>("");
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Upload image to Supabase Storage
+  const uploadImage = async (file: File): Promise<string> => {
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${crypto.randomUUID()}.${fileExt}`;
+    const filePath = `contracts/${fileName}`;
+    
+    const { error: uploadError } = await supabase.storage
+      .from('nft-images')
+      .upload(filePath, file);
+    
+    if (uploadError) throw uploadError;
+    
+    const { data: { publicUrl } } = supabase.storage
+      .from('nft-images')
+      .getPublicUrl(filePath);
+    
+    return publicUrl;
+  };
+
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setImageFile(file);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setImagePreview(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const handleEdit = (contract: UserContract) => {
     setEditingContract(contract);
@@ -46,6 +82,8 @@ export function ContractManagement() {
       symbol: contract.contract_symbol,
       display_image: contract.display_image || "",
     });
+    setImageFile(null);
+    setImagePreview(contract.display_image || "");
     setIsDialogOpen(true);
   };
 
@@ -53,6 +91,26 @@ export function ContractManagement() {
     if (!editingContract || !address) return;
 
     try {
+      let finalImageUrl = editForm.display_image;
+
+      // Upload image if file is selected
+      if (imageFile) {
+        setUploadingImage(true);
+        try {
+          finalImageUrl = await uploadImage(imageFile);
+          setEditForm(prev => ({ ...prev, display_image: finalImageUrl }));
+        } catch (error: any) {
+          toast({
+            title: "Image upload failed",
+            description: error.message || "Failed to upload image",
+            variant: "destructive",
+          });
+          setUploadingImage(false);
+          return;
+        }
+        setUploadingImage(false);
+      }
+
       // Get user ID first
       const { data: userData, error: userError } = await supabase
         .from("users")
@@ -69,7 +127,7 @@ export function ContractManagement() {
         .update({
           contract_name: editForm.name,
           contract_symbol: editForm.symbol,
-          display_image: editForm.display_image || null,
+          display_image: finalImageUrl || null,
           updated_at: new Date().toISOString(),
         })
         .eq("contract_address", editingContract.contract_address)
@@ -84,6 +142,8 @@ export function ContractManagement() {
 
       setIsDialogOpen(false);
       setEditingContract(null);
+      setImageFile(null);
+      setImagePreview("");
       window.location.reload(); // Refresh to show updates
     } catch (error: any) {
       toast({
@@ -357,11 +417,68 @@ export function ContractManagement() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="display-image">Display Image URL</Label>
+                <Label>Display Image</Label>
+                
+                {/* Image Preview */}
+                {(imagePreview || editForm.display_image) && (
+                  <div className="relative w-full h-32 rounded-lg overflow-hidden border border-border bg-muted">
+                    <img
+                      src={imagePreview || editForm.display_image}
+                      alt="Preview"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
+                
+                {/* Upload Button */}
+                <div className="flex gap-2">
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleImageSelect}
+                    accept="image/*"
+                    className="hidden"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="flex-1"
+                  >
+                    <ImageIcon className="w-4 h-4 mr-2" />
+                    {imageFile ? "Change Image" : "Upload Image"}
+                  </Button>
+                  {imageFile && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setImageFile(null);
+                        setImagePreview(editingContract?.display_image || "");
+                      }}
+                    >
+                      Clear
+                    </Button>
+                  )}
+                </div>
+                
+                {/* Or enter URL */}
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <span className="flex-1 border-t border-border"></span>
+                  <span>or enter URL</span>
+                  <span className="flex-1 border-t border-border"></span>
+                </div>
+                
                 <Input
                   id="display-image"
                   value={editForm.display_image}
-                  onChange={(e) => setEditForm({ ...editForm, display_image: e.target.value })}
+                  onChange={(e) => {
+                    setEditForm({ ...editForm, display_image: e.target.value });
+                    setImageFile(null);
+                    setImagePreview(e.target.value);
+                  }}
                   placeholder="https://example.com/image.jpg"
                 />
                 <p className="text-xs text-muted-foreground">
@@ -372,7 +489,16 @@ export function ContractManagement() {
                 <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button onClick={handleUpdate}>Update Contract</Button>
+                <Button onClick={handleUpdate} disabled={uploadingImage}>
+                  {uploadingImage ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Uploading...
+                    </>
+                  ) : (
+                    "Update Contract"
+                  )}
+                </Button>
               </div>
             </div>
           </DialogContent>
