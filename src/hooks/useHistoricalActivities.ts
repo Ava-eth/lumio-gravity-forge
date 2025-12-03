@@ -252,7 +252,7 @@ export function useHistoricalActivities(walletAddress?: string) {
 
         if (!isMounted) return;
 
-        // Batch insert with conflict handling (upsert on transaction_hash)
+        // Batch insert with duplicate checking
         if (activitiesToInsert.length > 0) {
           console.log(`💾 Inserting ${activitiesToInsert.length} activities...`);
 
@@ -261,16 +261,28 @@ export function useHistoricalActivities(walletAddress?: string) {
           for (let i = 0; i < activitiesToInsert.length; i += chunkSize) {
             const chunk = activitiesToInsert.slice(i, i + chunkSize);
 
-            const { error } = await supabase
-              .from('activities')
-              .upsert(chunk, {
-                onConflict: 'transaction_hash',
-                ignoreDuplicates: true, // Skip if already exists
-              });
+            // Insert each activity individually, checking for duplicates first
+            for (const activity of chunk) {
+              // Check if this exact activity already exists (same tx, user, type)
+              const { data: existing } = await supabase
+                .from('activities')
+                .select('id')
+                .eq('transaction_hash', activity.transaction_hash || '')
+                .eq('user_id', activity.user_id)
+                .eq('activity_type', activity.activity_type)
+                .limit(1);
 
-            if (error && error.code !== '23505') {
-              // Ignore unique constraint violations
-              console.error('Error inserting activities chunk:', error);
+              if (existing && existing.length > 0) {
+                continue; // Skip duplicates
+              }
+
+              const { error } = await supabase
+                .from('activities')
+                .insert(activity);
+
+              if (error && error.code !== '23505') {
+                console.error('Error inserting activity:', error);
+              }
             }
           }
 
