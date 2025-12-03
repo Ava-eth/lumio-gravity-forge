@@ -1361,55 +1361,44 @@ export type Database = {
       spotlight_items: {
         Row: {
           button_text: string | null
-          collection_id: string | null
           created_at: string
           description: string | null
           id: string
-          image_url: string | null
+          image_url: string
           is_active: boolean
           priority: number
-          target_url: string | null
-          title: string | null
-          type: string
+          subtitle: string | null
+          target_url: string
+          title: string
           updated_at: string
         }
         Insert: {
           button_text?: string | null
-          collection_id?: string | null
           created_at?: string
           description?: string | null
           id?: string
-          image_url?: string | null
+          image_url: string
           is_active?: boolean
           priority?: number
-          target_url?: string | null
-          title?: string | null
-          type: string
+          subtitle?: string | null
+          target_url: string
+          title: string
           updated_at?: string
         }
         Update: {
           button_text?: string | null
-          collection_id?: string | null
           created_at?: string
           description?: string | null
           id?: string
-          image_url?: string | null
+          image_url?: string
           is_active?: boolean
           priority?: number
-          target_url?: string | null
-          title?: string | null
-          type?: string
+          subtitle?: string | null
+          target_url?: string
+          title?: string
           updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "spotlight_items_collection_id_fkey"
-            columns: ["collection_id"]
-            isOneToOne: false
-            referencedRelation: "user_contracts"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       support_messages: {
         Row: {

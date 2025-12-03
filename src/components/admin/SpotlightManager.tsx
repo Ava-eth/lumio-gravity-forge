@@ -9,46 +9,24 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Trash2, Star, Search } from "lucide-react";
+import { Plus, Trash2, Star, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export function SpotlightManager() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
-  const [selectedCollection, setSelectedCollection] = useState("");
-  const [searchTerm, setSearchTerm] = useState("");
-  const [priority, setPriority] = useState(100);
-  const [spotlightType, setSpotlightType] = useState<"collection" | "advertisement">("collection");
   
-  // Advertisement fields
-  const [customTitle, setCustomTitle] = useState("");
-  const [customDescription, setCustomDescription] = useState("");
-  const [customImage, setCustomImage] = useState("");
-  const [customButtonText, setCustomButtonText] = useState("");
+  // Form fields
+  const [title, setTitle] = useState("");
+  const [subtitle, setSubtitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [buttonText, setButtonText] = useState("Learn More");
   const [targetUrl, setTargetUrl] = useState("");
-  const [imageInputType, setImageInputType] = useState<"url" | "file">("url");
+  const [priority, setPriority] = useState(100);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
-
-  // Fetch user contracts for search
-  const { data: userContracts = [] } = useQuery({
-    queryKey: ['all-user-contracts', searchTerm],
-    queryFn: async () => {
-      let query = supabase
-        .from('user_contracts')
-        .select('*, users!user_contracts_user_id_fkey(display_name, wallet_address)')
-        .order('deployed_at', { ascending: false });
-      
-      if (searchTerm) {
-        query = query.or(`contract_address.ilike.%${searchTerm}%,contract_name.ilike.%${searchTerm}%`);
-      }
-      
-      const { data, error } = await query.limit(50);
-      if (error) throw error;
-      return data;
-    },
-    enabled: searchTerm.length > 2
-  });
 
   // Fetch spotlight items
   const { data: spotlightItems = [] } = useQuery({
@@ -56,26 +34,7 @@ export function SpotlightManager() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('spotlight_items')
-        .select(`
-          id,
-          type,
-          priority,
-          title,
-          description,
-          image_url,
-          button_text,
-          target_url,
-          user_contracts!spotlight_items_collection_id_fkey (
-            id,
-            contract_name,
-            contract_address,
-            display_image,
-            users!user_contracts_user_id_fkey (
-              display_name,
-              wallet_address
-            )
-          )
-        `)
+        .select('*')
         .eq('is_active', true)
         .order('priority', { ascending: false });
       
@@ -84,47 +43,65 @@ export function SpotlightManager() {
     }
   });
 
+  // Upload image to R2 via Supabase Storage
+  const uploadImage = async (file: File): Promise<string> => {
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${crypto.randomUUID()}.${fileExt}`;
+    const filePath = `spotlight/${fileName}`;
+    
+    const { error: uploadError } = await supabase.storage
+      .from('nft-images')
+      .upload(filePath, file);
+    
+    if (uploadError) throw uploadError;
+    
+    const { data: { publicUrl } } = supabase.storage
+      .from('nft-images')
+      .getPublicUrl(filePath);
+    
+    return publicUrl;
+  };
+
   // Add spotlight item
   const addMutation = useMutation({
     mutationFn: async () => {
-      if (spotlightType === "collection") {
-        if (!selectedCollection) {
-          throw new Error("Please select a collection");
-        }
-        
-        const { error } = await supabase
-          .from('spotlight_items')
-          .insert({
-            type: 'collection',
-            collection_id: selectedCollection,
-            priority: priority
-          });
-        
-        if (error) throw error;
-      } else {
-        // Advertisement
-        if (!customTitle || !customImage || !targetUrl) {
-          throw new Error("Please provide title, image, and URL for advertisement");
-        }
-        
-        const { error } = await supabase
-          .from('spotlight_items')
-          .insert({
-            type: 'advertisement',
-            title: customTitle,
-            description: customDescription || null,
-            image_url: customImage,
-            button_text: customButtonText || null,
-            target_url: targetUrl,
-            priority: priority
-          });
-        
-        if (error) throw error;
+      if (!title || !targetUrl) {
+        throw new Error("Title and Target URL are required");
       }
+
+      let imageUrl = imagePreview;
+      
+      // Upload image if file is selected
+      if (imageFile) {
+        setUploadingImage(true);
+        try {
+          imageUrl = await uploadImage(imageFile);
+        } finally {
+          setUploadingImage(false);
+        }
+      }
+
+      if (!imageUrl) {
+        throw new Error("Image is required");
+      }
+      
+      const { error } = await supabase
+        .from('spotlight_items')
+        .insert({
+          title,
+          subtitle: subtitle || null,
+          description: description || null,
+          image_url: imageUrl,
+          button_text: buttonText || 'Learn More',
+          target_url: targetUrl,
+          priority
+        });
+      
+      if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['spotlight-items-admin'] });
-      queryClient.invalidateQueries({ queryKey: ['spotlight-collections'] });
+      queryClient.invalidateQueries({ queryKey: ['spotlight-items'] });
       toast({ title: "Added to spotlight" });
       setIsOpen(false);
       resetForm();
@@ -150,7 +127,7 @@ export function SpotlightManager() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['spotlight-items-admin'] });
-      queryClient.invalidateQueries({ queryKey: ['spotlight-collections'] });
+      queryClient.invalidateQueries({ queryKey: ['spotlight-items'] });
       toast({ title: "Removed from spotlight" });
     },
     onError: () => {
@@ -161,46 +138,27 @@ export function SpotlightManager() {
     }
   });
 
-  const handleImageUpload = async (file: File) => {
-    setUploadingImage(true);
-    try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `spotlight-${Date.now()}.${fileExt}`;
-      const filePath = `spotlight/${fileName}`;
-      
-      const { error: uploadError } = await supabase.storage
-        .from('nft-images')
-        .upload(filePath, file);
-      
-      if (uploadError) throw uploadError;
-      
-      const { data: { publicUrl } } = supabase.storage
-        .from('nft-images')
-        .getPublicUrl(filePath);
-      
-      setCustomImage(publicUrl);
-      toast({ title: "Image uploaded successfully" });
-    } catch (error) {
-      toast({
-        title: "Failed to upload image",
-        variant: "destructive"
-      });
-    } finally {
-      setUploadingImage(false);
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setImageFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
     }
   };
 
   const resetForm = () => {
-    setSelectedCollection("");
-    setSearchTerm("");
-    setPriority(100);
-    setSpotlightType("collection");
-    setCustomTitle("");
-    setCustomDescription("");
-    setCustomImage("");
-    setCustomButtonText("");
+    setTitle("");
+    setSubtitle("");
+    setDescription("");
+    setButtonText("Learn More");
     setTargetUrl("");
-    setImageInputType("url");
+    setPriority(100);
+    setImageFile(null);
+    setImagePreview("");
   };
 
   return (
@@ -210,7 +168,7 @@ export function SpotlightManager() {
           <div>
             <CardTitle>Spotlight Management</CardTitle>
             <CardDescription>
-              Manage featured collections and advertisements in the spotlight section
+              Manage featured content in the spotlight carousel section
             </CardDescription>
           </div>
           <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -225,30 +183,77 @@ export function SpotlightManager() {
                 <DialogTitle>Add to Spotlight</DialogTitle>
               </DialogHeader>
               <div className="space-y-4">
-                {/* Spotlight Type Toggle */}
                 <div>
-                  <Label>Spotlight Type</Label>
-                  <div className="flex gap-2 mt-2">
-                    <Button
-                      type="button"
-                      variant={spotlightType === "collection" ? "default" : "outline"}
-                      onClick={() => setSpotlightType("collection")}
-                      className="flex-1"
-                    >
-                      Collection
-                    </Button>
-                    <Button
-                      type="button"
-                      variant={spotlightType === "advertisement" ? "default" : "outline"}
-                      onClick={() => setSpotlightType("advertisement")}
-                      className="flex-1"
-                    >
-                      Advertisement
-                    </Button>
-                  </div>
+                  <Label>Title *</Label>
+                  <Input
+                    placeholder="The Shard Awakening"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="mt-2"
+                  />
                 </div>
 
-                {/* Priority */}
+                <div>
+                  <Label>Subtitle</Label>
+                  <Input
+                    placeholder="By Lumio Team"
+                    value={subtitle}
+                    onChange={(e) => setSubtitle(e.target.value)}
+                    className="mt-2"
+                  />
+                </div>
+
+                <div>
+                  <Label>Description</Label>
+                  <Textarea
+                    placeholder="Exclusive NFT collection featuring 100 unique shards"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    className="mt-2"
+                    rows={3}
+                  />
+                </div>
+
+                <div>
+                  <Label>Image *</Label>
+                  <Input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageChange}
+                    className="mt-2"
+                  />
+                  {imagePreview && (
+                    <img 
+                      src={imagePreview} 
+                      alt="Preview" 
+                      className="mt-2 w-full h-32 object-cover rounded"
+                    />
+                  )}
+                </div>
+
+                <div>
+                  <Label>Button Text</Label>
+                  <Input
+                    placeholder="Learn More"
+                    value={buttonText}
+                    onChange={(e) => setButtonText(e.target.value)}
+                    className="mt-2"
+                  />
+                </div>
+
+                <div>
+                  <Label>Target URL *</Label>
+                  <Input
+                    placeholder="/collection/0x... or https://..."
+                    value={targetUrl}
+                    onChange={(e) => setTargetUrl(e.target.value)}
+                    className="mt-2"
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Internal links start with / or external with https://
+                  </p>
+                </div>
+
                 <div>
                   <Label>Priority (higher = more prominent)</Label>
                   <Input
@@ -260,131 +265,21 @@ export function SpotlightManager() {
                   />
                 </div>
 
-                {/* Conditional Fields */}
-                {spotlightType === "collection" ? (
-                  <div>
-                    <Label>Search Collection</Label>
-                    <div className="relative mt-2">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        placeholder="Search by contract address or name..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="pl-9"
-                      />
-                    </div>
-                    {searchTerm.length > 2 && userContracts.length > 0 && (
-                      <div className="mt-2 max-h-60 overflow-y-auto border rounded-md">
-                        {userContracts.map((contract: any) => (
-                          <div
-                            key={contract.id}
-                            className="p-3 hover:bg-muted cursor-pointer border-b last:border-0"
-                            onClick={() => {
-                              setSelectedCollection(contract.id);
-                              setSearchTerm(contract.contract_name);
-                            }}
-                          >
-                            <div className="font-medium">{contract.contract_name}</div>
-                            <div className="text-xs text-muted-foreground font-mono">
-                              {contract.contract_address}
-                            </div>
-                            <div className="text-xs text-muted-foreground">
-                              By: {contract.users?.display_name || 'Unknown'}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <>
-                    <div>
-                      <Label>Title *</Label>
-                      <Input
-                        placeholder="Advertisement title"
-                        value={customTitle}
-                        onChange={(e) => setCustomTitle(e.target.value)}
-                        className="mt-2"
-                      />
-                    </div>
-                    <div>
-                      <Label>Description</Label>
-                      <Textarea
-                        placeholder="Advertisement description"
-                        value={customDescription}
-                        onChange={(e) => setCustomDescription(e.target.value)}
-                        className="mt-2"
-                        rows={3}
-                      />
-                    </div>
-                    <div>
-                      <Label>Image *</Label>
-                      <div className="flex gap-2 mt-2 mb-2">
-                        <Button
-                          type="button"
-                          variant={imageInputType === "url" ? "default" : "outline"}
-                          onClick={() => setImageInputType("url")}
-                          size="sm"
-                        >
-                          URL
-                        </Button>
-                        <Button
-                          type="button"
-                          variant={imageInputType === "file" ? "default" : "outline"}
-                          onClick={() => setImageInputType("file")}
-                          size="sm"
-                        >
-                          Upload
-                        </Button>
-                      </div>
-                      {imageInputType === "url" ? (
-                        <Input
-                          placeholder="https://..."
-                          value={customImage}
-                          onChange={(e) => setCustomImage(e.target.value)}
-                        />
-                      ) : (
-                        <Input
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) handleImageUpload(file);
-                          }}
-                          disabled={uploadingImage}
-                        />
-                      )}
-                      {customImage && (
-                        <img src={customImage} alt="Preview" className="mt-2 w-full h-32 object-cover rounded" />
-                      )}
-                    </div>
-                    <div>
-                      <Label>Button Text</Label>
-                      <Input
-                        placeholder="Learn More"
-                        value={customButtonText}
-                        onChange={(e) => setCustomButtonText(e.target.value)}
-                        className="mt-2"
-                      />
-                    </div>
-                    <div>
-                      <Label>Target URL *</Label>
-                      <Input
-                        placeholder="https://..."
-                        value={targetUrl}
-                        onChange={(e) => setTargetUrl(e.target.value)}
-                        className="mt-2"
-                      />
-                    </div>
-                  </>
-                )}
-
                 <Button
                   onClick={() => addMutation.mutate()}
-                  disabled={addMutation.isPending}
+                  disabled={addMutation.isPending || uploadingImage}
                   className="w-full"
                 >
-                  {addMutation.isPending ? "Adding..." : "Add to Spotlight"}
+                  {uploadingImage ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Uploading Image...
+                    </>
+                  ) : addMutation.isPending ? (
+                    "Adding..."
+                  ) : (
+                    "Add to Spotlight"
+                  )}
                 </Button>
               </div>
             </DialogContent>
@@ -395,8 +290,9 @@ export function SpotlightManager() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Type</TableHead>
+              <TableHead>Image</TableHead>
               <TableHead>Title</TableHead>
+              <TableHead>Subtitle</TableHead>
               <TableHead>Priority</TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
@@ -405,16 +301,14 @@ export function SpotlightManager() {
             {spotlightItems.map((item: any) => (
               <TableRow key={item.id}>
                 <TableCell>
-                  <Badge variant={item.type === 'collection' ? 'default' : 'secondary'}>
-                    {item.type}
-                  </Badge>
+                  <img 
+                    src={item.image_url} 
+                    alt={item.title} 
+                    className="w-16 h-16 object-cover rounded"
+                  />
                 </TableCell>
-                <TableCell>
-                  {item.type === 'collection' 
-                    ? item.user_contracts?.contract_name || 'Unknown'
-                    : item.title
-                  }
-                </TableCell>
+                <TableCell className="font-medium">{item.title}</TableCell>
+                <TableCell className="text-muted-foreground">{item.subtitle || '-'}</TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1">
                     <Star className="h-3 w-3 text-yellow-500" />
