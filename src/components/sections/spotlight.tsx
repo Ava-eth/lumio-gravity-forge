@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useSpotlightItems } from "@/hooks/useSpotlightCollections";
 import { useNavigate } from "react-router-dom";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function Spotlight() {
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -51,9 +52,16 @@ export function Spotlight() {
 
   if (isLoading) {
     return (
-      <section className="container px-4 mx-auto py-6">
-        <div className="flex items-center justify-center py-12">
-          <div className="animate-pulse text-muted-foreground">Loading spotlight...</div>
+      <section className="container px-3 sm:px-4 mx-auto pt-1 pb-4 sm:pb-6">
+        <div className="relative rounded-xl sm:rounded-2xl overflow-hidden">
+          <Skeleton className="aspect-[16/9] sm:aspect-[21/9] md:aspect-[3/1] w-full" />
+          {/* Shimmer overlay content placeholders */}
+          <div className="absolute bottom-0 left-0 right-0 p-4 sm:p-6 md:p-8 lg:p-10">
+            <Skeleton className="h-5 w-20 rounded-full mb-3" />
+            <Skeleton className="h-8 sm:h-10 md:h-12 w-3/4 max-w-md mb-2" />
+            <Skeleton className="h-4 sm:h-5 w-1/2 max-w-xs mb-4" />
+            <Skeleton className="h-10 sm:h-12 w-32 rounded-lg" />
+          </div>
         </div>
       </section>
     );
