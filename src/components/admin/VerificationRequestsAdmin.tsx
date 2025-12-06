@@ -149,7 +149,7 @@ export function VerificationRequestsAdmin() {
             .from('collection_verification_requests')
             .update({
               status: 'verified',
-              verified_on_chain_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
             })
             .eq('id', selectedRequest.id);
 
@@ -232,7 +232,7 @@ export function VerificationRequestsAdmin() {
         .from('collection_verification_requests')
         .update({
           status: 'verified',
-          verified_on_chain_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
         })
         .eq('id', request.id);
 
