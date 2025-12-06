@@ -162,9 +162,9 @@ export async function getCurrentBlockNumber(): Promise<bigint> {
 }
 
 /**
- * Estimate blocks for a time range (Gravity: ~2 second blocks)
+ * Estimate blocks for a time range (Gravity: ~3 second blocks)
  */
 export function estimateBlocksForTimeRange(hours: number): number {
-  const blocksPerHour = 1800; // 3600 seconds / 2 seconds per block
+  const blocksPerHour = 1200; // 3600 seconds / 3 seconds per block
   return hours * blocksPerHour;
 }
