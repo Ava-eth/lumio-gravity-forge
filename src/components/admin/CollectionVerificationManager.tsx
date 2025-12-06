@@ -202,36 +202,24 @@ export default function CollectionVerificationManager() {
   const handleStatusUpdate = async (requestId: string, status: 'approved' | 'rejected' | 'verified') => {
     console.log('📝 [handleStatusUpdate] Called with:', { requestId, status });
     
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      console.error('❌ [handleStatusUpdate] No authenticated user found');
-      return;
-    }
-    console.log('📝 [handleStatusUpdate] User authenticated:', user.id);
-
-    const { data: userData } = await supabase
-      .from('users')
-      .select('wallet_address')
-      .eq('id', user.id)
-      .single();
-
-    if (!userData?.wallet_address) {
-      console.error('❌ [handleStatusUpdate] No wallet address found for user');
+    // Use connected wallet address directly instead of requiring Supabase auth
+    if (!address) {
+      console.error('❌ [handleStatusUpdate] No wallet connected');
       toast({
         title: "Error",
-        description: "Could not find wallet address",
+        description: "Please connect your wallet",
         variant: "destructive",
       });
       return;
     }
-    console.log('📝 [handleStatusUpdate] Wallet address found:', userData.wallet_address);
+    console.log('📝 [handleStatusUpdate] Using connected wallet:', address);
     console.log('📝 [handleStatusUpdate] Calling mutation with contract:', selectedRequest?.contract_address);
 
     updateStatusMutation.mutate({
       requestId,
       status,
       notes: adminNotes,
-      reviewerWallet: userData.wallet_address,
+      reviewerWallet: address,
       contractAddress: selectedRequest?.contract_address || rejectRequest?.contract_address || ''
     });
   };
