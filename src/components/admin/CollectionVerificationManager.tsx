@@ -70,16 +70,16 @@ export default function CollectionVerificationManager() {
       contractAddress
     }: { 
       requestId: string; 
-      status: 'approved' | 'rejected';
+      status: 'approved' | 'rejected' | 'verified';
       notes: string;
       reviewerWallet: string;
       contractAddress: string;
     }) => {
-      // Update verification request status
+      // Update verification request status to 'verified' since blockchain tx already succeeded
       const { error: requestError } = await supabase
         .from('collection_verification_requests')
         .update({
-          status,
+          status: 'verified', // Always set to verified after blockchain success
           admin_notes: notes,
           reviewed_at: new Date().toISOString(),
           reviewed_by_wallet: reviewerWallet
@@ -88,8 +88,8 @@ export default function CollectionVerificationManager() {
 
       if (requestError) throw requestError;
 
-      // If approved, update user_contracts to set is_verified = true
-      if (status === 'approved') {
+      // If approved/verified, update user_contracts to set is_verified = true
+      if (status === 'approved' || status === 'verified') {
         const { error: contractError } = await supabase
           .from('user_contracts')
           .update({ is_verified: true })
@@ -101,7 +101,7 @@ export default function CollectionVerificationManager() {
         }
       }
 
-      return { status };
+      return { status: 'verified' };
     },
     onSuccess: (data) => {
       // Invalidate all verification-requests queries (all status filters)
