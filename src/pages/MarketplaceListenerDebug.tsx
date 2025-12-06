@@ -638,23 +638,23 @@ export default function MarketplaceListenerDebug() {
       addLog(`📡 Fetching events from block ${fromBlock} to ${currentBlock} (500 blocks)`);
       addLog(`📍 OpenMarket address: ${OPEN_MARKET_CONFIG.address}`);
       
-      // Fetch all event types with timeout
+      // Fetch all event types with timeout - using CORRECT TheOpenMarket event signatures
       const fetchPromise = Promise.all([
         publicClient.getLogs({
           address: OPEN_MARKET_CONFIG.address,
-          event: parseAbiItem('event ItemListed(uint256 indexed itemId, address indexed collection, uint256 indexed tokenId, address seller, uint256 price, bool isAuction)'),
+          event: parseAbiItem('event Listed(address indexed seller, address indexed token, uint256 indexed tokenId, address payToken, uint256 pricePerUnit, uint256 amount, uint256 expiresAt)'),
           fromBlock,
           toBlock: currentBlock,
         }),
         publicClient.getLogs({
           address: OPEN_MARKET_CONFIG.address,
-          event: parseAbiItem('event ItemSold(uint256 indexed itemId, address indexed collection, uint256 indexed tokenId, address seller, address buyer, uint256 price)'),
+          event: parseAbiItem('event Bought(address indexed buyer, address indexed token, uint256 indexed tokenId, address payToken, uint256 totalPrice, uint256 quantity)'),
           fromBlock,
           toBlock: currentBlock,
         }),
         publicClient.getLogs({
           address: OPEN_MARKET_CONFIG.address,
-          event: parseAbiItem('event ItemDelisted(uint256 indexed itemId, address indexed collection, uint256 indexed tokenId, address seller)'),
+          event: parseAbiItem('event Canceled(address indexed seller, uint256 indexed listId)'),
           fromBlock,
           toBlock: currentBlock,
         }),
@@ -665,34 +665,34 @@ export default function MarketplaceListenerDebug() {
         setTimeout(() => reject(new Error('Scan timed out after 30s')), 30000)
       );
       
-      const [listedLogs, soldLogs, delistedLogs] = await Promise.race([
+      const [listedLogs, soldLogs, canceledLogs] = await Promise.race([
         fetchPromise,
         timeoutPromise
       ]) as any;
       
-      addLog(`✅ Found ${listedLogs.length} ItemListed, ${soldLogs.length} ItemSold, ${delistedLogs.length} ItemDelisted events`);
+      addLog(`✅ Found ${listedLogs.length} Listed, ${soldLogs.length} Bought, ${canceledLogs.length} Canceled events`);
       
       if (listedLogs.length > 0) {
         const event = listedLogs[0];
-        addLog(`📝 Listed: Collection ${event.args.collection}, Token #${event.args.tokenId}, Price ${formatEther(event.args.price)} G`);
+        addLog(`📝 Listed: Collection ${event.args.token}, Token #${event.args.tokenId}, Price ${formatEther(event.args.pricePerUnit)} G`);
         addLog(`   Block: ${event.blockNumber}, TxHash: ${event.transactionHash}`);
       }
       
       if (soldLogs.length > 0) {
         const event = soldLogs[0];
-        addLog(`📝 Sold: Collection ${event.args.collection}, Token #${event.args.tokenId}, Price ${formatEther(event.args.price)} G`);
+        addLog(`📝 Bought: Collection ${event.args.token}, Token #${event.args.tokenId}, Price ${formatEther(event.args.totalPrice)} G`);
         addLog(`   Block: ${event.blockNumber}, TxHash: ${event.transactionHash}`);
       }
       
-      if (delistedLogs.length > 0) {
-        const event = delistedLogs[0];
-        addLog(`📝 Delisted: Collection ${event.args.collection}, Token #${event.args.tokenId}`);
+      if (canceledLogs.length > 0) {
+        const event = canceledLogs[0];
+        addLog(`📝 Canceled: ListID ${event.args.listId}, Seller ${event.args.seller}`);
         addLog(`   Block: ${event.blockNumber}, TxHash: ${event.transactionHash}`);
       }
       
-      if (listedLogs.length === 0 && soldLogs.length === 0 && delistedLogs.length === 0) {
+      if (listedLogs.length === 0 && soldLogs.length === 0 && canceledLogs.length === 0) {
         addLog('⚠️ No events found in last 500 blocks');
-        addLog('💡 Your transactions might be older. Try checking the transaction hash on Gravity Explorer.');
+        addLog('💡 Your transactions might be older. Try "Scan Range" with a custom block range.');
       }
     } catch (error: any) {
       addLog(`❌ Error: ${error.message}`);
@@ -716,121 +716,6 @@ export default function MarketplaceListenerDebug() {
       if (data && data.length > 0) {
         addLog(`📝 Latest item: ${JSON.stringify(data[0], null, 2)}`);
       }
-    }
-  };
-
-  const syncLumioListings = async () => {
-    setIsScanning(true);
-    addLog('🏭 Starting Lumio Marketplace sync...');
-    
-    const COLLECTION_ADDRESS = '0x74316De712D9db0Eb8C2f247fF7689154DEF6C7b'; // The Shard Awakening Begins...
-    
-    const activeListings = [
-      { tokenId: 1, price: '2000', seller: '0x1E57Cf8199d36Ce05432cd487557b764693B9c8C' },
-      { tokenId: 3, price: '1000', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
-      { tokenId: 4, price: '1000', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
-      { tokenId: 5, price: '1000', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
-      { tokenId: 6, price: '1000', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
-      { tokenId: 7, price: '800', seller: '0xb38d03Ec41c4381aA8dF782903901ef1146dAda7' },
-      { tokenId: 31, price: '10000', seller: '0xA02549cD0b2ED268dAB4B1D8e98Bb6F4a076262B' },
-      { tokenId: 39, price: '10000', seller: '0xA82eB7116E2b3117be7Ef111fe8e71197Fda2FC7' },
-      { tokenId: 43, price: '750', seller: '0x89c8882bCa9D8E9b86a2290A686E5d53f5A265bE' },
-    ];
-
-    try {
-      // Step 1: Reset
-      addLog('📊 Step 1: Resetting Shard Awakening NFTs to is_listed=false...');
-      const { error: resetError } = await supabase
-        .from('nft_metadata')
-        .update({ is_listed: false, price: null })
-        .eq('collection_address', COLLECTION_ADDRESS.toLowerCase());
-
-      if (resetError) {
-        addLog(`❌ Reset error: ${resetError.message}`);
-      } else {
-        addLog('✅ Reset complete');
-      }
-
-      // Step 2: Update listings
-      addLog('📝 Step 2: Updating 9 active listings...');
-      let successCount = 0;
-
-      for (const listing of activeListings) {
-        addLog(`   Token #${listing.tokenId} - ${listing.price} G by ${listing.seller.slice(0, 10)}...`);
-        
-        // First check if row exists (cast to text for PostgREST compatibility)
-        const { data: existing } = await supabase
-          .from('nft_metadata')
-          .select('id')
-          .eq('collection_address', COLLECTION_ADDRESS.toLowerCase())
-          .eq('token_id', Number(listing.tokenId))
-          .maybeSingle();
-
-        if (existing) {
-          // Update existing row (don't use .select() to avoid nft_commissions error)
-          const { error } = await supabase
-            .from('nft_metadata')
-            .update({
-              is_listed: true,
-              price: Number(listing.price),
-              owner_address: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(),
-              updated_at: new Date().toISOString(),
-            })
-            .eq('collection_address', COLLECTION_ADDRESS.toLowerCase())
-            .eq('token_id', Number(listing.tokenId));
-
-          if (error) {
-            addLog(`      ❌ Update error: ${error.message}`);
-          } else {
-            addLog(`      ✅ Updated! DB trigger will populate marketplace_items`);
-            successCount++;
-          }
-        } else {
-          // Insert new row
-          addLog(`      ⚠️  No matching row - creating new entry...`);
-          
-          const { error: insertError } = await supabase
-            .from('nft_metadata')
-            .insert([{
-              collection_address: COLLECTION_ADDRESS.toLowerCase(),
-              token_id: Number(listing.tokenId),
-              is_listed: true,
-              price: Number(listing.price),
-              owner_address: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(),
-              created_at: new Date().toISOString(),
-              updated_at: new Date().toISOString(),
-            }]);
-
-          if (insertError) {
-            addLog(`      ❌ Insert error: ${insertError.message}`);
-          } else {
-            addLog(`      ✅ Inserted!`);
-            successCount++;
-          }
-        }
-      }
-
-      // Step 3: Verify
-      addLog('🔍 Verifying...');
-      const { data: verifyData } = await supabase
-        .from('nft_metadata')
-        .select('token_id, price')
-        .eq('collection_address', COLLECTION_ADDRESS.toLowerCase())
-        .eq('is_listed', true)
-        .order('token_id');
-
-      addLog(`✅ Successfully synced: ${successCount}/9`);
-      addLog(`✅ Found ${verifyData?.length || 0} listed NFTs in nft_metadata`);
-      verifyData?.forEach((nft: any) => {
-        addLog(`   Token #${nft.token_id}: ${nft.price} G`);
-      });
-      
-      addLog('🎉 DONE! Database is now in sync with blockchain');
-      addLog('   Event listener will keep it updated automatically');
-    } catch (error: any) {
-      addLog(`❌ Error: ${error.message}`);
-    } finally {
-      setIsScanning(false);
     }
   };
 
@@ -884,16 +769,6 @@ export default function MarketplaceListenerDebug() {
               )}
             </Button>
             <Button onClick={checkDatabase} variant="outline">Check Database</Button>
-            <Button onClick={syncLumioListings} disabled={isScanning} variant="secondary">
-              {isScanning ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  Syncing...
-                </>
-              ) : (
-                '🏭 Sync Lumio Listings (9 NFTs)'
-              )}
-            </Button>
             <Button onClick={clearLocalStorage} variant="destructive">Clear & Rescan</Button>
           </div>
 
@@ -968,6 +843,22 @@ export default function MarketplaceListenerDebug() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
+          {/* API Key Status */}
+          <div className="flex items-center gap-2 text-sm">
+            <span className="text-muted-foreground">API Key Status:</span>
+            {import.meta.env.VITE_INDEXER_API_KEY ? (
+              <span className="flex items-center gap-1 text-green-600">
+                <CheckCircle2 className="h-4 w-4" />
+                Configured
+              </span>
+            ) : (
+              <span className="flex items-center gap-1 text-red-600">
+                <XCircle className="h-4 w-4" />
+                Missing VITE_INDEXER_API_KEY
+              </span>
+            )}
+          </div>
+
           {/* Auto-Sync Toggle */}
           <div className="flex items-center justify-between border rounded-lg p-4 bg-muted/50">
             <div className="space-y-1">
