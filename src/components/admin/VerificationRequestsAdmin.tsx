@@ -144,6 +144,19 @@ export function VerificationRequestsAdmin() {
             chain: gravityChain,
           });
 
+          // Update status to 'verified' after successful on-chain verification
+          const { error: updateError } = await supabase
+            .from('collection_verification_requests')
+            .update({
+              status: 'verified',
+              verified_on_chain_at: new Date().toISOString(),
+            })
+            .eq('id', selectedRequest.id);
+
+          if (updateError) {
+            console.error('Error updating verified status:', updateError);
+          }
+
           toast({
             title: 'Success!',
             description: 'Collection approved and verified on-chain',
@@ -214,6 +227,19 @@ export function VerificationRequestsAdmin() {
         chain: gravityChain,
       });
       
+      // Update status to 'verified' after successful on-chain verification
+      const { error: updateError } = await supabase
+        .from('collection_verification_requests')
+        .update({
+          status: 'verified',
+          verified_on_chain_at: new Date().toISOString(),
+        })
+        .eq('id', request.id);
+
+      if (updateError) {
+        console.error('Error updating verified status:', updateError);
+      }
+
       toast({
         title: 'Success',
         description: `Collection verified on-chain. Transaction: ${hash.slice(0, 10)}...`,
@@ -314,6 +340,11 @@ export function VerificationRequestsAdmin() {
         return <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500/20">
           <CheckCircle className="w-3 h-3 mr-1" />
           Approved
+        </Badge>;
+      case 'verified':
+        return <Badge variant="outline" className="bg-blue-500/10 text-blue-600 border-blue-500/20">
+          <CheckCircle className="w-3 h-3 mr-1" />
+          Verified
         </Badge>;
       case 'rejected':
         return <Badge variant="outline" className="bg-red-500/10 text-red-600 border-red-500/20">
@@ -467,6 +498,7 @@ export function VerificationRequestsAdmin() {
 
   const pendingRequests = requests.filter(r => r.status === 'pending');
   const approvedRequests = requests.filter(r => r.status === 'approved');
+  const verifiedRequests = requests.filter(r => r.status === 'verified');
   const rejectedRequests = requests.filter(r => r.status === 'rejected');
 
   if (isLoading) {
@@ -514,12 +546,15 @@ export function VerificationRequestsAdmin() {
       )}
 
       <Tabs defaultValue="pending" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="pending">
             Pending ({pendingRequests.length})
           </TabsTrigger>
           <TabsTrigger value="approved">
             Approved ({approvedRequests.length})
+          </TabsTrigger>
+          <TabsTrigger value="verified">
+            Verified ({verifiedRequests.length})
           </TabsTrigger>
           <TabsTrigger value="rejected">
             Rejected ({rejectedRequests.length})
@@ -547,6 +582,18 @@ export function VerificationRequestsAdmin() {
             </Card>
           ) : (
             approvedRequests.map(renderRequestCard)
+          )}
+        </TabsContent>
+
+        <TabsContent value="verified" className="space-y-4 mt-4">
+          {verifiedRequests.length === 0 ? (
+            <Card className="bg-muted/50">
+              <CardContent className="p-8 text-center text-muted-foreground">
+                No verified collections
+              </CardContent>
+            </Card>
+          ) : (
+            verifiedRequests.map(renderRequestCard)
           )}
         </TabsContent>
 
