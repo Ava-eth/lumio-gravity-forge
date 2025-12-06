@@ -2,6 +2,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useReadContract, usePublicClient, useWriteContract } from "wagmi";
 import { Helmet } from "react-helmet-async";
+import { supabase } from "@/integrations/supabase/client";
 import { Navbar } from "@/components/layout/navbar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -246,21 +247,75 @@ export default function NFTProfile() {
         setOwner(currentOwner);
 
       } catch (error: any) {
-        console.error("❌ Error fetching NFT data:", error);
+        console.error("❌ Error fetching NFT data from blockchain:", error);
         
-        // Check if token doesn't exist
-        if (error?.message?.includes('nonexistent token') || error?.message?.includes('invalid token')) {
-          toast({
-            title: "NFT Not Found",
-            description: `Token #${tokenId} does not exist in this collection`,
-            variant: "destructive",
+        // FALLBACK: Try to load metadata from database
+        console.log("🔄 Attempting database fallback for metadata...");
+        try {
+          const { data: dbMetadata, error: dbError } = await supabase
+            .from('nft_metadata')
+            .select('*')
+            .eq('collection_address', collectionAddress.toLowerCase())
+            .eq('token_id', parseInt(tokenId))
+            .single();
+
+          if (dbError || !dbMetadata) {
+            throw new Error("No metadata found in database");
+          }
+
+          console.log("✅ Loaded metadata from database:", dbMetadata);
+
+          // Parse attributes if they're stored as JSON string
+          let parsedAttributes = [];
+          if (dbMetadata.attributes) {
+            parsedAttributes = typeof dbMetadata.attributes === 'string' 
+              ? JSON.parse(dbMetadata.attributes) 
+              : dbMetadata.attributes;
+          }
+
+          setMetadata({
+            name: dbMetadata.name || `Token #${tokenId}`,
+            description: dbMetadata.description || '',
+            image: dbMetadata.image_url || '',
+            attributes: Array.isArray(parsedAttributes) ? parsedAttributes : [],
           });
-        } else {
+
+          // Try to get owner from blockchain
+          try {
+            const currentOwner = (await publicClient.readContract({
+              address: collectionAddress as `0x${string}`,
+              abi: NFT_COLLECTION_ABI,
+              functionName: "ownerOf",
+              args: [BigInt(tokenId)],
+            } as any)) as string;
+            setOwner(currentOwner);
+          } catch (ownerErr) {
+            console.warn("Could not fetch owner from blockchain, using database owner");
+            setOwner(dbMetadata.owner_address || '');
+          }
+
           toast({
-            title: "Error Loading NFT",
-            description: error?.message || "Failed to load NFT data",
-            variant: "destructive",
+            title: "Loaded from Database",
+            description: "Metadata loaded from cached database (blockchain tokenURI unavailable)",
           });
+
+        } catch (fallbackError: any) {
+          console.error("❌ Database fallback also failed:", fallbackError);
+          
+          // Check if token doesn't exist
+          if (error?.message?.includes('nonexistent token') || error?.message?.includes('invalid token')) {
+            toast({
+              title: "NFT Not Found",
+              description: `Token #${tokenId} does not exist in this collection`,
+              variant: "destructive",
+            });
+          } else {
+            toast({
+              title: "Error Loading NFT",
+              description: "Could not load NFT from blockchain or database",
+              variant: "destructive",
+            });
+          }
         }
       }
     };
