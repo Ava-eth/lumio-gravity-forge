@@ -28,6 +28,47 @@ const ERC721_ABI = parseAbi([
 ]);
 
 /**
+ * Save NFT metadata to database for caching
+ * This avoids re-fetching from blockchain on subsequent loads
+ */
+async function saveMetadataToDatabase(
+  collectionAddress: string,
+  tokenId: string,
+  metadata: {
+    name: string;
+    description: string;
+    image_url: string;
+    attributes?: any[];
+    owner_address?: string;
+  }
+) {
+  try {
+    const { error } = await supabase
+      .from('nft_metadata')
+      .upsert({
+        collection_address: collectionAddress.toLowerCase(),
+        token_id: parseInt(tokenId, 10),
+        name: metadata.name,
+        description: metadata.description || '',
+        image_url: metadata.image_url,
+        attributes: metadata.attributes || [],
+        owner_address: metadata.owner_address || '0x0000000000000000000000000000000000000000',
+        updated_at: new Date().toISOString(),
+      }, {
+        onConflict: 'collection_address,token_id',
+      });
+    
+    if (error) {
+      console.warn(`⚠️ Failed to cache metadata for ${collectionAddress}/${tokenId}:`, error.message);
+    } else {
+      console.log(`💾 Cached metadata for ${collectionAddress}/${tokenId}`);
+    }
+  } catch (err) {
+    console.warn(`⚠️ Error saving metadata:`, err);
+  }
+}
+
+/**
  * Fetch NFT metadata from blockchain (tokenURI) and metadata JSON
  */
 async function fetchNFTFromBlockchain(collectionAddress: string, tokenId: string) {
@@ -181,11 +222,11 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
       // Convert to marketplace_items format
       const lumioItems = (lumioItemsRaw as any[] || []).map((item: any) => ({
         id: item.lumio_marketplace_id,
-        contract_address: item.collection_address,
+        contract_address: item.collection_address, // Use collection_address from view
         token_id: item.token_id,
         price: item.lumio_marketplace_price,
         listing_type: item.lumio_listing_type || 'fixed_price',
-        seller_wallet_address: item.lumio_seller_address,
+        seller_wallet_address: item.lumio_seller_address, // Use lumio_seller_address from view
         is_active: item.lumio_is_active,
         transaction_hash: null,
         created_at: item.created_at,
@@ -207,12 +248,12 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
 
       // Normalize Lumio factory items to match external items structure
       const normalizedLumioItems = (lumioItems || []).map(item => ({
-        collection_address: item.contract_address,
+        collection_address: item.contract_address, // FIXED: Use the correct field from mapping above
         token_id: item.token_id?.toString() || '',
         price: item.price?.toString() || '0',
         listing_type: 'fixed' as const,
         listing_status: 'active' as const,
-        seller_address: item.seller_wallet_address,
+        seller_address: item.seller_wallet_address, // FIXED: Use the correct field from mapping above
         buyer_address: null,
         marketplace_name: 'lumio',
         is_active: item.is_active,
@@ -297,6 +338,8 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
         const blockchainResults = await Promise.all(blockchainPromises);
         
         let blockchainFetched = 0;
+        const metadataToCache: Array<{ collectionAddress: string; tokenId: string; metadata: any }> = [];
+        
         blockchainResults.forEach(({ item, data }) => {
           if (data) {
             const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
@@ -306,10 +349,26 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
               ...data,
             } as any);
             blockchainFetched++;
+            
+            // Queue for database caching
+            metadataToCache.push({
+              collectionAddress: item.collection_address,
+              tokenId: item.token_id,
+              metadata: data,
+            });
           }
         });
         
         console.log(`✅ Fetched ${blockchainFetched}/${missingItems.length} from blockchain`);
+        
+        // Save fetched metadata to database in background (don't await)
+        if (metadataToCache.length > 0) {
+          Promise.all(
+            metadataToCache.map(({ collectionAddress, tokenId, metadata }) =>
+              saveMetadataToDatabase(collectionAddress, tokenId, metadata)
+            )
+          ).catch(err => console.warn('⚠️ Background metadata caching failed:', err));
+        }
       }
 
       // Step 4: Combine data - always include listings even without metadata
@@ -397,11 +456,11 @@ export const useAllAuctionsFast = (limit = 50) => {
       // Convert to marketplace_items format with auction fields
       const lumioItems = (lumioItemsRaw as any[] || []).map((item: any) => ({
         id: item.lumio_marketplace_id,
-        contract_address: item.collection_address,
+        contract_address: item.collection_address, // Use collection_address from view
         token_id: item.token_id,
         price: item.lumio_marketplace_price,
         listing_type: item.lumio_listing_type,
-        seller_wallet_address: item.lumio_seller_address,
+        seller_wallet_address: item.lumio_seller_address, // Use lumio_seller_address from view
         is_active: item.lumio_is_active,
         transaction_hash: null,
         created_at: item.created_at,
