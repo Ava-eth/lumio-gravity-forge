@@ -183,10 +183,20 @@ export function NFTSortedList() {
         auctionId: auction.auctionId,
       }));
     
-    // Combine all listings - prefer fast data when available
-    const combinedListings = listingsFast.length > 0 
-      ? [...listingsFastAsNFTs, ...displayNFTs]
-      : [...listingsAsNFTs, ...openMarketListingsAsNFTs, ...displayNFTs];
+    // Combine all listings - prefer marketplace listings, only use displayNFTs as fallback
+    // DON'T mix displayNFTs (from old nfts table) with marketplace listings (from nft_metadata)
+    // as they can have different/outdated data for the same NFT
+    let combinedListings;
+    if (listingsFast.length > 0) {
+      // Fast marketplace listings - already has all data from nft_metadata
+      combinedListings = listingsFastAsNFTs;
+    } else if (listingsAsNFTs.length > 0 || openMarketListingsAsNFTs.length > 0) {
+      // Fallback to blockchain listings
+      combinedListings = [...listingsAsNFTs, ...openMarketListingsAsNFTs];
+    } else {
+      // No marketplace listings - show top NFTs as fallback
+      combinedListings = displayNFTs;
+    }
     
     // Combine all auctions - prefer fast data when available
     const combinedAuctions = auctionsFast.length > 0
