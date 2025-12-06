@@ -272,6 +272,12 @@ Each helper contract needs:
 8. **NFT Data Sources**: When building hooks, prefer IndexedDB → Indexer API → Supabase → Blockchain order to minimize RPC costs
 9. **Marketplace Distinction**: There are TWO marketplaces - TheOpenMarket (`0x8Aa4...`) for external collections and Main Lumio Marketplace (`0x1563...`) for Factory collections. Use the correct contract based on collection type.
 10. **Indexer API Usage**: For external/Gravity collections, always try `useIndexerNFTs` or fetch from Indexer API before falling back to blockchain RPC calls
+11. **Supabase RLS Silent Failures**: RLS policies can silently block updates (returns 200 OK with empty array). Always add `.select()` to UPDATE queries to verify data was actually modified. Check `pg_policies` table to debug.
+12. **Admin Panel Verification**: Two separate components exist:
+    - `CollectionVerificationManager.tsx` - Lumio Factory collections (uses `setCollectionAllowed`)
+    - `VerificationRequestsAdmin.tsx` - Open Marketplace external collections (uses `setCollectionVerified`)
+13. **Database Schema Validation**: Before updating database fields, verify column exists using `node check-table-schema.mjs` - non-existent columns cause silent failures
+14. **RLS Policy Debugging**: Admin update policies should use `auth.uid()` joined with `users` table, NOT `current_setting('request.jwt.claim.*')` which returns NULL with anon key
 
 ## Testing & Debugging
 
@@ -299,6 +305,48 @@ Root directory contains utility scripts for blockchain/database debugging:
 - `analyze-database-usage.mjs`, `analyze-unused-code.mjs` - Code analysis tools
 
 Run with: `node <script-name>.mjs`
+
+### Supabase RLS Debugging
+
+**Critical: RLS policies can silently block updates!**
+
+When Supabase UPDATE returns `{ data: [], error: null }` (200 OK but empty), the RLS policy blocked it.
+
+```sql
+-- Check RLS policies for a table
+SELECT policyname, cmd, qual, with_check 
+FROM pg_policies 
+WHERE tablename = 'your_table_name';
+
+-- Test update directly in SQL Editor (bypasses RLS)
+UPDATE collection_verification_requests 
+SET status = 'verified' 
+WHERE id = 'uuid-here';
+
+-- If SQL works but API doesn't = RLS issue
+```
+
+**Common RLS Mistakes:**
+```sql
+-- ❌ BROKEN: JWT claims don't exist with anon key
+WHERE wallet_address = current_setting('request.jwt.claim.wallet_address', true)
+
+-- ✅ FIXED: Use auth.uid() and join with users table
+WHERE u.id = auth.uid()
+```
+
+**Debug Pattern in TypeScript:**
+```typescript
+// Always add .select() to see what was updated
+const { data, error } = await supabase
+  .from('my_table')
+  .update({ status: 'verified' })
+  .eq('id', requestId)
+  .select();  // ← Add this!
+
+console.log('Update result:', { data, error });
+// If data is empty array = RLS blocked the update
+```
 
 ### React Query Debugging
 
