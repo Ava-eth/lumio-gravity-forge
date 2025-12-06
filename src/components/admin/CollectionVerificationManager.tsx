@@ -22,7 +22,7 @@ interface VerificationRequest {
   owner_wallet: string;
   mint_price: number;
   total_supply: number;
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'pending' | 'approved' | 'rejected' | 'verified';
   admin_notes: string | null;
   requested_at: string;
   reviewed_at: string | null;
@@ -37,7 +37,7 @@ export default function CollectionVerificationManager() {
   const [selectedRequest, setSelectedRequest] = useState<VerificationRequest | null>(null);
   const [rejectRequest, setRejectRequest] = useState<VerificationRequest | null>(null);
   const [adminNotes, setAdminNotes] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'pending' | 'approved' | 'rejected'>('pending');
+  const [statusFilter, setStatusFilter] = useState<'pending' | 'approved' | 'rejected' | 'verified'>('pending');
   
   const isOnGravityChain = chain?.id === gravityChain.id;
 
@@ -118,12 +118,13 @@ export default function CollectionVerificationManager() {
       if (refetch) {
         refetch();
       }
+      const isVerified = data.status === 'verified' || data.status === 'approved';
       toast({
-        title: data.status === 'approved' ? "Collection Approved" : "Request Rejected",
-        description: data.status === 'approved' 
-          ? "Collection has been approved and added to marketplace" 
+        title: isVerified ? "Collection Verified" : "Request Rejected",
+        description: isVerified 
+          ? "Collection has been verified and added to marketplace" 
           : "Verification request has been rejected",
-        variant: data.status === 'approved' ? "default" : "destructive",
+        variant: isVerified ? "default" : "destructive",
       });
       // These will be cleared by the useEffect watching updateStatusMutation.isSuccess
     },
@@ -291,6 +292,8 @@ export default function CollectionVerificationManager() {
         return <Badge variant="secondary"><Clock className="w-3 h-3 mr-1" /> Pending</Badge>;
       case 'approved':
         return <Badge variant="default" className="bg-green-500"><CheckCircle className="w-3 h-3 mr-1" /> Approved</Badge>;
+      case 'verified':
+        return <Badge variant="default" className="bg-blue-500"><CheckCircle className="w-3 h-3 mr-1" /> Verified</Badge>;
       case 'rejected':
         return <Badge variant="destructive"><XCircle className="w-3 h-3 mr-1" /> Rejected</Badge>;
       default:
@@ -317,7 +320,7 @@ export default function CollectionVerificationManager() {
         <Tabs value={statusFilter} onValueChange={(v) => setStatusFilter(v as any)}>
           <TabsList className="mb-4">
             <TabsTrigger value="pending">Pending</TabsTrigger>
-            <TabsTrigger value="approved">Approved</TabsTrigger>
+            <TabsTrigger value="verified">Verified</TabsTrigger>
             <TabsTrigger value="rejected">Rejected</TabsTrigger>
           </TabsList>
 
