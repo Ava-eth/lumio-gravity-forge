@@ -145,16 +145,23 @@ export function VerificationRequestsAdmin() {
           });
 
           // Update status to 'verified' after successful on-chain verification
-          const { error: updateError } = await supabase
+          console.log('[VerificationRequestsAdmin] Updating status to verified for request:', selectedRequest.id);
+          const { data: updateData, error: updateError } = await supabase
             .from('collection_verification_requests')
             .update({
               status: 'verified',
               updated_at: new Date().toISOString(),
             })
-            .eq('id', selectedRequest.id);
+            .eq('id', selectedRequest.id)
+            .select();
 
+          console.log('[VerificationRequestsAdmin] Update result:', { updateData, updateError });
           if (updateError) {
             console.error('Error updating verified status:', updateError);
+          } else if (!updateData || updateData.length === 0) {
+            console.error('Update returned empty - RLS may be blocking');
+          } else {
+            console.log('[VerificationRequestsAdmin] Successfully updated to verified:', updateData[0]);
           }
 
           toast({
@@ -228,16 +235,23 @@ export function VerificationRequestsAdmin() {
       });
       
       // Update status to 'verified' after successful on-chain verification
-      const { error: updateError } = await supabase
+      console.log('[VerificationRequestsAdmin] handleVerifyOnChain - Updating status to verified for request:', request.id);
+      const { data: updateData, error: updateError } = await supabase
         .from('collection_verification_requests')
         .update({
           status: 'verified',
           updated_at: new Date().toISOString(),
         })
-        .eq('id', request.id);
+        .eq('id', request.id)
+        .select();
 
+      console.log('[VerificationRequestsAdmin] handleVerifyOnChain - Update result:', { updateData, updateError });
       if (updateError) {
         console.error('Error updating verified status:', updateError);
+      } else if (!updateData || updateData.length === 0) {
+        console.error('Update returned empty - RLS may be blocking');
+      } else {
+        console.log('[VerificationRequestsAdmin] Successfully updated to verified:', updateData[0]);
       }
 
       toast({
