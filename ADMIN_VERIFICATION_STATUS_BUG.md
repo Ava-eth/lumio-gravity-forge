@@ -1,7 +1,67 @@
-# Admin Verification Status Bug - NOT FIXED
+# Admin Verification Status Bug - ROOT CAUSE FOUND
 
 ## Issue Description
 After admin approves and verifies a collection through the admin panel, the status in `collection_verification_requests` table does NOT update from `'pending'` to `'verified'`. Collections remain stuck at `'pending'` status in both database and UI.
+
+## ROOT CAUSE IDENTIFIED ✅
+
+**The RLS (Row Level Security) policy is blocking updates!**
+
+The admin update policy uses a JWT claim that doesn't exist:
+```sql
+-- BROKEN POLICY (original):
+CREATE POLICY "Admins can update verification requests"
+ON collection_verification_requests
+FOR UPDATE
+USING (
+  EXISTS (
+    SELECT 1 FROM admin_wallets
+    WHERE wallet_address = current_setting('request.jwt.claim.wallet_address', true)  -- ❌ This is always NULL!
+    AND ((privileges ->> 'platform_admin')::boolean = true)
+  )
+);
+```
+
+The anon key JWT token does NOT have a `wallet_address` claim, so `current_setting('request.jwt.claim.wallet_address', true)` returns NULL, and the policy blocks ALL updates.
+
+### Proof:
+```javascript
+// Direct REST API test returns 200 OK but empty array (RLS blocked)
+const updateResponse = await fetch(url, { method: 'PATCH', body: {...} });
+// Response: { status: 200, data: [] }  // Empty = blocked by RLS
+```
+
+## SOLUTION
+
+Apply the migration: `supabase/migrations/20251206_fix_verification_rls.sql`
+
+This migration:
+1. Drops the broken policy
+2. Creates a new policy that checks `auth.uid()` against `users` table to find wallet
+3. Joins with `admin_wallets` to verify admin privileges
+
+### New Policy:
+```sql
+CREATE POLICY "Admins can update verification requests"
+ON collection_verification_requests
+FOR UPDATE
+USING (
+  EXISTS (
+    SELECT 1 
+    FROM users u
+    INNER JOIN admin_wallets aw ON LOWER(u.wallet_address) = LOWER(aw.wallet_address)
+    WHERE u.id = auth.uid()  -- ✅ Uses authenticated user ID
+    AND (aw.privileges ->> 'platform_admin')::boolean = true
+  )
+);
+```
+
+## How to Apply the Fix
+
+1. Go to **Supabase Dashboard** → SQL Editor
+2. Copy the contents of `supabase/migrations/20251206_fix_verification_rls.sql`
+3. Paste and click **Run**
+4. Verify the policies are updated (query at the end shows results)
 
 ## Reproduction Steps
 1. Go to `/admin` panel
