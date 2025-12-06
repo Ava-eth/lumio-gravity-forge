@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPublicClient, http, formatEther } from "viem";
-import { MARKETPLACE_ABI, MARKETPLACE_CONTRACT_ADDRESS, NFT_COLLECTION_ABI } from "@/config/contracts";
+import { MARKETPLACE_ABI, MARKETPLACE_CONTRACT_ADDRESS, NFT_COLLECTION_ABI, OPEN_MARKET_CONFIG } from "@/config/contracts";
 import { supabase } from "@/integrations/supabase/client";
 import { gravityChain } from "@/config/wagmi";
 
@@ -48,7 +48,17 @@ export function useBlockchainCollectionStats() {
 
         const { data: contracts, error: contractsError } = await supabase
           .from("user_contracts")
-          .select("contract_address, contract_name, display_image, max_supply, is_verified")
+          .select(`
+            contract_address, 
+            contract_name, 
+            display_image, 
+            max_supply, 
+            is_verified,
+            users!inner (
+              wallet_address,
+              is_verified_creator
+            )
+          `)
           .eq("is_public", true)
           .order("deployed_at", { ascending: false });
 
@@ -75,9 +85,11 @@ export function useBlockchainCollectionStats() {
 
         const statsPromises = contracts.map(async (contract) => {
           const collectionAddress = contract.contract_address;
+          const creatorVerified = contract.users?.is_verified_creator || false;
 
           try {
             console.log(`📊 Fetching stats for: ${contract.contract_name} (${collectionAddress})`);
+            console.log(`  Creator verified: ${creatorVerified}`);
 
             const tokenCounter = (await publicClient.readContract({
               address: collectionAddress as `0x${string}`,
@@ -86,6 +98,25 @@ export function useBlockchainCollectionStats() {
             } as any)) as bigint;
 
             console.log(`  Tokens minted: ${tokenCounter}`);
+            
+            // Check on-chain verification status from Open Marketplace
+            let onchainVerified = false;
+            try {
+              onchainVerified = (await publicClient.readContract({
+                address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+                abi: OPEN_MARKET_CONFIG.abi,
+                functionName: "verifiedCollections",
+                args: [collectionAddress as `0x${string}`],
+              })) as boolean;
+              console.log(`  On-chain verified: ${onchainVerified}`);
+            } catch (err) {
+              console.log(`  Could not check on-chain verification, defaulting to false`);
+            }
+            
+            // Badge shows ONLY when BOTH creator is verified AND collection is verified on-chain
+            const shouldShowBadge = creatorVerified && onchainVerified;
+            console.log(`  Show verified badge: ${shouldShowBadge} (creator: ${creatorVerified}, onchain: ${onchainVerified})`);
+
 
             const { data: firstNFT } = await supabase
               .from("nft_metadata")
@@ -242,7 +273,10 @@ const volume_change_7d =
               listed_count: listedCount,
               avg_price: avgPrice,
               highest_sale: highestSale,
-              is_verified: contract.is_verified || false,
+              // Verified badge shows ONLY when BOTH conditions are true:
+              // 1. Creator is verified creator
+              // 2. Collection is verified on-chain by admin
+              is_verified: shouldShowBadge,
             };
 
             console.log(`✅ Stats complete for ${contract.contract_name}`);
