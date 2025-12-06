@@ -309,9 +309,9 @@ SQL migration successfully updated 1 Lumio Factory collection from database (usi
 
 ---
 
-**Status:** 🔴 UNRESOLVED  
+**Status:** 🟡 ROOT CAUSE FOUND - FIX READY  
 **Priority:** HIGH  
-**Blocker:** Admin panel verification workflow completely broken  
+**Blocker:** Admin panel verification workflow broken until RLS fix is applied  
 **Date:** December 6, 2025  
-**Attempts:** 4+ fixes tried, all failed  
-**Next Step:** Investigate RLS policies, triggers, and add detailed logging to update queries
+**Root Cause:** RLS policy using non-existent JWT claim  
+**Fix:** Apply `supabase/migrations/20251206_fix_verification_rls.sql` in Supabase Dashboard
