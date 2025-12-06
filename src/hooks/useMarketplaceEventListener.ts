@@ -995,6 +995,13 @@ export function useMarketplaceEventListener() {
                 const { from, to, tokenId } = log.args as any;
                 const collectionAddress = log.address;
 
+                // Skip if any required field is missing
+                if (!from || !to || tokenId === undefined || tokenId === null) {
+                  console.warn('⚠️ [TRANSFER SYNC] Skipping event with missing fields:', { from, to, tokenId, collection: collectionAddress });
+                  transferSyncStats.errors++;
+                  continue;
+                }
+
                 // Skip mint events (from zero address) - indexer might not have minted NFTs yet
                 if (from === '0x0000000000000000000000000000000000000000') {
                   transferSyncStats.skipped++;
@@ -1004,7 +1011,7 @@ export function useMarketplaceEventListener() {
                 // Update indexer with new owner
                 const result = await updateIndexerOwnership({
                   collection: collectionAddress.toLowerCase(),
-                  tokenId: tokenId.toString(),
+                  tokenId: String(tokenId),
                   from: from.toLowerCase(),
                   to: to.toLowerCase(),
                   txHash: log.transactionHash,
