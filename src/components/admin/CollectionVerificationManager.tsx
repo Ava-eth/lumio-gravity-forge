@@ -75,8 +75,10 @@ export default function CollectionVerificationManager() {
       reviewerWallet: string;
       contractAddress: string;
     }) => {
+      console.log('🔄 [updateStatusMutation] Starting update for:', { requestId, status, contractAddress });
+      
       // Update verification request status to 'verified' since blockchain tx already succeeded
-      const { error: requestError } = await supabase
+      const { data: updateData, error: requestError } = await supabase
         .from('collection_verification_requests')
         .update({
           status: 'verified', // Always set to verified after blockchain success
@@ -84,9 +86,15 @@ export default function CollectionVerificationManager() {
           reviewed_at: new Date().toISOString(),
           reviewed_by_wallet: reviewerWallet
         })
-        .eq('id', requestId);
+        .eq('id', requestId)
+        .select();
 
-      if (requestError) throw requestError;
+      console.log('🔄 [updateStatusMutation] Update result:', { updateData, requestError });
+
+      if (requestError) {
+        console.error('❌ [updateStatusMutation] Database update failed:', requestError);
+        throw requestError;
+      }
 
       // If approved/verified, update user_contracts to set is_verified = true
       if (status === 'approved' || status === 'verified') {
@@ -191,9 +199,15 @@ export default function CollectionVerificationManager() {
   };
 
   // Update status after successful blockchain transaction
-  const handleStatusUpdate = async (requestId: string, status: 'approved' | 'rejected') => {
+  const handleStatusUpdate = async (requestId: string, status: 'approved' | 'rejected' | 'verified') => {
+    console.log('📝 [handleStatusUpdate] Called with:', { requestId, status });
+    
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
+    if (!user) {
+      console.error('❌ [handleStatusUpdate] No authenticated user found');
+      return;
+    }
+    console.log('📝 [handleStatusUpdate] User authenticated:', user.id);
 
     const { data: userData } = await supabase
       .from('users')
@@ -202,6 +216,7 @@ export default function CollectionVerificationManager() {
       .single();
 
     if (!userData?.wallet_address) {
+      console.error('❌ [handleStatusUpdate] No wallet address found for user');
       toast({
         title: "Error",
         description: "Could not find wallet address",
@@ -209,6 +224,8 @@ export default function CollectionVerificationManager() {
       });
       return;
     }
+    console.log('📝 [handleStatusUpdate] Wallet address found:', userData.wallet_address);
+    console.log('📝 [handleStatusUpdate] Calling mutation with contract:', selectedRequest?.contract_address);
 
     updateStatusMutation.mutate({
       requestId,
@@ -263,8 +280,9 @@ export default function CollectionVerificationManager() {
   // Handle successful blockchain transaction
   useEffect(() => {
     if (isSuccess && selectedRequest && !updateStatusMutation.isPending) {
-      console.log('Blockchain transaction successful for request:', selectedRequest.id);
-      handleStatusUpdate(selectedRequest.id, 'approved');
+      console.log('✅ [useEffect] Blockchain transaction successful for request:', selectedRequest.id);
+      console.log('✅ [useEffect] Calling handleStatusUpdate with status: verified');
+      handleStatusUpdate(selectedRequest.id, 'verified');
       // Clear selected request after successful update
       // This will remove the spinning state and refresh the list
     }
