@@ -46,19 +46,10 @@ export function useBlockchainCollectionStats() {
       try {
         console.log("🔍 Fetching collection stats from database...");
 
+        // Fetch contracts with user info separately to avoid complex join type issues
         const { data: contracts, error: contractsError } = await supabase
           .from("user_contracts")
-          .select(`
-            contract_address, 
-            contract_name, 
-            display_image, 
-            max_supply, 
-            is_verified,
-            users!inner (
-              wallet_address,
-              is_verified_creator
-            )
-          `)
+          .select("contract_address, contract_name, display_image, max_supply, is_verified, user_id")
           .eq("is_public", true)
           .order("deployed_at", { ascending: false });
 
@@ -85,9 +76,17 @@ export function useBlockchainCollectionStats() {
 
         const statsPromises = contracts.map(async (contract: any) => {
           const collectionAddress = contract.contract_address;
-          const creatorVerified = (contract.users && typeof contract.users === 'object' && !Array.isArray(contract.users))
-            ? contract.users.is_verified_creator || false
-            : false;
+          
+          // Fetch creator verification status separately
+          let creatorVerified = false;
+          if (contract.user_id) {
+            const { data: userData } = await supabase
+              .from("users")
+              .select("is_verified_creator")
+              .eq("id", contract.user_id)
+              .single();
+            creatorVerified = userData?.is_verified_creator || false;
+          }
 
           try {
             console.log(`📊 Fetching stats for: ${contract.contract_name} (${collectionAddress})`);
