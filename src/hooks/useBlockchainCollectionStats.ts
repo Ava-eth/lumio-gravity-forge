@@ -83,9 +83,11 @@ export function useBlockchainCollectionStats() {
           transport: http(),
         });
 
-        const statsPromises = contracts.map(async (contract) => {
+        const statsPromises = contracts.map(async (contract: any) => {
           const collectionAddress = contract.contract_address;
-          const creatorVerified = contract.users?.is_verified_creator || false;
+          const creatorVerified = (contract.users && typeof contract.users === 'object' && !Array.isArray(contract.users))
+            ? contract.users.is_verified_creator || false
+            : false;
 
           try {
             console.log(`📊 Fetching stats for: ${contract.contract_name} (${collectionAddress})`);
