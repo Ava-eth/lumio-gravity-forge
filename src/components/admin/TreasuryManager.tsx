@@ -8,8 +8,15 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useAccount, useBalance, useReadContract, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { formatEther } from 'viem';
-import { Loader2, Wallet, ArrowDownToLine, Factory, ShoppingCart, Globe, RefreshCw } from 'lucide-react';
-import { NFT_COLLECTION_FACTORY_CONFIG, MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI, OPEN_MARKET_CONFIG } from '@/config/contracts';
+import { Loader2, Wallet, ArrowDownToLine, Factory, ShoppingCart, Globe, RefreshCw, Sparkles } from 'lucide-react';
+import { 
+  NFT_COLLECTION_FACTORY_CONFIG, 
+  NFT_COLLECTION_FACTORY_V1_CONFIG,
+  MARKETPLACE_CONTRACT_ADDRESS, 
+  MARKETPLACE_ABI, 
+  MARKETPLACE_V2_CONFIG,
+  OPEN_MARKET_CONFIG 
+} from '@/config/contracts';
 import { gravityChain } from '@/config/wagmi';
 
 interface TreasuryCardProps {
@@ -262,18 +269,32 @@ function TreasuryCard({
 export default function TreasuryManager() {
   const { address } = useAccount();
 
-  // Get Factory owner
-  const { data: factoryOwner } = useReadContract({
+  // Get Factory V1 owner (deprecated, but may still have funds)
+  const { data: factoryV1Owner } = useReadContract({
+    address: NFT_COLLECTION_FACTORY_V1_CONFIG.address as `0x${string}`,
+    abi: NFT_COLLECTION_FACTORY_V1_CONFIG.abi,
+    functionName: 'owner',
+  });
+
+  // Get Factory V2 owner (current default)
+  const { data: factoryV2Owner } = useReadContract({
     address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
     abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
     functionName: 'owner',
   });
 
-  // Get Lumio Marketplace treasury (not owner!)
+  // Get Lumio Marketplace V1 treasury (not owner!)
   const { data: lumioMarketTreasury } = useReadContract({
     address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
     abi: MARKETPLACE_ABI,
     functionName: 'treasury',
+  });
+
+  // Get Marketplace V2 owner (uses Ownable pattern)
+  const { data: marketplaceV2Owner } = useReadContract({
+    address: MARKETPLACE_V2_CONFIG.address as `0x${string}`,
+    abi: MARKETPLACE_V2_CONFIG.abi,
+    functionName: 'owner',
   });
 
   // Get Open Market owner
@@ -283,8 +304,10 @@ export default function TreasuryManager() {
     functionName: 'owner',
   });
 
-  const isFactoryOwner = address && factoryOwner && address.toLowerCase() === (factoryOwner as string).toLowerCase();
+  const isFactoryV1Owner = address && factoryV1Owner && address.toLowerCase() === (factoryV1Owner as string).toLowerCase();
+  const isFactoryV2Owner = address && factoryV2Owner && address.toLowerCase() === (factoryV2Owner as string).toLowerCase();
   const isLumioMarketTreasury = address && lumioMarketTreasury && address.toLowerCase() === (lumioMarketTreasury as string).toLowerCase();
+  const isMarketplaceV2Owner = address && marketplaceV2Owner && address.toLowerCase() === (marketplaceV2Owner as string).toLowerCase();
   const isOpenMarketOwner = address && openMarketOwner && address.toLowerCase() === (openMarketOwner as string).toLowerCase();
 
   return (
@@ -304,28 +327,53 @@ export default function TreasuryManager() {
 
       {/* Treasury Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {/* NFT Collection Factory - Deployment & Mint Fees */}
+        {/* NFT Collection Factory V2 - Current Default */}
         <TreasuryCard
-          title="NFT Collection Factory"
-          description="Deployment fees (50G) + Mint platform fees"
-          icon={<Factory className="w-6 h-6" />}
+          title="Factory V2 (Current)"
+          description="Deployment fees + Mint platform fees"
+          icon={<Sparkles className="w-6 h-6" />}
           contractAddress={NFT_COLLECTION_FACTORY_CONFIG.address}
-          contractName="NFT Collection Factory"
+          contractName="NFT Collection Factory V2"
           withdrawFunctionName="withdrawTreasury"
           abi={NFT_COLLECTION_FACTORY_CONFIG.abi}
-          isOwner={!!isFactoryOwner}
+          isOwner={!!isFactoryV2Owner}
         />
 
-        {/* Lumio Marketplace - Sales Fees for Factory Collections */}
+        {/* NFT Collection Factory V1 - Deprecated but may have funds */}
         <TreasuryCard
-          title="Lumio Marketplace"
-          description="2.5% sales fees from Factory collections"
+          title="Factory V1 (Legacy)"
+          description="Deprecated - withdraw remaining funds"
+          icon={<Factory className="w-6 h-6" />}
+          contractAddress={NFT_COLLECTION_FACTORY_V1_CONFIG.address}
+          contractName="NFT Collection Factory V1"
+          withdrawFunctionName="withdrawTreasury"
+          abi={NFT_COLLECTION_FACTORY_V1_CONFIG.abi}
+          isOwner={!!isFactoryV1Owner}
+        />
+
+        {/* Lumio Marketplace V1 - Sales Fees for Factory Collections */}
+        <TreasuryCard
+          title="Marketplace V1"
+          description="2.5% sales fees from V1 collections"
           icon={<ShoppingCart className="w-6 h-6" />}
           contractAddress={MARKETPLACE_CONTRACT_ADDRESS}
-          contractName="Lumio Marketplace"
+          contractName="Lumio Marketplace V1"
           withdrawFunctionName="withdrawDust"
           abi={MARKETPLACE_ABI}
           isOwner={!!isLumioMarketTreasury}
+          requiresRecipient={true}
+        />
+
+        {/* Lumio Marketplace V2 - New features, multi-factory support */}
+        <TreasuryCard
+          title="Marketplace V2"
+          description="2.5% sales fees, offers, auctions"
+          icon={<Sparkles className="w-6 h-6" />}
+          contractAddress={MARKETPLACE_V2_CONFIG.address}
+          contractName="Lumio Marketplace V2"
+          withdrawFunctionName="withdrawDust"
+          abi={MARKETPLACE_V2_CONFIG.abi}
+          isOwner={!!isMarketplaceV2Owner}
           requiresRecipient={true}
         />
 
@@ -348,25 +396,47 @@ export default function TreasuryManager() {
           <CardTitle className="text-lg">Fee Structure</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
             <div className="space-y-2">
               <h4 className="font-semibold flex items-center gap-2">
-                <Factory className="w-4 h-4" />
-                NFT Collection Factory
+                <Sparkles className="w-4 h-4" />
+                Factory V2 (Current)
               </h4>
               <ul className="list-disc list-inside text-muted-foreground space-y-1">
                 <li>Collection Deployment: 50 G</li>
                 <li>Mint Platform Fee: Variable %</li>
+                <li>Bulk whitelist support</li>
+              </ul>
+            </div>
+            <div className="space-y-2">
+              <h4 className="font-semibold flex items-center gap-2">
+                <Factory className="w-4 h-4" />
+                Factory V1 (Legacy)
+              </h4>
+              <ul className="list-disc list-inside text-muted-foreground space-y-1">
+                <li>Deprecated for new deployments</li>
+                <li>Existing collections still work</li>
               </ul>
             </div>
             <div className="space-y-2">
               <h4 className="font-semibold flex items-center gap-2">
                 <ShoppingCart className="w-4 h-4" />
-                Lumio Marketplace
+                Marketplace V1
               </h4>
               <ul className="list-disc list-inside text-muted-foreground space-y-1">
                 <li>Sales Fee: 2.5% of sale price</li>
-                <li>Only Factory collections</li>
+                <li>V1 Factory collections only</li>
+              </ul>
+            </div>
+            <div className="space-y-2">
+              <h4 className="font-semibold flex items-center gap-2">
+                <Sparkles className="w-4 h-4" />
+                Marketplace V2
+              </h4>
+              <ul className="list-disc list-inside text-muted-foreground space-y-1">
+                <li>Sales Fee: 2.5% of sale price</li>
+                <li>Offers, auctions, royalty splits</li>
+                <li>Multi-factory support (V1 + V2)</li>
               </ul>
             </div>
             <div className="space-y-2">
