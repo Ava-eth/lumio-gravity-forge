@@ -12,7 +12,7 @@ const config: HardhatUserConfig = {
     settings: {
       optimizer: {
         enabled: true,
-        runs: 200,
+        runs: 50, // Low runs for smaller contract size (NFTCollectionFactoryV2)
       },
       viaIR: true, // Enable IR-based code generation to fix stack too deep errors
     },

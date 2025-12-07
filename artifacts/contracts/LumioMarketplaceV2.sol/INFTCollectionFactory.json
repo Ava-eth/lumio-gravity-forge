@@ -1,0 +1,27 @@
+{
+  "_format": "hh3-artifact-1",
+  "contractName": "INFTCollectionFactory",
+  "sourceName": "contracts/LumioMarketplaceV2.sol",
+  "abi": [
+    {
+      "inputs": [],
+      "name": "getDeployedCollections",
+      "outputs": [
+        {
+          "internalType": "address[]",
+          "name": "",
+          "type": "address[]"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ],
+  "bytecode": "0x",
+  "deployedBytecode": "0x",
+  "linkReferences": {},
+  "deployedLinkReferences": {},
+  "immutableReferences": {},
+  "inputSourceName": "project/contracts/LumioMarketplaceV2.sol",
+  "buildInfoId": "solc-0_8_21-cf564bed587b0a612681b7569afd4167bb59ccae"
+}

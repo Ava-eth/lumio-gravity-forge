@@ -179,11 +179,17 @@ export interface MarketplaceListingFast {
   nft_description: string | null;
   nft_image_url: string | null;
   nft_attributes: any;
+  owner_address: string;
 }
 
 export interface MarketplaceAuctionFast extends MarketplaceListingFast {
-  // Auction-specific fields would go here
-  // For now, auctions are filtered by listing_type = 'auction'
+  // Auction-specific fields
+  auction_end_time: string | null;
+  highest_bid: string | null;
+  highest_bidder: string | null;
+  // Computed field for UI
+  has_ended: boolean;
+  needs_claiming: boolean;
 }
 
 /**
@@ -568,10 +574,25 @@ export const useAllAuctionsFast = (limit = 50) => {
         console.log(`✅ Fetched ${blockchainFetched}/${missingItems.length} auction metadata from blockchain`);
       }
 
-      // Step 4: Combine data
+      // Step 4: Combine data and filter expired auctions
+      const now = Math.floor(Date.now() / 1000);
+      
       const auctions: MarketplaceAuctionFast[] = marketplaceItems.map((item: any) => {
         const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
         const nft = metadataMap.get(key);
+        
+        // Parse auction end time
+        const endTimeStr = item.auction_end_time;
+        let endTimeSeconds = 0;
+        if (endTimeStr) {
+          // Handle both ISO date strings and Unix timestamps
+          const parsed = Date.parse(endTimeStr);
+          endTimeSeconds = isNaN(parsed) ? Number(endTimeStr) : Math.floor(parsed / 1000);
+        }
+        
+        const hasEnded = endTimeSeconds > 0 && endTimeSeconds <= now;
+        const hasBids = item.highest_bid && BigInt(item.highest_bid || '0') > 0n;
+        const needsClaiming = hasEnded && hasBids;
 
         return {
           id: item.id,
@@ -594,15 +615,26 @@ export const useAllAuctionsFast = (limit = 50) => {
           nft_image_url: nft?.image_url || null,
           nft_attributes: nft?.attributes || null,
           owner_address: nft?.owner_address || '',
+          // Auction-specific fields
+          auction_end_time: endTimeStr || null,
+          highest_bid: item.highest_bid?.toString() || null,
+          highest_bidder: item.highest_bidder || null,
+          has_ended: hasEnded,
+          needs_claiming: needsClaiming,
         };
       });
+      
+      // Filter out expired auctions that don't need claiming (no bids)
+      // Keep: active auctions OR ended auctions with bids (need to be claimed)
+      const activeAuctions = auctions.filter(a => !a.has_ended || a.needs_claiming);
 
-      const withMetadata = auctions.filter(a => a.nft_image_url).length;
+      const withMetadata = activeAuctions.filter(a => a.nft_image_url).length;
       const fromDatabase = metadata?.length || 0;
       const fromBlockchain = metadataMap.size - fromDatabase;
-      console.log(`✅ Fast query: ${marketplaceItems.length} auctions → ${withMetadata} with metadata (${fromDatabase} from DB, ${fromBlockchain} from blockchain)`);
+      const expiredFiltered = auctions.length - activeAuctions.length;
+      console.log(`✅ Fast query: ${marketplaceItems.length} auctions → ${activeAuctions.length} active (${expiredFiltered} expired filtered out), ${withMetadata} with metadata (${fromDatabase} from DB, ${fromBlockchain} from blockchain)`);
 
-      return auctions;
+      return activeAuctions;
     },
     staleTime: 30000,
     refetchInterval: 60000,
