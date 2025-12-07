@@ -7,21 +7,49 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useCollectionVerification } from '@/hooks/useCollectionVerification';
+import { useAccount, useReadContract } from 'wagmi';
 import { CheckCircle, XCircle, Clock, Shield, AlertTriangle } from 'lucide-react';
+
+// ABI for reading collection owner
+const OWNABLE_ABI = [
+  {
+    inputs: [],
+    name: 'owner',
+    outputs: [{ name: '', type: 'address' }],
+    stateMutability: 'view',
+    type: 'function',
+  },
+] as const;
 
 interface CollectionVerificationStatusProps {
   collectionAddress: string;
   collectionName?: string;
   collectionSymbol?: string;
-  isOwner: boolean;
+  isOwner: boolean; // NFT owner (for backward compatibility)
 }
 
 export function CollectionVerificationStatus({
   collectionAddress,
   collectionName,
   collectionSymbol,
-  isOwner,
+  isOwner: isNFTOwner,
 }: CollectionVerificationStatusProps) {
+  const { address, isConnected } = useAccount();
+  
+  // Check if user is the collection contract owner
+  const { data: collectionOwner } = useReadContract({
+    address: collectionAddress as `0x${string}`,
+    abi: OWNABLE_ABI,
+    functionName: 'owner',
+    query: { enabled: !!collectionAddress },
+  });
+  
+  const isCollectionOwner = address && collectionOwner && 
+    address.toLowerCase() === (collectionOwner as string).toLowerCase();
+  
+  // Allow verification request if user is NFT owner OR collection owner OR connected
+  const canRequestVerification = isConnected && (isNFTOwner || isCollectionOwner || address);
+  
   const {
     isVerifiedOnChain,
     isCheckingVerification,
@@ -109,7 +137,7 @@ export function CollectionVerificationStatus({
                 <strong>Admin Notes:</strong> {verificationRequest.admin_notes}
               </div>
             )}
-            {isOwner && (
+            {canRequestVerification && (
               <Button
                 variant="outline"
                 size="sm"
@@ -139,8 +167,8 @@ export function CollectionVerificationStatus({
     }
   }
 
-  // Not verified and no request - show request button for owner
-  if (isOwner) {
+  // Not verified and no request - show request button for any connected user
+  if (canRequestVerification) {
     return (
       <>
         <Alert className="bg-orange-500/10 border-orange-500/20">
