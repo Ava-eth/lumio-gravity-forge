@@ -62,6 +62,7 @@ export function useHistoricalActivities(walletAddress?: string) {
         console.log(`📊 Scanning blocks ${fromBlock} to ${latestBlock} (~${Number(latestBlock - fromBlock).toLocaleString()} blocks)`);
 
         // Fetch all marketplace events in parallel
+        // V2 Marketplace event signatures (different from V1)
         const [
           listedEvents,
           soldEvents,
@@ -73,71 +74,67 @@ export function useHistoricalActivities(walletAddress?: string) {
           auctionEndedEvents,
           collectionDeployedEvents,
         ] = await Promise.all([
-          // NFT Listed
+          // NFT Listed (V2: collection indexed, tokenId indexed, seller, price, isPrivate)
           client.getLogs({
             address: MARKETPLACE_CONTRACT_ADDRESS,
-            event: parseAbiItem('event NFTListed(address indexed seller, address indexed collection, uint256 indexed tokenId, uint256 price, bool isPrivate, address allowedBuyer)'),
-            args: { seller: walletAddress as `0x${string}` },
+            event: parseAbiItem('event NFTListed(address indexed collection, uint256 indexed tokenId, address seller, uint256 price, bool isPrivate)'),
             fromBlock,
             toBlock: 'latest',
           }),
-          // NFT Sold (all sales, we'll filter for user)
+          // NFT Sold (V2: collection indexed, tokenId indexed, buyer, price)
           client.getLogs({
             address: MARKETPLACE_CONTRACT_ADDRESS,
-            event: parseAbiItem('event NFTSold(address indexed buyer, address indexed seller, address indexed collection, uint256 tokenId, uint256 price)'),
+            event: parseAbiItem('event NFTSold(address indexed collection, uint256 indexed tokenId, address buyer, uint256 price)'),
             fromBlock,
             toBlock: 'latest',
           }),
-          // NFT Delisted
+          // NFT Delisted (V2: collection indexed, tokenId indexed)
           client.getLogs({
             address: MARKETPLACE_CONTRACT_ADDRESS,
-            event: parseAbiItem('event NFTDelisted(address indexed seller, address indexed collection, uint256 indexed tokenId)'),
-            args: { seller: walletAddress as `0x${string}` },
+            event: parseAbiItem('event NFTDelisted(address indexed collection, uint256 indexed tokenId)'),
             fromBlock,
             toBlock: 'latest',
           }),
-          // Offer Made
+          // Offer Made (V2: collection indexed, tokenId indexed, offerer indexed, amount, expiryTime)
           client.getLogs({
             address: MARKETPLACE_CONTRACT_ADDRESS,
-            event: parseAbiItem('event OfferMade(address indexed buyer, address indexed collection, uint256 indexed tokenId, uint256 offerAmount, uint256 expiresAt)'),
-            args: { buyer: walletAddress as `0x${string}` },
+            event: parseAbiItem('event OfferMade(address indexed collection, uint256 indexed tokenId, address indexed offerer, uint256 amount, uint256 expiryTime)'),
             fromBlock,
             toBlock: 'latest',
           }),
-          // Offer Accepted (all acceptances, we'll filter for user)
+          // Offer Accepted (V2: collection indexed, tokenId indexed, offerer indexed, price)
           client.getLogs({
             address: MARKETPLACE_CONTRACT_ADDRESS,
-            event: parseAbiItem('event OfferAccepted(address indexed seller, address indexed buyer, address indexed collection, uint256 tokenId, uint256 price)'),
+            event: parseAbiItem('event OfferAccepted(address indexed collection, uint256 indexed tokenId, address indexed offerer, uint256 price)'),
             fromBlock,
             toBlock: 'latest',
           }),
-          // Auction Created
+          // Auction Created (V2: collection indexed, tokenId indexed, seller, startingPrice, endTime)
           client.getLogs({
             address: MARKETPLACE_CONTRACT_ADDRESS,
-            event: parseAbiItem('event AuctionCreated(address indexed seller, address indexed collection, uint256 indexed tokenId, uint256 startingBid, uint256 duration)'),
-            args: { seller: walletAddress as `0x${string}` },
+            event: parseAbiItem('event AuctionCreated(address indexed collection, uint256 indexed tokenId, address seller, uint256 startingPrice, uint256 endTime)'),
             fromBlock,
             toBlock: 'latest',
           }),
-          // Bid Placed (all bids, we'll filter for user)
+          // Bid Placed (V2: AuctionBidPlaced - collection indexed, tokenId indexed, bidder, amount)
           client.getLogs({
             address: MARKETPLACE_CONTRACT_ADDRESS,
-            event: parseAbiItem('event BidPlaced(address indexed bidder, address indexed collection, uint256 indexed tokenId, uint256 bidAmount)'),
+            event: parseAbiItem('event AuctionBidPlaced(address indexed collection, uint256 indexed tokenId, address bidder, uint256 amount)'),
             fromBlock,
             toBlock: 'latest',
           }),
-          // Auction Ended (all endings, we'll filter for user)
+          // Auction Ended (V2: collection indexed, tokenId indexed, winner, amount)
           client.getLogs({
             address: MARKETPLACE_CONTRACT_ADDRESS,
-            event: parseAbiItem('event AuctionEnded(address indexed winner, address indexed collection, uint256 indexed tokenId, uint256 winningBid)'),
+            event: parseAbiItem('event AuctionEnded(address indexed collection, uint256 indexed tokenId, address winner, uint256 amount)'),
             fromBlock,
             toBlock: 'latest',
           }),
-          // Collection Deployed
+          // Collection Deployed (V2: collection indexed, owner indexed, name, symbol)
           client.getLogs({
             address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
-            event: parseAbiItem('event CollectionDeployed(address indexed deployer, address indexed collection, string name, string symbol)'),
-            args: { deployer: walletAddress as `0x${string}` },
+            event: parseAbiItem('event CollectionDeployed(address indexed collection, address indexed owner, string name, string symbol)'),
+            args: { owner: walletAddress as `0x${string}` },
             fromBlock,
             toBlock: 'latest',
           }),
@@ -146,14 +143,25 @@ export function useHistoricalActivities(walletAddress?: string) {
         if (!isMounted) return;
 
         // Filter events relevant to user
-        const relevantSoldEvents = soldEvents.filter((log: any) =>
-          log.args.buyer?.toLowerCase() === walletAddress.toLowerCase() ||
+        // V2 event structure: seller is a non-indexed field, need to filter differently
+        const relevantListedEvents = listedEvents.filter((log: any) =>
           log.args.seller?.toLowerCase() === walletAddress.toLowerCase()
         );
 
-        const relevantOfferAcceptedEvents = offersAcceptedEvents.filter((log: any) =>
-          log.args.seller?.toLowerCase() === walletAddress.toLowerCase() ||
+        const relevantSoldEvents = soldEvents.filter((log: any) =>
           log.args.buyer?.toLowerCase() === walletAddress.toLowerCase()
+        );
+
+        const relevantOfferAcceptedEvents = offersAcceptedEvents.filter((log: any) =>
+          log.args.offerer?.toLowerCase() === walletAddress.toLowerCase()
+        );
+
+        const relevantOffersMadeEvents = offersMadeEvents.filter((log: any) =>
+          log.args.offerer?.toLowerCase() === walletAddress.toLowerCase()
+        );
+
+        const relevantAuctionCreatedEvents = auctionCreatedEvents.filter((log: any) =>
+          log.args.seller?.toLowerCase() === walletAddress.toLowerCase()
         );
 
         const relevantBidEvents = bidPlacedEvents.filter((log: any) =>
@@ -164,7 +172,7 @@ export function useHistoricalActivities(walletAddress?: string) {
           log.args.winner?.toLowerCase() === walletAddress.toLowerCase()
         );
 
-        console.log(`📋 Found events: ${listedEvents.length} listings, ${relevantSoldEvents.length} sales, ${delistedEvents.length} delistings, ${offersMadeEvents.length} offers, ${auctionCreatedEvents.length} auctions, ${collectionDeployedEvents.length} deployments`);
+        console.log(`📋 Found events: ${relevantListedEvents.length} listings, ${relevantSoldEvents.length} sales, ${delistedEvents.length} delistings, ${relevantOffersMadeEvents.length} offers, ${relevantAuctionCreatedEvents.length} auctions, ${collectionDeployedEvents.length} deployments`);
 
         // Get user_id for this wallet
         const { data: userData } = await supabase
@@ -183,8 +191,8 @@ export function useHistoricalActivities(walletAddress?: string) {
         // Prepare activities to insert (deduplication by transaction_hash)
         const activitiesToInsert: any[] = [];
 
-        // Process Listed events
-        for (const log of listedEvents) {
+        // Process Listed events (V2: collection, tokenId, seller, price, isPrivate)
+        for (const log of relevantListedEvents) {
           const { collection, tokenId, price, seller } = log.args;
           activitiesToInsert.push({
             user_id: userId,
@@ -200,34 +208,30 @@ export function useHistoricalActivities(walletAddress?: string) {
           });
         }
 
-        // Process Sold events
+        // Process Sold events (V2: collection, tokenId, buyer, price - no seller field)
         for (const log of relevantSoldEvents) {
-          const { buyer, seller, collection, tokenId, price } = log.args;
-          const isBuyer = buyer?.toLowerCase() === walletAddress.toLowerCase();
+          const { buyer, collection, tokenId, price } = log.args;
 
           activitiesToInsert.push({
             user_id: userId,
-            activity_type: isBuyer ? 'purchase' : 'sale',
-            from_address: seller?.toLowerCase(),
+            activity_type: 'purchase',
             to_address: buyer?.toLowerCase(),
             collection_address: collection?.toLowerCase(),
             token_id: Number(tokenId),
             price: Number(price) / 1e18,
             buyer_address: buyer?.toLowerCase(),
-            seller_address: seller?.toLowerCase(),
             transaction_hash: log.transactionHash,
             currency: 'G',
             created_at: new Date().toISOString(),
           });
         }
 
-        // Process Delisted events
+        // Process Delisted events (V2: collection, tokenId - no seller field)
         for (const log of delistedEvents) {
-          const { collection, tokenId, seller } = log.args;
+          const { collection, tokenId } = log.args;
           activitiesToInsert.push({
             user_id: userId,
             activity_type: 'delist' as any,
-            from_address: seller?.toLowerCase(),
             collection_address: collection?.toLowerCase(),
             token_id: Number(tokenId),
             transaction_hash: log.transactionHash,
@@ -235,13 +239,13 @@ export function useHistoricalActivities(walletAddress?: string) {
           });
         }
 
-        // Process Collection Deployed events
+        // Process Collection Deployed events (V2: collection, owner, name, symbol)
         for (const log of collectionDeployedEvents) {
-          const { deployer, collection, name, symbol } = log.args;
+          const { owner, collection, name, symbol } = log.args;
           activitiesToInsert.push({
             user_id: userId,
             activity_type: 'deploy',
-            from_address: deployer?.toLowerCase(),
+            from_address: owner?.toLowerCase(),
             collection_address: collection?.toLowerCase(),
             nft_name: `${name} (${symbol})`,
             transaction_hash: log.transactionHash,
