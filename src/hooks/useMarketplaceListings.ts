@@ -13,17 +13,16 @@ export interface Listing {
   allowedBuyer: string
 }
 
+// V2 Marketplace Auction struct (simplified - no private auctions)
 export interface Auction {
   collection: string
   tokenId: bigint
   seller: string
-  minBid: bigint
+  startingPrice: bigint  // V2 renamed from minBid
   highestBid: bigint
   highestBidder: string
   endTime: bigint
   active: boolean
-  isPrivate: boolean
-  allowedBidder: string
 }
 
 export const useMarketplaceListing = (collectionAddress?: string, tokenId?: bigint) => {
@@ -51,17 +50,16 @@ export const useMarketplaceListing = (collectionAddress?: string, tokenId?: bigi
     allowedBuyer: (listingData as readonly any[])[6],
   } as Listing : undefined
 
+  // V2 Marketplace Auction struct: collection, tokenId, seller, startingPrice, highestBid, highestBidder, endTime, active
   const auction = auctionData ? {
     collection: (auctionData as readonly any[])[0],
     tokenId: (auctionData as readonly any[])[1],
     seller: (auctionData as readonly any[])[2],
-    minBid: (auctionData as readonly any[])[3],
+    startingPrice: (auctionData as readonly any[])[3],  // V2 renamed from minBid
     highestBid: (auctionData as readonly any[])[4],
     highestBidder: (auctionData as readonly any[])[5],
     endTime: (auctionData as readonly any[])[6],
     active: (auctionData as readonly any[])[7],
-    isPrivate: (auctionData as readonly any[])[8],
-    allowedBidder: (auctionData as readonly any[])[9],
   } as Auction : undefined
 
   return {

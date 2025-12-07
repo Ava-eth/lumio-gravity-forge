@@ -20,16 +20,15 @@ export interface OptimizedListing {
   };
 }
 
+// V2 Marketplace Auction - simplified (no private auctions)
 export interface OptimizedAuction {
   collection: string;
   tokenId: bigint;
   seller: string;
-  minBid: bigint;
+  startingPrice: bigint;  // V2 renamed from minBid
   highestBid: bigint;
   highestBidder: string;
   endTime: bigint;
-  isPrivate: boolean;
-  allowedBidder: string;
   metadata: {
     name: string;
     description: string;
@@ -89,27 +88,25 @@ export const useMarketplaceListingsOptimized = (userAddress?: string) => {
             });
           }
 
-          // Check auction
+          // Check auction (V2 struct: collection, tokenId, seller, startingPrice, highestBid, highestBidder, endTime, active)
           const auctionData = await publicClient.readContract({
             address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
             abi: MARKETPLACE_ABI,
             functionName: 'auctions',
             args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
-          } as any) as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean, boolean, string];
+          } as any) as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean];
 
-          const [, , auctionSeller, minBid, highestBid, highestBidder, endTime, auctionActive, auctionIsPrivate, allowedBidder] = auctionData;
+          const [, , auctionSeller, startingPrice, highestBid, highestBidder, endTime, auctionActive] = auctionData;
 
           if (auctionActive && auctionSeller.toLowerCase() === userAddress.toLowerCase()) {
             auctions.push({
               collection: nft.collection_address,
               tokenId: BigInt(nft.token_id),
               seller: auctionSeller,
-              minBid,
+              startingPrice,
               highestBid,
               highestBidder,
               endTime,
-              isPrivate: auctionIsPrivate,
-              allowedBidder,
               metadata: {
                 name: nft.name || `Token #${nft.token_id}`,
                 description: nft.description || '',

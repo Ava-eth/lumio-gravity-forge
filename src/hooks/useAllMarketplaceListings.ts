@@ -18,16 +18,15 @@ export interface MarketplaceListing {
   }
 }
 
+// V2 Marketplace Auction struct - no private auctions in V2
 export interface MarketplaceAuction {
   collection: string
   tokenId: bigint
   seller: string
-  minBid: bigint
+  startingPrice: bigint  // V2 renamed from minBid
   highestBid: bigint
   highestBidder: string
   endTime: bigint
-  isPrivate: boolean
-  allowedBidder: string
   metadata?: {
     name: string
     description: string
@@ -180,6 +179,7 @@ export const useAllMarketplaceListings = () => {
 
               // Check auction independently (NFT can be in auction without active listing)
               try {
+                // V2 Auction struct: [collection, tokenId, seller, startingPrice, highestBid, highestBidder, endTime, active]
                 // @ts-ignore
                 const auctionData = await publicClient.readContract({
                   address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
@@ -188,19 +188,17 @@ export const useAllMarketplaceListings = () => {
                   args: [collection as `0x${string}`, tokenId],
                 })
 
-                const [, , auctionSeller, minBid, highestBid, highestBidder, endTime, auctionActive, auctionIsPrivate, allowedBidder] = auctionData as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean, boolean, string]
+                const [, , auctionSeller, startingPrice, highestBid, highestBidder, endTime, auctionActive] = auctionData as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean]
 
                 if (auctionActive) {
                   allAuctions.push({
                     collection,
                     tokenId,
                     seller: auctionSeller,
-                    minBid,
+                    startingPrice,
                     highestBid,
                     highestBidder,
                     endTime,
-                    isPrivate: auctionIsPrivate,
-                    allowedBidder,
                     metadata,
                   })
                 }

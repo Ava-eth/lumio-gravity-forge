@@ -170,7 +170,7 @@ export function NFTSortedList() {
         token: auction.token,
         tokenId: BigInt(auction.tokenId),
         seller: auction.seller,
-        minBid: BigInt(auction.minBid),
+        startingPrice: BigInt(auction.minBid),  // Map OpenMarket's minBid to V2's startingPrice
         highestBid: BigInt(auction.highestBid),
         highestBidder: auction.highestBidder,
         endTime: BigInt(auction.endTime),

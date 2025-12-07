@@ -527,8 +527,9 @@ export default function NFTProfile() {
     price = formatEther(listing.price);
     console.log('💰 Using Lumio listing price:', price);
   } else if (auction) {
-    price = formatEther(auction.minBid);
-    console.log('💰 Using auction minBid:', price);
+    // V2 uses startingPrice instead of minBid
+    price = formatEther(auction.startingPrice);
+    console.log('💰 Using auction startingPrice:', price);
   } else if (currentOpenMarketListing && currentOpenMarketListing.pricePerUnit) {
     // Fallback for Lumio collections listed on Open Market
     try {

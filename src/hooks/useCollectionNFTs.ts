@@ -32,9 +32,9 @@ export interface CollectionNFT {
   seller?: string;
   isPrivate?: boolean;
   allowedBuyer?: string;
-  // Auction data
+  // Auction data (V2 - no private auctions)
   isAuction: boolean;
-  minBid?: bigint;
+  startingPrice?: bigint;  // V2 renamed from minBid
   highestBid?: bigint;
   endTime?: bigint;
 }
@@ -305,15 +305,15 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
 
             const [, , seller, price, active, isPrivate, allowedBuyer] = listingData;
 
-            // Check for active auction
+            // Check for active auction (V2 struct: collection, tokenId, seller, startingPrice, highestBid, highestBidder, endTime, active)
             const auctionData = await publicClient.readContract({
               address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
               abi: MARKETPLACE_ABI,
               functionName: 'auctions',
               args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
-            } as any) as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean, boolean, string];
+            } as any) as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean];
 
-            const [, , auctionSeller, minBid, highestBid, , endTime, auctionActive] = auctionData;
+            const [, , auctionSeller, startingPrice, highestBid, , endTime, auctionActive] = auctionData;
 
             return {
               collection_address: nft.collection_address,
@@ -329,7 +329,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
               isPrivate: active ? isPrivate : undefined,
               allowedBuyer: active ? allowedBuyer : undefined,
               isAuction: auctionActive,
-              minBid: auctionActive ? minBid : undefined,
+              startingPrice: auctionActive ? startingPrice : undefined,
               highestBid: auctionActive ? highestBid : undefined,
               endTime: auctionActive ? endTime : undefined,
             };
@@ -383,14 +383,15 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
 
                   const [, , seller, price, active, isPrivate, allowedBuyer] = listingData;
 
+                  // V2 auction struct
                   const auctionData = await publicClient.readContract({
                     address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
                     abi: MARKETPLACE_ABI,
                     functionName: 'auctions',
                     args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
-                  } as any) as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean, boolean, string];
+                  } as any) as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean];
 
-                  const [, , auctionSeller, minBid, highestBid, , endTime, auctionActive] = auctionData;
+                  const [, , auctionSeller, startingPrice, highestBid, , endTime, auctionActive] = auctionData;
 
                   return {
                     collection_address: nft.collection_address,
@@ -406,7 +407,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
                     isPrivate: active ? isPrivate : undefined,
                     allowedBuyer: active ? allowedBuyer : undefined,
                     isAuction: auctionActive,
-                    minBid: auctionActive ? minBid : undefined,
+                    startingPrice: auctionActive ? startingPrice : undefined,
                     highestBid: auctionActive ? highestBid : undefined,
                     endTime: auctionActive ? endTime : undefined,
                   };

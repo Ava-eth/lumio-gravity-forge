@@ -99,8 +99,9 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
         } else if (nft.isListed && nft.price) {
           // Convert bigint to string for Lumio listings
           listingPrice = (Number(nft.price) / 1e18).toString();
-        } else if (nft.isAuction && nft.minBid) {
-          listingPrice = (Number(nft.minBid) / 1e18).toString();
+        } else if (nft.isAuction && nft.startingPrice) {
+          // V2 uses startingPrice instead of minBid
+          listingPrice = (Number(nft.startingPrice) / 1e18).toString();
         }
 
         return {

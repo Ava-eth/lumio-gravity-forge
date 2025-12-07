@@ -87,12 +87,10 @@ export function CollectionAdminPanel({
     }
   };
   const handleWithdraw = () => {
-    if (address) {
-      withdraw({
-        collectionAddress,
-        to: address
-      });
-    }
+    // NFT Collection withdraw() sends funds to the caller (owner)
+    withdraw({
+      collectionAddress
+    });
   };
   return <Card>
       <CardHeader>

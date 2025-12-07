@@ -40,17 +40,17 @@ export function MarketplaceAuctionCard({
   const isEnded = timeLeft === "Ended";
   const isOwner = address && auction.seller && address.toLowerCase() === auction.seller.toLowerCase();
 
-  // Fetch royalty info
+  // Fetch royalty info - V2 uses startingPrice instead of minBid
   const { data: royaltyData } = useReadContract({
     address: auction.collection as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'royaltyInfo',
-    args: auction.highestBid > 0n ? [auction.tokenId, auction.highestBid] : [auction.tokenId, auction.minBid],
+    args: auction.highestBid > 0n ? [auction.tokenId, auction.highestBid] : [auction.tokenId, auction.startingPrice],
   });
 
   // Calculate royalty percentage
   const royaltyAmount = royaltyData ? Number(royaltyData[1]) : 0;
-  const bidValue = auction.highestBid > 0n ? Number(auction.highestBid) : Number(auction.minBid);
+  const bidValue = auction.highestBid > 0n ? Number(auction.highestBid) : Number(auction.startingPrice);
   const royaltyPercentage = bidValue > 0 ? ((royaltyAmount / bidValue) * 100).toFixed(2) : "0";
 
   return (
@@ -91,8 +91,8 @@ export function MarketplaceAuctionCard({
         </p>
         <div className="space-y-2">
           <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Min Bid:</span>
-            <span className="font-medium">{formatEther(auction.minBid)} G</span>
+            <span className="text-muted-foreground">Starting Bid:</span>
+            <span className="font-medium">{formatEther(auction.startingPrice)} G</span>
           </div>
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Current:</span>
@@ -133,7 +133,7 @@ export function MarketplaceAuctionCard({
             <div className="space-y-4 py-4">
               <div className="space-y-2">
                 <p className="text-sm text-muted-foreground">
-                  Minimum bid: <span className="font-semibold">{formatEther(auction.minBid)} G</span>
+                  Starting bid: <span className="font-semibold">{formatEther(auction.startingPrice)} G</span>
                 </p>
                 {auction.highestBid > 0n && (
                   <p className="text-sm text-muted-foreground">

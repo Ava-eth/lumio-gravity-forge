@@ -395,13 +395,14 @@ export const useNFTCollection = (collectionAddress?: string) => {
     }
   };
 
-  const withdraw = async (params: AdminUpdateParams & { to: string }) => {
+  // NFT Collection withdraw function (no params - sends to owner)
+  const withdraw = async (params: AdminUpdateParams) => {
     try {
       writeContract({
         address: params.collectionAddress as `0x${string}`,
         abi: NFT_COLLECTION_ABI,
         functionName: 'withdraw',
-        args: [params.to as `0x${string}`],
+        args: [],  // NFT Collection withdraw() takes no args - sends to caller
       } as any);
     } catch (error: any) {
       toast({
