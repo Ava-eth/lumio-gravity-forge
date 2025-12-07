@@ -54,42 +54,43 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
     }
   };
 
-  // Multicall3 constants
-  const MULTICALL3_ADDRESS = '0xcA11bde05977b3631167028862bE2a173976CA11';
-  const MULTICALL3_ABI = [
-    {
-      inputs: [
-        {
-          components: [
-            { name: 'target', type: 'address' },
-            { name: 'allowFailure', type: 'bool' },
-            { name: 'callData', type: 'bytes' }
-          ],
-          name: 'calls',
-          type: 'tuple[]'
-        }
-      ],
-      name: 'aggregate3',
-      outputs: [
-        {
-          components: [
-            { name: 'success', type: 'bool' },
-            { name: 'returnData', type: 'bytes' }
-          ],
-          name: 'returnData',
-          type: 'tuple[]'
-        }
-      ],
-      stateMutability: 'payable',
-      type: 'function'
-    }
-  ] as const;
-
+  // Wagmi hooks must be called at top level before any function definitions
   const { writeContract, data: txHash } = useWriteContract();
   const { isSuccess: isTxSuccess } = useWaitForTransactionReceipt({ hash: txHash });
 
   // Bulk whitelist using Multicall3
   const bulkWhitelistWithMulticall = async (addresses: string[], allowed: boolean): Promise<void> => {
+    // Multicall3 constants
+    const MULTICALL3_ADDRESS = '0xcA11bde05977b3631167028862bE2a173976CA11';
+    const MULTICALL3_ABI = [
+      {
+        inputs: [
+          {
+            components: [
+              { name: 'target', type: 'address' },
+              { name: 'allowFailure', type: 'bool' },
+              { name: 'callData', type: 'bytes' }
+            ],
+            name: 'calls',
+            type: 'tuple[]'
+          }
+        ],
+        name: 'aggregate3',
+        outputs: [
+          {
+            components: [
+              { name: 'success', type: 'bool' },
+              { name: 'returnData', type: 'bytes' }
+            ],
+            name: 'returnData',
+            type: 'tuple[]'
+          }
+        ],
+        stateMutability: 'payable',
+        type: 'function'
+      }
+    ] as const;
+    
     // Encode each updateWhitelist call
     const calls = addresses.map((addr) => ({
       target: contractAddress as `0x${string}`,
