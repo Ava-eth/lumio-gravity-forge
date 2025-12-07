@@ -13,28 +13,133 @@ import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { encodeFunctionData } from 'viem';
 import { NFT_COLLECTION_ABI } from '@/config/contracts';
 
+// =============================================
+// CONSTANTS - Defined outside component to avoid TDZ issues
+// =============================================
+const MULTICALL3_ADDRESS = '0xcA11bde05977b3631167028862bE2a173976CA11' as const;
+
+const MULTICALL3_ABI = [
+  {
+    inputs: [
+      {
+        components: [
+          { name: 'target', type: 'address' },
+          { name: 'allowFailure', type: 'bool' },
+          { name: 'callData', type: 'bytes' }
+        ],
+        name: 'calls',
+        type: 'tuple[]'
+      }
+    ],
+    name: 'aggregate3',
+    outputs: [
+      {
+        components: [
+          { name: 'success', type: 'bool' },
+          { name: 'returnData', type: 'bytes' }
+        ],
+        name: 'returnData',
+        type: 'tuple[]'
+      }
+    ],
+    stateMutability: 'payable',
+    type: 'function'
+  }
+] as const;
+
+const UPDATE_WHITELIST_ABI = [{
+  inputs: [
+    { name: 'account', type: 'address' },
+    { name: 'allowed', type: 'bool' }
+  ],
+  name: 'updateWhitelist',
+  outputs: [],
+  stateMutability: 'nonpayable',
+  type: 'function'
+}] as const;
+
+// =============================================
+// TYPES
+// =============================================
 interface ContractWhitelistManagerProps {
   contractAddress: string;
   contractName: string;
 }
 
+interface WhitelistEntry {
+  id: string;
+  wallet_address: string;
+  created_at: string;
+}
+
+interface CSVPreview {
+  valid: string[];
+  invalid: string[];
+}
+
+// =============================================
+// HELPER FUNCTIONS - Pure functions outside component
+// =============================================
+function parseCSVAddresses(csvContent: string): CSVPreview {
+  const lines = csvContent.split('\n');
+  const valid: string[] = [];
+  const invalid: string[] = [];
+
+  for (const line of lines) {
+    const parts = line.split(',');
+    const addr = parts[0].trim();
+
+    // Skip empty lines and header row
+    if (!addr || addr.toLowerCase() === 'wallet_address' || addr.toLowerCase() === 'address') {
+      continue;
+    }
+
+    // Validate Ethereum address format
+    if (/^0x[a-fA-F0-9]{40}$/i.test(addr)) {
+      const normalizedAddress = addr.toLowerCase();
+      // Deduplicate
+      if (!valid.includes(normalizedAddress)) {
+        valid.push(normalizedAddress);
+      }
+    } else {
+      invalid.push(addr);
+    }
+  }
+
+  return { valid, invalid };
+}
+
+// =============================================
+// COMPONENT
+// =============================================
 export function ContractWhitelistManager({ contractAddress, contractName }: ContractWhitelistManagerProps) {
-  const { toast } = useToast();
-  const { address } = useWallet();
+  // ---- All hooks MUST be at the very top, in consistent order ----
+  const toastHook = useToast();
+  const walletHook = useWallet();
+  const writeContractHook = useWriteContract();
+  const txReceiptHook = useWaitForTransactionReceipt({ hash: writeContractHook.data });
+  
+  // Extract values from hooks
+  const toast = toastHook.toast;
+  const address = walletHook.address;
+  const writeContract = writeContractHook.writeContract;
+  const txHash = writeContractHook.data;
+  const isTxSuccess = txReceiptHook.isSuccess;
+
+  // ---- Refs ----
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // ---- State ----
   const [whitelistAddress, setWhitelistAddress] = useState('');
   const [csvInput, setCsvInput] = useState('');
-  const [whitelistedAddresses, setWhitelistedAddresses] = useState<{ id: string; wallet_address: string; created_at: string }[]>([]);
+  const [whitelistedAddresses, setWhitelistedAddresses] = useState<WhitelistEntry[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(false);
-  const [csvPreview, setCsvPreview] = useState<{ valid: string[]; invalid: string[] } | null>(null);
+  const [csvPreview, setCsvPreview] = useState<CSVPreview | null>(null);
   const [csvFileName, setCsvFileName] = useState('');
   const [pendingBulkCount, setPendingBulkCount] = useState(0);
 
-  // Wagmi hooks must be called at top level before any function definitions
-  const { writeContract, data: txHash } = useWriteContract();
-  const { isSuccess: isTxSuccess } = useWaitForTransactionReceipt({ hash: txHash });
-
+  // ---- Callbacks ----
   const fetchWhitelist = useCallback(async () => {
     setIsFetching(true);
     try {
@@ -46,7 +151,7 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
 
       if (error) throw error;
       setWhitelistedAddresses(data || []);
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error fetching whitelist:', error);
       toast({
         title: 'Error',
@@ -58,6 +163,7 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
     }
   }, [contractAddress, toast]);
 
+  // ---- Effects ----
   // Handle transaction success
   useEffect(() => {
     if (isTxSuccess && pendingBulkCount > 0) {
@@ -72,111 +178,36 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
     }
   }, [isTxSuccess, pendingBulkCount, toast, fetchWhitelist]);
 
-  // Helper function for single address whitelist updates
-  const updateSingleWhitelist = (account: string, allowed: boolean) => {
+  // ---- Handler Functions ----
+  const updateSingleWhitelist = useCallback((account: string, allowed: boolean) => {
     writeContract({
       address: contractAddress as `0x${string}`,
       abi: NFT_COLLECTION_ABI,
       functionName: 'updateWhitelist',
       args: [account as `0x${string}`, allowed],
     });
-  };
+  }, [contractAddress, writeContract]);
 
-  // Bulk whitelist using Multicall3
-  const bulkWhitelistWithMulticall = (addresses: string[], allowed: boolean) => {
-    // Multicall3 constants
-    const MULTICALL3_ADDRESS = '0xcA11bde05977b3631167028862bE2a173976CA11';
-    const MULTICALL3_ABI = [
-      {
-        inputs: [
-          {
-            components: [
-              { name: 'target', type: 'address' },
-              { name: 'allowFailure', type: 'bool' },
-              { name: 'callData', type: 'bytes' }
-            ],
-            name: 'calls',
-            type: 'tuple[]'
-          }
-        ],
-        name: 'aggregate3',
-        outputs: [
-          {
-            components: [
-              { name: 'success', type: 'bool' },
-              { name: 'returnData', type: 'bytes' }
-            ],
-            name: 'returnData',
-            type: 'tuple[]'
-          }
-        ],
-        stateMutability: 'payable',
-        type: 'function'
-      }
-    ] as const;
-    
-    // Encode each updateWhitelist call
+  const bulkWhitelistWithMulticall = useCallback((addresses: string[], allowed: boolean) => {
     const calls = addresses.map((addr) => ({
       target: contractAddress as `0x${string}`,
       allowFailure: false,
       callData: encodeFunctionData({
-        abi: [{
-          inputs: [
-            { name: 'account', type: 'address' },
-            { name: 'allowed', type: 'bool' }
-          ],
-          name: 'updateWhitelist',
-          outputs: [],
-          stateMutability: 'nonpayable',
-          type: 'function'
-        }],
+        abi: UPDATE_WHITELIST_ABI,
         functionName: 'updateWhitelist',
         args: [addr as `0x${string}`, allowed]
       })
     }));
 
-    // Execute multicall - writeContract triggers wallet confirmation
     writeContract({
-      address: MULTICALL3_ADDRESS as `0x${string}`,
+      address: MULTICALL3_ADDRESS,
       abi: MULTICALL3_ABI,
       functionName: 'aggregate3',
       args: [calls]
     });
-  };
+  }, [contractAddress, writeContract]);
 
-  // Parse CSV content and validate addresses
-  const parseCSVAddresses = (csvContent: string): { valid: string[]; invalid: string[] } => {
-    const lines = csvContent.split('\n');
-    const valid: string[] = [];
-    const invalid: string[] = [];
-
-    lines.forEach((line, index) => {
-      // Split by comma and take first value (handles multi-column CSVs)
-      const parts = line.split(',');
-      const address = parts[0].trim();
-
-      // Skip empty lines and header row
-      if (!address || address.toLowerCase() === 'wallet_address' || address.toLowerCase() === 'address') {
-        return;
-      }
-
-      // Validate Ethereum address format
-      if (address.match(/^0x[a-fA-F0-9]{40}$/i)) {
-        const normalizedAddress = address.toLowerCase();
-        // Deduplicate
-        if (!valid.includes(normalizedAddress)) {
-          valid.push(normalizedAddress);
-        }
-      } else {
-        invalid.push(address);
-      }
-    });
-
-    return { valid, invalid };
-  };
-
-  // Handle CSV file upload
-  const handleCSVFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCSVFileUpload = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -192,21 +223,21 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
 
     try {
       const text = await file.text();
-      const { valid, invalid } = parseCSVAddresses(text);
+      const parsed = parseCSVAddresses(text);
 
       setCsvFileName(file.name);
-      setCsvPreview({ valid, invalid });
+      setCsvPreview(parsed);
 
-      if (invalid.length > 0) {
+      if (parsed.invalid.length > 0) {
         toast({
           title: 'Some invalid addresses found',
-          description: `${valid.length} valid, ${invalid.length} invalid addresses`,
+          description: `${parsed.valid.length} valid, ${parsed.invalid.length} invalid addresses`,
           variant: 'default',
         });
       } else {
         toast({
           title: 'CSV parsed successfully',
-          description: `Found ${valid.length} valid addresses`,
+          description: `Found ${parsed.valid.length} valid addresses`,
         });
       }
     } catch (error) {
@@ -222,10 +253,9 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
-  };
+  }, [toast]);
 
-  // Import addresses from CSV preview
-  const importCSVAddresses = async () => {
+  const importCSVAddresses = useCallback(async () => {
     if (!address || !csvPreview?.valid.length) {
       toast({
         title: 'No valid addresses',
@@ -240,7 +270,7 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
       const records = csvPreview.valid.map(addr => ({
         contract_address: contractAddress.toLowerCase(),
         wallet_address: addr,
-        added_by_wallet: address?.toLowerCase(),
+        added_by_wallet: address.toLowerCase(),
       }));
 
       // First, insert to database
@@ -258,16 +288,13 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
 
       setPendingBulkCount(csvPreview.valid.length);
       bulkWhitelistWithMulticall(csvPreview.valid, true);
-      // Transaction success handled by useEffect watching isTxSuccess
 
       // Clear preview and file name
       setCsvPreview(null);
       setCsvFileName('');
-      fetchWhitelist();
     } catch (error: any) {
       console.error('Error importing CSV addresses:', error);
       
-      // Check for duplicate error
       if (error.code === '23505') {
         toast({
           title: 'Duplicate addresses',
@@ -283,9 +310,9 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
       }
       setIsLoading(false);
     }
-  };
+  }, [address, csvPreview, contractAddress, toast, bulkWhitelistWithMulticall]);
 
-  const addWhitelistAddress = async () => {
+  const addWhitelistAddress = useCallback(async () => {
     if (!address) {
       toast({
         title: 'Wallet not connected',
@@ -295,7 +322,7 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
       return;
     }
 
-    if (!whitelistAddress || !whitelistAddress.match(/^0x[a-fA-F0-9]{40}$/)) {
+    if (!whitelistAddress || !/^0x[a-fA-F0-9]{40}$/.test(whitelistAddress)) {
       toast({
         title: 'Invalid address',
         description: 'Please enter a valid Ethereum address',
@@ -312,7 +339,7 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
         .insert({
           contract_address: contractAddress.toLowerCase(),
           wallet_address: whitelistAddress.toLowerCase(),
-          added_by_wallet: address?.toLowerCase(),
+          added_by_wallet: address.toLowerCase(),
         });
 
       if (error) throw error;
@@ -320,7 +347,6 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
       // Then, add to on-chain whitelist
       try {
         updateSingleWhitelist(whitelistAddress.toLowerCase(), true);
-
         toast({
           title: 'Success',
           description: 'Address added to whitelist (database + blockchain)',
@@ -346,9 +372,9 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [address, whitelistAddress, contractAddress, toast, updateSingleWhitelist, fetchWhitelist]);
 
-  const addBulkAddresses = async () => {
+  const addBulkAddresses = useCallback(async () => {
     if (!address) {
       toast({
         title: 'Wallet not connected',
@@ -361,7 +387,7 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
     const addresses = csvInput
       .split(/[\n,]/)
       .map(addr => addr.trim().toLowerCase())
-      .filter(addr => addr.match(/^0x[a-fA-F0-9]{40}$/));
+      .filter(addr => /^0x[a-fA-F0-9]{40}$/.test(addr));
 
     if (addresses.length === 0) {
       toast({
@@ -377,7 +403,7 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
       const records = addresses.map(addr => ({
         contract_address: contractAddress.toLowerCase(),
         wallet_address: addr,
-        added_by_wallet: address?.toLowerCase(),
+        added_by_wallet: address.toLowerCase(),
       }));
 
       // First, insert to database
@@ -395,7 +421,6 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
 
       setPendingBulkCount(addresses.length);
       bulkWhitelistWithMulticall(addresses, true);
-      // Transaction success handled by useEffect watching isTxSuccess
     } catch (error: any) {
       console.error('Error adding bulk addresses:', error);
       toast({
@@ -405,12 +430,11 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
       });
       setIsLoading(false);
     }
-  };
+  }, [address, csvInput, contractAddress, toast, bulkWhitelistWithMulticall]);
 
-  const removeAddress = async (id: string) => {
+  const removeAddress = useCallback(async (id: string) => {
     setIsLoading(true);
     try {
-      // First, get the wallet address before deleting from database
       const itemToRemove = whitelistedAddresses.find(item => item.id === id);
       if (!itemToRemove) {
         throw new Error('Address not found');
@@ -427,7 +451,6 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
       // Then, remove from on-chain whitelist
       try {
         updateSingleWhitelist(itemToRemove.wallet_address, false);
-
         toast({
           title: 'Success',
           description: 'Address removed from whitelist (database + blockchain)',
@@ -452,8 +475,9 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [whitelistedAddresses, toast, updateSingleWhitelist, fetchWhitelist]);
 
+  // ---- Render ----
   return (
     <div className="space-y-6">
       <Card>
