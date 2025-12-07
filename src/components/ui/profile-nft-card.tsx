@@ -166,13 +166,13 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
       
       if (listingForm.listing_type === "auction") {
         const duration = BigInt(parseInt(listingForm.auction_duration) * 3600);
+        // V2 Marketplace: createAuction(collection, tokenId, startingPrice, duration)
+        // Note: V2 removed private auction support
         await marketplace.createAuction(
           collectionAddress,
           tokenId,
           price,
-          duration,
-          listingForm.isPrivate,
-          listingForm.allowedAddress || "0x0000000000000000000000000000000000000000",
+          duration
         );
       } else {
         await marketplace.listNFT(
