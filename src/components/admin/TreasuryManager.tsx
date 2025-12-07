@@ -227,7 +227,12 @@ function TreasuryCard({
         {/* Withdraw Button */}
         <Button
           onClick={handleWithdraw}
-          disabled={!isOwner || !hasBalance || isProcessing || (requiresRecipient && recipientAddress && !/^0x[a-fA-F0-9]{40}$/.test(recipientAddress))}
+          disabled={
+            !isOwner || 
+            !hasBalance || 
+            isProcessing || 
+            (requiresRecipient && recipientAddress.trim() !== '' && !/^0x[a-fA-F0-9]{40}$/.test(recipientAddress.trim()))
+          }
           className="w-full"
           variant={hasBalance ? 'default' : 'secondary'}
         >
