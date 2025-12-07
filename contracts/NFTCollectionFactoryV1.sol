@@ -7,10 +7,10 @@ import "@openzeppelin/contracts/token/common/ERC2981.sol";
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import "@openzeppelin/contracts/utils/Strings.sol";
 
-/// @title NFT Collection Factory
+/// @title NFT Collection Factory V1 (DEPRECATED - Use V2 for new deployments)
 /// @notice Deploys new NFT collections and manages platform fees
-/// @dev Implements timelock for admin functions and batch minting with platform fees
-contract NFTsCollectionFactory is Ownable, ReentrancyGuard {
+/// @dev V1 - Single address whitelist only. V2 adds bulk whitelist support.
+contract NFTsCollectionFactoryV1 is Ownable, ReentrancyGuard {
     using Strings for uint256;
     
     // ============ State Variables ============
@@ -239,8 +239,8 @@ contract NFTsCollectionFactory is Ownable, ReentrancyGuard {
             revert RoyaltyTooHigh(_royaltyFee);
         }
 
-        // Deploy new NFT collection
-        NFTCollection newCollection = new NFTCollection(
+        // Deploy new NFT collection V1
+        NFTCollectionV1 newCollection = new NFTCollectionV1(
             _name,
             _symbol,
             _baseURI,
@@ -287,13 +287,13 @@ contract NFTsCollectionFactory is Ownable, ReentrancyGuard {
 }
 
 // ===============================================================
-// ============ NFT Collection Contract ==========================
+// ============ NFT Collection Contract V1 =======================
 // ===============================================================
 
-/// @title NFT Collection
+/// @title NFT Collection V1 (DEPRECATED - Use V2 for new deployments)
 /// @notice Individual NFT collection with minting, whitelist, and royalty support
-/// @dev Inherits from ERC721, ERC2981, Ownable, and ReentrancyGuard
-contract NFTCollection is ERC721, ERC2981, Ownable, ReentrancyGuard {
+/// @dev V1 - Single address whitelist only. V2 adds bulkUpdateWhitelist().
+contract NFTCollectionV1 is ERC721, ERC2981, Ownable, ReentrancyGuard {
     using Strings for uint256;
     
     // ============ State Variables ============
@@ -373,7 +373,7 @@ contract NFTCollection is ERC721, ERC2981, Ownable, ReentrancyGuard {
             revert NotWhitelisted();
         }
 
-        uint256 factoryFee = NFTsCollectionFactory(factory).customNFTFee() * amount;
+        uint256 factoryFee = NFTsCollectionFactoryV1(factory).customNFTFee() * amount;
         uint256 totalUserCost = (mintPrice * amount) + factoryFee;
         
         if (msg.value < totalUserCost) {

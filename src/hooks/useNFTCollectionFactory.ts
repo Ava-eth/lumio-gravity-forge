@@ -30,6 +30,34 @@ export const useNFTCollectionFactory = () => {
     hash,
   });
 
+  // Read actual fees from the deployed contract (using custom fee variables)
+  // IMPORTANT: These must be defined BEFORE the useEffect that uses TOTAL_DEPLOYMENT_FEE
+  const { data: deploymentFeeData } = useReadContract({
+    address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
+    abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+    functionName: 'customDeploymentFee',
+  });
+
+  const { data: collectionFeeData } = useReadContract({
+    address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
+    abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+    functionName: 'customCollectionFee',
+  });
+
+  // Calculate total fee from contract or use default
+  // IMPORTANT: This must be defined BEFORE any useEffect that references it
+  const TOTAL_DEPLOYMENT_FEE = (deploymentFeeData && collectionFeeData) 
+    ? (deploymentFeeData as bigint) + (collectionFeeData as bigint)
+    : BigInt(1500); // Fallback to 1500G
+
+  // Read user's deployed collections
+  const { data: deployedCollections } = useReadContract({
+    address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
+    abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+    functionName: 'getDeployedCollections',
+    args: undefined,
+  });
+
   // Extract deployed contract address from transaction receipt
   const deployedContractAddress = useMemo(() => {
     if (!receipt?.logs || !isSuccess) return null;
@@ -110,32 +138,6 @@ export const useNFTCollectionFactory = () => {
     
     trackDeploymentFee();
   }, [isSuccess, hash, deployedContractAddress, address, TOTAL_DEPLOYMENT_FEE]);
-
-  // Read actual fees from the deployed contract (using custom fee variables)
-  const { data: deploymentFeeData } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-    functionName: 'customDeploymentFee',
-  });
-
-  const { data: collectionFeeData } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-    functionName: 'customCollectionFee',
-  });
-
-  // Calculate total fee from contract or use default
-  const TOTAL_DEPLOYMENT_FEE = (deploymentFeeData && collectionFeeData) 
-    ? (deploymentFeeData as bigint) + (collectionFeeData as bigint)
-    : BigInt(1500); // Fallback to 1500G
-
-  // Read user's deployed collections
-  const { data: deployedCollections } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-    functionName: 'getDeployedCollections',
-    args: undefined,
-  });
 
   const createCollection = async (params: CreateCollectionParams) => {
     if (!address) {

@@ -1,6 +1,9 @@
-// NFT Collection Factory Configuration
+// ============================================================
+// NFT Collection Factory V1 (DEPRECATED - Use V2 for new deployments)
 // Deployed on Gravity Chain with Timelock Governance
-export const NFT_COLLECTION_FACTORY_CONFIG = {
+// V1 supports single-address whitelist only
+// ============================================================
+export const NFT_COLLECTION_FACTORY_V1_CONFIG = {
   address: "0xB1d1143d1b693b348c3b60936b27F4B24D68D131",
   abi: [
     {
@@ -691,10 +694,13 @@ export const PLATFORM_FEES = {
   NFT_FEE: "50", // 50G per NFT minted
 } as const;
 
+// ============================================================
+// Marketplace V1 (DEPRECATED - Use V2 for new deployments)
 // Marketplace Contract Configuration with V2 Features (Offers, Royalty Splitting)
-export const MARKETPLACE_CONTRACT_ADDRESS = "0x15639Cf7ACbe8dc49B7B8d6595A10dfF2fd3F473" as const;
+// ============================================================
+export const MARKETPLACE_V1_CONTRACT_ADDRESS = "0x15639Cf7ACbe8dc49B7B8d6595A10dfF2fd3F473" as const;
 
-export const MARKETPLACE_ABI = [
+export const MARKETPLACE_V1_ABI = [
   // Constructor
   {
     inputs: [{ internalType: "address", name: "_treasury", type: "address" }],
@@ -2671,4 +2677,25 @@ export const OPEN_MARKET_CONFIG = {
     },
   ],
 } as const;
+
+// ============================================================
+// V2 CONTRACTS PLACEHOLDER (Coming Soon)
+// ============================================================
+// NFT Collection Factory V2 - adds bulkUpdateWhitelist() support
+// export const NFT_COLLECTION_FACTORY_V2_CONFIG = {
+//   address: "0x...", // Deploy and update this address
+//   abi: [...] as const,
+// } as const;
+
+// Marketplace V2 (if needed)
+// export const MARKETPLACE_V2_CONTRACT_ADDRESS = "0x..." as const;
+// export const MARKETPLACE_V2_ABI = [...] as const;
+
+// ============================================================
+// BACKWARDS COMPATIBILITY ALIASES
+// These point to V1 contracts - update to V2 when ready
+// ============================================================
+export const NFT_COLLECTION_FACTORY_CONFIG = NFT_COLLECTION_FACTORY_V1_CONFIG;
+export const MARKETPLACE_CONTRACT_ADDRESS = MARKETPLACE_V1_CONTRACT_ADDRESS;
+export const MARKETPLACE_ABI = MARKETPLACE_V1_ABI;
 

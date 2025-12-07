@@ -55,10 +55,24 @@ export function useUserContracts() {
         transport: http()
       });
 
+      // Helper to validate Ethereum address format
+      const isValidAddress = (addr: string): boolean => {
+        return /^0x[a-fA-F0-9]{40}$/.test(addr);
+      };
+
       // Read token counter from blockchain for each contract
       const contractsWithBlockchainData = await Promise.all(
         (data as UserContract[]).map(async (contract) => {
           let totalMinted = contract.total_minted; // Fallback to DB value
+          
+          // Skip invalid addresses
+          if (!isValidAddress(contract.contract_address)) {
+            console.warn(`Skipping invalid contract address: ${contract.contract_address}`);
+            return {
+              ...contract,
+              total_minted: totalMinted
+            };
+          }
           
           try {
             const tokenCounter = await publicClient.readContract({

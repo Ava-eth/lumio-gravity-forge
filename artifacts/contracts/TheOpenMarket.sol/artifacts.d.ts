@@ -15,7 +15,7 @@ export interface TheOpenMarket$Type {
   readonly deployedLinkReferences: {};
   readonly immutableReferences: {};
   readonly inputSourceName: "project/contracts/TheOpenMarket.sol";
-  readonly buildInfoId: "solc-0_8_21-cf564bed587b0a612681b7569afd4167bb59ccae";
+  readonly buildInfoId: "solc-0_8_21-a81970e5e5a97d874426cea1d519135e641a0c5c";
 };
 
 import "hardhat/types/artifacts";
