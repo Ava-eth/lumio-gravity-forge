@@ -7,6 +7,7 @@ import { useAllCollectionStats } from "@/hooks/useAllCollectionStats";
 import { useExternalCollection } from "@/hooks/useExternalCollectionStats";
 import { useCollectionNFTsWithMarketplace } from "@/hooks/useCollectionNFTsWithMarketplace";
 import { useExternalCollectionStats, useExternalCollectionMarketplaceItems } from "@/hooks/useExternalMarketplaceItems";
+import { useLumioCollectionMarketplaceItems } from "@/hooks/useLumioMarketplaceItems";
 import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -71,25 +72,8 @@ const CollectionProfile = () => {
   // Get external marketplace items directly for floor buying
   const { data: externalMarketplaceItems = [] } = useExternalCollectionMarketplaceItems(collectionAddress || '');
   
-  // Get Lumio marketplace items for this collection
-  const { data: lumioMarketplaceItems = [] } = useQuery({
-    queryKey: ['lumio-marketplace-items', collectionAddress],
-    queryFn: async () => {
-      if (!collectionAddress) return [];
-      const { data, error } = await supabase
-        .from('marketplace_items')
-        .select('*')
-        .eq('contract_address', collectionAddress.toLowerCase())
-        .eq('is_active', true)
-        .eq('listing_type', 'fixed_price')
-        .order('price', { ascending: true });
-      
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!collectionAddress,
-    staleTime: 60 * 1000,
-  });
+  // Get Lumio marketplace items for this collection (dedicated hook with auto-refresh)
+  const { data: lumioMarketplaceItems = [] } = useLumioCollectionMarketplaceItems(collectionAddress || '');
 
   // Get collection activity (limited for display)
   const { data: collectionActivity = [] } = useQuery({
@@ -276,6 +260,10 @@ const CollectionProfile = () => {
 
   // Calculate floor price and floor listing from BOTH sources
   const { calculatedFloorPrice, floorListing, floorListingSource } = useMemo(() => {
+    console.log('🔍 Calculating floor price for:', collectionAddress);
+    console.log('  External items:', externalMarketplaceItems.length);
+    console.log('  Lumio items:', lumioMarketplaceItems.length);
+    
     // External marketplace floor
     const externalFloor = externalMarketplaceItems
       .filter((item) => item.is_active)
@@ -286,14 +274,19 @@ const CollectionProfile = () => {
     const lumioFloor = lumioMarketplaceItems[0]; // Already sorted by price ascending
     const lumioFloorPrice = lumioFloor ? parseFloat(String(lumioFloor.price)) : Infinity;
 
+    console.log('  External floor:', externalFloorPrice, externalFloor);
+    console.log('  Lumio floor:', lumioFloorPrice, lumioFloor);
+
     // Determine which is cheaper
     if (externalFloorPrice <= lumioFloorPrice && externalFloor) {
+      console.log('  ✅ Using external floor:', externalFloorPrice);
       return {
         calculatedFloorPrice: externalFloorPrice,
         floorListing: externalFloor,
         floorListingSource: 'external' as const,
       };
     } else if (lumioFloor) {
+      console.log('  ✅ Using Lumio floor:', lumioFloorPrice);
       return {
         calculatedFloorPrice: lumioFloorPrice,
         floorListing: lumioFloor,
@@ -302,6 +295,7 @@ const CollectionProfile = () => {
     }
 
     // Fallback to external stats if no active listings
+    console.log('  ⚠️ No active listings, using stats fallback');
     return {
       calculatedFloorPrice: externalMarketplaceStats?.floor_price 
         ? Number(externalMarketplaceStats.floor_price) 
@@ -309,7 +303,7 @@ const CollectionProfile = () => {
       floorListing: null,
       floorListingSource: null,
     };
-  }, [externalMarketplaceItems, lumioMarketplaceItems, externalMarketplaceStats]);
+  }, [externalMarketplaceItems, lumioMarketplaceItems, externalMarketplaceStats, collectionAddress]);
 
   // Listed count from both sources
   const listedCount = (externalMarketplaceStats?.total_listed 
