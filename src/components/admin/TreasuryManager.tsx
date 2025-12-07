@@ -269,11 +269,11 @@ export default function TreasuryManager() {
     functionName: 'owner',
   });
 
-  // Get Lumio Marketplace owner
-  const { data: lumioMarketOwner } = useReadContract({
+  // Get Lumio Marketplace treasury (not owner!)
+  const { data: lumioMarketTreasury } = useReadContract({
     address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
     abi: MARKETPLACE_ABI,
-    functionName: 'owner',
+    functionName: 'treasury',
   });
 
   // Get Open Market owner
@@ -284,7 +284,7 @@ export default function TreasuryManager() {
   });
 
   const isFactoryOwner = address && factoryOwner && address.toLowerCase() === (factoryOwner as string).toLowerCase();
-  const isLumioMarketOwner = address && lumioMarketOwner && address.toLowerCase() === (lumioMarketOwner as string).toLowerCase();
+  const isLumioMarketTreasury = address && lumioMarketTreasury && address.toLowerCase() === (lumioMarketTreasury as string).toLowerCase();
   const isOpenMarketOwner = address && openMarketOwner && address.toLowerCase() === (openMarketOwner as string).toLowerCase();
 
   return (
@@ -325,7 +325,7 @@ export default function TreasuryManager() {
           contractName="Lumio Marketplace"
           withdrawFunctionName="withdrawDust"
           abi={MARKETPLACE_ABI}
-          isOwner={!!isLumioMarketOwner}
+          isOwner={!!isLumioMarketTreasury}
           requiresRecipient={true}
         />
 
