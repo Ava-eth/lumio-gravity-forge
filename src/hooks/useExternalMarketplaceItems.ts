@@ -67,6 +67,8 @@ export function useExternalCollectionMarketplaceItems(collectionAddress: string)
     enabled: !!collectionAddress,
     staleTime: 1 * 60 * 1000,
     refetchInterval: 2 * 60 * 1000,
+    refetchOnWindowFocus: true, // Refresh when user returns to tab
+    refetchOnMount: true, // Always fetch fresh data on mount
   });
 }
 
@@ -118,8 +120,9 @@ export function useExternalCollectionFloorPrice(collectionAddress: string) {
       return data as number;
     },
     enabled: !!collectionAddress,
-    staleTime: 2 * 60 * 1000,
-    refetchInterval: 5 * 60 * 1000,
+    staleTime: 1 * 60 * 1000,
+    refetchInterval: 2 * 60 * 1000,
+    refetchOnWindowFocus: true, // Refresh when user returns to page
   });
 }
 
