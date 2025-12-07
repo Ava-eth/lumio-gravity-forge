@@ -3,6 +3,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useAccount, useBalance, useReadContract, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { formatEther } from 'viem';
@@ -20,6 +22,7 @@ interface TreasuryCardProps {
   abi: readonly any[];
   ownerAddress?: string;
   isOwner: boolean;
+  requiresRecipient?: boolean; // For functions like withdrawDust(address to)
   onWithdrawSuccess?: () => void;
 }
 
@@ -32,11 +35,13 @@ function TreasuryCard({
   withdrawFunctionName,
   abi,
   isOwner,
+  requiresRecipient = false,
   onWithdrawSuccess,
 }: TreasuryCardProps) {
   const { toast } = useToast();
   const { address, chain } = useAccount();
   const [isWithdrawing, setIsWithdrawing] = useState(false);
+  const [recipientAddress, setRecipientAddress] = useState('');
 
   const { writeContractAsync, data: hash } = useWriteContract();
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
@@ -68,6 +73,22 @@ function TreasuryCard({
       return;
     }
 
+    // Validate recipient address if required
+    const withdrawTo = requiresRecipient 
+      ? (recipientAddress.trim() || address) 
+      : undefined;
+    
+    if (requiresRecipient && withdrawTo) {
+      if (!/^0x[a-fA-F0-9]{40}$/.test(withdrawTo)) {
+        toast({
+          title: 'Invalid Address',
+          description: 'Please enter a valid Ethereum address for the recipient.',
+          variant: 'destructive',
+        });
+        return;
+      }
+    }
+
     setIsWithdrawing(true);
 
     try {
@@ -75,6 +96,7 @@ function TreasuryCard({
         address: contractAddress as `0x${string}`,
         abi: abi,
         functionName: withdrawFunctionName,
+        args: requiresRecipient ? [withdrawTo as `0x${string}`] : undefined,
         account: address as `0x${string}`,
         chain: chain || gravityChain,
       });
@@ -182,10 +204,30 @@ function TreasuryCard({
 
         <Separator />
 
+        {/* Recipient Address Input (for withdrawDust) */}
+        {requiresRecipient && (
+          <div className="space-y-2">
+            <Label htmlFor="recipient" className="text-sm">
+              Recipient Address
+            </Label>
+            <Input
+              id="recipient"
+              type="text"
+              placeholder={address || "0x..."}
+              value={recipientAddress}
+              onChange={(e) => setRecipientAddress(e.target.value)}
+              className="font-mono text-sm"
+            />
+            <p className="text-xs text-muted-foreground">
+              Leave empty to withdraw to your connected wallet
+            </p>
+          </div>
+        )}
+
         {/* Withdraw Button */}
         <Button
           onClick={handleWithdraw}
-          disabled={!isOwner || !hasBalance || isProcessing}
+          disabled={!isOwner || !hasBalance || isProcessing || (requiresRecipient && recipientAddress && !/^0x[a-fA-F0-9]{40}$/.test(recipientAddress))}
           className="w-full"
           variant={hasBalance ? 'default' : 'secondary'}
         >
@@ -279,6 +321,7 @@ export default function TreasuryManager() {
           withdrawFunctionName="withdrawDust"
           abi={MARKETPLACE_ABI}
           isOwner={!!isLumioMarketOwner}
+          requiresRecipient={true}
         />
 
         {/* Open Market - Sales Fees for External Collections */}
