@@ -26,11 +26,12 @@ export const useMarketplaceNFTs = () => {
   const [loading, setLoading] = useState(true)
   const publicClient = usePublicClient()
 
-  // Get all collections from factory via marketplace contract
+  // V2 Marketplace: Use getAllFactoryCollections() to get collections from ALL added factories
+  // (V1 had getFactoryCollections() for single factory - V2 supports multi-factory)
   const { data: collections } = useReadContract({
     address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
     abi: MARKETPLACE_ABI,
-    functionName: 'getFactoryCollections',
+    functionName: 'getAllFactoryCollections',
   })
 
   useEffect(() => {

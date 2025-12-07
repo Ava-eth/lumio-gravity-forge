@@ -484,13 +484,13 @@ export const useMarketplace = () => {
     }
   }
 
+  // V2 Marketplace: createAuction(collection, tokenId, startingPrice, duration)
+  // Note: V2 removed private auction support (isPrivate, allowedBidder params)
   const createAuction = async (
     collectionAddress: string,
     tokenId: bigint,
-    minBid: bigint,
-    duration: bigint,
-    isPrivate: boolean = false,
-    allowedBidder: string = '0x0000000000000000000000000000000000000000'
+    startingPrice: bigint,
+    duration: bigint
   ) => {
     try {
       await ensureGravityChain()
@@ -508,7 +508,7 @@ export const useMarketplace = () => {
         abi: MARKETPLACE_ABI,
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
         functionName: 'createAuction',
-        args: [collectionAddress as `0x${string}`, tokenId, minBid, duration, isPrivate, allowedBidder as `0x${string}`],
+        args: [collectionAddress as `0x${string}`, tokenId, startingPrice, duration],
         chain: gravityChain,
         account: address,
       })
@@ -529,7 +529,7 @@ export const useMarketplace = () => {
           seller_address: address.toLowerCase(),
           collection_address: collectionAddress.toLowerCase(),
           token_id: Number(tokenId),
-          price: Number(minBid) / 1e18, // Starting bid price
+          price: Number(startingPrice) / 1e18, // Starting bid price
           currency: 'G',
           transaction_hash: txHash,
           nft_name: metadata?.name,

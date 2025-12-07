@@ -28,17 +28,21 @@ export function useContractEventListeners() {
     if (!publicClient) return;
 
     // Listen to NFT Factory - CollectionDeployed events
+    // V2 uses 'owner' field, V1 used 'deployer' field
     const unwatchFactoryDeploy = publicClient.watchContractEvent({
       address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
       abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
       eventName: 'CollectionDeployed',
       onLogs: (logs) => {
         logs.forEach((log: any) => {
-          const { collection, deployer, name, symbol } = log.args;
+          // V2 has: collection (indexed), owner (indexed), name, symbol
+          // V1 had: collection (indexed), deployer (indexed), name, symbol
+          const { collection, owner, name, symbol } = log.args;
+          const deployerAddress = owner; // V2 renamed 'deployer' to 'owner'
           
-          // Only record activity if the connected user is the deployer
+          // Only record activity if the connected user is the deployer/owner
           // This prevents duplicate records when multiple users have the app open
-          if (connectedAddress && deployer?.toLowerCase() === connectedAddress.toLowerCase()) {
+          if (connectedAddress && deployerAddress?.toLowerCase() === connectedAddress.toLowerCase()) {
             activityRecorder.recordDeploy({
               collection_address: collection,
               transaction_hash: log.transactionHash,
@@ -52,7 +56,7 @@ export function useContractEventListeners() {
       },
     });
 
-    // Listen to NFT Factory - Timelock events
+    // Listen to NFT Factory - Timelock events (V1 only - V2 doesn't have timelock)
     const unwatchProposalCreated = publicClient.watchContractEvent({
       address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
       abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
@@ -211,16 +215,16 @@ export function useContractEventListeners() {
     });
 
     // Listen to Marketplace - AuctionCreated events
+    // V2 Marketplace: event AuctionCreated(collection indexed, tokenId indexed, seller, startingPrice, endTime)
     const unwatchAuctionCreated = publicClient.watchContractEvent({
       address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
       abi: MARKETPLACE_ABI,
       eventName: 'AuctionCreated',
       onLogs: async (logs) => {
         for (const log of logs) {
-          const { collection, tokenId, minBid, endTime } = log.args;
-          const duration = 0; // Duration no longer exists in ABI
-          const seller = '0x'; // Seller no longer exists in ABI
-          const minBidInG = Number(minBid) / 1e18;
+          // V2 has: collection, tokenId, seller, startingPrice, endTime
+          const { collection, tokenId, seller, startingPrice, endTime } = log.args;
+          const startingPriceInG = Number(startingPrice) / 1e18;
           
           // For auctions, only record 'auction_start' activity (NOT 'list')
           // This will be recorded in useMarketplace.ts createAuction function
@@ -228,16 +232,14 @@ export function useContractEventListeners() {
 
           // Update marketplace_items with auction details
           try {
-            const endTime = new Date(Date.now() + Number(duration) * 1000);
-            
             await supabase
               .from('marketplace_items')
               .update({
                 listing_type: 'auction',
-                start_price: minBidInG,
+                start_price: startingPriceInG,
                 auction_start_time: new Date().toISOString(),
-                auction_end_time: endTime.toISOString(),
-                highest_bid: minBidInG,
+                auction_end_time: new Date(Number(endTime) * 1000).toISOString(),
+                highest_bid: startingPriceInG,
                 highest_bidder_wallet: null,
                 updated_at: new Date().toISOString(),
               })
@@ -253,15 +255,16 @@ export function useContractEventListeners() {
       },
     });
 
-    // Listen to Marketplace - BidPlaced events
+    // Listen to Marketplace - AuctionBidPlaced events (V2 renamed from BidPlaced)
     const unwatchBidPlaced = publicClient.watchContractEvent({
       address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
       abi: MARKETPLACE_ABI,
-      eventName: 'BidPlaced',
+      eventName: 'AuctionBidPlaced',
       onLogs: async (logs) => {
         for (const log of logs) {
-          const { collection, tokenId, bidder, bid } = log.args;
-          const bidInG = Number(bid) / 1e18;
+          // V2 has: collection, tokenId, bidder, amount
+          const { collection, tokenId, bidder, amount } = log.args;
+          const bidInG = Number(amount) / 1e18;
           
           // Update marketplace_items with new highest bid
           try {
