@@ -558,6 +558,17 @@ export const NFT_COLLECTION_ABI = [
     stateMutability: "nonpayable",
     type: "function",
   },
+  // V2: Bulk whitelist function - update multiple addresses in one transaction
+  {
+    inputs: [
+      { internalType: "address[]", name: "accounts", type: "address[]" },
+      { internalType: "bool", name: "allowed", type: "bool" },
+    ],
+    name: "bulkUpdateWhitelist",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
   {
     inputs: [{ internalType: "uint256", name: "newPrice", type: "uint256" }],
     name: "setMintPrice",
