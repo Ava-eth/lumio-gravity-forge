@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,6 +30,25 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
   const [isFetching, setIsFetching] = useState(false);
   const [csvPreview, setCsvPreview] = useState<{ valid: string[]; invalid: string[] } | null>(null);
   const [csvFileName, setCsvFileName] = useState('');
+  const [pendingBulkCount, setPendingBulkCount] = useState(0);
+
+  // Wagmi hooks must be called at top level before any function definitions
+  const { writeContract, data: txHash } = useWriteContract();
+  const { isSuccess: isTxSuccess } = useWaitForTransactionReceipt({ hash: txHash });
+
+  // Handle transaction success
+  useEffect(() => {
+    if (isTxSuccess && pendingBulkCount > 0) {
+      toast({
+        title: 'Bulk add complete',
+        description: `Successfully added ${pendingBulkCount} addresses to whitelist (1 transaction)`,
+      });
+      setCsvInput('');
+      setPendingBulkCount(0);
+      setIsLoading(false);
+      fetchWhitelist();
+    }
+  }, [isTxSuccess, pendingBulkCount]);
 
   const fetchWhitelist = async () => {
     setIsFetching(true);
@@ -54,12 +73,8 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
     }
   };
 
-  // Wagmi hooks must be called at top level before any function definitions
-  const { writeContract, data: txHash } = useWriteContract();
-  const { isSuccess: isTxSuccess } = useWaitForTransactionReceipt({ hash: txHash });
-
   // Bulk whitelist using Multicall3
-  const bulkWhitelistWithMulticall = async (addresses: string[], allowed: boolean): Promise<void> => {
+  const bulkWhitelistWithMulticall = (addresses: string[], allowed: boolean) => {
     // Multicall3 constants
     const MULTICALL3_ADDRESS = '0xcA11bde05977b3631167028862bE2a173976CA11';
     const MULTICALL3_ABI = [
@@ -111,35 +126,13 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
       })
     }));
 
-    // Execute multicall
-    try {
-      await writeContract({
-        address: MULTICALL3_ADDRESS as `0x${string}`,
-        abi: MULTICALL3_ABI,
-        functionName: 'aggregate3',
-        args: [calls]
-      });
-      
-      // Wait for transaction confirmation
-      return new Promise((resolve, reject) => {
-        const checkConfirmation = setInterval(() => {
-          if (isTxSuccess) {
-            clearInterval(checkConfirmation);
-            resolve();
-          }
-        }, 500);
-
-        // Timeout after 60 seconds
-        setTimeout(() => {
-          clearInterval(checkConfirmation);
-          if (!isTxSuccess) {
-            reject(new Error('Transaction confirmation timeout'));
-          }
-        }, 60000);
-      });
-    } catch (error) {
-      throw error;
-    }
+    // Execute multicall - writeContract triggers wallet confirmation
+    writeContract({
+      address: MULTICALL3_ADDRESS as `0x${string}`,
+      abi: MULTICALL3_ABI,
+      functionName: 'aggregate3',
+      args: [calls]
+    });
   };
 
   // Parse CSV content and validate addresses
@@ -419,14 +412,9 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
         description: `Syncing ${addresses.length} addresses via Multicall3...`,
       });
 
-      await bulkWhitelistWithMulticall(addresses, true);
-
-      toast({
-        title: 'Bulk add complete',
-        description: `Successfully added ${addresses.length} addresses to whitelist (1 transaction)`,
-      });
-      setCsvInput('');
-      fetchWhitelist();
+      setPendingBulkCount(addresses.length);
+      bulkWhitelistWithMulticall(addresses, true);
+      // Transaction success handled by useEffect watching isTxSuccess
     } catch (error: any) {
       console.error('Error adding bulk addresses:', error);
       toast({
@@ -434,7 +422,6 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
         description: error.message || 'Failed to add addresses to whitelist',
         variant: 'destructive',
       });
-    } finally {
       setIsLoading(false);
     }
   };
