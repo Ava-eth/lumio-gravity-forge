@@ -10,6 +10,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useWallet } from '@/hooks/useWallet';
 import { useNFTCollection } from '@/hooks/useNFTCollection';
 import { Trash2, Upload, UserPlus, Loader2, Shield, FileUp, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
+import { encodeFunctionData } from 'viem';
 
 interface ContractWhitelistManagerProps {
   contractAddress: string;
@@ -50,6 +52,97 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
     } finally {
       setIsFetching(false);
     }
+  };
+
+  // Multicall3 constants
+  const MULTICALL3_ADDRESS = '0xcA11bde05977b3631167028862bE2a173976CA11';
+  const MULTICALL3_ABI = [
+    {
+      inputs: [
+        {
+          components: [
+            { name: 'target', type: 'address' },
+            { name: 'allowFailure', type: 'bool' },
+            { name: 'callData', type: 'bytes' }
+          ],
+          name: 'calls',
+          type: 'tuple[]'
+        }
+      ],
+      name: 'aggregate3',
+      outputs: [
+        {
+          components: [
+            { name: 'success', type: 'bool' },
+            { name: 'returnData', type: 'bytes' }
+          ],
+          name: 'returnData',
+          type: 'tuple[]'
+        }
+      ],
+      stateMutability: 'payable',
+      type: 'function'
+    }
+  ] as const;
+
+  const { writeContract, data: txHash } = useWriteContract();
+  const { isSuccess: isTxSuccess } = useWaitForTransactionReceipt({ hash: txHash });
+
+  // Bulk whitelist using Multicall3
+  const bulkWhitelistWithMulticall = async (addresses: string[], allowed: boolean): Promise<void> => {
+    // Encode each updateWhitelist call
+    const calls = addresses.map((addr) => ({
+      target: contractAddress as `0x${string}`,
+      allowFailure: false,
+      callData: encodeFunctionData({
+        abi: [{
+          inputs: [
+            { name: 'account', type: 'address' },
+            { name: 'allowed', type: 'bool' }
+          ],
+          name: 'updateWhitelist',
+          outputs: [],
+          stateMutability: 'nonpayable',
+          type: 'function'
+        }],
+        functionName: 'updateWhitelist',
+        args: [addr as `0x${string}`, allowed]
+      })
+    }));
+
+    // Execute multicall
+    return new Promise((resolve, reject) => {
+      writeContract(
+        {
+          address: MULTICALL3_ADDRESS as `0x${string}`,
+          abi: MULTICALL3_ABI,
+          functionName: 'aggregate3',
+          args: [calls as any]
+        },
+        {
+          onSuccess: () => {
+            // Wait for transaction confirmation
+            const checkConfirmation = setInterval(() => {
+              if (isTxSuccess) {
+                clearInterval(checkConfirmation);
+                resolve();
+              }
+            }, 500);
+
+            // Timeout after 60 seconds
+            setTimeout(() => {
+              clearInterval(checkConfirmation);
+              if (!isTxSuccess) {
+                reject(new Error('Transaction confirmation timeout'));
+              }
+            }, 60000);
+          },
+          onError: (error) => {
+            reject(error);
+          }
+        }
+      );
+    });
   };
 
   // Parse CSV content and validate addresses
@@ -323,35 +416,17 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
 
       if (error) throw error;
 
-      // Then, sync to blockchain
-      let syncedCount = 0;
-      let failedCount = 0;
-
+      // Use Multicall3 for efficient batch on-chain whitelisting
       toast({
         title: 'Syncing to blockchain',
-        description: `Syncing ${addresses.length} addresses to smart contract...`,
+        description: `Syncing ${addresses.length} addresses via Multicall3...`,
       });
 
-      for (const addr of addresses) {
-        try {
-          await updateWhitelist({
-            collectionAddress: contractAddress,
-            account: addr,
-            allowed: true
-          });
-          syncedCount++;
-          
-          // Small delay to avoid overwhelming the RPC
-          await new Promise(resolve => setTimeout(resolve, 150));
-        } catch (error) {
-          console.error(`Failed to add ${addr} to on-chain whitelist:`, error);
-          failedCount++;
-        }
-      }
+      await bulkWhitelistWithMulticall(addresses, true);
 
       toast({
         title: 'Bulk add complete',
-        description: `Added ${addresses.length} to database, synced ${syncedCount} to blockchain${failedCount > 0 ? `, ${failedCount} failed` : ''}`,
+        description: `Successfully added ${addresses.length} addresses to whitelist (1 transaction)`,
       });
       setCsvInput('');
       fetchWhitelist();
