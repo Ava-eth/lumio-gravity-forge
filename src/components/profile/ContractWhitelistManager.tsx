@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,21 +36,7 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
   const { writeContract, data: txHash } = useWriteContract();
   const { isSuccess: isTxSuccess } = useWaitForTransactionReceipt({ hash: txHash });
 
-  // Handle transaction success
-  useEffect(() => {
-    if (isTxSuccess && pendingBulkCount > 0) {
-      toast({
-        title: 'Bulk add complete',
-        description: `Successfully added ${pendingBulkCount} addresses to whitelist (1 transaction)`,
-      });
-      setCsvInput('');
-      setPendingBulkCount(0);
-      setIsLoading(false);
-      fetchWhitelist();
-    }
-  }, [isTxSuccess, pendingBulkCount]);
-
-  const fetchWhitelist = async () => {
+  const fetchWhitelist = useCallback(async () => {
     setIsFetching(true);
     try {
       const { data, error } = await supabase
@@ -71,7 +57,21 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
     } finally {
       setIsFetching(false);
     }
-  };
+  }, [contractAddress, toast]);
+
+  // Handle transaction success
+  useEffect(() => {
+    if (isTxSuccess && pendingBulkCount > 0) {
+      toast({
+        title: 'Bulk add complete',
+        description: `Successfully added ${pendingBulkCount} addresses to whitelist (1 transaction)`,
+      });
+      setCsvInput('');
+      setPendingBulkCount(0);
+      setIsLoading(false);
+      fetchWhitelist();
+    }
+  }, [isTxSuccess, pendingBulkCount, toast, fetchWhitelist]);
 
   // Bulk whitelist using Multicall3
   const bulkWhitelistWithMulticall = (addresses: string[], allowed: boolean) => {
