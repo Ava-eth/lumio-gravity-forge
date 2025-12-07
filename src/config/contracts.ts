@@ -3541,10 +3541,11 @@ export const MARKETPLACE_V2_CONFIG = {
 
 // ============================================================
 // BACKWARDS COMPATIBILITY ALIASES
-// Factory: V2 is now default for NEW deployments
-// Marketplace: V1 remains default (V2 is a separate third marketplace)
+// Factory: V2 is default for NEW deployments
+// Marketplace: V2 is now default (V1 + V2 collections use V2 marketplace)
+// V2 marketplace has V1 factory added via addFactory() - supports both
 // ============================================================
 export const NFT_COLLECTION_FACTORY_CONFIG = NFT_COLLECTION_FACTORY_V2_CONFIG;
-export const MARKETPLACE_CONTRACT_ADDRESS = MARKETPLACE_V1_CONTRACT_ADDRESS;
-export const MARKETPLACE_ABI = MARKETPLACE_V1_ABI;
+export const MARKETPLACE_CONTRACT_ADDRESS = MARKETPLACE_V2_CONFIG.address;
+export const MARKETPLACE_ABI = MARKETPLACE_V2_CONFIG.abi;
 

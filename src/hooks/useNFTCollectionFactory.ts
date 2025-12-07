@@ -30,18 +30,19 @@ export const useNFTCollectionFactory = () => {
     hash,
   });
 
-  // Read actual fees from the deployed contract (using custom fee variables)
+  // Read actual fees from the deployed contract
+  // V2 uses deploymentFee/collectionFee, V1 used customDeploymentFee/customCollectionFee
   // IMPORTANT: These must be defined BEFORE the useEffect that uses TOTAL_DEPLOYMENT_FEE
   const { data: deploymentFeeData } = useReadContract({
     address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
     abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-    functionName: 'customDeploymentFee',
+    functionName: 'deploymentFee',
   });
 
   const { data: collectionFeeData } = useReadContract({
     address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
     abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-    functionName: 'customCollectionFee',
+    functionName: 'collectionFee',
   });
 
   // Calculate total fee from contract or use default
