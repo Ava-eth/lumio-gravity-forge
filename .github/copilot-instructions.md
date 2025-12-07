@@ -181,6 +181,25 @@ Database schema in `supabase/migrations/*.sql` (142 migrations - use semantic se
 
 Key tables: `users`, `collections`, `nfts`, `marketplace_items`, `activities`, `floor_price_cache`
 
+### Environment Configuration
+
+**No `.env.example` exists** - configuration is hardcoded in `src/integrations/supabase/client.ts`:
+
+```typescript
+const SUPABASE_URL = "https://qgpfqigfgnlexepgkncd.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "eyJhbGci..."; // Anon key (safe for frontend)
+```
+
+**For contract deployment:**
+- Set `PRIVATE_KEY` environment variable before running Hardhat scripts
+- Linux/Bash: `PRIVATE_KEY="0x..." npx hardhat run scripts/deploy.ts --network gravity`
+- Windows/PowerShell: `$env:PRIVATE_KEY="0x..."; npx hardhat run scripts/deploy.ts --network gravity`
+
+**Vite Config:**
+- Dev server: `http://localhost:8080` (port 8080, not 5173)
+- Path alias: `@` → `./src`
+- SWC plugin for fast React refresh
+
 ## Integration Points
 
 ### Gravity Chain Config
@@ -272,6 +291,12 @@ Each helper contract needs:
 8. **NFT Data Sources**: When building hooks, prefer IndexedDB → Indexer API → Supabase → Blockchain order to minimize RPC costs
 9. **Marketplace Distinction**: There are TWO marketplaces - TheOpenMarket (`0x8Aa4...`) for external collections and Main Lumio Marketplace (`0x1563...`) for Factory collections. Use the correct contract based on collection type.
 10. **Indexer API Usage**: For external/Gravity collections, always try `useIndexerNFTs` or fetch from Indexer API before falling back to blockchain RPC calls
+11. **Supabase RLS Silent Failures**: RLS policies can silently block updates (returns 200 OK with empty array). Always add `.select()` to UPDATE queries to verify data was actually modified. Check `pg_policies` table to debug.
+12. **Admin Panel Verification**: Two separate components exist:
+    - `CollectionVerificationManager.tsx` - Lumio Factory collections (uses `setCollectionAllowed`)
+    - `VerificationRequestsAdmin.tsx` - Open Marketplace external collections (uses `setCollectionVerified`)
+13. **Database Schema Validation**: Before updating database fields, verify column exists using `node check-table-schema.mjs` - non-existent columns cause silent failures
+14. **RLS Policy Debugging**: Admin update policies should use `auth.uid()` joined with `users` table, NOT `current_setting('request.jwt.claim.*')` which returns NULL with anon key
 11. **Supabase RLS Silent Failures**: RLS policies can silently block updates (returns 200 OK with empty array). Always add `.select()` to UPDATE queries to verify data was actually modified. Check `pg_policies` table to debug.
 12. **Admin Panel Verification**: Two separate components exist:
     - `CollectionVerificationManager.tsx` - Lumio Factory collections (uses `setCollectionAllowed`)
@@ -469,7 +494,7 @@ const { data: collectionNFTs } = useCollectionNFTs(collectionAddress);
 ## Need Help?
 
 - **Contract addresses or ABIs?** → `src/config/contracts.ts` (single source of truth)
-- **Hook already exists?** → Search `src/hooks/use*.ts` (83 hooks - likely something similar exists)
+- **Hook already exists?** → Search `src/hooks/use*.ts` (90+ hooks - likely something similar exists)
 - **Component patterns?** → Look in `src/components/[feature]/` (e.g., marketplace/, nft/, collections/)
 - **Database schema?** → Search `supabase/migrations/*.sql` (142 migration files - use semantic search)
 - **API documentation?** → See `INDEXER_API_ENHANCEMENT_SPEC.md` for Cloudflare Worker API details
@@ -479,3 +504,6 @@ const { data: collectionNFTs } = useCollectionNFTs(collectionAddress);
 - **RPC errors?** → Implement helper contract pattern (see CollectionStatsHelper) to batch queries, OR use Indexer API for external collections
 - **Test contracts?** → Run `node test-stats-helper.mjs` or open `test-dual-marketplace.html`
 - **External NFT collections?** → Use `useIndexerNFTs` or `useExternalCollectionStats` hooks that query Cloudflare Worker API
+- **RLS policy issues?** → Always add `.select()` to UPDATE queries; verify with `SELECT * FROM pg_policies WHERE tablename = 'your_table'`
+- **Admin verification not working?** → Check which system: Factory collections use `CollectionVerificationManager.tsx`, external collections use `VerificationRequestsAdmin.tsx`
+- **Database field missing?** → Run `node check-table-schema.mjs` to verify column exists before updating
