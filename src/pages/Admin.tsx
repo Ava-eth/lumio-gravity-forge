@@ -12,6 +12,8 @@ import { AdminRewardClaims } from '@/components/admin/AdminRewardClaims';
 import CollectionVerificationManager from '@/components/admin/CollectionVerificationManager';
 import { VerificationRequestsAdmin } from '@/components/admin/VerificationRequestsAdmin';
 import UserTracking from '@/components/admin/UserTracking';
+import TreasuryManager from '@/components/admin/TreasuryManager';
+import PlatformFeesManager from '@/components/admin/PlatformFeesManager';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -36,7 +38,8 @@ import {
   Menu,
   X,
   Home,
-  DollarSign
+  DollarSign,
+  Wallet
 } from 'lucide-react';
 import { AboutUsEditorNew } from '@/components/admin/AboutUsEditorNew';
 
@@ -47,6 +50,7 @@ type AdminView =
   | 'bootcamp'
   | 'claims'
   | 'fees'
+  | 'treasury'
   | 'users'
   | 'analytics'
   | 'tracking'
@@ -120,6 +124,7 @@ export default function Admin() {
     { id: 'bootcamp' as AdminView, label: 'Bootcamp', icon: GraduationCap },
     { id: 'claims' as AdminView, label: 'Reward Claims', icon: Coins },
     { id: 'fees' as AdminView, label: 'Platform Fees', icon: DollarSign },
+    { id: 'treasury' as AdminView, label: 'Treasury', icon: Wallet },
     { id: 'users' as AdminView, label: 'Users & Admins', icon: Users },
     { id: 'tracking' as AdminView, label: 'User Tracking', icon: BarChart3 },
     { id: 'verification' as AdminView, label: 'Lumio Verification', icon: CheckCircle2 },
@@ -217,11 +222,26 @@ export default function Admin() {
         return <AdminRewardClaims />;
       case 'fees':
         return (
-          <div>
-            <h2 className="text-3xl font-bold mb-4">Platform Fees</h2>
-            <p className="text-muted-foreground">
-              Configure marketplace fees and commissions
-            </p>
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">Platform Fees</h2>
+              <p className="text-muted-foreground mt-1">
+                Track all platform fees collected from marketplace sales, mints, and deployments
+              </p>
+            </div>
+            <PlatformFeesManager />
+          </div>
+        );
+      case 'treasury':
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">Treasury Management</h2>
+              <p className="text-muted-foreground mt-1">
+                View on-chain balances and withdraw accumulated platform fees
+              </p>
+            </div>
+            <TreasuryManager />
           </div>
         );
       case 'users':
