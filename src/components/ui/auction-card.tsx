@@ -51,8 +51,9 @@ export function AuctionCard({ auction, collectionAddress }: AuctionCardProps) {
 
   const handlePlaceBid = () => {
     const currentBid = Number(auction.highestBid) / 1e18;
-    const minBid = Number(auction.minBid) / 1e18;
-    const requiredBid = auction.highestBid > 0n ? currentBid : minBid;
+    // V2 uses startingPrice instead of minBid
+    const startingPrice = Number(auction.startingPrice) / 1e18;
+    const requiredBid = auction.highestBid > 0n ? currentBid : startingPrice;
     
     if (!bidAmount || parseFloat(bidAmount) <= requiredBid) {
       return;
@@ -79,7 +80,8 @@ export function AuctionCard({ auction, collectionAddress }: AuctionCardProps) {
   const canCancel = auction.highestBid === 0n && auction.active;
   const isOwner = address?.toLowerCase() === auction.seller.toLowerCase();
   const currentBid = (Number(auction.highestBid) / 1e18).toFixed(4);
-  const minBidAmount = (Number(auction.minBid) / 1e18).toFixed(4);
+  // V2 uses startingPrice instead of minBid
+  const startingBidAmount = (Number(auction.startingPrice) / 1e18).toFixed(4);
 
   return (
     <Card className="overflow-hidden hover:shadow-lg transition-shadow">
@@ -107,7 +109,7 @@ export function AuctionCard({ auction, collectionAddress }: AuctionCardProps) {
               {auction.highestBid > 0n ? "Current Bid" : "Starting Bid"}
             </span>
             <span className="font-medium">
-              {auction.highestBid > 0n ? currentBid : minBidAmount} G
+              {auction.highestBid > 0n ? currentBid : startingBidAmount} G
             </span>
           </div>
 
@@ -128,7 +130,7 @@ export function AuctionCard({ auction, collectionAddress }: AuctionCardProps) {
             <div className="flex gap-2">
               <Input
                 type="number"
-                placeholder={`Min ${auction.highestBid > 0n ? (parseFloat(currentBid) + 0.01).toFixed(3) : minBidAmount} G`}
+                placeholder={`Min ${auction.highestBid > 0n ? (parseFloat(currentBid) + 0.01).toFixed(3) : startingBidAmount} G`}
                 value={bidAmount}
                 onChange={(e) => setBidAmount(e.target.value)}
                 step="0.01"

@@ -75,9 +75,10 @@ export default function Marketplace() {
 
     try {
       const bidInWei = parseEther(bidAmount);
+      // V2 uses startingPrice instead of minBid
       const minBidRequired = selectedAuction.highestBid > 0n 
         ? selectedAuction.highestBid 
-        : selectedAuction.minBid;
+        : selectedAuction.startingPrice;
 
       if (bidInWei <= minBidRequired) {
         toast.error(`Bid must be higher than ${formatEther(minBidRequired)} G`);

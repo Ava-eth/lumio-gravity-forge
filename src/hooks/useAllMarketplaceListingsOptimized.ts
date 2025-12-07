@@ -21,16 +21,15 @@ export interface AllMarketplaceListing {
   };
 }
 
+// V2 Marketplace Auction struct - simplified (no private auctions)
 export interface AllMarketplaceAuction {
   collection: string;
   tokenId: bigint;
   seller: string;
-  minBid: bigint;
+  startingPrice: bigint;  // V2 renamed from minBid
   highestBid: bigint;
   highestBidder: string;
   endTime: bigint;
-  isPrivate: boolean;
-  allowedBidder: string;
   metadata: {
     name: string;
     description: string;
@@ -124,7 +123,7 @@ export const useAllMarketplaceListingsOptimized = () => {
             successCount++;
           }
 
-          // Check for auction
+          // Check for auction (V2 struct: collection, tokenId, seller, startingPrice, highestBid, highestBidder, endTime, active)
           let auctionData;
           try {
             auctionData = await publicClient.readContract({
@@ -132,36 +131,24 @@ export const useAllMarketplaceListingsOptimized = () => {
               abi: MARKETPLACE_ABI,
               functionName: 'auctions',
               args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
-            } as any) as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean, boolean, string];
+            } as any) as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean];
           } catch (e) {
             console.debug(`Failed to read auction for ${nft.collection_address}/${nft.token_id}:`, e);
             errorCount++;
             continue;
           }
 
-          const [, , auctionSeller, minBid, highestBid, highestBidder, endTime, auctionActive, auctionIsPrivate, allowedBidder] = auctionData;
+          const [, , auctionSeller, startingPrice, highestBid, highestBidder, endTime, auctionActive] = auctionData;
 
           if (auctionActive) {
-            // Filter private auctions - only show to allowed bidder or seller
-            if (auctionIsPrivate) {
-              const isAllowedBidder = currentUserAddress && allowedBidder.toLowerCase() === currentUserAddress.toLowerCase();
-              const isSeller = currentUserAddress && auctionSeller.toLowerCase() === currentUserAddress.toLowerCase();
-              
-              if (!isAllowedBidder && !isSeller) {
-                continue; // Skip this private auction
-              }
-            }
-            
             activeAuctions.push({
               collection: nft.collection_address,
               tokenId: BigInt(nft.token_id),
               seller: auctionSeller,
-              minBid,
+              startingPrice,
               highestBid,
               highestBidder,
               endTime,
-              isPrivate: auctionIsPrivate,
-              allowedBidder,
               metadata: {
                 name: nft.name || `Token #${nft.token_id}`,
                 description: nft.description || '',

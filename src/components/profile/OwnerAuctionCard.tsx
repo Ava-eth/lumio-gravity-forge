@@ -51,8 +51,8 @@ export function OwnerAuctionCard({
           </p>
           <div className="flex flex-wrap gap-4 text-sm">
             <div>
-              <span className="text-muted-foreground">Min Bid:</span>
-              <span className="ml-1 font-medium">{formatEther(auction.minBid)} G</span>
+              <span className="text-muted-foreground">Starting Bid:</span>
+              <span className="ml-1 font-medium">{formatEther(auction.startingPrice)} G</span>
             </div>
             <div>
               <span className="text-muted-foreground">Current:</span>

@@ -214,7 +214,9 @@ export default function MarketplaceListenerDebug() {
       });
       
       auctionLogs.forEach((event: any, i: number) => {
-        addLog(`🎯 Auction #${i+1}: Collection ${event.args.token}, Token #${event.args.tokenId}, MinBid ${formatEther(event.args.minBid)} G`);
+        // V2 uses startingPrice instead of minBid
+        const auctionPrice = event.args.startingPrice || event.args.minBid;
+        addLog(`🎯 Auction #${i+1}: Collection ${event.args.token}, Token #${event.args.tokenId}, StartingPrice ${formatEther(auctionPrice)} G`);
         addLog(`   Block: ${event.blockNumber}, TxHash: ${event.transactionHash}`);
       });
       
@@ -348,10 +350,12 @@ export default function MarketplaceListenerDebug() {
         
         // Write Auction events to database
         for (const event of auctionLogs) {
+          // V2 uses startingPrice instead of minBid
+          const auctionPrice = event.args.startingPrice || event.args.minBid;
           const { error } = await (supabase.from('external_marketplace_items') as any).upsert({
             collection_address: event.args.token.toLowerCase(),
             token_id: event.args.tokenId.toString(),
-            price: formatEther(event.args.minBid),
+            price: formatEther(auctionPrice),
             listing_type: 'auction',
             listing_status: 'active',
             seller_address: event.args.seller.toLowerCase(),

@@ -47,8 +47,9 @@ export function AuctionCardWithTimer({
   const tokenIdBig: bigint = auction.tokenId !== undefined
     ? (typeof auction.tokenId === "string" ? BigInt(auction.tokenId) : auction.tokenId)
     : 0n;
-  const minBidBig: bigint = auction.minBid !== undefined
-    ? (typeof auction.minBid === "string" ? BigInt(auction.minBid) : auction.minBid)
+  // V2 uses startingPrice, OpenMarket uses minBid - support both
+  const startingPriceBig: bigint = (auction.startingPrice ?? auction.minBid) !== undefined
+    ? (typeof (auction.startingPrice ?? auction.minBid) === "string" ? BigInt(auction.startingPrice ?? auction.minBid) : (auction.startingPrice ?? auction.minBid))
     : 0n;
   const highestBidBig: bigint = auction.highestBid !== undefined
     ? (typeof auction.highestBid === "string" ? BigInt(auction.highestBid) : auction.highestBid)
@@ -59,12 +60,12 @@ export function AuctionCardWithTimer({
     address: collectionAddress as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'royaltyInfo',
-    args: highestBidBig > 0n ? [tokenIdBig, highestBidBig] : [tokenIdBig, minBidBig],
+    args: highestBidBig > 0n ? [tokenIdBig, highestBidBig] : [tokenIdBig, startingPriceBig],
   });
 
   // Calculate royalty percentage
   const royaltyAmount = royaltyData ? Number(royaltyData[1]) : 0;
-  const bidValue = highestBidBig > 0n ? Number(highestBidBig) : Number(minBidBig);
+  const bidValue = highestBidBig > 0n ? Number(highestBidBig) : Number(startingPriceBig);
   const royaltyPercentage = bidValue > 0 ? ((royaltyAmount / bidValue) * 100).toFixed(2) : "0";
 
   return (
@@ -98,12 +99,12 @@ export function AuctionCardWithTimer({
               
               <div className="text-right">
                 <p className={`${compact ? 'text-xs' : 'text-sm'} text-white/60 mb-1`}>
-                  {highestBidBig > 0n ? "Current Bid" : "Min Bid"}
+                  {highestBidBig > 0n ? "Current Bid" : "Starting Bid"}
                 </p>
                 <p className={`font-bold ${compact ? 'text-sm' : 'text-lg'} text-white`}>
                   {highestBidBig > 0n 
                     ? formatEther(highestBidBig) 
-                    : formatEther(minBidBig)
+                    : formatEther(startingPriceBig)
                   } G
                 </p>
               </div>
@@ -134,7 +135,7 @@ export function AuctionCardWithTimer({
                 <div className="space-y-4 py-4">
                   <div className="space-y-2">
                     <p className="text-sm text-muted-foreground">
-                      Minimum bid: <span className="font-semibold">{formatEther(minBidBig)} G</span>
+                      Starting bid: <span className="font-semibold">{formatEther(startingPriceBig)} G</span>
                     </p>
                     {highestBidBig > 0n && (
                       <p className="text-sm text-muted-foreground">

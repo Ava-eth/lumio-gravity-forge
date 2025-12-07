@@ -3,7 +3,12 @@ import { useWriteContract, useWaitForTransactionReceipt, useAccount, useReadCont
 import { useQueryClient } from '@tanstack/react-query'
 import { gravityChain } from '@/config/wagmi'
 import { useToast } from '@/components/ui/use-toast'
-import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts'
+import { 
+  MARKETPLACE_CONTRACT_ADDRESS, 
+  MARKETPLACE_ABI,
+  MARKETPLACE_V1_CONTRACT_ADDRESS,
+  MARKETPLACE_V1_ABI 
+} from '@/config/contracts'
 import { nftCache } from '@/lib/indexeddb-cache'
 
 export const useMarketplace = () => {
@@ -85,6 +90,7 @@ export const useMarketplace = () => {
       
       // CRITICAL: Set seller_address to current owner (YOU) before changing owner_address to contract
       // This ensures the trigger can track who the actual seller is
+      // Also record marketplace_contract for V1/V2 delist detection
       await supabase
         .from('nft_metadata')
         .update({ 
@@ -92,6 +98,7 @@ export const useMarketplace = () => {
           owner_address: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(),
           is_listed: true,
           price: Number(price) / 1e18,
+          marketplace_contract: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(), // ← Track which marketplace
           last_synced_at: new Date().toISOString(),
         })
         .eq('collection_address', collectionAddress.toLowerCase())
@@ -124,10 +131,32 @@ export const useMarketplace = () => {
   const delistNFT = async (collectionAddress: string, tokenId: bigint) => {
     try {
       const userAddress = address // Save current user address before async operations
+      const { supabase } = await import('@/integrations/supabase/client')
+      
+      // Check which marketplace the NFT is listed on (V1 or V2)
+      const { data: nftData } = await supabase
+        .from('nft_metadata')
+        .select('marketplace_contract')
+        .eq('collection_address', collectionAddress.toLowerCase())
+        .eq('token_id', Number(tokenId))
+        .maybeSingle()
+      
+      // Determine which marketplace to use for delisting
+      const isV1Listing = nftData?.marketplace_contract?.toLowerCase() === MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase()
+      const marketplaceAddress = isV1Listing ? MARKETPLACE_V1_CONTRACT_ADDRESS : MARKETPLACE_CONTRACT_ADDRESS
+      const marketplaceAbi = isV1Listing ? MARKETPLACE_V1_ABI : MARKETPLACE_ABI
+      
+      console.log('🔄 Delist NFT - Marketplace Detection:', {
+        collection: collectionAddress,
+        tokenId: tokenId.toString(),
+        storedMarketplace: nftData?.marketplace_contract,
+        isV1Listing,
+        usingMarketplace: marketplaceAddress
+      })
       
       const txHash = await writeContractAsync({
-        abi: MARKETPLACE_ABI,
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        abi: marketplaceAbi,
+        address: marketplaceAddress as `0x${string}`,
         functionName: 'delistNFT',
         args: [collectionAddress as `0x${string}`, tokenId],
         chain: gravityChain,
@@ -136,8 +165,6 @@ export const useMarketplace = () => {
       
       // Sync ownership back to user after successful delisting
       if (userAddress) {
-        const { supabase } = await import('@/integrations/supabase/client')
-        
         // Get NFT metadata for activity recording
         const { data: metadata } = await supabase
           .from('nft_metadata')
@@ -152,6 +179,7 @@ export const useMarketplace = () => {
             owner_address: userAddress.toLowerCase(),
             is_listed: false,
             price: null,
+            marketplace_contract: null, // Clear marketplace reference
             last_synced_at: new Date().toISOString(),
           })
           .eq('collection_address', collectionAddress.toLowerCase())
@@ -513,6 +541,19 @@ export const useMarketplace = () => {
         account: address,
       })
       
+      // Update nft_metadata with marketplace_contract for V1/V2 detection
+      await supabase
+        .from('nft_metadata')
+        .update({ 
+          marketplace_contract: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(),
+          owner_address: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(),
+          is_listed: true,
+          seller_address: address?.toLowerCase(),
+          last_synced_at: new Date().toISOString(),
+        })
+        .eq('collection_address', collectionAddress.toLowerCase())
+        .eq('token_id', Number(tokenId))
+      
       // Record auction_start activity
       if (address) {
         // Get user_id for notification
@@ -779,14 +820,49 @@ export const useMarketplace = () => {
 
   const cancelAuction = async (collectionAddress: string, tokenId: bigint) => {
     try {
+      const { supabase } = await import('@/integrations/supabase/client')
+      
+      // Check which marketplace the auction is on (V1 or V2)
+      const { data: nftData } = await supabase
+        .from('nft_metadata')
+        .select('marketplace_contract')
+        .eq('collection_address', collectionAddress.toLowerCase())
+        .eq('token_id', Number(tokenId))
+        .maybeSingle()
+      
+      // Determine which marketplace to use for cancellation
+      const isV1Auction = nftData?.marketplace_contract?.toLowerCase() === MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase()
+      const marketplaceAddress = isV1Auction ? MARKETPLACE_V1_CONTRACT_ADDRESS : MARKETPLACE_CONTRACT_ADDRESS
+      const marketplaceAbi = isV1Auction ? MARKETPLACE_V1_ABI : MARKETPLACE_ABI
+      
+      console.log('🔄 Cancel Auction - Marketplace Detection:', {
+        collection: collectionAddress,
+        tokenId: tokenId.toString(),
+        storedMarketplace: nftData?.marketplace_contract,
+        isV1Auction,
+        usingMarketplace: marketplaceAddress
+      })
+      
       await writeContractAsync({
-        abi: MARKETPLACE_ABI,
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        abi: marketplaceAbi,
+        address: marketplaceAddress as `0x${string}`,
         functionName: 'cancelAuction',
         args: [collectionAddress as `0x${string}`, tokenId],
         chain: gravityChain,
         account: address,
       })
+      
+      // Clear marketplace reference after successful cancellation
+      await supabase
+        .from('nft_metadata')
+        .update({ 
+          marketplace_contract: null,
+          is_listed: false,
+          last_synced_at: new Date().toISOString(),
+        })
+        .eq('collection_address', collectionAddress.toLowerCase())
+        .eq('token_id', Number(tokenId))
+      
       toast({
         title: "Auction Cancelled",
         description: "Your auction has been cancelled",

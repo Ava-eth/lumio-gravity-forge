@@ -26,17 +26,17 @@ export function AuctionListItem({ auction }: AuctionListItemProps) {
   const [bidDialogOpen, setBidDialogOpen] = useState(false);
   const [bidAmount, setBidAmount] = useState("");
 
-  // Fetch royalty info
+  // Fetch royalty info - V2 uses startingPrice
   const { data: royaltyData } = useReadContract({
     address: auction.collection as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'royaltyInfo',
-    args: auction.highestBid > 0n ? [auction.tokenId, auction.highestBid] : [auction.tokenId, auction.minBid],
+    args: auction.highestBid > 0n ? [auction.tokenId, auction.highestBid] : [auction.tokenId, auction.startingPrice],
   });
 
   // Calculate royalty percentage
   const royaltyAmount = royaltyData ? Number(royaltyData[1]) : 0;
-  const bidValue = auction.highestBid > 0n ? Number(auction.highestBid) : Number(auction.minBid);
+  const bidValue = auction.highestBid > 0n ? Number(auction.highestBid) : Number(auction.startingPrice);
   const royaltyPercentage = bidValue > 0 ? ((royaltyAmount / bidValue) * 100).toFixed(2) : "0";
 
   const handlePlaceBid = async () => {
@@ -88,12 +88,12 @@ export function AuctionListItem({ auction }: AuctionListItemProps) {
               
               <div className="text-right">
                 <p className="text-sm text-white/60 mb-1">
-                  {auction.highestBid > 0n ? "Current Bid" : "Min Bid"}
+                  {auction.highestBid > 0n ? "Current Bid" : "Starting Bid"}
                 </p>
                 <p className="font-bold text-lg text-white">
                   {auction.highestBid > 0n 
                     ? formatEther(auction.highestBid) 
-                    : formatEther(auction.minBid)
+                    : formatEther(auction.startingPrice)
                   } G
                 </p>
               </div>
@@ -126,7 +126,7 @@ export function AuctionListItem({ auction }: AuctionListItemProps) {
                 <div className="space-y-4 py-4">
                   <div className="space-y-2">
                     <p className="text-sm text-muted-foreground">
-                      Minimum bid: <span className="font-semibold">{formatEther(auction.minBid)} G</span>
+                      Starting bid: <span className="font-semibold">{formatEther(auction.startingPrice)} G</span>
                     </p>
                     {auction.highestBid > 0n && (
                       <p className="text-sm text-muted-foreground">

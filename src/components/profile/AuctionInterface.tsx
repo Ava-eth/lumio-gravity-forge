@@ -38,19 +38,19 @@ export function AuctionInterface() {
 
   // Combine both marketplaces' auctions
   const allAuctions = useMemo(() => {
-    // Convert Main Marketplace auctions to unified format
+    // Convert Main Marketplace auctions (V2 - already uses startingPrice) to unified format
     const mainFormatted = mainAuctions.map(auction => ({
       ...auction,
       marketplace: 'main' as const,
       auctionId: undefined,
     }));
 
-    // Convert Open Marketplace auctions to unified format
+    // Convert Open Marketplace auctions to unified format (uses minBid -> map to startingPrice)
     const openFormatted = userOpenAuctions.map(auction => ({
       collection: auction.token,
       tokenId: BigInt(auction.tokenId),
       seller: auction.seller,
-      minBid: BigInt(auction.minBid),
+      startingPrice: BigInt(auction.minBid),  // Map OpenMarket's minBid to V2's startingPrice
       highestBid: BigInt(auction.highestBid),
       highestBidder: auction.highestBidder,
       endTime: BigInt(auction.endTime),
