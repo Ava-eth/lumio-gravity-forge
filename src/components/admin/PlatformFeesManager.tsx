@@ -4,7 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, TrendingUp, ShoppingCart, Coins, Package } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Loader2, TrendingUp, ShoppingCart, Coins, Package, Info } from 'lucide-react';
 import { useState } from 'react';
 
 interface PlatformFee {
@@ -94,6 +95,17 @@ export default function PlatformFeesManager() {
 
   return (
     <div className="space-y-6">
+      {/* Info Alert */}
+      <Alert>
+        <Info className="h-4 w-4" />
+        <AlertTitle>Fee Tracking</AlertTitle>
+        <AlertDescription>
+          This dashboard shows fees recorded in the database. For actual on-chain contract balances, 
+          visit the <strong>Treasury</strong> section. Currently tracking: marketplace sales (2.5% fees). 
+          Mint and deployment fees are collected on-chain but require manual indexing.
+        </AlertDescription>
+      </Alert>
+
       <Card>
         <CardHeader>
           <CardTitle>Platform Fees Dashboard</CardTitle>
