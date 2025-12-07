@@ -8,10 +8,10 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useWallet } from '@/hooks/useWallet';
-import { useNFTCollection } from '@/hooks/useNFTCollection';
 import { Trash2, Upload, UserPlus, Loader2, Shield, FileUp, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { encodeFunctionData } from 'viem';
+import { NFT_COLLECTION_ABI } from '@/config/contracts';
 
 interface ContractWhitelistManagerProps {
   contractAddress: string;
@@ -21,7 +21,6 @@ interface ContractWhitelistManagerProps {
 export function ContractWhitelistManager({ contractAddress, contractName }: ContractWhitelistManagerProps) {
   const { toast } = useToast();
   const { address } = useWallet();
-  const { updateWhitelist } = useNFTCollection(contractAddress);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [whitelistAddress, setWhitelistAddress] = useState('');
   const [csvInput, setCsvInput] = useState('');
@@ -72,6 +71,16 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
       fetchWhitelist();
     }
   }, [isTxSuccess, pendingBulkCount, toast, fetchWhitelist]);
+
+  // Helper function for single address whitelist updates
+  const updateSingleWhitelist = (account: string, allowed: boolean) => {
+    writeContract({
+      address: contractAddress as `0x${string}`,
+      abi: NFT_COLLECTION_ABI,
+      functionName: 'updateWhitelist',
+      args: [account as `0x${string}`, allowed],
+    });
+  };
 
   // Bulk whitelist using Multicall3
   const bulkWhitelistWithMulticall = (addresses: string[], allowed: boolean) => {
@@ -241,38 +250,15 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
 
       if (dbError) throw dbError;
 
-      // Then, add each address to the on-chain whitelist
-      // This is critical - without this, addresses won't be able to mint
-      let syncedCount = 0;
-      let failedCount = 0;
-      
+      // Use Multicall3 for efficient batch on-chain whitelisting
       toast({
         title: 'Syncing to blockchain',
-        description: `Syncing ${csvPreview.valid.length} addresses to smart contract...`,
+        description: `Syncing ${csvPreview.valid.length} addresses via Multicall3...`,
       });
 
-      for (let i = 0; i < csvPreview.valid.length; i++) {
-        const addr = csvPreview.valid[i];
-        try {
-          await updateWhitelist({
-            collectionAddress: contractAddress,
-            account: addr,
-            allowed: true
-          });
-          syncedCount++;
-          
-          // Small delay to avoid overwhelming the RPC
-          await new Promise(resolve => setTimeout(resolve, 150));
-        } catch (error) {
-          console.error(`Failed to add ${addr} to on-chain whitelist:`, error);
-          failedCount++;
-        }
-      }
-
-      toast({
-        title: 'Import complete',
-        description: `Added ${csvPreview.valid.length} to database, synced ${syncedCount} to blockchain${failedCount > 0 ? `, ${failedCount} failed` : ''}`,
-      });
+      setPendingBulkCount(csvPreview.valid.length);
+      bulkWhitelistWithMulticall(csvPreview.valid, true);
+      // Transaction success handled by useEffect watching isTxSuccess
 
       // Clear preview and file name
       setCsvPreview(null);
@@ -295,7 +281,6 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
           variant: 'destructive',
         });
       }
-    } finally {
       setIsLoading(false);
     }
   };
@@ -334,11 +319,7 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
 
       // Then, add to on-chain whitelist
       try {
-        await updateWhitelist({
-          collectionAddress: contractAddress,
-          account: whitelistAddress.toLowerCase(),
-          allowed: true
-        });
+        updateSingleWhitelist(whitelistAddress.toLowerCase(), true);
 
         toast({
           title: 'Success',
@@ -445,11 +426,7 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
 
       // Then, remove from on-chain whitelist
       try {
-        await updateWhitelist({
-          collectionAddress: contractAddress,
-          account: itemToRemove.wallet_address,
-          allowed: false
-        });
+        updateSingleWhitelist(itemToRemove.wallet_address, false);
 
         toast({
           title: 'Success',
