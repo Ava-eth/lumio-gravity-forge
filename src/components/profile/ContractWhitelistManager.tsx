@@ -127,9 +127,40 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
   }, [contractAddress, toast]);
 
   // ---- Handler Functions ----
-  // Sequential bulk whitelist - processes one address at a time
-  // NOTE: Multicall3 cannot be used because updateWhitelist has onlyOwner modifier
-  // and Multicall3 would be msg.sender, not the wallet owner
+  // V2: True bulk whitelist - updates all addresses in ONE transaction
+  // This uses the new bulkUpdateWhitelist() function in V2 NFT Collection contracts
+  const bulkWhitelistV2 = useCallback(async (addresses: string[], allowed: boolean) => {
+    setBulkProgress({ current: 0, total: addresses.length, synced: 0, failed: 0 });
+    
+    try {
+      // Convert addresses to proper format
+      const formattedAddresses = addresses.map(addr => addr as `0x${string}`);
+      
+      console.log('🔄 Bulk whitelist V2:', {
+        contractAddress,
+        addressCount: addresses.length,
+        allowed,
+        addresses: formattedAddresses.slice(0, 5), // Log first 5 for debugging
+      });
+      
+      // Single transaction for ALL addresses
+      writeContract({
+        address: contractAddress as `0x${string}`,
+        abi: NFT_COLLECTION_ABI,
+        functionName: 'bulkUpdateWhitelist',
+        args: [formattedAddresses, allowed],
+      } as any);
+      
+      setBulkProgress({ current: addresses.length, total: addresses.length, synced: addresses.length, failed: 0 });
+      return { synced: addresses.length, failed: 0 };
+    } catch (error) {
+      console.error('Bulk whitelist failed:', error);
+      setBulkProgress(prev => ({ ...prev, failed: addresses.length }));
+      return { synced: 0, failed: addresses.length };
+    }
+  }, [contractAddress, writeContract]);
+
+  // Fallback: Sequential bulk whitelist for V1 contracts (one address at a time)
   const bulkWhitelistSequential = useCallback(async (addresses: string[], allowed: boolean) => {
     setBulkProgress({ current: 0, total: addresses.length, synced: 0, failed: 0 });
     
@@ -141,7 +172,6 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
       setBulkProgress(prev => ({ ...prev, current: i + 1 }));
       
       try {
-        // Trigger the transaction
         writeContract({
           address: contractAddress as `0x${string}`,
           abi: NFT_COLLECTION_ABI,
@@ -151,7 +181,6 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
         synced++;
         setBulkProgress(prev => ({ ...prev, synced }));
         
-        // Small delay between transactions to avoid overwhelming wallet
         if (i < addresses.length - 1) {
           await new Promise(resolve => setTimeout(resolve, 500));
         }
@@ -248,14 +277,13 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
 
       if (dbError) throw dbError;
 
-      // Sequential whitelist - each address requires wallet confirmation
-      // NOTE: Multicall3 cannot be used for onlyOwner functions
+      // V2: Single transaction for all addresses using bulkUpdateWhitelist
       toast({
         title: 'Syncing to blockchain',
-        description: `You'll need to confirm ${csvPreview.valid.length} transactions. Each address requires a separate transaction.`,
+        description: `Adding ${csvPreview.valid.length} addresses in a single transaction...`,
       });
 
-      const { synced, failed } = await bulkWhitelistSequential(csvPreview.valid, true);
+      const { synced, failed } = await bulkWhitelistV2(csvPreview.valid, true);
 
       toast({
         title: 'Bulk whitelist complete',
@@ -286,7 +314,7 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
       setIsLoading(false);
       setBulkProgress({ current: 0, total: 0, synced: 0, failed: 0 });
     }
-  }, [address, csvPreview, contractAddress, toast, bulkWhitelistSequential, fetchWhitelist]);
+  }, [address, csvPreview, contractAddress, toast, bulkWhitelistV2, fetchWhitelist]);
 
   const addWhitelistAddress = useCallback(async () => {
     if (!address) {
@@ -389,13 +417,13 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
 
       if (error) throw error;
 
-      // Use sequential transactions (Multicall3 doesn't work for onlyOwner functions)
+      // V2: Single transaction for all addresses using bulkUpdateWhitelist
       toast({
         title: 'Syncing to blockchain',
-        description: `Processing ${addresses.length} addresses sequentially. Please confirm each transaction.`,
+        description: `Adding ${addresses.length} addresses in a single transaction...`,
       });
 
-      await bulkWhitelistSequential(addresses, true);
+      await bulkWhitelistV2(addresses, true);
       setCsvInput('');
       fetchWhitelist();
     } catch (error: any) {
@@ -407,7 +435,7 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
       });
       setIsLoading(false);
     }
-  }, [address, csvInput, contractAddress, toast, bulkWhitelistSequential, fetchWhitelist]);
+  }, [address, csvInput, contractAddress, toast, bulkWhitelistV2, fetchWhitelist]);
 
   const removeAddress = useCallback(async (id: string) => {
     setIsLoading(true);
