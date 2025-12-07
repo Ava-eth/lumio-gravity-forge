@@ -124,26 +124,33 @@ export function useOpenMarketAuctions() {
         };
       });
 
-      // Filter only active/claimable auctions (exists in contract)
-      const activeAuctions = auctions.filter(auction => auction.isActive);
+      // Filter auctions for display:
+      // - Active auctions that haven't ended yet
+      // - OR ended auctions with bids that need claiming (for owner to finalize)
+      const displayableAuctions = auctions.filter(auction => 
+        auction.isActive && (!auction.hasEnded || auction.needsClaiming)
+      );
       
       console.log('✅ Open Market Auctions fetched:', {
         total: auctions.length,
-        active: activeAuctions.length,
-        auctions: activeAuctions.map(a => ({
+        displayable: displayableAuctions.length,
+        expiredFiltered: auctions.filter(a => a.isActive).length - displayableAuctions.length,
+        auctions: displayableAuctions.map(a => ({
           auctionId: a.auctionId,
           seller: a.seller,
           token: a.token,
           tokenId: a.tokenId,
           minBid: a.minBid,
           endTime: a.endTime,
-          isActive: a.isActive
+          isActive: a.isActive,
+          hasEnded: a.hasEnded,
+          needsClaiming: a.needsClaiming
         }))
       });
 
-      // Fetch metadata for all active auctions
+      // Fetch metadata for displayable auctions
       const auctionsWithMetadata = await Promise.all(
-        activeAuctions.map(async (auction) => {
+        displayableAuctions.map(async (auction) => {
           try {
             // Try to fetch from chain
             try {
