@@ -112,38 +112,34 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
     }));
 
     // Execute multicall
-    return new Promise((resolve, reject) => {
-      writeContract(
-        {
-          address: MULTICALL3_ADDRESS as `0x${string}`,
-          abi: MULTICALL3_ABI,
-          functionName: 'aggregate3',
-          args: [calls as any]
-        },
-        {
-          onSuccess: () => {
-            // Wait for transaction confirmation
-            const checkConfirmation = setInterval(() => {
-              if (isTxSuccess) {
-                clearInterval(checkConfirmation);
-                resolve();
-              }
-            }, 500);
-
-            // Timeout after 60 seconds
-            setTimeout(() => {
-              clearInterval(checkConfirmation);
-              if (!isTxSuccess) {
-                reject(new Error('Transaction confirmation timeout'));
-              }
-            }, 60000);
-          },
-          onError: (error) => {
-            reject(error);
+    try {
+      await writeContract({
+        address: MULTICALL3_ADDRESS as `0x${string}`,
+        abi: MULTICALL3_ABI,
+        functionName: 'aggregate3',
+        args: [calls]
+      });
+      
+      // Wait for transaction confirmation
+      return new Promise((resolve, reject) => {
+        const checkConfirmation = setInterval(() => {
+          if (isTxSuccess) {
+            clearInterval(checkConfirmation);
+            resolve();
           }
-        }
-      );
-    });
+        }, 500);
+
+        // Timeout after 60 seconds
+        setTimeout(() => {
+          clearInterval(checkConfirmation);
+          if (!isTxSuccess) {
+            reject(new Error('Transaction confirmation timeout'));
+          }
+        }, 60000);
+      });
+    } catch (error) {
+      throw error;
+    }
   };
 
   // Parse CSV content and validate addresses
