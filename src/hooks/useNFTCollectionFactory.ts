@@ -1,9 +1,10 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useAccount, useWriteContract, useReadContract, useWaitForTransactionReceipt, useSwitchChain, useSimulateContract } from 'wagmi';
 import { parseEther, formatEther, decodeEventLog } from 'viem';
 import { NFT_COLLECTION_FACTORY_CONFIG } from '@/config/contracts';
 import { gravityChain } from '@/config/wagmi';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 export interface CreateCollectionParams {
   name: string;
@@ -64,6 +65,51 @@ export const useNFTCollectionFactory = () => {
     
     return null;
   }, [receipt, isSuccess]);
+
+  // Track deployment fee in database when deployment succeeds
+  useEffect(() => {
+    const trackDeploymentFee = async () => {
+      if (!isSuccess || !hash || !deployedContractAddress || !address) return;
+      
+      try {
+        const feeAmount = TOTAL_DEPLOYMENT_FEE ? Number(formatEther(TOTAL_DEPLOYMENT_FEE)) : 1500;
+        
+        // Check if this tx was already tracked
+        const { data: existing } = await supabase
+          .from('platform_fees')
+          .select('id')
+          .eq('transaction_hash', hash)
+          .maybeSingle();
+        
+        if (existing) {
+          console.log('📊 Deployment fee already tracked for tx:', hash);
+          return;
+        }
+        
+        const { error: feeError } = await supabase.from('platform_fees').insert({
+          transaction_type: 'collection_deploy',
+          collection_address: deployedContractAddress.toLowerCase(),
+          token_id: null,
+          transaction_hash: hash,
+          fee_amount: feeAmount,
+          total_sale_amount: null,
+          seller_address: address.toLowerCase(),
+          buyer_address: null,
+          currency: 'G'
+        });
+        
+        if (feeError) {
+          console.error('❌ Failed to record deployment fee:', feeError);
+        } else {
+          console.log('📊 Deployment fee recorded:', feeAmount, 'G for collection:', deployedContractAddress);
+        }
+      } catch (error) {
+        console.error('❌ Error tracking deployment fee:', error);
+      }
+    };
+    
+    trackDeploymentFee();
+  }, [isSuccess, hash, deployedContractAddress, address, TOTAL_DEPLOYMENT_FEE]);
 
   // Read actual fees from the deployed contract (using custom fee variables)
   const { data: deploymentFeeData } = useReadContract({
