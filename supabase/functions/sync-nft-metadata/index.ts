@@ -7,7 +7,17 @@ const corsHeaders = {
 };
 
 const MARKETPLACE_ADDRESS = '0xAa5528414ce0088f401B8E6553f94c64D36522a9';
+const V1_MARKETPLACE = '0x15639Cf7ACbe8dc49B7B8d6595A10dfF2fd3F473';
+const V2_MARKETPLACE = '0x7626B51d7Dc02d4FFE15336fCF26BacEA2Ff6140';
 const RPC_URL = 'https://rpc.ankr.com/gravity';
+
+// Check if address is a known marketplace contract
+const isMarketplaceAddress = (address: string): boolean => {
+  const normalized = address.toLowerCase();
+  return normalized === MARKETPLACE_ADDRESS.toLowerCase() ||
+         normalized === V1_MARKETPLACE.toLowerCase() ||
+         normalized === V2_MARKETPLACE.toLowerCase();
+};
 
 const ERC721_ABI = [
   'function tokenCounter() view returns (uint256)',
@@ -225,20 +235,46 @@ Deno.serve(async (req) => {
         // Ensure token_id is a proper integer for database
         const tokenIdInt = parseInt(String(tokenId), 10);
 
+        // IMPORTANT: If owner is a marketplace contract, the NFT is listed!
+        // In this case, we should:
+        // 1. Keep is_listed = true
+        // 2. Try to get the original seller from existing record or listing
+        let finalOwner = owner.toLowerCase();
+        let finalIsListed = isListed;
+        
+        if (isMarketplaceAddress(owner)) {
+          console.log(`Token ${tokenId} owned by marketplace - marking as listed`);
+          finalIsListed = true;
+          
+          // Try to get original owner from existing record
+          const { data: existing } = await supabase
+            .from('nft_metadata')
+            .select('owner_address')
+            .eq('collection_address', collectionAddress.toLowerCase())
+            .eq('token_id', tokenIdInt)
+            .single();
+          
+          if (existing?.owner_address && !isMarketplaceAddress(existing.owner_address)) {
+            // Keep the original owner if we have one
+            finalOwner = existing.owner_address;
+            console.log(`Keeping original owner ${finalOwner} for listed token ${tokenId}`);
+          }
+        }
+
         // Upsert metadata - handle type conflicts by ensuring proper types
         const { error: upsertError } = await supabase
           .from('nft_metadata')
           .upsert({
             collection_address: collectionAddress.toLowerCase(),
             token_id: tokenIdInt,
-            owner_address: owner.toLowerCase(),
+            owner_address: finalOwner,
             name: metadata.name || `Token #${tokenId}`,
             description: metadata.description || '',
             image_url: imageUrl,
             price: price,
             metadata_uri: tokenURI,
             attributes: metadata.attributes || [],
-            is_listed: isListed,
+            is_listed: finalIsListed,
             last_synced_at: new Date().toISOString(),
             chain_id: 1625,
           }, {
@@ -255,14 +291,14 @@ Deno.serve(async (req) => {
             const { error: updateError } = await supabase
               .from('nft_metadata')
               .update({
-                owner_address: owner.toLowerCase(),
+                owner_address: finalOwner,
                 name: metadata.name || `Token #${tokenId}`,
                 description: metadata.description || '',
                 image_url: imageUrl,
                 price: price,
                 metadata_uri: tokenURI,
                 attributes: metadata.attributes || [],
-                is_listed: isListed,
+                is_listed: finalIsListed,
                 last_synced_at: new Date().toISOString(),
               })
               .eq('collection_address', collectionAddress.toLowerCase())
