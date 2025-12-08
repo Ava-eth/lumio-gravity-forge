@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { ExternalLink, Copy, Settings, TrendingUp, Globe, Loader2, CheckCircle, Clock, Coins, Users } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { ExternalLink, Copy, Settings, TrendingUp, Globe, Loader2, CheckCircle, Clock, Coins, Users, Hash } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { UserContract } from "@/hooks/useUserContracts";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,6 +16,7 @@ import { NFT_COLLECTION_ABI, MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } fro
 import { SyncMetadataButton } from "./SyncMetadataButton";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useWallet } from "@/hooks/useWallet";
+import { useCollectionMintLimit, useUpdateMintLimit } from "@/hooks/useMintLimit";
 interface ContractManagementCardProps {
   contract: UserContract;
   onManage?: (contractAddress: string) => void;
@@ -30,6 +32,18 @@ export function ContractManagementCard({
   const [isPublic, setIsPublic] = useState(contract.is_public || false);
   const [isTogglingPublic, setIsTogglingPublic] = useState(false);
   const [isTogglingWhitelist, setIsTogglingWhitelist] = useState(false);
+  const [mintLimitInput, setMintLimitInput] = useState<string>('');
+  
+  // Mint limit hooks
+  const { data: mintLimitData } = useCollectionMintLimit(contract.contract_address);
+  const updateMintLimit = useUpdateMintLimit();
+  
+  // Sync mint limit input with data
+  useEffect(() => {
+    if (mintLimitData?.limit !== undefined) {
+      setMintLimitInput(mintLimitData.limit === 0 ? '' : String(mintLimitData.limit));
+    }
+  }, [mintLimitData?.limit]);
   
   const { 
     toggleMinting, 
@@ -410,6 +424,67 @@ export function ContractManagementCard({
             {whitelistEnabled 
               ? "Only whitelisted addresses can mint" 
               : "Anyone can mint (if minting is enabled)"}
+          </p>
+
+          {/* Mint Limit Per Wallet */}
+          <div className="flex items-center justify-between gap-2 pt-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Hash className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+              <Label htmlFor={`mintlimit-${contract.contract_id}`} className="text-xs sm:text-sm cursor-pointer truncate">
+                Mint Limit Per Wallet
+              </Label>
+            </div>
+            <div className="flex items-center gap-2">
+              <Input
+                id={`mintlimit-${contract.contract_id}`}
+                type="number"
+                min="0"
+                placeholder="0"
+                value={mintLimitInput}
+                onChange={(e) => setMintLimitInput(e.target.value)}
+                className="w-20 h-8 text-sm"
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 px-2"
+                disabled={updateMintLimit.isPending}
+                onClick={() => {
+                  const limit = parseInt(mintLimitInput) || 0;
+                  updateMintLimit.mutate(
+                    { collectionAddress: contract.contract_address, limit },
+                    {
+                      onSuccess: () => {
+                        toast({
+                          title: limit === 0 ? "Mint limit removed" : "Mint limit updated",
+                          description: limit === 0 
+                            ? "Wallets can now mint unlimited NFTs" 
+                            : `Each wallet can mint up to ${limit} NFT${limit > 1 ? 's' : ''}`,
+                        });
+                      },
+                      onError: (error: any) => {
+                        toast({
+                          title: "Error",
+                          description: error.message || "Failed to update mint limit",
+                          variant: "destructive",
+                        });
+                      },
+                    }
+                  );
+                }}
+              >
+                {updateMintLimit.isPending ? (
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                ) : (
+                  "Set"
+                )}
+              </Button>
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground break-words">
+            {mintLimitData?.limit === 0 || !mintLimitData?.limit
+              ? "No limit set - wallets can mint unlimited NFTs" 
+              : `Each wallet can mint up to ${mintLimitData.limit} NFT${mintLimitData.limit > 1 ? 's' : ''}`}
           </p>
         </div>
 
