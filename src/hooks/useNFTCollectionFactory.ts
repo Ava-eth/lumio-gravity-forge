@@ -14,6 +14,7 @@ export interface CreateCollectionParams {
   royaltyRecipient: string;
   mintPrice: string;
   maxSupply: number;
+  transferable?: boolean; // V2: Whether NFTs can be transferred (default: true)
 }
 
 export const useNFTCollectionFactory = () => {
@@ -211,6 +212,7 @@ export const useNFTCollectionFactory = () => {
       });
       
       // Write contract transaction
+      // V2 Factory requires _transferable parameter (default to true for normal NFTs)
       writeContract({
         address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
         abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
@@ -222,7 +224,8 @@ export const useNFTCollectionFactory = () => {
           BigInt(params.royaltyFee),
           params.royaltyRecipient as `0x${string}`,
           parseEther(params.mintPrice),
-          BigInt(params.maxSupply)
+          BigInt(params.maxSupply),
+          params.transferable ?? true, // V2: NFTs are transferable by default
         ],
         value: totalFee,
       } as any);
