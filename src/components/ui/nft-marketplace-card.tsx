@@ -1,12 +1,13 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ShoppingCart, Heart, Eye } from "lucide-react";
+import { ShoppingCart, Heart, Eye, Tag } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { useWallet } from "@/hooks/useWallet";
 import type { Listing } from "@/hooks/useMarketplaceListings";
 import { useNFTStats } from "@/hooks/useNFTStats";
+import { useNFTLastSale } from "@/hooks/useNFTLastSale";
 import { BuyNFTDialog } from "@/components/marketplace/BuyNFTDialog";
 
 interface NFTMarketplaceCardProps {
@@ -37,6 +38,9 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
 
   // Fetch real-time stats from database
   const { likes, views } = useNFTStats(collectionAddress, listing.tokenId.toString());
+  
+  // Fetch last sale price
+  const { data: lastSale } = useNFTLastSale(collectionAddress, listing.tokenId.toString());
   
   // Use collection image as fallback if NFT image is not available
   const displayImage = metadata?.image || collectionImage;
@@ -142,6 +146,14 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
                 <p className="font-bold text-base text-white">
                   {price} G
                 </p>
+                {lastSale && (
+                  <div className="flex items-center justify-end gap-1 mt-0.5">
+                    <Tag className="w-3 h-3 text-white/60" />
+                    <span className="text-xs text-white/60">
+                      Last: {lastSale.price.toLocaleString()} {lastSale.currency}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 
