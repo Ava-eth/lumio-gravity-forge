@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Share2, ShoppingCart, ExternalLink, Heart, DollarSign, Tag, Users } from "lucide-react";
+import { ArrowLeft, Share2, ShoppingCart, ExternalLink, Heart, DollarSign, Tag, Users, Clock } from "lucide-react";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
 import { useIsLumioCollection } from "@/hooks/useIsLumioCollection";
@@ -24,6 +24,7 @@ import { useToast } from "@/hooks/use-toast";
 import { formatEther, parseEther } from "viem";
 import { useNFTLike } from "@/hooks/useNFTLike";
 import { useNFTView } from "@/hooks/useNFTView";
+import { useNFTLastSale } from "@/hooks/useNFTLastSale";
 import { MARKETPLACE_CONTRACT_ADDRESS, OPEN_MARKET_CONFIG } from "@/config/contracts";
 import { gravityChain } from "@/config/wagmi";
 import { MakeOfferDialog } from "@/components/marketplace/MakeOfferDialog";
@@ -171,6 +172,9 @@ export default function NFTProfile() {
 
   // Record view automatically - use actual owner
   useNFTView(collectionAddress || "", tokenId || "", actualOwner);
+
+  // Fetch last sale price
+  const { data: lastSale } = useNFTLastSale(collectionAddress || "", tokenId || "");
 
   // Fetch NFT metadata via RPC (fallback when indexer doesn't have the data)
   useEffect(() => {
@@ -671,6 +675,25 @@ export default function NFTProfile() {
                   <p className="text-4xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
                     {price} G
                   </p>
+                </div>
+              )}
+
+              {/* Last Sale Price */}
+              {lastSale && (
+                <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg border border-border">
+                  <Tag className="w-4 h-4 text-muted-foreground" />
+                  <div>
+                    <p className="text-xs text-muted-foreground">Last Sold</p>
+                    <p className="font-semibold">
+                      {lastSale.price.toLocaleString()} {lastSale.currency}
+                    </p>
+                  </div>
+                  <div className="ml-auto text-right">
+                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      {new Date(lastSale.soldAt).toLocaleDateString()}
+                    </p>
+                  </div>
                 </div>
               )}
 

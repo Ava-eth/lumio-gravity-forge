@@ -1,4 +1,4 @@
-import { Heart, Eye, ShoppingCart } from "lucide-react";
+import { Heart, Eye, ShoppingCart, Tag } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { parseEther } from "viem";
 import { useNFTStats } from "@/hooks/useNFTStats";
 import { useNFTLike } from "@/hooks/useNFTLike";
 import { useMarketplaceListing } from "@/hooks/useMarketplaceListings";
+import { useNFTLastSale } from "@/hooks/useNFTLastSale";
 
 interface NFTCardProps {
   id?: string;
@@ -74,6 +75,9 @@ export function NFTCard({
 
   // Fetch real-time stats from database if we have collection and token info
   const { likes: dbLikes, views: dbViews } = useNFTStats(collectionAddress || "", tokenId?.toString() || "0");
+
+  // Fetch last sale price
+  const { data: lastSale } = useNFTLastSale(collectionAddress || "", tokenId?.toString() || "0");
 
   const {
     isLiked,
@@ -163,6 +167,14 @@ export function NFTCard({
                 <p className="font-bold text-lg bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
                   {displayPrice} {currency}
                 </p>
+                {lastSale && (
+                  <div className="flex items-center justify-end gap-1 mt-1">
+                    <Tag className="w-3 h-3 text-muted-foreground" />
+                    <span className="text-xs text-muted-foreground">
+                      Last: {lastSale.price.toLocaleString()} {lastSale.currency}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -211,6 +223,14 @@ export function NFTCard({
                 <p className="font-bold text-base text-white">
                   {displayPrice} {currency}
                 </p>
+                {lastSale && (
+                  <div className="flex items-center justify-end gap-1 mt-0.5">
+                    <Tag className="w-3 h-3 text-white/60" />
+                    <span className="text-xs text-white/60">
+                      Last: {lastSale.price.toLocaleString()} {lastSale.currency}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 
