@@ -250,9 +250,24 @@ export function useActivity() {
     },
   });
 
-  // Record activity mutation
+  // Record activity mutation with duplicate prevention
   const recordActivity = useMutation({
     mutationFn: async (activityData: any) => {
+      // Helper function to check for existing activity
+      const checkDuplicate = async (data: any) => {
+        if (!data.transaction_hash) return false;
+        
+        const { data: existing } = await supabase
+          .from('activities')
+          .select('id')
+          .eq('transaction_hash', data.transaction_hash)
+          .eq('activity_type', data.activity_type)
+          .eq('user_id', data.user_id)
+          .limit(1);
+        
+        return existing && existing.length > 0;
+      };
+
       // For sales, record activity for BOTH seller and buyer
       if (activityData.activity_type === 'sale' || activityData.activity_type === 'purchase') {
         // Get both user IDs
@@ -268,29 +283,46 @@ export function useActivity() {
           .eq('wallet_address', activityData.buyer_address || activityData.to_address)
           .single();
 
-        // Create activity for seller
+        // Create activity for seller (if not duplicate)
         if (sellerData) {
-          const { error: sellerError } = await supabase.from('activities').insert({
+          const sellerActivity = {
             user_id: sellerData.id,
             activity_type: 'sale',
             ...activityData
-          });
-          if (sellerError) throw sellerError;
+          };
+          const isDuplicate = await checkDuplicate(sellerActivity);
+          if (!isDuplicate) {
+            const { error: sellerError } = await supabase.from('activities').insert(sellerActivity);
+            if (sellerError && sellerError.code !== '23505') throw sellerError;
+          }
         }
 
-        // Create activity for buyer
+        // Create activity for buyer (if not duplicate)
         if (buyerData) {
-          const { error: buyerError } = await supabase.from('activities').insert({
+          const buyerActivity = {
             user_id: buyerData.id,
             activity_type: 'purchase',
             ...activityData
-          });
-          if (buyerError) throw buyerError;
+          };
+          const isDuplicate = await checkDuplicate(buyerActivity);
+          if (!isDuplicate) {
+            const { error: buyerError } = await supabase.from('activities').insert(buyerActivity);
+            if (buyerError && buyerError.code !== '23505') throw buyerError;
+          }
         }
       } else {
-        // Regular activity recording
+        // Regular activity recording with duplicate check
+        if (activityData.transaction_hash && activityData.user_id) {
+          const isDuplicate = await checkDuplicate(activityData);
+          if (isDuplicate) {
+            console.log('⏭️ Skipping duplicate activity:', activityData.activity_type, activityData.transaction_hash);
+            return;
+          }
+        }
+        
         const { error } = await supabase.from('activities').insert(activityData);
-        if (error) throw error;
+        // Ignore unique constraint violations (23505)
+        if (error && error.code !== '23505') throw error;
       }
     },
     onSuccess: () => {
