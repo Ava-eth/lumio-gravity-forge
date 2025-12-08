@@ -73,6 +73,9 @@ export const useNFTCollectionFactory = () => {
   const deployedContractAddress = useMemo(() => {
     if (!receipt?.logs || !isSuccess) return null;
     
+    console.log('🔍 Parsing receipt logs for CollectionDeployed event...');
+    console.log('Receipt logs count:', receipt.logs.length);
+    
     try {
       // Look for CollectionDeployed event in the transaction logs
       const contractDeployedEvent = receipt.logs.find(log => {
@@ -82,8 +85,10 @@ export const useNFTCollectionFactory = () => {
             data: log.data,
             topics: log.topics,
           });
+          console.log('Decoded event:', (decoded as any).eventName);
           return (decoded as any).eventName === 'CollectionDeployed';
-        } catch {
+        } catch (e) {
+          // Not this event
           return false;
         }
       });
@@ -95,8 +100,13 @@ export const useNFTCollectionFactory = () => {
           topics: contractDeployedEvent.topics,
         }) as any;
         
+        console.log('✅ CollectionDeployed event found!');
+        console.log('Decoded args:', decoded.args);
+        
         // Return the collection address from the event args
         return decoded.args?.collection as string || null;
+      } else {
+        console.log('⚠️ CollectionDeployed event not found in logs');
       }
     } catch (error) {
       console.error('Error extracting contract address:', error);
