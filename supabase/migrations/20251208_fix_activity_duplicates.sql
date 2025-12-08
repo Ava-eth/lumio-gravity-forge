@@ -5,13 +5,75 @@
 -- because activities inserted milliseconds apart are considered different.
 -- 
 -- This migration:
--- 1. Creates a proper unique index WITHOUT created_at
--- 2. Creates a function to clean up existing duplicates
--- 3. Runs the cleanup
+-- 1. FIRST cleans up existing duplicates
+-- 2. THEN creates proper unique indexes
 -- ============================================================================
 
 -- Drop the old index that included created_at
 DROP INDEX IF EXISTS idx_activities_unique_tx;
+
+-- ============================================================================
+-- STEP 1: Clean up existing duplicates BEFORE creating unique index
+-- ============================================================================
+
+-- Delete duplicate blockchain activities (keep the one with most data)
+WITH duplicates AS (
+  SELECT 
+    a.id,
+    ROW_NUMBER() OVER (
+      PARTITION BY a.transaction_hash, a.activity_type, a.user_id 
+      ORDER BY 
+        -- Keep the one with most data (non-null collection_address preferred)
+        CASE WHEN a.collection_address IS NOT NULL THEN 0 ELSE 1 END,
+        a.created_at ASC
+    ) as rn
+  FROM activities a
+  WHERE a.transaction_hash IS NOT NULL
+)
+DELETE FROM activities
+WHERE id IN (
+  SELECT id FROM duplicates WHERE rn > 1
+);
+
+-- Log how many were deleted
+DO $$
+DECLARE
+  deleted_count INTEGER;
+BEGIN
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  RAISE NOTICE 'Deleted % duplicate blockchain activities', deleted_count;
+END $$;
+
+-- ============================================================================
+-- STEP 2: Clean up non-blockchain activity duplicates (follow, like, etc.)
+-- ============================================================================
+
+-- Delete duplicate non-blockchain activities
+WITH duplicates AS (
+  SELECT 
+    a.id,
+    ROW_NUMBER() OVER (
+      PARTITION BY 
+        a.activity_type,
+        a.user_id,
+        COALESCE(a.from_address, ''),
+        COALESCE(a.to_address, ''),
+        COALESCE(a.collection_address, ''),
+        COALESCE(a.token_id, -1)
+      ORDER BY a.created_at ASC
+    ) as rn
+  FROM activities a
+  WHERE a.transaction_hash IS NULL 
+    AND a.activity_type IN ('follow', 'followed', 'like')
+)
+DELETE FROM activities
+WHERE id IN (
+  SELECT id FROM duplicates WHERE rn > 1
+);
+
+-- ============================================================================
+-- STEP 3: Now create the unique indexes
+-- ============================================================================
 
 -- Create a proper unique index for blockchain activities
 -- This prevents duplicate activities for the same transaction + type + user
@@ -40,7 +102,7 @@ ON activities(
 WHERE transaction_hash IS NULL AND activity_type IN ('follow', 'followed', 'like');
 
 -- ============================================================================
--- Cleanup Function for Existing Duplicates
+-- Cleanup Function for Future Use
 -- ============================================================================
 CREATE OR REPLACE FUNCTION cleanup_duplicate_activities()
 RETURNS TABLE(
@@ -85,16 +147,3 @@ $$;
 
 COMMENT ON FUNCTION cleanup_duplicate_activities() IS 
 'Removes duplicate activities, keeping the one with most complete data';
-
--- Run the cleanup
-SELECT * FROM cleanup_duplicate_activities();
-
--- Log the results
-DO $$
-DECLARE
-  rec RECORD;
-BEGIN
-  FOR rec IN SELECT * FROM cleanup_duplicate_activities() LOOP
-    RAISE NOTICE 'Cleaned up % duplicate % activities', rec.duplicates_removed, rec.activity_type;
-  END LOOP;
-END $$;
