@@ -5,9 +5,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Loader2, Lock, ExternalLink } from "lucide-react";
+import { Loader2, Lock, ExternalLink, AlertCircle } from "lucide-react";
 import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useWallet } from "@/hooks/useWallet";
+import { useCanWalletMint, useIncrementMintCount } from "@/hooks/useMintLimit";
+import { useToast } from "@/hooks/use-toast";
 
 interface PublicCollectionMintInterfaceProps {
   collectionAddress: string;
@@ -24,6 +26,7 @@ export function PublicCollectionMintInterface({
 }: PublicCollectionMintInterfaceProps) {
   const [quantity, setQuantity] = useState(1);
   const { address, isConnected } = useWallet();
+  const { toast } = useToast();
   
   const {
     mintPrice,
@@ -40,14 +43,42 @@ export function PublicCollectionMintInterface({
     error
   } = useNFTCollection(collectionAddress);
 
+  // Mint limit check
+  const { data: mintLimitCheck, refetch: refetchMintLimit } = useCanWalletMint(
+    collectionAddress,
+    address || '',
+    quantity
+  );
+  const incrementMintCount = useIncrementMintCount();
+
   useEffect(() => {
-    if (isSuccess) {
+    if (isSuccess && hash && address) {
+      // Increment mint count in database after successful mint
+      incrementMintCount.mutate({
+        collectionAddress,
+        walletAddress: address,
+        amount: quantity,
+      }, {
+        onSuccess: () => {
+          refetchMintLimit();
+        }
+      });
       // Reset quantity after successful mint
       setQuantity(1);
     }
-  }, [isSuccess]);
+  }, [isSuccess, hash]);
 
   const handleMint = () => {
+    // Check mint limit before proceeding
+    if (mintLimitCheck && !mintLimitCheck.can_mint) {
+      toast({
+        title: "Mint Limit Reached",
+        description: `You have already minted ${mintLimitCheck.minted} NFT${mintLimitCheck.minted !== 1 ? 's' : ''} from this collection (limit: ${mintLimitCheck.limit})`,
+        variant: "destructive",
+      });
+      return;
+    }
+    
     mint({
       amount: quantity,
       collectionAddress
@@ -60,11 +91,15 @@ export function PublicCollectionMintInterface({
   const remainingSupply = maxSupply - totalMinted;
   const mintProgress = maxSupply > 0 ? (totalMinted / maxSupply) * 100 : 0;
 
+  const mintLimitReached = mintLimitCheck && !mintLimitCheck.can_mint;
+  const remainingMints = mintLimitCheck?.limit ? mintLimitCheck.limit - (mintLimitCheck.minted || 0) : null;
+  
   const canMint = mintEnabled && 
     (!whitelistEnabled || isWhitelisted) && 
     quantity <= remainingSupply &&
     quantity > 0 &&
-    isConnected;
+    isConnected &&
+    !mintLimitReached;
 
   return (
     <Card className="border-border/50 bg-card">
@@ -75,7 +110,7 @@ export function PublicCollectionMintInterface({
         )}
 
         {/* Status Badge */}
-        <div className="flex items-center justify-center">
+        <div className="flex flex-col items-center gap-2">
           {!mintEnabled ? (
             <Badge variant="destructive" className="text-sm px-4 py-1">
               Minting Disabled
@@ -85,7 +120,19 @@ export function PublicCollectionMintInterface({
               <Lock className="w-3 h-3 mr-1" />
               Not Whitelisted
             </Badge>
+          ) : mintLimitReached ? (
+            <Badge variant="destructive" className="text-sm px-4 py-1">
+              <AlertCircle className="w-3 h-3 mr-1" />
+              Mint Limit Reached ({mintLimitCheck?.minted}/{mintLimitCheck?.limit})
+            </Badge>
           ) : null}
+          
+          {/* Show remaining mints if there's a limit */}
+          {mintLimitCheck?.limit && !mintLimitReached && (
+            <Badge variant="secondary" className="text-xs px-3 py-0.5">
+              {remainingMints} mint{remainingMints !== 1 ? 's' : ''} remaining per wallet
+            </Badge>
+          )}
         </div>
 
         {/* Minted Progress */}
