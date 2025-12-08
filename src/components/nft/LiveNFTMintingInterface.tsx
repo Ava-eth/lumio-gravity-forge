@@ -12,6 +12,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import { useRealNFTMinting } from '@/hooks/useRealNFTMinting';
 import { useCollectionData } from '@/hooks/useCollectionData';
+import { useCanWalletMint, useIncrementMintCount } from '@/hooks/useMintLimit';
+import { useWallet } from '@/hooks/useWallet';
 import IPFSService, { type NFTMetadata } from '@/services/ipfs';
 import { Upload, FileImage, Trash2, Loader2, CheckCircle, AlertCircle, Palette, Tag } from 'lucide-react';
 
@@ -46,6 +48,7 @@ interface LiveNFTMintingInterfaceProps {
 
 export const LiveNFTMintingInterface = ({ collectionAddress, collectionName }: LiveNFTMintingInterfaceProps) => {
   const { toast } = useToast();
+  const { address: walletAddress } = useWallet();
   const { 
     mintNFT,
     isUploading,
@@ -69,6 +72,14 @@ export const LiveNFTMintingInterface = ({ collectionAddress, collectionName }: L
     paused,
     isLoading: collectionDataLoading
   } = useCollectionData(collectionAddress);
+
+  // Check mint limit for wallet
+  const { data: mintLimitCheck, refetch: refetchMintLimit } = useCanWalletMint(
+    collectionAddress, 
+    walletAddress || '', 
+    1
+  );
+  const incrementMintCount = useIncrementMintCount();
 
   // Form state
   const [formData, setFormData] = useState({
@@ -195,6 +206,16 @@ export const LiveNFTMintingInterface = ({ collectionAddress, collectionName }: L
   const handleMint = async () => {
     if (!validateForm()) return;
 
+    // Check mint limit before proceeding
+    if (mintLimitCheck && !mintLimitCheck.can_mint) {
+      toast({
+        title: "Mint Limit Reached",
+        description: `You have already minted ${mintLimitCheck.minted} NFT${mintLimitCheck.minted > 1 ? 's' : ''} from this collection (limit: ${mintLimitCheck.limit})`,
+        variant: "destructive",
+      });
+      return;
+    }
+
     try {
       setUploadStage('uploading');
       setUploadProgress(20);
@@ -224,6 +245,17 @@ export const LiveNFTMintingInterface = ({ collectionAddress, collectionName }: L
         attributes: attributes.filter(attr => attr.trait_type && attr.value),
         mintPrice: 0.01 // This will be determined by the contract
       });
+      
+      // Increment mint count in database after successful mint
+      if (walletAddress) {
+        await incrementMintCount.mutateAsync({
+          collectionAddress,
+          walletAddress,
+          amount: 1,
+        });
+        // Refetch mint limit to update UI
+        refetchMintLimit();
+      }
       
       setUploadProgress(100);
       setUploadStage('complete');
@@ -571,10 +603,27 @@ export const LiveNFTMintingInterface = ({ collectionAddress, collectionName }: L
                   </p>
                 </div>
               </div>
+
+              {/* Mint Limit Status */}
+              {mintLimitCheck && mintLimitCheck.limit > 0 && (
+                <div className={`p-3 rounded-lg text-sm ${mintLimitCheck.can_mint ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
+                  <div className="flex justify-between items-center">
+                    <span>Mint Limit</span>
+                    <span className="font-medium">
+                      {mintLimitCheck.minted} / {mintLimitCheck.limit} minted
+                    </span>
+                  </div>
+                  {!mintLimitCheck.can_mint && (
+                    <p className="text-xs mt-1">
+                      You have reached the maximum mint limit for this collection.
+                    </p>
+                  )}
+                </div>
+              )}
               
               <Button
                 onClick={handleMint}
-                disabled={isLoading || !isMintingAvailable || collectionDataLoading}
+                disabled={isLoading || !isMintingAvailable || collectionDataLoading || (mintLimitCheck && !mintLimitCheck.can_mint)}
                 className="w-full"
                 size="lg"
               >
@@ -585,6 +634,8 @@ export const LiveNFTMintingInterface = ({ collectionAddress, collectionName }: L
                   </>
               ) : !isMintingAvailable ? (
                 'Minting Unavailable'
+              ) : (mintLimitCheck && !mintLimitCheck.can_mint) ? (
+                'Mint Limit Reached'
               ) : (
                 `Create NFT (${(parseFloat(formattedMintPrice) + 50).toFixed(2)}G total)`
               )}
