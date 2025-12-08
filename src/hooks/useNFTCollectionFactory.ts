@@ -47,9 +47,18 @@ export const useNFTCollectionFactory = () => {
 
   // Calculate total fee from contract or use default
   // IMPORTANT: This must be defined BEFORE any useEffect that references it
+  // Fallback is 1500 G (1500 * 10^18 wei) if contract reads fail
   const TOTAL_DEPLOYMENT_FEE = (deploymentFeeData && collectionFeeData) 
     ? (deploymentFeeData as bigint) + (collectionFeeData as bigint)
-    : BigInt(1500); // Fallback to 1500G
+    : parseEther('1500'); // Fallback to 1500G in wei
+  
+  // Debug: Log fee values
+  console.log('📊 Factory Fee Debug:', {
+    deploymentFeeData: deploymentFeeData?.toString(),
+    collectionFeeData: collectionFeeData?.toString(),
+    totalFee: TOTAL_DEPLOYMENT_FEE.toString(),
+    totalFeeInG: formatEther(TOTAL_DEPLOYMENT_FEE),
+  });
 
   // Read user's deployed collections
   const { data: deployedCollections } = useReadContract({
