@@ -6,11 +6,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { DollarSign, Trash2 } from "lucide-react";
+import { DollarSign, Trash2, Tag } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { useWallet } from "@/hooks/useWallet";
 import { useMarketplace } from "@/hooks/useMarketplace";
+import { useNFTLastSale } from "@/hooks/useNFTLastSale";
 import { parseEther } from "viem";
 import { useWriteContract, useWaitForTransactionReceipt, useReadContract } from "wagmi";
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from "@/config/contracts";
@@ -56,6 +57,9 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
   });
   const [isUpdating, setIsUpdating] = useState(false);
   const [approvalStep, setApprovalStep] = useState<'idle' | 'approving' | 'approved' | 'listing'>('idle');
+
+  // Fetch last sale price
+  const { data: lastSale } = useNFTLastSale(nft?.contract_address || "", nft?.token_id?.toString() || "0");
 
   // Early return if nft is not provided
   if (!nft) {
@@ -283,6 +287,14 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
             #{nft.token_id} • {nft.contract_address?.slice(0, 6)}...
             {nft.contract_address?.slice(-4)}
           </p>
+          {lastSale && (
+            <div className="flex items-center gap-1 mt-1">
+              <Tag className="w-3 h-3 text-gray-400" />
+              <span className="text-xs text-gray-300">
+                Last sold: {lastSale.price.toLocaleString()} {lastSale.currency}
+              </span>
+            </div>
+          )}
         </div>
 
         {showActions && (
