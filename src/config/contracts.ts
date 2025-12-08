@@ -2778,6 +2778,7 @@ export const NFT_COLLECTION_FACTORY_V2_CONFIG = {
         { internalType: "address", name: "_royaltyReceiver", type: "address" },
         { internalType: "uint256", name: "_mintPrice", type: "uint256" },
         { internalType: "uint256", name: "_maxSupply", type: "uint256" },
+        { internalType: "bool", name: "_transferable", type: "bool" },
       ],
       name: "createCollection",
       outputs: [],
