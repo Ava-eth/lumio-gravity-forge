@@ -275,10 +275,15 @@ const { data: deployedCollections, refetch } = useReadContract({
         console.log('✓ Collections count incremented');
       }
       
-      // Record deployment activity
+      // Record deployment activity with full data to avoid duplicates
       await recordActivity({
+        user_id: userData.id,
         activity_type: 'deploy',
-        transaction_hash: hash
+        from_address: address,
+        collection_address: deployedContractAddress.toLowerCase(),
+        nft_name: `${contractData.name} (${contractData.symbol})`,
+        transaction_hash: hash,
+        currency: 'G'
       });
       
       toast({
