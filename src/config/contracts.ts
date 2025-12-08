@@ -2708,6 +2708,7 @@ export const NFT_COLLECTION_FACTORY_V2_CONFIG = {
         { indexed: true, internalType: "address", name: "owner", type: "address" },
         { indexed: false, internalType: "string", name: "name", type: "string" },
         { indexed: false, internalType: "string", name: "symbol", type: "string" },
+        { indexed: false, internalType: "bool", name: "transferable", type: "bool" },
       ],
       name: "CollectionDeployed",
       type: "event",
