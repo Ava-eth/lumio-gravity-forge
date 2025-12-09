@@ -1,7 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { usePublicClient } from 'wagmi';
 import { supabase } from '@/integrations/supabase/client';
-import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
+import { 
+  MARKETPLACE_CONTRACT_ADDRESS, 
+  MARKETPLACE_ABI,
+  MARKETPLACE_V1_CONTRACT_ADDRESS,
+  MARKETPLACE_V1_ABI
+} from '@/config/contracts';
 import { useState, useEffect } from 'react';
 import { resolveUrl } from '@/lib/ipfs-resolver';
 
@@ -291,29 +296,91 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
       // Process first batch immediately
       const firstBatchNFTs = nfts.slice(0, BATCH_SIZE);
       
-      // Enrich first batch with marketplace data
+      // Enrich first batch with marketplace data (check BOTH V1 and V2)
       const firstBatchEnriched: CollectionNFT[] = await Promise.all(
         firstBatchNFTs.map(async (nft) => {
           try {
-            // Check for active listing
-            const listingData = await publicClient.readContract({
-              address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-              abi: MARKETPLACE_ABI,
-              functionName: 'listings',
-              args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
-            } as any) as readonly [string, bigint, string, bigint, boolean, boolean, string];
+            // Check for active listing on V2 marketplace first
+            let isListed = false;
+            let price: bigint | undefined;
+            let seller: string | undefined;
+            let isPrivate: boolean | undefined;
+            let allowedBuyer: string | undefined;
+            let marketplaceVersion: 'v1' | 'v2' | undefined;
 
-            const [, , seller, price, active, isPrivate, allowedBuyer] = listingData;
+            // Try V2 marketplace
+            try {
+              const v2ListingData = await publicClient.readContract({
+                address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+                abi: MARKETPLACE_ABI,
+                functionName: 'listings',
+                args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
+              } as any) as readonly [string, bigint, string, bigint, boolean, boolean, string];
 
-            // Check for active auction (V2 struct: collection, tokenId, seller, startingPrice, highestBid, highestBidder, endTime, active)
-            const auctionData = await publicClient.readContract({
-              address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-              abi: MARKETPLACE_ABI,
-              functionName: 'auctions',
-              args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
-            } as any) as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean];
+              const [, , v2Seller, v2Price, v2Active, v2IsPrivate, v2AllowedBuyer] = v2ListingData;
+              
+              if (v2Active) {
+                isListed = true;
+                price = v2Price;
+                seller = v2Seller;
+                isPrivate = v2IsPrivate;
+                allowedBuyer = v2AllowedBuyer;
+                marketplaceVersion = 'v2';
+              }
+            } catch (e) {
+              // V2 listing check failed, continue to V1
+            }
 
-            const [, , auctionSeller, startingPrice, highestBid, , endTime, auctionActive] = auctionData;
+            // If not listed on V2, check V1 marketplace
+            if (!isListed) {
+              try {
+                const v1ListingData = await publicClient.readContract({
+                  address: MARKETPLACE_V1_CONTRACT_ADDRESS as `0x${string}`,
+                  abi: MARKETPLACE_V1_ABI,
+                  functionName: 'listings',
+                  args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
+                } as any) as readonly [string, bigint, string, bigint, boolean, boolean, string];
+
+                const [, , v1Seller, v1Price, v1Active, v1IsPrivate, v1AllowedBuyer] = v1ListingData;
+                
+                if (v1Active) {
+                  isListed = true;
+                  price = v1Price;
+                  seller = v1Seller;
+                  isPrivate = v1IsPrivate;
+                  allowedBuyer = v1AllowedBuyer;
+                  marketplaceVersion = 'v1';
+                }
+              } catch (e) {
+                // V1 listing check failed
+              }
+            }
+
+            // Check for active auction (V2 only - V1 doesn't have auctions)
+            let isAuction = false;
+            let startingPrice: bigint | undefined;
+            let highestBid: bigint | undefined;
+            let endTime: bigint | undefined;
+
+            try {
+              const auctionData = await publicClient.readContract({
+                address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+                abi: MARKETPLACE_ABI,
+                functionName: 'auctions',
+                args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
+              } as any) as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean];
+
+              const [, , , aStartingPrice, aHighestBid, , aEndTime, auctionActive] = auctionData;
+              
+              if (auctionActive) {
+                isAuction = true;
+                startingPrice = aStartingPrice;
+                highestBid = aHighestBid;
+                endTime = aEndTime;
+              }
+            } catch (e) {
+              // Auction check failed
+            }
 
             return {
               collection_address: nft.collection_address,
@@ -323,15 +390,15 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
               image_url: nft.image_url,
               owner_address: nft.owner_address,
               attributes: nft.attributes,
-              isListed: active,
-              price: active ? price : undefined,
-              seller: active ? seller : undefined,
-              isPrivate: active ? isPrivate : undefined,
-              allowedBuyer: active ? allowedBuyer : undefined,
-              isAuction: auctionActive,
-              startingPrice: auctionActive ? startingPrice : undefined,
-              highestBid: auctionActive ? highestBid : undefined,
-              endTime: auctionActive ? endTime : undefined,
+              isListed,
+              price,
+              seller,
+              isPrivate,
+              allowedBuyer,
+              isAuction,
+              startingPrice,
+              highestBid,
+              endTime,
             };
           } catch (error) {
             console.error(`Error fetching marketplace data for token ${nft.token_id}:`, error);
@@ -374,24 +441,84 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
             const batchEnriched = await Promise.all(
               batchNFTs.map(async (nft) => {
                 try {
-                  const listingData = await publicClient.readContract({
-                    address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-                    abi: MARKETPLACE_ABI,
-                    functionName: 'listings',
-                    args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
-                  } as any) as readonly [string, bigint, string, bigint, boolean, boolean, string];
+                  // Check for active listing on V2 marketplace first
+                  let isListed = false;
+                  let price: bigint | undefined;
+                  let seller: string | undefined;
+                  let isPrivate: boolean | undefined;
+                  let allowedBuyer: string | undefined;
 
-                  const [, , seller, price, active, isPrivate, allowedBuyer] = listingData;
+                  // Try V2 marketplace
+                  try {
+                    const v2ListingData = await publicClient.readContract({
+                      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+                      abi: MARKETPLACE_ABI,
+                      functionName: 'listings',
+                      args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
+                    } as any) as readonly [string, bigint, string, bigint, boolean, boolean, string];
 
-                  // V2 auction struct
-                  const auctionData = await publicClient.readContract({
-                    address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-                    abi: MARKETPLACE_ABI,
-                    functionName: 'auctions',
-                    args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
-                  } as any) as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean];
+                    const [, , v2Seller, v2Price, v2Active, v2IsPrivate, v2AllowedBuyer] = v2ListingData;
+                    
+                    if (v2Active) {
+                      isListed = true;
+                      price = v2Price;
+                      seller = v2Seller;
+                      isPrivate = v2IsPrivate;
+                      allowedBuyer = v2AllowedBuyer;
+                    }
+                  } catch (e) {
+                    // V2 listing check failed
+                  }
 
-                  const [, , auctionSeller, startingPrice, highestBid, , endTime, auctionActive] = auctionData;
+                  // If not listed on V2, check V1 marketplace
+                  if (!isListed) {
+                    try {
+                      const v1ListingData = await publicClient.readContract({
+                        address: MARKETPLACE_V1_CONTRACT_ADDRESS as `0x${string}`,
+                        abi: MARKETPLACE_V1_ABI,
+                        functionName: 'listings',
+                        args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
+                      } as any) as readonly [string, bigint, string, bigint, boolean, boolean, string];
+
+                      const [, , v1Seller, v1Price, v1Active, v1IsPrivate, v1AllowedBuyer] = v1ListingData;
+                      
+                      if (v1Active) {
+                        isListed = true;
+                        price = v1Price;
+                        seller = v1Seller;
+                        isPrivate = v1IsPrivate;
+                        allowedBuyer = v1AllowedBuyer;
+                      }
+                    } catch (e) {
+                      // V1 listing check failed
+                    }
+                  }
+
+                  // Check for active auction (V2 only)
+                  let isAuction = false;
+                  let startingPrice: bigint | undefined;
+                  let highestBid: bigint | undefined;
+                  let endTime: bigint | undefined;
+
+                  try {
+                    const auctionData = await publicClient.readContract({
+                      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+                      abi: MARKETPLACE_ABI,
+                      functionName: 'auctions',
+                      args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
+                    } as any) as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean];
+
+                    const [, , , aStartingPrice, aHighestBid, , aEndTime, auctionActive] = auctionData;
+                    
+                    if (auctionActive) {
+                      isAuction = true;
+                      startingPrice = aStartingPrice;
+                      highestBid = aHighestBid;
+                      endTime = aEndTime;
+                    }
+                  } catch (e) {
+                    // Auction check failed
+                  }
 
                   return {
                     collection_address: nft.collection_address,
@@ -401,15 +528,15 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
                     image_url: nft.image_url,
                     owner_address: nft.owner_address,
                     attributes: nft.attributes,
-                    isListed: active,
-                    price: active ? price : undefined,
-                    seller: active ? seller : undefined,
-                    isPrivate: active ? isPrivate : undefined,
-                    allowedBuyer: active ? allowedBuyer : undefined,
-                    isAuction: auctionActive,
-                    startingPrice: auctionActive ? startingPrice : undefined,
-                    highestBid: auctionActive ? highestBid : undefined,
-                    endTime: auctionActive ? endTime : undefined,
+                    isListed,
+                    price,
+                    seller,
+                    isPrivate,
+                    allowedBuyer,
+                    isAuction,
+                    startingPrice,
+                    highestBid,
+                    endTime,
                   };
                 } catch (error) {
                   console.error(`Error fetching marketplace data for token ${nft.token_id}:`, error);
