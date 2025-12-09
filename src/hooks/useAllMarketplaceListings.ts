@@ -1,6 +1,13 @@
 import { useState, useEffect } from 'react'
 import { usePublicClient, useReadContract } from 'wagmi'
-import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI, NFT_COLLECTION_FACTORY_CONFIG, NFT_COLLECTION_ABI } from '@/config/contracts'
+import { 
+  MARKETPLACE_CONTRACT_ADDRESS, 
+  MARKETPLACE_ABI, 
+  MARKETPLACE_V1_CONTRACT_ADDRESS,
+  MARKETPLACE_V1_ABI,
+  NFT_COLLECTION_FACTORY_CONFIG, 
+  NFT_COLLECTION_ABI 
+} from '@/config/contracts'
 import { resolveUrl } from '@/lib/ipfs-resolver';
 
 export interface MarketplaceListing {
@@ -10,6 +17,7 @@ export interface MarketplaceListing {
   price: bigint
   isPrivate: boolean
   allowedBuyer: string
+  marketplace: 'v1' | 'v2' // Track which marketplace
   metadata?: {
     name: string
     description: string
@@ -85,7 +93,7 @@ export const useAllMarketplaceListings = () => {
           // Check each token for active listing
           for (let tokenId = 0n; tokenId < tokenCounter; tokenId++) {
             try {
-              // Verify NFT is in marketplace escrow
+              // Verify NFT is in marketplace escrow (V1 or V2)
               // @ts-ignore
               const nftOwner = await publicClient.readContract({
                 address: collection as `0x${string}`,
@@ -94,14 +102,20 @@ export const useAllMarketplaceListings = () => {
                 args: [tokenId],
               }) as string
 
-              if (nftOwner.toLowerCase() !== MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()) {
+              const isV1Marketplace = nftOwner.toLowerCase() === MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase()
+              const isV2Marketplace = nftOwner.toLowerCase() === MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()
+              
+              if (!isV1Marketplace && !isV2Marketplace) {
                 continue
               }
 
-              // Check listing on marketplace contract
+              const marketplaceAddress = isV1Marketplace ? MARKETPLACE_V1_CONTRACT_ADDRESS : MARKETPLACE_CONTRACT_ADDRESS
+              const marketplaceVersion = isV1Marketplace ? 'v1' : 'v2'
+
+              // Check listing on appropriate marketplace contract
               // @ts-ignore
               const listingData = await publicClient.readContract({
-                address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+                address: marketplaceAddress as `0x${string}`,
                 abi: [
                   {
                     inputs: [
@@ -173,37 +187,41 @@ export const useAllMarketplaceListings = () => {
                   price,
                   isPrivate,
                   allowedBuyer,
+                  marketplace: marketplaceVersion,
                   metadata,
                 })
               }
 
               // Check auction independently (NFT can be in auction without active listing)
-              try {
-                // V2 Auction struct: [collection, tokenId, seller, startingPrice, highestBid, highestBidder, endTime, active]
-                // @ts-ignore
-                const auctionData = await publicClient.readContract({
-                  address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-                  abi: MARKETPLACE_ABI,
-                  functionName: 'auctions',
-                  args: [collection as `0x${string}`, tokenId],
-                })
-
-                const [, , auctionSeller, startingPrice, highestBid, highestBidder, endTime, auctionActive] = auctionData as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean]
-
-                if (auctionActive) {
-                  allAuctions.push({
-                    collection,
-                    tokenId,
-                    seller: auctionSeller,
-                    startingPrice,
-                    highestBid,
-                    highestBidder,
-                    endTime,
-                    metadata,
+              // Note: V1 marketplace doesn't have auctions - only check V2
+              if (!isV1Marketplace) {
+                try {
+                  // V2 Auction struct: [collection, tokenId, seller, startingPrice, highestBid, highestBidder, endTime, active]
+                  // @ts-ignore
+                  const auctionData = await publicClient.readContract({
+                    address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+                    abi: MARKETPLACE_ABI,
+                    functionName: 'auctions',
+                    args: [collection as `0x${string}`, tokenId],
                   })
+
+                  const [, , auctionSeller, startingPrice, highestBid, highestBidder, endTime, auctionActive] = auctionData as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean]
+
+                  if (auctionActive) {
+                    allAuctions.push({
+                      collection,
+                      tokenId,
+                      seller: auctionSeller,
+                      startingPrice,
+                      highestBid,
+                      highestBidder,
+                      endTime,
+                      metadata,
+                    })
+                  }
+                } catch (auctionErr) {
+                  // Auction doesn't exist or error, continue
                 }
-              } catch (auctionErr) {
-                // Auction doesn't exist or error, continue
               }
             } catch (err) {
               console.error(`Error checking token ${tokenId} in ${collection}:`, err)
