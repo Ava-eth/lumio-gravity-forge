@@ -42,7 +42,7 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
     nftsLoading,
     marketplaceItemsCount: marketplaceItems.length,
     marketplaceLoading,
-    willEnrich: !!collectionAddress && nfts.length > 0
+    willEnrich: !!collectionAddress && (nfts.length > 0 || marketplaceItems.length > 0)
   });
 
   // Merge the data
@@ -158,7 +158,8 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
       console.log(`✅ Enriched NFTs: ${enrichedNFTs.filter(n => n.hasActiveListing).length} with active listings`);
       return enrichedNFTs;
     },
-    enabled: !!collectionAddress && nfts.length > 0,
+    // Enable when we have collection address AND either NFTs or marketplace items
+    enabled: !!collectionAddress && (nfts.length > 0 || marketplaceItems.length > 0),
     staleTime: 2 * 60 * 1000, // 2 minutes
     refetchInterval: 2 * 60 * 1000, // Auto-refresh every 2 minutes
   });
