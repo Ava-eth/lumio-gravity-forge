@@ -242,6 +242,33 @@ export const useMarketplace = () => {
         priceInG: (Number(price) / 1e18).toFixed(6),
       })
       
+      // Check which marketplace the NFT is listed on (V1 or V2)
+      // First try database for faster lookup
+      const { supabase } = await import('@/integrations/supabase/client')
+      const { data: nftData, error: nftError } = await supabase
+        .from('nft_metadata')
+        .select('marketplace_contract, owner_address')
+        .eq('collection_address', collectionAddress.toLowerCase())
+        .eq('token_id', Number(tokenId))
+        .single()
+      
+      // Determine marketplace version: check marketplace_contract column or owner_address
+      const isV1Listing = 
+        nftData?.marketplace_contract?.toLowerCase() === MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase() ||
+        nftData?.owner_address?.toLowerCase() === MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase()
+      
+      const marketplaceAddress = isV1Listing ? MARKETPLACE_V1_CONTRACT_ADDRESS : MARKETPLACE_CONTRACT_ADDRESS
+      const marketplaceAbi = isV1Listing ? MARKETPLACE_V1_ABI : MARKETPLACE_ABI
+      
+      console.log('🔍 BUY NFT - MARKETPLACE DETECTION:', {
+        isV1Listing,
+        marketplaceAddress,
+        marketplaceContract: nftData?.marketplace_contract,
+        ownerAddress: nftData?.owner_address,
+        v1Address: MARKETPLACE_V1_CONTRACT_ADDRESS,
+        v2Address: MARKETPLACE_CONTRACT_ADDRESS,
+      })
+      
       const priceInG = Number(price) / 1e18
       const platformFeeAmount = priceInG * 0.025
       const sellerReceives = priceInG - platformFeeAmount
@@ -256,6 +283,7 @@ export const useMarketplace = () => {
         YOU_PAY_TOTAL: `${priceInG} G`,
         msgValueInWei: price.toString(),
         msgValueInG: priceInG.toFixed(6),
+        marketplaceVersion: isV1Listing ? 'V1' : 'V2',
         breakdownInfo: {
           sellerReceives: `${sellerReceives.toFixed(4)} G (after 2.5% fee)`,
           platformFee: `${platformFeeAmount.toFixed(4)} G`,
@@ -267,8 +295,8 @@ export const useMarketplace = () => {
       })
       
       const txHash = await writeContractAsync({
-        abi: MARKETPLACE_ABI,
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        abi: marketplaceAbi,
+        address: marketplaceAddress as `0x${string}`,
         functionName: 'buyNFT',
         args: [collectionAddress as `0x${string}`, tokenId],
         value: price, // 🚨 MUST BE FULL PRICE - Contract handles fee distribution
