@@ -37,33 +37,43 @@ export default function VerificationPanel({ profileAddress }: VerificationPanelP
     enabled: !!address
   });
 
-  // Fetch mint percentage across all user collections
+  // Fetch mint percentage for user's FIRST deployed collection only
   const { data: mintStats } = useQuery({
-    queryKey: ['userMintStats', address],
+    queryKey: ['userFirstCollectionMintStats', address],
     queryFn: async () => {
-      if (!address) return { mintPercentage: 0, totalMinted: 0, totalSupply: 0 };
+      if (!address) return { mintPercentage: 0, totalMinted: 0, maxSupply: 0, hasCollection: false };
       
-      // Get user's collections with mint stats
+      // Get user's id first
       const { data: userRecord } = await supabase
         .from('users')
         .select('id')
         .eq('wallet_address', address)
         .single();
 
-      if (!userRecord) return { mintPercentage: 0, totalMinted: 0, totalSupply: 0 };
+      if (!userRecord) return { mintPercentage: 0, totalMinted: 0, maxSupply: 0, hasCollection: false };
 
-      const { data: contracts } = await supabase
+      // Get the FIRST deployed collection (ordered by deployed_at)
+      const { data: firstCollection } = await supabase
         .from('user_contracts')
-        .select('total_minted, max_supply')
-        .eq('user_id', userRecord.id);
+        .select('total_minted, max_supply, contract_name')
+        .eq('user_id', userRecord.id)
+        .order('deployed_at', { ascending: true })
+        .limit(1)
+        .single();
 
-      if (!contracts || contracts.length === 0) return { mintPercentage: 0, totalMinted: 0, totalSupply: 0 };
+      if (!firstCollection) return { mintPercentage: 0, totalMinted: 0, maxSupply: 0, hasCollection: false };
 
-      const totalMinted = contracts.reduce((sum, c) => sum + (Number(c.total_minted) || 0), 0);
-      const totalSupply = contracts.reduce((sum, c) => sum + (Number(c.max_supply) || 0), 0);
-      const mintPercentage = totalSupply > 0 ? Math.round((totalMinted / totalSupply) * 100) : 0;
+      const totalMinted = Number(firstCollection.total_minted) || 0;
+      const maxSupply = Number(firstCollection.max_supply) || 0;
+      const mintPercentage = maxSupply > 0 ? Math.round((totalMinted / maxSupply) * 100) : 0;
 
-      return { mintPercentage, totalMinted, totalSupply };
+      return { 
+        mintPercentage, 
+        totalMinted, 
+        maxSupply, 
+        hasCollection: true,
+        collectionName: firstCollection.contract_name 
+      };
     },
     enabled: !!address
   });
@@ -282,9 +292,11 @@ export default function VerificationPanel({ profileAddress }: VerificationPanelP
       note: `${userData?.collections_deployed || 0}/1 collections deployed`
     },
     {
-      title: "Mint at least 30% of total supply",
-      met: (mintStats?.mintPercentage || 0) >= 30,
-      note: `${mintStats?.mintPercentage || 0}% minted (${mintStats?.totalMinted || 0}/${mintStats?.totalSupply || 0} NFTs)`
+      title: "Mint at least 30% of first collection",
+      met: mintStats?.hasCollection ? (mintStats?.mintPercentage || 0) >= 30 : false,
+      note: mintStats?.hasCollection 
+        ? `${mintStats?.mintPercentage || 0}% minted (${mintStats?.totalMinted || 0}/${mintStats?.maxSupply || 0} NFTs)`
+        : "0/0 - Deploy a collection first"
     },
     {
       title: "Connect Discord account",
