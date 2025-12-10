@@ -153,7 +153,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
   const query = useQuery({
     queryKey: ['collection-nfts', collectionAddress],
     queryFn: async () => {
-      console.log(`🔍 useCollectionNFTs queryFn called for: ${collectionAddress}, publicClient: ${!!publicClient}`);
+      console.log(`🔍 useCollectionNFTs queryFn called for: ${collectionAddress}, publicClient: ${!!publicClient}, isLumioCollection: ${isLumioCollection}`);
       
       if (!collectionAddress) {
         console.log(`⚠️ Skipping - no collectionAddress`);
@@ -162,7 +162,80 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
 
       console.log(`🔍 Fetching NFTs for collection: ${collectionAddress}`);
 
-      // First try to fetch from Supabase (Lumio Factory collections)
+      // For EXTERNAL collections (not Lumio Factory), always prefer Indexer API
+      // The Indexer API has all NFTs while Supabase may only have listed ones
+      if (!isLumioCollection) {
+        console.log(`🌐 External collection detected - using Indexer API as primary source`);
+        
+        try {
+          const url = `${INDEXER_BASE_URL}/collection/${collectionAddress}/nfts?page=1&limit=100`;
+          console.log(`🌐 Fetching from Indexer API (paginated):`, url);
+          
+          const response = await fetch(url, {
+            cache: 'no-cache',
+          });
+          console.log(`📡 Indexer API response status:`, response.status);
+
+          if (response.ok) {
+            const result = await response.json();
+            const responseData = result.success ? result.data : result;
+            const nftsArray = responseData.nfts || [];
+            const pagination = responseData.pagination;
+            
+            console.log(`📦 Indexer API result:`, {
+              success: result.success,
+              nftsCount: nftsArray.length,
+              pagination: pagination,
+              collectionName: responseData.collection_name
+            });
+
+            if (nftsArray.length > 0) {
+              const allNFTs = nftsArray.map((nft: any) => ({
+                collection_address: collectionAddress.toLowerCase(),
+                token_id: parseInt(nft.token_id),
+                name: nft.name,
+                description: nft.description,
+                image_url: resolveUrl(nft.image_url || nft.image),
+                owner_address: nft.owner_address,
+                attributes: nft.attributes,
+                isListed: nft.is_listed || false,
+                isAuction: false,
+              }));
+
+              console.log(`✅ Loaded ${allNFTs.length} NFTs from Indexer (page ${pagination?.page || 1}/${pagination?.total_pages || '?'}, total: ${pagination?.total || 'unknown'})`);
+              
+              setProgressiveNFTs(allNFTs);
+
+              // Fetch remaining pages in background
+              if (pagination && pagination.has_more && pagination.total_pages > 1) {
+                console.log(`📚 Collection has ${pagination.total_pages} pages total. Loading remaining pages in background...`);
+                setIsLoadingMore(true);
+                
+                const controller = new AbortController();
+                setAbortController(controller);
+                
+                setTimeout(() => {
+                  fetchRemainingPages(collectionAddress, 2, 100, controller.signal);
+                }, 100);
+              }
+
+              // Enrich NFTs without images via RPC in background
+              setTimeout(() => {
+                enrichWithBlockchainMetadata(allNFTs, 30);
+              }, 0);
+
+              return allNFTs;
+            }
+          }
+        } catch (error) {
+          console.error('❌ Error fetching from Indexer API:', error);
+        }
+        
+        // Fallback to Supabase for external collections if Indexer fails
+        console.log(`⚠️ Indexer API failed, falling back to Supabase for external collection...`);
+      }
+
+      // For Lumio Factory collections OR as fallback - fetch from Supabase
       const { data: nfts, error } = await supabase
         .from('nft_metadata')
         .select('*')
@@ -176,87 +249,9 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
       // If no NFTs found in Supabase
       if (!nfts || nfts.length === 0) {
         // For Lumio Factory collections, don't use Indexer API (it may have stale data)
-        // Instead, we should fetch from blockchain or wait for Supabase sync
         if (isLumioCollection) {
           console.log(`⚠️ Lumio Factory collection found but no NFTs in Supabase. This collection needs to be synced.`);
-          console.log(`📝 To fix: NFT metadata must be added to Supabase nft_metadata table after minting.`);
-          return []; // Return empty - blockchain fallback will be handled by enrichment
-        }
-        
-        console.log(`⚠️ No NFTs in Supabase, trying Indexer API for external collection...`);
-        
-        try {
-          // Indexer now supports pagination! Start with first page
-          const url = `${INDEXER_BASE_URL}/collection/${collectionAddress}/nfts?page=1&limit=100`;
-          console.log(`🌐 Fetching from Indexer API (paginated):`, url);
-          
-          const response = await fetch(url, {
-            cache: 'no-cache', // Prevent stale cached data
-          });
-          console.log(`📡 Indexer API response status:`, response.status);
-
-          if (!response.ok) {
-            const errorText = await response.text();
-            console.error(`❌ Indexer API error:`, errorText);
-            throw new Error('Failed to fetch collection NFTs from indexer');
-          }
-
-          const result = await response.json();
-          
-          // Handle new paginated response structure: { success, data: { nfts, pagination } }
-          const responseData = result.success ? result.data : result;
-          const nftsArray = responseData.nfts || [];
-          const pagination = responseData.pagination;
-          
-          console.log(`📦 Indexer API result (paginated):`, {
-            success: result.success,
-            nftsCount: nftsArray.length,
-            pagination: pagination,
-            collectionName: responseData.collection_name
-          });
-
-          if (nftsArray.length > 0) {
-            const allNFTs = nftsArray.map((nft: any) => ({
-              collection_address: collectionAddress.toLowerCase(),
-              token_id: parseInt(nft.token_id),
-              name: nft.name,
-              description: nft.description,
-              image_url: resolveUrl(nft.image_url || nft.image),
-              owner_address: nft.owner_address,
-              attributes: nft.attributes,
-              isListed: nft.is_listed || false,
-              isAuction: false,
-            }));
-
-            console.log(`✅ Loaded ${allNFTs.length} NFTs from Indexer (page ${pagination?.page || 1}/${pagination?.total_pages || '?'}, total: ${pagination?.total || 'unknown'})`);
-            
-            // Set all NFTs immediately first
-            setProgressiveNFTs(allNFTs);
-
-            // Fetch remaining pages in background if there are more
-            if (pagination && pagination.has_more && pagination.total_pages > 1) {
-              console.log(`📚 Collection has ${pagination.total_pages} pages total. Loading remaining pages in background...`);
-              setIsLoadingMore(true);
-              
-              // Create abort controller for background loading
-              const controller = new AbortController();
-              setAbortController(controller);
-              
-              // Fetch remaining pages starting from page 2
-              setTimeout(() => {
-                fetchRemainingPages(collectionAddress, 2, 100, controller.signal);
-              }, 100);
-            }
-
-            // Enrich NFTs without images via RPC in background (non-blocking)
-            setTimeout(() => {
-              enrichWithBlockchainMetadata(allNFTs, 30); // Fetch first 30 missing images
-            }, 0);
-
-            return allNFTs;
-          }
-        } catch (error) {
-          console.error('❌ Error fetching from Indexer API:', error);
+          return [];
         }
         
         console.log(`⚠️ No NFTs found for collection ${collectionAddress}`);
