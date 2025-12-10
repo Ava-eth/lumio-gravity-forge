@@ -99,7 +99,7 @@ export function NFTCard({
   const handleBuyNFT = (e: React.MouseEvent) => {
     e.stopPropagation();
 
-    if (marketplace === "openmarket" && listId !== undefined) {
+    if (marketplace === "openmarket" && listId != null) {
       // Buy from Open Marketplace using listId and quantity
       openMarketplace.buyItem(BigInt(listId), 1n, parseEther(displayPrice));
     } else if (collectionAddress && tokenId !== undefined) {
@@ -116,7 +116,7 @@ export function NFTCard({
     isConnected &&
     !isOwner &&
     ((marketplace === "lumio" && collectionAddress && tokenId !== undefined) ||
-      (marketplace === "openmarket" && listId !== undefined));
+      (marketplace === "openmarket" && listId != null));
 
   const handleCardClick = () => {
     if (collectionAddress && tokenId !== undefined) {
