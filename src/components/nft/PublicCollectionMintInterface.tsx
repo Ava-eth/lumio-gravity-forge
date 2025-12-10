@@ -74,10 +74,13 @@ export function PublicCollectionMintInterface({
           // NFTMinted event topic: keccak256("NFTMinted(address,uint256,uint256)")
           const NFT_MINTED_TOPIC = '0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925';
           
+          // Cast log to include topics property
+          const logWithTopics = log as typeof log & { topics?: readonly string[] };
+          
           // Check if this is from the collection contract
-          if (log.address.toLowerCase() === collectionAddress.toLowerCase() && log.topics.length >= 3) {
+          if (log.address.toLowerCase() === collectionAddress.toLowerCase() && logWithTopics.topics && logWithTopics.topics.length >= 3) {
             // tokenId is the second indexed parameter (topics[2])
-            const tokenId = parseInt(log.topics[2], 16);
+            const tokenId = parseInt(logWithTopics.topics[2], 16);
             if (!isNaN(tokenId)) {
               mintedTokenIds.push(tokenId);
             }
@@ -106,12 +109,13 @@ export function PublicCollectionMintInterface({
           let metadata: any = {};
           
           try {
+            // @ts-ignore - viem version type mismatch
             tokenURI = await publicClient.readContract({
               address: collectionAddress as `0x${string}`,
               abi: NFT_COLLECTION_ABI,
               functionName: 'tokenURI',
               args: [BigInt(tokenId)],
-            }) as string;
+            } as any) as string;
             
             // Convert IPFS to HTTP gateway
             let fetchURI = tokenURI;

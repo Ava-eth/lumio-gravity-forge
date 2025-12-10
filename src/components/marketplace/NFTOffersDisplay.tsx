@@ -23,6 +23,14 @@ interface Offer {
   active: boolean;
 }
 
+// Raw type from contract
+interface RawOffer {
+  offerer: `0x${string}`;
+  amount: bigint;
+  expiryTime: bigint;
+  active: boolean;
+}
+
 export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOffersDisplayProps) {
   const { address } = useAccount();
   const { toast } = useToast();
@@ -39,7 +47,15 @@ export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOff
 
   useEffect(() => {
     if (offersData) {
-      setOffers(offersData as readonly Offer[]);
+      // Map raw contract data to our interface
+      const rawOffers = offersData as readonly RawOffer[];
+      const mappedOffers: Offer[] = rawOffers.map(offer => ({
+        offeror: offer.offerer,
+        offerPrice: offer.amount,
+        expiryTime: offer.expiryTime,
+        active: offer.active,
+      }));
+      setOffers(mappedOffers);
     }
   }, [offersData]);
 
