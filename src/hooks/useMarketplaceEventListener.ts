@@ -1054,9 +1054,115 @@ export function useMarketplaceEventListener() {
                   continue;
                 }
 
-                // Skip mint events (from zero address) - indexer might not have minted NFTs yet
+                // Handle mint events (from zero address) - sync metadata to database
                 if (from === '0x0000000000000000000000000000000000000000') {
-                  transferSyncStats.skipped++;
+                  console.log(`🎨 [MINT DETECTED] ${collectionAddress}/${tokenId} minted to ${to}`);
+                  
+                  // Check if this NFT already exists in nft_metadata
+                  const { data: existing } = await supabase
+                    .from('nft_metadata')
+                    .select('id')
+                    .eq('collection_address', collectionAddress.toLowerCase())
+                    .eq('token_id', Number(tokenId))
+                    .single();
+                  
+                  if (!existing) {
+                    // Fetch metadata from blockchain and sync to database
+                    try {
+                      let tokenURI = '';
+                      let metadata: any = {};
+                      
+                      try {
+                        tokenURI = await publicClient.readContract({
+                          address: collectionAddress as `0x${string}`,
+                          abi: [{
+                            inputs: [{ name: 'tokenId', type: 'uint256' }],
+                            name: 'tokenURI',
+                            outputs: [{ name: '', type: 'string' }],
+                            stateMutability: 'view',
+                            type: 'function',
+                          }],
+                          functionName: 'tokenURI',
+                          args: [BigInt(tokenId)],
+                        }) as string;
+                        
+                        // Convert IPFS to HTTP gateway
+                        let fetchURI = tokenURI;
+                        if (tokenURI.startsWith('ipfs://')) {
+                          fetchURI = tokenURI.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
+                        }
+                        
+                        // Fetch metadata JSON
+                        const response = await fetch(fetchURI, { signal: AbortSignal.timeout(10000) });
+                        if (response.ok) {
+                          metadata = await response.json();
+                          console.log(`   ✅ Fetched metadata: ${metadata.name || 'Unnamed'}`);
+                        }
+                      } catch (e) {
+                        console.warn(`   ⚠️ Could not fetch tokenURI for ${collectionAddress}/${tokenId}`);
+                      }
+                      
+                      // Convert image URL if IPFS
+                      let imageUrl = metadata.image || '';
+                      if (imageUrl.startsWith('ipfs://')) {
+                        imageUrl = imageUrl.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
+                      }
+                      
+                      // Get collection name for fallback
+                      let collectionName = 'NFT';
+                      try {
+                        collectionName = await publicClient.readContract({
+                          address: collectionAddress as `0x${string}`,
+                          abi: [{
+                            inputs: [],
+                            name: 'name',
+                            outputs: [{ name: '', type: 'string' }],
+                            stateMutability: 'view',
+                            type: 'function',
+                          }],
+                          functionName: 'name',
+                        }) as string;
+                      } catch (e) {}
+                      
+                      // Insert into nft_metadata
+                      const { error: upsertError } = await supabase
+                        .from('nft_metadata')
+                        .upsert({
+                          collection_address: collectionAddress.toLowerCase(),
+                          token_id: Number(tokenId),
+                          owner_address: to.toLowerCase(),
+                          name: metadata.name || `${collectionName} #${tokenId}`,
+                          description: metadata.description || '',
+                          image_url: imageUrl || '',
+                          metadata_uri: tokenURI,
+                          attributes: metadata.attributes || [],
+                          is_listed: false,
+                          last_synced_at: new Date().toISOString(),
+                          chain_id: 1625,
+                        }, {
+                          onConflict: 'collection_address,token_id',
+                        });
+                      
+                      if (upsertError) {
+                        console.error(`   ❌ Error syncing mint to nft_metadata:`, upsertError);
+                        transferSyncStats.errors++;
+                      } else {
+                        console.log(`   ✅ Synced mint ${collectionAddress}/${tokenId} to nft_metadata`);
+                        transferSyncStats.success++;
+                      }
+                    } catch (e) {
+                      console.error(`   ❌ Error processing mint metadata:`, e);
+                      transferSyncStats.errors++;
+                    }
+                  } else {
+                    // Already exists, just update owner
+                    await supabase
+                      .from('nft_metadata')
+                      .update({ owner_address: to.toLowerCase() })
+                      .eq('collection_address', collectionAddress.toLowerCase())
+                      .eq('token_id', Number(tokenId));
+                    transferSyncStats.skipped++;
+                  }
                   continue;
                 }
 

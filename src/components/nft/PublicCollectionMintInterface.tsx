@@ -10,6 +10,9 @@ import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useWallet } from "@/hooks/useWallet";
 import { useCanWalletMint, useIncrementMintCount } from "@/hooks/useMintLimit";
 import { useToast } from "@/hooks/use-toast";
+import { usePublicClient } from "wagmi";
+import { supabase } from "@/integrations/supabase/client";
+import { NFT_COLLECTION_ABI } from "@/config/contracts";
 
 interface PublicCollectionMintInterfaceProps {
   collectionAddress: string;
@@ -27,6 +30,7 @@ export function PublicCollectionMintInterface({
   const [quantity, setQuantity] = useState(1);
   const { address, isConnected } = useWallet();
   const { toast } = useToast();
+  const publicClient = usePublicClient();
   
   const {
     mintPrice,
@@ -51,8 +55,140 @@ export function PublicCollectionMintInterface({
   );
   const incrementMintCount = useIncrementMintCount();
 
+  // Sync minted NFT metadata to database
+  const syncMintedNFTMetadata = async (txHash: string, minterAddress: string, mintQuantity: number) => {
+    try {
+      if (!publicClient) return;
+      
+      console.log(`🔄 Syncing metadata for ${mintQuantity} minted NFT(s)...`);
+      
+      // Get transaction receipt to find the NFTMinted events
+      const receipt = await publicClient.getTransactionReceipt({ hash: txHash as `0x${string}` });
+      
+      // Parse NFTMinted events from the receipt
+      // Event: NFTMinted(address indexed minter, uint256 indexed tokenId, uint256 mintPrice)
+      const mintedTokenIds: number[] = [];
+      
+      for (const log of receipt.logs) {
+        try {
+          // NFTMinted event topic: keccak256("NFTMinted(address,uint256,uint256)")
+          const NFT_MINTED_TOPIC = '0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925';
+          
+          // Check if this is from the collection contract
+          if (log.address.toLowerCase() === collectionAddress.toLowerCase() && log.topics.length >= 3) {
+            // tokenId is the second indexed parameter (topics[2])
+            const tokenId = parseInt(log.topics[2], 16);
+            if (!isNaN(tokenId)) {
+              mintedTokenIds.push(tokenId);
+            }
+          }
+        } catch (e) {
+          // Skip logs that don't match
+        }
+      }
+      
+      // Fallback: If no events found, calculate from totalMinted
+      if (mintedTokenIds.length === 0) {
+        console.log('📝 Using totalMinted fallback to determine token IDs...');
+        const currentTotal = totalMinted;
+        for (let i = 0; i < mintQuantity; i++) {
+          mintedTokenIds.push(currentTotal - mintQuantity + i);
+        }
+      }
+      
+      console.log(`📋 Minted token IDs: ${mintedTokenIds.join(', ')}`);
+      
+      // Fetch and sync metadata for each minted token
+      for (const tokenId of mintedTokenIds) {
+        try {
+          // Get tokenURI from blockchain
+          let tokenURI = '';
+          let metadata: any = {};
+          
+          try {
+            tokenURI = await publicClient.readContract({
+              address: collectionAddress as `0x${string}`,
+              abi: NFT_COLLECTION_ABI,
+              functionName: 'tokenURI',
+              args: [BigInt(tokenId)],
+            }) as string;
+            
+            // Convert IPFS to HTTP gateway
+            let fetchURI = tokenURI;
+            if (tokenURI.startsWith('ipfs://')) {
+              fetchURI = tokenURI.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
+            }
+            
+            // Fetch metadata JSON
+            const response = await fetch(fetchURI, { signal: AbortSignal.timeout(10000) });
+            if (response.ok) {
+              metadata = await response.json();
+              console.log(`✅ Fetched metadata for token ${tokenId}:`, metadata.name);
+            }
+          } catch (e) {
+            console.warn(`Could not fetch tokenURI for token ${tokenId}:`, e);
+          }
+          
+          // Convert image URL if IPFS
+          let imageUrl = metadata.image || '';
+          if (imageUrl.startsWith('ipfs://')) {
+            imageUrl = imageUrl.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
+          }
+          
+          // Insert into nft_metadata
+          const { error: upsertError } = await supabase
+            .from('nft_metadata')
+            .upsert({
+              collection_address: collectionAddress.toLowerCase(),
+              token_id: tokenId,
+              owner_address: minterAddress.toLowerCase(),
+              name: metadata.name || `${collectionName} #${tokenId}`,
+              description: metadata.description || '',
+              image_url: imageUrl || '',
+              metadata_uri: tokenURI,
+              attributes: metadata.attributes || [],
+              is_listed: false,
+              last_synced_at: new Date().toISOString(),
+              chain_id: 1625,
+            }, {
+              onConflict: 'collection_address,token_id',
+            });
+          
+          if (upsertError) {
+            console.error(`❌ Error syncing token ${tokenId}:`, upsertError);
+          } else {
+            console.log(`✅ Synced token ${tokenId} to database`);
+          }
+        } catch (tokenError) {
+          console.error(`Error processing token ${tokenId}:`, tokenError);
+        }
+      }
+      
+      // Update total_minted in user_contracts
+      const { error: updateError } = await supabase
+        .from('user_contracts')
+        .update({ 
+          total_minted: totalMinted,
+          updated_at: new Date().toISOString()
+        })
+        .eq('contract_address', collectionAddress.toLowerCase());
+      
+      if (updateError) {
+        console.error('Error updating total_minted:', updateError);
+      }
+      
+      console.log(`✅ Metadata sync complete for ${mintedTokenIds.length} NFT(s)`);
+      
+    } catch (error) {
+      console.error('Error syncing minted NFT metadata:', error);
+    }
+  };
+
   useEffect(() => {
     if (isSuccess && hash && address) {
+      // Sync metadata for the minted NFTs
+      syncMintedNFTMetadata(hash, address, quantity);
+      
       // Increment mint count in database after successful mint
       incrementMintCount.mutate({
         collectionAddress,
