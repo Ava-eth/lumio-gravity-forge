@@ -178,9 +178,10 @@ export const useActiveListings = () => {
                 abi: MARKETPLACE_ABI,
                 functionName: 'auctions',
                 args: [collection as `0x${string}`, tokenId],
-              })
+              }) as unknown
 
-              const [, , auctionSeller, minBid, highestBid, highestBidder, endTime, auctionActive, auctionIsPrivate, allowedBidder] = auctionData as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean, boolean, string]
+              const auctionArray = auctionData as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean]
+              const [, , auctionSeller, minBid, highestBid, highestBidder, endTime, auctionActive] = auctionArray
 
               // NFT must be in marketplace contract AND auction must be active
               if (auctionActive && nftOwner.toLowerCase() === MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()) {
@@ -216,8 +217,8 @@ export const useActiveListings = () => {
                     highestBid,
                     highestBidder,
                     endTime,
-                    isPrivate: auctionIsPrivate,
-                    allowedBidder,
+                    isPrivate: false,
+                    allowedBidder: '0x0000000000000000000000000000000000000000',
                     metadata,
                   })
                 } catch (metaErr) {
@@ -230,8 +231,8 @@ export const useActiveListings = () => {
                     highestBid,
                     highestBidder,
                     endTime,
-                    isPrivate: auctionIsPrivate,
-                    allowedBidder,
+                    isPrivate: false,
+                    allowedBidder: '0x0000000000000000000000000000000000000000',
                   })
                 }
               }

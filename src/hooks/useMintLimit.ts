@@ -32,7 +32,7 @@ export function useCanWalletMint(collectionAddress: string, walletAddress: strin
         return { can_mint: true, limit: 0, minted: 0, remaining: -1, message: 'Check failed' };
       }
 
-      return data as MintLimitCheck;
+      return data as unknown as MintLimitCheck;
     },
     enabled: !!collectionAddress && !!walletAddress,
     staleTime: 10000, // 10 seconds

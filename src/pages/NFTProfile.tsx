@@ -434,15 +434,13 @@ export default function NFTProfile() {
       
       if (listingForm.listing_type === "auction") {
         if (isLumioCollection) {
-          // Main Marketplace auction
+          // Main Marketplace auction (V2 - no private auction support)
           const duration = BigInt(parseInt(listingForm.auction_duration) * 3600);
           await createAuction(
             collectionAddress,
             tokenIdBigInt,
             price,
             duration,
-            listingForm.isPrivate,
-            listingForm.allowedAddress || "0x0000000000000000000000000000000000000000",
           );
         } else {
           // Open Marketplace auction

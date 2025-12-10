@@ -56,30 +56,8 @@ export function useContractEventListeners() {
       },
     });
 
-    // Listen to NFT Factory - Timelock events (V1 only - V2 doesn't have timelock)
-    const unwatchProposalCreated = publicClient.watchContractEvent({
-      address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
-      abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-      eventName: 'ProposalCreated',
-      onLogs: (logs) => {
-        logs.forEach((log: any) => {
-          const { proposalId, proposalType } = log.args;
-          const type = proposalType === 1 ? 'Fee Change' : 'Treasury Change';
-          toast.info(`Governance proposal created: ${type}`);
-        });
-      },
-    });
-
-    const unwatchProposalExecuted = publicClient.watchContractEvent({
-      address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
-      abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-      eventName: 'ProposalExecuted',
-      onLogs: (logs) => {
-        logs.forEach((log: any) => {
-          toast.success('Governance proposal executed');
-        });
-      },
-    });
+    // Note: V2 Factory doesn't have ProposalCreated/ProposalExecuted events (V1 only)
+    // These event listeners are disabled for V2 compatibility
 
     // Listen to Marketplace - NFTListed events
     const unwatchMarketplaceListed = publicClient.watchContractEvent({
@@ -420,8 +398,6 @@ export function useContractEventListeners() {
     // Cleanup all watchers
     return () => {
       unwatchFactoryDeploy();
-      unwatchProposalCreated();
-      unwatchProposalExecuted();
       unwatchMarketplaceListed();
       unwatchMarketplaceSold();
       unwatchMarketplaceDelisted();

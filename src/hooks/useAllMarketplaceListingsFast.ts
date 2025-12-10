@@ -407,6 +407,7 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
           nft_description: nft?.description || null,
           nft_image_url: nft?.image_url || fallbackImage,
           nft_attributes: nft?.attributes || null,
+          owner_address: item.seller_address,
         };
       });
 
