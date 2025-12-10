@@ -1,7 +1,8 @@
-// Client-side blockchain event listener for BOTH marketplace activities
+// Client-side blockchain event listener for ALL marketplace activities
 // Listens to:
 // 1. TheOpenMarket (external collections like Galxe) - updates external_marketplace_items
-// 2. LumioMarketplace (Lumio Factory NFTs) - updates nft_metadata (triggers marketplace_items via DB trigger)
+// 2. LumioMarketplace V2 (Lumio Factory NFTs) - updates nft_metadata (triggers marketplace_items via DB trigger)
+// 3. LumioMarketplace V1 (Legacy Lumio Factory NFTs) - updates nft_metadata (triggers marketplace_items via DB trigger)
 // Runs in browser background when app is open - no server costs
 // Distributed across all active users
 
@@ -10,7 +11,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { usePublicClient } from 'wagmi';
 import { parseAbiItem, formatEther, type Log } from 'viem';
 import { supabase } from '@/integrations/supabase/client';
-import { OPEN_MARKET_CONFIG, MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
+import { OPEN_MARKET_CONFIG, MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI, MARKETPLACE_V1_CONTRACT_ADDRESS } from '@/config/contracts';
 import { updateIndexerOwnership } from '@/services/indexer-transfer-service';
 
 const POLL_INTERVAL = 2 * 60 * 1000; // 2 minutes
@@ -654,9 +655,11 @@ export function useMarketplaceEventListener() {
 
         // ==================== LUMIO MARKETPLACE EVENTS (Factory NFTs) ====================
         // These events update nft_metadata table, which triggers marketplace_items via DB trigger
-        console.log('🏭 [LUMIO MARKETPLACE] Scanning for Lumio Factory NFT events...');
+        // Listen to BOTH V1 and V2 marketplaces
+        console.log('🏭 [LUMIO MARKETPLACE] Scanning for Lumio Factory NFT events (V1 + V2)...');
 
-        const [lumioListedLogs, lumioSoldLogs, lumioDelistedLogs] = await Promise.all([
+        // V2 Marketplace events
+        const [lumioListedLogsV2, lumioSoldLogsV2, lumioDelistedLogsV2] = await Promise.all([
           publicClient.getLogs({
             address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
             event: parseAbiItem('event NFTListed(address indexed collection, uint256 indexed tokenId, address seller, uint256 price, bool isPrivate)'),
@@ -677,6 +680,36 @@ export function useMarketplaceEventListener() {
           }),
         ]);
 
+        // V1 Marketplace events (same event signatures as V2)
+        const [lumioListedLogsV1, lumioSoldLogsV1, lumioDelistedLogsV1] = await Promise.all([
+          publicClient.getLogs({
+            address: MARKETPLACE_V1_CONTRACT_ADDRESS as `0x${string}`,
+            event: parseAbiItem('event NFTListed(address indexed collection, uint256 indexed tokenId, address seller, uint256 price, bool isPrivate)'),
+            fromBlock,
+            toBlock,
+          }),
+          publicClient.getLogs({
+            address: MARKETPLACE_V1_CONTRACT_ADDRESS as `0x${string}`,
+            event: parseAbiItem('event NFTSold(address indexed collection, uint256 indexed tokenId, address buyer, uint256 price)'),
+            fromBlock,
+            toBlock,
+          }),
+          publicClient.getLogs({
+            address: MARKETPLACE_V1_CONTRACT_ADDRESS as `0x${string}`,
+            event: parseAbiItem('event NFTDelisted(address indexed collection, uint256 indexed tokenId)'),
+            fromBlock,
+            toBlock,
+          }),
+        ]);
+
+        // Combine V1 + V2 logs
+        const lumioListedLogs = [...lumioListedLogsV2, ...lumioListedLogsV1];
+        const lumioSoldLogs = [...lumioSoldLogsV2, ...lumioSoldLogsV1];
+        const lumioDelistedLogs = [...lumioDelistedLogsV2, ...lumioDelistedLogsV1];
+
+        console.log(`🔍 [LUMIO MARKETPLACE] Found: V2(${lumioListedLogsV2.length}/${lumioSoldLogsV2.length}/${lumioDelistedLogsV2.length}) V1(${lumioListedLogsV1.length}/${lumioSoldLogsV1.length}/${lumioDelistedLogsV1.length}) Listed/Sold/Delisted`);
+
+
         stats.listed += lumioListedLogs.length;
         stats.sold += lumioSoldLogs.length;
         stats.canceled += lumioDelistedLogs.length;
@@ -685,9 +718,12 @@ export function useMarketplaceEventListener() {
         for (const log of lumioListedLogs) {
           try {
             const { collection, tokenId, seller, price } = log.args as any;
-            console.log(`📋 Lumio Listed: ${collection}/${tokenId} - ${formatEther(price)} G by ${seller}`);
+            // Determine which marketplace this event came from (V1 or V2)
+            const isV1Event = log.address.toLowerCase() === MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase();
+            const marketplaceAddr = isV1Event ? MARKETPLACE_V1_CONTRACT_ADDRESS : MARKETPLACE_CONTRACT_ADDRESS;
+            console.log(`📋 Lumio Listed (${isV1Event ? 'V1' : 'V2'}): ${collection}/${tokenId} - ${formatEther(price)} G by ${seller}`);
 
-            // Update nft_metadata
+            // Update nft_metadata with marketplace_contract for V1/V2 detection
             const { error: metadataError } = await supabase
               .from('nft_metadata')
               .upsert([{
@@ -695,8 +731,9 @@ export function useMarketplaceEventListener() {
                 token_id: Number(tokenId),
                 is_listed: true,
                 price: Number(formatEther(price)),
-                owner_address: seller.toLowerCase(), // Keep seller as owner (not marketplace)
+                owner_address: marketplaceAddr.toLowerCase(), // Set to marketplace contract (for escrow detection)
                 seller_address: seller.toLowerCase(),
+                marketplace_contract: marketplaceAddr.toLowerCase(), // Track which marketplace
                 updated_at: new Date().toISOString(),
               }], {
                 onConflict: 'collection_address,token_id',
@@ -768,7 +805,9 @@ export function useMarketplaceEventListener() {
         for (const log of lumioSoldLogs) {
           try {
             const { collection, tokenId, buyer, price } = log.args as any;
-            console.log(`💰 Lumio Sold: ${collection}/${tokenId} - ${formatEther(price)} G to ${buyer}`);
+            // Determine which marketplace this event came from (V1 or V2)
+            const isV1Event = log.address.toLowerCase() === MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase();
+            console.log(`💰 Lumio Sold (${isV1Event ? 'V1' : 'V2'}): ${collection}/${tokenId} - ${formatEther(price)} G to ${buyer}`);
 
             // Get seller from nft_metadata before updating
             const { data: metadataBefore } = await supabase
@@ -778,7 +817,18 @@ export function useMarketplaceEventListener() {
               .eq('token_id', tokenId.toString())
               .single();
 
-            const seller = metadataBefore?.seller_address || metadataBefore?.owner_address || MARKETPLACE_CONTRACT_ADDRESS.toLowerCase();
+            // Use seller_address from metadata, or fallback to the marketplace contract
+            const fallbackMarketplace = isV1Event ? MARKETPLACE_V1_CONTRACT_ADDRESS : MARKETPLACE_CONTRACT_ADDRESS;
+            const seller = metadataBefore?.seller_address || metadataBefore?.owner_address || fallbackMarketplace.toLowerCase();
+            
+            // Skip if seller is still a marketplace contract (means we don't have real seller)
+            const isSellerMarketplace = 
+              seller.toLowerCase() === MARKETPLACE_CONTRACT_ADDRESS.toLowerCase() ||
+              seller.toLowerCase() === MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase();
+            
+            if (isSellerMarketplace) {
+              console.warn(`⚠️ Seller is marketplace contract (${seller}), activity tracking may be incomplete`);
+            }
 
             // Update nft_metadata (mark as not listed, new owner)
             const { error: metadataError } = await supabase
@@ -881,7 +931,9 @@ export function useMarketplaceEventListener() {
         for (const log of lumioDelistedLogs) {
           try {
             const { collection, tokenId } = log.args as any;
-            console.log(`🗑️ Lumio Delisted: ${collection}/${tokenId}`);
+            // Determine which marketplace this event came from (V1 or V2)
+            const isV1Event = log.address.toLowerCase() === MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase();
+            console.log(`🗑️ Lumio Delisted (${isV1Event ? 'V1' : 'V2'}): ${collection}/${tokenId}`);
 
             // Get seller from current metadata
             const { data: metadata } = await supabase

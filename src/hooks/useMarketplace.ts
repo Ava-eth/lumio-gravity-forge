@@ -332,10 +332,28 @@ export const useMarketplace = () => {
           .single()
         
         if (listingError) {
-          console.error('❌ Failed to get listing data:', listingError)
+          console.error('❌ Failed to get listing data from marketplace_items:', listingError)
         }
         
-        const sellerAddress = listingData?.seller_wallet_address
+        // Fallback: get seller from nft_metadata.seller_address (set when NFT was listed)
+        let sellerAddress = listingData?.seller_wallet_address
+        
+        if (!sellerAddress || sellerAddress === '0x0000000000000000000000000000000000000000') {
+          console.log('🔍 Trying nft_metadata.seller_address as fallback...')
+          const { data: metaData } = await supabase
+            .from('nft_metadata')
+            .select('seller_address')
+            .eq('collection_address', collectionAddress.toLowerCase())
+            .eq('token_id', Number(tokenId))
+            .single()
+          
+          if (metaData?.seller_address && 
+              metaData.seller_address !== MARKETPLACE_CONTRACT_ADDRESS.toLowerCase() &&
+              metaData.seller_address !== MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase()) {
+            sellerAddress = metaData.seller_address
+            console.log('✅ Found seller from nft_metadata:', sellerAddress)
+          }
+        }
         
         console.log('🔍 SELLER DEBUG:', {
           sellerAddress,
