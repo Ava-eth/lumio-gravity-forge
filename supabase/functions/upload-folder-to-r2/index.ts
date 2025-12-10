@@ -1,0 +1,234 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { encode as hexEncode } from "https://deno.land/std@0.168.0/encoding/hex.ts";
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+// Helper to create HMAC-SHA256
+async function hmacSha256(key: ArrayBuffer, message: string): Promise<ArrayBuffer> {
+  const cryptoKey = await crypto.subtle.importKey(
+    "raw",
+    key,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  return await crypto.subtle.sign("HMAC", cryptoKey, new TextEncoder().encode(message));
+}
+
+// Helper to create SHA256 hash
+async function sha256(message: string | ArrayBuffer): Promise<string> {
+  const data = typeof message === "string" ? new TextEncoder().encode(message) : message;
+  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+  return new TextDecoder().decode(hexEncode(new Uint8Array(hashBuffer)));
+}
+
+// Get signing key for AWS Signature V4
+async function getSigningKey(secretKey: string, dateStamp: string, region: string, service: string): Promise<ArrayBuffer> {
+  const kDate = await hmacSha256(new TextEncoder().encode("AWS4" + secretKey), dateStamp);
+  const kRegion = await hmacSha256(kDate, region);
+  const kService = await hmacSha256(kRegion, service);
+  const kSigning = await hmacSha256(kService, "aws4_request");
+  return kSigning;
+}
+
+// Upload a single file to R2
+async function uploadFileToR2(
+  file: File,
+  fileName: string,
+  config: {
+    accountId: string;
+    accessKeyId: string;
+    secretAccessKey: string;
+    bucketName: string;
+  }
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const host = `${config.accountId}.r2.cloudflarestorage.com`;
+    const region = "auto";
+    const service = "s3";
+    const method = "PUT";
+    const path = `/${config.bucketName}/${fileName}`;
+    const contentType = file.type || 'application/octet-stream';
+
+    const fileBuffer = await file.arrayBuffer();
+    const fileBytes = new Uint8Array(fileBuffer);
+
+    const now = new Date();
+    const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
+    const dateStamp = amzDate.substring(0, 8);
+
+    const payloadHash = await sha256(fileBuffer);
+
+    const canonicalUri = path;
+    const canonicalQuerystring = '';
+    const canonicalHeaders = `content-type:${contentType}\nhost:${host}\nx-amz-content-sha256:${payloadHash}\nx-amz-date:${amzDate}\n`;
+    const signedHeaders = 'content-type;host;x-amz-content-sha256;x-amz-date';
+    
+    const canonicalRequest = `${method}\n${canonicalUri}\n${canonicalQuerystring}\n${canonicalHeaders}\n${signedHeaders}\n${payloadHash}`;
+
+    const algorithm = 'AWS4-HMAC-SHA256';
+    const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`;
+    const canonicalRequestHash = await sha256(canonicalRequest);
+    const stringToSign = `${algorithm}\n${amzDate}\n${credentialScope}\n${canonicalRequestHash}`;
+
+    const signingKey = await getSigningKey(config.secretAccessKey, dateStamp, region, service);
+    const signatureBuffer = await hmacSha256(signingKey, stringToSign);
+    const signature = new TextDecoder().decode(hexEncode(new Uint8Array(signatureBuffer)));
+
+    const authorizationHeader = `${algorithm} Credential=${config.accessKeyId}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
+
+    const r2Endpoint = `https://${host}${path}`;
+
+    const uploadResponse = await fetch(r2Endpoint, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': contentType,
+        'Host': host,
+        'x-amz-content-sha256': payloadHash,
+        'x-amz-date': amzDate,
+        'Authorization': authorizationHeader,
+      },
+      body: fileBytes,
+    });
+
+    if (!uploadResponse.ok) {
+      const errorText = await uploadResponse.text();
+      return { success: false, error: `R2 upload failed: ${uploadResponse.status} ${errorText}` };
+    }
+
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
+  }
+}
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    console.log('Upload folder to R2 function called');
+    
+    const R2_ACCOUNT_ID = Deno.env.get('R2_ACCOUNT_ID')?.trim();
+    const R2_ACCESS_KEY_ID = Deno.env.get('R2_ACCESS_KEY_ID')?.trim();
+    const R2_SECRET_ACCESS_KEY = Deno.env.get('R2_SECRET_ACCESS_KEY')?.trim();
+    const R2_BUCKET_NAME = Deno.env.get('R2_BUCKET_NAME')?.trim();
+    const R2_PUBLIC_URL = Deno.env.get('R2_PUBLIC_URL')?.trim();
+
+    if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET_NAME) {
+      console.error('R2 credentials not configured');
+      return new Response(
+        JSON.stringify({ error: 'R2 credentials not configured' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const formData = await req.formData();
+    const files = formData.getAll('files') as File[];
+    const folderName = (formData.get('folder') as string) || 'nft-metadata';
+    const pinataMetadata = formData.get('pinataMetadata') as string;
+
+    if (!files || files.length === 0) {
+      return new Response(
+        JSON.stringify({ error: 'No files provided' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    console.log(`Uploading ${files.length} files to R2 folder: ${folderName}`);
+
+    // Parse metadata if provided
+    let metadata: any = {};
+    if (pinataMetadata) {
+      try {
+        metadata = JSON.parse(pinataMetadata);
+      } catch (e) {
+        console.warn('Failed to parse pinataMetadata:', e);
+      }
+    }
+
+    // Generate unique folder ID (similar to IPFS CID)
+    const timestamp = Date.now();
+    const randomStr = Math.random().toString(36).substring(2, 10);
+    const folderId = `${timestamp}-${randomStr}`;
+    const basePath = `${folderName}/${folderId}`;
+
+    const config = {
+      accountId: R2_ACCOUNT_ID,
+      accessKeyId: R2_ACCESS_KEY_ID,
+      secretAccessKey: R2_SECRET_ACCESS_KEY,
+      bucketName: R2_BUCKET_NAME,
+    };
+
+    const uploadedFiles: { name: string; url: string; size: number }[] = [];
+    const errors: string[] = [];
+
+    // Upload each file
+    for (const file of files) {
+      // Use the original filename (from webkitRelativePath or name)
+      const originalName = (file as any).webkitRelativePath || file.name;
+      // Remove any leading folder path from webkitRelativePath, keep just the filename
+      const fileName = originalName.split('/').pop() || originalName;
+      const fullPath = `${basePath}/${fileName}`;
+
+      console.log(`Uploading: ${fileName} (${file.size} bytes)`);
+
+      const result = await uploadFileToR2(file, fullPath, config);
+      
+      if (result.success) {
+        uploadedFiles.push({
+          name: fileName,
+          url: `${R2_PUBLIC_URL}/${fullPath}`,
+          size: file.size,
+        });
+      } else {
+        errors.push(`${fileName}: ${result.error}`);
+        console.error(`Failed to upload ${fileName}:`, result.error);
+      }
+    }
+
+    if (uploadedFiles.length === 0) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'All uploads failed', 
+          details: errors 
+        }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // For backwards compatibility with IPFS-based code, return IpfsHash-like response
+    // The folderId acts like a CID
+    const baseUrl = `${R2_PUBLIC_URL}/${basePath}`;
+
+    console.log(`Upload successful: ${uploadedFiles.length}/${files.length} files uploaded to ${baseUrl}`);
+
+    return new Response(
+      JSON.stringify({
+        // Backwards compatible with IPFS response format
+        IpfsHash: folderId,
+        PinSize: uploadedFiles.reduce((sum, f) => sum + f.size, 0),
+        Timestamp: new Date().toISOString(),
+        url: baseUrl,
+        // Additional R2-specific data
+        files: uploadedFiles,
+        errors: errors.length > 0 ? errors : undefined,
+        basePath: basePath,
+        folderUrl: baseUrl,
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error) {
+    console.error('Error in upload-folder-to-r2 function:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Internal server error';
+    return new Response(
+      JSON.stringify({ error: errorMessage }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+});
