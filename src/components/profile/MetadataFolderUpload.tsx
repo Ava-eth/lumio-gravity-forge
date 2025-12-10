@@ -54,8 +54,8 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
   const [isSettingBaseURI, setIsSettingBaseURI] = useState(false);
   const [currentStep, setCurrentStep] = useState<1 | 2>(1);
 
-  // Helper to build FormData and invoke supabase function upload-folder-to-ipfs
-  const uploadFilesToPin = async (files: FileList | null, type: "images" | "metadata") => {
+  // Helper to build FormData and invoke supabase function upload-folder-to-r2
+  const uploadFilesToR2 = async (files: FileList | null, type: "images" | "metadata") => {
     if (!files || files.length === 0) throw new Error("No files selected");
 
     const formData = new FormData();
@@ -63,6 +63,9 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
       // Preserve relative path if available (webkitRelativePath) so folder structure remains.
       formData.append("files", files[i], (files[i] as any).webkitRelativePath || files[i].name);
     }
+
+    // Use appropriate folder name based on type
+    formData.append("folder", type === "images" ? "nft-images" : "nft-metadata");
 
     const pinataMetadata = JSON.stringify({
       name: `${contractName || "Collection"} ${type} upload`,
@@ -76,13 +79,14 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
     });
     formData.append("pinataMetadata", pinataMetadata);
 
-    const { data, error } = await supabase.functions.invoke("upload-folder-to-ipfs", {
+    const { data, error } = await supabase.functions.invoke("upload-folder-to-r2", {
       body: formData as any,
     } as any);
 
-    if (error) throw new Error(error.message || "Pinata upload error");
-    if (!data?.IpfsHash) throw new Error("No IpfsHash returned from upload");
-    return data.IpfsHash as string;
+    if (error) throw new Error(error.message || "R2 upload error");
+    if (!data?.folderUrl) throw new Error("No folder URL returned from upload");
+    // Return the folder URL (HTTPS) instead of IPFS CID
+    return { folderUrl: data.folderUrl as string, folderId: data.IpfsHash as string };
   };
 
   // Upload images (Step 1)
@@ -98,18 +102,18 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
 
     setUploadingImages(true);
     try {
-      const cid = await uploadFilesToPin(imageFiles, "images");
-      setImagesIpfsCID(cid);
+      const { folderUrl, folderId } = await uploadFilesToR2(imageFiles, "images");
+      setImagesIpfsCID(folderUrl); // Store the full URL instead of just CID
       setCurrentStep(2);
       toast({ 
         title: "✓ Images uploaded successfully!", 
-        description: `Your images are now on IPFS. Ready for step 2.` 
+        description: `Your images are now on R2 storage. Ready for step 2.` 
       });
     } catch (err: any) {
       console.error("Images upload failed:", err);
       toast({ 
         title: "Upload failed", 
-        description: err?.message || "Failed to upload images to IPFS", 
+        description: err?.message || "Failed to upload images to R2", 
         variant: "destructive" 
       });
     } finally {
@@ -181,12 +185,13 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
 
     setUploadingMetadata(true);
     try {
-      // Upload metadata folder to Pinata via edge function
-      const cid = await uploadFilesToPin(metadataFiles, "metadata");
-      setMetadataIpfsCID(cid);
+      // Upload metadata folder to R2 via edge function
+      const { folderUrl, folderId } = await uploadFilesToR2(metadataFiles, "metadata");
+      setMetadataIpfsCID(folderUrl);
 
-      const baseUri = cid.endsWith("/") ? `ipfs://${cid}` : `ipfs://${cid}/`;
-      toast({ title: "Metadata uploaded", description: `IPFS CID: ${cid}. Attempting to set base URI on-chain...` });
+      // R2 returns HTTPS URL, ensure it ends with /
+      const baseUri = folderUrl.endsWith("/") ? folderUrl : `${folderUrl}/`;
+      toast({ title: "Metadata uploaded", description: `Folder URL: ${folderUrl}. Attempting to set base URI on-chain...` });
 
       // Try to call setBaseURI on-chain using connected wallet (owner-only)
       setIsSettingBaseURI(true);
@@ -450,7 +455,7 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                           {imagesIpfsCID}
                         </code>
                         <a
-                          href={`https://gateway.pinata.cloud/ipfs/${imagesIpfsCID}`}
+                          href={imagesIpfsCID}
                           target="_blank"
                           rel="noreferrer"
                           className="flex items-center gap-1 text-green-700 hover:underline whitespace-nowrap"
@@ -564,7 +569,7 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                           {metadataIpfsCID}
                         </code>
                         <a
-                          href={`https://gateway.pinata.cloud/ipfs/${metadataIpfsCID}`}
+                          href={metadataIpfsCID}
                           target="_blank"
                           rel="noreferrer"
                           className="flex items-center gap-1 text-green-700 hover:underline whitespace-nowrap"

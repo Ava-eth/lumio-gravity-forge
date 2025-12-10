@@ -70,6 +70,9 @@ export function CollectionMetadataUpload({ contractAddress, contractName }: Coll
         formData.append('files', files[i], files[i].webkitRelativePath || files[i].name);
       }
 
+      // Add folder name for R2
+      formData.append('folder', 'nft-metadata');
+
       // Add metadata (normalize contract address to lowercase)
       const pinataMetadata = JSON.stringify({
         name: `${contractName} Metadata Collection`,
@@ -84,8 +87,8 @@ export function CollectionMetadataUpload({ contractAddress, contractName }: Coll
 
       setUploadProgress(30);
 
-      // Upload to Pinata via edge function
-      const { data, error } = await supabase.functions.invoke('upload-folder-to-ipfs', {
+      // Upload to R2 via edge function
+      const { data, error } = await supabase.functions.invoke('upload-folder-to-r2', {
         body: formData,
       });
 
@@ -93,24 +96,24 @@ export function CollectionMetadataUpload({ contractAddress, contractName }: Coll
         throw new Error(`Upload failed: ${error.message}`);
       }
 
-      if (!data?.IpfsHash) {
-        throw new Error('No IPFS hash returned from upload');
+      if (!data?.folderUrl) {
+        throw new Error('No folder URL returned from upload');
       }
 
-      const cid = data.IpfsHash;
-      setIpfsCID(cid);
+      const folderUrl = data.folderUrl;
+      setIpfsCID(folderUrl);
       setUploadProgress(70);
 
       toast({
         title: "Upload successful",
-        description: `Files uploaded to IPFS: ${cid}`,
+        description: `Files uploaded to R2: ${folderUrl}`,
       });
 
       // Call setBaseURI on the contract FIRST (verify ownership)
       // IMPORTANT: Ensure baseURI ends with "/" for proper tokenURI resolution
       // The contract will append "tokenId.json" to this base URI
-      // Example: ipfs://CID/ + 0.json = ipfs://CID/0.json
-      const baseURI = `ipfs://${cid}/`;
+      // Example: https://r2url/folder/ + 0.json = https://r2url/folder/0.json
+      const baseURI = folderUrl.endsWith('/') ? folderUrl : `${folderUrl}/`;
       
       console.log(`📝 Setting base URI on contract: ${baseURI}`);
       
@@ -141,10 +144,12 @@ export function CollectionMetadataUpload({ contractAddress, contractName }: Coll
     setTxHash(hash);
     
     // Update database AFTER blockchain confirmation
+    // ipfsCID now contains the full R2 URL
     const updateDB = async () => {
+      const baseUri = ipfsCID.endsWith('/') ? ipfsCID : `${ipfsCID}/`;
       const { error: dbError } = await supabase
         .from('user_contracts')
-        .update({ base_uri: `ipfs://${ipfsCID}/` })
+        .update({ base_uri: baseUri })
         .eq('contract_address', contractAddress.toLowerCase());
 
       if (dbError) {
@@ -258,21 +263,21 @@ export function CollectionMetadataUpload({ contractAddress, contractName }: Coll
           </div>
         )}
 
-        {/* IPFS CID Display */}
+        {/* Storage URL Display */}
         {ipfsCID && (
           <div className="p-3 bg-green-500/10 border border-green-500/20 rounded-lg space-y-1">
             <div className="text-sm font-medium text-green-600 dark:text-green-400 flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4" />
-              Uploaded to IPFS
+              Uploaded to Storage
             </div>
             <div className="text-xs font-mono break-all">{ipfsCID}</div>
             <a
-              href={`https://gateway.pinata.cloud/ipfs/${ipfsCID}`}
+              href={ipfsCID}
               target="_blank"
               rel="noopener noreferrer"
               className="text-xs text-primary hover:underline flex items-center gap-1"
             >
-              View on IPFS Gateway <ExternalLink className="w-3 h-3" />
+              View Files <ExternalLink className="w-3 h-3" />
             </a>
           </div>
         )}
