@@ -37,6 +37,37 @@ export default function VerificationPanel({ profileAddress }: VerificationPanelP
     enabled: !!address
   });
 
+  // Fetch mint percentage across all user collections
+  const { data: mintStats } = useQuery({
+    queryKey: ['userMintStats', address],
+    queryFn: async () => {
+      if (!address) return { mintPercentage: 0, totalMinted: 0, totalSupply: 0 };
+      
+      // Get user's collections with mint stats
+      const { data: userRecord } = await supabase
+        .from('users')
+        .select('id')
+        .eq('wallet_address', address)
+        .single();
+
+      if (!userRecord) return { mintPercentage: 0, totalMinted: 0, totalSupply: 0 };
+
+      const { data: contracts } = await supabase
+        .from('user_contracts')
+        .select('total_minted, max_supply')
+        .eq('user_id', userRecord.id);
+
+      if (!contracts || contracts.length === 0) return { mintPercentage: 0, totalMinted: 0, totalSupply: 0 };
+
+      const totalMinted = contracts.reduce((sum, c) => sum + (Number(c.total_minted) || 0), 0);
+      const totalSupply = contracts.reduce((sum, c) => sum + (Number(c.max_supply) || 0), 0);
+      const mintPercentage = totalSupply > 0 ? Math.round((totalMinted / totalSupply) * 100) : 0;
+
+      return { mintPercentage, totalMinted, totalSupply };
+    },
+    enabled: !!address
+  });
+
   // Poll verification status after requirements are met
   useEffect(() => {
     if (!userData || userData.is_verified_creator) return;
@@ -44,9 +75,10 @@ export default function VerificationPanel({ profileAddress }: VerificationPanelP
     const allRequirementsMet = 
       userData.profile_completed &&
       userData.galxe_passport_verified &&
-      (userData.collections_deployed || 0) >= 5 &&
+      (userData.collections_deployed || 0) >= 1 &&
       userData.discord_username &&
-      userData.discord_id;
+      userData.discord_id &&
+      (mintStats?.mintPercentage || 0) >= 30;
 
     if (allRequirementsMet) {
       const pollInterval = setInterval(async () => {
@@ -158,9 +190,10 @@ export default function VerificationPanel({ profileAddress }: VerificationPanelP
     const allRequirementsMet = 
       userData.profile_completed &&
       userData.galxe_passport_verified &&
-      (userData.collections_deployed || 0) >= 5 &&
+      (userData.collections_deployed || 0) >= 1 &&
       userData.discord_username &&
-      userData.discord_id;
+      userData.discord_id &&
+      (mintStats?.mintPercentage || 0) >= 30;
 
     if (!allRequirementsMet) {
       toast({
@@ -244,9 +277,14 @@ export default function VerificationPanel({ profileAddress }: VerificationPanelP
         : "Required to deploy collections"
     },
     {
-      title: "Deploy at least 5 collections",
-      met: (userData?.collections_deployed || 0) >= 5,
-      note: `${userData?.collections_deployed || 0}/5 collections deployed`
+      title: "Deploy at least 1 collection",
+      met: (userData?.collections_deployed || 0) >= 1,
+      note: `${userData?.collections_deployed || 0}/1 collections deployed`
+    },
+    {
+      title: "Mint at least 30% of total supply",
+      met: (mintStats?.mintPercentage || 0) >= 30,
+      note: `${mintStats?.mintPercentage || 0}% minted (${mintStats?.totalMinted || 0}/${mintStats?.totalSupply || 0} NFTs)`
     },
     {
       title: "Connect Discord account",
