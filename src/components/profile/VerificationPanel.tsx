@@ -293,8 +293,8 @@ export default function VerificationPanel({ profileAddress }: VerificationPanelP
     },
     {
       title: "Mint at least 30% of first collection",
-      met: mintStats?.hasCollection ? (mintStats?.mintPercentage || 0) >= 30 : false,
-      note: mintStats?.hasCollection 
+      met: (userData?.collections_deployed || 0) >= 1 && (mintStats?.mintPercentage || 0) >= 30,
+      note: (userData?.collections_deployed || 0) >= 1
         ? `${mintStats?.mintPercentage || 0}% minted (${mintStats?.totalMinted || 0}/${mintStats?.maxSupply || 0} NFTs)`
         : "0/0 - Deploy a collection first"
     },
