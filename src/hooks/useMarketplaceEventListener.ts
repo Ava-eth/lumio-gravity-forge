@@ -1073,6 +1073,7 @@ export function useMarketplaceEventListener() {
                       let metadata: any = {};
                       
                       try {
+                        // @ts-ignore - viem version type mismatch
                         tokenURI = await publicClient.readContract({
                           address: collectionAddress as `0x${string}`,
                           abi: [{
@@ -1084,7 +1085,7 @@ export function useMarketplaceEventListener() {
                           }],
                           functionName: 'tokenURI',
                           args: [BigInt(tokenId)],
-                        }) as string;
+                        } as any) as string;
                         
                         // Convert IPFS to HTTP gateway
                         let fetchURI = tokenURI;
@@ -1111,6 +1112,7 @@ export function useMarketplaceEventListener() {
                       // Get collection name for fallback
                       let collectionName = 'NFT';
                       try {
+                        // @ts-ignore - viem version type mismatch
                         collectionName = await publicClient.readContract({
                           address: collectionAddress as `0x${string}`,
                           abi: [{
@@ -1121,7 +1123,7 @@ export function useMarketplaceEventListener() {
                             type: 'function',
                           }],
                           functionName: 'name',
-                        }) as string;
+                        } as any) as string;
                       } catch (e) {}
                       
                       // Insert into nft_metadata

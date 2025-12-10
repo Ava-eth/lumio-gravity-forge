@@ -350,8 +350,8 @@ export default function MarketplaceListenerDebug() {
         
         // Write Auction events to database
         for (const event of auctionLogs) {
-          // V2 uses startingPrice instead of minBid
-          const auctionPrice = event.args.startingPrice || event.args.minBid;
+          // V2 uses minBid for auction starting price
+          const auctionPrice = event.args.minBid;
           const { error } = await (supabase.from('external_marketplace_items') as any).upsert({
             collection_address: event.args.token.toLowerCase(),
             token_id: event.args.tokenId.toString(),

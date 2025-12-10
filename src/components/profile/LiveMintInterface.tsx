@@ -69,7 +69,7 @@ export function LiveMintInterface() {
   const { data: nftFee } = useReadContract({
     address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
     abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-    functionName: 'NFT_FEE',
+    functionName: 'nftFee',
   });
 
   const isOwner = address && contractOwner && address.toLowerCase() === contractOwner.toLowerCase();
