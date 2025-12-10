@@ -445,6 +445,36 @@ export type Database = {
         }
         Relationships: []
       }
+      collection_wallet_mints: {
+        Row: {
+          collection_address: string
+          created_at: string | null
+          id: string
+          last_mint_at: string | null
+          mint_count: number | null
+          updated_at: string | null
+          wallet_address: string
+        }
+        Insert: {
+          collection_address: string
+          created_at?: string | null
+          id?: string
+          last_mint_at?: string | null
+          mint_count?: number | null
+          updated_at?: string | null
+          wallet_address: string
+        }
+        Update: {
+          collection_address?: string
+          created_at?: string | null
+          id?: string
+          last_mint_at?: string | null
+          mint_count?: number | null
+          updated_at?: string | null
+          wallet_address?: string
+        }
+        Relationships: []
+      }
       commission_withdrawals: {
         Row: {
           admin_notes: string | null
@@ -689,6 +719,7 @@ export type Database = {
           id: string
           is_active: boolean
           listing_type: string
+          marketplace_contract: string | null
           nft_id: string | null
           platform_fee: number | null
           price: number
@@ -715,6 +746,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           listing_type?: string
+          marketplace_contract?: string | null
           nft_id?: string | null
           platform_fee?: number | null
           price: number
@@ -741,6 +773,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           listing_type?: string
+          marketplace_contract?: string | null
           nft_id?: string | null
           platform_fee?: number | null
           price?: number
@@ -869,6 +902,7 @@ export type Database = {
           image_url: string | null
           is_listed: boolean | null
           last_synced_at: string | null
+          marketplace_contract: string | null
           metadata_uri: string | null
           name: string | null
           owner_address: string
@@ -887,6 +921,7 @@ export type Database = {
           image_url?: string | null
           is_listed?: boolean | null
           last_synced_at?: string | null
+          marketplace_contract?: string | null
           metadata_uri?: string | null
           name?: string | null
           owner_address: string
@@ -905,6 +940,7 @@ export type Database = {
           image_url?: string | null
           is_listed?: boolean | null
           last_synced_at?: string | null
+          marketplace_contract?: string | null
           metadata_uri?: string | null
           name?: string | null
           owner_address?: string
@@ -1659,6 +1695,7 @@ export type Database = {
           is_spotlight: boolean | null
           is_verified: boolean | null
           max_supply: number
+          mint_limit_per_wallet: number | null
           mint_price: number
           royalty_fee: number
           spotlight_action: string | null
@@ -1687,6 +1724,7 @@ export type Database = {
           is_spotlight?: boolean | null
           is_verified?: boolean | null
           max_supply: number
+          mint_limit_per_wallet?: number | null
           mint_price?: number
           royalty_fee?: number
           spotlight_action?: string | null
@@ -1715,6 +1753,7 @@ export type Database = {
           is_spotlight?: boolean | null
           is_verified?: boolean | null
           max_supply?: number
+          mint_limit_per_wallet?: number | null
           mint_price?: number
           royalty_fee?: number
           spotlight_action?: string | null
@@ -2054,9 +2093,24 @@ export type Database = {
         Args: { target_user_id: string; viewer_wallet: string }
         Returns: boolean
       }
+      can_wallet_mint: {
+        Args: {
+          p_amount?: number
+          p_collection_address: string
+          p_wallet_address: string
+        }
+        Returns: Json
+      }
       check_profile_completion: {
         Args: { user_row: Database["public"]["Tables"]["users"]["Row"] }
         Returns: boolean
+      }
+      cleanup_duplicate_activities: {
+        Args: never
+        Returns: {
+          activity_type: string
+          duplicates_removed: number
+        }[]
       }
       cleanup_floor_price_cache: { Args: never; Returns: undefined }
       complete_reward_claim: {
@@ -2197,26 +2251,6 @@ export type Database = {
       }
       get_global_activities:
         | {
-            Args: { p_limit?: number }
-            Returns: {
-              activity_type: string
-              collection_address: string
-              created_at: string
-              currency: string
-              from_address: string
-              id: string
-              nft_image_url: string
-              nft_name: string
-              price: number
-              to_address: string
-              token_id: number
-              transaction_hash: string
-              user_display_name: string
-              user_id: string
-              user_wallet: string
-            }[]
-          }
-        | {
             Args: never
             Returns: {
               activity_type: string
@@ -2230,6 +2264,26 @@ export type Database = {
               nft_name: string
               price: number
               to_address: string
+              transaction_hash: string
+              user_display_name: string
+              user_id: string
+              user_wallet: string
+            }[]
+          }
+        | {
+            Args: { p_limit?: number }
+            Returns: {
+              activity_type: string
+              collection_address: string
+              created_at: string
+              currency: string
+              from_address: string
+              id: string
+              nft_image_url: string
+              nft_name: string
+              price: number
+              to_address: string
+              token_id: number
               transaction_hash: string
               user_display_name: string
               user_id: string
@@ -2510,6 +2564,14 @@ export type Database = {
       increment_user_nft_transactions: {
         Args: { transaction_type: string; user_wallet: string }
         Returns: undefined
+      }
+      increment_wallet_mint_count: {
+        Args: {
+          p_amount?: number
+          p_collection_address: string
+          p_wallet_address: string
+        }
+        Returns: number
       }
       is_platform_admin: { Args: { check_wallet: string }; Returns: boolean }
       is_wallet_whitelisted: {
