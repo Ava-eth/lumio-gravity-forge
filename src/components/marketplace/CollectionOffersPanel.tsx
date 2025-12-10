@@ -24,6 +24,16 @@ interface CollectionOffer {
   active: boolean;
 }
 
+// Raw type from contract
+interface RawCollectionOffer {
+  offerer: `0x${string}`;
+  pricePerItem: bigint;
+  quantity: bigint;
+  remainingQuantity: bigint;
+  expiryTime: bigint;
+  active: boolean;
+}
+
 export function CollectionOffersPanel({ collectionAddress, tokenId, isOwner }: CollectionOffersPanelProps) {
   const { address } = useAccount();
   const { makeCollectionOffer, acceptCollectionOffer, cancelCollectionOffer } = useMarketplace();
@@ -39,11 +49,18 @@ export function CollectionOffersPanel({ collectionAddress, tokenId, isOwner }: C
     args: [collectionAddress as `0x${string}`],
   });
 
-  const activeOffers = (offers as CollectionOffer[] || []).filter(offer => 
-    offer.active && 
-    Number(offer.expiryTime) * 1000 > Date.now() &&
-    Number(offer.quantity) > 0
-  );
+  // Map raw contract data to our interface
+  const rawOffers = (offers as readonly RawCollectionOffer[] | undefined) || [];
+  const activeOffers: CollectionOffer[] = rawOffers
+    .filter(offer => offer.active && Number(offer.expiryTime) * 1000 > Date.now() && Number(offer.remainingQuantity) > 0)
+    .map(offer => ({
+      collection: collectionAddress,
+      offeror: offer.offerer,
+      offerPrice: offer.pricePerItem,
+      quantity: offer.remainingQuantity,
+      expiryTime: offer.expiryTime,
+      active: offer.active,
+    }));
 
   const handleMakeOffer = async () => {
     if (!offerAmount || Number(offerAmount) <= 0 || Number(quantity) <= 0) return;

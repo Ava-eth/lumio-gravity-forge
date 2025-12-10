@@ -103,12 +103,13 @@ export function useBlockchainCollectionStats() {
             // Check on-chain verification status from Open Marketplace
             let onchainVerified = false;
             try {
+              // @ts-ignore - viem version type mismatch
               onchainVerified = (await publicClient.readContract({
                 address: OPEN_MARKET_CONFIG.address as `0x${string}`,
                 abi: OPEN_MARKET_CONFIG.abi,
                 functionName: "verifiedCollections",
                 args: [collectionAddress as `0x${string}`],
-              })) as boolean;
+              } as any)) as boolean;
               console.log(`  On-chain verified: ${onchainVerified}`);
             } catch (err) {
               console.log(`  Could not check on-chain verification, defaulting to false`);
