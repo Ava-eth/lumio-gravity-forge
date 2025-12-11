@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { LPClaimCard } from '@/components/leaderboard/LPClaimCard';
 const truncateAddress = (address: string) => `${address.slice(0, 6)}...${address.slice(-4)}`;
 const formatNumber = (num: number) => new Intl.NumberFormat('en-US').format(num);
 const metricConfig: Record<LeaderboardMetric, {
@@ -403,12 +404,21 @@ export default function TopTraders() {
   const [selectedMetric, setSelectedMetric] = useState<LeaderboardMetric>('overall');
   const totalLimit = selectedMetric === 'overall' ? 200 : 100;
   const { data: leaderboardData } = useMarketplaceLeaderboard(selectedMetric, totalLimit);
+  const { user } = useWallet();
   
   return <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
       <Navbar />
       <div className="container mx-auto px-4 py-8 max-w-6xl">
         {/* My Stats Card */}
         <MyStatsCard metric={selectedMetric} leaderboardData={leaderboardData?.leaderboard} />
+
+        {/* LP Claim Card - Daily Rewards */}
+        <div className="mb-6">
+          <LPClaimCard 
+            discordId={user?.discord_id || null} 
+            discordUsername={user?.discord_username || null}
+          />
+        </div>
 
         {/* Stats Overview */}
         <StatsOverview />
