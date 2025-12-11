@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaPalette, FaFire, FaClock, FaCrown, FaChevronRight, FaUser, FaTrophy, FaGem } from "react-icons/fa";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,14 @@ import iconMusic from "@/assets/collection-types/icon-music.png";
 import iconBadges from "@/assets/collection-types/icon-badges.png";
 import iconAbstract from "@/assets/collection-types/icon-abstract.png";
 import iconMotion from "@/assets/collection-types/icon-motion.png";
+
+// Staggered loading delays for internal sections (ms)
+const SECTION_DELAYS = {
+  types: 0,           // Collection types load immediately (static)
+  newCollections: 50, // New collections load quickly
+  hotCollections: 150, // Hot collections load after new
+  topBuyers: 300,     // Top buyers load last (separate API)
+};
 function SectionHeader({
   icon: Icon,
   title,
@@ -226,10 +234,43 @@ function SkeletonCard() {
     </div>;
 }
 export function FeaturedCarousel() {
+  // Staggered section visibility state
+  const [sectionsVisible, setSectionsVisible] = useState({
+    types: false,
+    newCollections: false,
+    hotCollections: false,
+    topBuyers: false,
+  });
+
+  // Progressive loading of internal sections
+  useEffect(() => {
+    const timers: NodeJS.Timeout[] = [];
+    
+    timers.push(setTimeout(() => {
+      setSectionsVisible(prev => ({ ...prev, types: true }));
+    }, SECTION_DELAYS.types));
+    
+    timers.push(setTimeout(() => {
+      setSectionsVisible(prev => ({ ...prev, newCollections: true }));
+    }, SECTION_DELAYS.newCollections));
+    
+    timers.push(setTimeout(() => {
+      setSectionsVisible(prev => ({ ...prev, hotCollections: true }));
+    }, SECTION_DELAYS.hotCollections));
+    
+    timers.push(setTimeout(() => {
+      setSectionsVisible(prev => ({ ...prev, topBuyers: true }));
+    }, SECTION_DELAYS.topBuyers));
+
+    return () => timers.forEach(t => clearTimeout(t));
+  }, []);
+
   const {
     data: collections,
     isLoading: collectionsLoading
   } = useAllCollectionStats();
+  
+  // Only fetch leaderboard when that section becomes visible
   const {
     data: leaderboardData,
     isLoading: leaderboardLoading
@@ -261,49 +302,57 @@ export function FeaturedCarousel() {
     return activeCollections.slice(0, 12);
   }, [collectionsWithImages]);
   return <section className="container px-3 sm:px-4 mx-auto py-3 sm:py-4 space-y-4 sm:space-y-6">
-      {/* Collection Types */}
-      <div className="pt-6 pb-4">
-        <DragCarousel>
-          {COLLECTION_TYPES.map(type => <DragCarouselItem key={type.id} className="w-[calc(20%-10px)] sm:w-[calc(20%-12px)] md:w-[calc(20%-14px)] pt-4 pb-2 px-3">
-              <CollectionTypeCard type={type} />
-            </DragCarouselItem>)}
-        </DragCarousel>
-      </div>
-
-      {/* New Collections */}
-      <div>
-        <SectionHeader icon={FaClock} title="New Collections" viewAllLink="/collections" />
-        {collectionsLoading ? <div className="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
-          </div> : newCollections.length > 0 ? <DragCarousel>
-            {newCollections.map(collection => <DragCarouselItem key={collection.collection_address} className="w-[calc(33.333%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]">
-                <CollectionCard collection={collection} />
+      {/* Collection Types - loads first (static, no API) */}
+      {sectionsVisible.types && (
+        <div className="pt-6 pb-4">
+          <DragCarousel>
+            {COLLECTION_TYPES.map(type => <DragCarouselItem key={type.id} className="w-[calc(20%-10px)] sm:w-[calc(20%-12px)] md:w-[calc(20%-14px)] pt-4 pb-2 px-3">
+                <CollectionTypeCard type={type} />
               </DragCarouselItem>)}
-          </DragCarousel> : <p className="text-center text-muted-foreground py-8">No new collections found.</p>}
-      </div>
+          </DragCarousel>
+        </div>
+      )}
 
-      {/* Hot Collections */}
-      <div>
-        <SectionHeader icon={FaFire} title="Hot Collections" viewAllLink="/collections" />
-        {collectionsLoading ? <div className="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
-          </div> : hotCollections.length > 0 ? <DragCarousel>
-            {hotCollections.map((collection, index) => <DragCarouselItem key={collection.collection_address} className="w-[calc(33.333%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]">
-                <CollectionCard collection={collection} rank={index + 1} />
-              </DragCarouselItem>)}
-          </DragCarousel> : <p className="text-center text-muted-foreground py-8">No hot collections found.</p>}
-      </div>
+      {/* New Collections - loads second */}
+      {sectionsVisible.newCollections && (
+        <div>
+          <SectionHeader icon={FaClock} title="New Collections" viewAllLink="/collections" />
+          {collectionsLoading ? <div className="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
+            </div> : newCollections.length > 0 ? <DragCarousel>
+              {newCollections.map(collection => <DragCarouselItem key={collection.collection_address} className="w-[calc(33.333%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]">
+                  <CollectionCard collection={collection} />
+                </DragCarouselItem>)}
+            </DragCarousel> : <p className="text-center text-muted-foreground py-8">No new collections found.</p>}
+        </div>
+      )}
 
-      {/* Top Buyers */}
-      <div>
-        <SectionHeader icon={FaTrophy} title="Top Buyers" viewAllLink="/top-traders" />
-        {leaderboardLoading ? <div className="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
-          </div> : leaderboard && leaderboard.length > 0 ? <DragCarousel>
-            {leaderboard.map(buyer => <DragCarouselItem key={buyer.wallet_address} className="w-[calc(33.333%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]">
-                <TopBuyerCard buyer={buyer} rank={buyer.rank} />
-              </DragCarouselItem>)}
-          </DragCarousel> : <p className="text-center text-muted-foreground py-8">No top buyers data available.</p>}
-      </div>
+      {/* Hot Collections - loads third */}
+      {sectionsVisible.hotCollections && (
+        <div>
+          <SectionHeader icon={FaFire} title="Hot Collections" viewAllLink="/collections" />
+          {collectionsLoading ? <div className="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
+            </div> : hotCollections.length > 0 ? <DragCarousel>
+              {hotCollections.map((collection, index) => <DragCarouselItem key={collection.collection_address} className="w-[calc(33.333%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]">
+                  <CollectionCard collection={collection} rank={index + 1} />
+                </DragCarouselItem>)}
+            </DragCarousel> : <p className="text-center text-muted-foreground py-8">No hot collections found.</p>}
+        </div>
+      )}
+
+      {/* Top Buyers - loads last (separate API call) */}
+      {sectionsVisible.topBuyers && (
+        <div>
+          <SectionHeader icon={FaTrophy} title="Top Buyers" viewAllLink="/top-traders" />
+          {leaderboardLoading ? <div className="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              {[...Array(4)].map((_, i) => <SkeletonCard key={i} />)}
+            </div> : leaderboard && leaderboard.length > 0 ? <DragCarousel>
+              {leaderboard.map(buyer => <DragCarouselItem key={buyer.wallet_address} className="w-[calc(33.333%-8px)] md:w-[calc(33.333%-11px)] lg:w-[calc(25%-12px)]">
+                  <TopBuyerCard buyer={buyer} rank={buyer.rank} />
+                </DragCarouselItem>)}
+            </DragCarousel> : <p className="text-center text-muted-foreground py-8">No top buyers data available.</p>}
+        </div>
+      )}
     </section>;
 }
