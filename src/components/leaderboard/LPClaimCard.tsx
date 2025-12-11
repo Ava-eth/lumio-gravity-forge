@@ -236,7 +236,7 @@ export function LPClaimCard({ discordId, discordUsername, className }: LPClaimCa
         <div className="pt-2 flex items-center justify-center gap-1 text-xs text-muted-foreground">
           <span>Claims sync with</span>
           <a 
-            href="https://discord.gg/lumio" 
+            href="https://discord.gg/rpjvBbkYE3" 
             target="_blank" 
             rel="noopener noreferrer"
             className="text-cyan-400 hover:underline inline-flex items-center gap-1"
