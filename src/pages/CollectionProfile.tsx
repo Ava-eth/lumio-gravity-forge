@@ -129,20 +129,23 @@ const CollectionProfile = () => {
         .maybeSingle();
       
       if (contractError || !contractData?.user_id) {
+        console.log('Creator lookup: No user_id found for collection', collectionAddress);
         return null;
       }
       
       // Then get the user's profile info
       const { data: userData, error: userError } = await supabase
         .from('users')
-        .select('username, avatar_url, is_verified_creator, wallet_address')
+        .select('display_name, avatar_url, is_verified_creator, wallet_address, has_g_domain')
         .eq('id', contractData.user_id)
         .maybeSingle();
       
       if (userError || !userData) {
+        console.log('Creator lookup: No user found for user_id', contractData.user_id, userError);
         return null;
       }
       
+      console.log('Creator found:', userData);
       return userData;
     },
     enabled: !!collectionAddress,
@@ -465,7 +468,7 @@ const CollectionProfile = () => {
                         className="text-foreground font-medium text-sm hover:text-lumio-primary cursor-pointer transition-colors"
                         onClick={() => navigate(`/profile/${creatorData.wallet_address}`)}
                       >
-                        {creatorData.username || `${creatorData.wallet_address?.slice(0, 6)}...${creatorData.wallet_address?.slice(-4)}`}
+                        {creatorData.display_name || `${creatorData.wallet_address?.slice(0, 6)}...${creatorData.wallet_address?.slice(-4)}`}
                       </span>
                       {creatorData.is_verified_creator && (
                         <img src={verifiedBadge} alt="Verified Creator" className="h-4 w-4" />
