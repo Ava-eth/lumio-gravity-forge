@@ -115,6 +115,40 @@ const CollectionProfile = () => {
   const { followCollection, unfollowCollection, isFollowingCollection, isFollowingMutation, isUnfollowing } =
     useCollectionFollow();
 
+  // Fetch collection creator info (for Lumio Factory collections)
+  const { data: creatorData } = useQuery({
+    queryKey: ['collection-creator', collectionAddress],
+    queryFn: async () => {
+      if (!collectionAddress) return null;
+      
+      // First get the user_id from user_contracts
+      const { data: contractData, error: contractError } = await supabase
+        .from('user_contracts')
+        .select('user_id')
+        .eq('contract_address', collectionAddress.toLowerCase())
+        .maybeSingle();
+      
+      if (contractError || !contractData?.user_id) {
+        return null;
+      }
+      
+      // Then get the user's profile info
+      const { data: userData, error: userError } = await supabase
+        .from('users')
+        .select('username, avatar_url, is_verified_creator, wallet_address')
+        .eq('id', contractData.user_id)
+        .maybeSingle();
+      
+      if (userError || !userData) {
+        return null;
+      }
+      
+      return userData;
+    },
+    enabled: !!collectionAddress,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+
   const [collection, setCollection] = useState<any>(null);
   const [imageError, setImageError] = useState(false);
   const [filterMode, setFilterMode] = useState<"all" | "listed" | "unlisted">("all");
@@ -425,10 +459,23 @@ const CollectionProfile = () => {
 
                 {/* Creator Row */}
                 <div className="flex items-center gap-1.5 mt-0.5">
-                  <span className="text-foreground font-medium text-sm">
-                    {'collection_type' in collection && collection.collection_type === 'external' ? 'Gravity' : 'Lumio'}
-                  </span>
-                  <img src={verifiedBadge} alt="Verified Creator" className="h-4 w-4" />
+                  {creatorData ? (
+                    <>
+                      <span 
+                        className="text-foreground font-medium text-sm hover:text-lumio-primary cursor-pointer transition-colors"
+                        onClick={() => navigate(`/profile/${creatorData.wallet_address}`)}
+                      >
+                        {creatorData.username || `${creatorData.wallet_address?.slice(0, 6)}...${creatorData.wallet_address?.slice(-4)}`}
+                      </span>
+                      {creatorData.is_verified_creator && (
+                        <img src={verifiedBadge} alt="Verified Creator" className="h-4 w-4" />
+                      )}
+                    </>
+                  ) : (
+                    <span className="text-foreground font-medium text-sm">
+                      {'collection_type' in collection && collection.collection_type === 'external' ? 'Gravity NFT' : 'Lumio Collection'}
+                    </span>
+                  )}
                 </div>
 
                 {/* Tags Row */}

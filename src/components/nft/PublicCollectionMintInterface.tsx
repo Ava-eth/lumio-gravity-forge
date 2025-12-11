@@ -62,27 +62,41 @@ export function PublicCollectionMintInterface({
       
       console.log(`🔄 Syncing metadata for ${mintQuantity} minted NFT(s)...`);
       
-      // Get transaction receipt to find the NFTMinted events
+      // Get transaction receipt to find Transfer events (mint = transfer from 0x0)
       const receipt = await publicClient.getTransactionReceipt({ hash: txHash as `0x${string}` });
       
-      // Parse NFTMinted events from the receipt
-      // Event: NFTMinted(address indexed minter, uint256 indexed tokenId, uint256 mintPrice)
+      // Parse Transfer events from the receipt
+      // Transfer event topic: keccak256("Transfer(address,address,uint256)")
+      const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+      const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
+      
       const mintedTokenIds: number[] = [];
       
       for (const log of receipt.logs) {
         try {
-          // NFTMinted event topic: keccak256("NFTMinted(address,uint256,uint256)")
-          const NFT_MINTED_TOPIC = '0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925';
-          
           // Cast log to include topics property
           const logWithTopics = log as typeof log & { topics?: readonly string[] };
           
-          // Check if this is from the collection contract
-          if (log.address.toLowerCase() === collectionAddress.toLowerCase() && logWithTopics.topics && logWithTopics.topics.length >= 3) {
-            // tokenId is the second indexed parameter (topics[2])
-            const tokenId = parseInt(logWithTopics.topics[2], 16);
-            if (!isNaN(tokenId)) {
-              mintedTokenIds.push(tokenId);
+          // Check if this is a Transfer event from the collection contract
+          if (
+            log.address.toLowerCase() === collectionAddress.toLowerCase() && 
+            logWithTopics.topics && 
+            logWithTopics.topics.length >= 4 &&
+            logWithTopics.topics[0] === TRANSFER_TOPIC
+          ) {
+            // topics[1] = from address (padded to 32 bytes)
+            // topics[2] = to address (padded to 32 bytes)  
+            // topics[3] = tokenId
+            const fromAddress = '0x' + logWithTopics.topics[1].slice(26).toLowerCase();
+            const toAddress = '0x' + logWithTopics.topics[2].slice(26).toLowerCase();
+            
+            // Check if this is a mint (from zero address) to our minter
+            if (fromAddress === ZERO_ADDRESS && toAddress === minterAddress.toLowerCase()) {
+              const tokenId = parseInt(logWithTopics.topics[3], 16);
+              if (!isNaN(tokenId) && !mintedTokenIds.includes(tokenId)) {
+                mintedTokenIds.push(tokenId);
+                console.log(`   🎨 Found minted token ID: ${tokenId}`);
+              }
             }
           }
         } catch (e) {
@@ -90,10 +104,26 @@ export function PublicCollectionMintInterface({
         }
       }
       
-      // Fallback: If no events found, calculate from totalMinted
+      // Fallback: If no events found, fetch fresh totalMinted and calculate
       if (mintedTokenIds.length === 0) {
         console.log('📝 Using totalMinted fallback to determine token IDs...');
-        const currentTotal = totalMinted;
+        
+        // Fetch fresh totalMinted from blockchain (not stale hook value)
+        let currentTotal = totalMinted;
+        try {
+          // @ts-ignore - viem version type mismatch
+          const freshTotalMinted = await publicClient.readContract({
+            address: collectionAddress as `0x${string}`,
+            abi: NFT_COLLECTION_ABI,
+            functionName: 'totalMinted',
+          } as any);
+          currentTotal = Number(freshTotalMinted);
+          console.log(`   📊 Fresh totalMinted from blockchain: ${currentTotal}`);
+        } catch (e) {
+          console.warn('   ⚠️ Could not fetch fresh totalMinted, using hook value:', totalMinted);
+        }
+        
+        // Token IDs are 0-indexed, so if totalMinted is now X, the minted tokens are (X-mintQuantity) to (X-1)
         for (let i = 0; i < mintQuantity; i++) {
           mintedTokenIds.push(currentTotal - mintQuantity + i);
         }
@@ -107,6 +137,7 @@ export function PublicCollectionMintInterface({
           // Get tokenURI from blockchain
           let tokenURI = '';
           let metadata: any = {};
+
           
           try {
             // @ts-ignore - viem version type mismatch
