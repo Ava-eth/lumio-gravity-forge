@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,9 +10,8 @@ import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useWallet } from "@/hooks/useWallet";
 import { useCanWalletMint, useIncrementMintCount } from "@/hooks/useMintLimit";
 import { useToast } from "@/hooks/use-toast";
-import { usePublicClient } from "wagmi";
 import { supabase } from "@/integrations/supabase/client";
-import { NFT_COLLECTION_ABI } from "@/config/contracts";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface PublicCollectionMintInterfaceProps {
   collectionAddress: string;
@@ -30,7 +29,6 @@ export function PublicCollectionMintInterface({
   const [quantity, setQuantity] = useState(1);
   const { address, isConnected } = useWallet();
   const { toast } = useToast();
-  const publicClient = usePublicClient();
   
   const {
     mintPrice,
@@ -54,175 +52,78 @@ export function PublicCollectionMintInterface({
     quantity
   );
   const incrementMintCount = useIncrementMintCount();
+  const queryClient = useQueryClient();
+  
+  // Track the last synced transaction hash to prevent duplicate syncs
+  const lastSyncedHashRef = useRef<string | null>(null);
 
-  // Sync minted NFT metadata to database
-  const syncMintedNFTMetadata = async (txHash: string, minterAddress: string, mintQuantity: number) => {
+  // Trigger full metadata sync via edge function (same as "Sync Metadata" button)
+  const triggerMetadataSync = async () => {
     try {
-      if (!publicClient) return;
+      console.log(`🔄 Triggering metadata sync for collection: ${collectionAddress}`);
       
-      console.log(`🔄 Syncing metadata for ${mintQuantity} minted NFT(s)...`);
+      toast({
+        title: "Syncing NFT...",
+        description: "Fetching metadata from blockchain...",
+      });
       
-      // Get transaction receipt to find Transfer events (mint = transfer from 0x0)
-      const receipt = await publicClient.getTransactionReceipt({ hash: txHash as `0x${string}` });
-      
-      // Parse Transfer events from the receipt
-      // Transfer event topic: keccak256("Transfer(address,address,uint256)")
-      const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
-      const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
-      
-      const mintedTokenIds: number[] = [];
-      
-      for (const log of receipt.logs) {
-        try {
-          // Cast log to include topics property
-          const logWithTopics = log as typeof log & { topics?: readonly string[] };
-          
-          // Check if this is a Transfer event from the collection contract
-          if (
-            log.address.toLowerCase() === collectionAddress.toLowerCase() && 
-            logWithTopics.topics && 
-            logWithTopics.topics.length >= 4 &&
-            logWithTopics.topics[0] === TRANSFER_TOPIC
-          ) {
-            // topics[1] = from address (padded to 32 bytes)
-            // topics[2] = to address (padded to 32 bytes)  
-            // topics[3] = tokenId
-            const fromAddress = '0x' + logWithTopics.topics[1].slice(26).toLowerCase();
-            const toAddress = '0x' + logWithTopics.topics[2].slice(26).toLowerCase();
-            
-            // Check if this is a mint (from zero address) to our minter
-            if (fromAddress === ZERO_ADDRESS && toAddress === minterAddress.toLowerCase()) {
-              const tokenId = parseInt(logWithTopics.topics[3], 16);
-              if (!isNaN(tokenId) && !mintedTokenIds.includes(tokenId)) {
-                mintedTokenIds.push(tokenId);
-                console.log(`   🎨 Found minted token ID: ${tokenId}`);
-              }
-            }
-          }
-        } catch (e) {
-          // Skip logs that don't match
-        }
-      }
-      
-      // Fallback: If no events found, fetch fresh totalMinted and calculate
-      if (mintedTokenIds.length === 0) {
-        console.log('📝 Using totalMinted fallback to determine token IDs...');
-        
-        // Fetch fresh totalMinted from blockchain (not stale hook value)
-        let currentTotal = totalMinted;
-        try {
-          // @ts-ignore - viem version type mismatch
-          const freshTotalMinted = await publicClient.readContract({
-            address: collectionAddress as `0x${string}`,
-            abi: NFT_COLLECTION_ABI,
-            functionName: 'totalMinted',
-          } as any);
-          currentTotal = Number(freshTotalMinted);
-          console.log(`   📊 Fresh totalMinted from blockchain: ${currentTotal}`);
-        } catch (e) {
-          console.warn('   ⚠️ Could not fetch fresh totalMinted, using hook value:', totalMinted);
-        }
-        
-        // Token IDs are 0-indexed, so if totalMinted is now X, the minted tokens are (X-mintQuantity) to (X-1)
-        for (let i = 0; i < mintQuantity; i++) {
-          mintedTokenIds.push(currentTotal - mintQuantity + i);
-        }
-      }
-      
-      console.log(`📋 Minted token IDs: ${mintedTokenIds.join(', ')}`);
-      
-      // Fetch and sync metadata for each minted token
-      for (const tokenId of mintedTokenIds) {
-        try {
-          // Get tokenURI from blockchain
-          let tokenURI = '';
-          let metadata: any = {};
+      const { data, error } = await supabase.functions.invoke('sync-nft-metadata', {
+        body: { collectionAddress }
+      });
 
-          
-          try {
-            // @ts-ignore - viem version type mismatch
-            tokenURI = await publicClient.readContract({
-              address: collectionAddress as `0x${string}`,
-              abi: NFT_COLLECTION_ABI,
-              functionName: 'tokenURI',
-              args: [BigInt(tokenId)],
-            } as any) as string;
-            
-            // Convert IPFS to HTTP gateway
-            let fetchURI = tokenURI;
-            if (tokenURI.startsWith('ipfs://')) {
-              fetchURI = tokenURI.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
-            }
-            
-            // Fetch metadata JSON
-            const response = await fetch(fetchURI, { signal: AbortSignal.timeout(10000) });
-            if (response.ok) {
-              metadata = await response.json();
-              console.log(`✅ Fetched metadata for token ${tokenId}:`, metadata.name);
-            }
-          } catch (e) {
-            console.warn(`Could not fetch tokenURI for token ${tokenId}:`, e);
-          }
-          
-          // Convert image URL if IPFS
-          let imageUrl = metadata.image || '';
-          if (imageUrl.startsWith('ipfs://')) {
-            imageUrl = imageUrl.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
-          }
-          
-          // Insert into nft_metadata
-          const { error: upsertError } = await supabase
-            .from('nft_metadata')
-            .upsert({
-              collection_address: collectionAddress.toLowerCase(),
-              token_id: tokenId,
-              owner_address: minterAddress.toLowerCase(),
-              name: metadata.name || `${collectionName} #${tokenId}`,
-              description: metadata.description || '',
-              image_url: imageUrl || '',
-              metadata_uri: tokenURI,
-              attributes: metadata.attributes || [],
-              is_listed: false,
-              last_synced_at: new Date().toISOString(),
-              chain_id: 1625,
-            }, {
-              onConflict: 'collection_address,token_id',
-            });
-          
-          if (upsertError) {
-            console.error(`❌ Error syncing token ${tokenId}:`, upsertError);
-          } else {
-            console.log(`✅ Synced token ${tokenId} to database`);
-          }
-        } catch (tokenError) {
-          console.error(`Error processing token ${tokenId}:`, tokenError);
-        }
+      if (error) {
+        console.error('❌ Metadata sync failed:', error);
+        toast({
+          title: "Sync Issue",
+          description: "Auto-sync had an issue. You can manually sync from your profile.",
+          variant: "destructive",
+        });
+        return;
       }
+
+      console.log(`✅ Metadata sync completed:`, data);
       
-      // Update total_minted in user_contracts
-      const { error: updateError } = await supabase
-        .from('user_contracts')
-        .update({ 
-          total_minted: totalMinted,
-          updated_at: new Date().toISOString()
-        })
-        .eq('contract_address', collectionAddress.toLowerCase());
+      // Invalidate related queries to refresh UI
+      queryClient.invalidateQueries({ queryKey: ['nft-metadata'] });
+      queryClient.invalidateQueries({ queryKey: ['sync-status'] });
+      queryClient.invalidateQueries({ queryKey: ['wallet-nfts'] });
+      queryClient.invalidateQueries({ queryKey: ['collection-nfts'] });
       
-      if (updateError) {
-        console.error('Error updating total_minted:', updateError);
+      if (data?.synced > 0) {
+        toast({
+          title: "NFT Synced!",
+          description: `Successfully synced ${data.synced} NFT${data.synced > 1 ? 's' : ''} from blockchain`,
+        });
+      } else {
+        toast({
+          title: "Sync Complete",
+          description: "NFT metadata is up to date.",
+        });
       }
-      
-      console.log(`✅ Metadata sync complete for ${mintedTokenIds.length} NFT(s)`);
-      
     } catch (error) {
-      console.error('Error syncing minted NFT metadata:', error);
+      console.error('❌ Error triggering metadata sync:', error);
+      toast({
+        title: "Sync Error",
+        description: "Failed to sync. Try manually from your profile.",
+        variant: "destructive",
+      });
     }
   };
 
+  // Effect to trigger sync after successful mint
   useEffect(() => {
-    if (isSuccess && hash && address) {
-      // Sync metadata for the minted NFTs
-      syncMintedNFTMetadata(hash, address, quantity);
+    // Only run if we have a successful transaction with a new hash
+    if (isSuccess && hash && address && hash !== lastSyncedHashRef.current) {
+      console.log(`🎉 Mint successful! Hash: ${hash}`);
+      
+      // Mark this hash as synced to prevent duplicate calls
+      lastSyncedHashRef.current = hash;
+      
+      // Trigger full metadata sync via edge function
+      // Add a 3-second delay to ensure blockchain state is fully updated
+      const syncTimeout = setTimeout(() => {
+        triggerMetadataSync();
+      }, 3000);
       
       // Increment mint count in database after successful mint
       incrementMintCount.mutate({
@@ -234,10 +135,14 @@ export function PublicCollectionMintInterface({
           refetchMintLimit();
         }
       });
+      
       // Reset quantity after successful mint
       setQuantity(1);
+      
+      // Cleanup timeout on unmount
+      return () => clearTimeout(syncTimeout);
     }
-  }, [isSuccess, hash]);
+  }, [isSuccess, hash, address, collectionAddress]);
 
   const handleMint = () => {
     // Check mint limit before proceeding
