@@ -9,6 +9,7 @@ import { SupportTicketsManager } from '@/components/admin/SupportTicketsManager'
 import { ERC20TokensManager } from '@/components/admin/ERC20TokensManager';
 import { AdminBootcamp } from '@/components/admin/AdminBootcamp';
 import { AdminRewardClaims } from '@/components/admin/AdminRewardClaims';
+import { AdminLPClaims } from '@/components/admin/AdminLPClaims';
 import CollectionVerificationManager from '@/components/admin/CollectionVerificationManager';
 import { VerificationRequestsAdmin } from '@/components/admin/VerificationRequestsAdmin';
 import UserTracking from '@/components/admin/UserTracking';
@@ -39,7 +40,8 @@ import {
   X,
   Home,
   DollarSign,
-  Wallet
+  Wallet,
+  Diamond
 } from 'lucide-react';
 import { AboutUsEditorNew } from '@/components/admin/AboutUsEditorNew';
 
@@ -49,6 +51,7 @@ type AdminView =
   | 'spotlight'
   | 'bootcamp'
   | 'claims'
+  | 'lp-claims'
   | 'fees'
   | 'treasury'
   | 'users'
@@ -123,6 +126,7 @@ export default function Admin() {
     { id: 'spotlight' as AdminView, label: 'Spotlight', icon: Sparkles },
     { id: 'bootcamp' as AdminView, label: 'Bootcamp', icon: GraduationCap },
     { id: 'claims' as AdminView, label: 'Reward Claims', icon: Coins },
+    { id: 'lp-claims' as AdminView, label: 'LP Claims', icon: Diamond },
     { id: 'fees' as AdminView, label: 'Platform Fees', icon: DollarSign },
     { id: 'treasury' as AdminView, label: 'Treasury', icon: Wallet },
     { id: 'users' as AdminView, label: 'Users & Admins', icon: Users },
@@ -220,6 +224,8 @@ export default function Admin() {
         return <AdminBootcamp />;
       case 'claims':
         return <AdminRewardClaims />;
+      case 'lp-claims':
+        return <AdminLPClaims />;
       case 'fees':
         return (
           <div className="space-y-6">
