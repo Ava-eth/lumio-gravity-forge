@@ -194,7 +194,8 @@ Deno.serve(async (req) => {
         console.log(`💰 Lumio V1 Sold: ${collection}/${tokenId} to ${buyer} for ${formatEther(price)} G`);
         
         // Update nft_metadata - mark as not listed, update owner
-        await supabaseClient
+        // IMPORTANT: Use .select() to verify update succeeded (RLS can silently fail)
+        const { data: nftUpdateResult, error: nftUpdateError } = await supabaseClient
           .from('nft_metadata')
           .update({
             is_listed: false,
@@ -205,10 +206,19 @@ Deno.serve(async (req) => {
             updated_at: new Date().toISOString(),
           })
           .eq('collection_address', collection.toLowerCase())
-          .eq('token_id', Number(tokenId));
+          .eq('token_id', Number(tokenId))
+          .select();
+
+        if (nftUpdateError) {
+          console.error(`  ❌ Error updating nft_metadata:`, nftUpdateError);
+        } else if (!nftUpdateResult || nftUpdateResult.length === 0) {
+          console.warn(`  ⚠️ nft_metadata update returned empty (NFT might not exist in DB)`);
+        } else {
+          console.log(`  ✅ Updated nft_metadata for ${collection}/${tokenId}`);
+        }
 
         // Update marketplace_items - mark as inactive
-        await supabaseClient
+        const { data: miUpdateResult, error: miUpdateError } = await supabaseClient
           .from('marketplace_items')
           .update({
             is_active: false,
@@ -216,7 +226,16 @@ Deno.serve(async (req) => {
           })
           .eq('contract_address', collection.toLowerCase())
           .eq('token_id', Number(tokenId))
-          .eq('is_active', true);
+          .eq('is_active', true)
+          .select();
+
+        if (miUpdateError) {
+          console.error(`  ❌ Error updating marketplace_items:`, miUpdateError);
+        } else if (!miUpdateResult || miUpdateResult.length === 0) {
+          console.warn(`  ⚠️ marketplace_items update returned empty (might not have active listing in DB)`);
+        } else {
+          console.log(`  ✅ Deactivated marketplace_items listing`);
+        }
 
         stats.lumioV1.sold++;
       } catch (error) {
@@ -336,7 +355,8 @@ Deno.serve(async (req) => {
         console.log(`💰 Lumio V2 Sold: ${collection}/${tokenId} to ${buyer} for ${formatEther(price)} G`);
         
         // Update nft_metadata - mark as not listed, update owner
-        await supabaseClient
+        // IMPORTANT: Use .select() to verify update succeeded (RLS can silently fail)
+        const { data: nftUpdateResult, error: nftUpdateError } = await supabaseClient
           .from('nft_metadata')
           .update({
             is_listed: false,
@@ -347,10 +367,19 @@ Deno.serve(async (req) => {
             updated_at: new Date().toISOString(),
           })
           .eq('collection_address', collection.toLowerCase())
-          .eq('token_id', Number(tokenId));
+          .eq('token_id', Number(tokenId))
+          .select();
+
+        if (nftUpdateError) {
+          console.error(`  ❌ Error updating nft_metadata:`, nftUpdateError);
+        } else if (!nftUpdateResult || nftUpdateResult.length === 0) {
+          console.warn(`  ⚠️ nft_metadata update returned empty (NFT might not exist in DB)`);
+        } else {
+          console.log(`  ✅ Updated nft_metadata for ${collection}/${tokenId}`);
+        }
 
         // Update marketplace_items - mark as inactive
-        await supabaseClient
+        const { data: miUpdateResult, error: miUpdateError } = await supabaseClient
           .from('marketplace_items')
           .update({
             is_active: false,
@@ -358,7 +387,16 @@ Deno.serve(async (req) => {
           })
           .eq('contract_address', collection.toLowerCase())
           .eq('token_id', Number(tokenId))
-          .eq('is_active', true);
+          .eq('is_active', true)
+          .select();
+
+        if (miUpdateError) {
+          console.error(`  ❌ Error updating marketplace_items:`, miUpdateError);
+        } else if (!miUpdateResult || miUpdateResult.length === 0) {
+          console.warn(`  ⚠️ marketplace_items update returned empty (might not have active listing in DB)`);
+        } else {
+          console.log(`  ✅ Deactivated marketplace_items listing`);
+        }
 
         stats.lumioV2.sold++;
       } catch (error) {
