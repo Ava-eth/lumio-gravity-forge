@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createPublicClient, http, formatEther } from "viem";
+import { createPublicClient, http } from "viem";
 import { MARKETPLACE_ABI, MARKETPLACE_CONTRACT_ADDRESS, NFT_COLLECTION_ABI, OPEN_MARKET_CONFIG } from "@/config/contracts";
 import { supabase } from "@/integrations/supabase/client";
 import { gravityChain } from "@/config/wagmi";
@@ -127,45 +127,21 @@ export function useBlockchainCollectionStats() {
               .limit(1)
               .maybeSingle();
 
-            // Get all NFTs for this collection
-            const { data: allNFTs } = await supabase
-              .from("nft_metadata")
-              .select("token_id")
-              .eq("collection_address", collectionAddress.toLowerCase());
-
-            // Read marketplace listings from blockchain for accurate floor price
+            // Get floor price and listed count from marketplace_items table (fast DB query)
             let floorPrice = 0;
             let listedCount = 0;
-            const activePrices: number[] = [];
 
-            if (allNFTs && allNFTs.length > 0) {
-              // Check marketplace listings for each NFT
-              const listingPromises = allNFTs.map(nft =>
-                publicClient
-                  .readContract({
-                    address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-                    abi: MARKETPLACE_ABI,
-                    functionName: "listings",
-                    args: [collectionAddress as `0x${string}`, BigInt(nft.token_id)],
-                  } as any)
-                  .catch(() => null) as Promise<any>
-              );
+            const { data: activeListings } = await supabase
+              .from("marketplace_items")
+              .select("price")
+              .eq("contract_address", collectionAddress.toLowerCase())
+              .eq("is_active", true)
+              .gt("price", 0);
 
-              const listings = await Promise.all(listingPromises);
-
-              listings.forEach((listing: any) => {
-                if (listing && listing[4]) { // active = index 4
-                  listedCount++;
-                  const price = Number(formatEther(listing[3])); // price = index 3
-                  if (price > 0) {
-                    activePrices.push(price);
-                  }
-                }
-              });
-
-              if (activePrices.length > 0) {
-                floorPrice = Math.min(...activePrices);
-              }
+            if (activeListings && activeListings.length > 0) {
+              listedCount = activeListings.length;
+              const prices = activeListings.map(l => Number(l.price));
+              floorPrice = Math.min(...prices);
             }
 
             console.log(`  Listed: ${listedCount}, Floor: ${floorPrice} G`);
