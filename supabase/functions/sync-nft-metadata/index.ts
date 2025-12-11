@@ -6,17 +6,18 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-const MARKETPLACE_ADDRESS = '0xAa5528414ce0088f401B8E6553f94c64D36522a9';
+// Current marketplace addresses
+const MARKETPLACE_V2_ADDRESS = '0x7626B51d7Dc02d4FFE15336fCF26BacEA2Ff6140';
 const V1_MARKETPLACE = '0x15639Cf7ACbe8dc49B7B8d6595A10dfF2fd3F473';
-const V2_MARKETPLACE = '0x7626B51d7Dc02d4FFE15336fCF26BacEA2Ff6140';
-const RPC_URL = 'https://rpc.ankr.com/gravity';
+const OPEN_MARKET_ADDRESS = '0x8Aa4264b11dDceb272DE50CE5792D3B299845184';
+const RPC_URL = 'https://rpc.gravity.xyz'; // Official Gravity RPC
 
 // Check if address is a known marketplace contract
 const isMarketplaceAddress = (address: string): boolean => {
   const normalized = address.toLowerCase();
-  return normalized === MARKETPLACE_ADDRESS.toLowerCase() ||
+  return normalized === MARKETPLACE_V2_ADDRESS.toLowerCase() ||
          normalized === V1_MARKETPLACE.toLowerCase() ||
-         normalized === V2_MARKETPLACE.toLowerCase();
+         normalized === OPEN_MARKET_ADDRESS.toLowerCase();
 };
 
 const ERC721_ABI = [
@@ -115,7 +116,7 @@ Deno.serve(async (req) => {
     // Connect to blockchain
     const provider = new ethers.JsonRpcProvider(RPC_URL);
     const collectionContract = new ethers.Contract(collectionAddress, ERC721_ABI, provider);
-    const marketplaceContract = new ethers.Contract(MARKETPLACE_ADDRESS, MARKETPLACE_ABI, provider);
+    const marketplaceContract = new ethers.Contract(MARKETPLACE_V2_ADDRESS, MARKETPLACE_ABI, provider);
 
     // Get token counter (number of minted tokens)
     let totalSupply: number;
