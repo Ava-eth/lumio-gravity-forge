@@ -18,7 +18,7 @@ export function useSpotlightItems() {
     queryFn: async (): Promise<SpotlightItem[]> => {
       const { data, error } = await supabase
         .from('spotlight_items')
-        .select('*')
+        .select('id, title, subtitle, description, image_url, button_text, target_url, priority')
         .eq('is_active', true)
         .order('priority', { ascending: false })
         .limit(10);

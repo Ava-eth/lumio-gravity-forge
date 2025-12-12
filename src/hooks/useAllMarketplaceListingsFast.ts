@@ -204,7 +204,7 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
       // Step 1a: Get EXTERNAL marketplace items (Galxe, etc.)
       const { data: externalItems, error: externalError } = await supabase
         .from('external_marketplace_items')
-        .select('*')
+        .select('id, collection_address, token_id, price, listing_type, listing_status, seller_address, buyer_address, marketplace_name, is_active, list_id, transaction_hash, block_number, created_at, updated_at')
         .eq('is_active', true)
         .eq('listing_type', 'fixed')
         .order('price', { ascending: true })
@@ -219,7 +219,7 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
       // The view already joins nft_metadata, so we get all data in one query
       const { data: lumioItemsRaw, error: lumioError } = await supabase
         .from('nft_enriched_view' as any)
-        .select('*')
+        .select('lumio_marketplace_id, collection_address, token_id, lumio_marketplace_price, lumio_listing_type, lumio_seller_address, lumio_is_active, name, description, image_url, attributes, created_at, updated_at')
         .eq('lumio_is_active', true)
         .not('lumio_marketplace_id', 'is', null)
         .order('lumio_marketplace_price', { ascending: true })
@@ -435,7 +435,7 @@ export const useAllAuctionsFast = (limit = 50) => {
       // Step 1a: Get EXTERNAL marketplace auction items
       const { data: externalItems, error: externalError } = await supabase
         .from('external_marketplace_items')
-        .select('*')
+        .select('id, collection_address, token_id, price, listing_type, listing_status, seller_address, buyer_address, marketplace_name, is_active, list_id, transaction_hash, block_number, created_at, updated_at')
         .eq('is_active', true)
         .eq('listing_type', 'auction')
         .order('created_at', { ascending: false })
@@ -449,7 +449,7 @@ export const useAllAuctionsFast = (limit = 50) => {
       // Step 1b: Get LUMIO FACTORY auction items from enhanced view
       const { data: lumioItemsRaw, error: lumioError } = await supabase
         .from('nft_enriched_view' as any)
-        .select('*')
+        .select('lumio_marketplace_id, collection_address, token_id, lumio_marketplace_price, lumio_listing_type, lumio_seller_address, lumio_is_active, lumio_auction_end_time, lumio_highest_bid, lumio_highest_bidder, name, description, image_url, attributes, created_at, updated_at')
         .eq('lumio_is_active', true)
         .eq('lumio_listing_type', 'auction')
         .not('lumio_marketplace_id', 'is', null)
@@ -653,7 +653,7 @@ export const useCollectionMarketplaceItemsFast = (collectionAddress: string | un
 
       const { data: marketplaceItems, error: marketplaceError } = await supabase
         .from('external_marketplace_items')
-        .select('*')
+        .select('id, collection_address, token_id, price, listing_type, listing_status, seller_address, buyer_address, marketplace_name, is_active, list_id, transaction_hash, block_number, created_at, updated_at')
         .eq('collection_address', collectionAddress.toLowerCase())
         .eq('is_active', true)
         .order('price', { ascending: true });

@@ -31,7 +31,7 @@ export function useLumioMarketplaceItems() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('marketplace_items')
-        .select('*')
+        .select('id, contract_address, token_id, price, listing_type, seller_wallet_address, buyer_wallet_address, is_active, transaction_hash, created_at, updated_at, auction_end_time, highest_bid, highest_bidder_wallet')
         .eq('is_active', true)
         .eq('listing_type', 'fixed_price')
         .order('price', { ascending: true });
@@ -57,7 +57,7 @@ export function useLumioCollectionMarketplaceItems(collectionAddress: string) {
       console.log('🔵 Fetching Lumio marketplace items for:', collectionAddress);
       const { data, error } = await supabase
         .from('marketplace_items')
-        .select('*')
+        .select('id, contract_address, token_id, price, listing_type, seller_wallet_address, buyer_wallet_address, is_active, transaction_hash, created_at, updated_at, auction_end_time, highest_bid, highest_bidder_wallet')
         .eq('contract_address', collectionAddress.toLowerCase())
         .eq('is_active', true)
         .eq('listing_type', 'fixed_price')
@@ -94,7 +94,7 @@ export function useLumioNFTMarketplaceListing(collectionAddress: string, tokenId
     queryFn: async () => {
       const { data, error } = await supabase
         .from('marketplace_items')
-        .select('*')
+        .select('id, contract_address, token_id, price, listing_type, seller_wallet_address, buyer_wallet_address, is_active, transaction_hash, created_at, updated_at, auction_end_time, highest_bid, highest_bidder_wallet')
         .eq('contract_address', collectionAddress.toLowerCase())
         .eq('token_id', Number(tokenId))
         .eq('is_active', true)

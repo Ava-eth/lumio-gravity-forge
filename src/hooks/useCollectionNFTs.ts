@@ -238,7 +238,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
       // For Lumio Factory collections OR as fallback - fetch from Supabase
       const { data: nfts, error } = await supabase
         .from('nft_metadata')
-        .select('*')
+        .select('collection_address, token_id, name, description, image_url, attributes, owner_address, created_at, updated_at')
         .eq('collection_address', collectionAddress.toLowerCase())
         .order('token_id', { ascending: true });
 

@@ -31,7 +31,7 @@ export function useExternalMarketplaceItems() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('external_marketplace_items')
-        .select('*')
+        .select('id, collection_address, token_id, price, listing_type, listing_status, seller_address, buyer_address, marketplace_name, is_active, list_id, transaction_hash, block_number, created_at, updated_at')
         .eq('is_active', true)
         .order('price', { ascending: true });
 
@@ -82,7 +82,7 @@ export function useExternalNFTMarketplaceListing(collectionAddress: string, toke
     queryFn: async () => {
       const { data, error } = await supabase
         .from('external_marketplace_items')
-        .select('*')
+        .select('id, collection_address, token_id, price, listing_type, listing_status, seller_address, buyer_address, marketplace_name, is_active, list_id, transaction_hash, block_number, created_at, updated_at')
         .eq('collection_address', collectionAddress.toLowerCase())
         .eq('token_id', tokenId)
         .eq('is_active', true)

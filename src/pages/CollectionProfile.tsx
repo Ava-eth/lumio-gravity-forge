@@ -82,7 +82,7 @@ const CollectionProfile = () => {
       if (!collectionAddress) return [];
       const { data, error } = await supabase
         .from('activities')
-        .select('*')
+        .select('id, user_id, nft_id, activity_type, from_address, to_address, price, currency, transaction_hash, created_at, nft_name, nft_image_url, collection_address, token_id, buyer_address, seller_address')
         .eq('collection_address', collectionAddress.toLowerCase())
         .order('created_at', { ascending: false })
         .limit(50);

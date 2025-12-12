@@ -258,7 +258,7 @@ export default function NFTProfile() {
         try {
           const { data: dbMetadata, error: dbError } = await supabase
             .from('nft_metadata')
-            .select('*')
+            .select('name, description, image_url, attributes, owner_address')
             .eq('collection_address', collectionAddress.toLowerCase())
             .eq('token_id', parseInt(tokenId))
             .single();
