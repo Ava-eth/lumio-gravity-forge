@@ -320,7 +320,7 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
 
       // Optionally update DB records for convenience (not required for on-chain resolution)
       try {
-        const exampleUri = `ipfs://${cid}/1.json`;
+        const exampleUri = `${folderUrl}/1.json`;
         await supabase.from("nfts").update({ metadata_uri: exampleUri, updated_at: new Date().toISOString() }).match({
           contract_address: contractAddress.toLowerCase(),
         });
