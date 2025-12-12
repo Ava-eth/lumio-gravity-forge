@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useWallet } from '@/hooks/useWallet';
 import { useWalletBalance } from '@/hooks/useWalletBalance';
+import { useNFTPortfolioValue } from '@/hooks/useNFTPortfolioValue';
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader } from '@/components/ui/sidebar';
-import { Settings, Gavel, Zap, Plus, User, Package, BadgeCheck, Coins } from 'lucide-react';
+import { Settings, Gavel, Zap, Plus, User, Package, BadgeCheck, Coins, TrendingUp } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Badge } from '@/components/ui/badge';
 import gravityLogo from '@/assets/gravity-logo.png';
@@ -30,6 +31,9 @@ export function ProfileSidebar({
     gTokenBalance,
     loading
   } = useWalletBalance();
+
+  // Get NFT portfolio value
+  const { totalValue: nftPortfolioValue, nftCount, isLoading: isLoadingPortfolio } = useNFTPortfolioValue(userAddress);
 
   // Fetch .g domain from API if has_g_domain flag is true
   const { data: gDomainName } = useQuery({
@@ -137,6 +141,33 @@ export function ProfileSidebar({
                   </div>
                 </div>
               </div>
+              
+              {/* NFT Portfolio Value */}
+              {(nftPortfolioValue > 0 || isLoadingPortfolio) && (
+                <div className="flex items-center gap-3 mb-3 pt-2 border-t border-sidebar-border/20">
+                  <div className="relative">
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center ring-2 ring-blue-500/20">
+                      <TrendingUp className="w-4 h-4 text-blue-400" />
+                    </div>
+                  </div>
+                  <div className="flex-1">
+                    <div className="text-xs text-sidebar-foreground/60 mb-1">NFT Portfolio Value</div>
+                    <div className="text-lg font-bold text-blue-400">
+                      {isLoadingPortfolio ? (
+                        <div className="w-16 h-5 bg-sidebar-accent animate-pulse rounded"></div>
+                      ) : (
+                        `${nftPortfolioValue.toLocaleString(undefined, { maximumFractionDigits: 2 })}G`
+                      )}
+                    </div>
+                    {!isLoadingPortfolio && nftCount > 0 && (
+                      <div className="text-xs text-sidebar-foreground/40">
+                        {nftCount} NFT{nftCount !== 1 ? 's' : ''} owned
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+              
               <div className="flex items-center gap-2 text-xs text-sidebar-foreground/60">
                 <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
                 <span>Gravity Chain Network</span>
