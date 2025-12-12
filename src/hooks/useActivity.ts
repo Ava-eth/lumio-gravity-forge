@@ -77,7 +77,6 @@ export function useActivity() {
   });
 
   // Get unread notification count
-  // Note: is_read column doesn't exist yet, so we count all activities from last 24h as "unread"
   const {
     data: unreadCount = 0
   } = useQuery({
@@ -95,21 +94,18 @@ export function useActivity() {
 
       console.log('🔔 Fetching unread count for user_id:', userData.id);
 
-      // Count activities from last 24 hours as "unread" since is_read column doesn't exist
-      const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-      
       const { count, error } = await supabase
         .from('activities')
         .select('*', { count: 'exact', head: true })
         .eq('user_id', userData.id)
-        .gte('created_at', oneDayAgo);
+        .eq('is_read', false);
       
       if (error) {
         console.error('🔔 Error fetching unread count:', error);
         return 0;
       }
       
-      console.log('🔔 Unread count (last 24h):', count);
+      console.log('🔔 Unread count:', count);
       return count || 0;
     },
     enabled: !!address,
@@ -193,19 +189,23 @@ export function useActivity() {
   }, [address, queryClient]);
 
   // Mark activity/notification as read
-  // Note: is_read column doesn't exist yet, so this is a no-op
-  // TODO: Add is_read column to activities table to enable proper read tracking
   const markAsRead = useMutation({
     mutationFn: async (activityIds: string | string[]) => {
       const ids = Array.isArray(activityIds) ? activityIds : [activityIds];
       
-      console.log('🔔 markAsRead called (no-op, is_read column not in DB):', ids.length, 'activities');
-      // No-op since is_read column doesn't exist
-      // When column is added, uncomment:
-      // const { error } = await supabase
-      //   .from('activities')
-      //   .update({ is_read: true })
-      //   .in('id', ids);
+      console.log('🔔 Marking as read:', ids);
+
+      const { error } = await supabase
+        .from('activities')
+        .update({ is_read: true })
+        .in('id', ids);
+      
+      if (error) {
+        console.error('❌ Error marking as read:', error);
+        throw error;
+      }
+
+      console.log('✅ Successfully marked as read');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user-activity', address] });
@@ -217,7 +217,6 @@ export function useActivity() {
   });
 
   // Mark all activities as read
-  // Note: is_read column doesn't exist yet, so this is a no-op
   const markAllAsRead = useMutation({
     mutationFn: async () => {
       if (!address) {
@@ -225,20 +224,33 @@ export function useActivity() {
         return;
       }
       
-      console.log('🔔 markAllAsRead called (no-op, is_read column not in DB)');
-      // No-op since is_read column doesn't exist
-      // When column is added, uncomment:
-      // const { data: userData } = await supabase
-      //   .from('users')
-      //   .select('id')
-      //   .ilike('wallet_address', address)
-      //   .single();
-      // if (!userData) return;
-      // const { error } = await supabase
-      //   .from('activities')
-      //   .update({ is_read: true })
-      //   .eq('user_id', userData.id)
-      //   .eq('is_read', false);
+      console.log('🔔 Marking all as read for:', address);
+      
+      const { data: userData } = await supabase
+        .from('users')
+        .select('id')
+        .ilike('wallet_address', address)
+        .single();
+      
+      if (!userData) {
+        console.log('❌ No user found for address:', address);
+        return;
+      }
+
+      console.log('🔔 Updating activities for user_id:', userData.id);
+
+      const { error } = await supabase
+        .from('activities')
+        .update({ is_read: true })
+        .eq('user_id', userData.id)
+        .eq('is_read', false);
+      
+      if (error) {
+        console.error('❌ Error marking all as read:', error);
+        throw error;
+      }
+
+      console.log('✅ Successfully marked all as read');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user-activity', address] });
