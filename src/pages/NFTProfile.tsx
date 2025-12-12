@@ -133,12 +133,13 @@ export default function NFTProfile() {
       if (!collectionAddress) return null;
       
       // First try active marketplace listings (most accurate)
+      // Use same logic as useBlockchainCollectionStats - no listing_type filter
       const { data: listingData } = await supabase
         .from('marketplace_items')
         .select('price')
         .eq('contract_address', collectionAddress.toLowerCase())
         .eq('is_active', true)
-        .eq('listing_type', 'fixed')
+        .gt('price', 0)
         .order('price', { ascending: true })
         .limit(1);
       

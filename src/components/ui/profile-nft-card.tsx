@@ -74,12 +74,13 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
       if (!nft?.contract_address) return null;
       
       // First try active marketplace listings (most accurate)
+      // Use same logic as useBlockchainCollectionStats - no listing_type filter
       const { data: listingData } = await supabase
         .from('marketplace_items')
         .select('price')
         .eq('contract_address', nft.contract_address.toLowerCase())
         .eq('is_active', true)
-        .eq('listing_type', 'fixed')
+        .gt('price', 0)
         .order('price', { ascending: true })
         .limit(1);
       

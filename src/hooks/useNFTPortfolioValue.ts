@@ -75,25 +75,30 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
       }
       
       // Also get floor prices from active marketplace listings (most accurate)
+      // Use same logic as useBlockchainCollectionStats - no listing_type filter
       const { data: listingsData, error: listingsError } = await supabase
         .from('marketplace_items')
         .select('contract_address, price')
         .in('contract_address', uniqueCollections)
         .eq('is_active', true)
-        .eq('listing_type', 'fixed')
-        .order('price', { ascending: true });
+        .gt('price', 0);
       
       if (listingsError) {
         console.error('Error fetching marketplace floor prices:', listingsError);
       }
       
-      // Calculate floor prices from active listings
+      // Calculate floor prices from active listings - find MINIMUM price per collection
       const floorFromListings = new Map<string, number>();
       if (listingsData) {
         for (const item of listingsData) {
           const addr = item.contract_address?.toLowerCase();
-          if (addr && !floorFromListings.has(addr) && item.price) {
-            floorFromListings.set(addr, Number(item.price));
+          if (addr && item.price) {
+            const price = Number(item.price);
+            const existing = floorFromListings.get(addr);
+            // Keep the minimum price for each collection
+            if (!existing || price < existing) {
+              floorFromListings.set(addr, price);
+            }
           }
         }
       }
