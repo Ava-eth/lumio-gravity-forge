@@ -77,8 +77,8 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
       // Also get floor prices from active marketplace listings (most accurate)
       const { data: listingsData, error: listingsError } = await supabase
         .from('marketplace_items')
-        .select('collection_address, price')
-        .in('collection_address', uniqueCollections)
+        .select('contract_address, price')
+        .in('contract_address', uniqueCollections)
         .eq('is_active', true)
         .eq('listing_type', 'fixed')
         .order('price', { ascending: true });
@@ -91,7 +91,7 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
       const floorFromListings = new Map<string, number>();
       if (listingsData) {
         for (const item of listingsData) {
-          const addr = item.collection_address?.toLowerCase();
+          const addr = item.contract_address?.toLowerCase();
           if (addr && !floorFromListings.has(addr) && item.price) {
             floorFromListings.set(addr, Number(item.price));
           }

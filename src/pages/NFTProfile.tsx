@@ -136,7 +136,7 @@ export default function NFTProfile() {
       const { data: listingData } = await supabase
         .from('marketplace_items')
         .select('price')
-        .eq('collection_address', collectionAddress.toLowerCase())
+        .eq('contract_address', collectionAddress.toLowerCase())
         .eq('is_active', true)
         .eq('listing_type', 'fixed')
         .order('price', { ascending: true })
