@@ -15,6 +15,8 @@ import { useNFTLastSale } from "@/hooks/useNFTLastSale";
 import { useFloorPrice } from "@/hooks/useCollectionStatsHelper";
 import { parseEther, formatEther } from "viem";
 import { useWriteContract, useWaitForTransactionReceipt, useReadContract } from "wagmi";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from "@/config/contracts";
 import { gravityChain } from "@/config/wagmi";
 
@@ -62,9 +64,52 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
   // Fetch last sale price
   const { data: lastSale } = useNFTLastSale(nft?.contract_address || "", nft?.token_id?.toString() || "0");
 
-  // Fetch collection floor price
-  const { data: floorPriceData } = useFloorPrice(nft?.contract_address || "");
-  const floorPrice = floorPriceData ? Number(formatEther(floorPriceData)) : null;
+  // Fetch collection floor price - hybrid approach
+  const { data: onChainFloorPrice } = useFloorPrice(nft?.contract_address || "");
+  
+  // Fetch floor price from database (active listings + cache)
+  const { data: dbFloorPrice } = useQuery({
+    queryKey: ['card-floor-price-db', nft?.contract_address?.toLowerCase()],
+    queryFn: async () => {
+      if (!nft?.contract_address) return null;
+      
+      // First try active marketplace listings (most accurate)
+      const { data: listingData } = await supabase
+        .from('marketplace_items')
+        .select('price')
+        .eq('collection_address', nft.contract_address.toLowerCase())
+        .eq('is_active', true)
+        .eq('listing_type', 'fixed')
+        .order('price', { ascending: true })
+        .limit(1);
+      
+      if (listingData && listingData.length > 0 && listingData[0].price) {
+        return Number(listingData[0].price);
+      }
+      
+      // Fallback to floor price cache
+      const { data: cacheData } = await supabase
+        .from('collection_floor_price_cache')
+        .select('floor_price')
+        .eq('collection_address', nft.contract_address.toLowerCase())
+        .order('recorded_at', { ascending: false })
+        .limit(1);
+      
+      if (cacheData && cacheData.length > 0 && cacheData[0].floor_price) {
+        return Number(cacheData[0].floor_price);
+      }
+      
+      return null;
+    },
+    enabled: !!nft?.contract_address,
+    staleTime: 60000,
+  });
+  
+  // Use on-chain price if available, otherwise DB price
+  const onChainFloorFormatted = onChainFloorPrice ? Number(formatEther(onChainFloorPrice)) : null;
+  const floorPrice = (onChainFloorFormatted && onChainFloorFormatted > 0) 
+    ? onChainFloorFormatted 
+    : dbFloorPrice;
 
   // Early return if nft is not provided
   if (!nft) {

@@ -1,6 +1,7 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useReadContract, usePublicClient, useWriteContract } from "wagmi";
+import { useQuery } from "@tanstack/react-query";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { Navbar } from "@/components/layout/navbar";
@@ -122,13 +123,60 @@ export default function NFTProfile() {
     ? BigInt(currentOpenMarketListing.listId) 
     : undefined;
   
-  // Get collection floor price for value estimation
-  const { data: floorPriceData, isLoading: isLoadingFloorPrice } = useFloorPrice(collectionAddress);
-  const floorPrice = floorPriceData ? Number(formatEther(floorPriceData)) : null;
+  // Get collection floor price - hybrid approach: on-chain + database fallback
+  const { data: onChainFloorPrice } = useFloorPrice(collectionAddress);
+  
+  // Fetch floor price from database (active listings + cache)
+  const { data: dbFloorPrice } = useQuery({
+    queryKey: ['nft-floor-price-db', collectionAddress?.toLowerCase()],
+    queryFn: async () => {
+      if (!collectionAddress) return null;
+      
+      // First try active marketplace listings (most accurate)
+      const { data: listingData } = await supabase
+        .from('marketplace_items')
+        .select('price')
+        .eq('collection_address', collectionAddress.toLowerCase())
+        .eq('is_active', true)
+        .eq('listing_type', 'fixed')
+        .order('price', { ascending: true })
+        .limit(1);
+      
+      if (listingData && listingData.length > 0 && listingData[0].price) {
+        console.log('NFTProfile - Floor from active listings:', listingData[0].price);
+        return Number(listingData[0].price);
+      }
+      
+      // Fallback to floor price cache
+      const { data: cacheData } = await supabase
+        .from('collection_floor_price_cache')
+        .select('floor_price')
+        .eq('collection_address', collectionAddress.toLowerCase())
+        .order('recorded_at', { ascending: false })
+        .limit(1);
+      
+      if (cacheData && cacheData.length > 0 && cacheData[0].floor_price) {
+        console.log('NFTProfile - Floor from cache:', cacheData[0].floor_price);
+        return Number(cacheData[0].floor_price);
+      }
+      
+      return null;
+    },
+    enabled: !!collectionAddress,
+    staleTime: 30000,
+  });
+  
+  // Use on-chain price if available, otherwise DB price
+  const onChainFloorFormatted = onChainFloorPrice ? Number(formatEther(onChainFloorPrice)) : null;
+  const floorPrice = (onChainFloorFormatted && onChainFloorFormatted > 0) 
+    ? onChainFloorFormatted 
+    : dbFloorPrice;
   
   console.log("NFTProfile - collectionAddress:", collectionAddress);
-  console.log("NFTProfile - floorPriceData (raw):", floorPriceData?.toString());
-  console.log("NFTProfile - floorPrice (formatted):", floorPrice);
+  console.log("NFTProfile - onChainFloorPrice (raw):", onChainFloorPrice?.toString());
+  console.log("NFTProfile - onChainFloorFormatted:", onChainFloorFormatted);
+  console.log("NFTProfile - dbFloorPrice:", dbFloorPrice);
+  console.log("NFTProfile - floorPrice (final):", floorPrice);
   console.log("NFTProfile - isLumioCollection:", isLumioCollection);
   console.log("NFTProfile - externalMarketplaceListing:", externalMarketplaceListing);
   console.log("NFTProfile - currentOpenMarketListing:", currentOpenMarketListing);
