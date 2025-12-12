@@ -14,29 +14,31 @@ interface PortfolioValueResult {
 /**
  * Calculate total NFT portfolio value based on floor prices
  * Uses a hybrid approach: on-chain stats helper + database floor price cache
+ * Uses the same data source as the profile (nft_enriched_view) for consistency
  */
 export function useNFTPortfolioValue(walletAddress: string | undefined): PortfolioValueResult {
-  // Step 1: Get all NFTs owned by the wallet with their collection addresses
+  // Step 1: Get all NFTs owned by the wallet - use same source as profile
   const { data: nftsData, isLoading: isLoadingNFTs } = useQuery({
-    queryKey: ['portfolio-nfts', walletAddress],
+    queryKey: ['portfolio-nfts', walletAddress?.toLowerCase()],
     queryFn: async () => {
       if (!walletAddress) return [];
       
+      // Use nft_enriched_view like the profile does for consistency
       const { data, error } = await supabase
-        .from('nft_metadata')
+        .from('nft_enriched_view')
         .select('collection_address, token_id')
-        .ilike('owner_address', walletAddress);
+        .eq('owner_address', walletAddress.toLowerCase());
       
       if (error) {
         console.error('Error fetching NFTs for portfolio:', error);
         return [];
       }
       
-      console.log('📊 Portfolio NFTs found:', data?.length || 0);
+      console.log('📊 Portfolio NFTs found:', data?.length || 0, 'for wallet', walletAddress.toLowerCase());
       return data || [];
     },
     enabled: !!walletAddress,
-    staleTime: 60000, // 1 minute
+    staleTime: 30000, // 30 seconds - sync with profile refresh
   });
 
   // Step 2: Get unique collection addresses
@@ -56,27 +58,71 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
     },
   });
 
-  // Step 3b: Fetch floor prices from database cache (fallback/supplement)
+  // Step 3b: Fetch floor prices from database - both cache and active marketplace items
   const { data: dbFloorPrices, isLoading: isLoadingDbPrices } = useQuery({
     queryKey: ['portfolio-db-floor-prices', uniqueCollections.join(',')],
     queryFn: async () => {
       if (uniqueCollections.length === 0) return [];
       
-      const { data, error } = await supabase
+      // Try cache first
+      const { data: cacheData, error: cacheError } = await supabase
         .from('collection_floor_price_cache')
         .select('collection_address, floor_price')
         .in('collection_address', uniqueCollections);
       
-      if (error) {
-        console.error('Error fetching DB floor prices:', error);
-        return [];
+      if (cacheError) {
+        console.error('Error fetching DB floor price cache:', cacheError);
       }
       
-      console.log('📊 DB floor prices found:', data?.length || 0);
-      return data || [];
+      // Also get floor prices from active marketplace listings (most accurate)
+      const { data: listingsData, error: listingsError } = await supabase
+        .from('marketplace_items')
+        .select('collection_address, price')
+        .in('collection_address', uniqueCollections)
+        .eq('is_active', true)
+        .eq('listing_type', 'fixed')
+        .order('price', { ascending: true });
+      
+      if (listingsError) {
+        console.error('Error fetching marketplace floor prices:', listingsError);
+      }
+      
+      // Calculate floor prices from active listings
+      const floorFromListings = new Map<string, number>();
+      if (listingsData) {
+        for (const item of listingsData) {
+          const addr = item.collection_address?.toLowerCase();
+          if (addr && !floorFromListings.has(addr) && item.price) {
+            floorFromListings.set(addr, Number(item.price));
+          }
+        }
+      }
+      
+      // Combine both sources, preferring active listings
+      const result: { collection_address: string; floor_price: number }[] = [];
+      
+      // Add floor prices from active listings
+      for (const [addr, price] of floorFromListings) {
+        result.push({ collection_address: addr, floor_price: price });
+        console.log(`📊 Floor from listings: ${addr.slice(0, 10)}... = ${price} G`);
+      }
+      
+      // Add cache prices for collections without listings
+      if (cacheData) {
+        for (const cached of cacheData) {
+          const addr = cached.collection_address?.toLowerCase();
+          if (addr && !floorFromListings.has(addr) && cached.floor_price) {
+            result.push({ collection_address: addr, floor_price: Number(cached.floor_price) });
+            console.log(`📊 Floor from cache: ${addr.slice(0, 10)}... = ${cached.floor_price} G`);
+          }
+        }
+      }
+      
+      console.log('📊 Total DB floor prices found:', result.length);
+      return result;
     },
     enabled: uniqueCollections.length > 0,
-    staleTime: 60000,
+    staleTime: 30000,
   });
 
   // Step 4: Calculate portfolio value using combined floor price sources
@@ -84,33 +130,41 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
   const hasDbPrices = !!dbFloorPrices && dbFloorPrices.length > 0;
   
   const portfolioData = useQuery({
-    queryKey: ['portfolio-value-calc', walletAddress, nftsData?.length || 0, hasOnChainStats, hasDbPrices],
+    queryKey: ['portfolio-value-calc', walletAddress?.toLowerCase(), nftsData?.length || 0, hasOnChainStats, hasDbPrices],
     queryFn: async () => {
+      console.log('📊 Calculating portfolio value...');
+      console.log('📊 NFTs data:', nftsData?.length || 0);
+      console.log('📊 On-chain stats available:', hasOnChainStats);
+      console.log('📊 DB prices available:', hasDbPrices);
+      
       if (!nftsData || nftsData.length === 0) {
+        console.log('📊 No NFTs found, returning 0');
         return { totalValue: 0, nftCount: 0, collectionsWithValue: 0 };
       }
 
       // Create a map of collection address -> floor price (in wei as bigint)
       const floorPriceMap = new Map<string, bigint>();
       
-      // First, add on-chain floor prices
-      if (Array.isArray(allCollectionStats)) {
-        for (const stats of allCollectionStats) {
-          if (stats.collectionAddress && stats.floorPrice && stats.floorPrice > BigInt(0)) {
-            floorPriceMap.set(stats.collectionAddress.toLowerCase(), stats.floorPrice);
+      // First, add DB floor prices (from active listings - most accurate)
+      if (dbFloorPrices) {
+        for (const dbPrice of dbFloorPrices) {
+          const addr = dbPrice.collection_address?.toLowerCase();
+          if (addr && dbPrice.floor_price && Number(dbPrice.floor_price) > 0) {
+            // Convert decimal G to wei (multiply by 1e18)
+            const priceInWei = BigInt(Math.floor(Number(dbPrice.floor_price) * 1e18));
+            floorPriceMap.set(addr, priceInWei);
+            console.log(`📊 DB floor price: ${addr.slice(0, 10)}... = ${dbPrice.floor_price} G`);
           }
         }
       }
       
-      // Then, fill in missing prices from database (DB prices are in decimal G tokens)
-      if (dbFloorPrices) {
-        for (const dbPrice of dbFloorPrices) {
-          const addr = dbPrice.collection_address?.toLowerCase();
-          // Only use DB price if we don't have an on-chain price
-          if (addr && !floorPriceMap.has(addr) && dbPrice.floor_price && Number(dbPrice.floor_price) > 0) {
-            // Convert decimal G to wei (multiply by 1e18)
-            const priceInWei = BigInt(Math.floor(Number(dbPrice.floor_price) * 1e18));
-            floorPriceMap.set(addr, priceInWei);
+      // Then, fill in from on-chain stats (for collections not in DB)
+      if (Array.isArray(allCollectionStats)) {
+        for (const stats of allCollectionStats) {
+          const addr = stats.collectionAddress?.toLowerCase();
+          if (addr && !floorPriceMap.has(addr) && stats.floorPrice && stats.floorPrice > BigInt(0)) {
+            floorPriceMap.set(addr, stats.floorPrice);
+            console.log(`📊 On-chain floor price: ${addr.slice(0, 10)}... = ${formatEther(stats.floorPrice)} G`);
           }
         }
       }
@@ -125,6 +179,11 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
           nftCountPerCollection.set(addr, (nftCountPerCollection.get(addr) || 0) + 1);
         }
       }
+      
+      console.log('📊 Collections owned:', nftCountPerCollection.size);
+      for (const [addr, count] of nftCountPerCollection) {
+        console.log(`📊   ${addr.slice(0, 10)}...: ${count} NFTs`);
+      }
 
       // Calculate total value
       let totalValueWei = BigInt(0);
@@ -133,14 +192,19 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
       for (const [collectionAddr, count] of nftCountPerCollection) {
         const floorPriceWei = floorPriceMap.get(collectionAddr);
         if (floorPriceWei && floorPriceWei > BigInt(0)) {
-          totalValueWei += floorPriceWei * BigInt(count);
+          const collectionValue = floorPriceWei * BigInt(count);
+          totalValueWei += collectionValue;
           collectionsWithValue++;
-          console.log(`📊 Collection ${collectionAddr.slice(0, 8)}...: ${count} NFTs × ${formatEther(floorPriceWei)} G`);
+          console.log(`📊 ✓ ${collectionAddr.slice(0, 10)}...: ${count} NFTs × ${formatEther(floorPriceWei)} G = ${formatEther(collectionValue)} G`);
+        } else {
+          console.log(`📊 ✗ ${collectionAddr.slice(0, 10)}...: ${count} NFTs - NO FLOOR PRICE`);
         }
       }
 
       const totalValue = Number(formatEther(totalValueWei));
-      console.log('📊 Total portfolio value:', totalValue, 'G');
+      console.log('📊 ═══════════════════════════════════');
+      console.log('📊 TOTAL PORTFOLIO VALUE:', totalValue.toFixed(2), 'G');
+      console.log('📊 ═══════════════════════════════════');
 
       return {
         totalValue,
@@ -148,7 +212,7 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
         collectionsWithValue,
       };
     },
-    enabled: !!nftsData && nftsData.length > 0 && (hasOnChainStats || hasDbPrices),
+    enabled: !!nftsData && nftsData.length > 0,
     staleTime: 30000,
   });
 
