@@ -13,7 +13,7 @@ interface PortfolioValueResult {
 
 /**
  * Calculate total NFT portfolio value based on floor prices
- * Uses floor prices from the stats helper contract for accurate valuations
+ * Uses a hybrid approach: on-chain stats helper + database floor price cache
  */
 export function useNFTPortfolioValue(walletAddress: string | undefined): PortfolioValueResult {
   // Step 1: Get all NFTs owned by the wallet with their collection addresses
@@ -32,6 +32,7 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
         return [];
       }
       
+      console.log('📊 Portfolio NFTs found:', data?.length || 0);
       return data || [];
     },
     enabled: !!walletAddress,
@@ -43,8 +44,8 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
     ? [...new Set(nftsData.map(n => n.collection_address?.toLowerCase()).filter(Boolean))]
     : [];
 
-  // Step 3: Fetch floor prices for all collections from the stats helper
-  const { data: allCollectionStats, isLoading: isLoadingStats } = useReadContract({
+  // Step 3a: Fetch floor prices from on-chain stats helper
+  const { data: allCollectionStats, isLoading: isLoadingOnChainStats } = useReadContract({
     address: STATS_HELPER_ADDRESS,
     abi: STATS_HELPER_ABI,
     functionName: 'getAllCollectionStats',
@@ -55,29 +56,66 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
     },
   });
 
-  // Step 4: Calculate portfolio value
-  // Note: Don't include allCollectionStats directly in queryKey as it contains BigInt values
-  // Use a boolean flag instead to track if stats are available
-  const hasStats = !!allCollectionStats && Array.isArray(allCollectionStats) && allCollectionStats.length > 0;
+  // Step 3b: Fetch floor prices from database cache (fallback/supplement)
+  const { data: dbFloorPrices, isLoading: isLoadingDbPrices } = useQuery({
+    queryKey: ['portfolio-db-floor-prices', uniqueCollections.join(',')],
+    queryFn: async () => {
+      if (uniqueCollections.length === 0) return [];
+      
+      const { data, error } = await supabase
+        .from('collection_floor_price_cache')
+        .select('collection_address, floor_price')
+        .in('collection_address', uniqueCollections);
+      
+      if (error) {
+        console.error('Error fetching DB floor prices:', error);
+        return [];
+      }
+      
+      console.log('📊 DB floor prices found:', data?.length || 0);
+      return data || [];
+    },
+    enabled: uniqueCollections.length > 0,
+    staleTime: 60000,
+  });
+
+  // Step 4: Calculate portfolio value using combined floor price sources
+  const hasOnChainStats = !!allCollectionStats && Array.isArray(allCollectionStats) && allCollectionStats.length > 0;
+  const hasDbPrices = !!dbFloorPrices && dbFloorPrices.length > 0;
   
   const portfolioData = useQuery({
-    queryKey: ['portfolio-value-calc', walletAddress, nftsData?.length || 0, hasStats],
+    queryKey: ['portfolio-value-calc', walletAddress, nftsData?.length || 0, hasOnChainStats, hasDbPrices],
     queryFn: async () => {
-      if (!nftsData || nftsData.length === 0 || !allCollectionStats) {
+      if (!nftsData || nftsData.length === 0) {
         return { totalValue: 0, nftCount: 0, collectionsWithValue: 0 };
       }
 
-      // Create a map of collection address -> floor price
+      // Create a map of collection address -> floor price (in wei as bigint)
       const floorPriceMap = new Map<string, bigint>();
       
-      // allCollectionStats is an array of collection stats
+      // First, add on-chain floor prices
       if (Array.isArray(allCollectionStats)) {
         for (const stats of allCollectionStats) {
-          if (stats.collectionAddress && stats.floorPrice) {
+          if (stats.collectionAddress && stats.floorPrice && stats.floorPrice > BigInt(0)) {
             floorPriceMap.set(stats.collectionAddress.toLowerCase(), stats.floorPrice);
           }
         }
       }
+      
+      // Then, fill in missing prices from database (DB prices are in decimal G tokens)
+      if (dbFloorPrices) {
+        for (const dbPrice of dbFloorPrices) {
+          const addr = dbPrice.collection_address?.toLowerCase();
+          // Only use DB price if we don't have an on-chain price
+          if (addr && !floorPriceMap.has(addr) && dbPrice.floor_price && Number(dbPrice.floor_price) > 0) {
+            // Convert decimal G to wei (multiply by 1e18)
+            const priceInWei = BigInt(Math.floor(Number(dbPrice.floor_price) * 1e18));
+            floorPriceMap.set(addr, priceInWei);
+          }
+        }
+      }
+
+      console.log('📊 Floor price map size:', floorPriceMap.size);
 
       // Count NFTs per collection
       const nftCountPerCollection = new Map<string, number>();
@@ -97,10 +135,12 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
         if (floorPriceWei && floorPriceWei > BigInt(0)) {
           totalValueWei += floorPriceWei * BigInt(count);
           collectionsWithValue++;
+          console.log(`📊 Collection ${collectionAddr.slice(0, 8)}...: ${count} NFTs × ${formatEther(floorPriceWei)} G`);
         }
       }
 
       const totalValue = Number(formatEther(totalValueWei));
+      console.log('📊 Total portfolio value:', totalValue, 'G');
 
       return {
         totalValue,
@@ -108,7 +148,7 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
         collectionsWithValue,
       };
     },
-    enabled: !!nftsData && nftsData.length > 0 && !!allCollectionStats,
+    enabled: !!nftsData && nftsData.length > 0 && (hasOnChainStats || hasDbPrices),
     staleTime: 30000,
   });
 
@@ -116,6 +156,6 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
     totalValue: portfolioData.data?.totalValue || 0,
     nftCount: portfolioData.data?.nftCount || nftsData?.length || 0,
     collectionsWithValue: portfolioData.data?.collectionsWithValue || 0,
-    isLoading: isLoadingNFTs || isLoadingStats || portfolioData.isLoading,
+    isLoading: isLoadingNFTs || isLoadingOnChainStats || isLoadingDbPrices || portfolioData.isLoading,
   };
 }
