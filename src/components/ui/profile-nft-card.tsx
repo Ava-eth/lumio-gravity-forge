@@ -106,10 +106,16 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
     staleTime: 60000,
   });
   
-  // Use on-chain price if available, otherwise DB price
-  const onChainFloorFormatted = onChainFloorPrice ? Number(formatEther(onChainFloorPrice)) : null;
-  const floorPrice = (onChainFloorFormatted && onChainFloorFormatted > 0) 
-    ? onChainFloorFormatted 
+  // Use on-chain price ALWAYS if the query succeeded (even if 0 means no listings)
+  // Only fallback to DB if on-chain query failed/is undefined
+  const onChainFloorFormatted = onChainFloorPrice !== undefined 
+    ? Number(formatEther(onChainFloorPrice)) 
+    : null;
+  
+  // On-chain is authoritative - if it returns 0, that means no active listings
+  // Only use DB if on-chain query hasn't returned yet
+  const floorPrice = onChainFloorFormatted !== null 
+    ? (onChainFloorFormatted > 0 ? onChainFloorFormatted : null)
     : dbFloorPrice;
 
   // Early return if nft is not provided
