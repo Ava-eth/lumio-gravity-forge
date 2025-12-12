@@ -150,26 +150,27 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
       // Create a map of collection address -> floor price (in wei as bigint)
       const floorPriceMap = new Map<string, bigint>();
       
-      // First, add DB floor prices (from active listings - most accurate)
-      if (dbFloorPrices) {
-        for (const dbPrice of dbFloorPrices) {
-          const addr = dbPrice.collection_address?.toLowerCase();
-          if (addr && dbPrice.floor_price && Number(dbPrice.floor_price) > 0) {
-            // Convert decimal G to wei (multiply by 1e18)
-            const priceInWei = BigInt(Math.floor(Number(dbPrice.floor_price) * 1e18));
-            floorPriceMap.set(addr, priceInWei);
-            console.log(`📊 DB floor price: ${addr.slice(0, 10)}... = ${dbPrice.floor_price} G`);
+      // PRIORITY 1: On-chain stats are authoritative (always accurate)
+      if (Array.isArray(allCollectionStats)) {
+        for (const stats of allCollectionStats) {
+          const addr = stats.collectionAddress?.toLowerCase();
+          if (addr && stats.floorPrice && stats.floorPrice > BigInt(0)) {
+            floorPriceMap.set(addr, stats.floorPrice);
+            console.log(`📊 On-chain floor price: ${addr.slice(0, 10)}... = ${formatEther(stats.floorPrice)} G`);
           }
         }
       }
       
-      // Then, fill in from on-chain stats (for collections not in DB)
-      if (Array.isArray(allCollectionStats)) {
-        for (const stats of allCollectionStats) {
-          const addr = stats.collectionAddress?.toLowerCase();
-          if (addr && !floorPriceMap.has(addr) && stats.floorPrice && stats.floorPrice > BigInt(0)) {
-            floorPriceMap.set(addr, stats.floorPrice);
-            console.log(`📊 On-chain floor price: ${addr.slice(0, 10)}... = ${formatEther(stats.floorPrice)} G`);
+      // PRIORITY 2: Only use DB prices for collections NOT in on-chain stats
+      // (external collections that aren't tracked by stats helper)
+      if (dbFloorPrices) {
+        for (const dbPrice of dbFloorPrices) {
+          const addr = dbPrice.collection_address?.toLowerCase();
+          if (addr && !floorPriceMap.has(addr) && dbPrice.floor_price && Number(dbPrice.floor_price) > 0) {
+            // Convert decimal G to wei (multiply by 1e18)
+            const priceInWei = BigInt(Math.floor(Number(dbPrice.floor_price) * 1e18));
+            floorPriceMap.set(addr, priceInWei);
+            console.log(`📊 DB floor price (external collection): ${addr.slice(0, 10)}... = ${dbPrice.floor_price} G`);
           }
         }
       }
