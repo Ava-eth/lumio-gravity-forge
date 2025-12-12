@@ -54,7 +54,7 @@ export const useUserNFTsEnrichedFast = (walletAddress: string | undefined) => {
       // Query the optimized view - single database query with all data
       const { data, error } = await supabase
         .from('nft_enriched_view')
-        .select('collection_address, token_id, name, description, image_url, attributes, owner_address, nft_price, marketplace_id, marketplace_price, listing_type, listing_status, marketplace_seller, marketplace_is_active, marketplace_tx_hash, marketplace_block, has_active_listing, effective_price, created_at')
+        .select('collection_address, token_id, name, description, image_url, attributes, owner_address, nft_price, marketplace_id, marketplace_price, listing_type, listing_status, seller_address, marketplace_is_active, marketplace_tx_hash, marketplace_block, has_active_listing, effective_price, created_at, is_listed')
         .eq('owner_address', walletAddress.toLowerCase())
         .order('created_at', { ascending: false });
 
@@ -66,7 +66,7 @@ export const useUserNFTsEnrichedFast = (walletAddress: string | undefined) => {
       console.log(`✅ Fast query complete: ${data?.length || 0} NFTs with marketplace data`);
 
       // Transform to match expected format
-      const enrichedNFTs: EnrichedNFTFast[] = (data || []).map(nft => ({
+      const enrichedNFTs: EnrichedNFTFast[] = (data || []).map((nft: any) => ({
         ...nft,
         // Ensure nft_price is string (view may return number)
         nft_price: nft.nft_price != null ? String(nft.nft_price) : null,
@@ -127,7 +127,7 @@ export const useUserListedNFTsFast = (walletAddress: string | undefined) => {
 
       const { data, error } = await supabase
         .from('nft_enriched_view')
-        .select('collection_address, token_id, name, description, image_url, attributes, owner_address, marketplace_price, listing_type, listing_status, marketplace_seller, has_active_listing, effective_price, created_at')
+        .select('collection_address, token_id, name, description, image_url, attributes, owner_address, marketplace_price, listing_type, listing_status, seller_address, has_active_listing, effective_price, created_at')
         .eq('owner_address', walletAddress.toLowerCase())
         .eq('has_active_listing', true)
         .order('created_at', { ascending: false });
