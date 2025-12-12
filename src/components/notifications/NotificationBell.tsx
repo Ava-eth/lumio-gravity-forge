@@ -53,6 +53,7 @@ export function NotificationBell() {
       auction_won: "🏆",
       auction_outbid: "⚠️",
       offer_received: "💌",
+      offer_made: "📨",
       offer_accepted: "✅",
       transfer: "📦",
       mint: "✨",

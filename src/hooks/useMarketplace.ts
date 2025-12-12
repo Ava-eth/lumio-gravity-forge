@@ -985,10 +985,10 @@ export const useMarketplace = () => {
           .eq('wallet_address', address.toLowerCase())
           .single()
         
-        // Record for offerer's history
+        // Record for offerer's own activity history (they made an offer)
         await supabase.from('activities').insert({
           user_id: offererData?.id,
-          activity_type: 'offer_received',
+          activity_type: 'offer_made',
           from_address: address.toLowerCase(),
           collection_address: collectionAddress.toLowerCase(),
           token_id: Number(tokenId),
