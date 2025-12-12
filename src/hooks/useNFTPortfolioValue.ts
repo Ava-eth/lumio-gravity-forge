@@ -56,8 +56,12 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
   });
 
   // Step 4: Calculate portfolio value
+  // Note: Don't include allCollectionStats directly in queryKey as it contains BigInt values
+  // Use a boolean flag instead to track if stats are available
+  const hasStats = !!allCollectionStats && Array.isArray(allCollectionStats) && allCollectionStats.length > 0;
+  
   const portfolioData = useQuery({
-    queryKey: ['portfolio-value-calc', walletAddress, nftsData?.length, allCollectionStats],
+    queryKey: ['portfolio-value-calc', walletAddress, nftsData?.length || 0, hasStats],
     queryFn: async () => {
       if (!nftsData || nftsData.length === 0 || !allCollectionStats) {
         return { totalValue: 0, nftCount: 0, collectionsWithValue: 0 };
