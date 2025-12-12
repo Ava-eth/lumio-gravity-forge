@@ -126,6 +126,9 @@ export default function NFTProfile() {
   const { data: floorPriceData, isLoading: isLoadingFloorPrice } = useFloorPrice(collectionAddress);
   const floorPrice = floorPriceData ? Number(formatEther(floorPriceData)) : null;
   
+  console.log("NFTProfile - collectionAddress:", collectionAddress);
+  console.log("NFTProfile - floorPriceData (raw):", floorPriceData?.toString());
+  console.log("NFTProfile - floorPrice (formatted):", floorPrice);
   console.log("NFTProfile - isLumioCollection:", isLumioCollection);
   console.log("NFTProfile - externalMarketplaceListing:", externalMarketplaceListing);
   console.log("NFTProfile - currentOpenMarketListing:", currentOpenMarketListing);
