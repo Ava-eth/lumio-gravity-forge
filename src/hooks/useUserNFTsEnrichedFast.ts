@@ -54,7 +54,7 @@ export const useUserNFTsEnrichedFast = (walletAddress: string | undefined) => {
       // Query the optimized view - single database query with all data
       const { data, error } = await supabase
         .from('nft_enriched_view')
-        .select('*')
+        .select('collection_address, token_id, name, description, image_url, attributes, owner_address, nft_price, marketplace_id, marketplace_price, listing_type, listing_status, marketplace_seller, marketplace_is_active, marketplace_tx_hash, marketplace_block, has_active_listing, effective_price, created_at')
         .eq('owner_address', walletAddress.toLowerCase())
         .order('created_at', { ascending: false });
 
@@ -103,7 +103,7 @@ export const useUserUnlistedNFTsFast = (walletAddress: string | undefined) => {
 
       const { data, error } = await supabase
         .from('nft_enriched_view')
-        .select('*')
+        .select('collection_address, token_id, name, description, image_url, attributes, owner_address, nft_price, has_active_listing, created_at')
         .eq('owner_address', walletAddress.toLowerCase())
         .eq('has_active_listing', false)
         .order('created_at', { ascending: false });
@@ -127,7 +127,7 @@ export const useUserListedNFTsFast = (walletAddress: string | undefined) => {
 
       const { data, error } = await supabase
         .from('nft_enriched_view')
-        .select('*')
+        .select('collection_address, token_id, name, description, image_url, attributes, owner_address, marketplace_price, listing_type, listing_status, marketplace_seller, has_active_listing, effective_price, created_at')
         .eq('owner_address', walletAddress.toLowerCase())
         .eq('has_active_listing', true)
         .order('created_at', { ascending: false });

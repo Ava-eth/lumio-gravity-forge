@@ -62,7 +62,7 @@ export function useActivity() {
       // Fetch activities with NFT and collection details
       const { data, error } = await supabase
         .from('activities')
-        .select('*')
+        .select('id, user_id, nft_id, collection_id, activity_type, from_address, to_address, price, currency, transaction_hash, created_at, nft_name, collection_name, user_display_name, user_wallet, nft_image_url, collection_address, token_id, buyer_address, seller_address, title, message, is_read')
         .eq('user_id', userData.id)
         .order('created_at', { ascending: false })
         .limit(50);
@@ -125,6 +125,7 @@ export function useActivity() {
     console.log('🔴 Setting up real-time activity listener for:', address);
 
     let cleanup: (() => void) | undefined;
+    let currentUserId: string | null = null;
 
     // Get user_id first
     const getUserId = async () => {
@@ -139,6 +140,8 @@ export function useActivity() {
         return;
       }
 
+      currentUserId = userData.id;
+
       // Subscribe to activities where this user is the actor
       // IMPORTANT: Each user gets their own unique channel to prevent cross-user notifications
       const channelName = `user-activities-${userData.id}`;
@@ -150,9 +153,23 @@ export function useActivity() {
           event: 'INSERT',
           schema: 'public',
           table: 'activities',
-          filter: `user_id=eq.${userData.id}`  // ✅ Filter by user_id
+          filter: `user_id=eq.${userData.id}`  // Server-side filter
         }, (payload) => {
-          console.log('🔴 New activity detected for user:', userData.id, payload);
+          // CRITICAL FIX: Double-check user_id client-side
+          // Supabase Realtime applies RLS first, then filter. If RLS is permissive,
+          // events for other users might slip through. This is our safety net.
+          const newActivity = payload.new as any;
+          
+          if (newActivity.user_id !== currentUserId) {
+            console.log('🔴 BLOCKED: Received activity for wrong user:', {
+              expected: currentUserId,
+              received: newActivity.user_id,
+              type: newActivity.activity_type
+            });
+            return; // Don't invalidate queries for activities that aren't ours
+          }
+          
+          console.log('🔴 ✅ New activity detected for current user:', userData.id, payload);
           queryClient.invalidateQueries({ queryKey: ['user-activity', address] });
           queryClient.invalidateQueries({ queryKey: ['unread-activity-count', address] });
         })
