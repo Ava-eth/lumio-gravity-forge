@@ -77,7 +77,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
       const { data: listingData } = await supabase
         .from('marketplace_items')
         .select('price')
-        .eq('collection_address', nft.contract_address.toLowerCase())
+        .eq('contract_address', nft.contract_address.toLowerCase())
         .eq('is_active', true)
         .eq('listing_type', 'fixed')
         .order('price', { ascending: true })
