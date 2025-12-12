@@ -22,6 +22,11 @@ export interface Activity {
   token_id?: number;
   buyer_address?: string;
   seller_address?: string;
+  // Additional fields for notifications
+  is_read?: boolean;
+  title?: string;
+  message?: string;
+  user_display_name?: string;
 }
 
 export function useActivity() {
