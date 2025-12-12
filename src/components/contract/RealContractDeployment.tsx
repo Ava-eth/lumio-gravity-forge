@@ -590,29 +590,6 @@ const { data: deployedCollections, refetch } = useReadContract({
           </div>
         </div>
 
-        <div className="bg-muted p-4 rounded-lg">
-          <h4 className="font-medium mb-2 flex items-center gap-2">
-            <Settings className="w-4 h-4" />
-            Deployment Summary
-          </h4>
-          <div className="space-y-1 text-sm text-muted-foreground">
-            <p>• Network: Gravity Chain (Chain ID: {gravityChain.id})</p>
-            <p>• Total Fee: {totalFee}G ({deploymentFee}G deployment + {collectionFee}G collection)</p>
-            <p>• Treasury: {treasuryAddress || 'Loading...'}</p>
-            <p>• Current Network: {chain?.name || 'Unknown'} (ID: {chain?.id || 'N/A'})</p>
-            <p>• Gas Fees: Additional G tokens (paid to Gravity network)</p>
-            <p>• Contract Type: ERC-721 Collection</p>
-            <p>• Currency: G Tokens for all transactions</p>
-            <p>• Features Enabled: {[
-              contractData.enablePublicMinting && "Public Minting",
-              contractData.enableWhitelist && "Whitelist",
-              contractData.enableOwnerMinting && "Owner Minting",
-              contractData.enablePriceUpdates && "Price Updates",
-              contractData.enableWithdrawals && "Withdrawals"
-            ].filter(Boolean).join(", ") || "None"}</p>
-          </div>
-        </div>
-
         {/* Galxe Passport Warning */}
         {!passportData?.verified && (
           <div className="bg-red-50 border border-red-200 p-4 rounded-lg">
@@ -691,19 +668,19 @@ const { data: deployedCollections, refetch } = useReadContract({
               ) : chain?.id !== gravityChain.id ? (
                 <>
                   <Rocket className="w-4 h-4 mr-2" />
-                  Switch to Gravity & Deploy (1000G + gas)
+                  Switch to Gravity & Deploy (1500G + gas)
                 </>
               ) : (
                 <>
                   <Rocket className="w-4 h-4 mr-2" />
-                  Deploy NFT Collection (1000G + gas)
+                  Deploy NFT Collection (1500G + gas)
                 </>
               )}
             </Button>
           )}
           
           <p className="text-xs text-center text-muted-foreground">
-            Platform fee: 1000G • Gas fees additional • All fees paid in G tokens
+            Platform fee: 1500G • Gas fees additional • All fees paid in G tokens
           </p>
         </div>
 
