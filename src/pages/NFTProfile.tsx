@@ -14,10 +14,11 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Share2, ShoppingCart, ExternalLink, Heart, DollarSign, Tag, Users, Clock } from "lucide-react";
+import { ArrowLeft, Share2, ShoppingCart, ExternalLink, Heart, DollarSign, Tag, Users, Clock, TrendingDown } from "lucide-react";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
 import { useIsLumioCollection } from "@/hooks/useIsLumioCollection";
+import { useFloorPrice } from "@/hooks/useCollectionStatsHelper";
 import { useWallet } from "@/hooks/useWallet";
 import { useMarketplaceListing } from "@/hooks/useMarketplaceListings";
 import { useToast } from "@/hooks/use-toast";
@@ -120,6 +121,10 @@ export default function NFTProfile() {
   const openMarketListId = currentOpenMarketListing?.listId !== undefined 
     ? BigInt(currentOpenMarketListing.listId) 
     : undefined;
+  
+  // Get collection floor price for value estimation
+  const { data: floorPriceData, isLoading: isLoadingFloorPrice } = useFloorPrice(collectionAddress);
+  const floorPrice = floorPriceData ? Number(formatEther(floorPriceData)) : null;
   
   console.log("NFTProfile - isLumioCollection:", isLumioCollection);
   console.log("NFTProfile - externalMarketplaceListing:", externalMarketplaceListing);
@@ -691,6 +696,22 @@ export default function NFTProfile() {
                       <Clock className="w-3 h-3" />
                       {new Date(lastSale.soldAt).toLocaleDateString()}
                     </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Collection Floor Price */}
+              {floorPrice !== null && floorPrice > 0 && (
+                <div className="flex items-center gap-2 p-3 bg-gradient-to-r from-blue-500/10 to-purple-500/10 rounded-lg border border-blue-500/20">
+                  <TrendingDown className="w-4 h-4 text-blue-400" />
+                  <div>
+                    <p className="text-xs text-muted-foreground">Collection Floor</p>
+                    <p className="font-semibold text-blue-400">
+                      {floorPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })} G
+                    </p>
+                  </div>
+                  <div className="ml-auto text-right">
+                    <p className="text-xs text-muted-foreground">Est. Value</p>
                   </div>
                 </div>
               )}

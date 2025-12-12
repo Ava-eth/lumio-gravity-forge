@@ -6,13 +6,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { DollarSign, Trash2, Tag } from "lucide-react";
+import { DollarSign, Trash2, Tag, TrendingDown } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { useWallet } from "@/hooks/useWallet";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { useNFTLastSale } from "@/hooks/useNFTLastSale";
-import { parseEther } from "viem";
+import { useFloorPrice } from "@/hooks/useCollectionStatsHelper";
+import { parseEther, formatEther } from "viem";
 import { useWriteContract, useWaitForTransactionReceipt, useReadContract } from "wagmi";
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from "@/config/contracts";
 import { gravityChain } from "@/config/wagmi";
@@ -60,6 +61,10 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
 
   // Fetch last sale price
   const { data: lastSale } = useNFTLastSale(nft?.contract_address || "", nft?.token_id?.toString() || "0");
+
+  // Fetch collection floor price
+  const { data: floorPriceData } = useFloorPrice(nft?.contract_address || "");
+  const floorPrice = floorPriceData ? Number(formatEther(floorPriceData)) : null;
 
   // Early return if nft is not provided
   if (!nft) {
@@ -292,6 +297,14 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
               <Tag className="w-3 h-3 text-gray-400" />
               <span className="text-xs text-gray-300">
                 Last sold: {lastSale.price.toLocaleString()} {lastSale.currency}
+              </span>
+            </div>
+          )}
+          {floorPrice !== null && floorPrice > 0 && (
+            <div className="flex items-center gap-1 mt-1">
+              <TrendingDown className="w-3 h-3 text-blue-400" />
+              <span className="text-xs text-blue-300">
+                Floor: {floorPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })} G
               </span>
             </div>
           )}
