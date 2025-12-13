@@ -18,8 +18,6 @@ import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useWallet } from "@/hooks/useWallet";
 import { cn } from "@/lib/utils";
 import gravityLogo from '@/assets/gravity-logo.png';
-import verifiedBadge from '@/assets/verified.png';
-import creatorBadge from '@/assets/creator-badge-icon.png';
 
 // Helper to determine mint status
 function getMintStatus(contract: { mint_start_date?: string | null; mint_end_date?: string | null; total_minted: number; max_supply: number }) {
@@ -383,7 +381,7 @@ const Live = () => {
                 {selectedContract.contract_name}
                 {selectedContract.is_verified && (
                   <img
-                    src={verifiedBadge}
+                    src="https://imgur.com/2OGgRaf.png"
                     alt="Verified"
                     className="h-6 w-6"
                   />
@@ -566,8 +564,8 @@ const Live = () => {
                           </span>
                           {selectedContract.is_verified_creator && (
                             <img
-                              src={creatorBadge}
-                              alt="Verified Creator"
+                              src="https://imgur.com/XnJjBmi.png"
+                              alt="Verified"
                               className="h-4 w-4"
                             />
                           )}
@@ -700,7 +698,7 @@ const Live = () => {
                         <h3 className="font-bold text-lg truncate">{contract.contract_name}</h3>
                         {contract.is_verified && (
                           <img
-                            src={verifiedBadge}
+                            src="https://imgur.com/2OGgRaf.png"
                             alt="Verified"
                             className="h-5 w-5 shrink-0"
                           />
