@@ -174,19 +174,41 @@ export function useHistoricalActivities(walletAddress?: string) {
 
         console.log(`📋 Found events: ${relevantListedEvents.length} listings, ${relevantSoldEvents.length} sales, ${delistedEvents.length} delistings, ${relevantOffersMadeEvents.length} offers, ${relevantAuctionCreatedEvents.length} auctions, ${collectionDeployedEvents.length} deployments`);
 
-        // Get user_id for this wallet
-        const { data: userData } = await supabase
+        // Get user_id for this wallet (auto-create if doesn't exist)
+        let userId: string | null = null;
+        
+        const { data: userData, error: userError } = await supabase
           .from('users')
           .select('id')
           .eq('wallet_address', walletAddress.toLowerCase())
           .single();
 
-        if (!userData) {
-          console.warn('⚠️ User profile not found, activities will not be recorded');
-          return;
+        if (userData) {
+          userId = userData.id;
+        } else {
+          // Auto-create user profile
+          console.log('📝 Creating user profile for historical sync...');
+          const displayName = `User ${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}`;
+          const { data: newUser, error: createError } = await supabase
+            .from('users')
+            .insert([{
+              wallet_address: walletAddress.toLowerCase(),
+              display_name: displayName,
+              bio: '',
+              avatar_url: '',
+              is_verified_creator: false,
+              galxe_passport_verified: false,
+              profile_completed: false
+            }])
+            .select('id')
+            .single();
+          
+          if (createError || !newUser?.id) {
+            console.warn('⚠️ Could not create user profile, activities will not be recorded');
+            return;
+          }
+          userId = newUser.id;
         }
-
-        const userId = userData.id;
 
         // Prepare activities to insert (deduplication by transaction_hash)
         const activitiesToInsert: any[] = [];
