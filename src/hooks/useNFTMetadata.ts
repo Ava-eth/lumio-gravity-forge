@@ -103,6 +103,8 @@ export function useSyncMetadata() {
 }
 
 export function useSyncStatus(collectionAddress?: string) {
+  const queryClient = useQueryClient();
+  
   const { data, isLoading } = useQuery({
     queryKey: ['sync-status', collectionAddress],
     queryFn: async () => {
@@ -128,9 +130,41 @@ export function useSyncStatus(collectionAddress?: string) {
     }
   });
 
+  // Check if latest sync is stuck (running for more than 5 minutes)
+  const latestSync = data?.[0];
+  const isStuck = latestSync?.status === 'running' && latestSync?.sync_started_at && 
+    (new Date().getTime() - new Date(latestSync.sync_started_at).getTime()) > 5 * 60 * 1000;
+
+  // Function to clear stuck sync status
+  const clearStuckSync = async () => {
+    if (!latestSync || !isStuck) return;
+    
+    const { error } = await supabase
+      .from('nft_sync_status')
+      .update({
+        status: 'failed',
+        last_error: 'Sync timed out after 5 minutes',
+        sync_completed_at: new Date().toISOString(),
+      })
+      .eq('id', latestSync.id);
+    
+    if (!error) {
+      queryClient.invalidateQueries({ queryKey: ['sync-status', collectionAddress] });
+    }
+  };
+
+  // Return adjusted status - treat stuck as failed
+  const effectiveLatestSync = latestSync ? {
+    ...latestSync,
+    status: isStuck ? 'failed' : latestSync.status,
+    last_error: isStuck ? 'Sync timed out - please try again' : latestSync.last_error,
+  } : undefined;
+
   return { 
     syncHistory: data || [], 
     isLoading,
-    latestSync: data?.[0],
+    latestSync: effectiveLatestSync,
+    isStuck,
+    clearStuckSync,
   };
 }

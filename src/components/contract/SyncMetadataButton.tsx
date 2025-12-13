@@ -1,7 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { useSyncMetadata, useSyncStatus } from "@/hooks/useNFTMetadata";
-import { Database, Loader2 } from "lucide-react";
+import { Database, Loader2, AlertCircle, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useEffect } from "react";
 
 interface SyncMetadataButtonProps {
   contractAddress: string;
@@ -17,22 +18,31 @@ export function SyncMetadataButton({
   className = ""
 }: SyncMetadataButtonProps) {
   const { syncMetadata, isSyncing } = useSyncMetadata();
-  const { latestSync } = useSyncStatus(contractAddress);
+  const { latestSync, isStuck, clearStuckSync } = useSyncStatus(contractAddress);
+
+  // Auto-clear stuck syncs when detected
+  useEffect(() => {
+    if (isStuck) {
+      clearStuckSync();
+    }
+  }, [isStuck, clearStuckSync]);
 
   const handleSync = () => {
     syncMetadata(contractAddress);
   };
 
+  const isActuallyRunning = latestSync?.status === 'running' && !isStuck;
+
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       <Button
         onClick={handleSync}
-        disabled={isSyncing || latestSync?.status === 'running'}
+        disabled={isSyncing || isActuallyRunning}
         variant={variant}
         size={size}
         className="w-full sm:w-auto"
       >
-        {(isSyncing || latestSync?.status === 'running') ? (
+        {(isSyncing || isActuallyRunning) ? (
           <>
             <Loader2 className="h-4 w-4 mr-2 animate-spin" />
             Syncing...
@@ -45,10 +55,28 @@ export function SyncMetadataButton({
         )}
       </Button>
       {latestSync && (
-        <Badge variant={latestSync.status === 'completed' ? 'default' : 'secondary'}>
+        <Badge 
+          variant={
+            latestSync.status === 'completed' ? 'default' : 
+            latestSync.status === 'failed' ? 'destructive' : 
+            'secondary'
+          }
+          className="flex items-center gap-1"
+        >
           {latestSync.status === 'completed' && `${latestSync.tokens_synced} NFTs`}
-          {latestSync.status === 'running' && 'Syncing...'}
-          {latestSync.status === 'failed' && 'Failed'}
+          {latestSync.status === 'completed_with_errors' && (
+            <>
+              <AlertCircle className="h-3 w-3" />
+              {latestSync.tokens_synced} NFTs ({latestSync.tokens_failed} failed)
+            </>
+          )}
+          {latestSync.status === 'running' && !isStuck && 'Syncing...'}
+          {latestSync.status === 'failed' && (
+            <>
+              <AlertCircle className="h-3 w-3" />
+              Failed
+            </>
+          )}
         </Badge>
       )}
     </div>
