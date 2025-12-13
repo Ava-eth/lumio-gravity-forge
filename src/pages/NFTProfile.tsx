@@ -728,7 +728,7 @@ export default function NFTProfile() {
                 <p className="font-semibold text-foreground">—</p>
               </div>
               <div className="text-center">
-                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Collection Floor</p>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Floor</p>
                 <p className="font-semibold text-foreground">
                   {floorPrice !== null && floorPrice > 0 
                     ? `${floorPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })} G`
