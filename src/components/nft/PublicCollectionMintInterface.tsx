@@ -9,6 +9,7 @@ import { Loader2, Lock, ExternalLink, AlertCircle, Minus, Plus, CheckCircle2, In
 import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useWallet } from "@/hooks/useWallet";
 import { useCanWalletMint, useIncrementMintCount } from "@/hooks/useMintLimit";
+import { useSyncSingleToken } from "@/hooks/useNFTMetadata";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
@@ -79,13 +80,36 @@ export function PublicCollectionMintInterface({
   const incrementMintCount = useIncrementMintCount();
   const queryClient = useQueryClient();
   
+  // Single token sync for fast mint syncing
+  const { syncSingleToken, isSyncing: isSyncingToken } = useSyncSingleToken();
+  
   // Track the last synced transaction hash to prevent duplicate syncs
   const lastSyncedHashRef = useRef<string | null>(null);
 
-  // Trigger full metadata sync via edge function (same as "Sync Metadata" button)
+  // Sync individual minted token (fast path - only syncs the new token)
+  const syncMintedToken = async (mintedTokenId: number) => {
+    try {
+      console.log(`🔄 Syncing newly minted token ${mintedTokenId} for collection: ${collectionAddress}`);
+      
+      toast({
+        title: "Syncing NFT...",
+        description: `Fetching metadata for token #${mintedTokenId}...`,
+      });
+      
+      syncSingleToken({
+        collectionAddress,
+        tokenId: mintedTokenId
+      });
+      
+    } catch (error) {
+      console.error('❌ Error syncing minted token:', error);
+    }
+  };
+
+  // DEPRECATED: Full collection sync - keeping for fallback only
   const triggerMetadataSync = async () => {
     try {
-      console.log(`🔄 Triggering metadata sync for collection: ${collectionAddress}`);
+      console.log(`🔄 Triggering full metadata sync for collection: ${collectionAddress}`);
       
       toast({
         title: "Syncing NFT...",
@@ -144,11 +168,22 @@ export function PublicCollectionMintInterface({
       // Mark this hash as synced to prevent duplicate calls
       lastSyncedHashRef.current = hash;
       
-      // Trigger full metadata sync via edge function
-      // Add a 3-second delay to ensure blockchain state is fully updated
-      const syncTimeout = setTimeout(() => {
-        triggerMetadataSync();
-      }, 3000);
+      // Calculate the token ID that was just minted (totalMinted is the new count after mint)
+      // For quantity > 1, we sync each token individually
+      const startTokenId = totalMinted - quantity;
+      
+      // Sync individual minted tokens (fast path - doesn't resync entire collection)
+      const syncTimeout = setTimeout(async () => {
+        for (let i = 0; i < quantity; i++) {
+          const tokenId = startTokenId + i;
+          console.log(`🔄 Syncing minted token #${tokenId}`);
+          syncMintedToken(tokenId);
+          // Small delay between syncs for multiple mints
+          if (quantity > 1 && i < quantity - 1) {
+            await new Promise(resolve => setTimeout(resolve, 500));
+          }
+        }
+      }, 3000); // 3 second delay to ensure blockchain state is fully updated
       
       // Increment mint count in database after successful mint
       incrementMintCount.mutate({
