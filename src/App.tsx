@@ -56,8 +56,18 @@ const App = () => {
           <BrowserRouter>
             <Routes>
               <Route path="/" element={<Index />} />
+              {/* Profile routes with view parameter */}
+              <Route path="/profile/:address/:view" element={<Profile />} />
               <Route path="/profile/:address" element={<Profile />} />
               <Route path="/profile" element={<Profile />} />
+              {/* Dedicated profile section routes (redirects to own profile with view) */}
+              <Route path="/settings" element={<Profile />} />
+              <Route path="/contracts" element={<Profile />} />
+              <Route path="/collectibles" element={<Profile />} />
+              <Route path="/erc20" element={<Profile />} />
+              <Route path="/verification" element={<Profile />} />
+              <Route path="/commissions" element={<Profile />} />
+              <Route path="/auction" element={<Profile />} />
               <Route
                 path="/create"
                 element={

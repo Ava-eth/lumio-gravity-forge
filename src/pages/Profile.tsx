@@ -11,7 +11,7 @@
 */
 
 import { useState, useEffect, useMemo } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams, useLocation } from "react-router-dom";
 import { useWallet } from "@/hooks/useWallet";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -76,12 +76,49 @@ interface NFTMetadata {
   [key: string]: any;
 }
 export default function Profile() {
-  const { address } = useParams();
+  const { address, view: viewParam } = useParams();
+  const [searchParams] = useSearchParams();
+  const location = useLocation();
   const { user: currentUser, address: currentAddress, refreshUser } = useWallet();
   const { toast } = useToast();
   const [collections, setCollections] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeView, setActiveView] = useState("overview");
+  
+  // Map of dedicated routes to view names
+  const dedicatedRouteViews: Record<string, string> = {
+    '/settings': 'settings',
+    '/contracts': 'contracts',
+    '/collectibles': 'collectibles',
+    '/erc20': 'erc20',
+    '/verification': 'verification',
+    '/commissions': 'commissions',
+    '/auction': 'auction',
+  };
+  
+  // Determine initial view from URL param, dedicated route, or search param
+  const getViewFromUrl = () => {
+    // Check if this is a dedicated route like /settings
+    if (dedicatedRouteViews[location.pathname]) {
+      return dedicatedRouteViews[location.pathname];
+    }
+    // Check URL param (e.g., /profile/0x.../settings)
+    if (viewParam) {
+      return viewParam;
+    }
+    // Check search param (e.g., /profile?view=settings)
+    if (searchParams.get('view')) {
+      return searchParams.get('view')!;
+    }
+    return "overview";
+  };
+  
+  const [activeView, setActiveView] = useState(getViewFromUrl);
+  
+  // Update activeView when URL changes
+  useEffect(() => {
+    setActiveView(getViewFromUrl());
+  }, [location.pathname, viewParam, searchParams]);
+  
   const [editForm, setEditForm] = useState({
     display_name: "",
     bio: "",
