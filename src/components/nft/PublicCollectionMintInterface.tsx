@@ -5,28 +5,33 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Loader2, Lock, ExternalLink, AlertCircle } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Loader2, Lock, ExternalLink, AlertCircle, Minus, Plus, CheckCircle2 } from "lucide-react";
 import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useWallet } from "@/hooks/useWallet";
 import { useCanWalletMint, useIncrementMintCount } from "@/hooks/useMintLimit";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
+import { cn } from "@/lib/utils";
 
 interface PublicCollectionMintInterfaceProps {
   collectionAddress: string;
   collectionName: string;
   collectionSymbol: string;
   description?: string;
+  showProgressBar?: boolean;
 }
 
 export function PublicCollectionMintInterface({ 
   collectionAddress, 
   collectionName, 
   collectionSymbol,
-  description 
+  description,
+  showProgressBar = false
 }: PublicCollectionMintInterfaceProps) {
   const [quantity, setQuantity] = useState(1);
+  const [agreedToTerms, setAgreedToTerms] = useState(true);
   const { address, isConnected } = useWallet();
   const { toast } = useToast();
   
@@ -175,190 +180,205 @@ export function PublicCollectionMintInterface({
     quantity <= remainingSupply &&
     quantity > 0 &&
     isConnected &&
-    !mintLimitReached;
+    !mintLimitReached &&
+    agreedToTerms;
 
   return (
-    <Card className="border-border/50 bg-card">
-      <CardContent className="p-6 space-y-6">
-        {/* Description */}
-        {description && (
-          <p className="text-sm text-center text-muted-foreground">{description}</p>
+    <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
+      <CardContent className="p-5 space-y-5">
+        {/* Minted Progress - Optional, shown if showProgressBar is true */}
+        {showProgressBar && (
+          <div className="space-y-2">
+            <div className="flex justify-between items-center text-sm">
+              <span className="text-muted-foreground">Minted</span>
+              <span className="font-semibold">{totalMinted} / {maxSupply}</span>
+            </div>
+            <Progress value={mintProgress} className="h-2" />
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>{remainingSupply.toLocaleString()} remaining</span>
+              <span>{mintProgress.toFixed(1)}% complete</span>
+            </div>
+          </div>
         )}
 
-        {/* Status Badge */}
-        <div className="flex flex-col items-center gap-2">
-          {!mintEnabled ? (
-            <Badge variant="destructive" className="text-sm px-4 py-1">
-              Minting Disabled
-            </Badge>
-          ) : whitelistEnabled && !isWhitelisted ? (
-            <Badge variant="destructive" className="text-sm px-4 py-1">
-              <Lock className="w-3 h-3 mr-1" />
-              Not Whitelisted
-            </Badge>
-          ) : mintLimitReached ? (
-            <Badge variant="destructive" className="text-sm px-4 py-1">
-              <AlertCircle className="w-3 h-3 mr-1" />
-              Mint Limit Reached ({mintLimitCheck?.minted}/{mintLimitCheck?.limit})
-            </Badge>
-          ) : null}
-          
-          {/* Show remaining mints if there's a limit */}
-          {mintLimitCheck?.limit && !mintLimitReached && (
-            <Badge variant="secondary" className="text-xs px-3 py-0.5">
+        {/* Status Badges */}
+        {(!mintEnabled || (whitelistEnabled && !isWhitelisted) || mintLimitReached) && (
+          <div className="flex flex-wrap gap-2 justify-center">
+            {!mintEnabled && (
+              <Badge variant="destructive" className="text-sm px-4 py-1">
+                Minting Disabled
+              </Badge>
+            )}
+            {mintEnabled && whitelistEnabled && !isWhitelisted && (
+              <Badge variant="destructive" className="text-sm px-4 py-1">
+                <Lock className="w-3 h-3 mr-1" />
+                Not Whitelisted
+              </Badge>
+            )}
+            {mintEnabled && mintLimitReached && (
+              <Badge variant="destructive" className="text-sm px-4 py-1">
+                <AlertCircle className="w-3 h-3 mr-1" />
+                Mint Limit Reached ({mintLimitCheck?.minted}/{mintLimitCheck?.limit})
+              </Badge>
+            )}
+          </div>
+        )}
+        
+        {/* Remaining mints notice */}
+        {mintLimitCheck?.limit && !mintLimitReached && (
+          <div className="text-center">
+            <Badge variant="secondary" className="text-xs px-3 py-0.5 bg-muted/50">
               {remainingMints} mint{remainingMints !== 1 ? 's' : ''} remaining per wallet
             </Badge>
+          </div>
+        )}
+
+        {/* Mint Fee Display */}
+        <div className="flex items-center justify-between py-2 border-b border-border/30">
+          <span className="text-sm text-muted-foreground">Mint Fee</span>
+          <span className="text-sm font-medium">{(50 * quantity)} G</span>
+        </div>
+
+        {/* Terms Checkbox - Magic Eden style */}
+        <div className="flex items-start gap-3 py-2">
+          <Checkbox 
+            id="terms" 
+            checked={agreedToTerms}
+            onCheckedChange={(checked) => setAgreedToTerms(checked as boolean)}
+            className="mt-0.5"
+          />
+          <label 
+            htmlFor="terms" 
+            className="text-sm text-muted-foreground leading-tight cursor-pointer"
+          >
+            By clicking "mint", you agree to the{" "}
+            <a href="/terms" className="text-primary hover:underline">
+              Lumio Terms of Service
+            </a>
+            .
+          </label>
+        </div>
+
+        {/* Mint Button - Large and prominent like Magic Eden */}
+        <Button
+          onClick={handleMint}
+          disabled={!canMint || isLoading}
+          className={cn(
+            "w-full h-14 text-lg font-bold rounded-xl transition-all",
+            canMint && !isLoading
+              ? "bg-gradient-to-r from-pink-500 to-pink-600 hover:from-pink-600 hover:to-pink-700 text-white shadow-lg shadow-pink-500/25"
+              : ""
           )}
-        </div>
+          size="lg"
+        >
+          {!isConnected ? (
+            "Connect Wallet to mint"
+          ) : !mintEnabled ? (
+            "Minting Currently Disabled"
+          ) : whitelistEnabled && !isWhitelisted ? (
+            "You're Not Whitelisted"
+          ) : remainingSupply <= 0 ? (
+            "Collection Sold Out"
+          ) : !agreedToTerms ? (
+            "Accept Terms to Mint"
+          ) : isLoading ? (
+            <span className="flex items-center gap-2">
+              <Loader2 className="w-5 h-5 animate-spin" />
+              Minting...
+            </span>
+          ) : (
+            "Mint"
+          )}
+        </Button>
 
-        {/* Minted Progress */}
-        <div className="space-y-2">
-          <div className="flex justify-between items-center">
-            <span className="text-sm font-medium text-foreground">Minted</span>
-            <span className="text-sm font-bold">{totalMinted} / {maxSupply}</span>
-          </div>
-          <Progress value={mintProgress} className="h-2.5" />
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span>{remainingSupply.toLocaleString()} remaining</span>
-            <span>{mintProgress.toFixed(1)}% complete</span>
-          </div>
-        </div>
-
-        {/* Quantity Controls */}
-        <div className="space-y-3">
-          <Label htmlFor="quantity" className="text-sm font-medium text-foreground">Quantity</Label>
-          <div className="flex items-center justify-between gap-4">
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={() => setQuantity(Math.max(1, quantity - 1))}
-              disabled={quantity <= 1 || !canMint}
-              className="flex-shrink-0 w-16 h-14 text-xl font-bold"
-            >
-              -
-            </Button>
+        {/* Quantity Controls - Below mint button like Magic Eden */}
+        <div className="flex items-center justify-center gap-4 pt-2">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setQuantity(Math.max(1, quantity - 1))}
+            disabled={quantity <= 1 || !canMint}
+            className="w-12 h-12 rounded-xl text-xl font-bold"
+          >
+            <Minus className="w-5 h-5" />
+          </Button>
+          <div className="w-20 text-center">
             <Input
-              id="quantity"
               type="number"
               min="1"
               max={Math.min(10, remainingSupply)}
               value={quantity}
               onChange={(e) => setQuantity(Math.min(Math.max(1, parseInt(e.target.value) || 1), Math.min(10, remainingSupply)))}
-              className="text-center text-2xl font-bold h-14 bg-background"
+              className="text-center text-2xl font-bold h-12 bg-transparent border-0 focus-visible:ring-0"
               disabled={!canMint}
             />
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={() => setQuantity(Math.min(quantity + 1, remainingSupply, 10))}
-              disabled={quantity >= Math.min(10, remainingSupply) || !canMint}
-              className="flex-shrink-0 w-16 h-14 text-xl font-bold"
-            >
-              +
-            </Button>
           </div>
-          <p className="text-xs text-center text-muted-foreground">Maximum 10 NFTs per transaction</p>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setQuantity(Math.min(quantity + 1, remainingSupply, 10))}
+            disabled={quantity >= Math.min(10, remainingSupply) || !canMint}
+            className="w-12 h-12 rounded-xl text-xl font-bold"
+          >
+            <Plus className="w-5 h-5" />
+          </Button>
         </div>
+        <p className="text-xs text-center text-muted-foreground">Maximum 10 NFTs per transaction</p>
 
-        {/* Cost Breakdown */}
-        <div className="space-y-3 py-4">
-          {isOwner ? (
-            <div className="bg-primary/10 border-2 border-primary rounded-lg p-4">
-              <div className="flex justify-between items-center">
-                <span className="font-bold text-xl text-foreground">Owner Mint</span>
-                <Badge variant="default" className="bg-primary text-primary-foreground text-lg px-4 py-1">
-                  {(50 * quantity)} G
-                </Badge>
+        {/* Owner Mint Notice */}
+        {isOwner && (
+          <div className="bg-primary/10 border border-primary/20 rounded-xl p-4 text-center">
+            <div className="flex items-center justify-center gap-2 mb-1">
+              <CheckCircle2 className="w-4 h-4 text-primary" />
+              <span className="font-bold text-primary">Owner Mint</span>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Platform fee only - mint price stays in your contract! 🎉
+            </p>
+          </div>
+        )}
+
+        {/* Total Cost Summary */}
+        {!isOwner && mintPriceNum > 0 && (
+          <div className="flex items-center justify-between pt-3 border-t border-border/30">
+            <span className="text-sm text-muted-foreground">Total Cost</span>
+            <div className="text-right">
+              <div className="font-bold text-xl text-primary">
+                {(totalCost + (50 * quantity)).toFixed(2)} G
               </div>
-              <p className="text-sm text-muted-foreground text-center mt-2">
-                Platform fee only - mint price stays in your contract! 🎉
-              </p>
-              <div className="text-xs text-muted-foreground text-center mt-1">
-                (Sends {(totalCost + (50 * quantity)).toFixed(2)} G, withdraw mint price later)
+              <div className="text-xs text-muted-foreground">
+                {mintPriceNum} G × {quantity} + {50 * quantity} G fee
               </div>
             </div>
-          ) : (
-            <>
-              <div className="space-y-2">
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-muted-foreground">Mint Price</span>
-                  <span className="font-semibold">{(mintPriceNum * quantity).toFixed(4)} G</span>
-                </div>
-                <div className="flex justify-between items-center text-sm">
-                  <span className="text-muted-foreground">Platform Fee</span>
-                  <span className="font-semibold">{(50 * quantity).toFixed(0)} G</span>
-                </div>
-              </div>
-              <div className="border-t border-border pt-4">
-                <div className="flex justify-between items-center">
-                  <span className="font-bold text-xl text-foreground">Total Cost</span>
-                  <div className="text-right">
-                    <div className="font-bold text-3xl text-primary">{(totalCost + (50 * quantity)).toFixed(4)} G</div>
-                    <div className="text-xs text-muted-foreground mt-1">
-                      {mintPriceNum.toFixed(4)} G × {quantity} + 50 G fee × {quantity}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Mint Button */}
-        <Button
-            onClick={handleMint}
-            disabled={!canMint || isLoading}
-            className="w-full h-16 text-lg font-semibold"
-            size="lg"
-          >
-            {!isConnected ? (
-              <>
-                <Lock className="w-4 h-4 mr-2" />
-                Connect Wallet to Mint
-              </>
-            ) : !mintEnabled ? (
-              "Minting Currently Disabled"
-            ) : whitelistEnabled && !isWhitelisted ? (
-              "You're Not Whitelisted"
-            ) : remainingSupply <= 0 ? (
-              "Collection Sold Out"
-            ) : isLoading ? (
-              <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Minting {quantity} NFT{quantity > 1 ? 's' : ''}...
-              </>
-            ) : isOwner ? (
-              `Mint ${quantity} NFT${quantity > 1 ? 's' : ''} (${50 * quantity} G platform fee)`
-            ) : (
-              `Mint ${quantity} NFT${quantity > 1 ? 's' : ''} for ${(totalCost + (50 * quantity)).toFixed(4)} G`
-            )}
-        </Button>
+          </div>
+        )}
 
         {/* Success Message */}
         {isSuccess && hash && (
-            <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-4">
-              <p className="text-green-600 dark:text-green-400 text-sm font-medium mb-2">
-                ✅ Successfully minted {quantity} NFT{quantity > 1 ? 's' : ''}!
-              </p>
-              <a
-                href={`https://explorer.gravity.xyz/tx/${hash}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-green-600 dark:text-green-400 hover:underline text-xs flex items-center gap-1"
-              >
-                View transaction on explorer
-                <ExternalLink className="w-3 h-3" />
-              </a>
+          <div className="bg-green-500/10 border border-green-500/20 rounded-xl p-4">
+            <div className="flex items-center gap-2 text-green-500 mb-2">
+              <CheckCircle2 className="w-5 h-5" />
+              <span className="font-semibold">Successfully minted {quantity} NFT{quantity > 1 ? 's' : ''}!</span>
             </div>
+            <a
+              href={`https://explorer.gravity.xyz/tx/${hash}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-green-500/80 hover:text-green-500 text-sm flex items-center gap-1"
+            >
+              View transaction on explorer
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
         )}
 
         {/* Error Message */}
         {error && (
-            <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
-              <p className="text-sm text-destructive font-medium">
-                {error.message || "Minting failed. Please try again."}
-              </p>
-            </div>
+          <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-xl">
+            <p className="text-sm text-destructive font-medium">
+              {error.message || "Minting failed. Please try again."}
+            </p>
+          </div>
         )}
       </CardContent>
     </Card>
