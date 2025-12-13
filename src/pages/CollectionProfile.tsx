@@ -280,8 +280,16 @@ const CollectionProfile = () => {
       );
     }
 
-    // Sort
+    // Sort - always prioritize listed items first, then apply secondary sort
     return nfts.sort((a, b) => {
+      // Primary sort: listed items first
+      const aListed = a.hasActiveListing ? 1 : 0;
+      const bListed = b.hasActiveListing ? 1 : 0;
+      if (bListed !== aListed) {
+        return bListed - aListed; // Listed items come first
+      }
+      
+      // Secondary sort based on sortBy
       switch (sortBy) {
         case "price_low":
           return Number(a.price || 0) - Number(b.price || 0);
