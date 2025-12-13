@@ -60,14 +60,15 @@ export function useNFTMetadata(collectionAddress?: string, ownerAddress?: string
   };
 }
 
+// Sync entire collection (incremental by default - only syncs new tokens)
 export function useSyncMetadata() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   const syncMutation = useMutation({
-    mutationFn: async (collectionAddress: string) => {
+    mutationFn: async ({ collectionAddress, incremental = true }: { collectionAddress: string; incremental?: boolean }) => {
       const { data, error } = await supabase.functions.invoke('sync-nft-metadata', {
-        body: { collectionAddress }
+        body: { collectionAddress, incremental }
       });
 
       if (error) throw error;
@@ -77,12 +78,18 @@ export function useSyncMetadata() {
       // Invalidate related queries
       queryClient.invalidateQueries({ queryKey: ['nft-metadata'] });
       queryClient.invalidateQueries({ queryKey: ['sync-status'] });
+      queryClient.invalidateQueries({ queryKey: ['collection-nfts'] });
       
       // Show success message with sync stats
       if (data?.synced > 0) {
         toast({
           title: "Sync Complete",
-          description: `Successfully synced ${data.synced} NFT${data.synced > 1 ? 's' : ''} from blockchain`,
+          description: `Successfully synced ${data.synced} new NFT${data.synced > 1 ? 's' : ''} from blockchain${data.alreadySynced ? ` (${data.alreadySynced} already synced)` : ''}`,
+        });
+      } else if (data?.message === 'All tokens already synced') {
+        toast({
+          title: "Already Synced",
+          description: `All ${data.total} NFTs are already up to date`,
         });
       }
     },
@@ -97,7 +104,49 @@ export function useSyncMetadata() {
   });
 
   return {
-    syncMetadata: syncMutation.mutate,
+    syncMetadata: (collectionAddress: string) => syncMutation.mutate({ collectionAddress }),
+    syncMetadataFull: (collectionAddress: string) => syncMutation.mutate({ collectionAddress, incremental: false }),
+    isSyncing: syncMutation.isPending,
+  };
+}
+
+// Sync a single token (fast path for individual mints)
+export function useSyncSingleToken() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const syncMutation = useMutation({
+    mutationFn: async ({ collectionAddress, tokenId }: { collectionAddress: string; tokenId: number }) => {
+      const { data, error } = await supabase.functions.invoke('sync-nft-metadata', {
+        body: { collectionAddress, tokenId }
+      });
+
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: (data) => {
+      // Invalidate related queries
+      queryClient.invalidateQueries({ queryKey: ['nft-metadata'] });
+      queryClient.invalidateQueries({ queryKey: ['sync-status'] });
+      queryClient.invalidateQueries({ queryKey: ['collection-nfts'] });
+      queryClient.invalidateQueries({ queryKey: ['wallet-nfts'] });
+      
+      if (data?.success) {
+        toast({
+          title: "NFT Synced!",
+          description: `Token #${data.tokenId} synced successfully`,
+        });
+      }
+    },
+    onError: (error: any) => {
+      console.error('Single token sync failed:', error);
+      // Don't show toast for single token failures - handled by caller
+    }
+  });
+
+  return {
+    syncSingleToken: syncMutation.mutate,
+    syncSingleTokenAsync: syncMutation.mutateAsync,
     isSyncing: syncMutation.isPending,
   };
 }
