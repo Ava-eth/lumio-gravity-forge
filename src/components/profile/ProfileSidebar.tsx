@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useWallet } from '@/hooks/useWallet';
 import { useWalletBalance } from '@/hooks/useWalletBalance';
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader } from '@/components/ui/sidebar';
@@ -26,6 +27,7 @@ export function ProfileSidebar({
   hasDiscord = false,
   hasGalxePassport = false
 }: ProfileSidebarProps) {
+  const navigate = useNavigate();
   const {
     gTokenBalance,
     loading
@@ -153,8 +155,23 @@ export function ProfileSidebar({
             <SidebarMenu className="space-y-2">
               {menuItems.map(item => {
               const isActive = activeView === item.id;
+              
+              // Handle navigation - use dedicated routes for own profile sections
+              const handleClick = () => {
+                if (isOwnProfile && item.id !== 'overview') {
+                  // Navigate to dedicated route like /settings, /contracts, etc.
+                  navigate(`/${item.id}`);
+                } else if (item.id === 'overview') {
+                  // Navigate to profile root
+                  navigate(userAddress ? `/profile/${userAddress}` : '/profile');
+                } else {
+                  // For viewing other profiles, just update view state
+                  onViewChange(item.id);
+                }
+              };
+              
               return <SidebarMenuItem key={item.id}>
-                    <SidebarMenuButton onClick={() => onViewChange(item.id)} className={`
+                    <SidebarMenuButton onClick={handleClick} className={`
                         group relative w-full justify-start rounded-lg transition-all duration-300 h-11 px-3
                         ${isActive ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-lg border border-sidebar-primary/20' : 'text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent border border-transparent hover:border-sidebar-border'}
                       `}>
