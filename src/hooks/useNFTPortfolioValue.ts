@@ -59,6 +59,7 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
   });
 
   // Step 3b: Fetch floor prices from database - both cache and active marketplace items
+  // Checks BOTH marketplace_items (Lumio) and external_marketplace_items (Open Market)
   const { data: dbFloorPrices, isLoading: isLoadingDbPrices } = useQuery({
     queryKey: ['portfolio-db-floor-prices', uniqueCollections.join(',')],
     queryFn: async () => {
@@ -74,28 +75,54 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
         console.error('Error fetching DB floor price cache:', cacheError);
       }
       
-      // Also get floor prices from active marketplace listings (most accurate)
-      // Use same logic as useBlockchainCollectionStats - no listing_type filter
-      const { data: listingsData, error: listingsError } = await supabase
+      // Get floor prices from Lumio marketplace listings
+      const { data: lumioListings, error: lumioError } = await supabase
         .from('marketplace_items')
         .select('contract_address, price')
         .in('contract_address', uniqueCollections)
         .eq('is_active', true)
         .gt('price', 0);
       
-      if (listingsError) {
-        console.error('Error fetching marketplace floor prices:', listingsError);
+      if (lumioError) {
+        console.error('Error fetching Lumio marketplace floor prices:', lumioError);
+      }
+      
+      // Get floor prices from external marketplace listings (Open Market)
+      const { data: externalListings, error: externalError } = await supabase
+        .from('external_marketplace_items')
+        .select('collection_address, price')
+        .in('collection_address', uniqueCollections)
+        .eq('is_active', true)
+        .gt('price', 0);
+      
+      if (externalError) {
+        console.error('Error fetching external marketplace floor prices:', externalError);
       }
       
       // Calculate floor prices from active listings - find MINIMUM price per collection
       const floorFromListings = new Map<string, number>();
-      if (listingsData) {
-        for (const item of listingsData) {
+      
+      // Process Lumio listings
+      if (lumioListings) {
+        for (const item of lumioListings) {
           const addr = item.contract_address?.toLowerCase();
           if (addr && item.price) {
             const price = Number(item.price);
             const existing = floorFromListings.get(addr);
-            // Keep the minimum price for each collection
+            if (!existing || price < existing) {
+              floorFromListings.set(addr, price);
+            }
+          }
+        }
+      }
+      
+      // Process external listings
+      if (externalListings) {
+        for (const item of externalListings) {
+          const addr = item.collection_address?.toLowerCase();
+          if (addr && item.price) {
+            const price = Number(item.price);
+            const existing = floorFromListings.get(addr);
             if (!existing || price < existing) {
               floorFromListings.set(addr, price);
             }

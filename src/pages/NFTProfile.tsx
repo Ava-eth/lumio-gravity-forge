@@ -127,14 +127,16 @@ export default function NFTProfile() {
   const { data: onChainFloorPrice } = useFloorPrice(collectionAddress);
   
   // Fetch floor price from database (active listings + cache)
+  // Checks BOTH marketplace_items (Lumio) and external_marketplace_items (Open Market)
   const { data: dbFloorPrice } = useQuery({
     queryKey: ['nft-floor-price-db', collectionAddress?.toLowerCase()],
     queryFn: async () => {
       if (!collectionAddress) return null;
       
-      // First try active marketplace listings (most accurate)
-      // Use same logic as useBlockchainCollectionStats - no listing_type filter
-      const { data: listingData } = await supabase
+      const prices: number[] = [];
+      
+      // Check marketplace_items (Lumio Factory listings)
+      const { data: lumioListings } = await supabase
         .from('marketplace_items')
         .select('price')
         .eq('contract_address', collectionAddress.toLowerCase())
@@ -143,9 +145,29 @@ export default function NFTProfile() {
         .order('price', { ascending: true })
         .limit(1);
       
-      if (listingData && listingData.length > 0 && listingData[0].price) {
-        console.log('NFTProfile - Floor from active listings:', listingData[0].price);
-        return Number(listingData[0].price);
+      if (lumioListings && lumioListings.length > 0 && lumioListings[0].price) {
+        prices.push(Number(lumioListings[0].price));
+      }
+      
+      // Check external_marketplace_items (Open Market listings)
+      const { data: externalListings } = await supabase
+        .from('external_marketplace_items')
+        .select('price')
+        .eq('collection_address', collectionAddress.toLowerCase())
+        .eq('is_active', true)
+        .gt('price', 0)
+        .order('price', { ascending: true })
+        .limit(1);
+      
+      if (externalListings && externalListings.length > 0 && externalListings[0].price) {
+        prices.push(Number(externalListings[0].price));
+      }
+      
+      // Return minimum floor from both sources
+      if (prices.length > 0) {
+        const floor = Math.min(...prices);
+        console.log('NFTProfile - Floor from active listings:', floor);
+        return floor;
       }
       
       // Fallback to floor price cache

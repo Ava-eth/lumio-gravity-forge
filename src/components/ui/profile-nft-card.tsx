@@ -68,14 +68,16 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
   const { data: onChainFloorPrice } = useFloorPrice(nft?.contract_address || "");
   
   // Fetch floor price from database (active listings + cache)
+  // Checks BOTH marketplace_items (Lumio) and external_marketplace_items (Open Market)
   const { data: dbFloorPrice } = useQuery({
     queryKey: ['card-floor-price-db', nft?.contract_address?.toLowerCase()],
     queryFn: async () => {
       if (!nft?.contract_address) return null;
       
-      // First try active marketplace listings (most accurate)
-      // Use same logic as useBlockchainCollectionStats - no listing_type filter
-      const { data: listingData } = await supabase
+      const prices: number[] = [];
+      
+      // Check marketplace_items (Lumio Factory listings)
+      const { data: lumioListings } = await supabase
         .from('marketplace_items')
         .select('price')
         .eq('contract_address', nft.contract_address.toLowerCase())
@@ -84,8 +86,27 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
         .order('price', { ascending: true })
         .limit(1);
       
-      if (listingData && listingData.length > 0 && listingData[0].price) {
-        return Number(listingData[0].price);
+      if (lumioListings && lumioListings.length > 0 && lumioListings[0].price) {
+        prices.push(Number(lumioListings[0].price));
+      }
+      
+      // Check external_marketplace_items (Open Market listings)
+      const { data: externalListings } = await supabase
+        .from('external_marketplace_items')
+        .select('price')
+        .eq('collection_address', nft.contract_address.toLowerCase())
+        .eq('is_active', true)
+        .gt('price', 0)
+        .order('price', { ascending: true })
+        .limit(1);
+      
+      if (externalListings && externalListings.length > 0 && externalListings[0].price) {
+        prices.push(Number(externalListings[0].price));
+      }
+      
+      // Return minimum floor from both sources
+      if (prices.length > 0) {
+        return Math.min(...prices);
       }
       
       // Fallback to floor price cache
