@@ -1,35 +1,37 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Rocket, Package, RefreshCw, Settings } from "lucide-react";
-import { useUserContracts } from "@/hooks/useUserContracts";
-import { ContractManagementCard } from "@/components/contract/ContractManagementCard";
+import { 
+  Plus, 
+  Rocket, 
+  Package, 
+  RefreshCw, 
+  Settings, 
+  ExternalLink,
+  Image as ImageIcon,
+  ChevronRight
+} from "lucide-react";
+import { useUserContracts, UserContract } from "@/hooks/useUserContracts";
 import { ContractDeploymentInterface } from "@/components/contract/ContractDeploymentInterface";
-import { ContractManagement } from "@/components/profile/ContractManagement";
+import { ContractConfigurationPanel } from "./ContractConfigurationPanel";
 import { useNFTCollectionFactory } from "@/hooks/useNFTCollectionFactory";
 import { supabase } from "@/integrations/supabase/client";
-import { useWalletNFTs } from "@/hooks/useWalletNFTs";
 import { useToast } from "@/hooks/use-toast";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useNavigate } from "react-router-dom";
+
 interface DeployedContractsProps {
   walletAddress: string;
 }
-export function DeployedContracts({
-  walletAddress
-}: DeployedContractsProps) {
+
+export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
   const [showDeployment, setShowDeployment] = useState(false);
+  const [selectedContract, setSelectedContract] = useState<UserContract | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
-  const {
-    toast
-  } = useToast();
-  const {
-    contracts,
-    isLoading
-  } = useUserContracts();
-  const {
-    deployedCollections
-  } = useNFTCollectionFactory();
+  const { toast } = useToast();
+  const navigate = useNavigate();
+  const { contracts, isLoading } = useUserContracts();
+  const { deployedCollections } = useNFTCollectionFactory();
 
   // Sync deployed contracts from blockchain to database
   const syncContractsFromBlockchain = async () => {
@@ -42,46 +44,48 @@ export function DeployedContracts({
     }
     setIsSyncing(true);
     try {
-      // Get user ID from wallet address
-      const {
-        data: userData,
-        error: userError
-      } = await supabase.from('users').select('id').eq('wallet_address', walletAddress).maybeSingle();
+      const { data: userData, error: userError } = await supabase
+        .from('users')
+        .select('id')
+        .eq('wallet_address', walletAddress)
+        .maybeSingle();
+        
       if (userError || !userData) {
         throw new Error('User not found');
       }
+      
       let syncedCount = 0;
 
-      // Check each deployed collection and add if missing
       for (const contractAddress of deployedCollections) {
-        const {
-          data: existing
-        } = await supabase.from('user_contracts').select('id').eq('contract_address', contractAddress.toLowerCase()).maybeSingle();
+        const { data: existing } = await supabase
+          .from('user_contracts')
+          .select('id')
+          .eq('contract_address', contractAddress.toLowerCase())
+          .maybeSingle();
+          
         if (!existing) {
-          // For now, add with default values - user can update later
-          // In future, we can read from blockchain using readContract hook
-          const {
-            error: insertError
-          } = await supabase.from('user_contracts').insert({
-            user_id: userData.id,
-            contract_address: contractAddress.toLowerCase(),
-            contract_name: 'Synced Collection',
-            contract_symbol: 'SYNC',
-            max_supply: 10000,
-            mint_price: 0,
-            royalty_fee: 500
-          });
+          const { error: insertError } = await supabase
+            .from('user_contracts')
+            .insert({
+              user_id: userData.id,
+              contract_address: contractAddress.toLowerCase(),
+              contract_name: 'Synced Collection',
+              contract_symbol: 'SYNC',
+              max_supply: 10000,
+              mint_price: 0,
+              royalty_fee: 500
+            });
           if (!insertError) {
             syncedCount++;
           }
         }
       }
+      
       if (syncedCount > 0) {
         toast({
           title: "✅ Contracts Synced",
           description: `Added ${syncedCount} contract(s) from blockchain`
         });
-        // Refresh the contracts list
         window.location.reload();
       } else {
         toast({
@@ -100,11 +104,14 @@ export function DeployedContracts({
       setIsSyncing(false);
     }
   };
+
   const totalContracts = contracts.length;
   const totalMinted = contracts.reduce((sum, contract) => sum + contract.total_minted, 0);
-  const totalNFTsCreated = contracts.reduce((sum, contract) => sum + contract.total_nfts_created, 0);
+
+  // Show deployment interface
   if (showDeployment) {
-    return <div className="space-y-6">
+    return (
+      <div className="space-y-6">
         <div className="flex items-center justify-between">
           <h2 className="text-2xl font-bold">Deploy New Contract</h2>
           <Button variant="outline" onClick={() => setShowDeployment(false)}>
@@ -112,10 +119,24 @@ export function DeployedContracts({
           </Button>
         </div>
         <ContractDeploymentInterface />
-      </div>;
+      </div>
+    );
   }
+
+  // Show configuration panel for selected contract
+  if (selectedContract) {
+    return (
+      <ContractConfigurationPanel
+        contract={selectedContract}
+        onBack={() => setSelectedContract(null)}
+      />
+    );
+  }
+
+  // Loading state
   if (isLoading) {
-    return <Card>
+    return (
+      <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Package className="w-5 h-5" />
@@ -129,9 +150,14 @@ export function DeployedContracts({
             <div className="h-4 bg-muted rounded w-2/3"></div>
           </div>
         </CardContent>
-      </Card>;
+      </Card>
+    );
   }
-  return <div className="space-y-6">
+
+  // Main contracts list view
+  return (
+    <div className="space-y-6">
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold flex items-center gap-2">
@@ -139,20 +165,25 @@ export function DeployedContracts({
             My Contracts
           </h2>
           <p className="text-muted-foreground">
-            Manage your deployed NFT contracts and track their performance
+            Manage your deployed NFT contracts
           </p>
         </div>
         
         <div className="flex gap-2">
           <Button variant="outline" onClick={syncContractsFromBlockchain} disabled={isSyncing}>
             <RefreshCw className={`w-4 h-4 mr-2 ${isSyncing ? 'animate-spin' : ''}`} />
-            Sync from Blockchain
+            Sync
           </Button>
-          
+          <Button onClick={() => setShowDeployment(true)}>
+            <Plus className="w-4 h-4 mr-2" />
+            Deploy New
+          </Button>
         </div>
       </div>
 
-      {totalContracts > 0 && <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {/* Stats Summary */}
+      {totalContracts > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Card>
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -176,11 +207,12 @@ export function DeployedContracts({
               </div>
             </CardContent>
           </Card>
+        </div>
+      )}
 
-          
-        </div>}
-
-      {contracts.length === 0 ? <Card>
+      {/* Empty State */}
+      {contracts.length === 0 ? (
+        <Card>
           <CardContent className="p-8 text-center">
             <div className="flex flex-col items-center gap-4">
               <div className="p-4 rounded-full bg-muted">
@@ -198,29 +230,84 @@ export function DeployedContracts({
               </div>
             </div>
           </CardContent>
-        </Card> : <Tabs defaultValue="view" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 max-w-md">
-            <TabsTrigger value="view">
-              <Package className="w-4 h-4 mr-2" />
-              View Contracts
-            </TabsTrigger>
-            <TabsTrigger value="manage">
-              <Settings className="w-4 h-4 mr-2" />
-              Manage Contracts
-            </TabsTrigger>
-          </TabsList>
-          
-          <TabsContent value="view" className="mt-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
-              {contracts.map(contract => <ContractManagementCard key={contract.contract_id} contract={contract} onManage={address => {
-            console.log('Manage contract:', address);
-          }} />)}
-            </div>
-          </TabsContent>
-          
-          <TabsContent value="manage" className="mt-6">
-            <ContractManagement />
-          </TabsContent>
-        </Tabs>}
-    </div>;
+        </Card>
+      ) : (
+        /* Collections List */
+        <div className="space-y-3">
+          {contracts.map((contract) => (
+            <Card 
+              key={contract.contract_address} 
+              className="hover:border-primary/50 transition-colors cursor-pointer group"
+              onClick={() => setSelectedContract(contract)}
+            >
+              <CardContent className="p-4">
+                <div className="flex items-center gap-4">
+                  {/* Collection Image */}
+                  {contract.display_image ? (
+                    <img 
+                      src={contract.display_image} 
+                      alt={contract.contract_name}
+                      className="w-16 h-16 rounded-lg object-cover flex-shrink-0"
+                    />
+                  ) : (
+                    <div className="w-16 h-16 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
+                      <ImageIcon className="w-6 h-6 text-muted-foreground" />
+                    </div>
+                  )}
+                  
+                  {/* Collection Info */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <h3 className="font-semibold truncate">{contract.contract_name}</h3>
+                      <Badge variant="secondary" className="flex-shrink-0">{contract.contract_symbol}</Badge>
+                      {contract.is_verified && (
+                        <Badge variant="default" className="flex-shrink-0">Verified</Badge>
+                      )}
+                      {contract.is_public && (
+                        <Badge variant="outline" className="flex-shrink-0">Public</Badge>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                      <span>Minted: {contract.total_minted} / {contract.max_supply}</span>
+                      <span>•</span>
+                      <span>Price: {contract.mint_price}G</span>
+                    </div>
+                    <code className="text-xs text-muted-foreground/70 mt-1 block truncate">
+                      {contract.contract_address}
+                    </code>
+                  </div>
+                  
+                  {/* Actions */}
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        window.open(`https://explorer.gravity.xyz/address/${contract.contract_address}`, '_blank');
+                      }}
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                    </Button>
+                    <Button 
+                      variant="default" 
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedContract(contract);
+                      }}
+                    >
+                      <Settings className="w-4 h-4 mr-2" />
+                      Configure
+                    </Button>
+                    <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
