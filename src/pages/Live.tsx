@@ -8,14 +8,18 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { ArrowLeft, Globe, CheckCircle, Clock, Infinity, ExternalLink, Twitter, MessageCircle, Expand, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, Globe, CheckCircle, Clock, Infinity, ExternalLink, Twitter, MessageCircle, Expand, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { usePublicLiveContracts } from "@/hooks/usePublicLiveContracts";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
 import { UpcomingProjects } from "@/components/sections/upcoming-projects-enhanced";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { format, formatDistanceToNow, isPast, isFuture, differenceInDays, differenceInHours, differenceInMinutes, differenceInSeconds } from "date-fns";
 import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useWallet } from "@/hooks/useWallet";
 import { cn } from "@/lib/utils";
+import gravityLogo from '@/assets/gravity-logo.png';
+import verifiedBadge from '@/assets/verified.png';
+import creatorBadge from '@/assets/creator-badge-icon.png';
 
 // Helper to determine mint status
 function getMintStatus(contract: { mint_start_date?: string | null; mint_end_date?: string | null; total_minted: number; max_supply: number }) {
@@ -105,7 +109,7 @@ function MintPhasesCard({
   
   // Determine current phase based on contract state
   const isWhitelistPhase = whitelistEnabled === true;
-  const isPublicPhase = !whitelistEnabled && mintEnabled;
+  const isPublicPhase = mintEnabled === true && !whitelistEnabled;
   const userIsWhitelisted = isWhitelisted === true;
   
   return (
@@ -212,6 +216,112 @@ function MintPhasesCard({
   );
 }
 
+// Eligibility Header component that syncs with contract state
+function EligibilityHeader({ 
+  collectionAddress, 
+  totalMinted, 
+  maxSupply,
+  mintPrice
+}: { 
+  collectionAddress: string; 
+  totalMinted: number;
+  maxSupply: number;
+  mintPrice: number;
+}) {
+  const { address } = useWallet();
+  const { whitelistEnabled, isWhitelisted, mintEnabled } = useNFTCollection(collectionAddress);
+  
+  const isWhitelistPhase = whitelistEnabled === true;
+  const isPublicPhase = mintEnabled === true && !whitelistEnabled;
+  const userIsWhitelisted = isWhitelisted === true;
+  
+  // Determine eligibility based on current phase
+  const isEligible = isPublicPhase || (isWhitelistPhase && userIsWhitelisted);
+  const currentPhase = isWhitelistPhase ? 'Whitelist' : isPublicPhase ? 'Public' : 'Inactive';
+  
+  const mintedPercent = maxSupply > 0 
+    ? Math.round((totalMinted / maxSupply) * 100)
+    : 0;
+  
+  return (
+    <Card className="border-border/50 bg-card/80 backdrop-blur-sm overflow-hidden">
+      <CardContent className="p-0">
+        {/* Header with Eligibility + Total Minted */}
+        <div className="flex items-center justify-between p-4 border-b border-border/30">
+          <div className="flex items-center gap-2">
+            {isEligible ? (
+              <Badge className="bg-green-500/20 text-green-400 border border-green-500/30">
+                <CheckCircle className="w-3 h-3 mr-1" />
+                Eligible
+              </Badge>
+            ) : (
+              <Badge className="bg-red-500/20 text-red-400 border border-red-500/30">
+                Not Eligible
+              </Badge>
+            )}
+            <span className="text-muted-foreground">•</span>
+            <div className="flex items-center gap-1.5">
+              {(isWhitelistPhase || isPublicPhase) && (
+                <span className="relative flex h-2 w-2">
+                  <span className={cn(
+                    "animate-ping absolute inline-flex h-full w-full rounded-full opacity-75",
+                    isWhitelistPhase ? "bg-primary" : "bg-green-400"
+                  )}></span>
+                  <span className={cn(
+                    "relative inline-flex rounded-full h-2 w-2",
+                    isWhitelistPhase ? "bg-primary" : "bg-green-500"
+                  )}></span>
+                </span>
+              )}
+              <span className="font-medium">{currentPhase}</span>
+            </div>
+          </div>
+          
+          <div className="text-right">
+            <span className="text-xs text-muted-foreground">Total Minted</span>
+            <div className="flex items-center gap-2">
+              <span className="text-primary font-bold">{mintedPercent}%</span>
+              <span className="text-sm text-muted-foreground">
+                {totalMinted.toLocaleString()} / {maxSupply >= 1000000 ? '∞' : maxSupply.toLocaleString()}
+              </span>
+            </div>
+          </div>
+        </div>
+        
+        {/* Progress Bar */}
+        <div className="px-4 py-3">
+          <Progress 
+            value={mintedPercent} 
+            className="h-2"
+            style={{
+              background: 'rgba(255,255,255,0.1)',
+            }}
+          />
+        </div>
+        
+        {/* Price Display */}
+        <div className="px-4 pb-4">
+          <div className="flex items-baseline gap-2">
+            <span className="text-sm text-muted-foreground">Price</span>
+          </div>
+          <div className="text-3xl font-bold">
+            {mintPrice > 0 ? (
+              <>
+                {mintPrice} G
+                <span className="text-sm font-normal text-muted-foreground ml-2">
+                  + 50 G fee
+                </span>
+              </>
+            ) : (
+              <span className="text-green-400">FREE MINT</span>
+            )}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 const Live = () => {
   const { contractAddress } = useParams();
   const navigate = useNavigate();
@@ -263,7 +373,7 @@ const Live = () => {
             <div className="flex items-center gap-3 mb-6">
               <Badge className="bg-purple-600/20 text-purple-400 border border-purple-500/30 px-3 py-1">
                 <img 
-                  src="https://imgur.com/S2ENPKQ.png" 
+                  src={gravityLogo} 
                   alt="Gravity" 
                   className="w-4 h-4 mr-1.5 rounded-full"
                 />
@@ -273,7 +383,7 @@ const Live = () => {
                 {selectedContract.contract_name}
                 {selectedContract.is_verified && (
                   <img
-                    src="https://imgur.com/2OGgRaf.png"
+                    src={verifiedBadge}
                     alt="Verified"
                     className="h-6 w-6"
                   />
@@ -370,72 +480,54 @@ const Live = () => {
                   Explore Collection
                   <ExternalLink className="w-4 h-4 ml-2" />
                 </Button>
+                
+                {/* Image Expand Modal */}
+                <Dialog open={isImageExpanded} onOpenChange={setIsImageExpanded}>
+                  <DialogContent className="max-w-4xl p-0 bg-black/95 border-border/30">
+                    <div className="relative">
+                      <button 
+                        onClick={() => setIsImageExpanded(false)}
+                        className="absolute top-4 right-4 z-10 p-2 bg-black/50 backdrop-blur-sm rounded-full hover:bg-black/70 transition-colors"
+                      >
+                        <X className="w-5 h-5 text-white" />
+                      </button>
+                      {galleryImages.length > 0 && (
+                        <img
+                          src={galleryImages[selectedImageIndex] || galleryImages[0]}
+                          alt={selectedContract.contract_name}
+                          className="w-full h-auto max-h-[80vh] object-contain"
+                        />
+                      )}
+                      {galleryImages.length > 1 && (
+                        <>
+                          <button 
+                            className="absolute left-4 top-1/2 -translate-y-1/2 p-3 bg-black/50 backdrop-blur-sm rounded-full hover:bg-black/70 transition-colors"
+                            onClick={() => setSelectedImageIndex(prev => prev === 0 ? galleryImages.length - 1 : prev - 1)}
+                          >
+                            <ChevronLeft className="w-6 h-6 text-white" />
+                          </button>
+                          <button 
+                            className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-black/50 backdrop-blur-sm rounded-full hover:bg-black/70 transition-colors"
+                            onClick={() => setSelectedImageIndex(prev => prev === galleryImages.length - 1 ? 0 : prev + 1)}
+                          >
+                            <ChevronRight className="w-6 h-6 text-white" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </DialogContent>
+                </Dialog>
               </div>
 
               {/* RIGHT SIDE - Mint Panel */}
               <div className="space-y-4">
-                {/* Eligibility + Progress Bar Card */}
-                <Card className="border-border/50 bg-card/80 backdrop-blur-sm overflow-hidden">
-                  <CardContent className="p-0">
-                    {/* Header with Eligibility + Total Minted */}
-                    <div className="flex items-center justify-between p-4 border-b border-border/30">
-                      <div className="flex items-center gap-2">
-                        <Badge className="bg-green-500/20 text-green-400 border border-green-500/30">
-                          <CheckCircle className="w-3 h-3 mr-1" />
-                          Eligible
-                        </Badge>
-                        <span className="text-muted-foreground">•</span>
-                        <div className="flex items-center gap-1.5">
-                          <span className="relative flex h-2 w-2">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-                          </span>
-                          <span className="font-medium">Public</span>
-                        </div>
-                      </div>
-                      
-                      <div className="text-right">
-                        <span className="text-xs text-muted-foreground">Total Minted</span>
-                        <div className="flex items-center gap-2">
-                          <span className="text-primary font-bold">{mintedPercent}%</span>
-                          <span className="text-sm text-muted-foreground">
-                            {selectedContract.total_minted.toLocaleString()} / {selectedContract.max_supply >= 1000000 ? '∞' : selectedContract.max_supply.toLocaleString()}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    {/* Progress Bar */}
-                    <div className="px-4 py-3">
-                      <Progress 
-                        value={mintedPercent} 
-                        className="h-2"
-                        style={{
-                          background: 'rgba(255,255,255,0.1)',
-                        }}
-                      />
-                    </div>
-                    
-                    {/* Price Display */}
-                    <div className="px-4 pb-4">
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-sm text-muted-foreground">Price</span>
-                      </div>
-                      <div className="text-3xl font-bold">
-                        {selectedContract.mint_price > 0 ? (
-                          <>
-                            {selectedContract.mint_price} G
-                            <span className="text-sm font-normal text-muted-foreground ml-2">
-                              + 50 G fee
-                            </span>
-                          </>
-                        ) : (
-                          <span className="text-green-400">FREE MINT</span>
-                        )}
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                {/* Eligibility + Progress Bar Card - Synced with contract state */}
+                <EligibilityHeader
+                  collectionAddress={contractAddress}
+                  totalMinted={selectedContract.total_minted}
+                  maxSupply={selectedContract.max_supply}
+                  mintPrice={selectedContract.mint_price}
+                />
 
                 {/* Mint Interface */}
                 <PublicCollectionMintInterface
@@ -474,8 +566,8 @@ const Live = () => {
                           </span>
                           {selectedContract.is_verified_creator && (
                             <img
-                              src="https://imgur.com/XnJjBmi.png"
-                              alt="Verified"
+                              src={creatorBadge}
+                              alt="Verified Creator"
                               className="h-4 w-4"
                             />
                           )}
@@ -593,7 +685,7 @@ const Live = () => {
                       <div className="absolute top-3 right-3">
                         <div className="w-8 h-8 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center">
                           <img 
-                            src="https://imgur.com/S2ENPKQ.png" 
+                            src={gravityLogo} 
                             alt="Gravity" 
                             className="w-5 h-5 rounded-full"
                           />
@@ -608,7 +700,7 @@ const Live = () => {
                         <h3 className="font-bold text-lg truncate">{contract.contract_name}</h3>
                         {contract.is_verified && (
                           <img
-                            src="https://imgur.com/2OGgRaf.png"
+                            src={verifiedBadge}
                             alt="Verified"
                             className="h-5 w-5 shrink-0"
                           />
