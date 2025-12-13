@@ -721,77 +721,61 @@ export default function NFTProfile() {
 
             <Separator />
 
-            {/* Owner & Price */}
-            <div className="space-y-4">
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Owner</p>
-                <p className="font-mono text-sm">
-                  {actualOwner?.slice(0, 10)}...{actualOwner?.slice(-8)}
+            {/* OpenSea-style Stats Bar */}
+            <div className="grid grid-cols-4 gap-4 p-4 bg-card rounded-lg border border-border">
+              <div className="text-center">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Top Offer</p>
+                <p className="font-semibold text-foreground">—</p>
+              </div>
+              <div className="text-center">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Collection Floor</p>
+                <p className="font-semibold text-foreground">
+                  {floorPrice !== null && floorPrice > 0 
+                    ? `${floorPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })} G`
+                    : '—'}
                 </p>
               </div>
+              <div className="text-center">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Rarity</p>
+                <p className="font-semibold text-foreground">—</p>
+              </div>
+              <div className="text-center">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Last Sale</p>
+                <p className="font-semibold text-foreground">
+                  {lastSale 
+                    ? `${lastSale.price.toLocaleString()} ${lastSale.currency}`
+                    : '—'}
+                </p>
+              </div>
+            </div>
 
-              {(isListed || isAuction || currentOpenMarketListing) && (
-                <div>
-                  <p className="text-sm text-muted-foreground mb-1">{isAuction ? "Minimum Bid" : "Price"}</p>
-                  <p className="text-4xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
-                    {price} G
-                  </p>
-                </div>
-              )}
+            {/* Current Price Display (when listed) */}
+            {(isListed || isAuction || currentOpenMarketListing) && (
+              <div className="p-4 bg-card rounded-lg border border-border">
+                <p className="text-sm text-muted-foreground mb-1">{isAuction ? "Minimum Bid" : "Current Price"}</p>
+                <p className="text-4xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
+                  {price} G
+                </p>
+              </div>
+            )}
 
-              {/* Last Sale Price */}
-              {lastSale && (
-                <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg border border-border">
-                  <Tag className="w-4 h-4 text-muted-foreground" />
-                  <div>
-                    <p className="text-xs text-muted-foreground">Last Sold</p>
-                    <p className="font-semibold">
-                      {lastSale.price.toLocaleString()} {lastSale.currency}
-                    </p>
-                  </div>
-                  <div className="ml-auto text-right">
-                    <p className="text-xs text-muted-foreground flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {new Date(lastSale.soldAt).toLocaleDateString()}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* Collection Floor Price */}
-              {floorPrice !== null && floorPrice > 0 && (
-                <div className="flex items-center gap-2 p-3 bg-gradient-to-r from-blue-500/10 to-purple-500/10 rounded-lg border border-blue-500/20">
-                  <TrendingDown className="w-4 h-4 text-blue-400" />
-                  <div>
-                    <p className="text-xs text-muted-foreground">Collection Floor</p>
-                    <p className="font-semibold text-blue-400">
-                      {floorPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })} G
-                    </p>
-                  </div>
-                  <div className="ml-auto text-right">
-                    <p className="text-xs text-muted-foreground">Est. Value</p>
-                  </div>
-                </div>
-              )}
-
-              {/* Buy Button */}
-              {(isListed || currentOpenMarketListing) && isConnected && !isOwner && (
-                <Button onClick={handleBuy} disabled={isPending} size="lg" className="w-full">
-                  <ShoppingCart className="w-5 h-5 mr-2" />
-                  {isPending ? "Buying..." : `Buy for ${price} G`}
-                </Button>
-              )}
-
+            {/* Action Buttons - OpenSea Style */}
+            <div className="grid grid-cols-2 gap-3">
+              {/* Owner Actions */}
               {isOwner && !isListed && !currentOpenMarketListing && (
                 <>
-                  {/* For external collections, only show listing button if verified on-chain */}
                   {(isLumioCollection || isVerifiedOnChain) ? (
-                    <Button onClick={() => setIsListingOpen(true)} size="lg" className="w-full">
-                      <DollarSign className="w-5 h-5 mr-2" />
-                      List NFT for Sale
-                    </Button>
+                    <>
+                      <Button onClick={() => setIsListingOpen(true)} size="lg" className="w-full bg-primary hover:bg-primary/90">
+                        <DollarSign className="w-5 h-5 mr-2" />
+                        List for sale
+                      </Button>
+                      <Button variant="outline" size="lg" className="w-full" disabled>
+                        Send
+                      </Button>
+                    </>
                   ) : (
-                    <div className="p-4 bg-orange-500/10 border border-orange-500/20 rounded-lg text-center">
+                    <div className="col-span-2 p-4 bg-orange-500/10 border border-orange-500/20 rounded-lg text-center">
                       <p className="text-sm font-medium text-orange-600 dark:text-orange-400">
                         Collection must be verified on-chain before listing
                       </p>
@@ -804,26 +788,20 @@ export default function NFTProfile() {
               )}
 
               {isOwner && (isListed || currentOpenMarketListing) && (
-                <div className="space-y-3">
-                  <div className="p-4 bg-primary/10 border border-primary/20 rounded-lg text-center">
-                    <p className="text-sm font-medium">Your NFT is listed for sale</p>
-                  </div>
+                <>
                   <Button
-                    variant="outline"
+                    variant="destructive"
                     onClick={async () => {
                       try {
                         if (currentOpenMarketListing && openMarketListId !== undefined) {
-                          // Delist from Open Market
                           await openMarketplace.cancelListing(openMarketListId);
                         } else if (isListed && collectionAddress && tokenId) {
-                          // Delist from Lumio Marketplace
-                          await lumioMarketplace.delistNFT(collectionAddress as `0x\${string}`, BigInt(tokenId));
+                          await lumioMarketplace.delistNFT(collectionAddress as `0x${string}`, BigInt(tokenId));
                         }
                         toast({
                           title: "Success",
                           description: "NFT delisted successfully",
                         });
-                        // Refresh page after short delay
                         setTimeout(() => window.location.reload(), 2000);
                       } catch (error: any) {
                         toast({
@@ -837,46 +815,51 @@ export default function NFTProfile() {
                     size="lg"
                     className="w-full"
                   >
-                    {isPending ? "Delisting..." : "Delist NFT"}
+                    {isPending ? "Delisting..." : "Delist"}
                   </Button>
-                </div>
+                  <Button variant="outline" size="lg" className="w-full" disabled>
+                    Send
+                  </Button>
+                </>
               )}
 
-              {!isConnected && (isListed || currentOpenMarketListing) && (
-                <Button disabled size="lg" className="w-full">
-                  Connect Wallet to Buy
-                </Button>
-              )}
-            </div>
-
-            <Separator />
-
-            {/* Action Buttons for Non-Owners */}
-            {!isOwner && isConnected && (
-              <div className="grid grid-cols-2 gap-3">
-                {(isListed || currentOpenMarketListing) && (
-                  <Button
-                    onClick={handleBuy}
-                    disabled={isPending}
+              {/* Non-Owner Actions */}
+              {!isOwner && isConnected && (isListed || currentOpenMarketListing) && (
+                <>
+                  <Button onClick={handleBuy} disabled={isPending} size="lg" className="w-full bg-primary hover:bg-primary/90">
+                    <ShoppingCart className="w-5 h-5 mr-2" />
+                    {isPending ? "Buying..." : `Buy for ${price} G`}
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="lg" 
                     className="w-full"
-                  >
-                    <ShoppingCart className="w-4 h-4 mr-2" />
-                    {isPending ? "Buying..." : `Buy`}
-                  </Button>
-                )}
-                {/* Only show make offer if not listed - owner can't make offer to themselves */}
-                {!(isListed || currentOpenMarketListing) && (
-                  <Button
-                    variant="outline"
                     onClick={() => setIsOfferDialogOpen(true)}
-                    className="col-span-2"
                   >
                     <Tag className="w-4 h-4 mr-2" />
                     Make Offer
                   </Button>
-                )}
-              </div>
-            )}
+                </>
+              )}
+
+              {!isOwner && isConnected && !(isListed || currentOpenMarketListing) && (
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={() => setIsOfferDialogOpen(true)}
+                  className="col-span-2"
+                >
+                  <Tag className="w-4 h-4 mr-2" />
+                  Make Offer
+                </Button>
+              )}
+
+              {!isConnected && (isListed || currentOpenMarketListing) && (
+                <Button disabled size="lg" className="col-span-2">
+                  Connect Wallet to Buy
+                </Button>
+              )}
+            </div>
 
             {/* Owner-Only Royalty Split Button */}
             {isOwner && (
@@ -884,64 +867,87 @@ export default function NFTProfile() {
                 variant="outline"
                 onClick={() => setIsRoyaltySplitOpen(true)}
                 className="w-full"
+                size="sm"
               >
                 <Users className="w-4 h-4 mr-2" />
                 Configure Royalty Split
               </Button>
             )}
 
+            {/* Owner Info */}
+            <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+              <span className="text-sm text-muted-foreground">Owned by</span>
+              <span className="font-mono text-sm">
+                {actualOwner?.slice(0, 6)}...{actualOwner?.slice(-4)}
+              </span>
+            </div>
+
             <Separator />
 
-            {/* Tabs */}
-            <Tabs defaultValue="attributes" className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="attributes">Attributes</TabsTrigger>
-                <TabsTrigger value="details">Details</TabsTrigger>
-                <TabsTrigger value="offers">Offers</TabsTrigger>
+            {/* Tabs - OpenSea Style */}
+            <Tabs defaultValue="details" className="w-full">
+              <TabsList className="w-full justify-start border-b border-border bg-transparent p-0 h-auto">
+                <TabsTrigger 
+                  value="details" 
+                  className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-4 py-3 data-[state=active]:shadow-none bg-transparent"
+                >
+                  Details
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="offers" 
+                  className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-4 py-3 data-[state=active]:shadow-none bg-transparent"
+                >
+                  Orders
+                </TabsTrigger>
+                <TabsTrigger 
+                  value="activity" 
+                  className="data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-4 py-3 data-[state=active]:shadow-none bg-transparent"
+                >
+                  Activity
+                </TabsTrigger>
               </TabsList>
 
-              <TabsContent value="attributes" className="space-y-2 mt-4">
-                {metadata.attributes && metadata.attributes.length > 0 ? (
-                  <div className="grid grid-cols-2 gap-3">
-                    {metadata.attributes.map((attr: any, idx: number) => (
-                      <Card key={idx} className="bg-lumio-surface border-border">
-                        <CardContent className="p-3">
-                          <p className="text-xs text-muted-foreground mb-1">{attr.trait_type}</p>
-                          <p className="font-semibold">{attr.value}</p>
-                        </CardContent>
-                      </Card>
-                    ))}
+              <TabsContent value="details" className="space-y-4 mt-4">
+                {/* Traits Section */}
+                {metadata.attributes && metadata.attributes.length > 0 && (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg font-semibold">Traits</span>
+                      <span className="text-sm text-muted-foreground">{metadata.attributes.length}</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      {metadata.attributes.map((attr: any, idx: number) => (
+                        <Card key={idx} className="bg-muted/30 border-border hover:bg-muted/50 transition-colors">
+                          <CardContent className="p-3">
+                            <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">{attr.trait_type}</p>
+                            <p className="font-semibold">{attr.value}</p>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
                   </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">No attributes</p>
                 )}
-              </TabsContent>
 
-              <TabsContent value="details" className="space-y-3 mt-4">
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Contract</span>
-                    <a
-                      href={`https://explorer.gravity.xyz/address/${collectionAddress}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm font-mono hover:text-primary flex items-center gap-1"
-                    >
-                      {collectionAddress?.slice(0, 6)}...{collectionAddress?.slice(-4)}
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Token ID</span>
-                    <span className="text-sm font-mono">{tokenId}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Token Standard</span>
-                    <span className="text-sm">ERC-721</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">Blockchain</span>
-                    <span className="text-sm">Gravity Alpha Mainnet</span>
+                {/* Token Details */}
+                <div className="space-y-3">
+                  <span className="text-lg font-semibold">Token Details</span>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between py-2 border-b border-border">
+                      <span className="text-muted-foreground">Contract Address</span>
+                      <span className="font-mono">{collectionAddress?.slice(0, 6)}...{collectionAddress?.slice(-4)}</span>
+                    </div>
+                    <div className="flex justify-between py-2 border-b border-border">
+                      <span className="text-muted-foreground">Token ID</span>
+                      <span className="font-mono">{tokenId}</span>
+                    </div>
+                    <div className="flex justify-between py-2 border-b border-border">
+                      <span className="text-muted-foreground">Token Standard</span>
+                      <span>ERC-721</span>
+                    </div>
+                    <div className="flex justify-between py-2 border-b border-border">
+                      <span className="text-muted-foreground">Chain</span>
+                      <span>Gravity</span>
+                    </div>
                   </div>
                 </div>
               </TabsContent>
@@ -977,6 +983,12 @@ export default function NFTProfile() {
                     )}
                   </div>
                 )}
+              </TabsContent>
+
+              <TabsContent value="activity" className="mt-4">
+                <div className="text-center py-8 text-muted-foreground">
+                  <p>Activity history coming soon</p>
+                </div>
               </TabsContent>
             </Tabs>
           </div>
