@@ -64,6 +64,7 @@ import { useHistoricalActivities } from "@/hooks/useHistoricalActivities";
 import { CommissionDashboard } from "@/components/profile/CommissionDashboard";
 import { UserERC20Manager } from "@/components/contract/UserERC20Manager";
 import { nftCache } from "@/lib/indexeddb-cache";
+import { useNFTPortfolioValue } from "@/hooks/useNFTPortfolioValue";
 
 /* Types */
 interface NFTMetadata {
@@ -147,6 +148,9 @@ export default function Profile() {
 
   // Fetch historical activities on profile load
   const historicalSyncStatus = useHistoricalActivities(targetAddress);
+
+  // Portfolio value calculation (OpenSea-style display)
+  const { totalValue: portfolioValue, nftCount: portfolioNftCount, isLoading: isLoadingPortfolio } = useNFTPortfolioValue(targetAddress);
 
   // Log sync status
   useEffect(() => {
@@ -887,18 +891,27 @@ export default function Profile() {
             </div>
           </div>
 
-          {/* Stats cards */}
-          <div className="grid grid-cols-3 gap-3 sm:gap-4 md:gap-6 max-w-3xl mx-auto">
+          {/* Stats cards - OpenSea style */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 md:gap-6 max-w-4xl mx-auto">
             <Card className="hover:shadow-lg transition-shadow bg-transparent backdrop-blur-sm border-border/30">
               <CardContent className="p-4 sm:p-6 text-center">
-                <div className="text-2xl sm:text-3xl md:text-4xl font-bold text-lumio-primary">{walletNFTs.length}</div>
+                <div className="text-xl sm:text-2xl md:text-3xl font-bold text-lumio-primary">
+                  {isLoadingPortfolio ? "..." : `${portfolioValue.toLocaleString()} G`}
+                </div>
+                <div className="text-sm sm:text-base text-muted-foreground mt-1">NFT Value</div>
+              </CardContent>
+            </Card>
+
+            <Card className="hover:shadow-lg transition-shadow bg-transparent backdrop-blur-sm border-border/30">
+              <CardContent className="p-4 sm:p-6 text-center">
+                <div className="text-xl sm:text-2xl md:text-3xl font-bold text-lumio-primary">{walletNFTs.length}</div>
                 <div className="text-sm sm:text-base text-muted-foreground mt-1">NFTs</div>
               </CardContent>
             </Card>
 
             <Card className="hover:shadow-lg transition-shadow bg-transparent backdrop-blur-sm border-border/30">
               <CardContent className="p-4 sm:p-6 text-center">
-                <div className="text-2xl sm:text-3xl md:text-4xl font-bold text-lumio-primary">
+                <div className="text-xl sm:text-2xl md:text-3xl font-bold text-lumio-primary">
                   {profileContracts.length}
                 </div>
                 <div className="text-sm sm:text-base text-muted-foreground mt-1">Collections</div>
@@ -907,7 +920,7 @@ export default function Profile() {
 
             <Card className="hover:shadow-lg transition-shadow bg-transparent backdrop-blur-sm border-border/30">
               <CardContent className="p-4 sm:p-6 text-center">
-                <div className="text-2xl sm:text-3xl md:text-4xl font-bold text-lumio-primary">
+                <div className="text-xl sm:text-2xl md:text-3xl font-bold text-lumio-primary">
                   {userStats?.followers || 0}
                 </div>
                 <div className="text-sm sm:text-base text-muted-foreground mt-1">Followers</div>
@@ -1317,11 +1330,20 @@ export default function Profile() {
               </div>
             </div>
 
-            {/* Stats */}
-            <div className="grid grid-cols-3 md:grid-cols-5 gap-2 sm:gap-3 md:gap-4 px-2 sm:px-0">
+            {/* Stats - OpenSea style */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 md:gap-4 px-2 sm:px-0">
               <Card className="bg-transparent backdrop-blur-sm border-border/30">
                 <CardContent className="p-3 sm:p-4 text-center">
-                  <div className="text-lg sm:text-xl md:text-2xl font-bold text-lumio-primary">
+                  <div className="text-base sm:text-lg md:text-xl font-bold text-lumio-primary">
+                    {isLoadingPortfolio ? "..." : `${portfolioValue.toLocaleString()} G`}
+                  </div>
+                  <div className="text-xs sm:text-sm text-muted-foreground">NFT Value</div>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-transparent backdrop-blur-sm border-border/30">
+                <CardContent className="p-3 sm:p-4 text-center">
+                  <div className="text-base sm:text-lg md:text-xl font-bold text-lumio-primary">
                     {walletNFTs.length || userStats?.totalNFTs || nfts.length}
                   </div>
                   <div className="text-xs sm:text-sm text-muted-foreground">NFTs</div>
@@ -1330,7 +1352,7 @@ export default function Profile() {
 
               <Card className="bg-transparent backdrop-blur-sm border-border/30">
                 <CardContent className="p-3 sm:p-4 text-center">
-                  <div className="text-lg sm:text-xl md:text-2xl font-bold text-lumio-primary">
+                  <div className="text-base sm:text-lg md:text-xl font-bold text-lumio-primary">
                     {profileContracts.length}
                   </div>
                   <div className="text-xs sm:text-sm text-muted-foreground">Collections</div>
@@ -1340,7 +1362,7 @@ export default function Profile() {
               <FollowersModal userAddress={targetAddress || ""}>
                 <Card className="cursor-pointer hover:shadow-md transition-shadow bg-transparent backdrop-blur-sm border-border/30">
                   <CardContent className="p-3 sm:p-4 text-center">
-                    <div className="text-lg sm:text-xl md:text-2xl font-bold text-lumio-primary">
+                    <div className="text-base sm:text-lg md:text-xl font-bold text-lumio-primary">
                       {userStats?.followers || 0}
                     </div>
                     <div className="text-xs sm:text-sm text-muted-foreground">Followers</div>
