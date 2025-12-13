@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Navbar } from "@/components/layout/navbar";
 import { LiveCollections } from "@/components/sections/live-collections";
@@ -7,10 +7,44 @@ import { Footer } from "@/components/layout/footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Globe, CheckCircle } from "lucide-react";
+import { ArrowLeft, Globe, CheckCircle, Clock, Infinity } from "lucide-react";
 import { usePublicLiveContracts } from "@/hooks/usePublicLiveContracts";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
 import { UpcomingProjects } from "@/components/sections/upcoming-projects-enhanced";
+import { format, formatDistanceToNow, isPast, isFuture } from "date-fns";
+
+// Helper to determine mint status
+function getMintStatus(contract: { mint_start_date?: string | null; mint_end_date?: string | null; total_minted: number; max_supply: number }) {
+  const now = new Date();
+  const startDate = contract.mint_start_date ? new Date(contract.mint_start_date) : null;
+  const endDate = contract.mint_end_date ? new Date(contract.mint_end_date) : null;
+  
+  // Sold out
+  if (contract.total_minted >= contract.max_supply) {
+    return { status: 'sold-out', label: 'Sold Out', color: 'bg-gray-500' };
+  }
+  
+  // Ended
+  if (endDate && isPast(endDate)) {
+    return { status: 'ended', label: 'Ended', color: 'bg-gray-500' };
+  }
+  
+  // Not started yet
+  if (startDate && isFuture(startDate)) {
+    return { status: 'upcoming', label: `STARTS: ${format(startDate, 'MMM d')}`, color: 'bg-yellow-500' };
+  }
+  
+  // Live (started and not ended)
+  return { status: 'live', label: 'Live', color: 'bg-green-500' };
+}
+
+// Format end date display
+function getEndDateDisplay(endDate: string | null | undefined) {
+  if (!endDate) return '∞'; // No end date = infinite
+  const date = new Date(endDate);
+  if (isPast(date)) return 'Ended';
+  return format(date, 'MMM d');
+}
 const Live = () => {
   const { contractAddress } = useParams();
   const navigate = useNavigate();
@@ -155,96 +189,150 @@ const Live = () => {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
-              {publicContracts.map((contract) => (
-                <Card key={contract.contract_id} className="group overflow-hidden hover:shadow-lg transition-all">
-                  <div className="relative aspect-[4/3] bg-gradient-to-br from-primary/20 to-primary/5 overflow-hidden">
-                    {contract.display_image || contract.first_nft_image ? (
-                      <img
-                        src={contract.display_image || contract.first_nft_image || ""}
-                        alt={contract.contract_name}
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        onError={(e) => {
-                          console.error("Image failed to load:", contract.display_image || contract.first_nft_image);
-                          e.currentTarget.style.display = "none";
-                        }}
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center p-4">
-                        <div className="text-center">
-                          <h3 className="text-xl font-bold mb-1">{contract.contract_name}</h3>
-                          <Badge variant="secondary" className="text-xs">
-                            {contract.contract_symbol}
-                          </Badge>
-                        </div>
-                      </div>
-                    )}
-                    <div className="absolute top-2 left-2">
-                      <Badge className="bg-green-500 text-white text-xs">
-                        <Globe className="w-3 h-3 mr-1" />
-                        Public
-                      </Badge>
-                    </div>
-                    {contract.is_verified && (
-                      <div className="absolute top-2 right-2">
-                        <Badge variant="default" className="text-xs">
-                          Verified
-                        </Badge>
-                      </div>
-                    )}
-                  </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+              {publicContracts.map((contract) => {
+                const mintStatus = getMintStatus(contract);
+                const mintedPercent = contract.max_supply > 0 
+                  ? Math.round((contract.total_minted / contract.max_supply) * 100)
+                  : 0;
+                const isDisabled = mintStatus.status === 'ended' || mintStatus.status === 'sold-out';
 
-                  <CardContent className="p-3">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-semibold text-base truncate">{contract.contract_name}</h3>
-                      {contract.is_verified && (
+                return (
+                  <Card 
+                    key={contract.contract_id} 
+                    className={`group overflow-hidden transition-all border-border/40 bg-card/80 backdrop-blur-sm hover:border-primary/50 ${
+                      isDisabled ? 'opacity-60' : 'hover:shadow-xl hover:shadow-primary/10'
+                    }`}
+                  >
+                    {/* Image Section */}
+                    <div 
+                      className="relative aspect-[4/3] bg-gradient-to-br from-primary/20 to-primary/5 overflow-hidden cursor-pointer"
+                      onClick={() => !isDisabled && navigate(`/live/${contract.contract_address}`)}
+                    >
+                      {contract.display_image || contract.first_nft_image ? (
                         <img
-                          src="https://imgur.com/2OGgRaf.png"
-                          alt="Verified Collection"
-                          className="h-4 w-4 shrink-0"
-                        />
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-1.5 mb-2">
-                      {contract.creator_avatar ? (
-                        <img
-                          src={contract.creator_avatar}
-                          alt={contract.creator_name}
-                          className="w-4 h-4 rounded-full"
+                          src={contract.display_image || contract.first_nft_image || ""}
+                          alt={contract.contract_name}
+                          className={`w-full h-full object-cover transition-transform duration-300 ${
+                            !isDisabled ? 'group-hover:scale-105' : ''
+                          }`}
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
                         />
                       ) : (
-                        <div className="w-4 h-4 rounded-full bg-primary/20" />
+                        <div className="w-full h-full flex items-center justify-center p-4 bg-gradient-to-br from-primary/30 to-purple-600/30">
+                          <div className="text-center">
+                            <h3 className="text-2xl font-bold mb-2 text-white drop-shadow-lg">{contract.contract_name}</h3>
+                            <Badge variant="secondary" className="text-sm bg-black/30 backdrop-blur-sm">
+                              {contract.contract_symbol}
+                            </Badge>
+                          </div>
+                        </div>
                       )}
-                      <span className="text-xs text-muted-foreground truncate">
-                        {contract.creator_name || contract.creator_wallet.slice(0, 6) + "..."}
-                      </span>
-                      {contract.is_verified_creator && (
-                        <img src="https://imgur.com/XnJjBmi.png" alt="Verified Creator" className="h-3 w-3 shrink-0" />
+                      
+                      {/* Featured Badge (Magic Eden style) */}
+                      {contract.is_featured && (
+                        <div className="absolute top-3 left-3">
+                          <Badge className="bg-gradient-to-r from-pink-500 to-purple-500 text-white text-xs font-semibold px-3 py-1 rounded-full shadow-lg">
+                            <span className="mr-1.5 font-bold">M</span>
+                            Featured
+                          </Badge>
+                        </div>
                       )}
+                      
+                      {/* Chain Icon (top right) */}
+                      <div className="absolute top-3 right-3">
+                        <div className="w-8 h-8 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center">
+                          <img 
+                            src="https://imgur.com/S2ENPKQ.png" 
+                            alt="Gravity" 
+                            className="w-5 h-5 rounded-full"
+                          />
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="space-y-1.5 mb-3">
-                      <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">Minted:</span>
-                        <span className="font-medium">
-                          {contract.total_minted}/{contract.max_supply}
-                        </span>
+                    {/* Content Section */}
+                    <CardContent className="p-4 bg-card/95">
+                      {/* Collection Name */}
+                      <div className="flex items-center gap-2 mb-4">
+                        <h3 className="font-bold text-lg truncate">{contract.contract_name}</h3>
+                        {contract.is_verified && (
+                          <img
+                            src="https://imgur.com/2OGgRaf.png"
+                            alt="Verified"
+                            className="h-5 w-5 shrink-0"
+                          />
+                        )}
                       </div>
-                      <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">Price:</span>
-                        <Badge variant="outline" className="font-mono text-xs px-1.5 py-0">
-                          {contract.mint_price} G
-                        </Badge>
-                      </div>
-                    </div>
 
-                    <Button size="sm" className="w-full" onClick={() => navigate(`/live/${contract.contract_address}`)}>
-                      Mint Now
-                    </Button>
-                  </CardContent>
-                </Card>
-              ))}
+                      {/* Stats Row (Magic Eden style) */}
+                      <div className="grid grid-cols-3 gap-4 mb-4">
+                        <div className="text-center">
+                          <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Price</div>
+                          <div className="font-bold text-sm">
+                            {contract.mint_price > 0 ? (
+                              <span className="text-primary">{contract.mint_price} G</span>
+                            ) : (
+                              <span className="text-green-400">FREE</span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Items</div>
+                          <div className="font-bold text-sm">
+                            {contract.max_supply >= 1000000 ? 'TBA' : contract.max_supply.toLocaleString()}
+                          </div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Minted</div>
+                          <div className="font-bold text-sm">{mintedPercent}%</div>
+                        </div>
+                      </div>
+
+                      {/* Status Row (Magic Eden style) */}
+                      <div className="flex items-center justify-between pt-3 border-t border-border/30">
+                        {/* Live/Status indicator */}
+                        <div className="flex items-center gap-2">
+                          {mintStatus.status === 'live' && (
+                            <>
+                              <span className="relative flex h-2.5 w-2.5">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500"></span>
+                              </span>
+                              <span className="text-green-500 font-semibold text-sm">Live</span>
+                            </>
+                          )}
+                          {mintStatus.status === 'upcoming' && (
+                            <span className="text-muted-foreground text-sm">{mintStatus.label}</span>
+                          )}
+                          {mintStatus.status === 'sold-out' && (
+                            <span className="text-gray-400 font-semibold text-sm">Sold Out</span>
+                          )}
+                          {mintStatus.status === 'ended' && (
+                            <span className="text-gray-400 font-semibold text-sm">Ended</span>
+                          )}
+                        </div>
+                        
+                        {/* End date */}
+                        <div className="text-sm text-muted-foreground flex items-center gap-1.5">
+                          {mintStatus.status === 'live' && (
+                            <>
+                              <span className="text-xs">ENDS:</span>
+                              <span className="font-medium">
+                                {contract.mint_end_date ? getEndDateDisplay(contract.mint_end_date) : (
+                                  <Infinity className="w-4 h-4 inline" />
+                                )}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
           )}
         </div>
