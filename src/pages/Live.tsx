@@ -14,6 +14,7 @@ import { ShimmerGrid } from "@/components/ui/shimmer-card";
 import { UpcomingProjects } from "@/components/sections/upcoming-projects-enhanced";
 import { format, formatDistanceToNow, isPast, isFuture, differenceInDays, differenceInHours, differenceInMinutes, differenceInSeconds } from "date-fns";
 import { useNFTCollection } from "@/hooks/useNFTCollection";
+import { useWallet } from "@/hooks/useWallet";
 import { cn } from "@/lib/utils";
 
 // Helper to determine mint status
@@ -86,6 +87,128 @@ function CountdownTimer({ endDate }: { endDate: string | null | undefined }) {
       <span className="bg-background/80 px-1.5 py-0.5 rounded">{String(timeLeft.minutes).padStart(2, '0')}m</span>
       <span className="bg-background/80 px-1.5 py-0.5 rounded">{String(timeLeft.seconds).padStart(2, '0')}s</span>
     </div>
+  );
+}
+
+// Mint Phases component that syncs with contract state
+function MintPhasesCard({ 
+  collectionAddress, 
+  mintPrice, 
+  mintEndDate 
+}: { 
+  collectionAddress: string; 
+  mintPrice: number; 
+  mintEndDate?: string | null;
+}) {
+  const { address } = useWallet();
+  const { whitelistEnabled, isWhitelisted, mintEnabled } = useNFTCollection(collectionAddress);
+  
+  // Determine current phase based on contract state
+  const isWhitelistPhase = whitelistEnabled === true;
+  const isPublicPhase = !whitelistEnabled && mintEnabled;
+  const userIsWhitelisted = isWhitelisted === true;
+  
+  return (
+    <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
+      <CardContent className="p-4 space-y-3">
+        {/* Whitelist Phase */}
+        <div className={cn(
+          "flex items-center justify-between p-3 rounded-lg transition-all",
+          isWhitelistPhase 
+            ? "bg-primary/5 border border-primary/20" 
+            : "bg-muted/30 opacity-50"
+        )}>
+          <div className="flex items-center gap-3">
+            {isWhitelistPhase ? (
+              userIsWhitelisted ? (
+                <Badge className="bg-green-500/20 text-green-400 border-0 text-xs">
+                  <CheckCircle className="w-3 h-3 mr-1" />
+                  Eligible
+                </Badge>
+              ) : (
+                <Badge className="bg-red-500/20 text-red-400 border-0 text-xs">
+                  Not Eligible
+                </Badge>
+              )
+            ) : (
+              <div className="w-2 h-2 rounded-full bg-muted-foreground" />
+            )}
+            <div>
+              <div className="flex items-center gap-2">
+                {isWhitelistPhase && (
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+                  </span>
+                )}
+                <span className="font-medium">Whitelist</span>
+                {!isWhitelistPhase && (
+                  <Badge variant="secondary" className="text-xs">
+                    {isPublicPhase ? 'ENDED' : 'INACTIVE'}
+                  </Badge>
+                )}
+              </div>
+              <div className="text-xs text-muted-foreground mt-0.5">
+                Price: {mintPrice > 0 ? `${mintPrice} G` : 'FREE'}
+              </div>
+            </div>
+          </div>
+          
+          {isWhitelistPhase && (
+            <div className="text-right">
+              <div className="text-xs text-muted-foreground">ENDS</div>
+              <CountdownTimer endDate={mintEndDate} />
+            </div>
+          )}
+        </div>
+        
+        {/* Public Phase */}
+        <div className={cn(
+          "flex items-center justify-between p-3 rounded-lg transition-all",
+          isPublicPhase 
+            ? "bg-primary/5 border border-primary/20" 
+            : "bg-muted/30 opacity-50"
+        )}>
+          <div className="flex items-center gap-3">
+            {isPublicPhase ? (
+              <Badge className="bg-green-500/20 text-green-400 border-0 text-xs">
+                <CheckCircle className="w-3 h-3 mr-1" />
+                Eligible
+              </Badge>
+            ) : (
+              <div className="w-2 h-2 rounded-full bg-muted-foreground" />
+            )}
+            <div>
+              <div className="flex items-center gap-2">
+                {isPublicPhase && (
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+                  </span>
+                )}
+                <span className="font-medium">Public</span>
+                {isWhitelistPhase && (
+                  <Badge variant="secondary" className="text-xs">UPCOMING</Badge>
+                )}
+                {!mintEnabled && !isWhitelistPhase && (
+                  <Badge variant="secondary" className="text-xs">INACTIVE</Badge>
+                )}
+              </div>
+              <div className="text-xs text-muted-foreground mt-0.5">
+                Price: {mintPrice > 0 ? `${mintPrice} G` : 'FREE'}
+              </div>
+            </div>
+          </div>
+          
+          {isPublicPhase && (
+            <div className="text-right">
+              <div className="text-xs text-muted-foreground">ENDS</div>
+              <CountdownTimer endDate={mintEndDate} />
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -321,53 +444,12 @@ const Live = () => {
                   collectionSymbol={selectedContract.contract_symbol}
                 />
 
-                {/* Mint Phases */}
-                <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
-                  <CardContent className="p-4 space-y-3">
-                    {/* Whitelist Phase (if applicable) */}
-                    <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg opacity-50">
-                      <div className="flex items-center gap-3">
-                        <div className="w-2 h-2 rounded-full bg-muted-foreground" />
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium">Whitelist</span>
-                            <Badge variant="secondary" className="text-xs">ENDED</Badge>
-                          </div>
-                          <div className="text-xs text-muted-foreground mt-0.5">
-                            Mint Limit: 3 • Price: {selectedContract.mint_price} G
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    {/* Public Phase */}
-                    <div className="flex items-center justify-between p-3 bg-primary/5 border border-primary/20 rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <Badge className="bg-green-500/20 text-green-400 border-0 text-xs">
-                          <CheckCircle className="w-3 h-3 mr-1" />
-                          Eligible
-                        </Badge>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="relative flex h-2 w-2">
-                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                              <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-                            </span>
-                            <span className="font-medium">Public</span>
-                          </div>
-                          <div className="text-xs text-muted-foreground mt-0.5">
-                            Price: {selectedContract.mint_price > 0 ? `${selectedContract.mint_price} G` : 'FREE'}
-                          </div>
-                        </div>
-                      </div>
-                      
-                      <div className="text-right">
-                        <div className="text-xs text-muted-foreground">ENDS</div>
-                        <CountdownTimer endDate={selectedContract.mint_end_date} />
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                {/* Mint Phases - Synced with contract state */}
+                <MintPhasesCard 
+                  collectionAddress={contractAddress}
+                  mintPrice={selectedContract.mint_price}
+                  mintEndDate={selectedContract.mint_end_date}
+                />
 
                 {/* Creator Info */}
                 <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
