@@ -53,10 +53,13 @@ export function useExternalCollectionMarketplaceItems(collectionAddress: string)
   return useQuery({
     queryKey: ['external-marketplace-items', collectionAddress],
     queryFn: async () => {
+      // Use direct table query to include list_id (needed for Buy Now functionality)
       const { data, error } = await supabase
-        .rpc('get_external_collection_marketplace_items', {
-          p_collection_address: collectionAddress.toLowerCase(),
-        });
+        .from('external_marketplace_items')
+        .select('id, collection_address, token_id, price, listing_type, listing_status, seller_address, buyer_address, marketplace_name, is_active, list_id, transaction_hash, block_number, created_at, updated_at')
+        .eq('collection_address', collectionAddress.toLowerCase())
+        .eq('is_active', true)
+        .order('price', { ascending: true });
 
       if (error) throw error;
       return (data || []).map(item => ({

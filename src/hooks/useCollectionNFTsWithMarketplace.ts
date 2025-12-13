@@ -11,6 +11,7 @@ export interface EnrichedCollectionNFT extends CollectionNFT {
     seller_address: string;
     is_active: boolean;
     transaction_hash: string;
+    list_id?: number | null;
   };
   // Combined listing status (from both Lumio marketplace and external)
   hasActiveListing: boolean;
@@ -113,6 +114,7 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
             seller_address: externalListing.seller_address,
             is_active: externalListing.is_active,
             transaction_hash: externalListing.transaction_hash,
+            list_id: externalListing.list_id,
           } : undefined,
           hasActiveListing,
           listingPrice,
@@ -147,6 +149,7 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
               seller_address: item.seller_address,
               is_active: item.is_active,
               transaction_hash: item.transaction_hash || '',
+              list_id: item.list_id,
             },
             hasActiveListing: true,
             listingPrice: String(item.price),
