@@ -21,6 +21,9 @@ export interface PublicLiveContract {
   is_verified_creator: boolean;
   display_image?: string | null;
   first_nft_image?: string;
+  mint_start_date?: string | null;
+  mint_end_date?: string | null;
+  is_featured?: boolean;
 }
 
 export function usePublicLiveContracts() {

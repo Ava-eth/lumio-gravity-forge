@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { ExternalLink, Copy, Settings, TrendingUp, Globe, Loader2, CheckCircle, Clock, Coins, Users, Hash } from "lucide-react";
+import { ExternalLink, Copy, Settings, TrendingUp, Globe, Loader2, CheckCircle, Clock, Coins, Users, Hash, Calendar, Star } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { UserContract } from "@/hooks/useUserContracts";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +17,7 @@ import { SyncMetadataButton } from "./SyncMetadataButton";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useWallet } from "@/hooks/useWallet";
 import { useCollectionMintLimit, useUpdateMintLimit } from "@/hooks/useMintLimit";
+import { format } from "date-fns";
 interface ContractManagementCardProps {
   contract: UserContract;
   onManage?: (contractAddress: string) => void;
@@ -33,6 +34,12 @@ export function ContractManagementCard({
   const [isTogglingPublic, setIsTogglingPublic] = useState(false);
   const [isTogglingWhitelist, setIsTogglingWhitelist] = useState(false);
   const [mintLimitInput, setMintLimitInput] = useState<string>('');
+  
+  // Mint schedule state
+  const [mintStartDate, setMintStartDate] = useState<string>((contract as any).mint_start_date?.slice(0, 16) || '');
+  const [mintEndDate, setMintEndDate] = useState<string>((contract as any).mint_end_date?.slice(0, 16) || '');
+  const [isFeatured, setIsFeatured] = useState<boolean>((contract as any).is_featured || false);
+  const [isSavingSchedule, setIsSavingSchedule] = useState(false);
   
   // Mint limit hooks
   const { data: mintLimitData } = useCollectionMintLimit(contract.contract_address);
@@ -249,6 +256,55 @@ export function ContractManagementCard({
       });
     } finally {
       setIsTogglingPublic(false);
+    }
+  };
+
+  // Save mint schedule settings
+  const saveMintSchedule = async () => {
+    setIsSavingSchedule(true);
+    try {
+      const updateData: Record<string, any> = {
+        is_featured: isFeatured,
+      };
+      
+      // Handle start date
+      if (mintStartDate) {
+        updateData.mint_start_date = new Date(mintStartDate).toISOString();
+      } else {
+        updateData.mint_start_date = null;
+      }
+      
+      // Handle end date
+      if (mintEndDate) {
+        updateData.mint_end_date = new Date(mintEndDate).toISOString();
+      } else {
+        updateData.mint_end_date = null;
+      }
+      
+      const { error } = await supabase
+        .from('user_contracts')
+        .update(updateData)
+        .eq('contract_address', contract.contract_address.toLowerCase());
+
+      if (error) throw error;
+
+      toast({
+        title: "Mint Schedule Saved",
+        description: "Your mint schedule settings have been updated.",
+      });
+      
+      // Invalidate related queries
+      queryClient.invalidateQueries({ queryKey: ['user-contracts'] });
+      queryClient.invalidateQueries({ queryKey: ['public-live-contracts'] });
+    } catch (error: any) {
+      console.error('Error saving mint schedule:', error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to save mint schedule.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSavingSchedule(false);
     }
   };
 
@@ -486,6 +542,77 @@ export function ContractManagementCard({
               ? "No limit set - wallets can mint unlimited NFTs" 
               : `Each wallet can mint up to ${mintLimitData.limit} NFT${mintLimitData.limit > 1 ? 's' : ''}`}
           </p>
+
+          {/* Mint Schedule Section (Magic Eden style) */}
+          <div className="pt-4 mt-2 border-t border-dashed">
+            <div className="flex items-center gap-2 mb-3">
+              <Calendar className="w-4 h-4 text-primary" />
+              <span className="text-sm font-medium">Mint Schedule</span>
+            </div>
+            
+            {/* Featured Toggle */}
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <Star className="w-4 h-4 text-yellow-500 flex-shrink-0" />
+                <Label htmlFor={`featured-${contract.contract_id}`} className="text-xs sm:text-sm cursor-pointer truncate">
+                  Featured Collection
+                </Label>
+              </div>
+              <Switch
+                id={`featured-${contract.contract_id}`}
+                checked={isFeatured}
+                onCheckedChange={setIsFeatured}
+                className="flex-shrink-0"
+              />
+            </div>
+            <p className="text-xs text-muted-foreground mb-3">
+              Featured collections appear with a special badge
+            </p>
+            
+            {/* Mint Start Date */}
+            <div className="space-y-2 mb-3">
+              <Label htmlFor={`start-${contract.contract_id}`} className="text-xs text-muted-foreground">
+                Mint Start Date (leave empty for TBA)
+              </Label>
+              <Input
+                id={`start-${contract.contract_id}`}
+                type="datetime-local"
+                value={mintStartDate}
+                onChange={(e) => setMintStartDate(e.target.value)}
+                className="h-8 text-sm"
+              />
+            </div>
+            
+            {/* Mint End Date */}
+            <div className="space-y-2 mb-3">
+              <Label htmlFor={`end-${contract.contract_id}`} className="text-xs text-muted-foreground">
+                Mint End Date (leave empty for no end)
+              </Label>
+              <Input
+                id={`end-${contract.contract_id}`}
+                type="datetime-local"
+                value={mintEndDate}
+                onChange={(e) => setMintEndDate(e.target.value)}
+                className="h-8 text-sm"
+              />
+            </div>
+            
+            {/* Save Schedule Button */}
+            <Button
+              size="sm"
+              variant="secondary"
+              className="w-full"
+              onClick={saveMintSchedule}
+              disabled={isSavingSchedule}
+            >
+              {isSavingSchedule ? (
+                <Loader2 className="w-3 h-3 animate-spin mr-2" />
+              ) : (
+                <Calendar className="w-3 h-3 mr-2" />
+              )}
+              Save Schedule
+            </Button>
+          </div>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-2">
