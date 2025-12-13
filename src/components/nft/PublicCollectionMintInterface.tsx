@@ -259,14 +259,14 @@ export function PublicCollectionMintInterface({
           </label>
         </div>
 
-        {/* Mint Button - Large and prominent like Magic Eden */}
+        {/* Mint Button - Large and prominent */}
         <Button
           onClick={handleMint}
           disabled={!canMint || isLoading}
           className={cn(
             "w-full h-14 text-lg font-bold rounded-xl transition-all",
             canMint && !isLoading
-              ? "bg-gradient-to-r from-pink-500 to-pink-600 hover:from-pink-600 hover:to-pink-700 text-white shadow-lg shadow-pink-500/25"
+              ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/25"
               : ""
           )}
           size="lg"
