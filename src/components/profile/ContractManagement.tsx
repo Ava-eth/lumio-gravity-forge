@@ -118,8 +118,32 @@ export function ContractManagement() {
         .eq("wallet_address", address.toLowerCase())
         .single();
 
-      if (userError || !userData?.id) {
-        throw new Error("User not found. Please try reconnecting your wallet.");
+      let userId = userData?.id;
+
+      if (userError || !userId) {
+        // Try to create the user profile if it doesn't exist
+        console.log('User not found, attempting to create profile...');
+        const displayName = `User ${address.slice(0, 6)}...${address.slice(-4)}`;
+        const { data: newUser, error: createError } = await supabase
+          .from('users')
+          .insert([{
+            wallet_address: address.toLowerCase(),
+            display_name: displayName,
+            bio: '',
+            avatar_url: '',
+            is_verified_creator: false,
+            galxe_passport_verified: false,
+            profile_completed: false
+          }])
+          .select('id')
+          .single();
+        
+        if (createError || !newUser?.id) {
+          console.error('Failed to create user profile:', createError);
+          throw new Error("User not found. Please try reconnecting your wallet.");
+        }
+        
+        userId = newUser.id;
       }
 
       const { error } = await supabase
@@ -131,7 +155,7 @@ export function ContractManagement() {
           updated_at: new Date().toISOString(),
         })
         .eq("contract_address", editingContract.contract_address)
-        .eq("user_id", userData.id);
+        .eq("user_id", userId);
 
       if (error) throw error;
 
