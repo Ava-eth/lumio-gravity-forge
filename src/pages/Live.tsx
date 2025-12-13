@@ -321,14 +321,6 @@ const Live = () => {
                   collectionSymbol={selectedContract.contract_symbol}
                 />
 
-                {/* Collection locked notice */}
-                {mintStatus?.status === 'live' && (
-                  <div className="flex items-center gap-2 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg text-sm text-yellow-400">
-                    <Clock className="w-4 h-4" />
-                    Collection is locked from trading until all items have been minted.
-                  </div>
-                )}
-
                 {/* Mint Phases */}
                 <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
                   <CardContent className="p-4 space-y-3">

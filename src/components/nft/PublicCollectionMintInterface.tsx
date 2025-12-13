@@ -5,7 +5,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, Lock, ExternalLink, AlertCircle, Minus, Plus, CheckCircle2 } from "lucide-react";
 import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useWallet } from "@/hooks/useWallet";
@@ -31,7 +30,6 @@ export function PublicCollectionMintInterface({
   showProgressBar = false
 }: PublicCollectionMintInterfaceProps) {
   const [quantity, setQuantity] = useState(1);
-  const [agreedToTerms, setAgreedToTerms] = useState(true);
   const { address, isConnected } = useWallet();
   const { toast } = useToast();
   
@@ -180,8 +178,7 @@ export function PublicCollectionMintInterface({
     quantity <= remainingSupply &&
     quantity > 0 &&
     isConnected &&
-    !mintLimitReached &&
-    agreedToTerms;
+    !mintLimitReached;
 
   return (
     <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
@@ -239,26 +236,6 @@ export function PublicCollectionMintInterface({
           <span className="text-sm font-medium">{(50 * quantity)} G</span>
         </div>
 
-        {/* Terms Checkbox - Magic Eden style */}
-        <div className="flex items-start gap-3 py-2">
-          <Checkbox 
-            id="terms" 
-            checked={agreedToTerms}
-            onCheckedChange={(checked) => setAgreedToTerms(checked as boolean)}
-            className="mt-0.5"
-          />
-          <label 
-            htmlFor="terms" 
-            className="text-sm text-muted-foreground leading-tight cursor-pointer"
-          >
-            By clicking "mint", you agree to the{" "}
-            <a href="/terms" className="text-primary hover:underline">
-              Lumio Terms of Service
-            </a>
-            .
-          </label>
-        </div>
-
         {/* Mint Button - Large and prominent */}
         <Button
           onClick={handleMint}
@@ -279,8 +256,6 @@ export function PublicCollectionMintInterface({
             "You're Not Whitelisted"
           ) : remainingSupply <= 0 ? (
             "Collection Sold Out"
-          ) : !agreedToTerms ? (
-            "Accept Terms to Mint"
           ) : isLoading ? (
             <span className="flex items-center gap-2">
               <Loader2 className="w-5 h-5 animate-spin" />
