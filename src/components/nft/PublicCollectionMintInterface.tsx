@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Loader2, Lock, ExternalLink, AlertCircle, Minus, Plus, CheckCircle2 } from "lucide-react";
+import { Loader2, Lock, ExternalLink, AlertCircle, Minus, Plus, CheckCircle2, Info } from "lucide-react";
 import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useWallet } from "@/hooks/useWallet";
 import { useCanWalletMint, useIncrementMintCount } from "@/hooks/useMintLimit";
@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
+import { Link } from "react-router-dom";
 
 interface PublicCollectionMintInterfaceProps {
   collectionAddress: string;
@@ -30,6 +31,7 @@ export function PublicCollectionMintInterface({
   showProgressBar = false
 }: PublicCollectionMintInterfaceProps) {
   const [quantity, setQuantity] = useState(1);
+  const [hasDiscordLinked, setHasDiscordLinked] = useState<boolean | null>(null);
   const { address, isConnected } = useWallet();
   const { toast } = useToast();
   
@@ -47,6 +49,26 @@ export function PublicCollectionMintInterface({
     hash,
     error
   } = useNFTCollection(collectionAddress);
+
+  // Check if user has Discord linked
+  useEffect(() => {
+    const checkDiscord = async () => {
+      if (!address) {
+        setHasDiscordLinked(null);
+        return;
+      }
+      
+      const { data: user } = await supabase
+        .from('users')
+        .select('discord_id')
+        .eq('wallet_address', address)
+        .single();
+      
+      setHasDiscordLinked(!!user?.discord_id);
+    };
+    
+    checkDiscord();
+  }, [address]);
 
   // Mint limit check
   const { data: mintLimitCheck, refetch: refetchMintLimit } = useCanWalletMint(
@@ -299,6 +321,19 @@ export function PublicCollectionMintInterface({
           </Button>
         </div>
         <p className="text-xs text-center text-muted-foreground">Maximum 10 NFTs per transaction</p>
+
+        {/* Discord not linked warning - subtle */}
+        {isConnected && hasDiscordLinked === false && (
+          <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground/70">
+            <Info className="w-3 h-3" />
+            <span>
+              <Link to={`/profile/${address}`} className="underline hover:text-muted-foreground">
+                Link Discord
+              </Link>
+              {" "}to earn LP from mints
+            </span>
+          </div>
+        )}
 
         {/* Owner Mint Notice */}
         {isOwner && (
