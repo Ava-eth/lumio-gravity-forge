@@ -324,7 +324,7 @@ function EligibilityHeader({
 const Live = () => {
   const { contractAddress } = useParams();
   const navigate = useNavigate();
-  const { publicContracts, loading } = usePublicLiveContracts();
+  const { publicContracts, allPublicContracts, loading } = usePublicLiveContracts();
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [isImageExpanded, setIsImageExpanded] = useState(false);
   
@@ -333,8 +333,8 @@ const Live = () => {
   };
   
   if (contractAddress) {
-    // Find the contract details from publicContracts
-    const selectedContract = publicContracts.find(
+    // Find the contract details from allPublicContracts (includes spotlight-only contracts)
+    const selectedContract = allPublicContracts.find(
       (c) => c.contract_address.toLowerCase() === contractAddress.toLowerCase(),
     );
     

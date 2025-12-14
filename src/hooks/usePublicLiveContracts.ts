@@ -4,6 +4,11 @@ import { createPublicClient, http } from 'viem';
 import { gravityChain } from '@/config/wagmi';
 import { NFT_COLLECTION_ABI } from '@/config/contracts';
 
+// Contracts that are public but should only be accessible via spotlight (not shown in list)
+const SPOTLIGHT_ONLY_CONTRACTS = [
+  '0xe869068f5ebf5796a98a22007f1a0786e015734c', // LUMIO OG Seal
+].map(addr => addr.toLowerCase());
+
 export interface PublicLiveContract {
   contract_id: string;
   contract_address: string;
@@ -85,13 +90,20 @@ export function usePublicLiveContracts() {
       );
       
       console.log('Public live contracts with blockchain data:', contractsWithData);
+      
       return contractsWithData as PublicLiveContract[];
     },
     refetchInterval: 30000, // Refetch every 30 seconds
   });
 
+  // Filter out spotlight-only contracts for the public display list
+  const visibleContracts = publicContracts.filter(
+    contract => !SPOTLIGHT_ONLY_CONTRACTS.includes(contract.contract_address.toLowerCase())
+  );
+
   return {
-    publicContracts,
+    publicContracts: visibleContracts, // Filtered list for display
+    allPublicContracts: publicContracts, // All contracts including spotlight-only (for direct access)
     loading: isLoading,
     error,
     refetch
