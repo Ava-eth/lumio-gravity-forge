@@ -1147,17 +1147,15 @@ export default function Profile() {
                         });
                         return;
                       }
+                      if (!currentUser?.id) {
+                        toast({
+                          title: "User Not Found",
+                          description: "Please connect your wallet and try again",
+                          variant: "destructive"
+                        });
+                        return;
+                      }
                       try {
-                        const { data: userData, error: userError } = await supabase
-                          .from('users')
-                          .select('id')
-                          .eq('wallet_address', currentAddress)
-                          .maybeSingle();
-                          
-                        if (userError || !userData) {
-                          throw new Error('User not found');
-                        }
-                        
                         let syncedCount = 0;
 
                         for (const contractAddress of deployedCollections) {
@@ -1171,7 +1169,7 @@ export default function Profile() {
                             const { error: insertError } = await supabase
                               .from('user_contracts')
                               .insert({
-                                user_id: userData.id,
+                                user_id: currentUser.id,
                                 contract_address: contractAddress.toLowerCase(),
                                 contract_name: 'Synced Collection',
                                 contract_symbol: 'SYNC',
@@ -1621,17 +1619,15 @@ export default function Profile() {
                           });
                           return;
                         }
+                        if (!currentUser?.id) {
+                          toast({
+                            title: "User Not Found",
+                            description: "Please connect your wallet and try again",
+                            variant: "destructive"
+                          });
+                          return;
+                        }
                         try {
-                          const { data: userData, error: userError } = await supabase
-                            .from('users')
-                            .select('id')
-                            .eq('wallet_address', currentAddress)
-                            .maybeSingle();
-                            
-                          if (userError || !userData) {
-                            throw new Error('User not found');
-                          }
-                          
                           let syncedCount = 0;
 
                           for (const contractAddress of deployedCollections) {
@@ -1645,7 +1641,7 @@ export default function Profile() {
                               const { error: insertError } = await supabase
                                 .from('user_contracts')
                                 .insert({
-                                  user_id: userData.id,
+                                  user_id: currentUser.id,
                                   contract_address: contractAddress.toLowerCase(),
                                   contract_name: 'Synced Collection',
                                   contract_symbol: 'SYNC',
