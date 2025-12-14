@@ -65,7 +65,7 @@ export function useUserContracts() {
 
       // Read token counter from blockchain for each contract
       const contractsWithBlockchainData = await Promise.all(
-        (data as UserContract[]).map(async (contract) => {
+        (data as unknown as UserContract[]).map(async (contract) => {
           let totalMinted = contract.total_minted; // Fallback to DB value
           
           // Skip invalid addresses

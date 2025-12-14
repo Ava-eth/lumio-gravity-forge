@@ -459,7 +459,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
     try {
       const { error } = await supabase
         .from('user_contracts')
-        .update({ category: category || null })
+        .update({ category: category === 'none' ? null : (category || null) })
         .eq('contract_address', contract.contract_address.toLowerCase());
 
       if (error) throw error;
@@ -679,7 +679,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                       <SelectValue placeholder="Select a category" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">No category</SelectItem>
+                      <SelectItem value="none">No category</SelectItem>
                       {COLLECTION_CATEGORIES.map((cat) => (
                         <SelectItem key={cat} value={cat}>
                           {cat}

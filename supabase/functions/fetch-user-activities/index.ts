@@ -149,14 +149,15 @@ Deno.serve(async (req) => {
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
 
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Error fetching activities:', error)
-    console.error('Stack trace:', error.stack)
+    const err = error instanceof Error ? error : new Error('Unknown error');
+    console.error('Stack trace:', err.stack)
     return new Response(
       JSON.stringify({ 
-        error: error.message || 'Unknown error',
-        details: error.toString(),
-        stack: error.stack
+        error: err.message || 'Unknown error',
+        details: String(error),
+        stack: err.stack
       }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )

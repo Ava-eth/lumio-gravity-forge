@@ -156,9 +156,10 @@ Deno.serve(async (req) => {
       status: 400,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
-  } catch (e) {
+  } catch (e: unknown) {
     console.error('update-about-content error:', e);
-    return new Response(JSON.stringify({ error: e?.message || 'Internal error' }), {
+    const errorMessage = e instanceof Error ? e.message : 'Internal error';
+    return new Response(JSON.stringify({ error: errorMessage }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
