@@ -64,11 +64,9 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
     failedFiles: string[];
   } | null>(null);
 
-  // Supabase function URL
-  const SUPABASE_URL = "https://qgpfqigfgnlexepgkncd.supabase.co";
-  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFncGZxaWdmZ25sZXhlcGdrbmNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg1ODA0MjUsImV4cCI6MjA3NDE1NjQyNX0.X7njaPdVz9np7IB-aoFBaZtnUWHYga_j1hmzqyZmV7E";
+  // Note: We use supabase.functions.invoke which handles auth automatically
 
-  // Upload a single file to R2 using direct fetch (supabase.functions.invoke has issues with FormData)
+  // Upload a single file to R2 using supabase.functions.invoke
   const uploadSingleFileToR2 = async (
     file: File,
     folder: string,
@@ -82,24 +80,15 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
     }
 
     try {
-      // Use direct fetch instead of supabase.functions.invoke for proper FormData handling
-      const response = await fetch(`${SUPABASE_URL}/functions/v1/upload-to-r2`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-          'apikey': SUPABASE_ANON_KEY,
-          // Don't set Content-Type - browser will set it with boundary for FormData
-        },
+      const { data, error } = await supabase.functions.invoke('upload-to-r2', {
         body: formData,
       });
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error(`Failed to upload ${file.name}: ${response.status} ${errorText}`);
+      if (error) {
+        console.error(`Failed to upload ${file.name}:`, error);
         return null;
       }
 
-      const data = await response.json();
       return { url: data.url, fileName: data.fileName };
     } catch (err) {
       console.error(`Failed to upload ${file.name}:`, err);
