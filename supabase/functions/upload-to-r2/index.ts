@@ -60,6 +60,7 @@ serve(async (req) => {
     const formData = await req.formData();
     const file = formData.get('file') as File;
     const folder = formData.get('folder') as string || 'uploads';
+    const preserveFilename = formData.get('preserveFilename') === 'true';
 
     if (!file) {
       return new Response(
@@ -68,13 +69,45 @@ serve(async (req) => {
       );
     }
 
-    console.log(`Uploading file: ${file.name}, size: ${file.size}, type: ${file.type}`);
+    console.log(`Uploading file: ${file.name}, size: ${file.size}, type: ${file.type}, preserveFilename: ${preserveFilename}`);
 
-    // Generate unique filename
-    const timestamp = Date.now();
-    const randomStr = Math.random().toString(36).substring(2, 8);
-    const extension = file.name.split('.').pop() || 'bin';
-    const fileName = `${folder}/${timestamp}-${randomStr}.${extension}`;
+    let fileName: string;
+    
+    if (preserveFilename) {
+      // Use original filename (for NFT metadata like 1.json, 2.json, etc.)
+      fileName = `${folder}/${file.name}`;
+    } else {
+      // Generate unique filename with proper extension detection
+      const timestamp = Date.now();
+      const randomStr = Math.random().toString(36).substring(2, 8);
+      
+      // Better extension detection - check if filename has a dot and extension after it
+      let extension = 'bin';
+      const lastDotIndex = file.name.lastIndexOf('.');
+      if (lastDotIndex > 0 && lastDotIndex < file.name.length - 1) {
+        // File has a proper extension (dot is not at start or end)
+        extension = file.name.substring(lastDotIndex + 1).toLowerCase();
+      } else if (file.type) {
+        // Fall back to MIME type if no extension in filename
+        const mimeExtensions: Record<string, string> = {
+          'image/png': 'png',
+          'image/jpeg': 'jpg',
+          'image/jpg': 'jpg',
+          'image/gif': 'gif',
+          'image/webp': 'webp',
+          'image/svg+xml': 'svg',
+          'application/json': 'json',
+          'text/plain': 'txt',
+          'video/mp4': 'mp4',
+          'audio/mpeg': 'mp3',
+        };
+        extension = mimeExtensions[file.type] || 'bin';
+      }
+      
+      fileName = `${folder}/${timestamp}-${randomStr}.${extension}`;
+    }
+    
+    console.log(`Generated filename: ${fileName} (original: ${file.name}, type: ${file.type})`);
 
     // Read file as ArrayBuffer
     const fileBuffer = await file.arrayBuffer();
