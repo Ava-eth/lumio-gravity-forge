@@ -96,85 +96,76 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
     }
   };
 
-  // Upload multiple files to R2 one-by-one with progress tracking
+  // Upload multiple files to R2 in a single edge function call (more reliable for large folders)
   const uploadFilesToR2 = async (files: FileList | null, type: "images" | "metadata") => {
     if (!files || files.length === 0) throw new Error("No files selected");
 
-    const folderBase = type === "images" ? "nft-images" : "nft-metadata";
-    // Generate a unique folder ID for this upload batch
-    const timestamp = Date.now();
-    const randomStr = Math.random().toString(36).substring(2, 8);
-    const folderId = `${contractAddress.toLowerCase().slice(0, 10)}-${timestamp}-${randomStr}`;
-    const folder = `${folderBase}/${folderId}`;
+    const folderName = type === "images" ? "nft-images" : "nft-metadata";
 
-    const uploadedFiles: { name: string; url: string }[] = [];
-    const failedFiles: string[] = [];
-
-    // Reset progress
+    // Basic progress state while the edge function runs
     setUploadProgress({
       current: 0,
       total: files.length,
-      currentFileName: "",
+      currentFileName: "Preparing upload...",
       failedFiles: [],
     });
 
-    // Upload files one by one, preserving original filenames for NFT assets
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      // Extract just the filename (remove folder path from webkitRelativePath)
-      const originalName = (file as any).webkitRelativePath || file.name;
-      const fileName = originalName.split('/').pop() || originalName;
+    const formData = new FormData();
+    // Edge function expects multiple "files" entries
+    Array.from(files).forEach((file) => {
+      formData.append("files", file);
+    });
+    formData.append("folder", folderName);
 
-      setUploadProgress(prev => prev ? {
-        ...prev,
-        current: i,
-        currentFileName: fileName,
-      } : null);
+    try {
+      const { data, error } = await supabase.functions.invoke("upload-folder-to-r2", {
+        body: formData,
+      });
 
-      // Use preserveFilename=true so files keep their names (1.png, 2.json, etc.)
-      const result = await uploadSingleFileToR2(file, folder, true);
-
-      if (result) {
-        uploadedFiles.push({ name: fileName, url: result.url });
-      } else {
-        failedFiles.push(fileName);
-        setUploadProgress(prev => prev ? {
-          ...prev,
-          failedFiles: [...prev.failedFiles, fileName],
-        } : null);
+      if (error) {
+        console.error("Folder upload to R2 failed:", error);
+        throw new Error(error.message || "Failed to upload folder to R2");
       }
 
-      // Small delay to avoid overwhelming the server
-      if (i < files.length - 1) {
-        await new Promise(resolve => setTimeout(resolve, 100));
+      const folderUrl: string | undefined = data?.folderUrl || data?.url;
+      const uploadedFiles = (data?.files as { name: string; url: string; size: number }[] | undefined) || [];
+      const errorMessages = (data?.errors as string[] | undefined) || [];
+
+      const failedFiles = errorMessages.map((msg) => msg.split(":")[0] || msg);
+      const uploadedCount = uploadedFiles.length || Math.max(files.length - failedFiles.length, 0);
+      const failedCount = failedFiles.length;
+
+      // Mark progress as complete
+      setUploadProgress((prev) =>
+        prev
+          ? {
+              ...prev,
+              current: files.length,
+              currentFileName: "Complete!",
+              failedFiles,
+            }
+          : null,
+      );
+
+      // Clear progress after a short delay
+      setTimeout(() => setUploadProgress(null), 2000);
+
+      if (!folderUrl) {
+        throw new Error("Upload succeeded but no folderUrl returned from R2 function");
       }
+
+      return {
+        folderUrl,
+        folderId: (data?.IpfsHash as string | undefined) || (data?.basePath as string | undefined) || "",
+        uploadedCount,
+        failedCount,
+        failedFiles,
+      };
+    } catch (err) {
+      console.error("Folder upload failed:", err);
+      setTimeout(() => setUploadProgress(null), 2000);
+      throw err;
     }
-
-    // Update progress to complete
-    setUploadProgress(prev => prev ? {
-      ...prev,
-      current: files.length,
-      currentFileName: "Complete!",
-    } : null);
-
-    if (uploadedFiles.length === 0) {
-      throw new Error("All uploads failed. Please try again.");
-    }
-
-    // Construct the base folder URL from the first uploaded file
-    const R2_PUBLIC_URL = uploadedFiles[0].url.split(`/${folder}/`)[0];
-    const folderUrl = `${R2_PUBLIC_URL}/${folder}`;
-
-    // Clear progress after a short delay
-    setTimeout(() => setUploadProgress(null), 2000);
-
-    return { 
-      folderUrl, 
-      folderId, 
-      uploadedCount: uploadedFiles.length, 
-      failedCount: failedFiles.length,
-      failedFiles 
-    };
   };
 
   // Upload images (Step 1)
