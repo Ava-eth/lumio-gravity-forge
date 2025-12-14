@@ -103,16 +103,37 @@ async function syncSingleToken(
     let metadata: any = {};
     if (tokenURI) {
       try {
-        let response = await fetch(tokenURI, { signal: AbortSignal.timeout(10000) });
+        // Handle different URL types
+        let fetchUrl = tokenURI;
         
-        // If 404, try with .json extension
-        if (!response.ok && response.status === 404) {
-          response = await fetch(`${tokenURI}.json`, { signal: AbortSignal.timeout(10000) });
-        }
-        
-        if (response.ok) {
-          metadata = await response.json();
-          console.log(`Metadata fetched for token ${tokenId}:`, metadata.name || 'unnamed');
+        // Handle data:application/json URLs (base64 encoded metadata)
+        if (tokenURI.startsWith('data:application/json')) {
+          try {
+            const base64Data = tokenURI.split(',')[1];
+            metadata = JSON.parse(atob(base64Data));
+            console.log(`Parsed base64 metadata for token ${tokenId}:`, metadata.name || 'unnamed');
+          } catch (parseError: any) {
+            console.warn(`Failed to parse base64 metadata for token ${tokenId}:`, parseError.message);
+          }
+        } else {
+          // Handle ar:// (Arweave) URLs
+          if (fetchUrl.startsWith('ar://')) {
+            fetchUrl = fetchUrl.replace('ar://', 'https://arweave.net/');
+          }
+          
+          let response = await fetch(fetchUrl, { signal: AbortSignal.timeout(15000) });
+          
+          // If 404, try with .json extension
+          if (!response.ok && response.status === 404) {
+            response = await fetch(`${fetchUrl}.json`, { signal: AbortSignal.timeout(15000) });
+          }
+          
+          if (response.ok) {
+            metadata = await response.json();
+            console.log(`Metadata fetched for token ${tokenId}:`, metadata.name || 'unnamed');
+          } else {
+            console.warn(`Failed to fetch metadata for token ${tokenId}: HTTP ${response.status}`);
+          }
         }
       } catch (error: any) {
         console.warn(`Failed to fetch metadata for token ${tokenId}:`, error.message);
@@ -132,10 +153,21 @@ async function syncSingleToken(
       console.warn(`Failed to fetch listing for token ${tokenId}:`, error.message);
     }
 
-    // Convert image URL if IPFS
-    let imageUrl = metadata.image || '';
-    if (imageUrl.startsWith('ipfs://')) {
+    // Get image URL from metadata - try multiple common field names
+    let imageUrl = metadata.image || metadata.image_url || metadata.imageUrl || metadata.imageURI || metadata.image_uri || '';
+    
+    // Handle data URI images
+    if (imageUrl.startsWith('data:image')) {
+      // Keep data URIs as-is
+      console.log(`Token ${tokenId} has data URI image`);
+    }
+    // Convert IPFS to HTTP gateway
+    else if (imageUrl.startsWith('ipfs://')) {
       imageUrl = imageUrl.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
+    }
+    // Convert Arweave to HTTP gateway
+    else if (imageUrl.startsWith('ar://')) {
+      imageUrl = imageUrl.replace('ar://', 'https://arweave.net/');
     }
 
     const tokenIdInt = parseInt(String(tokenId), 10);
