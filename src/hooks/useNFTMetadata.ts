@@ -66,38 +66,129 @@ export function useSyncMetadata() {
   const { toast } = useToast();
 
   const syncMutation = useMutation({
-    mutationFn: async ({ collectionAddress, incremental = true }: { collectionAddress: string; incremental?: boolean }) => {
-      const { data, error } = await supabase.functions.invoke('sync-nft-metadata', {
-        body: { collectionAddress, incremental }
-      });
+    mutationFn: async ({ 
+      collectionAddress, 
+      incremental = true,
+      startFrom,
+      batchSize = 30
+    }: { 
+      collectionAddress: string; 
+      incremental?: boolean;
+      startFrom?: number;
+      batchSize?: number;
+    }) => {
+      console.log(`Starting ${incremental ? 'incremental' : 'full'} sync for ${collectionAddress}${startFrom !== undefined ? ` from token ${startFrom}` : ''}`);
+      
+      let totalSynced = 0;
+      let totalFailed = 0;
+      let currentStartFrom = startFrom;
+      let iterations = 0;
+      const maxIterations = 50; // Safety limit: 50 batches * 30 tokens = 1500 NFTs max
+      
+      // For full resync, we loop until all tokens are processed
+      while (true) {
+        iterations++;
+        if (iterations > maxIterations) {
+          console.warn(`Full resync stopped after ${maxIterations} iterations`);
+          break;
+        }
+        
+        try {
+          const body: any = { collectionAddress, incremental, batchSize };
+          if (currentStartFrom !== undefined) {
+            body.startFrom = currentStartFrom;
+          }
+          
+          const response = await supabase.functions.invoke('sync-nft-metadata', { body });
 
-      if (error) throw error;
-      return data;
+          console.log(`Sync iteration ${iterations} response:`, response);
+          
+          // Check for response-level errors
+          if (response.error) {
+            console.error('Edge function error:', response.error);
+            const errorMessage = response.error.message || String(response.error);
+            
+            // Provide more helpful error messages
+            if (errorMessage.includes('Failed to send') || errorMessage.includes('FunctionsHttpError')) {
+              throw new Error('Failed to reach the sync service. Please check your connection and try again.');
+            }
+            if (errorMessage.includes('timeout') || errorMessage.includes('504')) {
+              throw new Error('Sync is taking too long. Try again - progress has been saved.');
+            }
+            if (response.error.context?.status === 500) {
+              throw new Error('Server error during sync. The sync may have started - check the sync status.');
+            }
+            throw new Error(errorMessage);
+          }
+          
+          const data = response.data;
+          totalSynced += data?.synced || 0;
+          totalFailed += data?.failed || 0;
+          
+          // Check if there are more tokens to sync
+          if (data?.hasMore && data?.nextStartFrom !== null) {
+            console.log(`More tokens remaining. Next batch starts at token ${data.nextStartFrom}`);
+            currentStartFrom = data.nextStartFrom;
+            // Continue to next iteration
+          } else {
+            // All done!
+            console.log(`Full resync complete: ${totalSynced} synced, ${totalFailed} failed`);
+            return {
+              ...data,
+              synced: totalSynced,
+              failed: totalFailed,
+              iterations
+            };
+          }
+        } catch (err: any) {
+          console.error('Sync request failed:', err);
+          if (err instanceof Error) throw err;
+          throw new Error(err?.message || 'Unknown sync error');
+        }
+      }
+      
+      // Reached max iterations
+      return {
+        success: true,
+        synced: totalSynced,
+        failed: totalFailed,
+        iterations,
+        message: `Partial sync completed (reached ${maxIterations} batch limit)`
+      };
     },
-    onSuccess: (data) => {
+    onSuccess: (data, variables) => {
       // Invalidate related queries
       queryClient.invalidateQueries({ queryKey: ['nft-metadata'] });
       queryClient.invalidateQueries({ queryKey: ['sync-status'] });
       queryClient.invalidateQueries({ queryKey: ['collection-nfts'] });
       
+      const mode = variables.incremental === false ? 'Full resync' : 'Sync';
+      
       // Show success message with sync stats
       if (data?.synced > 0) {
+        const iterationInfo = data.iterations > 1 ? ` (${data.iterations} batches)` : '';
         toast({
-          title: "Sync Complete",
-          description: `Successfully synced ${data.synced} new NFT${data.synced > 1 ? 's' : ''} from blockchain${data.alreadySynced ? ` (${data.alreadySynced} already synced)` : ''}`,
+          title: `${mode} Complete`,
+          description: `Successfully synced ${data.synced} NFT${data.synced > 1 ? 's' : ''} from blockchain${iterationInfo}`,
         });
       } else if (data?.message === 'All tokens already synced') {
         toast({
           title: "Already Synced",
           description: `All ${data.total} NFTs are already up to date`,
         });
+      } else if (data?.synced === 0 && !variables.incremental) {
+        toast({
+          title: "Resync Complete",
+          description: `Verified ${data.total || 0} NFTs are up to date`,
+        });
       }
     },
-    onError: (error: any) => {
+    onError: (error: any, variables) => {
       console.error('Sync failed:', error);
+      const mode = variables.incremental === false ? 'Full resync' : 'Sync';
       toast({
-        title: "Sync Failed",
-        description: error?.message || "Failed to sync metadata from blockchain",
+        title: `${mode} Failed`,
+        description: error?.message || "Failed to sync metadata from blockchain. Try again or use incremental sync.",
         variant: "destructive"
       });
     }

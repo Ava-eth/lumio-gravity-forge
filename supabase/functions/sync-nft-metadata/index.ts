@@ -236,7 +236,13 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
-    const { collectionAddress, tokenId, incremental = true } = await req.json();
+    const { 
+      collectionAddress, 
+      tokenId, 
+      incremental = true,
+      startFrom,  // Optional: start from specific token (for chunked full resync)
+      batchSize = 30  // Max tokens per request (default 30 to stay under timeout)
+    } = await req.json();
 
     if (!collectionAddress) {
       return new Response(
@@ -339,7 +345,11 @@ Deno.serve(async (req) => {
     let startTokenId = 0;
     let alreadySynced = 0;
     
-    if (incremental) {
+    // If startFrom is explicitly provided, use it (for chunked full resync)
+    if (typeof startFrom === 'number' && startFrom >= 0) {
+      startTokenId = startFrom;
+      console.log(`Chunked sync: Starting from token ${startTokenId}`);
+    } else if (incremental) {
       // Get the highest token_id already synced for this collection
       const { data: existingTokens, error: queryError } = await supabase
         .from('nft_metadata')
@@ -390,21 +400,25 @@ Deno.serve(async (req) => {
     let failed = 0;
     const errors: string[] = [];
 
-    // Process tokens in smaller batches with delays to avoid rate limiting
-    const BATCH_SIZE = 5;
-    const BATCH_DELAY = 2000; // 2 seconds between batches
+    // Calculate end token: limit by batchSize to avoid timeout
+    const endTokenId = Math.min(startTokenId + batchSize, totalSupply);
+    const tokensToSync = endTokenId - startTokenId;
+    const hasMore = endTokenId < totalSupply;
+    
+    console.log(`Syncing ${tokensToSync} tokens (${startTokenId} to ${endTokenId - 1}), batchSize=${batchSize}, hasMore=${hasMore}`);
 
-    const tokensToSync = totalSupply - startTokenId;
-    console.log(`Syncing ${tokensToSync} tokens (${startTokenId} to ${totalSupply - 1})`);
+    // Process tokens in smaller internal batches with delays to avoid rate limiting
+    const INTERNAL_BATCH_SIZE = 5;
+    const BATCH_DELAY = 2000; // 2 seconds between internal batches
 
-    for (let i = startTokenId; i < totalSupply; i++) {
-      // Add delay every BATCH_SIZE tokens
-      if (i > startTokenId && (i - startTokenId) % BATCH_SIZE === 0) {
-        console.log(`Batch complete, waiting ${BATCH_DELAY}ms...`);
+    for (let i = startTokenId; i < endTokenId; i++) {
+      // Add delay every INTERNAL_BATCH_SIZE tokens
+      if (i > startTokenId && (i - startTokenId) % INTERNAL_BATCH_SIZE === 0) {
+        console.log(`Internal batch complete, waiting ${BATCH_DELAY}ms...`);
         await delay(BATCH_DELAY);
       }
 
-      console.log(`Syncing token ${i}/${totalSupply - 1} (${i - startTokenId + 1}/${tokensToSync})`);
+console.log(`Syncing token ${i}/${endTokenId - 1} (${i - startTokenId + 1}/${tokensToSync})`);
 
       const result = await syncSingleToken(
         supabase, provider, collectionContract, marketplaceContract,
@@ -422,11 +436,12 @@ Deno.serve(async (req) => {
     }
 
     // Update sync status
+    const syncStatus_status = hasMore ? 'partial' : (failed > 0 ? 'completed_with_errors' : 'completed');
     await supabase
       .from('nft_sync_status')
       .update({
-        status: failed > 0 ? 'completed_with_errors' : 'completed',
-        sync_completed_at: new Date().toISOString(),
+        status: syncStatus_status,
+        sync_completed_at: hasMore ? null : new Date().toISOString(),
         tokens_synced: synced,
         tokens_failed: failed,
         total_tokens: totalSupply,
@@ -434,7 +449,7 @@ Deno.serve(async (req) => {
       })
       .eq('id', syncStatus.id);
 
-    console.log(`Sync completed: ${synced} synced, ${failed} failed, ${alreadySynced} already existed`);
+    console.log(`Sync batch completed: ${synced} synced, ${failed} failed, hasMore=${hasMore}`);
 
     return new Response(
       JSON.stringify({
@@ -444,6 +459,9 @@ Deno.serve(async (req) => {
         total: totalSupply,
         alreadySynced,
         mode: incremental ? 'incremental' : 'full',
+        hasMore,
+        nextStartFrom: hasMore ? endTokenId : null,
+        processedRange: { start: startTokenId, end: endTokenId - 1 },
         errors: errors.slice(0, 10), // Return first 10 errors
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

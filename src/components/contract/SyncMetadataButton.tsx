@@ -9,6 +9,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { ChevronDown } from "lucide-react";
 
 interface SyncMetadataButtonProps {
@@ -26,6 +36,7 @@ export function SyncMetadataButton({
 }: SyncMetadataButtonProps) {
   const { syncMetadata, syncMetadataFull, isSyncing } = useSyncMetadata();
   const { latestSync, isStuck, clearStuckSync } = useSyncStatus(contractAddress);
+  const [showFullSyncConfirm, setShowFullSyncConfirm] = useState(false);
 
   // Auto-clear stuck syncs when detected
   useEffect(() => {
@@ -39,6 +50,7 @@ export function SyncMetadataButton({
   };
 
   const handleFullSync = () => {
+    setShowFullSyncConfirm(false);
     syncMetadataFull(contractAddress);
   };
 
@@ -82,7 +94,7 @@ export function SyncMetadataButton({
               <RefreshCw className="h-4 w-4 mr-2" />
               Sync New Only
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={handleFullSync} disabled={isSyncing || isActuallyRunning}>
+            <DropdownMenuItem onClick={() => setShowFullSyncConfirm(true)} disabled={isSyncing || isActuallyRunning}>
               <RotateCcw className="h-4 w-4 mr-2" />
               Full Resync (All Tokens)
             </DropdownMenuItem>
@@ -106,6 +118,7 @@ export function SyncMetadataButton({
             </>
           )}
           {latestSync.status === 'running' && !isStuck && 'Syncing...'}
+          {latestSync.status === 'partial' && 'Syncing (in progress)...'}
           {latestSync.status === 'failed' && (
             <>
               <AlertCircle className="h-3 w-3" />
@@ -114,6 +127,32 @@ export function SyncMetadataButton({
           )}
         </Badge>
       )}
+      
+      {/* Full Resync Confirmation Dialog */}
+      <AlertDialog open={showFullSyncConfirm} onOpenChange={setShowFullSyncConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Full Resync All NFTs?</AlertDialogTitle>
+            <AlertDialogDescription className="space-y-2">
+              <p>
+                This will re-sync metadata for <strong>all tokens</strong> in this collection from the blockchain, including those already synced.
+              </p>
+              <p className="text-blue-600 dark:text-blue-400">
+                💡 For large collections, this runs in batches automatically. Please keep this page open until complete.
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Tip: Use "Sync New Only" for faster updates if you just need to add newly minted NFTs.
+              </p>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleFullSync}>
+              Start Full Resync
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
