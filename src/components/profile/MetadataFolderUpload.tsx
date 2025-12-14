@@ -111,11 +111,28 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
     });
 
     const formData = new FormData();
-    // Edge function expects multiple "files" entries
-    Array.from(files).forEach((file) => {
+    const fileArray = Array.from(files);
+    
+    // Check if this is a folder upload by looking for webkitRelativePath
+    const isFolderUpload = fileArray.some(f => (f as any).webkitRelativePath && (f as any).webkitRelativePath.includes('/'));
+    
+    // Edge function expects multiple "files" entries + optional "paths" for folder structure
+    fileArray.forEach((file) => {
       formData.append("files", file);
+      
+      // If folder upload, include the relative path to preserve directory structure
+      if (isFolderUpload) {
+        const relativePath = (file as any).webkitRelativePath || file.name;
+        formData.append("paths", relativePath);
+      }
     });
+    
     formData.append("folder", folderName);
+    
+    // Tell the backend whether to preserve folder structure
+    if (isFolderUpload) {
+      formData.append("preserveStructure", "true");
+    }
 
     try {
       const { data, error } = await supabase.functions.invoke("upload-folder-to-r2", {

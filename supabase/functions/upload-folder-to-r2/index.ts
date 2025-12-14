@@ -133,8 +133,10 @@ serve(async (req) => {
 
     const formData = await req.formData();
     const files = formData.getAll('files') as File[];
+    const paths = formData.getAll('paths') as string[];  // Relative paths for folder structure
     const folderName = (formData.get('folder') as string) || 'nft-metadata';
     const pinataMetadata = formData.get('pinataMetadata') as string;
+    const preserveStructure = formData.get('preserveStructure') === 'true';
 
     if (!files || files.length === 0) {
       return new Response(
@@ -143,7 +145,10 @@ serve(async (req) => {
       );
     }
 
-    console.log(`Uploading ${files.length} files to R2 folder: ${folderName}`);
+    // Validate paths array if provided
+    const hasPaths = paths.length > 0 && paths.length === files.length;
+    
+    console.log(`Uploading ${files.length} files to R2 folder: ${folderName}, preserveStructure: ${preserveStructure}, hasPaths: ${hasPaths}`);
 
     // Parse metadata if provided
     let metadata: any = {};
@@ -168,30 +173,49 @@ serve(async (req) => {
       bucketName: R2_BUCKET_NAME,
     };
 
-    const uploadedFiles: { name: string; url: string; size: number }[] = [];
+    const uploadedFiles: { name: string; url: string; size: number; path?: string }[] = [];
     const errors: string[] = [];
 
     // Upload each file
-    for (const file of files) {
-      // Use the original filename (from webkitRelativePath or name)
-      const originalName = (file as any).webkitRelativePath || file.name;
-      // Remove any leading folder path from webkitRelativePath, keep just the filename
-      const fileName = originalName.split('/').pop() || originalName;
-      const fullPath = `${basePath}/${fileName}`;
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      
+      // Determine the file path within the folder
+      let filePath: string;
+      
+      if (hasPaths && preserveStructure) {
+        // Use the relative path from the frontend (preserves folder structure)
+        // paths[i] could be "myFolder/subfolder/file.png" or just "file.png"
+        const relativePath = paths[i];
+        
+        // Remove the root folder name if present (e.g., "myFolder/subfolder/file.png" -> "subfolder/file.png")
+        // This is because webkitRelativePath includes the selected folder name
+        const pathParts = relativePath.split('/');
+        const pathWithoutRoot = pathParts.length > 1 ? pathParts.slice(1).join('/') : relativePath;
+        
+        filePath = pathWithoutRoot;
+      } else {
+        // Flat upload - just use the filename
+        const originalName = (file as any).webkitRelativePath || file.name;
+        filePath = originalName.split('/').pop() || originalName;
+      }
+      
+      const fullPath = `${basePath}/${filePath}`;
 
-      console.log(`Uploading: ${fileName} (${file.size} bytes)`);
+      console.log(`Uploading: ${filePath} (${file.size} bytes) -> ${fullPath}`);
 
       const result = await uploadFileToR2(file, fullPath, config);
       
       if (result.success) {
         uploadedFiles.push({
-          name: fileName,
+          name: filePath.split('/').pop() || filePath,  // Just the filename for display
           url: `${R2_PUBLIC_URL}/${fullPath}`,
           size: file.size,
+          path: filePath,  // Include the relative path in the response
         });
       } else {
-        errors.push(`${fileName}: ${result.error}`);
-        console.error(`Failed to upload ${fileName}:`, result.error);
+        errors.push(`${filePath}: ${result.error}`);
+        console.error(`Failed to upload ${filePath}:`, result.error);
       }
     }
 
