@@ -59,12 +59,18 @@ function MintCountdown({
   const formatNumber = (n: number) => String(n).padStart(2, '0');
 
   return (
-    <div className="flex flex-col items-center gap-2">
-      <span className="text-sm md:text-base text-white/80 uppercase tracking-wider font-medium">
+    <div className="flex flex-col items-center gap-1">
+      <span 
+        className="text-xs md:text-sm uppercase tracking-wider font-medium"
+        style={{ color: '#d4a855' }}
+      >
         {status === 'upcoming' ? 'STARTS IN:' : status === 'live' ? 'ENDS IN:' : 'ENDED'}
       </span>
       {status !== 'ended' && (
-        <div className="flex items-center gap-1 md:gap-2 font-bold text-white text-lg md:text-2xl">
+        <div 
+          className="flex items-center gap-0.5 md:gap-1 font-bold text-sm md:text-base"
+          style={{ color: '#d4a855' }}
+        >
           <span>{formatNumber(timeLeft.days)}D:</span>
           <span>{formatNumber(timeLeft.hours)}H:</span>
           <span>{formatNumber(timeLeft.minutes)}M</span>
@@ -119,25 +125,29 @@ export function LiveMintSpotlight() {
           <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
           
           {/* Content Container - positioned at bottom */}
-          <div className="absolute inset-x-0 bottom-0 flex flex-col items-center text-center px-4 pb-4 md:pb-8">
+          <div className="absolute inset-x-0 bottom-0 flex flex-col items-center text-center px-4 pb-3 md:pb-6">
             {/* Mint Button */}
             <button
               onClick={(e) => {
                 e.stopPropagation();
                 handleMintClick();
               }}
-              className="bg-transparent border-2 border-primary text-primary hover:bg-primary hover:text-black 
-                         text-sm sm:text-base md:text-lg font-semibold 
-                         px-6 py-2.5 sm:px-8 sm:py-3 md:px-10 md:py-4
-                         rounded-lg transition-all transform hover:scale-105 
-                         shadow-lg hover:shadow-primary/30
+              className="text-xs sm:text-sm font-semibold 
+                         px-4 py-2 sm:px-6 sm:py-2.5
+                         rounded-md transition-all transform hover:scale-105 
+                         shadow-lg
                          flex items-center gap-2"
+              style={{
+                background: 'linear-gradient(180deg, #f5e6c8 0%, #d4a855 100%)',
+                color: '#1a1a1a',
+                border: '1px solid #d4a855',
+              }}
             >
               {spotlight.button_text}
             </button>
             
             {/* Countdown Timer */}
-            <div className="mt-3 md:mt-4">
+            <div className="mt-2 md:mt-3">
               <MintCountdown 
                 startDate={spotlight.mint_start_date} 
                 endDate={spotlight.mint_end_date} 
