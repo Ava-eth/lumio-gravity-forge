@@ -68,11 +68,14 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
   const uploadSingleFileToR2 = async (
     file: File,
     folder: string,
-    customFileName?: string
+    preserveFilename: boolean = false
   ): Promise<{ url: string; fileName: string } | null> => {
     const formData = new FormData();
-    formData.append("file", file, customFileName || file.name);
+    formData.append("file", file);
     formData.append("folder", folder);
+    if (preserveFilename) {
+      formData.append("preserveFilename", "true");
+    }
 
     try {
       const { data, error } = await supabase.functions.invoke("upload-to-r2", {
@@ -113,7 +116,7 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
       failedFiles: [],
     });
 
-    // Upload files one by one
+    // Upload files one by one, preserving original filenames for NFT assets
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       // Extract just the filename (remove folder path from webkitRelativePath)
@@ -126,7 +129,8 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
         currentFileName: fileName,
       } : null);
 
-      const result = await uploadSingleFileToR2(file, folder, fileName);
+      // Use preserveFilename=true so files keep their names (1.png, 2.json, etc.)
+      const result = await uploadSingleFileToR2(file, folder, true);
 
       if (result) {
         uploadedFiles.push({ name: fileName, url: result.url });
