@@ -9,13 +9,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Trash2, Star, Loader2 } from "lucide-react";
+import { Plus, Trash2, Star, Loader2, Pencil } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export function SpotlightManager() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<any>(null);
   
   // Form fields
   const [title, setTitle] = useState("");
@@ -138,6 +140,61 @@ export function SpotlightManager() {
     }
   });
 
+  // Edit spotlight item
+  const editMutation = useMutation({
+    mutationFn: async () => {
+      if (!editingItem || !title || !targetUrl) {
+        throw new Error("Title and Target URL are required");
+      }
+
+      let imageUrl = imagePreview;
+      
+      // Upload new image if file is selected
+      if (imageFile) {
+        setUploadingImage(true);
+        try {
+          imageUrl = await uploadImage(imageFile);
+        } finally {
+          setUploadingImage(false);
+        }
+      }
+
+      if (!imageUrl) {
+        throw new Error("Image is required");
+      }
+      
+      const { error } = await supabase
+        .from('spotlight_items')
+        .update({
+          title,
+          subtitle: subtitle || null,
+          description: description || null,
+          image_url: imageUrl,
+          button_text: buttonText || 'Learn More',
+          target_url: targetUrl,
+          priority
+        })
+        .eq('id', editingItem.id);
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['spotlight-items-admin'] });
+      queryClient.invalidateQueries({ queryKey: ['spotlight-items'] });
+      toast({ title: "Spotlight updated!" });
+      setIsEditOpen(false);
+      setEditingItem(null);
+      resetForm();
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to update spotlight",
+        description: error?.message,
+        variant: "destructive"
+      });
+    }
+  });
+
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -159,6 +216,19 @@ export function SpotlightManager() {
     setPriority(100);
     setImageFile(null);
     setImagePreview("");
+  };
+
+  const openEditDialog = (item: any) => {
+    setEditingItem(item);
+    setTitle(item.title || "");
+    setSubtitle(item.subtitle || "");
+    setDescription(item.description || "");
+    setButtonText(item.button_text || "Learn More");
+    setTargetUrl(item.target_url || "");
+    setPriority(item.priority || 100);
+    setImagePreview(item.image_url || "");
+    setImageFile(null);
+    setIsEditOpen(true);
   };
 
   return (
@@ -316,20 +386,147 @@ export function SpotlightManager() {
                   </div>
                 </TableCell>
                 <TableCell>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => removeMutation.mutate(item.id)}
-                    disabled={removeMutation.isPending}
-                  >
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  </Button>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => openEditDialog(item)}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => removeMutation.mutate(item.id)}
+                      disabled={removeMutation.isPending}
+                    >
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </CardContent>
-    </Card>
-  );
+
+        {/* Edit Dialog */}
+        <Dialog open={isEditOpen} onOpenChange={(open) => {
+          setIsEditOpen(open);
+          if (!open) {
+            setEditingItem(null);
+            resetForm();
+          }
+        }}>
+          <DialogContent className="max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Edit Spotlight Item</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label>Title *</Label>
+                <Input
+                  placeholder="The Shard Awakening"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  className="mt-2"
+                />
+              </div>
+
+              <div>
+                <Label>Subtitle</Label>
+                <Input
+                  placeholder="By Lumio Team"
+                  value={subtitle}
+                  onChange={(e) => setSubtitle(e.target.value)}
+                  className="mt-2"
+                />
+              </div>
+
+              <div>
+                <Label>Description</Label>
+                <Textarea
+                  placeholder="Exclusive NFT collection featuring 100 unique shards"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className="mt-2"
+                  rows={3}
+                />
+              </div>
+
+              <div>
+                <Label>Image</Label>
+                <Input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageChange}
+                  className="mt-2"
+                />
+                {imagePreview && (
+                  <img 
+                    src={imagePreview} 
+                    alt="Preview" 
+                    className="mt-2 w-full h-32 object-cover rounded"
+                  />
+                )}
+                <p className="text-xs text-muted-foreground mt-1">
+                  Leave empty to keep current image
+                </p>
+              </div>
+
+              <div>
+                <Label>Button Text</Label>
+                <Input
+                  placeholder="Learn More"
+                  value={buttonText}
+                  onChange={(e) => setButtonText(e.target.value)}
+                  className="mt-2"
+                />
+              </div>
+
+              <div>
+                <Label>Target URL *</Label>
+                <Input
+                  placeholder="/collection/0x... or https://..."
+                  value={targetUrl}
+                  onChange={(e) => setTargetUrl(e.target.value)}
+                  className="mt-2"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Internal links start with / or external with https://
+                </p>
+              </div>
+
+              <div>
+                <Label>Priority (higher = more prominent)</Label>
+                <Input
+                  type="number"
+                  placeholder="100"
+                  value={priority}
+                  onChange={(e) => setPriority(Number(e.target.value))}
+                  className="mt-2"
+                />
+              </div>
+
+              <Button
+                onClick={() => editMutation.mutate()}
+                disabled={editMutation.isPending || uploadingImage}
+                className="w-full"
+              >
+                {uploadingImage ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Uploading Image...
+                  </>
+                ) : editMutation.isPending ? (
+                  "Saving..."
+                ) : (
+                  "Save Changes"
+                )}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </Card>
+    );
 }

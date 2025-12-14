@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, Star, Loader2, Calendar, ExternalLink } from "lucide-react";
+import { Plus, Trash2, Star, Loader2, Calendar, ExternalLink, Pencil } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 
@@ -18,6 +18,8 @@ export function LiveMintSpotlightManager() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<any>(null);
   
   // Form fields
   const [collectionAddress, setCollectionAddress] = useState("");
@@ -169,6 +171,64 @@ export function LiveMintSpotlightManager() {
     }
   });
 
+  // Edit spotlight item
+  const editMutation = useMutation({
+    mutationFn: async () => {
+      if (!editingItem || !collectionAddress || !collectionName || !title) {
+        throw new Error("Collection address, name, and title are required");
+      }
+
+      let imageUrl = imagePreview;
+      
+      // Upload new image if file is selected
+      if (imageFile) {
+        setUploadingImage(true);
+        try {
+          imageUrl = await uploadImage(imageFile);
+        } finally {
+          setUploadingImage(false);
+        }
+      }
+
+      if (!imageUrl) {
+        throw new Error("Banner image is required");
+      }
+      
+      const { error } = await supabase
+        .from('live_mint_spotlight')
+        .update({
+          collection_address: collectionAddress,
+          collection_name: collectionName,
+          title,
+          subtitle: subtitle || null,
+          description: description || null,
+          banner_image: imageUrl,
+          button_text: buttonText || 'MINT NOW',
+          mint_start_date: mintStartDate || null,
+          mint_end_date: mintEndDate || null,
+          priority
+        })
+        .eq('id', editingItem.id);
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['live-mint-spotlight-admin'] });
+      queryClient.invalidateQueries({ queryKey: ['live-mint-spotlight'] });
+      toast({ title: "Live Mint Spotlight updated!" });
+      setIsEditOpen(false);
+      setEditingItem(null);
+      resetForm();
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to update spotlight",
+        description: error?.message,
+        variant: "destructive"
+      });
+    }
+  });
+
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -193,6 +253,23 @@ export function LiveMintSpotlightManager() {
     setPriority(100);
     setImageFile(null);
     setImagePreview("");
+  };
+
+  const openEditDialog = (item: any) => {
+    setEditingItem(item);
+    setCollectionAddress(item.collection_address || "");
+    setCollectionName(item.collection_name || "");
+    setTitle(item.title || "");
+    setSubtitle(item.subtitle || "");
+    setDescription(item.description || "");
+    setButtonText(item.button_text || "MINT YOUR OG BADGE");
+    // Format dates for datetime-local input
+    setMintStartDate(item.mint_start_date ? new Date(item.mint_start_date).toISOString().slice(0, 16) : "");
+    setMintEndDate(item.mint_end_date ? new Date(item.mint_end_date).toISOString().slice(0, 16) : "");
+    setPriority(item.priority || 100);
+    setImagePreview(item.banner_image || "");
+    setImageFile(null);
+    setIsEditOpen(true);
   };
 
   return (
@@ -430,6 +507,13 @@ export function LiveMintSpotlightManager() {
                       <Button
                         variant="ghost"
                         size="sm"
+                        onClick={() => openEditDialog(item)}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={() => window.open(`/live/${item.collection_address}`, '_blank')}
                       >
                         <ExternalLink className="h-4 w-4" />
@@ -450,6 +534,159 @@ export function LiveMintSpotlightManager() {
           </Table>
         )}
       </CardContent>
-    </Card>
-  );
+
+        {/* Edit Dialog */}
+        <Dialog open={isEditOpen} onOpenChange={(open) => {
+          setIsEditOpen(open);
+          if (!open) {
+            setEditingItem(null);
+            resetForm();
+          }
+        }}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Edit Live Mint Spotlight</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label>Collection Address *</Label>
+                  <Input
+                    placeholder="0x..."
+                    value={collectionAddress}
+                    onChange={(e) => setCollectionAddress(e.target.value)}
+                    className="mt-2 font-mono text-sm"
+                  />
+                </div>
+                <div>
+                  <Label>Collection Name *</Label>
+                  <Input
+                    placeholder="Lumio OG Seal"
+                    value={collectionName}
+                    onChange={(e) => setCollectionName(e.target.value)}
+                    className="mt-2"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label>Title *</Label>
+                <Input
+                  placeholder="LUMIO OG SEAL PHASE MINE"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  className="mt-2"
+                />
+              </div>
+
+              <div>
+                <Label>Subtitle</Label>
+                <Input
+                  placeholder="Exclusive for Founders. Limited Edition. Blockchain Certified."
+                  value={subtitle}
+                  onChange={(e) => setSubtitle(e.target.value)}
+                  className="mt-2"
+                />
+              </div>
+
+              <div>
+                <Label>Description (optional)</Label>
+                <Textarea
+                  placeholder="Additional details about the mint..."
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className="mt-2"
+                  rows={2}
+                />
+              </div>
+
+              <div>
+                <Label>Banner Image</Label>
+                <Input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageChange}
+                  className="mt-2"
+                />
+                {imagePreview && (
+                  <img 
+                    src={imagePreview} 
+                    alt="Preview" 
+                    className="mt-2 w-full h-40 object-cover rounded"
+                  />
+                )}
+                <p className="text-xs text-muted-foreground mt-1">
+                  Leave empty to keep current image. Recommended: 1920x640px (3:1 aspect ratio)
+                </p>
+              </div>
+
+              <div>
+                <Label>Button Text</Label>
+                <Input
+                  placeholder="MINT YOUR OG BADGE"
+                  value={buttonText}
+                  onChange={(e) => setButtonText(e.target.value)}
+                  className="mt-2"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label className="flex items-center gap-2">
+                    <Calendar className="h-4 w-4" />
+                    Mint Start Date
+                  </Label>
+                  <Input
+                    type="datetime-local"
+                    value={mintStartDate}
+                    onChange={(e) => setMintStartDate(e.target.value)}
+                    className="mt-2"
+                  />
+                </div>
+                <div>
+                  <Label className="flex items-center gap-2">
+                    <Calendar className="h-4 w-4" />
+                    Mint End Date
+                  </Label>
+                  <Input
+                    type="datetime-local"
+                    value={mintEndDate}
+                    onChange={(e) => setMintEndDate(e.target.value)}
+                    className="mt-2"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label>Priority (higher = shown first)</Label>
+                <Input
+                  type="number"
+                  placeholder="100"
+                  value={priority}
+                  onChange={(e) => setPriority(Number(e.target.value))}
+                  className="mt-2"
+                />
+              </div>
+
+              <Button
+                onClick={() => editMutation.mutate()}
+                disabled={editMutation.isPending || uploadingImage}
+                className="w-full"
+              >
+                {uploadingImage ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Uploading Image...
+                  </>
+                ) : editMutation.isPending ? (
+                  "Saving..."
+                ) : (
+                  "Save Changes"
+                )}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </Card>
+    );
 }
