@@ -59,16 +59,16 @@ function MintCountdown({
   const formatNumber = (n: number) => String(n).padStart(2, '0');
 
   return (
-    <div className="flex flex-col items-center gap-1">
+    <div className="flex flex-col items-center gap-0.5">
       <span 
-        className="text-xs sm:text-sm uppercase tracking-wider font-medium"
+        className="text-[10px] sm:text-xs uppercase tracking-wider font-medium"
         style={{ color: '#d4a855' }}
       >
         {status === 'upcoming' ? 'STARTS IN:' : status === 'live' ? 'ENDS IN:' : 'ENDED'}
       </span>
       {status !== 'ended' && (
         <div 
-          className="flex items-center gap-0.5 sm:gap-1 font-bold text-sm sm:text-base md:text-lg"
+          className="flex items-center gap-0.5 font-bold text-xs sm:text-sm"
           style={{ color: '#d4a855' }}
         >
           <span>{formatNumber(timeLeft.days)}D:</span>
@@ -125,7 +125,7 @@ export function LiveMintSpotlight() {
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
           
           {/* Content Container - positioned at bottom center with consistent spacing */}
-          <div className="absolute inset-x-0 bottom-[4%] flex flex-col items-center text-center px-4">
+          <div className="absolute inset-x-0 bottom-2 sm:bottom-3 md:bottom-4 flex flex-col items-center text-center px-4">
             {/* Mint Button */}
             <button
               onClick={(e) => {
@@ -148,7 +148,7 @@ export function LiveMintSpotlight() {
             </button>
             
             {/* Countdown Timer */}
-            <div className="mt-2 sm:mt-3">
+            <div className="mt-1 sm:mt-2">
               <MintCountdown 
                 startDate={spotlight.mint_start_date} 
                 endDate={spotlight.mint_end_date} 
