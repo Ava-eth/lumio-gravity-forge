@@ -42,12 +42,13 @@ export function useCreatorsWithStats() {
       // For each creator, fetch their collection count and floor price trend
       const creatorsWithStats = await Promise.all(
         (users || []).map(async (user: any) => {
-          // Get collection count and addresses
-          const { data: collections, count } = await supabase
+          // Get collection count and addresses (don't filter by is_public to show all collections)
+          const { data: collections, error: collectionsError } = await supabase
             .from("user_contracts")
-            .select("contract_address", { count: "exact" })
-            .eq("user_id", user.id)
-            .eq("is_public", true);
+            .select("contract_address")
+            .eq("user_id", user.id);
+          
+          const collectionCount = collections?.length || 0;
 
           // Calculate floor price trend across all creator's collections
           let floorPrices: number[] = [];
@@ -142,7 +143,7 @@ export function useCreatorsWithStats() {
             display_name: user.display_name || `${user.wallet_address.slice(0, 6)}...${user.wallet_address.slice(-4)}`,
             avatar_url: user.avatar_url || "",
             is_verified_creator: !!user.is_verified_creator,
-            collection_count: count || 0,
+            collection_count: collectionCount,
             floor_price_trend: trend,
             floor_prices: floorPrices,
           };
