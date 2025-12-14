@@ -177,36 +177,35 @@ export function UpcomingProjectsManager() {
     }
     setIsUploading(true);
     try {
-      // Convert file to base64
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = async () => {
-        const base64 = reader.result as string;
+      // Create FormData with the file
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('pinataMetadata', JSON.stringify({
+        name: file.name,
+        keyvalues: {
+          type: 'upcoming-project-image'
+        }
+      }));
 
-        // Upload to IPFS via edge function
-        const {
-          data,
-          error
-        } = await supabase.functions.invoke('upload-to-ipfs', {
-          body: {
-            file: base64,
-            filename: file.name
-          }
-        });
-        if (error) throw error;
-        const ipfsUrl = `https://ipfs.io/ipfs/${data.cid}`;
-        setFormData(prev => ({
-          ...prev,
-          image_url: ipfsUrl
-        }));
-        toast({
-          title: 'Success',
-          description: 'Image uploaded to IPFS'
-        });
-      };
-      reader.onerror = () => {
-        throw new Error('Failed to read file');
-      };
+      // Upload to IPFS via edge function
+      const {
+        data,
+        error
+      } = await supabase.functions.invoke('upload-to-ipfs', {
+        body: formData
+      });
+      
+      if (error) throw error;
+      
+      const ipfsUrl = data.url || `https://ipfs.io/ipfs/${data.hash}`;
+      setFormData(prev => ({
+        ...prev,
+        image_url: ipfsUrl
+      }));
+      toast({
+        title: 'Success',
+        description: 'Image uploaded to IPFS'
+      });
     } catch (error: any) {
       console.error('Error uploading image:', error);
       toast({
