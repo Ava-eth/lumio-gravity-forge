@@ -63,11 +63,11 @@ serve(async (req) => {
     }
 
     // Check content type
-    const contentType = req.headers.get('content-type') || '';
-    if (!contentType.includes('multipart/form-data')) {
-      console.error('Invalid content type:', contentType);
+    const requestContentType = req.headers.get('content-type') || '';
+    if (!requestContentType.includes('multipart/form-data')) {
+      console.error('Invalid content type:', requestContentType);
       return new Response(
-        JSON.stringify({ error: 'Content-Type must be multipart/form-data', received: contentType }),
+        JSON.stringify({ error: 'Content-Type must be multipart/form-data', received: requestContentType }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
