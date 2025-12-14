@@ -112,7 +112,14 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
     toggleWhitelist, 
     mintEnabled,
     whitelistEnabled,
+    setMintPrice,
+    mintPrice: blockchainMintPrice,
+    isLoading: isContractLoading,
   } = useNFTCollection(contract.contract_address);
+
+  // Mint price state
+  const [newMintPrice, setNewMintPrice] = useState<string>('');
+  const [isSavingMintPrice, setIsSavingMintPrice] = useState(false);
 
   // Check if collection is allowed in marketplace
   const { data: isCollectionAllowed } = useReadContract({
@@ -485,6 +492,46 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
     }
   };
 
+  const handleMintPriceUpdate = async () => {
+    if (!newMintPrice) return;
+    setIsSavingMintPrice(true);
+    try {
+      await setMintPrice({
+        collectionAddress: contract.contract_address,
+        newPrice: newMintPrice,
+      });
+      
+      // Wait for transaction and then update database
+      setTimeout(async () => {
+        try {
+          await supabase
+            .from('user_contracts')
+            .update({ mint_price: parseFloat(newMintPrice) })
+            .eq('contract_address', contract.contract_address.toLowerCase());
+          
+          queryClient.invalidateQueries({ queryKey: ['user-contracts'] });
+        } catch (err) {
+          console.error('Failed to update mint price in database:', err);
+        }
+      }, 3000);
+      
+      toast({
+        title: "Mint Price Update Initiated",
+        description: `Updating mint price to ${newMintPrice} G. Please confirm the transaction.`,
+      });
+      
+      setNewMintPrice('');
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update mint price.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSavingMintPrice(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -703,6 +750,51 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                   Your collection will appear in the "{category}" filter on the Collections page
                 </div>
               )}
+            </CardContent>
+          </Card>
+
+          {/* Mint Price Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Coins className="w-5 h-5" />
+                Mint Price
+              </CardTitle>
+              <CardDescription>
+                Update the mint price for your collection (requires blockchain transaction)
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
+                <div>
+                  <Label className="text-sm text-muted-foreground">Current Mint Price</Label>
+                  <p className="text-lg font-semibold">{blockchainMintPrice || contract.mint_price} G</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="flex-1">
+                  <Label htmlFor="newMintPrice" className="sr-only">New Mint Price</Label>
+                  <Input
+                    id="newMintPrice"
+                    type="number"
+                    step="0.001"
+                    min="0"
+                    placeholder="Enter new price in G"
+                    value={newMintPrice}
+                    onChange={(e) => setNewMintPrice(e.target.value)}
+                  />
+                </div>
+                <Button 
+                  onClick={handleMintPriceUpdate} 
+                  disabled={!newMintPrice || isSavingMintPrice || isContractLoading}
+                >
+                  {(isSavingMintPrice || isContractLoading) && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                  Update Price
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                This will require a transaction to be signed. The new price will apply to all future mints.
+              </p>
             </CardContent>
           </Card>
 
