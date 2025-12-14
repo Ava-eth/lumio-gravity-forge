@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Progress } from "@/components/ui/progress";
 import { 
   Upload, 
   FileJson, 
@@ -14,7 +15,8 @@ import {
   Info,
   Loader2,
   Rocket,
-  FileImage
+  FileImage,
+  AlertCircle
 } from "lucide-react";
 import { useWallet } from "@/hooks/useWallet";
 import { useWriteContract, usePublicClient } from "wagmi";
@@ -53,40 +55,120 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
   const [metadataIpfsCID, setMetadataIpfsCID] = useState<string | null>(null);
   const [isSettingBaseURI, setIsSettingBaseURI] = useState(false);
   const [currentStep, setCurrentStep] = useState<1 | 2>(1);
+  
+  // Progress tracking state
+  const [uploadProgress, setUploadProgress] = useState<{
+    current: number;
+    total: number;
+    currentFileName: string;
+    failedFiles: string[];
+  } | null>(null);
 
-  // Helper to build FormData and invoke supabase function upload-folder-to-r2
+  // Upload a single file to R2 using the working upload-to-r2 function
+  const uploadSingleFileToR2 = async (
+    file: File,
+    folder: string,
+    customFileName?: string
+  ): Promise<{ url: string; fileName: string } | null> => {
+    const formData = new FormData();
+    formData.append("file", file, customFileName || file.name);
+    formData.append("folder", folder);
+
+    try {
+      const { data, error } = await supabase.functions.invoke("upload-to-r2", {
+        body: formData,
+      });
+
+      if (error) {
+        console.error(`Failed to upload ${file.name}:`, error);
+        return null;
+      }
+
+      return { url: data.url, fileName: data.fileName };
+    } catch (err) {
+      console.error(`Failed to upload ${file.name}:`, err);
+      return null;
+    }
+  };
+
+  // Upload multiple files to R2 one-by-one with progress tracking
   const uploadFilesToR2 = async (files: FileList | null, type: "images" | "metadata") => {
     if (!files || files.length === 0) throw new Error("No files selected");
 
-    const formData = new FormData();
+    const folderBase = type === "images" ? "nft-images" : "nft-metadata";
+    // Generate a unique folder ID for this upload batch
+    const timestamp = Date.now();
+    const randomStr = Math.random().toString(36).substring(2, 8);
+    const folderId = `${contractAddress.toLowerCase().slice(0, 10)}-${timestamp}-${randomStr}`;
+    const folder = `${folderBase}/${folderId}`;
+
+    const uploadedFiles: { name: string; url: string }[] = [];
+    const failedFiles: string[] = [];
+
+    // Reset progress
+    setUploadProgress({
+      current: 0,
+      total: files.length,
+      currentFileName: "",
+      failedFiles: [],
+    });
+
+    // Upload files one by one
     for (let i = 0; i < files.length; i++) {
-      // Preserve relative path if available (webkitRelativePath) so folder structure remains.
-      formData.append("files", files[i], (files[i] as any).webkitRelativePath || files[i].name);
+      const file = files[i];
+      // Extract just the filename (remove folder path from webkitRelativePath)
+      const originalName = (file as any).webkitRelativePath || file.name;
+      const fileName = originalName.split('/').pop() || originalName;
+
+      setUploadProgress(prev => prev ? {
+        ...prev,
+        current: i,
+        currentFileName: fileName,
+      } : null);
+
+      const result = await uploadSingleFileToR2(file, folder, fileName);
+
+      if (result) {
+        uploadedFiles.push({ name: fileName, url: result.url });
+      } else {
+        failedFiles.push(fileName);
+        setUploadProgress(prev => prev ? {
+          ...prev,
+          failedFiles: [...prev.failedFiles, fileName],
+        } : null);
+      }
+
+      // Small delay to avoid overwhelming the server
+      if (i < files.length - 1) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
     }
 
-    // Use appropriate folder name based on type
-    formData.append("folder", type === "images" ? "nft-images" : "nft-metadata");
+    // Update progress to complete
+    setUploadProgress(prev => prev ? {
+      ...prev,
+      current: files.length,
+      currentFileName: "Complete!",
+    } : null);
 
-    const pinataMetadata = JSON.stringify({
-      name: `${contractName || "Collection"} ${type} upload`,
-      keyvalues: {
-        uploadedAt: new Date().toISOString(),
-        contractAddress: contractAddress.toLowerCase(),
-        creatorWallet: address,
-        fileCount: files.length.toString(),
-        type,
-      },
-    });
-    formData.append("pinataMetadata", pinataMetadata);
+    if (uploadedFiles.length === 0) {
+      throw new Error("All uploads failed. Please try again.");
+    }
 
-    const { data, error } = await supabase.functions.invoke("upload-folder-to-r2", {
-      body: formData as any,
-    } as any);
+    // Construct the base folder URL from the first uploaded file
+    const R2_PUBLIC_URL = uploadedFiles[0].url.split(`/${folder}/`)[0];
+    const folderUrl = `${R2_PUBLIC_URL}/${folder}`;
 
-    if (error) throw new Error(error.message || "R2 upload error");
-    if (!data?.folderUrl) throw new Error("No folder URL returned from upload");
-    // Return the folder URL (HTTPS) instead of IPFS CID
-    return { folderUrl: data.folderUrl as string, folderId: data.IpfsHash as string };
+    // Clear progress after a short delay
+    setTimeout(() => setUploadProgress(null), 2000);
+
+    return { 
+      folderUrl, 
+      folderId, 
+      uploadedCount: uploadedFiles.length, 
+      failedCount: failedFiles.length,
+      failedFiles 
+    };
   };
 
   // Upload images (Step 1)
@@ -102,13 +184,22 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
 
     setUploadingImages(true);
     try {
-      const { folderUrl, folderId } = await uploadFilesToR2(imageFiles, "images");
+      const { folderUrl, uploadedCount, failedCount, failedFiles } = await uploadFilesToR2(imageFiles, "images");
       setImagesIpfsCID(folderUrl); // Store the full URL instead of just CID
       setCurrentStep(2);
-      toast({ 
-        title: "✓ Images uploaded successfully!", 
-        description: `Your images are now on R2 storage. Ready for step 2.` 
-      });
+      
+      if (failedCount > 0) {
+        toast({ 
+          title: `⚠️ ${uploadedCount} of ${uploadedCount + failedCount} images uploaded`, 
+          description: `Failed files: ${failedFiles.slice(0, 3).join(", ")}${failedFiles.length > 3 ? ` and ${failedFiles.length - 3} more` : ""}`,
+          variant: "default"
+        });
+      } else {
+        toast({ 
+          title: "✓ Images uploaded successfully!", 
+          description: `${uploadedCount} images uploaded to R2 storage. Ready for step 2.` 
+        });
+      }
     } catch (err: any) {
       console.error("Images upload failed:", err);
       toast({ 
@@ -185,13 +276,20 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
 
     setUploadingMetadata(true);
     try {
-      // Upload metadata folder to R2 via edge function
-      const { folderUrl, folderId } = await uploadFilesToR2(metadataFiles, "metadata");
+      // Upload metadata folder to R2 via individual file uploads
+      const { folderUrl, uploadedCount, failedCount, failedFiles } = await uploadFilesToR2(metadataFiles, "metadata");
       setMetadataIpfsCID(folderUrl);
+
+      if (failedCount > 0) {
+        toast({ 
+          title: `⚠️ ${uploadedCount} of ${uploadedCount + failedCount} metadata files uploaded`, 
+          description: `Failed: ${failedFiles.slice(0, 3).join(", ")}${failedFiles.length > 3 ? ` and ${failedFiles.length - 3} more` : ""}`,
+        });
+      }
 
       // R2 returns HTTPS URL, ensure it ends with /
       const baseUri = folderUrl.endsWith("/") ? folderUrl : `${folderUrl}/`;
-      toast({ title: "Metadata uploaded", description: `Folder URL: ${folderUrl}. Attempting to set base URI on-chain...` });
+      toast({ title: "Metadata uploaded", description: `${uploadedCount} files uploaded. Setting base URI on-chain...` });
 
       // Try to call setBaseURI on-chain using connected wallet (owner-only)
       setIsSettingBaseURI(true);
@@ -434,7 +532,7 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                     {uploadingImages ? (
                       <>
                         <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Uploading to IPFS...
+                        Uploading to R2...
                       </>
                     ) : (
                       <>
@@ -443,6 +541,27 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                       </>
                     )}
                   </Button>
+                  
+                  {/* Upload Progress */}
+                  {uploadingImages && uploadProgress && (
+                    <div className="space-y-2 mt-3">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">
+                          Uploading: <span className="font-medium text-foreground">{uploadProgress.currentFileName}</span>
+                        </span>
+                        <span className="font-medium">
+                          {uploadProgress.current} / {uploadProgress.total}
+                        </span>
+                      </div>
+                      <Progress value={(uploadProgress.current / uploadProgress.total) * 100} className="h-2" />
+                      {uploadProgress.failedFiles.length > 0 && (
+                        <div className="flex items-center gap-1 text-xs text-amber-600">
+                          <AlertCircle className="w-3 h-3" />
+                          <span>{uploadProgress.failedFiles.length} file(s) failed</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </>
               ) : (
                 <Alert className="bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800">
@@ -539,7 +658,7 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                     {uploadingMetadata || isSettingBaseURI ? (
                       <>
                         <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        {uploadingMetadata ? 'Uploading...' : 'Setting Base URI...'}
+                        {uploadingMetadata ? 'Uploading to R2...' : 'Setting Base URI...'}
                       </>
                     ) : (
                       <>
@@ -548,6 +667,27 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                       </>
                     )}
                   </Button>
+
+                  {/* Upload Progress for Metadata */}
+                  {uploadingMetadata && uploadProgress && (
+                    <div className="space-y-2 mt-3">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">
+                          Uploading: <span className="font-medium text-foreground">{uploadProgress.currentFileName}</span>
+                        </span>
+                        <span className="font-medium">
+                          {uploadProgress.current} / {uploadProgress.total}
+                        </span>
+                      </div>
+                      <Progress value={(uploadProgress.current / uploadProgress.total) * 100} className="h-2" />
+                      {uploadProgress.failedFiles.length > 0 && (
+                        <div className="flex items-center gap-1 text-xs text-amber-600">
+                          <AlertCircle className="w-3 h-3" />
+                          <span>{uploadProgress.failedFiles.length} file(s) failed</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   <Alert variant="default" className="bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800">
                     <Info className="h-4 w-4 text-amber-600" />
