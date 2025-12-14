@@ -28,7 +28,22 @@ import {
   Clock,
   Upload,
   Trash2,
+  Tag,
 } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+// Collection categories - must match Collections page
+const COLLECTION_CATEGORIES = [
+  "Digital Art",
+  "GameFi",
+  "Access Passes",
+  "Audio",
+  "Avatars",
+  "Captures",
+  "Name Services",
+  "Sports",
+  "Metaverse",
+] as const;
 import { useWallet } from "@/hooks/useWallet";
 import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useReadContract } from "wagmi";
@@ -65,6 +80,10 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
   const [mintEndDate, setMintEndDate] = useState<string>((contract as any).mint_end_date?.slice(0, 16) || '');
   const [isFeatured, setIsFeatured] = useState<boolean>((contract as any).is_featured || false);
   const [isSavingSchedule, setIsSavingSchedule] = useState(false);
+  
+  // Category state
+  const [category, setCategory] = useState<string>((contract as any).category || '');
+  const [isSavingCategory, setIsSavingCategory] = useState(false);
   
   // Edit form state
   const [editForm, setEditForm] = useState({
@@ -435,6 +454,37 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
     }
   };
 
+  const saveCategory = async () => {
+    setIsSavingCategory(true);
+    try {
+      const { error } = await supabase
+        .from('user_contracts')
+        .update({ category: category || null })
+        .eq('contract_address', contract.contract_address.toLowerCase());
+
+      if (error) throw error;
+
+      toast({
+        title: "Category Saved",
+        description: category 
+          ? `Collection categorized as "${category}"`
+          : "Category has been removed",
+      });
+      
+      queryClient.invalidateQueries({ queryKey: ['user-contracts'] });
+      queryClient.invalidateQueries({ queryKey: ['collection-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['all-collection-stats'] });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to save category.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSavingCategory(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -607,6 +657,52 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                 {(isSavingDetails || uploadingImage) && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                 Save Details
               </Button>
+            </CardContent>
+          </Card>
+
+          {/* Category Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Tag className="w-5 h-5" />
+                Collection Category
+              </CardTitle>
+              <CardDescription>
+                Select a category for your collection to help users discover it on the Collections page
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center gap-4">
+                <div className="flex-1">
+                  <Select value={category} onValueChange={setCategory}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">No category</SelectItem>
+                      {COLLECTION_CATEGORIES.map((cat) => (
+                        <SelectItem key={cat} value={cat}>
+                          {cat}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button 
+                  onClick={saveCategory} 
+                  disabled={isSavingCategory}
+                  variant="outline"
+                >
+                  {isSavingCategory && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                  Save Category
+                </Button>
+              </div>
+              {category && (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <CheckCircle className="w-4 h-4 text-green-500" />
+                  Your collection will appear in the "{category}" filter on the Collections page
+                </div>
+              )}
             </CardContent>
           </Card>
 
