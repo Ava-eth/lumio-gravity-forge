@@ -16,7 +16,8 @@ import {
   Loader2,
   Rocket,
   FileImage,
-  AlertCircle
+  AlertCircle,
+  FolderOpen
 } from "lucide-react";
 import { useWallet } from "@/hooks/useWallet";
 import { useWriteContract, usePublicClient } from "wagmi";
@@ -516,8 +517,9 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
               {!imagesIpfsCID ? (
                 <>
                   <div className="space-y-2">
-                    <Label htmlFor="images-input" className="text-sm font-medium">
-                      Choose Images Folder
+                    <Label htmlFor="images-input" className="text-sm font-medium flex items-center gap-2">
+                      <FolderOpen className="w-4 h-4" />
+                      Select Images Folder
                     </Label>
                     <div className="relative">
                       <input
@@ -525,14 +527,16 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                         type="file"
                         multiple
                         onChange={onImageFilesChange}
-                        {...({ webkitdirectory: true } as any)}
+                        // @ts-ignore - webkitdirectory is non-standard but works in modern browsers
+                        webkitdirectory=""
+                        directory=""
                         className="w-full text-sm text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90 file:cursor-pointer cursor-pointer"
                       />
                     </div>
                     {imageFiles && imageFiles.length > 0 && (
                       <div className="flex items-center gap-2 text-sm text-green-600">
                         <CheckCircle2 className="w-4 h-4" />
-                        <span>{imageFiles.length} file{imageFiles.length !== 1 ? 's' : ''} selected</span>
+                        <span>{imageFiles.length} file{imageFiles.length !== 1 ? 's' : ''} selected from folder</span>
                       </div>
                     )}
                   </div>
@@ -642,8 +646,9 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                   </Alert>
 
                   <div className="space-y-2">
-                    <Label htmlFor="metadata-input" className="text-sm font-medium">
-                      Choose Metadata Folder
+                    <Label htmlFor="metadata-input" className="text-sm font-medium flex items-center gap-2">
+                      <FolderOpen className="w-4 h-4" />
+                      Select Metadata Folder
                     </Label>
                     <div className="relative">
                       <input
@@ -651,14 +656,16 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                         type="file"
                         multiple
                         onChange={onMetadataFilesChange}
-                        {...({ webkitdirectory: true } as any)}
+                        // @ts-ignore - webkitdirectory is non-standard but works in modern browsers
+                        webkitdirectory=""
+                        directory=""
                         className="w-full text-sm text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90 file:cursor-pointer cursor-pointer"
                       />
                     </div>
                     {metadataFiles && metadataFiles.length > 0 && (
                       <div className="flex items-center gap-2 text-sm text-green-600">
                         <CheckCircle2 className="w-4 h-4" />
-                        <span>{metadataFiles.length} file{metadataFiles.length !== 1 ? 's' : ''} selected</span>
+                        <span>{metadataFiles.length} file{metadataFiles.length !== 1 ? 's' : ''} selected from folder</span>
                       </div>
                     )}
                   </div>
