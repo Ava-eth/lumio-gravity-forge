@@ -124,8 +124,8 @@ export function LiveMintSpotlight() {
           {/* Light gradient overlay - only at bottom for button visibility */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
           
-          {/* Content Container - positioned at bottom center */}
-          <div className="absolute inset-x-0 bottom-0 flex flex-col items-center text-center px-4 pb-4 sm:pb-5 md:pb-6 lg:pb-8">
+          {/* Content Container - positioned at bottom center with consistent spacing */}
+          <div className="absolute inset-x-0 bottom-[8%] flex flex-col items-center text-center px-4">
             {/* Mint Button */}
             <button
               onClick={(e) => {
@@ -148,7 +148,7 @@ export function LiveMintSpotlight() {
             </button>
             
             {/* Countdown Timer */}
-            <div className="mt-2 sm:mt-3 md:mt-4">
+            <div className="mt-2 sm:mt-3">
               <MintCountdown 
                 startDate={spotlight.mint_start_date} 
                 endDate={spotlight.mint_end_date} 
