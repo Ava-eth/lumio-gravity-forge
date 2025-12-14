@@ -38,12 +38,15 @@ async function getSigningKey(secretKey: string, dateStamp: string, region: strin
 }
 
 serve(async (req) => {
+  // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
     console.log('Upload to R2 function called');
+    console.log('Request method:', req.method);
+    console.log('Content-Type:', req.headers.get('content-type'));
     
     const R2_ACCOUNT_ID = Deno.env.get('R2_ACCOUNT_ID')?.trim();
     const R2_ACCESS_KEY_ID = Deno.env.get('R2_ACCESS_KEY_ID')?.trim();
@@ -59,7 +62,27 @@ serve(async (req) => {
       );
     }
 
-    const formData = await req.formData();
+    // Check content type
+    const contentType = req.headers.get('content-type') || '';
+    if (!contentType.includes('multipart/form-data')) {
+      console.error('Invalid content type:', contentType);
+      return new Response(
+        JSON.stringify({ error: 'Content-Type must be multipart/form-data', received: contentType }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    let formData;
+    try {
+      formData = await req.formData();
+    } catch (formError) {
+      console.error('Failed to parse formData:', formError);
+      return new Response(
+        JSON.stringify({ error: 'Failed to parse form data', details: String(formError) }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    
     const file = formData.get('file') as File;
     const folder = formData.get('folder') as string || 'uploads';
     const preserveFilename = formData.get('preserveFilename') === 'true';
