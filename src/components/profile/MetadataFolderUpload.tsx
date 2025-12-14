@@ -1,4 +1,4 @@
-import React, { ChangeEvent, useState } from "react";
+import React, { ChangeEvent, useState, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -47,6 +47,10 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
   const { address } = useWallet();
   const publicClient = usePublicClient();
   const { writeContractAsync } = useWriteContract();
+
+  // Refs for hidden file inputs
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const metadataInputRef = useRef<HTMLInputElement>(null);
 
   const [imageFiles, setImageFiles] = useState<FileList | null>(null);
   const [metadataFiles, setMetadataFiles] = useState<FileList | null>(null);
@@ -516,23 +520,39 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
 
               {!imagesIpfsCID ? (
                 <>
-                  <div className="space-y-2">
-                    <Label htmlFor="images-input" className="text-sm font-medium flex items-center gap-2">
+                  <div className="space-y-3">
+                    <Label className="text-sm font-medium flex items-center gap-2">
                       <FolderOpen className="w-4 h-4" />
                       Select Images Folder
                     </Label>
-                    <div className="relative">
-                      <input
-                        id="images-input"
-                        type="file"
-                        multiple
-                        onChange={onImageFilesChange}
-                        // @ts-ignore - webkitdirectory is non-standard but works in modern browsers
-                        webkitdirectory=""
-                        directory=""
-                        className="w-full text-sm text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90 file:cursor-pointer cursor-pointer"
-                      />
-                    </div>
+                    
+                    {/* Hidden folder input */}
+                    <input
+                      ref={imageInputRef}
+                      type="file"
+                      multiple
+                      onChange={onImageFilesChange}
+                      // @ts-ignore - webkitdirectory is non-standard but works in modern browsers
+                      webkitdirectory=""
+                      directory=""
+                      className="hidden"
+                    />
+                    
+                    {/* Styled button to trigger folder selection */}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => imageInputRef.current?.click()}
+                      className="w-full justify-start gap-2 h-12 border-dashed border-2 hover:border-primary hover:bg-primary/5"
+                    >
+                      <FolderOpen className="w-5 h-5 text-muted-foreground" />
+                      <span className="text-muted-foreground">
+                        {imageFiles && imageFiles.length > 0 
+                          ? `${imageFiles.length} file${imageFiles.length !== 1 ? 's' : ''} selected`
+                          : 'Click to select a folder...'}
+                      </span>
+                    </Button>
+                    
                     {imageFiles && imageFiles.length > 0 && (
                       <div className="flex items-center gap-2 text-sm text-green-600">
                         <CheckCircle2 className="w-4 h-4" />
@@ -645,23 +665,39 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                     </AlertDescription>
                   </Alert>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="metadata-input" className="text-sm font-medium flex items-center gap-2">
+                  <div className="space-y-3">
+                    <Label className="text-sm font-medium flex items-center gap-2">
                       <FolderOpen className="w-4 h-4" />
                       Select Metadata Folder
                     </Label>
-                    <div className="relative">
-                      <input
-                        id="metadata-input"
-                        type="file"
-                        multiple
-                        onChange={onMetadataFilesChange}
-                        // @ts-ignore - webkitdirectory is non-standard but works in modern browsers
-                        webkitdirectory=""
-                        directory=""
-                        className="w-full text-sm text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90 file:cursor-pointer cursor-pointer"
-                      />
-                    </div>
+                    
+                    {/* Hidden folder input */}
+                    <input
+                      ref={metadataInputRef}
+                      type="file"
+                      multiple
+                      onChange={onMetadataFilesChange}
+                      // @ts-ignore - webkitdirectory is non-standard but works in modern browsers
+                      webkitdirectory=""
+                      directory=""
+                      className="hidden"
+                    />
+                    
+                    {/* Styled button to trigger folder selection */}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => metadataInputRef.current?.click()}
+                      className="w-full justify-start gap-2 h-12 border-dashed border-2 hover:border-primary hover:bg-primary/5"
+                    >
+                      <FolderOpen className="w-5 h-5 text-muted-foreground" />
+                      <span className="text-muted-foreground">
+                        {metadataFiles && metadataFiles.length > 0 
+                          ? `${metadataFiles.length} file${metadataFiles.length !== 1 ? 's' : ''} selected`
+                          : 'Click to select a folder...'}
+                      </span>
+                    </Button>
+                    
                     {metadataFiles && metadataFiles.length > 0 && (
                       <div className="flex items-center gap-2 text-sm text-green-600">
                         <CheckCircle2 className="w-4 h-4" />
