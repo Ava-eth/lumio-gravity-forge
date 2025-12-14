@@ -1207,7 +1207,7 @@ export default function Profile() {
                     }}
                   >
                     <RefreshCw className="w-4 h-4 mr-2" />
-                    Sync from Blockchain
+                    Refresh
                   </Button>
                 )}
               </div>
@@ -1544,7 +1544,7 @@ export default function Profile() {
                       >
                         {isSyncingNFTs
                           ? "Syncing..."
-                          : "Sync from Blockchain"}
+                          : "Refresh"}
                       </Button>
                     </div>
                   )}
@@ -1679,7 +1679,7 @@ export default function Profile() {
                       }}
                     >
                       <RefreshCw className="w-4 h-4 mr-2" />
-                      Sync from Blockchain
+                      Refresh
                     </Button>
                   )}
                 </div>
