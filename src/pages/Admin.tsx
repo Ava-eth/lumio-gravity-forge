@@ -41,14 +41,17 @@ import {
   Home,
   DollarSign,
   Wallet,
-  Diamond
+  Diamond,
+  Star
 } from 'lucide-react';
 import { AboutUsEditorNew } from '@/components/admin/AboutUsEditorNew';
+import { LiveMintSpotlightManager } from '@/components/admin/LiveMintSpotlightManager';
 
 type AdminView = 
   | 'dashboard'
   | 'projects' 
   | 'spotlight'
+  | 'live-mint-spotlight'
   | 'bootcamp'
   | 'claims'
   | 'lp-claims'
@@ -124,6 +127,7 @@ export default function Admin() {
     { id: 'dashboard' as AdminView, label: 'Dashboard', icon: LayoutDashboard },
     { id: 'projects' as AdminView, label: 'Upcoming Projects', icon: FileText },
     { id: 'spotlight' as AdminView, label: 'Spotlight', icon: Sparkles },
+    { id: 'live-mint-spotlight' as AdminView, label: 'Live Mint Spotlight', icon: Star },
     { id: 'bootcamp' as AdminView, label: 'Bootcamp', icon: GraduationCap },
     { id: 'claims' as AdminView, label: 'Reward Claims', icon: Coins },
     { id: 'lp-claims' as AdminView, label: 'LP Claims', icon: Diamond },
@@ -220,6 +224,8 @@ export default function Admin() {
         return <UpcomingProjectsManager />;
       case 'spotlight':
         return <SpotlightManager />;
+      case 'live-mint-spotlight':
+        return <LiveMintSpotlightManager />;
       case 'bootcamp':
         return <AdminBootcamp />;
       case 'claims':

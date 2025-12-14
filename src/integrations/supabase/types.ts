@@ -1394,6 +1394,57 @@ export type Database = {
         }
         Relationships: []
       }
+      live_mint_spotlight: {
+        Row: {
+          id: string
+          collection_address: string
+          collection_name: string
+          title: string
+          subtitle: string | null
+          description: string | null
+          banner_image: string
+          button_text: string | null
+          mint_start_date: string | null
+          mint_end_date: string | null
+          is_active: boolean
+          priority: number
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          collection_address: string
+          collection_name: string
+          title: string
+          subtitle?: string | null
+          description?: string | null
+          banner_image: string
+          button_text?: string | null
+          mint_start_date?: string | null
+          mint_end_date?: string | null
+          is_active?: boolean
+          priority?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          collection_address?: string
+          collection_name?: string
+          title?: string
+          subtitle?: string | null
+          description?: string | null
+          banner_image?: string
+          button_text?: string | null
+          mint_start_date?: string | null
+          mint_end_date?: string | null
+          is_active?: boolean
+          priority?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       spotlight_items: {
         Row: {
           button_text: string | null

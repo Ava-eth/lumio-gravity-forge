@@ -12,6 +12,7 @@ import { ArrowLeft, Globe, CheckCircle, Clock, Infinity, ExternalLink, Twitter, 
 import { usePublicLiveContracts } from "@/hooks/usePublicLiveContracts";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
 import { UpcomingProjects } from "@/components/sections/upcoming-projects-enhanced";
+import { LiveMintSpotlight } from "@/components/sections/LiveMintSpotlight";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { format, formatDistanceToNow, isPast, isFuture, differenceInDays, differenceInHours, differenceInMinutes, differenceInSeconds } from "date-fns";
 import { useNFTCollection } from "@/hooks/useNFTCollection";
@@ -600,6 +601,9 @@ const Live = () => {
                bg-cover bg-center bg-fixed bg-no-repeat"
     >
       <Navbar />
+
+      {/* Featured Live Mint Spotlight Banner */}
+      <LiveMintSpotlight />
 
       {/* Upcoming Projects (reuse homepage enhanced component for parity) */}
       <div className="container px-4 mx-auto">
