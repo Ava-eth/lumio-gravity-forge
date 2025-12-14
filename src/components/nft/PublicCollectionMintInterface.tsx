@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Loader2, Lock, ExternalLink, AlertCircle, Minus, Plus, CheckCircle2, Info } from "lucide-react";
+import { Loader2, Lock, ExternalLink, AlertCircle, Minus, Plus, CheckCircle2, Info, Clock } from "lucide-react";
 import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useWallet } from "@/hooks/useWallet";
 import { useCanWalletMint, useIncrementMintCount } from "@/hooks/useMintLimit";
@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { Link } from "react-router-dom";
+import { isPast, isFuture } from "date-fns";
 
 interface PublicCollectionMintInterfaceProps {
   collectionAddress: string;
@@ -22,6 +23,8 @@ interface PublicCollectionMintInterfaceProps {
   collectionSymbol: string;
   description?: string;
   showProgressBar?: boolean;
+  mintStartDate?: string | null;
+  mintEndDate?: string | null;
 }
 
 export function PublicCollectionMintInterface({ 
@@ -29,7 +32,9 @@ export function PublicCollectionMintInterface({
   collectionName, 
   collectionSymbol,
   description,
-  showProgressBar = false
+  showProgressBar = false,
+  mintStartDate,
+  mintEndDate
 }: PublicCollectionMintInterfaceProps) {
   const [quantity, setQuantity] = useState(1);
   const [hasDiscordLinked, setHasDiscordLinked] = useState<boolean | null>(null);
@@ -229,13 +234,19 @@ export function PublicCollectionMintInterface({
 
   const mintLimitReached = mintLimitCheck && !mintLimitCheck.can_mint;
   const remainingMints = mintLimitCheck?.limit ? mintLimitCheck.limit - (mintLimitCheck.minted || 0) : null;
+
+  // Check mint schedule
+  const mintNotStarted = mintStartDate ? isFuture(new Date(mintStartDate)) : false;
+  const mintEnded = mintEndDate ? isPast(new Date(mintEndDate)) : false;
   
   const canMint = mintEnabled && 
     (!whitelistEnabled || isWhitelisted) && 
     quantity <= remainingSupply &&
     quantity > 0 &&
     isConnected &&
-    !mintLimitReached;
+    !mintLimitReached &&
+    !mintNotStarted &&
+    !mintEnded;
 
   return (
     <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
@@ -256,20 +267,32 @@ export function PublicCollectionMintInterface({
         )}
 
         {/* Status Badges */}
-        {(!mintEnabled || (whitelistEnabled && !isWhitelisted) || mintLimitReached) && (
+        {(!mintEnabled || (whitelistEnabled && !isWhitelisted) || mintLimitReached || mintNotStarted || mintEnded) && (
           <div className="flex flex-wrap gap-2 justify-center">
             {!mintEnabled && (
               <Badge variant="destructive" className="text-sm px-4 py-1">
                 Minting Disabled
               </Badge>
             )}
-            {mintEnabled && whitelistEnabled && !isWhitelisted && (
+            {mintEnabled && mintNotStarted && (
+              <Badge variant="secondary" className="text-sm px-4 py-1 bg-yellow-500/20 text-yellow-400 border-yellow-500/30">
+                <Clock className="w-3 h-3 mr-1" />
+                Mint Not Started Yet
+              </Badge>
+            )}
+            {mintEnabled && mintEnded && (
+              <Badge variant="destructive" className="text-sm px-4 py-1">
+                <AlertCircle className="w-3 h-3 mr-1" />
+                Mint Has Ended
+              </Badge>
+            )}
+            {mintEnabled && !mintNotStarted && !mintEnded && whitelistEnabled && !isWhitelisted && (
               <Badge variant="destructive" className="text-sm px-4 py-1">
                 <Lock className="w-3 h-3 mr-1" />
                 Not Whitelisted
               </Badge>
             )}
-            {mintEnabled && mintLimitReached && (
+            {mintEnabled && !mintNotStarted && !mintEnded && mintLimitReached && (
               <Badge variant="destructive" className="text-sm px-4 py-1">
                 <AlertCircle className="w-3 h-3 mr-1" />
                 Mint Limit Reached ({mintLimitCheck?.minted}/{mintLimitCheck?.limit})
@@ -309,6 +332,10 @@ export function PublicCollectionMintInterface({
             "Connect Wallet to mint"
           ) : !mintEnabled ? (
             "Minting Currently Disabled"
+          ) : mintNotStarted ? (
+            "Mint Not Started Yet"
+          ) : mintEnded ? (
+            "Mint Has Ended"
           ) : whitelistEnabled && !isWhitelisted ? (
             "You're Not Whitelisted"
           ) : remainingSupply <= 0 ? (

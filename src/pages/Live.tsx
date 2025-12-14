@@ -533,6 +533,8 @@ const Live = () => {
                   collectionAddress={contractAddress}
                   collectionName={selectedContract.contract_name}
                   collectionSymbol={selectedContract.contract_symbol}
+                  mintStartDate={selectedContract.mint_start_date}
+                  mintEndDate={selectedContract.mint_end_date}
                 />
 
                 {/* Mint Phases - Synced with contract state */}
