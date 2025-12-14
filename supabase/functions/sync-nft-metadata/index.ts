@@ -123,7 +123,7 @@ async function syncSingleToken(
     let isListed = false;
     let price = 0;
     try {
-      const listing = await withRetry(() => marketplaceContract.listings(collectionAddress, tokenId));
+      const listing = await withRetry(() => marketplaceContract.listings(collectionAddress, tokenId)) as { active: boolean; price: bigint };
       isListed = listing.active;
       if (isListed) {
         price = Number(ethers.formatEther(listing.price));
