@@ -474,7 +474,7 @@ const Live = () => {
                 <Button 
                   variant="outline" 
                   className="w-full"
-                  onClick={() => navigate(`/collections/${contractAddress}`)}
+                  onClick={() => navigate(`/collection/${contractAddress}`)}
                 >
                   Explore Collection
                   <ExternalLink className="w-4 h-4 ml-2" />
