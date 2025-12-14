@@ -81,12 +81,13 @@ serve(async (req) => {
       }
     );
 
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Error in upload-folder-to-ipfs function:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Failed to upload folder to IPFS';
     return new Response(
       JSON.stringify({ 
-        error: error.message || 'Failed to upload folder to IPFS',
-        details: error.toString()
+        error: errorMessage,
+        details: String(error)
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

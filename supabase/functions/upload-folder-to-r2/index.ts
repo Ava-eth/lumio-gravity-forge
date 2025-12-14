@@ -7,10 +7,11 @@ const corsHeaders = {
 };
 
 // Helper to create HMAC-SHA256
-async function hmacSha256(key: ArrayBuffer, message: string): Promise<ArrayBuffer> {
+async function hmacSha256(key: ArrayBuffer | Uint8Array, message: string): Promise<ArrayBuffer> {
+  const keyBuffer = key instanceof Uint8Array ? key.buffer : key;
   const cryptoKey = await crypto.subtle.importKey(
     "raw",
-    key,
+    keyBuffer,
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"]
