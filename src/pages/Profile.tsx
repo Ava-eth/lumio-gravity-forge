@@ -53,6 +53,7 @@ import { useSyncUserNFTs } from "@/hooks/useSyncUserNFTs";
 import { useUserContracts } from "@/hooks/useUserContracts";
 import { useUserMarketplaceListings } from "@/hooks/useUserMarketplaceListings";
 import { useMarketplace } from "@/hooks/useMarketplace";
+import { useNFTCollectionFactory } from "@/hooks/useNFTCollectionFactory";
 import VerificationPanel from "@/components/profile/VerificationPanel";
 import { AuctionInterface } from "@/components/profile/AuctionInterface";
 import { GravityCollectibles } from "@/components/profile/GravityCollectibles";
@@ -240,6 +241,9 @@ export default function Profile() {
     loading: isLoadingMarketplace,
     refetch: refreshListings,
   } = useUserMarketplaceListings(targetAddress);
+
+  // Get deployed collections from blockchain
+  const { deployedCollections } = useNFTCollectionFactory();
 
   // ⚡ Direct database query (no blockchain fallback, no merge logic)
   // All Lumio Factory NFTs are in nft_metadata table, synced via event listeners
@@ -1126,9 +1130,88 @@ export default function Profile() {
 
             {/* Collections tab */}
             <TabsContent value="collections" className="mt-6 sm:mt-8">
-              <div className="mb-6">
-                <h3 className="text-xl sm:text-2xl font-bold mb-2">Collections</h3>
-                <p className="text-muted-foreground">Explore collections created by this artist</p>
+              <div className="mb-6 flex items-start justify-between">
+                <div>
+                  <h3 className="text-xl sm:text-2xl font-bold mb-2">Collections</h3>
+                  <p className="text-muted-foreground">Explore collections created by this artist</p>
+                </div>
+                {isOwnProfile && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={async () => {
+                      if (!deployedCollections || deployedCollections.length === 0) {
+                        toast({
+                          title: "No Contracts Found",
+                          description: "No deployed collections found on the blockchain"
+                        });
+                        return;
+                      }
+                      try {
+                        const { data: userData, error: userError } = await supabase
+                          .from('users')
+                          .select('id')
+                          .eq('wallet_address', currentAddress)
+                          .maybeSingle();
+                          
+                        if (userError || !userData) {
+                          throw new Error('User not found');
+                        }
+                        
+                        let syncedCount = 0;
+
+                        for (const contractAddress of deployedCollections) {
+                          const { data: existing } = await supabase
+                            .from('user_contracts')
+                            .select('id')
+                            .eq('contract_address', contractAddress.toLowerCase())
+                            .maybeSingle();
+                            
+                          if (!existing) {
+                            const { error: insertError } = await supabase
+                              .from('user_contracts')
+                              .insert({
+                                user_id: userData.id,
+                                contract_address: contractAddress.toLowerCase(),
+                                contract_name: 'Synced Collection',
+                                contract_symbol: 'SYNC',
+                                max_supply: 10000,
+                                mint_price: 0,
+                                royalty_fee: 500
+                              });
+                            if (!insertError) {
+                              syncedCount++;
+                            }
+                          }
+                        }
+                        
+                        if (syncedCount > 0) {
+                          toast({
+                            title: "✅ Collections Synced",
+                            description: `Added ${syncedCount} collection(s) from blockchain`
+                          });
+                          queryClient.invalidateQueries({ queryKey: ['user-contracts'] });
+                          window.location.reload();
+                        } else {
+                          toast({
+                            title: "All Synced",
+                            description: "All blockchain collections are already in your profile"
+                          });
+                        }
+                      } catch (error: any) {
+                        console.error('Sync error:', error);
+                        toast({
+                          title: "Sync Failed",
+                          description: error.message || "Failed to sync collections from blockchain",
+                          variant: "destructive"
+                        });
+                      }
+                    }}
+                  >
+                    <RefreshCw className="w-4 h-4 mr-2" />
+                    Sync from Blockchain
+                  </Button>
+                )}
               </div>
               {displayedContracts.length > 0 ? (
                 <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
