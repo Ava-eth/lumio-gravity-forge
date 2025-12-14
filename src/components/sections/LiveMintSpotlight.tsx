@@ -125,7 +125,7 @@ export function LiveMintSpotlight() {
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
           
           {/* Content Container - positioned at bottom center with consistent spacing */}
-          <div className="absolute inset-x-0 bottom-[8%] flex flex-col items-center text-center px-4">
+          <div className="absolute inset-x-0 bottom-[4%] flex flex-col items-center text-center px-4">
             {/* Mint Button */}
             <button
               onClick={(e) => {
