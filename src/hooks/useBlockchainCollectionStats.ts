@@ -25,6 +25,7 @@ export interface BlockchainCollectionStats {
   avg_price: number;
   highest_sale: number;
   is_verified: boolean;
+  category?: string;
 }
 
 // Increased refresh interval to 5 minutes
@@ -49,7 +50,7 @@ export function useBlockchainCollectionStats() {
         // Fetch contracts with user info separately to avoid complex join type issues
         const { data: contracts, error: contractsError } = await supabase
           .from("user_contracts")
-          .select("contract_address, contract_name, display_image, max_supply, is_verified, user_id")
+          .select("contract_address, contract_name, display_image, max_supply, is_verified, user_id, category")
           .eq("is_public", true)
           .order("deployed_at", { ascending: false });
 
@@ -255,6 +256,7 @@ const volume_change_7d =
               // 1. Creator is verified creator
               // 2. Collection is verified on-chain by admin
               is_verified: shouldShowBadge,
+              category: contract.category || undefined,
             };
 
             console.log(`✅ Stats complete for ${contract.contract_name}`);
@@ -283,6 +285,7 @@ const volume_change_7d =
               avg_price: 0,
               highest_sale: 0,
               is_verified: contract.is_verified || false,
+              category: contract.category || undefined,
             };
           }
         });

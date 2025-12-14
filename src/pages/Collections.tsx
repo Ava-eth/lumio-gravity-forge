@@ -114,6 +114,14 @@ const Collections = () => {
       filtered = filtered.filter((c) => watchlist.has(c.collection_address));
     }
 
+    // Filter by selected categories
+    if (selectedCategories.length > 0) {
+      filtered = filtered.filter((c) => {
+        const collectionCategory = (c as any).category;
+        return collectionCategory && selectedCategories.includes(collectionCategory);
+      });
+    }
+
     // Sort collections
     filtered = [...filtered].sort((a, b) => {
       let aVal = 0;
