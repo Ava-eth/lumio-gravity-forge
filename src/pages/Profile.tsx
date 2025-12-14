@@ -269,6 +269,7 @@ export default function Profile() {
           event: "*",
           schema: "public",
           table: "nft_metadata",
+          filter: `owner_address=eq.${targetAddress.toLowerCase()}`,
         },
         () => {
           // Refresh both listings AND wallet NFTs when metadata changes
