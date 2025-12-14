@@ -1683,6 +1683,7 @@ export type Database = {
       user_contracts: {
         Row: {
           base_uri: string | null
+          category: string | null
           contract_address: string
           contract_name: string
           contract_symbol: string
@@ -1691,12 +1692,15 @@ export type Database = {
           deployment_tx_hash: string | null
           display_image: string | null
           id: string
+          is_featured: boolean | null
           is_public: boolean | null
           is_spotlight: boolean | null
           is_verified: boolean | null
           max_supply: number
+          mint_end_date: string | null
           mint_limit_per_wallet: number | null
           mint_price: number
+          mint_start_date: string | null
           royalty_fee: number
           spotlight_action: string | null
           spotlight_button_text: string | null
@@ -1712,6 +1716,7 @@ export type Database = {
         }
         Insert: {
           base_uri?: string | null
+          category?: string | null
           contract_address: string
           contract_name: string
           contract_symbol: string
@@ -1720,12 +1725,15 @@ export type Database = {
           deployment_tx_hash?: string | null
           display_image?: string | null
           id?: string
+          is_featured?: boolean | null
           is_public?: boolean | null
           is_spotlight?: boolean | null
           is_verified?: boolean | null
           max_supply: number
+          mint_end_date?: string | null
           mint_limit_per_wallet?: number | null
           mint_price?: number
+          mint_start_date?: string | null
           royalty_fee?: number
           spotlight_action?: string | null
           spotlight_button_text?: string | null
@@ -1741,6 +1749,7 @@ export type Database = {
         }
         Update: {
           base_uri?: string | null
+          category?: string | null
           contract_address?: string
           contract_name?: string
           contract_symbol?: string
@@ -1749,12 +1758,15 @@ export type Database = {
           deployment_tx_hash?: string | null
           display_image?: string | null
           id?: string
+          is_featured?: boolean | null
           is_public?: boolean | null
           is_spotlight?: boolean | null
           is_verified?: boolean | null
           max_supply?: number
+          mint_end_date?: string | null
           mint_limit_per_wallet?: number | null
           mint_price?: number
+          mint_start_date?: string | null
           royalty_fee?: number
           spotlight_action?: string | null
           spotlight_button_text?: string | null
@@ -2333,9 +2345,13 @@ export type Database = {
           creator_wallet: string
           deployed_at: string
           display_image: string
+          is_featured: boolean
           is_verified: boolean
+          is_verified_creator: boolean
           max_supply: number
+          mint_end_date: string
           mint_price: number
+          mint_start_date: string
           total_minted: number
         }[]
       }
@@ -2421,18 +2437,29 @@ export type Database = {
         Args: { user_wallet: string }
         Returns: {
           base_uri: string
+          category: string
           contract_address: string
-          contract_id: string
           contract_name: string
           contract_symbol: string
+          created_at: string
           deployed_at: string
+          deployment_tx_hash: string
           display_image: string
+          floor_price: number
+          id: string
+          is_featured: boolean
           is_public: boolean
           is_verified: boolean
+          listed_count: number
           max_supply: number
+          mint_end_date: string
           mint_price: number
+          mint_start_date: string
+          royalty_fee: number
           total_minted: number
-          total_nfts_created: number
+          total_volume: number
+          updated_at: string
+          user_id: string
         }[]
       }
       get_user_followers: {

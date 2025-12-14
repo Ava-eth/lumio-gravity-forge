@@ -294,9 +294,9 @@ const volume_change_7d =
 
         if (!isMounted) return; // Prevent state update if unmounted
 
-        const validStats = results.filter((s): s is BlockchainCollectionStats => 
+        const validStats: BlockchainCollectionStats[] = results.filter((s) => 
           s !== null && s.is_verified !== undefined
-        );
+        ) as BlockchainCollectionStats[];
 
         console.log(`📊 Final stats count: ${validStats.length}`);
 
