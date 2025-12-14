@@ -236,15 +236,15 @@ export function UpcomingProjects() {
         delay: 4000,
         stopOnInteraction: true
       })]} className="w-full">
-          <CarouselContent className="-ml-3">
+          <CarouselContent className="-ml-2">
             {projects.map(project => {
             const countdown = project.mint_date ? getCountdown(project.mint_date) : null;
             const isFollowing = followedProjects.has(project.id);
             return <CarouselItem key={project.id} className="
-                    px-3
+                    px-2
                     basis-full       
                     md:basis-1/2     
-                    lg:basis-1/2     
+                    lg:basis-1/3     
                   ">
                   <div className="
                       relative
