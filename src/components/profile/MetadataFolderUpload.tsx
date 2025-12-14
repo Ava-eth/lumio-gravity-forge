@@ -61,6 +61,10 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
   const [isSettingBaseURI, setIsSettingBaseURI] = useState(false);
   const [currentStep, setCurrentStep] = useState<1 | 2>(1);
   
+  // Drag and drop state
+  const [isDraggingImages, setIsDraggingImages] = useState(false);
+  const [isDraggingMetadata, setIsDraggingMetadata] = useState(false);
+  
   // Progress tracking state
   const [uploadProgress, setUploadProgress] = useState<{
     current: number;
@@ -535,28 +539,52 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                       // @ts-ignore - webkitdirectory is non-standard but works in modern browsers
                       webkitdirectory=""
                       directory=""
-                      className="hidden"
+                      style={{ display: 'none' }}
                     />
                     
-                    {/* Styled button to trigger folder selection */}
-                    <Button
-                      type="button"
-                      variant="outline"
+                    {/* Styled drop zone / button */}
+                    <div
                       onClick={() => imageInputRef.current?.click()}
-                      className="w-full justify-start gap-2 h-12 border-dashed border-2 hover:border-primary hover:bg-primary/5"
+                      onDragOver={(e) => { e.preventDefault(); setIsDraggingImages(true); }}
+                      onDragLeave={() => setIsDraggingImages(false)}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setIsDraggingImages(false);
+                        const items = Array.from(e.dataTransfer.items);
+                        // Trigger the hidden input to handle folder properly
+                        if (items.length > 0) {
+                          imageInputRef.current?.click();
+                        }
+                      }}
+                      className={`w-full p-6 border-2 border-dashed rounded-lg cursor-pointer transition-all ${
+                        isDraggingImages 
+                          ? 'border-primary bg-primary/10' 
+                          : 'border-muted-foreground/25 hover:border-primary hover:bg-primary/5'
+                      }`}
                     >
-                      <FolderOpen className="w-5 h-5 text-muted-foreground" />
-                      <span className="text-muted-foreground">
-                        {imageFiles && imageFiles.length > 0 
-                          ? `${imageFiles.length} file${imageFiles.length !== 1 ? 's' : ''} selected`
-                          : 'Click to select a folder...'}
-                      </span>
-                    </Button>
+                      <div className="flex flex-col items-center gap-3 text-center">
+                        <FolderOpen className={`w-10 h-10 ${
+                          isDraggingImages ? 'text-primary' : 'text-muted-foreground'
+                        }`} />
+                        <div className="space-y-1">
+                          <p className="text-sm font-medium">
+                            {imageFiles && imageFiles.length > 0 
+                              ? `${imageFiles.length} file${imageFiles.length !== 1 ? 's' : ''} selected`
+                              : 'Click to select a folder or drag it here'}
+                          </p>
+                          {!imageFiles && (
+                            <p className="text-xs text-muted-foreground">
+                              Select an entire folder with your NFT images
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                     
                     {imageFiles && imageFiles.length > 0 && (
                       <div className="flex items-center gap-2 text-sm text-green-600">
                         <CheckCircle2 className="w-4 h-4" />
-                        <span>{imageFiles.length} file{imageFiles.length !== 1 ? 's' : ''} selected from folder</span>
+                        <span>{imageFiles.length} file{imageFiles.length !== 1 ? 's' : ''} ready to upload</span>
                       </div>
                     )}
                   </div>
@@ -680,28 +708,52 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                       // @ts-ignore - webkitdirectory is non-standard but works in modern browsers
                       webkitdirectory=""
                       directory=""
-                      className="hidden"
+                      style={{ display: 'none' }}
                     />
                     
-                    {/* Styled button to trigger folder selection */}
-                    <Button
-                      type="button"
-                      variant="outline"
+                    {/* Styled drop zone / button */}
+                    <div
                       onClick={() => metadataInputRef.current?.click()}
-                      className="w-full justify-start gap-2 h-12 border-dashed border-2 hover:border-primary hover:bg-primary/5"
+                      onDragOver={(e) => { e.preventDefault(); setIsDraggingMetadata(true); }}
+                      onDragLeave={() => setIsDraggingMetadata(false)}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setIsDraggingMetadata(false);
+                        const items = Array.from(e.dataTransfer.items);
+                        // Trigger the hidden input to handle folder properly
+                        if (items.length > 0) {
+                          metadataInputRef.current?.click();
+                        }
+                      }}
+                      className={`w-full p-6 border-2 border-dashed rounded-lg cursor-pointer transition-all ${
+                        isDraggingMetadata 
+                          ? 'border-primary bg-primary/10' 
+                          : 'border-muted-foreground/25 hover:border-primary hover:bg-primary/5'
+                      }`}
                     >
-                      <FolderOpen className="w-5 h-5 text-muted-foreground" />
-                      <span className="text-muted-foreground">
-                        {metadataFiles && metadataFiles.length > 0 
-                          ? `${metadataFiles.length} file${metadataFiles.length !== 1 ? 's' : ''} selected`
-                          : 'Click to select a folder...'}
-                      </span>
-                    </Button>
+                      <div className="flex flex-col items-center gap-3 text-center">
+                        <FolderOpen className={`w-10 h-10 ${
+                          isDraggingMetadata ? 'text-primary' : 'text-muted-foreground'
+                        }`} />
+                        <div className="space-y-1">
+                          <p className="text-sm font-medium">
+                            {metadataFiles && metadataFiles.length > 0 
+                              ? `${metadataFiles.length} file${metadataFiles.length !== 1 ? 's' : ''} selected`
+                              : 'Click to select a folder or drag it here'}
+                          </p>
+                          {!metadataFiles && (
+                            <p className="text-xs text-muted-foreground">
+                              Select an entire folder with your NFT metadata JSON files
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                     
                     {metadataFiles && metadataFiles.length > 0 && (
                       <div className="flex items-center gap-2 text-sm text-green-600">
                         <CheckCircle2 className="w-4 h-4" />
-                        <span>{metadataFiles.length} file{metadataFiles.length !== 1 ? 's' : ''} selected from folder</span>
+                        <span>{metadataFiles.length} file{metadataFiles.length !== 1 ? 's' : ''} ready to upload</span>
                       </div>
                     )}
                   </div>
