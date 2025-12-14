@@ -115,30 +115,11 @@ export function LiveMintSpotlight() {
             className="w-full h-full object-cover object-center"
           />
           
-          {/* Gradient Overlays */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-transparent to-black/60" />
+          {/* Light gradient overlay - only at bottom for button visibility */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
           
-          {/* Content Container */}
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4 py-6 md:py-10">
-            {/* Title */}
-            <h2 
-              className="text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-bold text-white mb-2 md:mb-4 tracking-wide drop-shadow-lg"
-              style={{ 
-                fontFamily: 'serif',
-                textShadow: '2px 2px 4px rgba(0,0,0,0.8)'
-              }}
-            >
-              {spotlight.title}
-            </h2>
-            
-            {/* Subtitle/Description */}
-            {spotlight.subtitle && (
-              <p className="text-sm sm:text-base md:text-xl text-white/90 mb-4 md:mb-6 max-w-2xl drop-shadow">
-                {spotlight.subtitle}
-              </p>
-            )}
-            
+          {/* Content Container - positioned at bottom */}
+          <div className="absolute inset-x-0 bottom-0 flex flex-col items-center text-center px-4 pb-4 md:pb-8">
             {/* Mint Button */}
             <button
               onClick={(e) => {
@@ -156,7 +137,7 @@ export function LiveMintSpotlight() {
             </button>
             
             {/* Countdown Timer */}
-            <div className="mt-4 md:mt-6">
+            <div className="mt-3 md:mt-4">
               <MintCountdown 
                 startDate={spotlight.mint_start_date} 
                 endDate={spotlight.mint_end_date} 
