@@ -51,6 +51,8 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
   // Refs for hidden file inputs
   const imageInputRef = useRef<HTMLInputElement>(null);
   const metadataInputRef = useRef<HTMLInputElement>(null);
+  const imageFolderInputRef = useRef<HTMLInputElement>(null);
+  const metadataFolderInputRef = useRef<HTMLInputElement>(null);
 
   const [imageFiles, setImageFiles] = useState<FileList | null>(null);
   const [metadataFiles, setMetadataFiles] = useState<FileList | null>(null);
@@ -527,12 +529,12 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                   <div className="space-y-3">
                     <Label className="text-sm font-medium flex items-center gap-2">
                       <FolderOpen className="w-4 h-4" />
-                      Select Images Folder
+                      Select Images
                     </Label>
                     
                     {/* Hidden folder input */}
                     <input
-                      ref={imageInputRef}
+                      ref={imageFolderInputRef}
                       type="file"
                       multiple
                       onChange={onImageFilesChange}
@@ -542,43 +544,73 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                       style={{ display: 'none' }}
                     />
                     
-                    {/* Styled drop zone / button */}
+                    {/* Hidden individual files input */}
+                    <input
+                      ref={imageInputRef}
+                      type="file"
+                      multiple
+                      accept="image/*"
+                      onChange={onImageFilesChange}
+                      style={{ display: 'none' }}
+                    />
+                    
+                    {/* Styled drop zone */}
                     <div
-                      onClick={() => imageInputRef.current?.click()}
                       onDragOver={(e) => { e.preventDefault(); setIsDraggingImages(true); }}
                       onDragLeave={() => setIsDraggingImages(false)}
                       onDrop={(e) => {
                         e.preventDefault();
                         setIsDraggingImages(false);
                         const items = Array.from(e.dataTransfer.items);
-                        // Trigger the hidden input to handle folder properly
                         if (items.length > 0) {
-                          imageInputRef.current?.click();
+                          imageFolderInputRef.current?.click();
                         }
                       }}
-                      className={`w-full p-6 border-2 border-dashed rounded-lg cursor-pointer transition-all ${
+                      className={`w-full p-6 border-2 border-dashed rounded-lg transition-all ${
                         isDraggingImages 
                           ? 'border-primary bg-primary/10' 
-                          : 'border-muted-foreground/25 hover:border-primary hover:bg-primary/5'
+                          : 'border-muted-foreground/25'
                       }`}
                     >
                       <div className="flex flex-col items-center gap-3 text-center">
                         <FolderOpen className={`w-10 h-10 ${
                           isDraggingImages ? 'text-primary' : 'text-muted-foreground'
                         }`} />
-                        <div className="space-y-1">
+                        <div className="space-y-2">
                           <p className="text-sm font-medium">
                             {imageFiles && imageFiles.length > 0 
                               ? `${imageFiles.length} file${imageFiles.length !== 1 ? 's' : ''} selected`
-                              : 'Click to select a folder or drag it here'}
+                              : 'Drag and drop a folder here'}
                           </p>
                           {!imageFiles && (
                             <p className="text-xs text-muted-foreground">
-                              Select an entire folder with your NFT images
+                              Or use the buttons below
                             </p>
                           )}
                         </div>
                       </div>
+                    </div>
+                    
+                    {/* Action buttons */}
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => imageFolderInputRef.current?.click()}
+                        className="flex-1"
+                      >
+                        <FolderOpen className="w-4 h-4 mr-2" />
+                        Select Folder
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => imageInputRef.current?.click()}
+                        className="flex-1"
+                      >
+                        <ImageIcon className="w-4 h-4 mr-2" />
+                        Select Files
+                      </Button>
                     </div>
                     
                     {imageFiles && imageFiles.length > 0 && (
@@ -696,12 +728,12 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                   <div className="space-y-3">
                     <Label className="text-sm font-medium flex items-center gap-2">
                       <FolderOpen className="w-4 h-4" />
-                      Select Metadata Folder
+                      Select Metadata
                     </Label>
                     
                     {/* Hidden folder input */}
                     <input
-                      ref={metadataInputRef}
+                      ref={metadataFolderInputRef}
                       type="file"
                       multiple
                       onChange={onMetadataFilesChange}
@@ -711,43 +743,73 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                       style={{ display: 'none' }}
                     />
                     
-                    {/* Styled drop zone / button */}
+                    {/* Hidden individual files input */}
+                    <input
+                      ref={metadataInputRef}
+                      type="file"
+                      multiple
+                      accept=".json,application/json"
+                      onChange={onMetadataFilesChange}
+                      style={{ display: 'none' }}
+                    />
+                    
+                    {/* Styled drop zone */}
                     <div
-                      onClick={() => metadataInputRef.current?.click()}
                       onDragOver={(e) => { e.preventDefault(); setIsDraggingMetadata(true); }}
                       onDragLeave={() => setIsDraggingMetadata(false)}
                       onDrop={(e) => {
                         e.preventDefault();
                         setIsDraggingMetadata(false);
                         const items = Array.from(e.dataTransfer.items);
-                        // Trigger the hidden input to handle folder properly
                         if (items.length > 0) {
-                          metadataInputRef.current?.click();
+                          metadataFolderInputRef.current?.click();
                         }
                       }}
-                      className={`w-full p-6 border-2 border-dashed rounded-lg cursor-pointer transition-all ${
+                      className={`w-full p-6 border-2 border-dashed rounded-lg transition-all ${
                         isDraggingMetadata 
                           ? 'border-primary bg-primary/10' 
-                          : 'border-muted-foreground/25 hover:border-primary hover:bg-primary/5'
+                          : 'border-muted-foreground/25'
                       }`}
                     >
                       <div className="flex flex-col items-center gap-3 text-center">
                         <FolderOpen className={`w-10 h-10 ${
                           isDraggingMetadata ? 'text-primary' : 'text-muted-foreground'
                         }`} />
-                        <div className="space-y-1">
+                        <div className="space-y-2">
                           <p className="text-sm font-medium">
                             {metadataFiles && metadataFiles.length > 0 
                               ? `${metadataFiles.length} file${metadataFiles.length !== 1 ? 's' : ''} selected`
-                              : 'Click to select a folder or drag it here'}
+                              : 'Drag and drop a folder here'}
                           </p>
                           {!metadataFiles && (
                             <p className="text-xs text-muted-foreground">
-                              Select an entire folder with your NFT metadata JSON files
+                              Or use the buttons below
                             </p>
                           )}
                         </div>
                       </div>
+                    </div>
+                    
+                    {/* Action buttons */}
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => metadataFolderInputRef.current?.click()}
+                        className="flex-1"
+                      >
+                        <FolderOpen className="w-4 h-4 mr-2" />
+                        Select Folder
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => metadataInputRef.current?.click()}
+                        className="flex-1"
+                      >
+                        <FileJson className="w-4 h-4 mr-2" />
+                        Select Files
+                      </Button>
                     </div>
                     
                     {metadataFiles && metadataFiles.length > 0 && (
