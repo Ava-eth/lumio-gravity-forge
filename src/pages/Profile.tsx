@@ -1148,7 +1148,7 @@ export default function Profile() {
                         });
                         return;
                       }
-                      if (!currentUser?.id) {
+                      if (!currentUser?.id || !address) {
                         toast({
                           title: "User Not Found",
                           description: "Please connect your wallet and try again",
@@ -1158,22 +1158,47 @@ export default function Profile() {
                       }
                       try {
                         let syncedCount = 0;
+                        const { ethers } = await import('ethers');
+                        const provider = new ethers.JsonRpcProvider('https://rpc.gravity.xyz');
+                        const OWNABLE_ABI = ['function owner() view returns (address)'];
+                        const ERC721_ABI = [
+                          'function name() view returns (string)',
+                          'function symbol() view returns (string)'
+                        ];
 
                         for (const contractAddress of deployedCollections) {
-                          const { data: existing } = await supabase
-                            .from('user_contracts')
-                            .select('id')
-                            .eq('contract_address', contractAddress.toLowerCase())
-                            .maybeSingle();
+                          try {
+                            const { data: existing } = await supabase
+                              .from('user_contracts')
+                              .select('id')
+                              .eq('contract_address', contractAddress.toLowerCase())
+                              .maybeSingle();
+                              
+                            if (existing) continue;
                             
-                          if (!existing) {
+                            // Verify ownership on-chain before assigning
+                            const ownableContract = new ethers.Contract(contractAddress, OWNABLE_ABI, provider);
+                            const owner = await ownableContract.owner();
+                            
+                            if (owner.toLowerCase() !== address.toLowerCase()) {
+                              console.log(`Skipping ${contractAddress} - owned by ${owner}`);
+                              continue;
+                            }
+                            
+                            // Get real name and symbol from blockchain
+                            const nftContract = new ethers.Contract(contractAddress, ERC721_ABI, provider);
+                            const [name, symbol] = await Promise.all([
+                              nftContract.name().catch(() => 'Unknown Collection'),
+                              nftContract.symbol().catch(() => 'UNK')
+                            ]);
+                            
                             const { error: insertError } = await supabase
                               .from('user_contracts')
                               .insert({
                                 user_id: currentUser.id,
                                 contract_address: contractAddress.toLowerCase(),
-                                contract_name: 'Synced Collection',
-                                contract_symbol: 'SYNC',
+                                contract_name: name,
+                                contract_symbol: symbol,
                                 max_supply: 10000,
                                 mint_price: 0,
                                 royalty_fee: 500
@@ -1181,6 +1206,8 @@ export default function Profile() {
                             if (!insertError) {
                               syncedCount++;
                             }
+                          } catch (err) {
+                            console.warn(`Failed to check ${contractAddress}:`, err);
                           }
                         }
                         
@@ -1194,7 +1221,7 @@ export default function Profile() {
                         } else {
                           toast({
                             title: "All Synced",
-                            description: "All blockchain collections are already in your profile"
+                            description: "All your blockchain collections are already in your profile"
                           });
                         }
                       } catch (error: any) {
@@ -1620,7 +1647,7 @@ export default function Profile() {
                           });
                           return;
                         }
-                        if (!currentUser?.id) {
+                        if (!currentUser?.id || !address) {
                           toast({
                             title: "User Not Found",
                             description: "Please connect your wallet and try again",
@@ -1630,22 +1657,47 @@ export default function Profile() {
                         }
                         try {
                           let syncedCount = 0;
+                          const { ethers } = await import('ethers');
+                          const provider = new ethers.JsonRpcProvider('https://rpc.gravity.xyz');
+                          const OWNABLE_ABI = ['function owner() view returns (address)'];
+                          const ERC721_ABI = [
+                            'function name() view returns (string)',
+                            'function symbol() view returns (string)'
+                          ];
 
                           for (const contractAddress of deployedCollections) {
-                            const { data: existing } = await supabase
-                              .from('user_contracts')
-                              .select('id')
-                              .eq('contract_address', contractAddress.toLowerCase())
-                              .maybeSingle();
+                            try {
+                              const { data: existing } = await supabase
+                                .from('user_contracts')
+                                .select('id')
+                                .eq('contract_address', contractAddress.toLowerCase())
+                                .maybeSingle();
+                                
+                              if (existing) continue;
                               
-                            if (!existing) {
+                              // Verify ownership on-chain
+                              const ownableContract = new ethers.Contract(contractAddress, OWNABLE_ABI, provider);
+                              const owner = await ownableContract.owner();
+                              
+                              if (owner.toLowerCase() !== address.toLowerCase()) {
+                                console.log(`Skipping ${contractAddress} - owned by ${owner}`);
+                                continue;
+                              }
+                              
+                              // Get real name and symbol
+                              const nftContract = new ethers.Contract(contractAddress, ERC721_ABI, provider);
+                              const [name, symbol] = await Promise.all([
+                                nftContract.name().catch(() => 'Unknown Collection'),
+                                nftContract.symbol().catch(() => 'UNK')
+                              ]);
+                              
                               const { error: insertError } = await supabase
                                 .from('user_contracts')
                                 .insert({
                                   user_id: currentUser.id,
                                   contract_address: contractAddress.toLowerCase(),
-                                  contract_name: 'Synced Collection',
-                                  contract_symbol: 'SYNC',
+                                  contract_name: name,
+                                  contract_symbol: symbol,
                                   max_supply: 10000,
                                   mint_price: 0,
                                   royalty_fee: 500
@@ -1653,6 +1705,8 @@ export default function Profile() {
                               if (!insertError) {
                                 syncedCount++;
                               }
+                            } catch (err) {
+                              console.warn(`Failed to check ${contractAddress}:`, err);
                             }
                           }
                           
@@ -1666,7 +1720,7 @@ export default function Profile() {
                           } else {
                             toast({
                               title: "All Synced",
-                              description: "All blockchain collections are already in your profile"
+                              description: "All your blockchain collections are already in your profile"
                             });
                           }
                         } catch (error: any) {

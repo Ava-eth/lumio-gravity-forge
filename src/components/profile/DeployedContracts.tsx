@@ -34,6 +34,7 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
   const { deployedCollections } = useNFTCollectionFactory();
 
   // Sync deployed contracts from blockchain to database
+  // NOTE: deployedCollections returns ALL factory collections, so we must verify ownership
   const syncContractsFromBlockchain = async () => {
     if (!deployedCollections || deployedCollections.length === 0) {
       toast({
@@ -47,7 +48,7 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
       const { data: userData, error: userError } = await supabase
         .from('users')
         .select('id')
-        .eq('wallet_address', walletAddress)
+        .eq('wallet_address', walletAddress.toLowerCase())
         .maybeSingle();
         
       if (userError || !userData) {
@@ -55,33 +56,70 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
       }
       
       let syncedCount = 0;
+      const { ethers } = await import('ethers');
+      const provider = new ethers.JsonRpcProvider('https://rpc.gravity.xyz');
+      
+      // Ownable ABI for checking contract owner
+      const OWNABLE_ABI = ['function owner() view returns (address)'];
 
       for (const contractAddress of deployedCollections) {
-        const { data: existing } = await supabase
-          .from('user_contracts')
-          .select('id')
-          .eq('contract_address', contractAddress.toLowerCase())
-          .maybeSingle();
+        try {
+          // Check if collection is already in database
+          const { data: existing } = await supabase
+            .from('user_contracts')
+            .select('id')
+            .eq('contract_address', contractAddress.toLowerCase())
+            .maybeSingle();
+            
+          if (existing) continue; // Already synced
           
-        if (!existing) {
+          // Verify this user owns the collection on-chain
+          const contract = new ethers.Contract(contractAddress, OWNABLE_ABI, provider);
+          const owner = await contract.owner();
+          
+          // Only sync if the collection owner matches the profile wallet
+          if (owner.toLowerCase() !== walletAddress.toLowerCase()) {
+            console.log(`Skipping ${contractAddress} - owned by ${owner}, not ${walletAddress}`);
+            continue;
+          }
+          
+          // Get collection name and symbol
+          const ERC721_ABI = [
+            'function name() view returns (string)',
+            'function symbol() view returns (string)'
+          ];
+          const nftContract = new ethers.Contract(contractAddress, ERC721_ABI, provider);
+          const [name, symbol] = await Promise.all([
+            nftContract.name().catch(() => 'Unknown Collection'),
+            nftContract.symbol().catch(() => 'UNK')
+          ]);
+          
           const { error: insertError } = await supabase
             .from('user_contracts')
             .insert({
               user_id: userData.id,
               contract_address: contractAddress.toLowerCase(),
-              contract_name: 'Synced Collection',
-              contract_symbol: 'SYNC',
+              contract_name: name,
+              contract_symbol: symbol,
               max_supply: 10000,
               mint_price: 0,
               royalty_fee: 500
             });
           if (!insertError) {
             syncedCount++;
+            console.log(`Synced collection: ${name} (${contractAddress})`);
           }
+        } catch (err) {
+          console.warn(`Failed to check collection ${contractAddress}:`, err);
         }
       }
       
       if (syncedCount > 0) {
+        // Update user's collections_deployed count
+        await supabase.rpc('increment_user_collections', {
+          user_wallet: walletAddress.toLowerCase()
+        });
+        
         toast({
           title: "✅ Contracts Synced",
           description: `Added ${syncedCount} contract(s) from blockchain`
@@ -90,7 +128,7 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
       } else {
         toast({
           title: "All Synced",
-          description: "All blockchain contracts are already in your profile"
+          description: "All your blockchain contracts are already in your profile"
         });
       }
     } catch (error: any) {

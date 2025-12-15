@@ -264,9 +264,9 @@ const { data: deployedCollections, refetch } = useReadContract({
 
       console.log('✅ Contract successfully saved to database!', inserted);
       
-      // Increment user's collections_deployed count
+      // Increment user's collections_deployed count (lowercase address for DB matching)
       const { error: incrementError } = await supabase.rpc('increment_user_collections', {
-        user_wallet: address
+        user_wallet: address.toLowerCase()
       });
 
       if (incrementError) {
