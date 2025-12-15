@@ -656,6 +656,57 @@ export type Database = {
         }
         Relationships: []
       }
+      live_mint_spotlight: {
+        Row: {
+          banner_image: string
+          button_text: string | null
+          collection_address: string
+          collection_name: string
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          mint_end_date: string | null
+          mint_start_date: string | null
+          priority: number
+          subtitle: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          banner_image: string
+          button_text?: string | null
+          collection_address: string
+          collection_name: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          mint_end_date?: string | null
+          mint_start_date?: string | null
+          priority?: number
+          subtitle?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          banner_image?: string
+          button_text?: string | null
+          collection_address?: string
+          collection_name?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          mint_end_date?: string | null
+          mint_start_date?: string | null
+          priority?: number
+          subtitle?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       marketplace_bids: {
         Row: {
           bid_amount: number
@@ -1391,57 +1442,6 @@ export type Database = {
           transaction_hash?: string | null
           updated_at?: string
           user_wallet?: string
-        }
-        Relationships: []
-      }
-      live_mint_spotlight: {
-        Row: {
-          id: string
-          collection_address: string
-          collection_name: string
-          title: string
-          subtitle: string | null
-          description: string | null
-          banner_image: string
-          button_text: string | null
-          mint_start_date: string | null
-          mint_end_date: string | null
-          is_active: boolean
-          priority: number
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          collection_address: string
-          collection_name: string
-          title: string
-          subtitle?: string | null
-          description?: string | null
-          banner_image: string
-          button_text?: string | null
-          mint_start_date?: string | null
-          mint_end_date?: string | null
-          is_active?: boolean
-          priority?: number
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          collection_address?: string
-          collection_name?: string
-          title?: string
-          subtitle?: string | null
-          description?: string | null
-          banner_image?: string
-          button_text?: string | null
-          mint_start_date?: string | null
-          mint_end_date?: string | null
-          is_active?: boolean
-          priority?: number
-          created_at?: string
-          updated_at?: string
         }
         Relationships: []
       }
