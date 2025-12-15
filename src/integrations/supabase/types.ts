@@ -172,6 +172,36 @@ export type Database = {
         }
         Relationships: []
       }
+      badge_tiers: {
+        Row: {
+          collection_address: string
+          created_at: string | null
+          id: string
+          perk_lp_multiplier: number
+          tier_level: number
+          tier_name: string
+          updated_at: string | null
+        }
+        Insert: {
+          collection_address: string
+          created_at?: string | null
+          id?: string
+          perk_lp_multiplier?: number
+          tier_level: number
+          tier_name: string
+          updated_at?: string | null
+        }
+        Update: {
+          collection_address?: string
+          created_at?: string | null
+          id?: string
+          perk_lp_multiplier?: number
+          tier_level?: number
+          tier_name?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       bootcamp_attendance: {
         Row: {
           attended_at: string
@@ -1630,6 +1660,42 @@ export type Database = {
         }
         Relationships: []
       }
+      user_badges: {
+        Row: {
+          created_at: string | null
+          current_tier: string
+          id: string
+          last_checked_at: string | null
+          lp_multiplier: number
+          owned_collections: string[] | null
+          tier_level: number
+          updated_at: string | null
+          user_address: string
+        }
+        Insert: {
+          created_at?: string | null
+          current_tier: string
+          id?: string
+          last_checked_at?: string | null
+          lp_multiplier?: number
+          owned_collections?: string[] | null
+          tier_level?: number
+          updated_at?: string | null
+          user_address: string
+        }
+        Update: {
+          created_at?: string | null
+          current_tier?: string
+          id?: string
+          last_checked_at?: string | null
+          lp_multiplier?: number
+          owned_collections?: string[] | null
+          tier_level?: number
+          updated_at?: string | null
+          user_address?: string
+        }
+        Relationships: []
+      }
       user_bootcamp_progress: {
         Row: {
           class_id: string
@@ -2151,6 +2217,15 @@ export type Database = {
           p_token_id: number
         }
         Returns: number
+      }
+      calculate_user_badge_tier: {
+        Args: { wallet_address: string }
+        Returns: {
+          lp_multiplier: number
+          owned_collections: string[]
+          tier_level: number
+          tier_name: string
+        }[]
       }
       can_view_user_profile: {
         Args: { target_user_id: string; viewer_wallet: string }
@@ -2697,6 +2772,10 @@ export type Database = {
           nfts_bought: number
           nfts_sold: number
         }[]
+      }
+      refresh_user_badge: {
+        Args: { wallet_address: string }
+        Returns: undefined
       }
       refresh_user_tracking_analytics: { Args: never; Returns: undefined }
       snapshot_floor_prices: { Args: never; Returns: undefined }
