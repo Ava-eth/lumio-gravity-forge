@@ -15,7 +15,8 @@ interface VerificationPanelProps {
 
 export default function VerificationPanel({ profileAddress }: VerificationPanelProps) {
   const { address: connectedAddress } = useAccount();
-  const address = profileAddress || connectedAddress;
+  const rawAddress = profileAddress || connectedAddress;
+  const address = rawAddress?.toLowerCase(); // Normalize to lowercase for DB queries
   const { toast } = useToast();
   const [isVerifying, setIsVerifying] = useState(false);
 
@@ -31,7 +32,10 @@ export default function VerificationPanel({ profileAddress }: VerificationPanelP
         .eq('wallet_address', address)
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Error fetching user verification:', error);
+        throw error;
+      }
       return data;
     },
     enabled: !!address
@@ -124,7 +128,7 @@ export default function VerificationPanel({ profileAddress }: VerificationPanelP
       return;
     }
 
-    if (connectedAddress.toLowerCase() !== address?.toLowerCase()) {
+    if (connectedAddress.toLowerCase() !== address) {
       toast({
         title: "Wrong wallet",
         description: "Please connect with the profile wallet to verify",

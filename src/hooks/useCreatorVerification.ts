@@ -67,7 +67,7 @@ export function useCreatorVerification() {
           ...profileData,
           updated_at: new Date().toISOString()
         })
-        .eq('wallet_address', user.wallet_address);
+        .eq('wallet_address', user.wallet_address.toLowerCase());
 
       if (updateError) {
         throw updateError;
@@ -92,7 +92,7 @@ export function useCreatorVerification() {
       const { data, error: fetchError } = await supabase
         .from('users')
         .select('*')
-        .eq('wallet_address', user.wallet_address)
+        .eq('wallet_address', user.wallet_address.toLowerCase())
         .single();
 
       if (fetchError) {
