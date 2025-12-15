@@ -930,6 +930,13 @@ export default function Profile() {
                     )}
                   </div>
                 )}
+
+                {/* Honor Badge - Display after social links */}
+                {isOwnProfile && (
+                  <div className="mt-4">
+                    <Perks walletAddress={targetAddress || undefined} />
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -970,11 +977,6 @@ export default function Profile() {
               </CardContent>
             </Card>
           </div>
-
-          {/* Honor Badge & Perks Card */}
-          {isOwnProfile && (
-            <Perks walletAddress={targetAddress || undefined} className="mb-6" />
-          )}
 
           {/* Tabs for NFTs and Collections */}
           <Tabs defaultValue={isOwnProfile ? "listed" : "gravity"} className="w-full">

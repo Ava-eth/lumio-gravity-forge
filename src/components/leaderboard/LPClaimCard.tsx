@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Diamond, Clock, CheckCircle2, Loader2, AlertCircle, ExternalLink, Sparkles } from 'lucide-react';
+import { Diamond, Clock, CheckCircle2, Loader2, AlertCircle, ExternalLink, Medal, Shield, Trophy, Crown } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -13,6 +13,7 @@ import {
   LPClaimStatus 
 } from '@/hooks/useLPClaims';
 import { useBadgeTier } from '@/hooks/useBadgeTier';
+import { useBadgeLPClaim, useBadgeLPClaimStatus, formatTimeRemaining } from '@/hooks/useBadgeLPClaims';
 import { cn } from '@/lib/utils';
 
 interface LPClaimCardProps {
@@ -22,18 +23,16 @@ interface LPClaimCardProps {
   className?: string;
 }
 
-// Individual claim button for a system
+// Individual claim button for a system (regular LP claims, no multiplier)
 function ClaimSystemButton({
   system,
   status,
   discordId,
-  lpMultiplier,
   onClaimSuccess,
 }: {
   system: LPClaimSystem;
   status: LPClaimStatus | undefined;
   discordId: string;
-  lpMultiplier: number;
   onClaimSuccess: () => void;
 }) {
   const { claim, claiming } = useLPClaim();
@@ -42,9 +41,6 @@ function ClaimSystemButton({
 
   const canClaim = status?.can_claim ?? false;
   const basePoints = system.points_amount;
-  const bonusPoints = Math.floor(basePoints * (lpMultiplier - 1));
-  const totalPoints = Math.floor(basePoints * lpMultiplier);
-  const hasBonus = lpMultiplier > 1;
 
   const handleClaim = async () => {
     try {
@@ -53,9 +49,7 @@ function ClaimSystemButton({
       if (result.success) {
         toast({
           title: '🎉 LP Claimed!',
-          description: hasBonus 
-            ? `You've claimed ${totalPoints} LP (${basePoints} + ${bonusPoints} bonus)!`
-            : result.message || `You've claimed ${basePoints} LP!`,
+          description: result.message || `You've claimed ${basePoints} LP!`,
         });
         onClaimSuccess();
       } else {
@@ -87,17 +81,7 @@ function ClaimSystemButton({
         </div>
         <div>
           <div className="flex items-center gap-2">
-            {hasBonus ? (
-              <div className="flex items-center gap-1">
-                <span className="font-semibold text-foreground">{totalPoints} LP</span>
-                <Badge variant="outline" className="text-xs bg-purple-500/10 text-purple-400 border-purple-500/30">
-                  <Sparkles className="w-3 h-3 mr-1" />
-                  +{bonusPoints} bonus
-                </Badge>
-              </div>
-            ) : (
-              <span className="font-semibold text-foreground">{basePoints} LP</span>
-            )}
+            <span className="font-semibold text-foreground">{basePoints} LP</span>
             <Badge variant="outline" className="text-xs">
               {intervalText}
             </Badge>
@@ -121,9 +105,7 @@ function ClaimSystemButton({
           className={cn(
             'min-w-[100px]',
             canClaim
-              ? hasBonus
-                ? 'bg-gradient-to-r from-purple-500 to-cyan-500 hover:from-purple-600 hover:to-cyan-600'
-                : 'bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600'
+              ? 'bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600'
               : ''
           )}
         >
@@ -135,6 +117,158 @@ function ClaimSystemButton({
           ) : canClaim ? (
             <>
               <Diamond className="w-4 h-4 mr-1" />
+              Claim
+            </>
+          ) : (
+            <>
+              <CheckCircle2 className="w-4 h-4 mr-1" />
+              Claimed
+            </>
+          )}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+// Badge-specific bonus LP claim button
+function BadgeBonusClaimButton({
+  walletAddress,
+  tier,
+  onClaimSuccess,
+}: {
+  walletAddress: string;
+  tier: 'Bronze' | 'Silver' | 'Gold' | 'Platinum';
+  onClaimSuccess: () => void;
+}) {
+  const { claim, claiming } = useBadgeLPClaim();
+  const { data: status } = useBadgeLPClaimStatus(walletAddress, tier);
+  const { toast } = useToast();
+  const [timeLeft, setTimeLeft] = useState('');
+
+  // Countdown timer
+  useEffect(() => {
+    if (!status?.next_claim_at || status.can_claim) {
+      setTimeLeft('');
+      return;
+    }
+
+    const updateCountdown = () => {
+      const now = Date.now();
+      const target = new Date(status.next_claim_at!).getTime();
+      const diff = target - now;
+      if (diff <= 0) {
+        setTimeLeft('');
+      } else {
+        setTimeLeft(formatTimeRemaining(diff));
+      }
+    };
+
+    updateCountdown();
+    const interval = setInterval(updateCountdown, 1000);
+    return () => clearInterval(interval);
+  }, [status]);
+
+  const canClaim = status?.can_claim ?? false;
+  
+  // Bonus LP amounts per tier
+  const bonusLP = {
+    Bronze: 5,
+    Silver: 10,
+    Gold: 15,
+    Platinum: 20,
+  }[tier];
+
+  // Badge icons and colors
+  const badgeConfig = {
+    Bronze: { icon: Medal, color: 'text-amber-600', bgColor: 'bg-amber-500/10', borderColor: 'border-amber-500/30' },
+    Silver: { icon: Shield, color: 'text-slate-500', bgColor: 'bg-slate-500/10', borderColor: 'border-slate-500/30' },
+    Gold: { icon: Trophy, color: 'text-yellow-600', bgColor: 'bg-yellow-500/10', borderColor: 'border-yellow-500/30' },
+    Platinum: { icon: Crown, color: 'text-purple-600', bgColor: 'bg-purple-500/10', borderColor: 'border-purple-500/30' },
+  }[tier];
+
+  const Icon = badgeConfig.icon;
+
+  const handleClaim = async () => {
+    try {
+      const result = await claim(walletAddress, tier);
+      
+      if (result.success) {
+        toast({
+          title: `🎉 ${tier} Bonus Claimed!`,
+          description: `You've claimed ${result.points_awarded} bonus LP!`,
+        });
+        onClaimSuccess();
+      } else {
+        toast({
+          title: 'Claim Failed',
+          description: result.message,
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to process badge bonus claim.',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  return (
+    <div className={cn(
+      'flex items-center justify-between p-3 rounded-lg border',
+      badgeConfig.bgColor,
+      badgeConfig.borderColor
+    )}>
+      <div className="flex items-center gap-3">
+        <div className={cn(
+          'flex items-center justify-center w-10 h-10 rounded-full',
+          badgeConfig.bgColor
+        )}>
+          <Icon className={cn('w-5 h-5', badgeConfig.color)} />
+        </div>
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-foreground">{bonusLP} LP</span>
+            <Badge variant="outline" className={cn('text-xs', badgeConfig.color, badgeConfig.bgColor, badgeConfig.borderColor)}>
+              {tier} Bonus
+            </Badge>
+          </div>
+          <p className="text-xs text-muted-foreground">Daily badge holder reward</p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2">
+        {!canClaim && status?.cooldown_active && timeLeft && (
+          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Clock className="w-3 h-3" />
+            <span>{timeLeft}</span>
+          </div>
+        )}
+        
+        <Button
+          size="sm"
+          onClick={handleClaim}
+          disabled={!canClaim || claiming}
+          className={cn(
+            'min-w-[100px]',
+            canClaim && `bg-gradient-to-r ${
+              tier === 'Bronze' ? 'from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600' :
+              tier === 'Silver' ? 'from-slate-400 to-gray-500 hover:from-slate-500 hover:to-gray-600' :
+              tier === 'Gold' ? 'from-yellow-500 to-amber-600 hover:from-yellow-600 hover:to-amber-700' :
+              'from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600'
+            }`
+          )}
+        >
+          {claiming ? (
+            <>
+              <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+              Claiming...
+            </>
+          ) : canClaim ? (
+            <>
+              <Icon className="w-4 h-4 mr-1" />
               Claim
             </>
           ) : (
@@ -231,16 +365,10 @@ export function LPClaimCard({ discordId, discordUsername, walletAddress, classNa
           <CardTitle className="flex items-center gap-2 text-lg">
             <Diamond className="w-5 h-5 text-cyan-500" />
             Daily LP Rewards
-            {hasBonus && (
-              <Badge variant="outline" className="ml-2 bg-purple-500/10 text-purple-400 border-purple-500/30">
-                <Sparkles className="w-3 h-3 mr-1" />
-                {tier} {lpMultiplier}x
-              </Badge>
-            )}
           </CardTitle>
-          {availableClaims > 0 && (
+          {(availableClaims > 0 || hasBonus) && (
             <Badge className="bg-cyan-500/20 text-cyan-400 border-cyan-500/30">
-              {availableClaims} Available
+              {availableClaims + (hasBonus ? 1 : 0)} Available
             </Badge>
           )}
         </div>
@@ -251,14 +379,6 @@ export function LPClaimCard({ discordId, discordUsername, walletAddress, classNa
             <span>• Synced with Discord</span>
           </p>
         )}
-        {hasBonus && (
-          <Alert className="mt-2 bg-purple-500/10 border-purple-500/30">
-            <Sparkles className="h-4 w-4 text-purple-400" />
-            <AlertDescription className="text-purple-200 text-xs">
-              Your {tier} badge grants you {lpMultiplier}x LP rewards!
-            </AlertDescription>
-          </Alert>
-        )}
       </CardHeader>
       <CardContent className="space-y-3">
         {systems.map(system => (
@@ -267,10 +387,19 @@ export function LPClaimCard({ discordId, discordUsername, walletAddress, classNa
             system={system}
             status={statuses.get(system.id)}
             discordId={discordId!}
-            lpMultiplier={lpMultiplier}
             onClaimSuccess={handleClaimSuccess}
           />
         ))}
+        
+        {/* Badge Bonus Claim Button */}
+        {hasBonus && walletAddress && tier !== 'None' && (
+          <BadgeBonusClaimButton
+            key={`badge-${tier}-${refreshKey}`}
+            walletAddress={walletAddress}
+            tier={tier as 'Bronze' | 'Silver' | 'Gold' | 'Platinum'}
+            onClaimSuccess={handleClaimSuccess}
+          />
+        )}
         
         <div className="pt-2 flex items-center justify-center gap-1 text-xs text-muted-foreground">
           <span>Claims sync with</span>

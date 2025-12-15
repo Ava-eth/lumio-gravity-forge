@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS badge_tiers (
 -- Replace these addresses with actual collection addresses
 INSERT INTO badge_tiers (collection_address, tier_name, tier_level, perk_lp_multiplier) VALUES
     ('0xe433592c7fbb3d995dfbbcb6bc2ff0b73c76f7de', 'Bronze', 1, 2.00),  -- A-Collection
-    ('0x0000000000000000000000000000000000000002', 'Silver', 2, 3.00),  -- B-Collection (TODO: Update)
+    ('00xe869068f5ebf5796a98a22007f1a0786e015734c', 'Silver', 2, 3.00),  -- B-Collection (TODO: Update)
     ('0x0000000000000000000000000000000000000003', 'Gold', 3, 4.00);    -- C-Collection (TODO: Update)
 -- Note: Platinum tier (level 4, 5x multiplier) is automatically granted when user owns all three
 
