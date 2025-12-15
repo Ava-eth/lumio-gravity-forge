@@ -32,7 +32,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
   const { writeContract, data: hash, isPending, error } = useWriteContract();
   
   // Wait for transaction
-  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({
+  const { isLoading: isConfirming, isSuccess, data: receipt } = useWaitForTransactionReceipt({
     hash,
   });
 
@@ -426,6 +426,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
     
     // Transaction state
     hash,
+    receipt,
     isPending,
     isConfirming,
     isSuccess,

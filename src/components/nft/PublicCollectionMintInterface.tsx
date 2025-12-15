@@ -53,6 +53,7 @@ export function PublicCollectionMintInterface({
     isLoading,
     isSuccess,
     hash,
+    receipt,
     error
   } = useNFTCollection(collectionAddress);
 
@@ -166,29 +167,55 @@ export function PublicCollectionMintInterface({
 
   // Effect to trigger sync after successful mint
   useEffect(() => {
-    // Only run if we have a successful transaction with a new hash
-    if (isSuccess && hash && address && hash !== lastSyncedHashRef.current) {
+    // Only run if we have a successful transaction with receipt and new hash
+    if (isSuccess && hash && receipt && address && hash !== lastSyncedHashRef.current) {
       console.log(`🎉 Mint successful! Hash: ${hash}`);
       
       // Mark this hash as synced to prevent duplicate calls
       lastSyncedHashRef.current = hash;
       
-      // Calculate the token ID that was just minted (totalMinted is the new count after mint)
-      // For quantity > 1, we sync each token individually
-      const startTokenId = totalMinted - quantity;
+      // Parse Transfer events from receipt to get exact token IDs
+      // ERC721 Transfer event: Transfer(address from, address to, uint256 tokenId)
+      // Topic[0] = keccak256("Transfer(address,address,uint256)")
+      const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
       
-      // Sync individual minted tokens (fast path - doesn't resync entire collection)
-      const syncTimeout = setTimeout(async () => {
+      const mintedTokenIds: number[] = [];
+      for (const log of receipt.logs) {
+        // Check if this is a Transfer event from the collection contract
+        if (
+          log.address.toLowerCase() === collectionAddress.toLowerCase() &&
+          log.topics[0] === TRANSFER_TOPIC &&
+          log.topics[1] === '0x0000000000000000000000000000000000000000000000000000000000000000' // from = 0x0 (mint)
+        ) {
+          // Token ID is in topics[3] for indexed Transfer events
+          const tokenIdHex = log.topics[3];
+          const tokenId = parseInt(tokenIdHex, 16);
+          mintedTokenIds.push(tokenId);
+          console.log(`📦 Found minted token ID: ${tokenId}`);
+        }
+      }
+      
+      // Fallback: if no Transfer events found, use the old calculation
+      if (mintedTokenIds.length === 0) {
+        console.warn('⚠️ No Transfer events found in receipt, using fallback calculation');
+        const startTokenId = totalMinted - quantity;
         for (let i = 0; i < quantity; i++) {
-          const tokenId = startTokenId + i;
+          mintedTokenIds.push(startTokenId + i);
+        }
+      }
+      
+      // Sync minted tokens (fast path - only syncs the new tokens)
+      const syncTimeout = setTimeout(async () => {
+        for (let i = 0; i < mintedTokenIds.length; i++) {
+          const tokenId = mintedTokenIds[i];
           console.log(`🔄 Syncing minted token #${tokenId}`);
           syncMintedToken(tokenId);
           // Small delay between syncs for multiple mints
-          if (quantity > 1 && i < quantity - 1) {
+          if (mintedTokenIds.length > 1 && i < mintedTokenIds.length - 1) {
             await new Promise(resolve => setTimeout(resolve, 500));
           }
         }
-      }, 3000); // 3 second delay to ensure blockchain state is fully updated
+      }, 2000); // 2 second delay to ensure blockchain state is updated
       
       // Increment mint count in database after successful mint
       incrementMintCount.mutate({
@@ -207,7 +234,7 @@ export function PublicCollectionMintInterface({
       // Cleanup timeout on unmount
       return () => clearTimeout(syncTimeout);
     }
-  }, [isSuccess, hash, address, collectionAddress]);
+  }, [isSuccess, hash, receipt, address, collectionAddress]);
 
   const handleMint = () => {
     // Check mint limit before proceeding
