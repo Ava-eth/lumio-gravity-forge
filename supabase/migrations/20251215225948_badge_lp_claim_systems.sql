@@ -37,7 +37,13 @@ INSERT INTO badge_lp_claim_systems (tier_name, points_amount, interval_type, int
     ('Bronze', 5, 'days', 1, 'Claim Bronze Bonus'),
     ('Silver', 10, 'days', 1, 'Claim Silver Bonus'),
     ('Gold', 15, 'days', 1, 'Claim Gold Bonus'),
-    ('Platinum', 20, 'days', 1, 'Claim Platinum Bonus');
+    ('Platinum', 20, 'days', 1, 'Claim Platinum Bonus')
+ON CONFLICT (tier_name) DO UPDATE SET
+    points_amount = EXCLUDED.points_amount,
+    interval_type = EXCLUDED.interval_type,
+    interval_value = EXCLUDED.interval_value,
+    button_text = EXCLUDED.button_text,
+    updated_at = NOW();
 
 -- Function to check if user can claim badge LP
 CREATE OR REPLACE FUNCTION can_claim_badge_lp(
@@ -262,15 +268,19 @@ CREATE POLICY "Only admins can manage badge LP systems"
     ON badge_lp_claim_systems FOR ALL
     TO authenticated
     USING (
-        auth.uid() IN (
-            SELECT id FROM users 
-            WHERE (privileges->>'platform_admin')::boolean = true
+        EXISTS (
+            SELECT 1 FROM admin_wallets aw
+            JOIN users u ON LOWER(u.wallet_address) = LOWER(aw.wallet_address)
+            WHERE u.id = auth.uid()
+            AND ((aw.privileges ->> 'platform_admin')::boolean = true)
         )
     )
     WITH CHECK (
-        auth.uid() IN (
-            SELECT id FROM users 
-            WHERE (privileges->>'platform_admin')::boolean = true
+        EXISTS (
+            SELECT 1 FROM admin_wallets aw
+            JOIN users u ON LOWER(u.wallet_address) = LOWER(aw.wallet_address)
+            WHERE u.id = auth.uid()
+            AND ((aw.privileges ->> 'platform_admin')::boolean = true)
         )
     );
 
