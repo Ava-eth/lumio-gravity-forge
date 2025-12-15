@@ -417,6 +417,7 @@ export default function TopTraders() {
           <LPClaimCard 
             discordId={user?.discord_id || null} 
             discordUsername={user?.discord_username || null}
+            walletAddress={user?.wallet_address || null}
           />
         </div>
 

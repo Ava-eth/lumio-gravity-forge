@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Diamond, Clock, CheckCircle2, Loader2, AlertCircle, ExternalLink } from 'lucide-react';
+import { Diamond, Clock, CheckCircle2, Loader2, AlertCircle, ExternalLink, Sparkles } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -12,11 +12,13 @@ import {
   LPClaimSystem, 
   LPClaimStatus 
 } from '@/hooks/useLPClaims';
+import { useBadgeTier } from '@/hooks/useBadgeTier';
 import { cn } from '@/lib/utils';
 
 interface LPClaimCardProps {
   discordId: string | null;
   discordUsername?: string | null;
+  walletAddress?: string | null;
   className?: string;
 }
 
@@ -25,11 +27,13 @@ function ClaimSystemButton({
   system,
   status,
   discordId,
+  lpMultiplier,
   onClaimSuccess,
 }: {
   system: LPClaimSystem;
   status: LPClaimStatus | undefined;
   discordId: string;
+  lpMultiplier: number;
   onClaimSuccess: () => void;
 }) {
   const { claim, claiming } = useLPClaim();
@@ -37,6 +41,10 @@ function ClaimSystemButton({
   const { timeLeft, isExpired } = useCountdown(status?.cooldown?.next_claim_at || null);
 
   const canClaim = status?.can_claim ?? false;
+  const basePoints = system.points_amount;
+  const bonusPoints = Math.floor(basePoints * (lpMultiplier - 1));
+  const totalPoints = Math.floor(basePoints * lpMultiplier);
+  const hasBonus = lpMultiplier > 1;
 
   const handleClaim = async () => {
     try {
@@ -45,7 +53,9 @@ function ClaimSystemButton({
       if (result.success) {
         toast({
           title: '🎉 LP Claimed!',
-          description: result.message || `You've claimed ${system.points_amount} LP!`,
+          description: hasBonus 
+            ? `You've claimed ${totalPoints} LP (${basePoints} + ${bonusPoints} bonus)!`
+            : result.message || `You've claimed ${basePoints} LP!`,
         });
         onClaimSuccess();
       } else {
@@ -77,7 +87,17 @@ function ClaimSystemButton({
         </div>
         <div>
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-foreground">{system.points_amount} LP</span>
+            {hasBonus ? (
+              <div className="flex items-center gap-1">
+                <span className="font-semibold text-foreground">{totalPoints} LP</span>
+                <Badge variant="outline" className="text-xs bg-purple-500/10 text-purple-400 border-purple-500/30">
+                  <Sparkles className="w-3 h-3 mr-1" />
+                  +{bonusPoints} bonus
+                </Badge>
+              </div>
+            ) : (
+              <span className="font-semibold text-foreground">{basePoints} LP</span>
+            )}
             <Badge variant="outline" className="text-xs">
               {intervalText}
             </Badge>
@@ -101,7 +121,9 @@ function ClaimSystemButton({
           className={cn(
             'min-w-[100px]',
             canClaim
-              ? 'bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600'
+              ? hasBonus
+                ? 'bg-gradient-to-r from-purple-500 to-cyan-500 hover:from-purple-600 hover:to-cyan-600'
+                : 'bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600'
               : ''
           )}
         >
@@ -127,8 +149,9 @@ function ClaimSystemButton({
   );
 }
 
-export function LPClaimCard({ discordId, discordUsername, className }: LPClaimCardProps) {
+export function LPClaimCard({ discordId, discordUsername, walletAddress, className }: LPClaimCardProps) {
   const { systems, statuses, isLoading, error, hasDiscord } = useLPClaimsForUser(discordId);
+  const { lpMultiplier, tier, loading: badgeLoading } = useBadgeTier(walletAddress || undefined);
   const [refreshKey, setRefreshKey] = useState(0);
 
   const handleClaimSuccess = () => {
@@ -161,7 +184,7 @@ export function LPClaimCard({ discordId, discordUsername, className }: LPClaimCa
     );
   }
 
-  if (isLoading) {
+  if (isLoading || badgeLoading) {
     return (
       <Card className={cn('bg-card/50 backdrop-blur border-border/50', className)}>
         <CardHeader className="pb-3">
@@ -199,6 +222,7 @@ export function LPClaimCard({ discordId, discordUsername, className }: LPClaimCa
 
   // Count available claims
   const availableClaims = systems.filter(s => statuses.get(s.id)?.can_claim).length;
+  const hasBonus = lpMultiplier > 1;
 
   return (
     <Card className={cn('bg-card/50 backdrop-blur border-border/50', className)}>
@@ -207,6 +231,12 @@ export function LPClaimCard({ discordId, discordUsername, className }: LPClaimCa
           <CardTitle className="flex items-center gap-2 text-lg">
             <Diamond className="w-5 h-5 text-cyan-500" />
             Daily LP Rewards
+            {hasBonus && (
+              <Badge variant="outline" className="ml-2 bg-purple-500/10 text-purple-400 border-purple-500/30">
+                <Sparkles className="w-3 h-3 mr-1" />
+                {tier} {lpMultiplier}x
+              </Badge>
+            )}
           </CardTitle>
           {availableClaims > 0 && (
             <Badge className="bg-cyan-500/20 text-cyan-400 border-cyan-500/30">
@@ -221,6 +251,14 @@ export function LPClaimCard({ discordId, discordUsername, className }: LPClaimCa
             <span>• Synced with Discord</span>
           </p>
         )}
+        {hasBonus && (
+          <Alert className="mt-2 bg-purple-500/10 border-purple-500/30">
+            <Sparkles className="h-4 w-4 text-purple-400" />
+            <AlertDescription className="text-purple-200 text-xs">
+              Your {tier} badge grants you {lpMultiplier}x LP rewards!
+            </AlertDescription>
+          </Alert>
+        )}
       </CardHeader>
       <CardContent className="space-y-3">
         {systems.map(system => (
@@ -229,6 +267,7 @@ export function LPClaimCard({ discordId, discordUsername, className }: LPClaimCa
             system={system}
             status={statuses.get(system.id)}
             discordId={discordId!}
+            lpMultiplier={lpMultiplier}
             onClaimSuccess={handleClaimSuccess}
           />
         ))}
