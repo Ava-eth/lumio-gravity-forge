@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import { parseEther, formatEther } from 'viem';
 import { Zap, ExternalLink, Coins, Rocket, Package } from 'lucide-react';
 import { NFT_COLLECTION_ABI, NFT_COLLECTION_FACTORY_CONFIG, PLATFORM_FEES } from '@/config/contracts';
 import { useUserContracts } from '@/hooks/useUserContracts';
+import { useSyncSingleToken } from '@/hooks/useNFTMetadata';
 import { supabase } from '@/integrations/supabase/client';
 
 export function LiveMintInterface() {
@@ -22,9 +23,15 @@ export function LiveMintInterface() {
   const [loading, setLoading] = useState(false);
 
   const { writeContract, data: hash, isPending, error } = useWriteContract();
-  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({
+  const { isLoading: isConfirming, isSuccess, data: receipt } = useWaitForTransactionReceipt({
     hash,
   });
+  
+  // Track last synced hash to prevent duplicate syncs
+  const lastSyncedHashRef = useRef<string | null>(null);
+  
+  // Single token sync hook
+  const { syncSingleToken } = useSyncSingleToken();
 
   // Get contract details
   const { data: mintPrice } = useReadContract({
@@ -74,13 +81,54 @@ export function LiveMintInterface() {
 
   const isOwner = address && contractOwner && address.toLowerCase() === contractOwner.toLowerCase();
 
-  // Record minted NFTs in database after successful transaction
+  // Record minted NFTs in database and trigger sync after successful transaction
   useEffect(() => {
-    if (isSuccess && hash && selectedContract && address) {
-      recordMintedNFTs();
-      setLoading(false); // Reset loading state on success
+    if (isSuccess && hash && receipt && selectedContract && address && hash !== lastSyncedHashRef.current) {
+      lastSyncedHashRef.current = hash;
+      
+      // Parse Transfer events from receipt to get exact token IDs
+      const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+      const mintedTokenIds: number[] = [];
+      
+      for (const log of receipt.logs) {
+        if (
+          log.address.toLowerCase() === selectedContract.toLowerCase() &&
+          log.topics[0] === TRANSFER_TOPIC &&
+          log.topics[1] === '0x0000000000000000000000000000000000000000000000000000000000000000'
+        ) {
+          const tokenIdHex = log.topics[3];
+          const tokenId = parseInt(tokenIdHex, 16);
+          mintedTokenIds.push(tokenId);
+          console.log(`📦 Found minted token ID: ${tokenId}`);
+        }
+      }
+      
+      // Fallback if no events found
+      if (mintedTokenIds.length === 0) {
+        const currentCounter = tokenCounter ? Number(tokenCounter) : 0;
+        const mintedAmount = parseInt(amount || '1');
+        const startTokenId = currentCounter - mintedAmount;
+        for (let i = 0; i < mintedAmount; i++) {
+          mintedTokenIds.push(startTokenId + i);
+        }
+      }
+      
+      // Trigger edge function sync for each minted token
+      setTimeout(async () => {
+        for (let i = 0; i < mintedTokenIds.length; i++) {
+          const tokenId = mintedTokenIds[i];
+          console.log(`🔄 Syncing minted token #${tokenId}`);
+          syncSingleToken({ collectionAddress: selectedContract, tokenId });
+          if (mintedTokenIds.length > 1 && i < mintedTokenIds.length - 1) {
+            await new Promise(resolve => setTimeout(resolve, 500));
+          }
+        }
+      }, 2000);
+      
+      recordMintedNFTs(mintedTokenIds);
+      setLoading(false);
     }
-  }, [isSuccess, hash]);
+  }, [isSuccess, hash, receipt, selectedContract, address]);
 
   // Handle errors (including user rejections)
   useEffect(() => {
@@ -105,7 +153,7 @@ export function LiveMintInterface() {
     }
   }, [error, toast]);
 
-  const recordMintedNFTs = async () => {
+  const recordMintedNFTs = async (mintedTokenIds: number[]) => {
     try {
       console.log('Recording minted NFTs to database...');
       
@@ -121,28 +169,19 @@ export function LiveMintInterface() {
         return;
       }
 
-      // Get current token counter to know which tokens were minted
-      const currentCounter = tokenCounter ? Number(tokenCounter) : 0;
-      const mintedAmount = parseInt(amount || '1');
-      const startTokenId = currentCounter - mintedAmount;
-
-      console.log(`Creating ${mintedAmount} NFT records, token IDs: ${startTokenId} to ${currentCounter - 1}`);
+      console.log(`Creating ${mintedTokenIds.length} NFT records, token IDs: ${mintedTokenIds.join(', ')}`);
 
       // Create NFT records for each minted token in nft_metadata
-      const nftRecords = [];
-      for (let i = 0; i < mintedAmount; i++) {
-        const tokenId = startTokenId + i;
-        nftRecords.push({
-          collection_address: selectedContract.toLowerCase(),
-          token_id: tokenId,
-          owner_address: address.toLowerCase(),
-          name: `${selectedContractData?.contract_name || 'NFT'} #${tokenId}`,
-          description: `Minted from ${selectedContractData?.contract_name} collection`,
-          image_url: 'https://via.placeholder.com/400', // Placeholder until metadata is set
-          is_listed: false,
-          last_synced_at: new Date().toISOString()
-        });
-      }
+      const nftRecords = mintedTokenIds.map(tokenId => ({
+        collection_address: selectedContract.toLowerCase(),
+        token_id: tokenId,
+        owner_address: address!.toLowerCase(),
+        name: `${selectedContractData?.contract_name || 'NFT'} #${tokenId}`,
+        description: `Minted from ${selectedContractData?.contract_name} collection`,
+        image_url: 'https://via.placeholder.com/400', // Placeholder until metadata is set
+        is_listed: false,
+        last_synced_at: new Date().toISOString()
+      }));
 
       const { error: insertError } = await supabase
         .from('nft_metadata')
@@ -153,17 +192,18 @@ export function LiveMintInterface() {
       if (insertError) {
         console.error('Error inserting NFT records:', insertError);
       } else {
-        console.log(`✅ Successfully recorded ${mintedAmount} NFTs in database`);
+        console.log(`✅ Successfully recorded ${mintedTokenIds.length} NFTs in database`);
         toast({
           title: "NFTs Recorded",
-          description: `${mintedAmount} NFT(s) added to your profile`,
+          description: `${mintedTokenIds.length} NFT(s) added to your profile`,
         });
       }
 
-      // Update contract total_minted count
+      // Update contract total_minted count (use max token ID + 1 as new counter)
+      const newCounter = Math.max(...mintedTokenIds) + 1;
       const { error: updateError } = await supabase
         .from('user_contracts')
-        .update({ total_minted: currentCounter })
+        .update({ total_minted: newCounter })
         .eq('contract_address', selectedContract.toLowerCase());
 
       if (updateError) {
