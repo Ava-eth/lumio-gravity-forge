@@ -13,6 +13,30 @@ export interface BadgeTierData {
   error: Error | null;
 }
 
+interface UserBadgeRow {
+  current_tier: string;
+  tier_level: number;
+  owned_collections: string[] | null;
+  lp_multiplier: number;
+}
+
+interface CalculatedTierResult {
+  tier_name: string;
+  tier_level: number;
+  owned_collections: string[];
+  lp_multiplier: number;
+}
+
+interface BadgeTierConfig {
+  id: string;
+  collection_address: string;
+  tier_name: string;
+  tier_level: number;
+  perk_lp_multiplier: number;
+  created_at: string;
+  updated_at: string;
+}
+
 /**
  * Hook to fetch and calculate user's honor badge tier based on NFT collection ownership
  * 
@@ -39,7 +63,7 @@ export function useBadgeTier(walletAddress: string | undefined) {
       }
 
       // First, refresh the user's badge tier (recalculates from nft_metadata)
-      const { error: refreshError } = await supabase.rpc('refresh_user_badge', {
+      const { error: refreshError } = await (supabase.rpc as any)('refresh_user_badge', {
         wallet_address: walletAddress.toLowerCase(),
       });
 
@@ -48,8 +72,8 @@ export function useBadgeTier(walletAddress: string | undefined) {
       }
 
       // Then fetch the cached badge data
-      const { data: badgeData, error: badgeError } = await supabase
-        .from('user_badges')
+      const { data: badgeData, error: badgeError } = await (supabase
+        .from('user_badges' as any) as any)
         .select('current_tier, tier_level, owned_collections, lp_multiplier')
         .eq('user_address', walletAddress.toLowerCase())
         .single();
@@ -60,14 +84,14 @@ export function useBadgeTier(walletAddress: string | undefined) {
 
       // If no badge data exists yet, calculate it directly
       if (!badgeData) {
-        const { data: calculatedData, error: calcError } = await supabase.rpc(
+        const { data: calculatedData, error: calcError } = await (supabase.rpc as any)(
           'calculate_user_badge_tier',
           { wallet_address: walletAddress.toLowerCase() }
         );
 
         if (calcError) throw calcError;
 
-        const result = calculatedData?.[0];
+        const result = calculatedData?.[0] as CalculatedTierResult | undefined;
         return {
           tier: (result?.tier_name || 'None') as BadgeTier,
           tierLevel: result?.tier_level || 0,
@@ -76,11 +100,12 @@ export function useBadgeTier(walletAddress: string | undefined) {
         };
       }
 
+      const typedBadgeData = badgeData as UserBadgeRow;
       return {
-        tier: badgeData.current_tier as BadgeTier,
-        tierLevel: badgeData.tier_level,
-        ownedCollections: badgeData.owned_collections || [],
-        lpMultiplier: parseFloat(badgeData.lp_multiplier?.toString() || '1.0'),
+        tier: typedBadgeData.current_tier as BadgeTier,
+        tierLevel: typedBadgeData.tier_level,
+        ownedCollections: typedBadgeData.owned_collections || [],
+        lpMultiplier: parseFloat(typedBadgeData.lp_multiplier?.toString() || '1.0'),
       };
     },
     enabled: !!walletAddress,
@@ -133,13 +158,13 @@ export function useBadgeTierConfig() {
   return useQuery({
     queryKey: ['badgeTierConfig'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('badge_tiers')
+      const { data, error } = await (supabase
+        .from('badge_tiers' as any) as any)
         .select('*')
         .order('tier_level', { ascending: true });
 
       if (error) throw error;
-      return data;
+      return data as BadgeTierConfig[];
     },
     staleTime: 60 * 60 * 1000, // Cache config for 1 hour
   });
