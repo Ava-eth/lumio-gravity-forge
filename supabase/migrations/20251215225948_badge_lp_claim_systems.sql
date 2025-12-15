@@ -109,6 +109,7 @@ DECLARE
     v_system RECORD;
     v_can_claim RECORD;
     v_next_claim TIMESTAMPTZ;
+    v_user_id UUID;
 BEGIN
     -- Get the badge LP claim system
     SELECT * INTO v_system
@@ -130,6 +131,16 @@ BEGIN
             0, 
             'Cooldown active. Please wait before claiming again.', 
             v_can_claim.next_claim_at;
+        RETURN;
+    END IF;
+
+    -- Get user ID from wallet address
+    SELECT id INTO v_user_id
+    FROM users
+    WHERE LOWER(wallet_address) = LOWER(p_user_address);
+
+    IF v_user_id IS NULL THEN
+        RETURN QUERY SELECT false, 0, 'User not found', NULL::TIMESTAMPTZ;
         RETURN;
     END IF;
 
@@ -160,7 +171,34 @@ BEGIN
         next_claim_at = v_next_claim,
         updated_at = NOW();
 
-    -- Return success (actual LP award happens in the LP system)
+    -- **CRITICAL: Award LP points to leaderboard_points table**
+    INSERT INTO leaderboard_points (user_id, points, source, created_at)
+    VALUES (v_user_id, v_system.points_amount, 'badge_bonus_' || LOWER(p_tier_name), NOW())
+    ON CONFLICT (user_id) DO UPDATE SET
+        points = leaderboard_points.points + EXCLUDED.points,
+        updated_at = NOW();
+
+    -- Record activity for transparency
+    INSERT INTO activities (
+        user_address,
+        activity_type,
+        description,
+        metadata,
+        created_at
+    ) VALUES (
+        LOWER(p_user_address),
+        'lp_claim',
+        'Claimed ' || v_system.points_amount || ' LP (' || p_tier_name || ' badge bonus)',
+        jsonb_build_object(
+            'points', v_system.points_amount,
+            'source', 'badge_bonus',
+            'tier', p_tier_name,
+            'system_id', v_system.id
+        ),
+        NOW()
+    );
+
+    -- Return success
     RETURN QUERY SELECT 
         true, 
         v_system.points_amount, 
