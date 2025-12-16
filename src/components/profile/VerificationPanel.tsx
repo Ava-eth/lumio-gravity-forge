@@ -6,8 +6,9 @@ import { CheckCircle, XCircle, Loader2 } from "lucide-react";
 import { useAccount } from "wagmi";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tantml:react-query";
 import VerifiedBadge from "@/components/ui/verified-badge";
+import { useUserData } from "@/hooks/useUserData";
 
 interface VerificationPanelProps {
   profileAddress?: string;
@@ -18,9 +19,13 @@ export default function VerificationPanel({ profileAddress }: VerificationPanelP
   const rawAddress = profileAddress || connectedAddress;
   const address = rawAddress?.toLowerCase(); // Normalize to lowercase for DB queries
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [isVerifying, setIsVerifying] = useState(false);
 
-  // Fetch user verification status
+  // Use unified user data hook for better caching (auto-refresh every 30s)
+  const { data: unifiedUserData } = useUserData(address);
+
+  // Keep existing query for backward compatibility (can be removed later)
   const { data: userData, refetch } = useQuery({
     queryKey: ['userVerification', address],
     queryFn: async () => {
@@ -38,7 +43,10 @@ export default function VerificationPanel({ profileAddress }: VerificationPanelP
       }
       return data;
     },
-    enabled: !!address
+    enabled: !!address,
+    staleTime: 10000, // 10 seconds
+    refetchInterval: 30000, // Auto-refresh every 30 seconds
+    refetchOnWindowFocus: true
   });
 
   // Fetch mint percentage for user's FIRST deployed collection only
@@ -172,6 +180,12 @@ export default function VerificationPanel({ profileAddress }: VerificationPanelP
           title: "✅ Galxe Passport Verified!",
           description: "Your Galxe passport has been verified successfully. Complete other requirements to become a verified creator.",
         });
+
+        // Invalidate user data cache to refresh verification status
+        queryClient.invalidateQueries({ queryKey: ['user-data', address] });
+        queryClient.invalidateQueries({ queryKey: ['userVerification', address] });
+        queryClient.invalidateQueries({ queryKey: ['galxePassport', address] });
+        refetch();
       } else {
         toast({
           title: "Verification failed",

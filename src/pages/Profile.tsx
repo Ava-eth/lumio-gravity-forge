@@ -595,6 +595,7 @@ export default function Profile() {
 
       // Invalidate all user data queries to refresh the profile
       const cacheKey = profileUser.wallet_address?.toLowerCase() || profileUser.id;
+      queryClient.invalidateQueries({ queryKey: ['user-data'] }); // Invalidate all user-data queries
       queryClient.invalidateQueries({ queryKey: ["secure-user-data", cacheKey] });
       queryClient.invalidateQueries({ queryKey: ["userVerification", cacheKey] });
 

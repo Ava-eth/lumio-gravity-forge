@@ -17,6 +17,8 @@ import { useReadContract } from 'wagmi';
 import { useActivity } from "@/hooks/useActivity";
 import { gravityChain } from "@/config/wagmi";
 import { useGalxePassportCheck } from "@/hooks/useGalxePassportCheck";
+import { useQueryClient } from '@tanstack/react-query';
+import { useUserData, useDeploymentRequirements } from "@/hooks/useUserData";
 
 interface ContractData {
   name: string;
@@ -42,6 +44,11 @@ export function RealContractDeployment() {
   const { toast } = useToast();
   const { address, isConnected, chain } = useWallet();
   const { switchChain } = useSwitchChain();
+  const queryClient = useQueryClient();
+  
+  // Use unified user data hook with auto-refresh
+  const { data: userData } = useUserData(address);
+  const { canDeploy, requirements } = useDeploymentRequirements(userData);
   
   // Check Galxe Passport status
   const { data: passportData } = useGalxePassportCheck(address);
@@ -105,11 +112,15 @@ const { data: deployedCollections, refetch } = useReadContract({
       return;
     }
 
-    // Check Galxe Passport verification
-    if (!passportData?.verified) {
+    // Check deployment requirements (profile + passport)
+    if (!canDeploy) {
+      const missing = [];
+      if (!requirements.profileComplete) missing.push('Complete your profile');
+      if (!requirements.passportVerified) missing.push('Verify Galxe Passport');
+      
       toast({
-        title: "Galxe Passport Required",
-        description: "You must verify your Galxe Passport before deploying collections. Go to Profile > Verification to verify.",
+        title: "Requirements Not Met",
+        description: `Please: ${missing.join(', ')}`,
         variant: "destructive"
       });
       return;
@@ -241,7 +252,7 @@ const { data: deployedCollections, refetch } = useReadContract({
 
       console.log('✓ User found:', userData.id);
 
-      // Store the deployed contract in the database
+      // STEP 1: Insert to user_contracts table FIRST (before triggering verification check)
       const { data: inserted, error: insertError } = await supabase
         .from('user_contracts')
         .insert({
@@ -264,7 +275,7 @@ const { data: deployedCollections, refetch } = useReadContract({
 
       console.log('✅ Contract successfully saved to database!', inserted);
       
-      // Increment user's collections_deployed count (lowercase address for DB matching)
+      // STEP 2: Increment collections count AFTER insert (this triggers verification check)
       const { error: incrementError } = await supabase.rpc('increment_user_collections', {
         user_wallet: address.toLowerCase()
       });
@@ -274,6 +285,11 @@ const { data: deployedCollections, refetch } = useReadContract({
       } else {
         console.log('✓ Collections count incremented');
       }
+      
+      // STEP 3: Invalidate user data cache to refresh verification status immediately
+      queryClient.invalidateQueries({ queryKey: ['user-data', address.toLowerCase()] });
+      queryClient.invalidateQueries({ queryKey: ['userVerification', address] });
+      queryClient.invalidateQueries({ queryKey: ['galxePassport', address] });
       
       // Record deployment activity with full data to avoid duplicates
       await recordActivity({

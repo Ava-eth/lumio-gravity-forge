@@ -8,12 +8,17 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Shield, Plus, Zap } from "lucide-react";
 import { useWallet } from "@/hooks/useWallet";
 import { useCreatorVerification } from "@/hooks/useCreatorVerification";
+import { useUserData, useDeploymentRequirements } from "@/hooks/useUserData";
 
 const Create = () => {
-  const { user, isConnected } = useWallet();
+  const { user, isConnected, address } = useWallet();
   const { getVerificationStatus } = useCreatorVerification();
   const [verificationStatus, setVerificationStatus] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+
+  // Use unified user data hook with auto-refresh
+  const { data: userData } = useUserData(address);
+  const { canDeploy } = useDeploymentRequirements(userData);
 
   // Scroll to top when component mounts
   useEffect(() => {
@@ -73,11 +78,8 @@ const Create = () => {
     );
   }
 
-  // Allow access if user is verified creator OR has Galxe passport + complete profile
-  const canAccessCreation = verificationStatus?.isVerifiedCreator || 
-    (verificationStatus?.galxePassportVerified && verificationStatus?.profileCompleted);
-
-  if (canAccessCreation) {
+  // Use unified deployment requirements check
+  if (canDeploy) {
     return (
       <div className="min-h-screen bg-background flex flex-col">
         <Navbar />

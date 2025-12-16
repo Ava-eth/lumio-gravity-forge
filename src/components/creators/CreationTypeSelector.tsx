@@ -14,6 +14,8 @@ import { useSBTFactory } from '@/hooks/useSBTFactory';
 import { useWallet } from '@/hooks/useWallet';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Plus, Coins, Award, Palette, Zap } from 'lucide-react';
+import { useUserData, useDeploymentRequirements } from '@/hooks/useUserData';
+
 export function CreationTypeSelector() {
   const {
     address,
@@ -24,9 +26,9 @@ export function CreationTypeSelector() {
   } = useToast();
   const [activeTab, setActiveTab] = useState('nft');
 
-  // Check deployment requirements: Profile complete + Galxe Passport verified
-  const profileComplete = !!(user?.display_name && user?.avatar_url && user?.banner_url);
-  const canDeploy = profileComplete && user?.galxe_passport_verified;
+  // Use unified user data hook with auto-refresh
+  const { data: userData } = useUserData(address);
+  const { canDeploy, requirements, missingForDeployment } = useDeploymentRequirements(userData);
 
   if (!canDeploy) {
     return <Card className="max-w-2xl mx-auto">
@@ -37,18 +39,18 @@ export function CreationTypeSelector() {
             To deploy collections, you need to:
           </p>
           <div className="text-left max-w-sm mx-auto space-y-2">
-            <p className={profileComplete ? "text-green-500" : "text-muted-foreground"}>
-              {profileComplete ? "✓" : "○"} Complete your profile (name, avatar, banner)
+            <p className={requirements.profileComplete ? "text-green-500" : "text-muted-foreground"}>
+              {requirements.profileComplete ? "✓" : "○"} Complete your profile (name, avatar, banner)
             </p>
-            <p className={user?.galxe_passport_verified ? "text-green-500" : "text-muted-foreground"}>
-              {user?.galxe_passport_verified ? "✓" : "○"} Verify your Galxe Passport
+            <p className={requirements.passportVerified ? "text-green-500" : "text-muted-foreground"}>
+              {requirements.passportVerified ? "✓" : "○"} Verify your Galxe Passport
             </p>
           </div>
           <Button 
             onClick={() => window.location.href = '/create'}
             className="mt-6"
           >
-            Complete Verification
+            Complete Requirements
           </Button>
         </CardContent>
       </Card>;

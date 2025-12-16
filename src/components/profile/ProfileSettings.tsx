@@ -150,6 +150,7 @@ export function ProfileSettings({ profileUser, onUpdateProfile }: ProfileSetting
       setDiscordConnected(null);
       
       // Invalidate all relevant queries to refetch user data
+      queryClient.invalidateQueries({ queryKey: ['user-data'] }); // Invalidate all user-data queries
       queryClient.invalidateQueries({ queryKey: ['secure-user-data', profileUser?.wallet_address] });
       queryClient.invalidateQueries({ queryKey: ['userVerification', profileUser?.wallet_address] });
       

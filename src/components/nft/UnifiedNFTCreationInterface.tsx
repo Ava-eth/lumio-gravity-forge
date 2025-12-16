@@ -10,6 +10,7 @@ import { LiveNFTMintingInterface } from "@/components/nft/LiveNFTMintingInterfac
 import { CollectionAdminPanel } from "@/components/profile/CollectionAdminPanel";
 import { useUserContracts } from "@/hooks/useUserContracts";
 import { useWallet } from "@/hooks/useWallet";
+import { useUserData, useDeploymentRequirements } from "@/hooks/useUserData";
 
 export const UnifiedNFTCreationInterface = () => {
   const { address, user } = useWallet();
@@ -17,18 +18,27 @@ export const UnifiedNFTCreationInterface = () => {
   const [activeTab, setActiveTab] = useState("deploy");
   const [selectedCollection, setSelectedCollection] = useState<string>("");
 
-  // Allow access if user is verified creator OR has Galxe passport + complete profile
-  const canAccessCreation = user?.is_verified_creator || user?.galxe_passport_verified;
+  // Use unified user data hook with auto-refresh
+  const { data: userData } = useUserData(address);
+  const { canDeploy, requirements } = useDeploymentRequirements(userData);
 
-  if (!canAccessCreation) {
+  if (!canDeploy) {
     return (
       <Card>
         <CardContent className="p-8 text-center">
           <Rocket className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-          <h2 className="text-2xl font-bold mb-2">Verification Required</h2>
-          <p className="text-muted-foreground">
+          <h2 className="text-2xl font-bold mb-2">Complete Requirements to Create NFTs</h2>
+          <p className="text-muted-foreground mb-4">
             You need to complete your profile and verify your Galxe Passport to create NFTs.
           </p>
+          <div className="text-left max-w-sm mx-auto space-y-2 mt-4">
+            <p className={requirements.profileComplete ? "text-green-500" : "text-muted-foreground"}>
+              {requirements.profileComplete ? "✓" : "○"} Complete your profile
+            </p>
+            <p className={requirements.passportVerified ? "text-green-500" : "text-muted-foreground"}>
+              {requirements.passportVerified ? "✓" : "○"} Verify your Galxe Passport
+            </p>
+          </div>
         </CardContent>
       </Card>
     );
