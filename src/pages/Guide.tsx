@@ -351,12 +351,6 @@ export default function Guide() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <Button variant="outline" className="w-full justify-start" asChild>
-                    <a href="/contact">
-                      <ExternalLink className="h-4 w-4 mr-2" />
-                      Contact Support
-                    </a>
-                  </Button>
-                  <Button variant="outline" className="w-full justify-start" asChild>
                     <a href="https://abaft-modem-5ed.notion.site/Deploying-Your-Collection-on-Lumio-2c54f922fa338067a0e4e8aa26a4e507" target="_blank" rel="noopener noreferrer">
                       <BookOpen className="h-4 w-4 mr-2" />
                       Full Notion Guide
