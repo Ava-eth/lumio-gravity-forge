@@ -14,6 +14,13 @@ import { supabase } from '@/integrations/supabase/client';
 import { OPEN_MARKET_CONFIG, MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI, MARKETPLACE_V1_CONTRACT_ADDRESS } from '@/config/contracts';
 import { updateIndexerOwnership } from '@/services/indexer-transfer-service';
 
+// TEMPORARILY DISABLED: Event listener causing race conditions and data corruption
+// TODO: Fix by:
+// 1. Combine all events and sort by block number before processing
+// 2. Add distributed locking to prevent multiple clients from processing same events
+// 3. Use database timestamps to detect and skip stale updates
+const EVENT_LISTENER_ENABLED = false;
+
 const POLL_INTERVAL = 2 * 60 * 1000; // 2 minutes
 const BLOCKS_PER_POLL = 100; // Check last 100 blocks each time
 
@@ -25,6 +32,12 @@ interface IndexerState {
 }
 
 export function useMarketplaceEventListener() {
+  // Early exit if disabled
+  if (!EVENT_LISTENER_ENABLED) {
+    console.log('⏸️ [MARKETPLACE INDEXER] Client-side event listener is DISABLED');
+    return;
+  }
+  
   const publicClient = usePublicClient();
   const queryClient = useQueryClient();
   
