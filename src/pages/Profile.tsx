@@ -243,6 +243,8 @@ export default function Profile() {
     refetch: refreshListings,
   } = useUserMarketplaceListings(targetAddress);
 
+  console.log('🎯 Profile using targetAddress for listings:', targetAddress, 'listings:', userListings?.length);
+
   // Get deployed collections from blockchain
   const { deployedCollections } = useNFTCollectionFactory();
 
