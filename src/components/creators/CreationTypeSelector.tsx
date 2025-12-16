@@ -24,15 +24,32 @@ export function CreationTypeSelector() {
   } = useToast();
   const [activeTab, setActiveTab] = useState('nft');
 
-  // Check if user is verified creator
-  if (!user?.is_verified_creator) {
+  // Check deployment requirements: Profile complete + Galxe Passport verified
+  const profileComplete = !!(user?.display_name && user?.avatar_url && user?.banner_url);
+  const canDeploy = profileComplete && user?.galxe_passport_verified;
+
+  if (!canDeploy) {
     return <Card className="max-w-2xl mx-auto">
         <CardContent className="p-8 text-center">
           <Award className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-          <h2 className="text-2xl font-bold mb-2">Verification Required</h2>
-          <p className="text-muted-foreground">
-            You need to be a verified creator to access creation tools.
+          <h2 className="text-2xl font-bold mb-2">Complete Requirements to Deploy</h2>
+          <p className="text-muted-foreground mb-4">
+            To deploy collections, you need to:
           </p>
+          <div className="text-left max-w-sm mx-auto space-y-2">
+            <p className={profileComplete ? "text-green-500" : "text-muted-foreground"}>
+              {profileComplete ? "✓" : "○"} Complete your profile (name, avatar, banner)
+            </p>
+            <p className={user?.galxe_passport_verified ? "text-green-500" : "text-muted-foreground"}>
+              {user?.galxe_passport_verified ? "✓" : "○"} Verify your Galxe Passport
+            </p>
+          </div>
+          <Button 
+            onClick={() => window.location.href = '/create'}
+            className="mt-6"
+          >
+            Complete Verification
+          </Button>
         </CardContent>
       </Card>;
   }
