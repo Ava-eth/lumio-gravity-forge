@@ -1,8 +1,5 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { createPublicClient, http, formatEther } from "viem";
-import { MARKETPLACE_ABI, MARKETPLACE_CONTRACT_ADDRESS } from "@/config/contracts";
-import { gravityChain } from "@/config/wagmi";
 
 export interface CreatorWithStats {
   id: string;
@@ -33,11 +30,6 @@ export function useCreatorsWithStats() {
         .rpc("get_verified_creators");
 
       if (usersError) throw usersError;
-
-      const publicClient = createPublicClient({
-        chain: gravityChain,
-        transport: http(),
-      });
 
       // For each creator, fetch their collection count and floor price trend
       const creatorsWithStats = await Promise.all(
@@ -78,45 +70,25 @@ export function useCreatorsWithStats() {
               }
             }
             
-            // Always get current floor prices from blockchain for accuracy
+            // Get current floor prices from database (cached marketplace data) - FAST!
             const currentFloorPrices = await Promise.all(
               collections.map(async (collection) => {
                 try {
-                  // Get all NFTs for this collection
-                  const { data: allNFTs } = await supabase
-                    .from("nft_metadata")
-                    .select("token_id")
-                    .eq("collection_address", collection.contract_address.toLowerCase());
+                  // Query marketplace_items for active listings of this collection
+                  const { data: listings } = await supabase
+                    .from("marketplace_items")
+                    .select("price")
+                    .eq("collection_address", collection.contract_address.toLowerCase())
+                    .eq("status", "active")
+                    .gt("price", 0)
+                    .order("price", { ascending: true })
+                    .limit(1);
 
-                  if (!allNFTs || allNFTs.length === 0) {
+                  if (!listings || listings.length === 0) {
                     return 0;
                   }
 
-                  // Check marketplace listings for each NFT
-                  const listingPromises = allNFTs.map((nft) =>
-                    publicClient
-                      .readContract({
-                        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-                        abi: MARKETPLACE_ABI,
-                        functionName: "listings",
-                        args: [collection.contract_address as `0x${string}`, BigInt(nft.token_id)],
-                      } as any)
-                      .catch(() => null) as Promise<any>
-                  );
-
-                  const listings = await Promise.all(listingPromises);
-
-                  const activePrices: number[] = [];
-                  listings.forEach((listing: any) => {
-                    if (listing && listing[4]) {
-                      const price = Number(formatEther(listing[3]));
-                      if (price > 0) {
-                        activePrices.push(price);
-                      }
-                    }
-                  });
-
-                  return activePrices.length > 0 ? Math.min(...activePrices) : 0;
+                  return parseFloat(listings[0].price);
                 } catch (err) {
                   console.error(`Error fetching floor price for ${collection.contract_address}:`, err);
                   return 0;
