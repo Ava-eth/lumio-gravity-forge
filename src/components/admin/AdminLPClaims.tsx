@@ -12,11 +12,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Trash2,
-  RefreshCw,
-  Medal,
-  Shield,
-  Trophy,
-  Crown
+  RefreshCw
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -26,7 +22,6 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Dialog,
   DialogContent,
@@ -52,8 +47,6 @@ import {
   CreateSystemParams,
   UpdateSystemParams 
 } from '@/hooks/useLPClaimsAdmin';
-import { useBadgeLPClaimSystems } from '@/hooks/useBadgeLPClaims';
-import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 
 // Default Discord channel IDs (can be customized)
@@ -533,9 +526,27 @@ export function AdminLPClaims() {
   const enabledSystems = systems.filter(s => s.enabled);
   const disabledSystems = systems.filter(s => !s.enabled);
 
-  // Render function for regular LP claims content
-  const renderRegularClaimsContent = () => (
-    <>
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-3xl font-bold flex items-center gap-3">
+            <Diamond className="w-8 h-8 text-cyan-500" />
+            LP Claims Management
+          </h2>
+          <p className="text-muted-foreground mt-1">
+            Configure LP reward claim systems that sync with Discord
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="icon" onClick={() => refetch()}>
+            <RefreshCw className={cn("w-4 h-4", isLoading && "animate-spin")} />
+          </Button>
+          <CreateSystemDialog onSubmit={handleCreate} isLoading={isCreating} />
+        </div>
+      </div>
+
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card>
@@ -679,273 +690,7 @@ export function AdminLPClaims() {
           Make sure to use valid Discord channel IDs for the claim button and logging.
         </AlertDescription>
       </Alert>
-    </>
-  );
-
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-3xl font-bold flex items-center gap-3">
-            <Diamond className="w-8 h-8 text-cyan-500" />
-            LP Claims Management
-          </h2>
-          <p className="text-muted-foreground mt-1">
-            Configure LP reward claim systems that sync with Discord
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" onClick={() => refetch()}>
-            <RefreshCw className="w-4 h-4" />
-          </Button>
-          <CreateSystemDialog onSubmit={handleCreate} isLoading={isCreating} />
-        </div>
-      </div>
-
-      {/* Tabs for Regular and Badge Claims */}
-      <Tabs defaultValue="regular" className="w-full">
-        <TabsList className="grid w-full max-w-md grid-cols-2">
-          <TabsTrigger value="regular" className="gap-2">
-            <Diamond className="w-4 h-4" />
-            Regular Claims
-          </TabsTrigger>
-          <TabsTrigger value="badge" className="gap-2">
-            <Medal className="w-4 h-4" />
-            Badge Bonuses
-          </TabsTrigger>
-        </TabsList>
-
-        {/* Regular LP Claims Tab */}
-        <TabsContent value="regular" className="space-y-6">
-          {renderRegularClaimsContent()}
-        </TabsContent>
-
-        {/* Badge Bonus Claims Tab */}
-        <TabsContent value="badge" className="space-y-6">
-          <BadgeLPClaimsSection />
-        </TabsContent>
-      </Tabs>
     </div>
-  );
-}
-
-// Component for managing badge-specific LP claims
-function BadgeLPClaimsSection() {
-  const { toast } = useToast();
-  const { data: badgeSystems, isLoading, refetch } = useBadgeLPClaimSystems();
-  const [updating, setUpdating] = useState<number | null>(null);
-
-  const badgeConfig = {
-    Bronze: { icon: Medal, color: 'text-amber-600', bgColor: 'bg-amber-500/10' },
-    Silver: { icon: Shield, color: 'text-slate-500', bgColor: 'bg-slate-500/10' },
-    Gold: { icon: Trophy, color: 'text-yellow-600', bgColor: 'bg-yellow-500/10' },
-    Platinum: { icon: Crown, color: 'text-purple-600', bgColor: 'bg-purple-500/10' },
-  };
-
-  const handleToggleBadgeSystem = async (system: any) => {
-    setUpdating(system.id);
-    try {
-      const { error } = await supabase
-        .from('badge_lp_claim_systems')
-        .update({ enabled: !system.enabled })
-        .eq('id', system.id);
-
-      if (error) throw error;
-
-      toast({
-        title: 'Success',
-        description: `${system.tier_name} badge bonus ${!system.enabled ? 'enabled' : 'disabled'}`,
-      });
-      refetch();
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: 'Failed to update badge bonus system',
-        variant: 'destructive',
-      });
-    } finally {
-      setUpdating(null);
-    }
-  };
-
-  const handleUpdatePoints = async (system: any, newPoints: number) => {
-    setUpdating(system.id);
-    try {
-      const { error } = await supabase
-        .from('badge_lp_claim_systems')
-        .update({ points_amount: newPoints })
-        .eq('id', system.id);
-
-      if (error) throw error;
-
-      toast({
-        title: 'Success',
-        description: `${system.tier_name} badge bonus updated to ${newPoints} LP`,
-      });
-      refetch();
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: 'Failed to update bonus amount',
-        variant: 'destructive',
-      });
-    } finally {
-      setUpdating(null);
-    }
-  };
-
-  return (
-    <>
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="bg-card/50 backdrop-blur border-border/50">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Active Badge Bonuses</p>
-                <p className="text-3xl font-bold mt-1">
-                  {badgeSystems?.filter(s => s.enabled).length || 0}
-                </p>
-              </div>
-              <CheckCircle2 className="w-8 h-8 text-green-500" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-card/50 backdrop-blur border-border/50">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Total Badge Tiers</p>
-                <p className="text-3xl font-bold mt-1">{badgeSystems?.length || 0}</p>
-              </div>
-              <Medal className="w-8 h-8 text-cyan-500" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-card/50 backdrop-blur border-border/50">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Max Bonus LP/Day</p>
-                <p className="text-3xl font-bold mt-1">
-                  {Math.max(...(badgeSystems?.filter(s => s.enabled).map(s => s.points_amount) || [0]))} LP
-                </p>
-              </div>
-              <Diamond className="w-8 h-8 text-cyan-500" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Badge Bonus Systems Table */}
-      <Card className="bg-card/50 backdrop-blur border-border/50">
-        <CardHeader>
-          <CardTitle>Badge Holder Bonus Claims</CardTitle>
-          <CardDescription>
-            Configure additional LP claim bonuses for NFT badge holders. These appear as separate claim buttons.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Badge Tier</TableHead>
-                  <TableHead>Bonus Reward</TableHead>
-                  <TableHead>Interval</TableHead>
-                  <TableHead>Button Label</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {badgeSystems?.map((system) => {
-                  const config = badgeConfig[system.tier_name as keyof typeof badgeConfig];
-                  const Icon = config.icon;
-                  return (
-                    <TableRow key={system.id} className={cn(!system.enabled && 'opacity-50')}>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <div className={cn('p-2 rounded-lg', config.bgColor)}>
-                            <Icon className={cn('w-4 h-4', config.color)} />
-                          </div>
-                          <span className="font-medium">{system.tier_name}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Badge variant="secondary" className="gap-1">
-                            <Diamond className="w-3 h-3" />
-                            {system.points_amount} LP
-                          </Badge>
-                          <Input
-                            type="number"
-                            value={system.points_amount}
-                            onChange={(e) => {
-                              const val = parseInt(e.target.value);
-                              if (val > 0) handleUpdatePoints(system, val);
-                            }}
-                            className="w-20 h-8"
-                            disabled={updating === system.id}
-                          />
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1 text-sm">
-                          <Clock className="w-3 h-3 text-muted-foreground" />
-                          {system.interval_value} {system.interval_type}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <span className="text-sm text-muted-foreground">{system.button_text}</span>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Switch
-                            checked={system.enabled}
-                            onCheckedChange={() => handleToggleBadgeSystem(system)}
-                            disabled={updating === system.id}
-                          />
-                          <span
-                            className={cn(
-                              'text-sm',
-                              system.enabled ? 'text-green-600' : 'text-muted-foreground'
-                            )}
-                          >
-                            {system.enabled ? 'Active' : 'Disabled'}
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Badge variant={system.enabled ? 'default' : 'outline'}>
-                          {system.enabled ? 'Visible to Badge Holders' : 'Hidden'}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Info Alert */}
-      <Alert className="bg-purple-500/10 border-purple-500/30">
-        <Medal className="h-4 w-4 text-purple-500" />
-        <AlertDescription className="text-purple-200">
-          <strong>Badge Bonus Claims:</strong> Users with honor badges see these as additional claim buttons.
-          For example, Bronze holders see the regular claim (5 LP) plus Bronze bonus (5 LP) = 10 LP total per day.
-        </AlertDescription>
-      </Alert>
-    </>
   );
 }
 

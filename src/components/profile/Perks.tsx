@@ -1,7 +1,7 @@
 import { useBadgeTier, BadgeTier } from '@/hooks/useBadgeTier';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Medal, Trophy, Shield, Crown } from 'lucide-react';
+import { Award, Sparkles, Trophy, Crown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface PerksProps {
@@ -14,48 +14,42 @@ const BADGE_CONFIG: Record<BadgeTier, {
   color: string;
   bgColor: string;
   borderColor: string;
-  glowColor: string;
   description: string;
 }> = {
   None: {
-    icon: <Medal className="w-6 h-6 text-gray-400" />,
+    icon: <Award className="w-8 h-8 text-gray-400" />,
     color: 'text-gray-600',
-    bgColor: 'bg-gray-50/50',
-    borderColor: 'border-gray-200/50',
-    glowColor: 'shadow-gray-200/0',
-    description: 'Collect NFTs from eligible collections to unlock honor badges.',
+    bgColor: 'bg-gray-50',
+    borderColor: 'border-gray-200',
+    description: 'Collect NFTs from eligible collections to unlock honor badges and perks.',
   },
   Bronze: {
-    icon: <Medal className="w-6 h-6 text-amber-600" />,
-    color: 'text-amber-700',
-    bgColor: 'bg-gradient-to-br from-amber-50 to-orange-50/50',
-    borderColor: 'border-amber-300',
-    glowColor: 'shadow-lg shadow-amber-200/50',
-    description: 'Bronze Honor Badge - Enhanced rewards',
+    icon: <Award className="w-8 h-8 text-amber-600" />,
+    color: 'text-amber-600',
+    bgColor: 'bg-amber-50',
+    borderColor: 'border-amber-200',
+    description: 'Bronze badge holder - Enhanced LP claim rewards!',
   },
   Silver: {
-    icon: <Shield className="w-6 h-6 text-slate-400" />,
-    color: 'text-slate-700',
-    bgColor: 'bg-gradient-to-br from-slate-50 to-gray-50/50',
+    icon: <Sparkles className="w-8 h-8 text-slate-500" />,
+    color: 'text-slate-600',
+    bgColor: 'bg-slate-50',
     borderColor: 'border-slate-300',
-    glowColor: 'shadow-lg shadow-slate-200/50',
-    description: 'Silver Honor Badge - Superior rewards',
+    description: 'Silver badge holder - Superior LP claim rewards!',
   },
   Gold: {
-    icon: <Trophy className="w-6 h-6 text-yellow-600" />,
-    color: 'text-yellow-700',
-    bgColor: 'bg-gradient-to-br from-yellow-50 to-amber-50/50',
-    borderColor: 'border-yellow-400',
-    glowColor: 'shadow-lg shadow-yellow-200/50',
-    description: 'Gold Honor Badge - Premium rewards',
+    icon: <Trophy className="w-8 h-8 text-yellow-500" />,
+    color: 'text-yellow-600',
+    bgColor: 'bg-yellow-50',
+    borderColor: 'border-yellow-300',
+    description: 'Gold badge holder - Premium LP claim rewards!',
   },
   Platinum: {
-    icon: <Crown className="w-6 h-6 text-purple-600" />,
-    color: 'text-purple-700',
-    bgColor: 'bg-gradient-to-br from-purple-50 to-pink-50/50',
-    borderColor: 'border-purple-400',
-    glowColor: 'shadow-xl shadow-purple-300/50',
-    description: 'Platinum Honor Badge - Elite status',
+    icon: <Crown className="w-8 h-8 text-purple-600" />,
+    color: 'text-purple-600',
+    bgColor: 'bg-purple-50',
+    borderColor: 'border-purple-300',
+    description: 'Platinum badge holder - Maximum LP claim rewards!',
   },
 };
 
@@ -80,81 +74,70 @@ export function Perks({ walletAddress, className }: PerksProps) {
   }
 
   return (
-    <Card className={cn(
-      'border-2 transition-all duration-300',
-      config.borderColor,
-      config.bgColor,
-      config.glowColor,
-      className
-    )}>
+    <Card className={cn('border-2', config.borderColor, config.bgColor, className)}>
       <CardHeader className="pb-3">
-        <div className="flex items-center gap-3">
-          <div className={cn(
-            'p-2.5 rounded-xl border-2 flex items-center justify-center',
-            config.borderColor,
-            config.bgColor
-          )}>
+        <div className="flex items-center justify-between">
+          <CardTitle className="flex items-center gap-2">
             {config.icon}
-          </div>
-          <div className="flex-1 min-w-0">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <span className={config.color}>
-                {tier === 'None' ? 'Honor Badge' : `${tier} Honor`}
-              </span>
-              {hasPerks && (
-                <Badge variant="secondary" className={cn('font-semibold text-xs', config.color, config.bgColor)}>
-                  {lpMultiplier}x LP
-                </Badge>
-              )}
-            </CardTitle>
-            <CardDescription className={cn('text-xs', config.color)}>
-              {config.description}
-            </CardDescription>
-          </div>
+            <span className={config.color}>
+              {tier === 'None' ? 'No Badge' : `${tier} Badge`}
+            </span>
+          </CardTitle>
+          {hasPerks && (
+            <Badge variant="secondary" className={cn('font-semibold', config.color)}>
+              {lpMultiplier}x LP
+            </Badge>
+          )}
         </div>
+        <CardDescription className={config.color}>
+          {config.description}
+        </CardDescription>
       </CardHeader>
       
       {hasPerks && (
-        <CardContent className="pt-0 pb-3">
-          <div className={cn(
-            'flex items-center justify-between p-2 rounded-lg',
-            config.bgColor,
-            'border',
-            config.borderColor
-          )}>
-            <div className="flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-              <span className="text-xs font-medium">Bonus LP Claims Active</span>
-            </div>
-            <span className={cn('text-xs font-bold', config.color)}>
-              +{Math.round(lpMultiplier * 5) - 5} LP/day
-            </span>
+        <CardContent className="space-y-3">
+          <div className="space-y-2">
+            <h4 className="text-sm font-semibold">Active Perks:</h4>
+            <ul className="space-y-1 text-sm">
+              <li className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-green-500" />
+                <span>
+                  Daily LP Claim Multiplier: <strong>{lpMultiplier}x</strong>
+                </span>
+              </li>
+              {tier === 'Platinum' && (
+                <>
+                  <li className="flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-green-500" />
+                    <span>Exclusive Platinum Badge Display</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-green-500" />
+                    <span>Priority Access to New Features</span>
+                  </li>
+                </>
+              )}
+            </ul>
+          </div>
+
+          <div className="pt-3 border-t">
+            <p className="text-xs text-muted-foreground">
+              Badge tier is automatically updated based on your NFT collection ownership.
+            </p>
           </div>
         </CardContent>
       )}
 
       {!hasPerks && (
-        <CardContent className="pt-0 pb-3">
-          <div className="text-xs text-muted-foreground space-y-1.5">
-            <p className="font-medium text-foreground/70">Earn badges by holding NFTs:</p>
-            <div className="grid grid-cols-2 gap-1.5">
-              <div className="flex items-center gap-1.5 text-[11px]">
-                <Medal className="w-3 h-3 text-amber-600" />
-                <span>Bronze: 2x LP</span>
-              </div>
-              <div className="flex items-center gap-1.5 text-[11px]">
-                <Shield className="w-3 h-3 text-slate-500" />
-                <span>Silver: 3x LP</span>
-              </div>
-              <div className="flex items-center gap-1.5 text-[11px]">
-                <Trophy className="w-3 h-3 text-yellow-600" />
-                <span>Gold: 4x LP</span>
-              </div>
-              <div className="flex items-center gap-1.5 text-[11px]">
-                <Crown className="w-3 h-3 text-purple-600" />
-                <span>Platinum: 5x LP</span>
-              </div>
-            </div>
+        <CardContent>
+          <div className="space-y-2 text-sm text-muted-foreground">
+            <p className="font-medium">How to earn badges:</p>
+            <ul className="space-y-1 pl-4">
+              <li>🥉 <strong>Bronze:</strong> Own NFTs from Collection A (2x LP)</li>
+              <li>🥈 <strong>Silver:</strong> Own NFTs from Collection B (3x LP)</li>
+              <li>🥇 <strong>Gold:</strong> Own NFTs from Collection C (4x LP)</li>
+              <li>👑 <strong>Platinum:</strong> Own NFTs from all three collections (5x LP)</li>
+            </ul>
           </div>
         </CardContent>
       )}
