@@ -1,4 +1,4 @@
-import { Loader2 } from "lucide-react";
+import { Loader2, BookOpen } from "lucide-react";
 import CreatorListItem from "@/components/creators/CreatorListItem";
 import { useNavigate } from "react-router-dom";
 import { useEffect } from "react";
@@ -7,6 +7,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
 import { CreatorsCarousel } from "@/components/sections/creators-carousel";
+import { Button } from "@/components/ui/button";
 
 export default function Creators() {
   const navigate = useNavigate();
@@ -37,6 +38,16 @@ export default function Creators() {
           </div>
         ) : (
           <div className="max-w-4xl mx-auto">
+            <div className="mb-6">
+              <Button 
+                variant="outline" 
+                className="w-full justify-start"
+                onClick={() => navigate('/guide')}
+              >
+                <BookOpen className="h-4 w-4 mr-2" />
+                Creator Guide - Learn How to Deploy Collections
+              </Button>
+            </div>
             <ul className="space-y-3">
               {creators.map((c) => (
                 <CreatorListItem key={c.id} creator={c} />
