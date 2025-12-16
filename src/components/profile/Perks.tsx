@@ -1,5 +1,4 @@
 import { useBadgeTier, BadgeTier } from '@/hooks/useBadgeTier';
-import { useBadgeLPClaimSystems } from '@/hooks/useBadgeLPClaims';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Medal, Trophy, Shield, Crown } from 'lucide-react';
@@ -62,19 +61,11 @@ const BADGE_CONFIG: Record<BadgeTier, {
 
 export function Perks({ walletAddress, className }: PerksProps) {
   const { tier, lpMultiplier, loading } = useBadgeTier(walletAddress);
-  const { data: claimSystems, isLoading: systemsLoading } = useBadgeLPClaimSystems();
   
-  // Check if this tier's LP claim system is enabled in admin
-  const isTierEnabled = tier !== 'None' && claimSystems?.some(
-    system => system.tier_name === tier && system.enabled
-  );
-  
-  // Only show badge if user has tier AND it's enabled in admin
-  const effectiveTier = isTierEnabled ? tier : 'None';
-  const config = BADGE_CONFIG[effectiveTier];
-  const hasPerks = effectiveTier !== 'None';
+  const config = BADGE_CONFIG[tier];
+  const hasPerks = tier !== 'None';
 
-  if (loading || systemsLoading) {
+  if (loading) {
     return (
       <Card className={cn('animate-pulse', className)}>
         <CardHeader>
@@ -108,7 +99,7 @@ export function Perks({ walletAddress, className }: PerksProps) {
           <div className="flex-1 min-w-0">
             <CardTitle className="flex items-center gap-2 text-base">
               <span className={config.color}>
-                {effectiveTier === 'None' ? 'Honor Badge' : `${effectiveTier} Honor`}
+                {tier === 'None' ? 'Honor Badge' : `${tier} Honor`}
               </span>
               {hasPerks && (
                 <Badge variant="secondary" className={cn('font-semibold text-xs', config.color, config.bgColor)}>

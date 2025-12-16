@@ -23,6 +23,3 @@ verify_jwt = false
 
 [functions.upload-folder-to-ipfs]
 verify_jwt = false
-
-[functions.award-badge-lp]
-verify_jwt = false

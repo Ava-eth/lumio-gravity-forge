@@ -26,11 +26,7 @@ async function fetchBadgeLPClaimSystems(): Promise<BadgeLPClaimSystem[]> {
   const { data, error } = await supabase.rpc('get_badge_lp_claim_systems');
   
   if (error) throw error;
-  return (data || []).map((item: any) => ({
-    ...item,
-    tier_name: item.tier_name as BadgeTier,
-    interval_type: item.interval_type as 'hours' | 'days',
-  }));
+  return data || [];
 }
 
 // Check if user can claim badge LP
@@ -55,10 +51,9 @@ async function checkBadgeLPClaimStatus(
   };
 }
 
-// Process badge LP claim via edge function (syncs with external leaderboard)
+// Process badge LP claim
 async function processBadgeLPClaim(
   walletAddress: string,
-  discordId: string,
   tierName: BadgeTier
 ): Promise<{
   success: boolean;
@@ -66,21 +61,19 @@ async function processBadgeLPClaim(
   message: string;
   next_claim_at: string | null;
 }> {
-  const { data, error } = await supabase.functions.invoke('award-badge-lp', {
-    body: {
-      wallet_address: walletAddress,
-      discord_id: discordId,
-      tier_name: tierName,
-    },
+  const { data, error } = await supabase.rpc('claim_badge_lp', {
+    p_user_address: walletAddress,
+    p_tier_name: tierName,
   });
 
   if (error) throw error;
   
+  const result = data?.[0];
   return {
-    success: data?.success ?? false,
-    points_awarded: data?.points_awarded ?? 0,
-    message: data?.message ?? 'Unknown error',
-    next_claim_at: data?.next_claim_at ?? null,
+    success: result?.success ?? false,
+    points_awarded: result?.points_awarded ?? 0,
+    message: result?.message ?? 'Unknown error',
+    next_claim_at: result?.next_claim_at ?? null,
   };
 }
 
@@ -113,25 +106,20 @@ export function useBadgeLPClaim() {
   const [claiming, setClaiming] = useState(false);
 
   const claimMutation = useMutation({
-    mutationFn: ({ walletAddress, discordId, tierName }: { 
-      walletAddress: string; 
-      discordId: string;
-      tierName: BadgeTier 
-    }) => processBadgeLPClaim(walletAddress, discordId, tierName),
+    mutationFn: ({ walletAddress, tierName }: { walletAddress: string; tierName: BadgeTier }) =>
+      processBadgeLPClaim(walletAddress, tierName),
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ 
         queryKey: ['badge-lp-claim-status', variables.walletAddress, variables.tierName] 
       });
       queryClient.invalidateQueries({ queryKey: ['badge-lp-claim-systems'] });
-      // Also invalidate leaderboard to show updated LP
-      queryClient.invalidateQueries({ queryKey: ['marketplace-leaderboard'] });
     },
   });
 
-  const claim = useCallback(async (walletAddress: string, discordId: string, tierName: BadgeTier) => {
+  const claim = useCallback(async (walletAddress: string, tierName: BadgeTier) => {
     setClaiming(true);
     try {
-      const result = await claimMutation.mutateAsync({ walletAddress, discordId, tierName });
+      const result = await claimMutation.mutateAsync({ walletAddress, tierName });
       return result;
     } finally {
       setClaiming(false);

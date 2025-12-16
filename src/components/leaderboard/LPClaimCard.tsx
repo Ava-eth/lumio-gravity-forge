@@ -134,12 +134,10 @@ function ClaimSystemButton({
 // Badge-specific bonus LP claim button
 function BadgeBonusClaimButton({
   walletAddress,
-  discordId,
   tier,
   onClaimSuccess,
 }: {
   walletAddress: string;
-  discordId: string;
   tier: 'Bronze' | 'Silver' | 'Gold' | 'Platinum';
   onClaimSuccess: () => void;
 }) {
@@ -193,7 +191,7 @@ function BadgeBonusClaimButton({
 
   const handleClaim = async () => {
     try {
-      const result = await claim(walletAddress, discordId, tier);
+      const result = await claim(walletAddress, tier);
       
       if (result.success) {
         toast({
@@ -394,11 +392,10 @@ export function LPClaimCard({ discordId, discordUsername, walletAddress, classNa
         ))}
         
         {/* Badge Bonus Claim Button */}
-        {hasBonus && walletAddress && discordId && tier !== 'None' && (
+        {hasBonus && walletAddress && tier !== 'None' && (
           <BadgeBonusClaimButton
             key={`badge-${tier}-${refreshKey}`}
             walletAddress={walletAddress}
-            discordId={discordId}
             tier={tier as 'Bronze' | 'Silver' | 'Gold' | 'Platinum'}
             onClaimSuccess={handleClaimSuccess}
           />
