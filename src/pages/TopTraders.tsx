@@ -281,11 +281,10 @@ function LeaderboardTable({
 }) {
   const [page, setPage] = useState(1);
   const pageSize = 20;
-  const totalLimit = metric === 'overall' ? 200 : 100;
   const {
     data,
     isLoading
-  } = useMarketplaceLeaderboard(metric, totalLimit);
+  } = useMarketplaceLeaderboard(metric);
   const navigate = useNavigate();
   const config = metricConfig[metric];
 
@@ -402,8 +401,7 @@ function LeaderboardTable({
 }
 export default function TopTraders() {
   const [selectedMetric, setSelectedMetric] = useState<LeaderboardMetric>('overall');
-  const totalLimit = selectedMetric === 'overall' ? 200 : 100;
-  const { data: leaderboardData } = useMarketplaceLeaderboard(selectedMetric, totalLimit);
+  const { data: leaderboardData } = useMarketplaceLeaderboard(selectedMetric);
   const { user } = useWallet();
   
   return <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
