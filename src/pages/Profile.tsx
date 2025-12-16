@@ -310,6 +310,7 @@ export default function Profile() {
   // local listings state so we can enrich/optimistically update
   const [localUserListings, setLocalUserListings] = useState<any[]>([]);
   useEffect(() => {
+    console.log('📋 Profile: userListings updated:', userListings?.length, userListings);
     setLocalUserListings(userListings ? [...userListings] : []);
   }, [userListings]);
 

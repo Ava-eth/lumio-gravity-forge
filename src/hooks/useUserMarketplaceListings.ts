@@ -39,6 +39,7 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
 
       try {
         // FIRST: Query marketplace_items directly for Lumio listings (more reliable)
+        console.log('🔎 Querying marketplace_items with seller:', walletAddress.toLowerCase());
         const { data: lumioItems, error: lumioError } = await supabase
           .from('marketplace_items')
           .select('*')
@@ -49,6 +50,9 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
           console.error('❌ Error fetching Lumio marketplace_items:', lumioError);
         } else {
           console.log(`📦 Found ${lumioItems?.length || 0} Lumio listings from marketplace_items`);
+          if (lumioItems && lumioItems.length > 0) {
+            console.log('📋 Sample listing:', lumioItems[0]);
+          }
         }
 
         // SECOND: Query external_marketplace_items for Open Market listings
