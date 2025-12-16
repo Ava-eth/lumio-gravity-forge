@@ -69,14 +69,18 @@ export default function VerificationPanel({ profileAddress }: VerificationPanelP
 
       const totalMinted = Number(firstCollection.total_minted) || 0;
       const maxSupply = Number(firstCollection.max_supply) || 0;
-      const mintPercentage = maxSupply > 0 ? Math.round((totalMinted / maxSupply) * 100) : 0;
+      
+      // Match backend logic: max_supply must be >= 10 (excludes 1/1s and small editions)
+      const isValidForVerification = maxSupply >= 10;
+      const mintPercentage = isValidForVerification ? Math.round((totalMinted / maxSupply) * 100) : 0;
 
       return { 
         mintPercentage, 
         totalMinted, 
         maxSupply, 
         hasCollection: true,
-        collectionName: firstCollection.contract_name 
+        collectionName: firstCollection.contract_name,
+        isValidForVerification
       };
     },
     enabled: !!address
@@ -92,7 +96,7 @@ export default function VerificationPanel({ profileAddress }: VerificationPanelP
       (userData.collections_deployed || 0) >= 1 &&
       userData.discord_username &&
       userData.discord_id &&
-      (mintStats?.mintPercentage || 0) >= 30;
+      (mintStats?.isValidForVerification && (mintStats?.mintPercentage || 0) >= 30);
 
     if (allRequirementsMet) {
       const pollInterval = setInterval(async () => {
@@ -207,7 +211,7 @@ export default function VerificationPanel({ profileAddress }: VerificationPanelP
       (userData.collections_deployed || 0) >= 1 &&
       userData.discord_username &&
       userData.discord_id &&
-      (mintStats?.mintPercentage || 0) >= 30;
+      (mintStats?.isValidForVerification && (mintStats?.mintPercentage || 0) >= 30);
 
     if (!allRequirementsMet) {
       toast({
@@ -297,10 +301,12 @@ export default function VerificationPanel({ profileAddress }: VerificationPanelP
     },
     {
       title: "Mint at least 30% of first collection",
-      met: (userData?.collections_deployed || 0) >= 1 && (mintStats?.mintPercentage || 0) >= 30,
+      met: (userData?.collections_deployed || 0) >= 1 && mintStats?.isValidForVerification && (mintStats?.mintPercentage || 0) >= 30,
       note: (userData?.collections_deployed || 0) >= 1
-        ? `${mintStats?.mintPercentage || 0}% minted (${mintStats?.totalMinted || 0}/${mintStats?.maxSupply || 0} NFTs)`
-        : "0/0 - Deploy a collection first"
+        ? mintStats?.maxSupply && mintStats.maxSupply < 10
+          ? `Collection too small (${mintStats.maxSupply} supply). Need max_supply ≥ 10`
+          : `${mintStats?.mintPercentage || 0}% minted (${mintStats?.totalMinted || 0}/${mintStats?.maxSupply || 0} NFTs)`
+        : "0/0 - Deploy a collection first (max_supply must be ≥ 10)"
     },
     {
       title: "Connect Discord account",
@@ -322,15 +328,19 @@ export default function VerificationPanel({ profileAddress }: VerificationPanelP
         </CardHeader>
 
         <CardContent className="space-y-5">
-          <p className="text-sm text-muted-foreground">
-            A verified account has a badge that appears next to the account name. Below are the minimum requirements to
-            apply for verification and badging. Approval is not guaranteed.
-          </p>
+          <div className="bg-lumio-surface/50 p-4 rounded-lg space-y-2 text-sm">
+            <p className="font-semibold">To Deploy Collections:</p>
+            <p className="text-muted-foreground">✓ Complete your profile</p>
+            <p className="text-muted-foreground">✓ Verify your Galxe Passport</p>
+            
+            <p className="font-semibold mt-3">To Get Verified Badge:</p>
+            <p className="text-muted-foreground">You must pass ALL checkmarks below. The verified badge appears next to your account name across the platform.</p>
+            <p className="text-muted-foreground text-xs mt-2">Note: First collection must have max_supply ≥ 10 for the mint percentage requirement (excludes 1/1s and small editions).</p>
+          </div>
 
           <p className="text-sm text-muted-foreground">
             Applying for account verification will also send any eligible collections for badge review. Creators don't
-            need to separately apply for account verification and collection badging. To be eligible to apply, your
-            account must meet the following requirements.
+            need to separately apply for account verification and collection badging.
           </p>
 
           {/* Requirements Display */}

@@ -121,6 +121,19 @@ export function CreatorVerification() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
+      {/* Requirements Overview */}
+      <Alert>
+        <Shield className="h-4 w-4" />
+        <AlertDescription className="space-y-2">
+          <p className="font-semibold">To Deploy Collections:</p>
+          <p>✓ Complete your profile (name, avatar, banner)</p>
+          <p>✓ Verify your Galxe Passport</p>
+          <p className="font-semibold mt-3">To Get Verified Badge:</p>
+          <p>You must pass ALL checkmarks below (profile, passport, deploy 1 collection, mint 30% of first collection, and connect Discord)</p>
+          <p className="text-xs mt-2 text-muted-foreground">Note: First collection must have max_supply ≥ 10 (excludes 1/1s and small editions)</p>
+        </AlertDescription>
+      </Alert>
+
       {/* Verification Status Overview */}
       <Card>
         <CardHeader>
@@ -189,7 +202,7 @@ export function CreatorVerification() {
       {/* Profile Completion */}
       <Card>
         <CardHeader>
-          <CardTitle>Complete Your Profile</CardTitle>
+          <CardTitle>Complete Your Profile (Required for Deployment)</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -281,7 +294,7 @@ export function CreatorVerification() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="text-sm text-muted-foreground">
-            <p>To become a verified creator, you need to have an active Galxe passport NFT. This helps ensure the quality and authenticity of creators on our platform.</p>
+            <p><strong>Required to deploy collections.</strong> You need an active Galxe passport NFT to create and deploy NFT collections. This also contributes to earning the verified creator badge.</p>
           </div>
           
           <div className="flex items-center gap-4">
