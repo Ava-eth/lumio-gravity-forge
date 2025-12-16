@@ -529,31 +529,44 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
 
     setIsLoading(true);
     const selectedItems = whitelistedAddresses.filter(item => selectedAddresses.has(item.id));
-    let successCount = 0;
+    const addressesToRemove = selectedItems.map(item => item.wallet_address);
 
-    for (const item of selectedItems) {
-      try {
-        await supabase.from('contract_whitelist').delete().eq('id', item.id);
-        try {
-          updateSingleWhitelist(item.wallet_address, false);
-        } catch (e) {
-          console.error('Failed blockchain sync:', e);
-        }
-        successCount++;
-      } catch (error) {
-        console.error(`Failed to remove ${item.wallet_address}:`, error);
-      }
+    try {
+      // First, delete from database
+      const idsToDelete = selectedItems.map(item => item.id);
+      const { error: dbError } = await supabase
+        .from('contract_whitelist')
+        .delete()
+        .in('id', idsToDelete);
+
+      if (dbError) throw dbError;
+
+      // Then, remove from blockchain in a SINGLE transaction using bulkUpdateWhitelist
+      toast({
+        title: 'Syncing to blockchain',
+        description: `Removing ${addressesToRemove.length} addresses in a single transaction...`,
+      });
+
+      await bulkWhitelistV2(addressesToRemove, false);
+
+      setSelectedAddresses(new Set());
+      fetchWhitelist();
+
+      toast({
+        title: 'Batch Removal Complete',
+        description: `Successfully removed ${addressesToRemove.length} address(es)`,
+      });
+    } catch (error: any) {
+      console.error('Batch removal failed:', error);
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to remove addresses',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
     }
-
-    setSelectedAddresses(new Set());
-    fetchWhitelist();
-    setIsLoading(false);
-
-    toast({
-      title: 'Batch Removal Complete',
-      description: `Removed ${successCount} of ${selectedItems.length} address(es)`,
-    });
-  }, [selectedAddresses, whitelistedAddresses, updateSingleWhitelist, fetchWhitelist, toast]);
+  }, [selectedAddresses, whitelistedAddresses, bulkWhitelistV2, fetchWhitelist, toast]);
 
   const handleExport = () => {
     const csv = whitelistedAddresses.map(item => item.wallet_address).join("\n");
