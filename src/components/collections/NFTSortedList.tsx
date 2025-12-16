@@ -473,7 +473,7 @@ export function NFTSortedList() {
                       ? `openauction-${auction.auctionId}` 
                       : `auction-${auction.collection}-${auction.tokenId.toString()}`
                     } className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4">
-                      <div className="bg-background/40 backdrop-blur-md rounded-lg p-1 border border-white/10">
+                      <div className="bg-background/40 backdrop-blur-md rounded-lg p-1 border border-border/20">
                         <AuctionCardWithTimer
                           auction={auction}
                           onBidClick={handleBidClick}
@@ -490,8 +490,8 @@ export function NFTSortedList() {
                     </CarouselItem>
                   ))}
                 </CarouselContent>
-                <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
-                <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-white/20 hover:bg-background/80" />
+                <CarouselPrevious className="left-0 bg-background/60 backdrop-blur-sm border-border/40 hover:bg-background/80" />
+                <CarouselNext className="right-0 bg-background/60 backdrop-blur-sm border-border/40 hover:bg-background/80" />
               </Carousel>
             </div>
           )}

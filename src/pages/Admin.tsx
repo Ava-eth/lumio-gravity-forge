@@ -23,7 +23,6 @@ import {
   Loader2, 
   Shield, 
   ShieldCheck, 
-  Sparkles, 
   FileText, 
   Code, 
   Users, 
@@ -42,7 +41,8 @@ import {
   DollarSign,
   Wallet,
   Diamond,
-  Star
+  Star,
+  Zap
 } from 'lucide-react';
 import { AboutUsEditorNew } from '@/components/admin/AboutUsEditorNew';
 import { LiveMintSpotlightManager } from '@/components/admin/LiveMintSpotlightManager';
@@ -126,7 +126,7 @@ export default function Admin() {
   const menuItems = [
     { id: 'dashboard' as AdminView, label: 'Dashboard', icon: LayoutDashboard },
     { id: 'projects' as AdminView, label: 'Upcoming Projects', icon: FileText },
-    { id: 'spotlight' as AdminView, label: 'Spotlight', icon: Sparkles },
+    { id: 'spotlight' as AdminView, label: 'Spotlight', icon: Zap },
     { id: 'live-mint-spotlight' as AdminView, label: 'Live Mint Spotlight', icon: Star },
     { id: 'bootcamp' as AdminView, label: 'Bootcamp', icon: GraduationCap },
     { id: 'claims' as AdminView, label: 'Reward Claims', icon: Coins },

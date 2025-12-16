@@ -825,7 +825,7 @@ export default function Profile() {
             </div>
 
             <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 sm:gap-6 -mt-20 sm:-mt-24 relative z-10 px-4">
-              <div className="w-32 h-32 sm:w-36 sm:h-36 md:w-40 md:h-40 bg-transparent border-4 border-white/20 rounded-full overflow-hidden shrink-0 shadow-xl backdrop-blur-sm">
+              <div className="w-32 h-32 sm:w-36 sm:h-36 md:w-40 md:h-40 bg-transparent border-4 border-border/40 rounded-full overflow-hidden shrink-0 shadow-xl backdrop-blur-sm">
                 {profileUser?.avatar_url ? (
                   <img src={profileUser.avatar_url} alt="Profile avatar" className="w-full h-full object-cover" />
                 ) : (

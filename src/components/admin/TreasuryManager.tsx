@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useAccount, useBalance, useReadContract, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { formatEther } from 'viem';
-import { Loader2, Wallet, ArrowDownToLine, Factory, ShoppingCart, Globe, RefreshCw, Sparkles } from 'lucide-react';
+import { Loader2, Wallet, ArrowDownToLine, Factory, ShoppingCart, Globe, RefreshCw } from 'lucide-react';
 import { 
   NFT_COLLECTION_FACTORY_CONFIG, 
   NFT_COLLECTION_FACTORY_V1_CONFIG,
@@ -331,7 +331,7 @@ export default function TreasuryManager() {
         <TreasuryCard
           title="Factory V2 (Current)"
           description="Deployment fees + Mint platform fees"
-          icon={<Sparkles className="w-6 h-6" />}
+          icon={<Factory className="w-6 h-6" />}
           contractAddress={NFT_COLLECTION_FACTORY_CONFIG.address}
           contractName="NFT Collection Factory V2"
           withdrawFunctionName="withdrawTreasury"
@@ -368,7 +368,7 @@ export default function TreasuryManager() {
         <TreasuryCard
           title="Marketplace V2"
           description="2.5% sales fees, offers, auctions"
-          icon={<Sparkles className="w-6 h-6" />}
+          icon={<ShoppingCart className="w-6 h-6" />}
           contractAddress={MARKETPLACE_V2_CONFIG.address}
           contractName="Lumio Marketplace V2"
           withdrawFunctionName="withdrawDust"
@@ -399,7 +399,6 @@ export default function TreasuryManager() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
             <div className="space-y-2">
               <h4 className="font-semibold flex items-center gap-2">
-                <Sparkles className="w-4 h-4" />
                 Factory V2 (Current)
               </h4>
               <ul className="list-disc list-inside text-muted-foreground space-y-1">
@@ -430,7 +429,6 @@ export default function TreasuryManager() {
             </div>
             <div className="space-y-2">
               <h4 className="font-semibold flex items-center gap-2">
-                <Sparkles className="w-4 h-4" />
                 Marketplace V2
               </h4>
               <ul className="list-disc list-inside text-muted-foreground space-y-1">

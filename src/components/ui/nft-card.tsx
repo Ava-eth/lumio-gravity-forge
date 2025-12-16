@@ -252,7 +252,7 @@ export function NFTCard({
               <Button
                 disabled
                 variant="outline"
-                className="w-full bg-white/10 text-white border-white/20 py-2 text-sm"
+                className="w-full bg-muted/10 border-border/40 py-2 text-sm"
                 size="sm"
               >
                 Connect Wallet

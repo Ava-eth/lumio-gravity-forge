@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Diamond, Clock, CheckCircle2, Loader2, AlertCircle, ExternalLink, Sparkles, Medal } from 'lucide-react';
+import { Diamond, Clock, CheckCircle2, Loader2, AlertCircle, ExternalLink, Medal } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -212,13 +212,14 @@ export function LPClaimCard({
             <span>Connected as</span>
             <span className="text-cyan-400">{discordUsername}</span>
             <span>• Synced with Discord</span>
-          </p>}
-        {hasBonus && <Alert className="mt-2 bg-purple-500/10 border-purple-500/30">
-            <Sparkles className="h-4 w-4 text-purple-400" />
+          </p>
+        }
+        {hasBonus && (
+          <Alert className="mt-2 bg-purple-500/10 border-purple-500/30">
             <AlertDescription className="text-purple-200 text-xs">
               Your {tier} badge grants you {lpMultiplier}x LP rewards!
             </AlertDescription>
-          </Alert>}
+          </Alert>)}
       </CardHeader>
       <CardContent className="space-y-3">
         {systems.map(system => <ClaimSystemButton key={`${system.id}-${refreshKey}`} system={system} status={statuses.get(system.id)} discordId={discordId!} lpMultiplier={lpMultiplier} onClaimSuccess={handleClaimSuccess} />)}

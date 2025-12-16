@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccount } from "wagmi";
-import { X, ChevronLeft, ChevronRight, Sparkles, Palette, TrendingUp, DollarSign, Award } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Rocket, Palette, TrendingUp, DollarSign, Award } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { Card } from "@/components/ui/card";
 
@@ -12,7 +12,7 @@ const onboardingSteps = [
   {
     title: "Welcome to Lumio Markets",
     description: "Your gateway to the next generation of NFT trading on Gravity Alpha Mainnet",
-    icon: Sparkles,
+    icon: Rocket,
     image: "https://imgur.com/EKyQF7E.png",
     content: "Discover a seamless platform where creators and collectors unite to trade, stake, and showcase digital art. Join our thriving community and start your NFT journey today.",
     highlights: [
@@ -328,12 +328,10 @@ export function OnboardingDialog() {
               {currentStep === onboardingSteps.length - 1 ? (
                 loading ? (
                   <>
-                    <Sparkles className="w-4 h-4 animate-spin" />
                     Saving...
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-4 h-4" />
                     Get Started
                   </>
                 )

@@ -126,7 +126,7 @@ export function StakingSection({ className }: StakingSectionProps) {
                   {nfts.map((nft) => (
                     <Card
                       key={nft.id}
-                      className="min-w-[240px] lg:min-w-0 snap-center lg:snap-align-none flex-shrink-0 lg:flex-shrink p-4 bg-white/5 border-white/10 hover:bg-white/10 transition-all duration-300"
+                      className="min-w-[240px] lg:min-w-0 snap-center lg:snap-align-none flex-shrink-0 lg:flex-shrink p-4 bg-muted/5 border-border/20 hover:bg-muted/10 transition-all duration-300"
                     >
                       <img src={nft.image} alt={nft.name} className="w-full h-40 object-cover rounded-lg mb-3" />
                       <h3 className="text-foreground font-semibold mb-2">{nft.name}</h3>

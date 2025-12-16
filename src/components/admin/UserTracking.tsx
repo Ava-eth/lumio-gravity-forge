@@ -9,7 +9,6 @@ import {
   RefreshCw, 
   Search,
   Package,
-  Sparkles,
   ListPlus,
   ShoppingCart,
   DollarSign,
@@ -208,7 +207,7 @@ export default function UserTracking() {
                 Collections
               </TabsTrigger>
               <TabsTrigger value="mints" className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4" />
+                <Package className="h-4 w-4" />
                 Mints
               </TabsTrigger>
               <TabsTrigger value="listings" className="flex items-center gap-2">

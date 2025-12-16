@@ -10,7 +10,7 @@ import { useBootcampClasses, useUserProgress, useUserXP, useBootcampActions } fr
 import { useWallet } from "@/hooks/useWallet";
 import BootcampSignupDialog from "@/components/bootcamp/BootcampSignupDialog";
 import FloatingVideoButton from "@/components/bootcamp/FloatingVideoButton";
-import { GraduationCap, Trophy, Calendar, Clock, PlayCircle, CheckCircle2, Sparkles, TrendingUp, Users, Palette, Rocket, Shield, Code, Heart, Zap, Gift, Award, BookOpen, Building, Megaphone, ChevronLeft, ChevronRight, Briefcase } from "lucide-react";
+import { GraduationCap, Trophy, Calendar, Clock, PlayCircle, CheckCircle2, TrendingUp, Users, Palette, Rocket, Shield, Code, Heart, Zap, Gift, Award, BookOpen, Building, Megaphone, ChevronLeft, ChevronRight, Briefcase } from "lucide-react";
 interface BootcampClass {
   id: string;
   title: string;
@@ -171,7 +171,6 @@ export function BootcampPage() {
                   </p>
                 </div>
                 <Button size="lg" onClick={() => setShowSignupDialog(true)} className="bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90">
-                  <Sparkles className="w-5 h-5 mr-2" />
                   Sign Up for Free
                 </Button>
               </div>
@@ -454,7 +453,6 @@ export function BootcampPage() {
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                   <div className="text-center">
                     <div className="text-3xl font-bold text-primary flex items-center justify-center gap-2">
-                      <Sparkles className="w-6 h-6" />
                       {xp.total_xp || 0}
                     </div>
                     <div className="text-sm text-muted-foreground mt-1">Total XP</div>
@@ -555,7 +553,6 @@ export function BootcampPage() {
                             {classItem.instructor_name}
                           </div>}
                         <div className="flex items-center gap-2 text-primary font-medium">
-                          <Sparkles className="w-4 h-4" />
                           +{classItem.xp_reward} XP
                         </div>
                       </div>
@@ -609,7 +606,6 @@ export function BootcampPage() {
                       {selectedClass.instructor_name}
                     </div>}
                   <div className="flex items-center gap-1 text-primary font-medium">
-                    <Sparkles className="w-4 h-4" />
                     Earn +{selectedClass.xp_reward} XP
                   </div>
                 </div>

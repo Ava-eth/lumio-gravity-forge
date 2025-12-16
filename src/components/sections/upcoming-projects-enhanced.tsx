@@ -318,8 +318,8 @@ export function UpcomingProjects() {
           </CarouselContent>
 
           {/* Navigation */}
-          <CarouselPrevious className="left-2 md:left-4 bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border-white/20" />
-          <CarouselNext className="right-2 md:right-4 bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border-white/20" />
+          <CarouselPrevious className="left-2 md:left-4 bg-background/60 hover:bg-background/80 backdrop-blur-md border-border/40" />
+          <CarouselNext className="right-2 md:right-4 bg-background/60 hover:bg-background/80 backdrop-blur-md border-border/40" />
         </Carousel>
       </section>
 
