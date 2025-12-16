@@ -174,19 +174,34 @@ export function useContractSync() {
           }
 
           // Insert/upsert NFT into nft_metadata
+          // CRITICAL: Don't overwrite is_listed, seller_address, marketplace_contract, price
+          // These are managed by the listing flow, not sync
+          const { data: existing } = await supabase
+            .from('nft_metadata')
+            .select('is_listed')
+            .eq('collection_address', contractAddress.toLowerCase())
+            .eq('token_id', tokenId)
+            .maybeSingle();
+          
+          const upsertData: any = {
+            collection_address: contractAddress.toLowerCase(),
+            token_id: tokenId,
+            owner_address: ownerWallet,
+            name: nftName,
+            description: nftDescription,
+            image_url: nftImage,
+            attributes: attributes,
+            last_synced_at: new Date().toISOString()
+          };
+          
+          // Only set is_listed: false for NEW entries, not updates
+          if (!existing) {
+            upsertData.is_listed = false;
+          }
+          
           const { error: insertError } = await supabase
             .from('nft_metadata')
-            .upsert({
-              collection_address: contractAddress.toLowerCase(),
-              token_id: tokenId,
-              owner_address: ownerWallet,
-              name: nftName,
-              description: nftDescription,
-              image_url: nftImage,
-              attributes: attributes,
-              is_listed: false,
-              last_synced_at: new Date().toISOString()
-            }, {
+            .upsert(upsertData, {
               onConflict: 'collection_address,token_id'
             });
 

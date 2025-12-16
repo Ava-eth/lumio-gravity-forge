@@ -101,20 +101,32 @@ export const useSyncUserNFTs = (walletAddress: string | undefined) => {
 
             // If this NFT belongs to the user, ensure it's in nft_metadata
             if (ownerWallet === walletAddress.toLowerCase()) {
+              // Check if entry exists first - don't overwrite listing status!
+              const { data: existing } = await supabase
+                .from('nft_metadata')
+                .select('is_listed')
+                .eq('collection_address', collection.contract_address.toLowerCase())
+                .eq('token_id', tokenId)
+                .maybeSingle();
+              
+              const upsertData: any = {
+                collection_address: collection.contract_address.toLowerCase(),
+                token_id: tokenId,
+                owner_address: walletAddress.toLowerCase(),
+                name: `${collection.contract_name} #${tokenId}`,
+                description: `NFT from ${collection.contract_name} collection`,
+                last_synced_at: new Date().toISOString(),
+              };
+              
+              // Only set is_listed: false for NEW entries
+              if (!existing) {
+                upsertData.is_listed = false;
+              }
+              
               // Upsert into nft_metadata
               const { error: upsertError } = await supabase
                 .from('nft_metadata')
-                .upsert(
-                  {
-                    collection_address: collection.contract_address.toLowerCase(),
-                    token_id: tokenId,
-                    owner_address: walletAddress.toLowerCase(),
-                    name: `${collection.contract_name} #${tokenId}`,
-                    description: `NFT from ${collection.contract_name} collection`,
-                    is_listed: false,
-                    last_synced_at: new Date().toISOString(),
-                  },
-                  {
+                .upsert(upsertData, {
                     onConflict: 'collection_address,token_id',
                   }
                 );
