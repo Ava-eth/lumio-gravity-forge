@@ -175,7 +175,7 @@ export default function NFTProfile() {
         .from('collection_floor_price_cache')
         .select('floor_price')
         .eq('collection_address', collectionAddress.toLowerCase())
-        .order('recorded_at', { ascending: false })
+        .order('timestamp', { ascending: false })
         .limit(1);
       
       if (cacheData && cacheData.length > 0 && cacheData[0].floor_price) {

@@ -24,6 +24,7 @@ export function useNFTLastSale(collectionAddress: string, tokenId: string | numb
         return null;
       }
 
+      // Use maybeSingle() instead of single() to avoid 406 error when no sale exists
       const { data, error } = await supabase
         .from("activities")
         .select("price, currency, created_at, buyer_address, seller_address, transaction_hash")
@@ -32,10 +33,10 @@ export function useNFTLastSale(collectionAddress: string, tokenId: string | numb
         .eq("token_id", Number(tokenId))
         .order("created_at", { ascending: false })
         .limit(1)
-        .single();
+        .maybeSingle();
 
       if (error || !data) {
-        // No sale found
+        // No sale found - this is expected for many NFTs
         return null;
       }
 
@@ -49,8 +50,10 @@ export function useNFTLastSale(collectionAddress: string, tokenId: string | numb
       };
     },
     enabled: !!collectionAddress && tokenId !== undefined && tokenId !== null,
-    staleTime: 60000, // Cache for 1 minute
+    staleTime: 300000, // Cache for 5 minutes (was 1 minute)
+    gcTime: 600000, // Keep in cache for 10 minutes
     refetchOnWindowFocus: false,
+    retry: false, // Don't retry failed requests
   });
 }
 
