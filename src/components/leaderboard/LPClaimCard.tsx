@@ -83,7 +83,7 @@ function ClaimSystemButton({
             {hasBonus ? <div className="flex items-center gap-1">
                 <span className="font-semibold text-foreground">{totalPoints} LP</span>
                 <Badge variant="outline" className="text-xs bg-purple-500/10 text-purple-400 border-purple-500/30">
-                  <Sparkles className="w-3 h-3 mr-1" />
+                  
                   +{bonusPoints} bonus
                 </Badge>
               </div> : <span className="font-semibold text-foreground">{basePoints} LP</span>}
