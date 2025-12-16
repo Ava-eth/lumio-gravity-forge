@@ -139,6 +139,11 @@ CREATE INDEX IF NOT EXISTS idx_nft_metadata_owner_collection ON nft_metadata(own
 ALTER TABLE badge_tiers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_badges ENABLE ROW LEVEL SECURITY;
 
+-- Drop existing policies if they exist
+DROP POLICY IF EXISTS "Badge tiers are publicly readable" ON badge_tiers;
+DROP POLICY IF EXISTS "User badges are publicly readable" ON user_badges;
+DROP POLICY IF EXISTS "Only service role can manage badge tiers" ON badge_tiers;
+
 -- RLS Policies: Anyone can read badge configuration and user badges
 CREATE POLICY "Badge tiers are publicly readable"
     ON badge_tiers FOR SELECT
