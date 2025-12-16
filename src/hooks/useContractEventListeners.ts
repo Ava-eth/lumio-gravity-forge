@@ -117,6 +117,8 @@ export function useContractEventListeners() {
             .update({ 
               is_listed: false,
               price: null,
+              seller_address: null,
+              marketplace_contract: null,
               updated_at: new Date().toISOString(),
             })
             .eq('collection_address', collection.toLowerCase())

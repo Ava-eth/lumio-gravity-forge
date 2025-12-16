@@ -389,6 +389,8 @@ export const useMarketplace = () => {
             owner_address: address.toLowerCase(),
             is_listed: false,
             price: null,
+            seller_address: null,
+            marketplace_contract: null,
             last_synced_at: new Date().toISOString(),
           })
           .eq('collection_address', collectionAddress.toLowerCase())
