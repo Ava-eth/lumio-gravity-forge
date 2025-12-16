@@ -43,31 +43,19 @@ export function CollectionPriorityManager() {
   const { data: collections, isLoading, refetch } = useQuery({
     queryKey: ['admin-collection-priorities'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('user_contracts')
-        .select(`
-          id,
-          contract_address,
-          contract_name,
-          display_priority,
-          is_featured,
-          deployed_at,
-          users!inner(wallet_address)
-        `)
-        .eq('is_public', true)
-        .order('display_priority', { ascending: false })
-        .order('deployed_at', { ascending: false });
+      // Use the same RPC function as the Live page for consistency
+      const { data, error } = await supabase.rpc('get_public_live_contracts');
 
       if (error) throw error;
 
       return (data || []).map(item => ({
-        id: item.id,
+        id: item.contract_id,
         contract_address: item.contract_address,
         contract_name: item.contract_name,
         display_priority: item.display_priority || 0,
         is_featured: item.is_featured || false,
         deployed_at: item.deployed_at,
-        creator_wallet: (item.users as any)?.wallet_address || 'Unknown',
+        creator_wallet: item.creator_wallet || 'Unknown',
       })) as CollectionPriority[];
     },
   });
