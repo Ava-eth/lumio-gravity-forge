@@ -408,7 +408,22 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
 
     setIsLoading(true);
     try {
-      const records = addresses.map(addr => ({
+      // Filter out duplicates - check against existing whitelisted addresses
+      const existingAddresses = new Set(whitelistedAddresses.map(item => item.wallet_address.toLowerCase()));
+      const newAddresses = addresses.filter(addr => !existingAddresses.has(addr));
+      const duplicates = addresses.filter(addr => existingAddresses.has(addr));
+
+      if (newAddresses.length === 0) {
+        toast({
+          title: 'All duplicates',
+          description: `All ${addresses.length} address(es) are already whitelisted`,
+          variant: 'destructive',
+        });
+        setIsLoading(false);
+        return;
+      }
+
+      const records = newAddresses.map(addr => ({
         contract_address: contractAddress.toLowerCase(),
         wallet_address: addr,
         added_by_wallet: address.toLowerCase(),
@@ -421,15 +436,30 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
 
       if (error) throw error;
 
-      // V2: Single transaction for all addresses using bulkUpdateWhitelist
+      // V2: Single transaction for all NEW addresses using bulkUpdateWhitelist
       toast({
         title: 'Syncing to blockchain',
-        description: `Adding ${addresses.length} addresses in a single transaction...`,
+        description: `Adding ${newAddresses.length} addresses in a single transaction...`,
       });
 
-      await bulkWhitelistV2(addresses, true);
+      await bulkWhitelistV2(newAddresses, true);
+      
       setCsvInput('');
       fetchWhitelist();
+
+      // Show summary
+      const messages = [];
+      if (newAddresses.length > 0) {
+        messages.push(`✅ Added ${newAddresses.length} address(es)`);
+      }
+      if (duplicates.length > 0) {
+        messages.push(`⚠️ Skipped ${duplicates.length} duplicate(s)`);
+      }
+
+      toast({
+        title: 'Bulk add complete',
+        description: messages.join('\n'),
+      });
     } catch (error: any) {
       console.error('Error adding bulk addresses:', error);
       toast({
@@ -437,9 +467,10 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
         description: error.message || 'Failed to add addresses to whitelist',
         variant: 'destructive',
       });
+    } finally {
       setIsLoading(false);
     }
-  }, [address, csvInput, contractAddress, toast, bulkWhitelistV2, fetchWhitelist]);
+  }, [address, csvInput, contractAddress, whitelistedAddresses, toast, bulkWhitelistV2, fetchWhitelist]);
 
   const removeAddress = useCallback(async (id: string) => {
     setIsLoading(true);
