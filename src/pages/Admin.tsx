@@ -46,12 +46,14 @@ import {
 } from 'lucide-react';
 import { AboutUsEditorNew } from '@/components/admin/AboutUsEditorNew';
 import { LiveMintSpotlightManager } from '@/components/admin/LiveMintSpotlightManager';
+import { CollectionPriorityManager } from '@/components/admin/CollectionPriorityManager';
 
 type AdminView = 
   | 'dashboard'
   | 'projects' 
   | 'spotlight'
   | 'live-mint-spotlight'
+  | 'collection-priority'
   | 'bootcamp'
   | 'claims'
   | 'lp-claims'
@@ -128,6 +130,7 @@ export default function Admin() {
     { id: 'projects' as AdminView, label: 'Upcoming Projects', icon: FileText },
     { id: 'spotlight' as AdminView, label: 'Spotlight', icon: Zap },
     { id: 'live-mint-spotlight' as AdminView, label: 'Live Mint Spotlight', icon: Star },
+    { id: 'collection-priority' as AdminView, label: 'Collection Priority', icon: BarChart3 },
     { id: 'bootcamp' as AdminView, label: 'Bootcamp', icon: GraduationCap },
     { id: 'claims' as AdminView, label: 'Reward Claims', icon: Coins },
     { id: 'lp-claims' as AdminView, label: 'LP Claims', icon: Diamond },
@@ -226,6 +229,18 @@ export default function Admin() {
         return <SpotlightManager />;
       case 'live-mint-spotlight':
         return <LiveMintSpotlightManager />;
+      case 'collection-priority':
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">Live Collections Priority</h2>
+              <p className="text-muted-foreground mt-1">
+                Control the display order of collections on the Live page. Lumio official collections should have priority 1000+.
+              </p>
+            </div>
+            <CollectionPriorityManager />
+          </div>
+        );
       case 'bootcamp':
         return <AdminBootcamp />;
       case 'claims':

@@ -29,6 +29,7 @@ export interface PublicLiveContract {
   mint_start_date?: string | null;
   mint_end_date?: string | null;
   is_featured?: boolean;
+  display_priority?: number;
 }
 
 export function usePublicLiveContracts() {
