@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useQuery, useMutation, useQueryClient } from '@tantml:parameter>
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Medal, Shield, Trophy, Crown, Loader2, Save, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -132,7 +132,7 @@ export function AdminBadgeLPClaims() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Diamond className="w-5 h-5" />
+            <Medal className="w-5 h-5 text-amber-600" />
             Badge Bonus LP Claims
           </CardTitle>
           <CardDescription>
