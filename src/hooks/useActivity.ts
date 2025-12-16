@@ -52,11 +52,8 @@ export function useActivity() {
         .single();
       
       if (!userData) {
-        console.log('🔔 No user found for address:', address);
         return [];
       }
-
-      console.log('🔔 Fetching activities for user_id:', userData.id);
 
       // Fetch activities - only select columns that exist in the table
       const { data, error } = await supabase
@@ -67,12 +64,9 @@ export function useActivity() {
         .limit(50);
       
       if (error) {
-        console.error('🔔 Error fetching activities:', error);
+        console.error('❌ Error fetching activities:', error);
         throw error;
       }
-      
-      console.log('🔔 Fetched activities:', data?.length, 'activities');
-      console.log('🔔 Sample activity:', data?.[0]);
       
       return data as Activity[];
     },
@@ -97,8 +91,6 @@ export function useActivity() {
       
       if (!userData) return 0;
 
-      console.log('🔔 Fetching unread count for user_id:', userData.id);
-
       const { count, error } = await supabase
         .from('activities')
         .select('*', { count: 'exact', head: true })
@@ -106,11 +98,10 @@ export function useActivity() {
         .eq('is_read', false);
       
       if (error) {
-        console.error('🔔 Error fetching unread count:', error);
+        console.error('❌ Error fetching unread count:', error);
         return 0;
       }
       
-      console.log('🔔 Unread count:', count);
       return count || 0;
     },
     enabled: !!address,
@@ -120,8 +111,6 @@ export function useActivity() {
   // Real-time subscription for activity updates
   useEffect(() => {
     if (!address) return;
-
-    console.log('🔴 Setting up real-time activity listener for:', address);
 
     let cleanup: (() => void) | undefined;
     let currentUserId: string | null = null;
@@ -135,7 +124,6 @@ export function useActivity() {
         .single();
       
       if (!userData) {
-        console.log('🔴 No user found for address:', address);
         return;
       }
 
@@ -144,7 +132,6 @@ export function useActivity() {
       // Subscribe to activities where this user is the actor
       // IMPORTANT: Each user gets their own unique channel to prevent cross-user notifications
       const channelName = `user-activities-${userData.id}`;
-      console.log('🔴 Subscribing to channel:', channelName);
       
       const channel = supabase
         .channel(channelName)
@@ -160,27 +147,15 @@ export function useActivity() {
           const newActivity = payload.new as any;
           
           if (newActivity.user_id !== currentUserId) {
-            console.log('🔴 BLOCKED: Received activity for wrong user:', {
-              expected: currentUserId,
-              received: newActivity.user_id,
-              type: newActivity.activity_type
-            });
             return; // Don't invalidate queries for activities that aren't ours
           }
           
-          console.log('🔴 ✅ New activity detected for current user:', userData.id, payload);
           queryClient.invalidateQueries({ queryKey: ['user-activity', address] });
           queryClient.invalidateQueries({ queryKey: ['unread-activity-count', address] });
         })
-        .subscribe((status) => {
-          console.log('🔴 Subscription status:', status);
-          if (status === 'SUBSCRIBED') {
-            console.log('✅ Successfully subscribed to user activity notifications');
-          }
-        });
+        .subscribe();
 
       cleanup = () => {
-        console.log('🔴 Cleaning up activity listener for channel:', channelName);
         supabase.removeChannel(channel);
       };
     };
@@ -191,7 +166,7 @@ export function useActivity() {
     return () => {
       if (cleanup) cleanup();
     };
-  }, [address, queryClient]);
+  }, [address]); // Remove queryClient from dependencies
 
   // Mark activity/notification as read
   const markAsRead = useMutation({

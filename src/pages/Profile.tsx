@@ -243,8 +243,6 @@ export default function Profile() {
     refetch: refreshListings,
   } = useUserMarketplaceListings(targetAddress);
 
-  console.log('🎯 Profile using targetAddress for listings:', targetAddress, 'listings:', userListings?.length);
-
   // Get deployed collections from blockchain
   const { deployedCollections } = useNFTCollectionFactory();
 
@@ -284,7 +282,8 @@ export default function Profile() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [targetAddress, refreshListings, refetchEnrichedFast]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetAddress]);
 
   // Auto-sync blockchain activities on profile load
   useEffect(() => {
@@ -312,15 +311,6 @@ export default function Profile() {
   // local listings state so we can enrich/optimistically update
   const [localUserListings, setLocalUserListings] = useState<any[]>([]);
   useEffect(() => {
-    console.log('📋 Profile: userListings updated:', userListings?.length, userListings);
-    if (userListings && userListings.length > 0) {
-      console.log('📋 Listings details:', userListings.map(l => ({
-        collection: l.collection,
-        tokenId: String(l.tokenId),
-        price: String(l.price),
-        seller: l.seller,
-      })));
-    }
     setLocalUserListings(userListings ? [...userListings] : []);
   }, [userListings]);
 
@@ -505,7 +495,7 @@ export default function Profile() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [localUserListings?.length, publicClient]);
+  }, [localUserListings?.length]);
 
   // handle delist with activity recording
   const handleDelist = async (collectionAddress: string, tokenId: bigint | number | string) => {

@@ -31,15 +31,12 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
     queryFn: async () => {
       if (!walletAddress) return { listings: [], auctions: [] };
 
-      console.log(`⚡ Fast query: Fetching user marketplace listings from database for ${walletAddress}`);
-
       const foundListings: MarketplaceListing[] = [];
       const foundAuctions: MarketplaceAuction[] = [];
       const seenKeys = new Set<string>(); // Dedupe by collection+tokenId
 
       try {
         // FIRST: Query marketplace_items directly for Lumio listings (more reliable)
-        console.log('🔎 Querying marketplace_items with seller:', walletAddress.toLowerCase());
         const { data: lumioItems, error: lumioError } = await supabase
           .from('marketplace_items')
           .select('*')
@@ -48,11 +45,6 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
 
         if (lumioError) {
           console.error('❌ Error fetching Lumio marketplace_items:', lumioError);
-        } else {
-          console.log(`📦 Found ${lumioItems?.length || 0} Lumio listings from marketplace_items`);
-          if (lumioItems && lumioItems.length > 0) {
-            console.log('📋 Sample listing:', lumioItems[0]);
-          }
         }
 
         // SECOND: Query external_marketplace_items for Open Market listings
@@ -64,8 +56,6 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
 
         if (externalError) {
           console.error('❌ Error fetching external_marketplace_items:', externalError);
-        } else {
-          console.log(`📦 Found ${externalItems?.length || 0} external listings`);
         }
 
         // Collect all collection+tokenId pairs to batch fetch metadata
@@ -178,6 +168,16 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
         }
 
         console.log(`✅ Total: ${foundListings.length} user listings and ${foundAuctions.length} user auctions`);
+        
+        // Debug: Show which NFTs were found
+        if (foundListings.length > 0) {
+          console.log('🔍 Found listings:', foundListings.map(l => ({
+            collection: l.collection,
+            tokenId: String(l.tokenId),
+            seller: l.seller,
+            price: String(l.price)
+          })));
+        }
       } catch (error) {
         console.error('Error fetching user marketplace listings:', error);
       }
