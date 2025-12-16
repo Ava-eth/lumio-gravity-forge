@@ -313,6 +313,14 @@ export default function Profile() {
   const [localUserListings, setLocalUserListings] = useState<any[]>([]);
   useEffect(() => {
     console.log('📋 Profile: userListings updated:', userListings?.length, userListings);
+    if (userListings && userListings.length > 0) {
+      console.log('📋 Listings details:', userListings.map(l => ({
+        collection: l.collection,
+        tokenId: String(l.tokenId),
+        price: String(l.price),
+        seller: l.seller,
+      })));
+    }
     setLocalUserListings(userListings ? [...userListings] : []);
   }, [userListings]);
 
