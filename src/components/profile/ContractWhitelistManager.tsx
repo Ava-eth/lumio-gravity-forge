@@ -107,22 +107,7 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
   const [selectedAddresses, setSelectedAddresses] = useState<Set<string>>(new Set());
   const [pendingBatchRemove, setPendingBatchRemove] = useState<{ count: number; addresses: string[] } | null>(null);
 
-  // ---- Effect: Handle transaction success for batch removal ----
-  useEffect(() => {
-    if (isTxSuccess && pendingBatchRemove) {
-      toast({
-        title: 'Batch Removal Complete',
-        description: `Successfully removed ${pendingBatchRemove.count} address(es) from blockchain`,
-      });
-      
-      setSelectedAddresses(new Set());
-      setPendingBatchRemove(null);
-      setIsLoading(false);
-      fetchWhitelist();
-    }
-  }, [isTxSuccess, pendingBatchRemove, toast, fetchWhitelist]);
-
-  // ---- Callbacks ----
+  // ---- Callbacks (defined before useEffect to avoid temporal dead zone) ----
   const fetchWhitelist = useCallback(async () => {
     setIsFetching(true);
     try {
@@ -145,6 +130,21 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
       setIsFetching(false);
     }
   }, [contractAddress, toast]);
+
+  // ---- Effect: Handle transaction success for batch removal ----
+  useEffect(() => {
+    if (isTxSuccess && pendingBatchRemove) {
+      toast({
+        title: 'Batch Removal Complete',
+        description: `Successfully removed ${pendingBatchRemove.count} address(es) from blockchain`,
+      });
+      
+      setSelectedAddresses(new Set());
+      setPendingBatchRemove(null);
+      setIsLoading(false);
+      fetchWhitelist();
+    }
+  }, [isTxSuccess, pendingBatchRemove, toast, fetchWhitelist]);
 
   // ---- Handler Functions ----
   // V2: True bulk whitelist - updates all addresses in ONE transaction
