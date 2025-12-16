@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Diamond, Clock, CheckCircle2, Loader2, AlertCircle, ExternalLink, Sparkles } from 'lucide-react';
+import { Diamond, Clock, CheckCircle2, Loader2, AlertCircle, ExternalLink, Sparkles, Medal } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -13,6 +13,7 @@ import {
   LPClaimStatus 
 } from '@/hooks/useLPClaims';
 import { useBadgeTier } from '@/hooks/useBadgeTier';
+import { useBadgeClaimStatus, useClaimBadgeLP, formatTimeRemaining } from '@/hooks/useBadgeLPClaims';
 import { cn } from '@/lib/utils';
 
 interface LPClaimCardProps {
@@ -272,6 +273,15 @@ export function LPClaimCard({ discordId, discordUsername, walletAddress, classNa
           />
         ))}
         
+        {/* Badge Bonus Claim Button */}
+        {walletAddress && tier && tier !== 'None' && (
+          <BadgeBonusButton 
+            walletAddress={walletAddress} 
+            tierName={tier}
+            onClaimSuccess={handleClaimSuccess}
+          />
+        )}
+        
         <div className="pt-2 flex items-center justify-center gap-1 text-xs text-muted-foreground">
           <span>Claims sync with</span>
           <a 
@@ -286,6 +296,76 @@ export function LPClaimCard({ discordId, discordUsername, walletAddress, classNa
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+// Badge Bonus Claim Button
+function BadgeBonusButton({ 
+  walletAddress, 
+  tierName,
+  onClaimSuccess 
+}: { 
+  walletAddress: string; 
+  tierName: string;
+  onClaimSuccess: () => void;
+}) {
+  const { toast } = useToast();
+  const { data: status, refetch } = useBadgeClaimStatus(walletAddress, tierName as any);
+  const { mutateAsync: claimBonus, isPending } = useClaimBadgeLP();
+
+  if (!status || !status.systemEnabled) return null;
+
+  const handleClaim = async () => {
+    try {
+      const result = await claimBonus({ walletAddress, tierName: tierName as any });
+      
+      toast({
+        title: 'Success!',
+        description: `Claimed ${result.pointsAwarded} LP badge bonus`,
+      });
+      
+      refetch();
+      onClaimSuccess();
+    } catch (error: any) {
+      toast({
+        title: 'Claim Failed',
+        description: error.message || 'Something went wrong',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  return (
+    <Button
+      onClick={handleClaim}
+      disabled={!status.canClaim || isPending}
+      className={cn(
+        'w-full h-auto py-3 transition-all',
+        status.canClaim 
+          ? 'bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700'
+          : 'bg-muted'
+      )}
+    >
+      <div className="flex items-center justify-between w-full">
+        <div className="flex items-center gap-2">
+          <Medal className="w-4 h-4" />
+          <span className="font-semibold">{tierName} Bonus</span>
+        </div>
+        {isPending ? (
+          <Loader2 className="w-4 h-4 animate-spin" />
+        ) : status.canClaim ? (
+          <Badge variant="secondary" className="gap-1">
+            <Diamond className="w-3 h-3" />
+            +{status.lpAmount} LP
+          </Badge>
+        ) : (
+          <div className="flex items-center gap-1 text-xs">
+            <Clock className="w-3 h-3" />
+            {formatTimeRemaining(status.secondsRemaining)}
+          </div>
+        )}
+      </div>
+    </Button>
   );
 }
 
