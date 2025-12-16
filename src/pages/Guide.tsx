@@ -15,10 +15,13 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Navbar } from "@/components/layout/navbar";
+import { Footer } from "@/components/layout/footer";
 
 export default function Guide() {
   return (
     <div className="min-h-screen bg-background">
+      <Navbar />
       {/* Hero Section */}
       <div className="bg-gradient-to-r from-lumio-primary/10 via-lumio-secondary/10 to-lumio-primary/10 border-b">
         <div className="container mx-auto px-4 py-16">
@@ -363,6 +366,7 @@ export default function Guide() {
           </Tabs>
         </div>
       </div>
+      <Footer />
     </div>
   );
 }
