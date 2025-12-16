@@ -753,6 +753,7 @@ export function useMarketplaceEventListener() {
                 token_id: Number(tokenId),
                 contract_address: collection.toLowerCase(),
                 seller_wallet_address: seller.toLowerCase(),
+                marketplace_contract: log.address.toLowerCase(), // V1 or V2 marketplace address
                 price: Number(formatEther(price)),
                 currency: 'G',
                 listing_type: 'fixed_price',
