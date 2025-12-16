@@ -25,7 +25,7 @@ export interface MarketplaceAuction {
 }
 
 export const useUserMarketplaceListings = (walletAddress?: string) => {
-  // Use database-first approach via enhanced view
+  // Use database-first approach - query marketplace_items directly + batch metadata fetch
   const { data: queryData, isLoading, refetch } = useQuery({
     queryKey: ['user-marketplace-listings', walletAddress?.toLowerCase()],
     queryFn: async () => {
@@ -35,83 +35,145 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
 
       const foundListings: MarketplaceListing[] = [];
       const foundAuctions: MarketplaceAuction[] = [];
+      const seenKeys = new Set<string>(); // Dedupe by collection+tokenId
 
       try {
-        // Query enhanced view for user's active listings (both marketplaces)
-        const { data: viewData, error: viewError } = await supabase
-          .from('nft_enriched_view' as any)
+        // FIRST: Query marketplace_items directly for Lumio listings (more reliable)
+        const { data: lumioItems, error: lumioError } = await supabase
+          .from('marketplace_items')
           .select('*')
-          .eq('has_active_listing', true)
-          .or(`lumio_seller_address.eq.${walletAddress.toLowerCase()},external_seller_address.eq.${walletAddress.toLowerCase()}`);
+          .ilike('seller_wallet_address', walletAddress.toLowerCase())
+          .eq('is_active', true);
 
-        if (viewError) {
-          console.error('❌ Error fetching user listings from view:', viewError);
-          throw viewError;
+        if (lumioError) {
+          console.error('❌ Error fetching Lumio marketplace_items:', lumioError);
+        } else {
+          console.log(`📦 Found ${lumioItems?.length || 0} Lumio listings from marketplace_items`);
         }
 
-        console.log(`📦 Found ${viewData?.length || 0} user listings from view`);
+        // SECOND: Query external_marketplace_items for Open Market listings
+        const { data: externalItems, error: externalError } = await supabase
+          .from('external_marketplace_items')
+          .select('*')
+          .ilike('seller_address', walletAddress.toLowerCase())
+          .eq('is_active', true);
 
-        // Convert view data to MarketplaceListing format
-        for (const item of (viewData as any[] || [])) {
-          // Check Lumio marketplace
-          if (item.lumio_is_active && item.lumio_seller_address?.toLowerCase() === walletAddress.toLowerCase()) {
-            foundListings.push({
-              collection: item.collection_address,
-              tokenId: BigInt(item.token_id),
-              seller: item.lumio_seller_address,
-              price: BigInt(item.lumio_marketplace_price || 0),
-              active: true,
-              isPrivate: false,
-              metadata: {
-                name: item.name,
-                description: item.description,
-                image: item.image_url,
-                attributes: item.attributes,
-              },
+        if (externalError) {
+          console.error('❌ Error fetching external_marketplace_items:', externalError);
+        } else {
+          console.log(`📦 Found ${externalItems?.length || 0} external listings`);
+        }
+
+        // Collect all collection+tokenId pairs to batch fetch metadata
+        const metadataQueries: Array<{ collection: string; tokenId: number }> = [];
+        
+        for (const item of (lumioItems || [])) {
+          if (item.contract_address && item.token_id != null) {
+            metadataQueries.push({
+              collection: item.contract_address.toLowerCase(),
+              tokenId: item.token_id,
             });
           }
-
-          // Check external marketplace
-          if (item.external_is_active && item.external_seller_address?.toLowerCase() === walletAddress.toLowerCase()) {
-            foundListings.push({
-              collection: item.collection_address,
-              tokenId: BigInt(item.token_id),
-              seller: item.external_seller_address,
-              price: BigInt(item.external_marketplace_price || 0),
-              active: true,
-              isPrivate: false,
-              metadata: {
-                name: item.name,
-                description: item.description,
-                image: item.image_url,
-                attributes: item.attributes,
-              },
+        }
+        
+        for (const item of (externalItems || [])) {
+          if (item.collection_address && item.token_id != null) {
+            metadataQueries.push({
+              collection: item.collection_address.toLowerCase(),
+              tokenId: parseInt(item.token_id),
             });
           }
+        }
 
-          // Check for auctions (external marketplace only for now)
-          if (item.external_listing_type === 'auction' && item.external_is_active && item.external_seller_address?.toLowerCase() === walletAddress.toLowerCase()) {
+        // Batch fetch all metadata
+        const metadataMap = new Map<string, any>();
+        if (metadataQueries.length > 0) {
+          // Build OR filter for batch query
+          const { data: metaList } = await supabase
+            .from('nft_metadata')
+            .select('collection_address, token_id, name, description, image_url, attributes')
+            .or(metadataQueries.map(q => `and(collection_address.eq.${q.collection},token_id.eq.${q.tokenId})`).join(','));
+          
+          for (const m of (metaList || [])) {
+            const key = `${m.collection_address?.toLowerCase()}-${m.token_id}`;
+            metadataMap.set(key, {
+              name: m.name,
+              description: m.description,
+              image: m.image_url,
+              attributes: m.attributes,
+            });
+          }
+        }
+
+        // Process Lumio items
+        for (const item of (lumioItems || [])) {
+          const key = `${item.contract_address?.toLowerCase()}-${item.token_id}`;
+          if (seenKeys.has(key)) continue;
+          seenKeys.add(key);
+          
+          const metadata = metadataMap.get(key) || null;
+          
+          if (item.listing_type === 'auction') {
+            foundAuctions.push({
+              collection: item.contract_address,
+              tokenId: BigInt(item.token_id || 0),
+              seller: item.seller_wallet_address,
+              minBid: BigInt(Math.floor((item.start_price || item.price || 0) * 1e18)),
+              highestBid: BigInt(Math.floor((item.highest_bid || 0) * 1e18)),
+              highestBidder: item.highest_bidder_wallet || '',
+              endTime: BigInt(item.auction_end_time ? new Date(item.auction_end_time).getTime() / 1000 : 0),
+              active: true,
+              isPrivate: false,
+              metadata,
+            });
+          } else {
+            foundListings.push({
+              collection: item.contract_address,
+              tokenId: BigInt(item.token_id || 0),
+              seller: item.seller_wallet_address,
+              price: BigInt(Math.floor((item.price || 0) * 1e18)), // Convert to wei
+              active: true,
+              isPrivate: false,
+              metadata,
+            });
+          }
+        }
+
+        // Process external items
+        for (const item of (externalItems || [])) {
+          const key = `${item.collection_address?.toLowerCase()}-${item.token_id}`;
+          if (seenKeys.has(key)) continue;
+          seenKeys.add(key);
+          
+          const metadata = metadataMap.get(key) || null;
+          
+          if (item.listing_type === 'auction') {
             foundAuctions.push({
               collection: item.collection_address,
-              tokenId: BigInt(item.token_id),
-              seller: item.external_seller_address,
-              minBid: BigInt(item.external_marketplace_price || 0),
-              highestBid: 0n, // Not stored in view
+              tokenId: BigInt(item.token_id || 0),
+              seller: item.seller_address,
+              minBid: BigInt(item.price || 0),
+              highestBid: 0n,
               highestBidder: '',
-              endTime: 0n, // Not stored in view
+              endTime: 0n,
               active: true,
               isPrivate: false,
-              metadata: {
-                name: item.name,
-                description: item.description,
-                image: item.image_url,
-                attributes: item.attributes,
-              },
+              metadata,
+            });
+          } else {
+            foundListings.push({
+              collection: item.collection_address,
+              tokenId: BigInt(item.token_id || 0),
+              seller: item.seller_address,
+              price: BigInt(item.price || 0),
+              active: true,
+              isPrivate: false,
+              metadata,
             });
           }
         }
 
-        console.log(`✅ Found ${foundListings.length} user listings and ${foundAuctions.length} user auctions`);
+        console.log(`✅ Total: ${foundListings.length} user listings and ${foundAuctions.length} user auctions`);
       } catch (error) {
         console.error('Error fetching user marketplace listings:', error);
       }

@@ -1006,21 +1006,39 @@ export default function Profile() {
                   <h3 className="text-xl sm:text-2xl font-bold mb-2">Available for Purchase</h3>
                   <p className="text-muted-foreground">NFTs currently listed on the marketplace</p>
                 </div>
-                {localUserListings && localUserListings.length > 0 ? (
+                {localUserListings && localUserListings.filter((listing) => listing?.collection && listing?.tokenId !== undefined).length > 0 ? (
                   <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
                     {localUserListings
-                      .filter((listing) => listing?.nft)
-                      .map((listing) => (
-                        <ProfileNFTCard
-                          key={`listing-${listing.nft_id}-${listing.listing_id}`}
-                          nft={listing.nft}
-                          showActions={false}
-                          onUpdate={async () => {
-                            await refetchNFTs();
-                            await refreshListings();
-                          }}
-                        />
-                      ))}
+                      .filter((listing) => listing?.collection && listing?.tokenId !== undefined)
+                      .map((listing: any, idx: number) => {
+                        const meta = (listing.metadata ?? {}) as any;
+                        const priceG = listing.price ? (Number(listing.price) / 1e18).toFixed(4) : "0.0000";
+                        const nftForCard = {
+                          id: `${listing.collection}-${String(listing.tokenId)}`,
+                          name: meta.name || `NFT #${String(listing.tokenId)}`,
+                          description: meta.description || null,
+                          image_url: meta.image || meta.image_url || null,
+                          token_id: typeof listing.tokenId === "bigint" ? Number(listing.tokenId) : Number(listing.tokenId),
+                          contract_address: listing.collection,
+                          owner_id: profileUser?.id || "",
+                          creator_id: profileUser?.id || "",
+                          attributes: meta.attributes || null,
+                          price: priceG,
+                          is_listed: true,
+                          created_at: new Date().toISOString(),
+                        };
+                        return (
+                          <ProfileNFTCard
+                            key={`listing-${listing.collection}-${String(listing.tokenId)}-${idx}`}
+                            nft={nftForCard}
+                            showActions={false}
+                            onUpdate={async () => {
+                              await refetchNFTs();
+                              await refreshListings();
+                            }}
+                          />
+                        );
+                      })}
                   </div>
                 ) : (
                   <div className="text-center py-16 sm:py-20">
