@@ -268,6 +268,7 @@ Deno.serve(async (req) => {
           price: Number(formatEther(price)),
           listing_type: 'fixed_price',
           seller_wallet_address: seller.toLowerCase(),
+          marketplace_contract: MARKETPLACE_V1_ADDRESS.toLowerCase(),
           is_active: true,
           updated_at: new Date().toISOString(),
         }, {
@@ -429,6 +430,7 @@ Deno.serve(async (req) => {
           price: Number(formatEther(price)),
           listing_type: 'fixed_price',
           seller_wallet_address: seller.toLowerCase(),
+          marketplace_contract: MARKETPLACE_V2_ADDRESS.toLowerCase(),
           is_active: true,
           updated_at: new Date().toISOString(),
         }, {
