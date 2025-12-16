@@ -6,7 +6,7 @@ import { CheckCircle, XCircle, Loader2 } from "lucide-react";
 import { useAccount } from "wagmi";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { useQuery, useQueryClient } from "@tantml:react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import VerifiedBadge from "@/components/ui/verified-badge";
 import { useUserData } from "@/hooks/useUserData";
 
