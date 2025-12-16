@@ -1,16 +1,18 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useWallet } from '@/hooks/useWallet';
-import { Trash2, Upload, UserPlus, Loader2, Shield, FileUp, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Trash2, Upload, UserPlus, Loader2, Shield, FileUp, AlertCircle, CheckCircle2, Search, Copy, Download } from 'lucide-react';
 import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { NFT_COLLECTION_ABI } from '@/config/contracts';
+import { isAddress, getAddress } from 'viem';
 
 // =============================================
 // NOTE: Multicall3 CANNOT be used for owner-restricted functions!
@@ -101,6 +103,8 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
   const [csvPreview, setCsvPreview] = useState<CSVPreview | null>(null);
   const [csvFileName, setCsvFileName] = useState('');
   const [bulkProgress, setBulkProgress] = useState({ current: 0, total: 0, synced: 0, failed: 0 });
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedAddresses, setSelectedAddresses] = useState<Set<string>>(new Set());
 
   // ---- Callbacks ----
   const fetchWhitelist = useCallback(async () => {
@@ -482,15 +486,147 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
     }
   }, [whitelistedAddresses, toast, updateSingleWhitelist, fetchWhitelist]);
 
+  // New helper functions for enhanced features
+  const validateAndFormatAddress = (addr: string): { valid: boolean; checksummed?: string; error?: string; isDuplicate?: boolean } => {
+    if (!addr) return { valid: false, error: "Address is required" };
+    if (!isAddress(addr)) return { valid: false, error: "Invalid Ethereum address format" };
+    
+    try {
+      const checksummed = getAddress(addr);
+      const isDuplicate = whitelistedAddresses.some(item => item.wallet_address.toLowerCase() === checksummed.toLowerCase());
+      return { valid: true, checksummed, isDuplicate };
+    } catch (error) {
+      return { valid: false, error: "Invalid checksum" };
+    }
+  };
+
+  const toggleAddressSelection = (id: string) => {
+    setSelectedAddresses(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(id)) newSet.delete(id);
+      else newSet.add(id);
+      return newSet;
+    });
+  };
+
+  const handleSelectAll = () => {
+    if (selectedAddresses.size === filteredAddresses.length && filteredAddresses.length > 0) {
+      setSelectedAddresses(new Set());
+    } else {
+      setSelectedAddresses(new Set(filteredAddresses.map(item => item.id)));
+    }
+  };
+
+  const handleBatchRemove = useCallback(async () => {
+    if (selectedAddresses.size === 0) {
+      toast({
+        title: 'No Selection',
+        description: 'Please select addresses to remove',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    const selectedItems = whitelistedAddresses.filter(item => selectedAddresses.has(item.id));
+    let successCount = 0;
+
+    for (const item of selectedItems) {
+      try {
+        await supabase.from('contract_whitelist').delete().eq('id', item.id);
+        try {
+          updateSingleWhitelist(item.wallet_address, false);
+        } catch (e) {
+          console.error('Failed blockchain sync:', e);
+        }
+        successCount++;
+      } catch (error) {
+        console.error(`Failed to remove ${item.wallet_address}:`, error);
+      }
+    }
+
+    setSelectedAddresses(new Set());
+    fetchWhitelist();
+    setIsLoading(false);
+
+    toast({
+      title: 'Batch Removal Complete',
+      description: `Removed ${successCount} of ${selectedItems.length} address(es)`,
+    });
+  }, [selectedAddresses, whitelistedAddresses, updateSingleWhitelist, fetchWhitelist, toast]);
+
+  const handleExport = () => {
+    const csv = whitelistedAddresses.map(item => item.wallet_address).join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `whitelist-${contractAddress.slice(0, 8)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+
+    toast({
+      title: "Export Complete",
+      description: `Exported ${whitelistedAddresses.length} address(es)`,
+    });
+  };
+
+  const handleCopyAll = () => {
+    const addresses = whitelistedAddresses.map(item => item.wallet_address).join("\n");
+    navigator.clipboard.writeText(addresses);
+    toast({
+      title: "Copied",
+      description: `Copied ${whitelistedAddresses.length} address(es) to clipboard`,
+    });
+  };
+
+  // Filter addresses by search query
+  const filteredAddresses = useMemo(() => {
+    if (!searchQuery) return whitelistedAddresses;
+    const query = searchQuery.toLowerCase();
+    return whitelistedAddresses.filter(item => 
+      item.wallet_address.toLowerCase().includes(query)
+    );
+  }, [whitelistedAddresses, searchQuery]);
+
+  // Check for duplicate when adding single address
+  const addressValidation = useMemo(() => {
+    if (!whitelistAddress) return null;
+    return validateAndFormatAddress(whitelistAddress);
+  }, [whitelistAddress, whitelistedAddresses]);
+
   // ---- Render ----
   return (
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Shield className="w-5 h-5" />
-            Whitelist Management: {contractName}
-          </CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <Shield className="w-5 h-5" />
+              Whitelist Management: {contractName}
+              <Badge variant="secondary">{whitelistedAddresses.length} address(es)</Badge>
+            </CardTitle>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleCopyAll}
+                disabled={whitelistedAddresses.length === 0}
+              >
+                <Copy className="w-4 h-4 mr-2" />
+                Copy All
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleExport}
+                disabled={whitelistedAddresses.length === 0}
+              >
+                <Download className="w-4 h-4 mr-2" />
+                Export CSV
+              </Button>
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Add Single Address */}
@@ -503,11 +639,23 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
                 onChange={(e) => setWhitelistAddress(e.target.value)}
                 disabled={isLoading}
               />
-              <Button onClick={addWhitelistAddress} disabled={isLoading}>
+              <Button onClick={addWhitelistAddress} disabled={isLoading || !whitelistAddress || addressValidation?.isDuplicate || !addressValidation?.valid}>
                 {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
                 Add
               </Button>
             </div>
+            {addressValidation && !addressValidation.valid && (
+              <div className="flex items-center gap-2 text-sm text-destructive">
+                <AlertCircle className="w-4 h-4" />
+                {addressValidation.error}
+              </div>
+            )}
+            {addressValidation?.isDuplicate && (
+              <div className="flex items-center gap-2 text-sm text-amber-600">
+                <AlertCircle className="w-4 h-4" />
+                This address is already whitelisted
+              </div>
+            )}
           </div>
 
           {/* CSV File Upload */}
@@ -629,44 +777,90 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
           </div>
 
           {/* View Whitelist */}
-          <div className="space-y-2">
+          <div className="space-y-3">
             <div className="flex items-center justify-between">
               <Label>Whitelisted Addresses</Label>
-              <Button variant="outline" size="sm" onClick={fetchWhitelist} disabled={isFetching}>
-                {isFetching ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Refresh'}
-              </Button>
+              <div className="flex gap-2">
+                {selectedAddresses.size > 0 && (
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={handleBatchRemove}
+                    disabled={isLoading}
+                  >
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    Remove Selected ({selectedAddresses.size})
+                  </Button>
+                )}
+                <Button variant="outline" size="sm" onClick={fetchWhitelist} disabled={isFetching}>
+                  {isFetching ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Refresh'}
+                </Button>
+              </div>
+            </div>
+
+            {/* Search */}
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Search addresses..."
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                className="pl-10"
+              />
             </div>
             
             {whitelistedAddresses.length === 0 ? (
               <p className="text-sm text-muted-foreground text-center py-4">
                 No addresses whitelisted yet
               </p>
+            ) : filteredAddresses.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <Search className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                <p>No addresses match your search</p>
+              </div>
             ) : (
-              <div className="border rounded-lg divide-y max-h-64 overflow-y-auto">
-                {whitelistedAddresses.map((item) => (
-                  <div key={item.id} className="flex items-center justify-between p-3">
-                    <div className="flex-1">
-                      <code className="text-sm">{item.wallet_address}</code>
-                      <p className="text-xs text-muted-foreground">
-                        Added: {new Date(item.created_at).toLocaleDateString()}
-                      </p>
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 p-2 border-b">
+                  <Checkbox
+                    checked={selectedAddresses.size === filteredAddresses.length && filteredAddresses.length > 0}
+                    onCheckedChange={handleSelectAll}
+                  />
+                  <span className="text-sm font-medium">
+                    Select All ({filteredAddresses.length})
+                  </span>
+                </div>
+
+                <div className="border rounded-lg divide-y max-h-96 overflow-y-auto">
+                  {filteredAddresses.map((item) => (
+                    <div key={item.id} className="flex items-center gap-2 p-3 hover:bg-accent transition-colors">
+                      <Checkbox
+                        checked={selectedAddresses.has(item.id)}
+                        onCheckedChange={() => toggleAddressSelection(item.id)}
+                      />
+                      <div className="flex-1">
+                        <code className="text-sm">{item.wallet_address}</code>
+                        <p className="text-xs text-muted-foreground">
+                          Added: {new Date(item.created_at).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => removeAddress(item.id)}
+                        disabled={isLoading}
+                      >
+                        <Trash2 className="w-4 h-4 text-destructive" />
+                      </Button>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => removeAddress(item.id)}
-                      disabled={isLoading}
-                    >
-                      <Trash2 className="w-4 h-4 text-destructive" />
-                    </Button>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             )}
             
             {whitelistedAddresses.length > 0 && (
               <Badge variant="secondary" className="mt-2">
                 Total: {whitelistedAddresses.length} addresses
+                {searchQuery && ` (${filteredAddresses.length} shown)`}
               </Badge>
             )}
           </div>
