@@ -172,6 +172,72 @@ export type Database = {
         }
         Relationships: []
       }
+      badge_lp_claim_cooldowns: {
+        Row: {
+          created_at: string | null
+          id: string
+          last_claim_at: string
+          next_claim_at: string
+          tier_name: string
+          updated_at: string | null
+          user_address: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          last_claim_at?: string
+          next_claim_at: string
+          tier_name: string
+          updated_at?: string | null
+          user_address: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          last_claim_at?: string
+          next_claim_at?: string
+          tier_name?: string
+          updated_at?: string | null
+          user_address?: string
+        }
+        Relationships: []
+      }
+      badge_lp_claim_systems: {
+        Row: {
+          button_text: string
+          created_at: string | null
+          enabled: boolean | null
+          id: number
+          interval_type: string
+          interval_value: number
+          points_amount: number
+          tier_name: string
+          updated_at: string | null
+        }
+        Insert: {
+          button_text?: string
+          created_at?: string | null
+          enabled?: boolean | null
+          id?: number
+          interval_type: string
+          interval_value: number
+          points_amount: number
+          tier_name: string
+          updated_at?: string | null
+        }
+        Update: {
+          button_text?: string
+          created_at?: string | null
+          enabled?: boolean | null
+          id?: number
+          interval_type?: string
+          interval_value?: number
+          points_amount?: number
+          tier_name?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       badge_tiers: {
         Row: {
           collection_address: string
@@ -2227,6 +2293,16 @@ export type Database = {
           tier_name: string
         }[]
       }
+      can_claim_badge_lp: {
+        Args: { p_tier_name: string; p_user_address: string }
+        Returns: {
+          can_claim: boolean
+          cooldown_active: boolean
+          last_claimed_at: string
+          next_claim_at: string
+          time_remaining_ms: number
+        }[]
+      }
       can_view_user_profile: {
         Args: { target_user_id: string; viewer_wallet: string }
         Returns: boolean
@@ -2242,6 +2318,15 @@ export type Database = {
       check_profile_completion: {
         Args: { user_row: Database["public"]["Tables"]["users"]["Row"] }
         Returns: boolean
+      }
+      claim_badge_lp: {
+        Args: { p_tier_name: string; p_user_address: string }
+        Returns: {
+          message: string
+          next_claim_at: string
+          points_awarded: number
+          success: boolean
+        }[]
       }
       cleanup_duplicate_activities: {
         Args: never
@@ -2286,6 +2371,18 @@ export type Database = {
           seller_wallet: string
           token_id: number
           total_bids: number
+        }[]
+      }
+      get_badge_lp_claim_systems: {
+        Args: never
+        Returns: {
+          button_text: string
+          enabled: boolean
+          id: number
+          interval_type: string
+          interval_value: number
+          points_amount: number
+          tier_name: string
         }[]
       }
       get_bootcamp_signups: {
