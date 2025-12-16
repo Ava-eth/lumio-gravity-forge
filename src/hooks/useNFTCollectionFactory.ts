@@ -52,14 +52,6 @@ export const useNFTCollectionFactory = () => {
   const TOTAL_DEPLOYMENT_FEE = (deploymentFeeData && collectionFeeData) 
     ? (deploymentFeeData as bigint) + (collectionFeeData as bigint)
     : parseEther('1500'); // Fallback to 1500G in wei
-  
-  // Debug: Log fee values
-  console.log('📊 Factory Fee Debug:', {
-    deploymentFeeData: deploymentFeeData?.toString(),
-    collectionFeeData: collectionFeeData?.toString(),
-    totalFee: TOTAL_DEPLOYMENT_FEE.toString(),
-    totalFeeInG: formatEther(TOTAL_DEPLOYMENT_FEE),
-  });
 
   // Read user's deployed collections
   const { data: deployedCollections } = useReadContract({

@@ -18,8 +18,6 @@ export function NotificationBell() {
   const { activities = [], isLoading, unreadCount, markAsRead, markAllAsRead } = useActivity();
   const navigate = useNavigate();
 
-  console.log('🔔 NotificationBell render - activities:', activities.length, 'unread:', unreadCount);
-
   const handleNotificationClick = (activity: any) => {
     console.log('🔔 Notification clicked:', activity.id, 'is_read:', activity.is_read);
     
