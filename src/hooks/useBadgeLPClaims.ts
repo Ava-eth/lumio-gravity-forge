@@ -89,7 +89,8 @@ export function useBadgeLPClaimSystems() {
   return useQuery({
     queryKey: ['badge-lp-claim-systems'],
     queryFn: fetchBadgeLPClaimSystems,
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 0, // Always fetch fresh data for admin panel
+    refetchOnWindowFocus: true,
   });
 }
 
