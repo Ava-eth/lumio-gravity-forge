@@ -22,7 +22,8 @@ import {
   Plus,
   Rocket,
   GraduationCap,
-  Trophy
+  Trophy,
+  BookOpen
 } from "lucide-react";
 import {
   Sheet,
@@ -128,6 +129,15 @@ export function MobileMenu() {
             >
               <Rocket className="w-4 h-4 mr-3" />
               Live
+            </Button>
+
+            <Button
+              variant="ghost"
+              className="w-full justify-start"
+              onClick={() => handleNavigate('/guide')}
+            >
+              <BookOpen className="w-4 h-4 mr-3" />
+              Creator Guide
             </Button>
 
             <Button

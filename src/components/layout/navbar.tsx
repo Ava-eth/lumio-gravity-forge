@@ -68,6 +68,9 @@ export function Navbar() {
                     <NavigationMenuContent>
                       <div className="w-56 p-2 bg-background border border-border shadow-lg z-[60]">
                         <div className="grid gap-1">
+                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface" asChild>
+                            <Link to="/guide">Creator Guide</Link>
+                          </Button>
                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface" onClick={() => setIsTokenDeployerOpen(true)}>
                             Token Deployer
                           </Button>

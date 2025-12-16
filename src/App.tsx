@@ -31,6 +31,7 @@ import OpenMarketTest from "./pages/OpenMarketTest";
 import Staking from "./pages/Staking";
 import MarketplaceListenerDebug from "./pages/MarketplaceListenerDebug";
 import TopTraders from "./pages/TopTraders";
+import Guide from "./pages/Guide";
 
 // Set to true to enable maintenance mode
 const MAINTENANCE_MODE = false;
@@ -83,6 +84,7 @@ const App = () => {
               <Route path="/collection/:collectionAddress" element={<CollectionProfile />} />
               <Route path="/following" element={<Following />} />
               <Route path="/bootcamp" element={<BootcampPage />} />
+              <Route path="/guide" element={<Guide />} />
               <Route path="/staking" element={<Staking />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/contact" element={<Contact />} />
