@@ -747,14 +747,7 @@ export function useMarketplaceEventListener() {
             }
 
             // Directly insert into marketplace_items (bypass trigger bug)
-            console.log('🔧 [DEBUG] useMarketplaceEventListener upserting marketplace_items with:', {
-              seller_wallet_address: seller.toLowerCase(),
-              marketplace_contract: log.address.toLowerCase(),
-              collection: collection.toLowerCase(),
-              tokenId: Number(tokenId),
-            });
-            
-            const { data: upsertResult, error: marketplaceError } = await supabase
+            const { error: marketplaceError } = await supabase
               .from('marketplace_items')
               .upsert([{
                 token_id: Number(tokenId),
@@ -769,13 +762,12 @@ export function useMarketplaceEventListener() {
               }], {
                 onConflict: 'token_id,contract_address',
                 ignoreDuplicates: false,
-              })
-              .select();
+              });
 
             if (marketplaceError) {
               console.error(`❌ Error updating marketplace_items:`, marketplaceError);
             } else {
-              console.log(`✅ Updated marketplace_items directly:`, upsertResult);
+              console.log(`✅ Updated marketplace_items directly`);
             }
 
             // Record activity (with deduplication)

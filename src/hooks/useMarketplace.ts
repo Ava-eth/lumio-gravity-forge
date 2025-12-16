@@ -91,14 +91,7 @@ export const useMarketplace = () => {
       // CRITICAL: Set seller_address to current owner (YOU) before changing owner_address to contract
       // This ensures the trigger can track who the actual seller is
       // Also record marketplace_contract for V1/V2 delist detection
-      console.log('🔧 [DEBUG] useMarketplace.listNFT updating nft_metadata with:', {
-        seller_address: address?.toLowerCase(),
-        owner_address: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(),
-        collection_address: collectionAddress.toLowerCase(),
-        token_id: Number(tokenId),
-      });
-      
-      const { data: updateResult, error: updateError } = await supabase
+      await supabase
         .from('nft_metadata')
         .update({ 
           seller_address: address?.toLowerCase(), // ← Store seller FIRST
@@ -110,13 +103,6 @@ export const useMarketplace = () => {
         })
         .eq('collection_address', collectionAddress.toLowerCase())
         .eq('token_id', Number(tokenId))
-        .select();
-      
-      if (updateError) {
-        console.error('❌ [DEBUG] nft_metadata update FAILED:', updateError);
-      } else {
-        console.log('✅ [DEBUG] nft_metadata update result:', updateResult);
-      }
       
       // Invalidate all caches to trigger refresh
       if (address) {
