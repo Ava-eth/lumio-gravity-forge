@@ -6,9 +6,10 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Settings, Coins, Users, Download, UserPlus, DollarSign, Loader2 } from "lucide-react";
+import { Settings, Coins, Download, UserPlus, DollarSign, Loader2 } from "lucide-react";
 import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useWallet } from "@/hooks/useWallet";
+import { WhitelistManager } from "./WhitelistManager";
 interface CollectionAdminPanelProps {
   collectionAddress: string;
   collectionName: string;
@@ -23,7 +24,6 @@ export function CollectionAdminPanel({
   const [mintToAddress, setMintToAddress] = useState("");
   const [mintAmount, setMintAmount] = useState(1);
   const [newPrice, setNewPrice] = useState("");
-  const [whitelistAddress, setWhitelistAddress] = useState("");
   const {
     mintPrice,
     maxSupply,
@@ -64,26 +64,6 @@ export function CollectionAdminPanel({
         newPrice
       });
       setNewPrice("");
-    }
-  };
-  const handleAddToWhitelist = () => {
-    if (whitelistAddress) {
-      updateWhitelist({
-        collectionAddress,
-        account: whitelistAddress,
-        allowed: true
-      });
-      setWhitelistAddress("");
-    }
-  };
-  const handleRemoveFromWhitelist = () => {
-    if (whitelistAddress) {
-      updateWhitelist({
-        collectionAddress,
-        account: whitelistAddress,
-        allowed: false
-      });
-      setWhitelistAddress("");
     }
   };
   const handleWithdraw = () => {
@@ -188,27 +168,12 @@ export function CollectionAdminPanel({
 
         <Separator />
 
-        {/* Whitelist Management */}
-        <div className="space-y-4">
-          <h3 className="font-semibold flex items-center gap-2">
-            <Users className="w-4 h-4" />
-            Whitelist Management
-          </h3>
-          
-          <div className="space-y-2">
-            <Label>Address</Label>
-            <Input placeholder="0x..." value={whitelistAddress} onChange={e => setWhitelistAddress(e.target.value)} />
-          </div>
-          
-          <div className="flex gap-2">
-            <Button onClick={handleAddToWhitelist} disabled={!whitelistAddress || isLoading} variant="default" className="flex-1">
-              Add to Whitelist
-            </Button>
-            <Button onClick={handleRemoveFromWhitelist} disabled={!whitelistAddress || isLoading} variant="destructive" className="flex-1">
-              Remove
-            </Button>
-          </div>
-        </div>
+        {/* Whitelist Management - Enhanced Component */}
+        <WhitelistManager
+          collectionAddress={collectionAddress}
+          updateWhitelist={updateWhitelist}
+          isLoading={isLoading}
+        />
 
         <Separator />
 
