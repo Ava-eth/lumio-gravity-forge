@@ -106,6 +106,7 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedAddresses, setSelectedAddresses] = useState<Set<string>>(new Set());
   const [pendingBatchRemove, setPendingBatchRemove] = useState<{ count: number; addresses: string[] } | null>(null);
+  const [pendingSingleRemove, setPendingSingleRemove] = useState<{ id: string; address: string } | null>(null);
 
   // ---- Callbacks (defined before useEffect to avoid temporal dead zone) ----
   const fetchWhitelist = useCallback(async () => {
@@ -145,6 +146,20 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
       fetchWhitelist();
     }
   }, [isTxSuccess, pendingBatchRemove, toast, fetchWhitelist]);
+
+  // ---- Effect: Handle transaction success for single address removal ----
+  useEffect(() => {
+    if (isTxSuccess && pendingSingleRemove) {
+      toast({
+        title: 'Success',
+        description: 'Address removed from blockchain',
+      });
+      
+      setPendingSingleRemove(null);
+      setIsLoading(false);
+      fetchWhitelist();
+    }
+  }, [isTxSuccess, pendingSingleRemove, toast, fetchWhitelist]);
 
   // ---- Handler Functions ----
   // V2: True bulk whitelist - updates all addresses in ONE transaction
@@ -495,7 +510,7 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
         throw new Error('Address not found');
       }
 
-      // Delete from database
+      // Delete from database first
       const { error } = await supabase
         .from('contract_whitelist')
         .delete()
@@ -503,23 +518,16 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
 
       if (error) throw error;
 
-      // Then, remove from on-chain whitelist
-      try {
-        updateSingleWhitelist(itemToRemove.wallet_address, false);
-        toast({
-          title: 'Success',
-          description: 'Address removed from whitelist (database + blockchain)',
-        });
-      } catch (blockchainError) {
-        console.error('Failed to remove from blockchain:', blockchainError);
-        toast({
-          title: 'Partial success',
-          description: 'Address removed from database but failed to sync to blockchain',
-          variant: 'destructive',
-        });
-      }
-
-      fetchWhitelist();
+      // Then, remove from on-chain whitelist and wait for confirmation
+      updateSingleWhitelist(itemToRemove.wallet_address, false);
+      
+      // Set pending state - useEffect will handle success and call fetchWhitelist
+      setPendingSingleRemove({ id, address: itemToRemove.wallet_address });
+      
+      toast({
+        title: 'Transaction Submitted',
+        description: 'Please confirm the transaction in your wallet',
+      });
     } catch (error: any) {
       console.error('Error removing address:', error);
       toast({
@@ -527,10 +535,10 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
         description: 'Failed to remove address from whitelist',
         variant: 'destructive',
       });
-    } finally {
       setIsLoading(false);
+      setPendingSingleRemove(null);
     }
-  }, [whitelistedAddresses, toast, updateSingleWhitelist, fetchWhitelist]);
+  }, [whitelistedAddresses, toast, updateSingleWhitelist]);
 
   // New helper functions for enhanced features
   const validateAndFormatAddress = (addr: string): { valid: boolean; checksummed?: string; error?: string; isDuplicate?: boolean } => {
