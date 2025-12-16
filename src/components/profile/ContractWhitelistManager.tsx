@@ -105,6 +105,22 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
   const [bulkProgress, setBulkProgress] = useState({ current: 0, total: 0, synced: 0, failed: 0 });
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedAddresses, setSelectedAddresses] = useState<Set<string>>(new Set());
+  const [pendingBatchRemove, setPendingBatchRemove] = useState<{ count: number; addresses: string[] } | null>(null);
+
+  // ---- Effect: Handle transaction success for batch removal ----
+  useEffect(() => {
+    if (isTxSuccess && pendingBatchRemove) {
+      toast({
+        title: 'Batch Removal Complete',
+        description: `Successfully removed ${pendingBatchRemove.count} address(es) from blockchain`,
+      });
+      
+      setSelectedAddresses(new Set());
+      setPendingBatchRemove(null);
+      setIsLoading(false);
+      fetchWhitelist();
+    }
+  }, [isTxSuccess, pendingBatchRemove, toast, fetchWhitelist]);
 
   // ---- Callbacks ----
   const fetchWhitelist = useCallback(async () => {
@@ -133,7 +149,7 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
   // ---- Handler Functions ----
   // V2: True bulk whitelist - updates all addresses in ONE transaction
   // This uses the new bulkUpdateWhitelist() function in V2 NFT Collection contracts
-  const bulkWhitelistV2 = useCallback(async (addresses: string[], allowed: boolean) => {
+  const bulkWhitelistV2 = useCallback((addresses: string[], allowed: boolean) => {
     setBulkProgress({ current: 0, total: addresses.length, synced: 0, failed: 0 });
     
     try {
@@ -156,11 +172,10 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
       } as any);
       
       setBulkProgress({ current: addresses.length, total: addresses.length, synced: addresses.length, failed: 0 });
-      return { synced: addresses.length, failed: 0 };
     } catch (error) {
       console.error('Bulk whitelist failed:', error);
       setBulkProgress(prev => ({ ...prev, failed: addresses.length }));
-      return { synced: 0, failed: addresses.length };
+      throw error;
     }
   }, [contractAddress, writeContract]);
 
@@ -572,32 +587,29 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
 
       if (dbError) throw dbError;
 
+      // Store pending batch remove info
+      setPendingBatchRemove({ count: addressesToRemove.length, addresses: addressesToRemove });
+
       // Then, remove from blockchain in a SINGLE transaction using bulkUpdateWhitelist
       toast({
-        title: 'Syncing to blockchain',
-        description: `Removing ${addressesToRemove.length} addresses in a single transaction...`,
+        title: 'Transaction pending',
+        description: `Please sign the transaction to remove ${addressesToRemove.length} addresses from blockchain...`,
       });
 
-      await bulkWhitelistV2(addressesToRemove, false);
-
-      setSelectedAddresses(new Set());
-      fetchWhitelist();
-
-      toast({
-        title: 'Batch Removal Complete',
-        description: `Successfully removed ${addressesToRemove.length} address(es)`,
-      });
+      bulkWhitelistV2(addressesToRemove, false);
+      
+      // Transaction success will be handled by useEffect watching isTxSuccess
     } catch (error: any) {
       console.error('Batch removal failed:', error);
+      setPendingBatchRemove(null);
+      setIsLoading(false);
       toast({
         title: 'Error',
         description: error.message || 'Failed to remove addresses',
         variant: 'destructive',
       });
-    } finally {
-      setIsLoading(false);
     }
-  }, [selectedAddresses, whitelistedAddresses, bulkWhitelistV2, fetchWhitelist, toast]);
+  }, [selectedAddresses, whitelistedAddresses, bulkWhitelistV2, toast]);
 
   const handleExport = () => {
     const csv = whitelistedAddresses.map(item => item.wallet_address).join("\n");
