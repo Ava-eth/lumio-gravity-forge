@@ -745,33 +745,23 @@ function BadgeLPClaimsSection() {
 
   const handleToggleBadgeSystem = async (system: any) => {
     setUpdating(system.id);
-    const newEnabledState = !system.enabled;
-    
     try {
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from('badge_lp_claim_systems')
-        .update({ enabled: newEnabledState, updated_at: new Date().toISOString() })
-        .eq('id', system.id)
-        .select();
+        .update({ enabled: !system.enabled })
+        .eq('id', system.id);
 
       if (error) throw error;
-      
-      if (!data || data.length === 0) {
-        throw new Error('Update blocked by RLS policy - ensure you have admin privileges');
-      }
 
       toast({
         title: 'Success',
-        description: `${system.tier_name} badge bonus ${newEnabledState ? 'enabled' : 'disabled'}`,
+        description: `${system.tier_name} badge bonus ${!system.enabled ? 'enabled' : 'disabled'}`,
       });
-      
-      // Force immediate refetch
-      await refetch();
-    } catch (error: any) {
-      console.error('Toggle error:', error);
+      refetch();
+    } catch (error) {
       toast({
         title: 'Error',
-        description: error.message || 'Failed to update badge bonus system',
+        description: 'Failed to update badge bonus system',
         variant: 'destructive',
       });
     } finally {
@@ -782,30 +772,22 @@ function BadgeLPClaimsSection() {
   const handleUpdatePoints = async (system: any, newPoints: number) => {
     setUpdating(system.id);
     try {
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from('badge_lp_claim_systems')
-        .update({ points_amount: newPoints, updated_at: new Date().toISOString() })
-        .eq('id', system.id)
-        .select();
+        .update({ points_amount: newPoints })
+        .eq('id', system.id);
 
       if (error) throw error;
-      
-      if (!data || data.length === 0) {
-        throw new Error('Update blocked by RLS policy - ensure you have admin privileges');
-      }
 
       toast({
         title: 'Success',
         description: `${system.tier_name} badge bonus updated to ${newPoints} LP`,
       });
-      
-      // Force immediate refetch
-      await refetch();
-    } catch (error: any) {
-      console.error('Update points error:', error);
+      refetch();
+    } catch (error) {
       toast({
         title: 'Error',
-        description: error.message || 'Failed to update bonus amount',
+        description: 'Failed to update bonus amount',
         variant: 'destructive',
       });
     } finally {

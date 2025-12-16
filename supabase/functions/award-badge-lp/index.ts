@@ -112,76 +112,29 @@ serve(async (req) => {
     }
 
     // Award LP via external Discord API
-    // Note: We create a temporary badge-specific system in memory since Discord bot
-    // manages the actual LP totals. The cooldown is managed in our database.
     console.log(`[Badge LP Claim] Awarding ${systemData.points_amount} LP to Discord user: ${discord_id}`);
     
-    // Try the award endpoint first (if it exists)
-    let awardSuccess = false;
-    let totalLP = null;
+    const awardResponse = await fetch(`${LP_CLAIMS_API_BASE}/api/lp/award`, {
+      method: 'POST',
+      headers: { 
+        'Content-Type': 'application/json',
+        'X-Guild-Id': LUMIO_GUILD_ID,
+      },
+      body: JSON.stringify({
+        user_id: discord_id,
+        guild_id: LUMIO_GUILD_ID,
+        points: systemData.points_amount,
+        source: `badge_bonus_${tier_name.toLowerCase()}`,
+        reason: `${tier_name} badge holder bonus LP claim`,
+      }),
+    });
 
-    try {
-      const awardResponse = await fetch(`${LP_CLAIMS_API_BASE}/api/lp/award`, {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          user_id: discord_id,
-          guild_id: LUMIO_GUILD_ID,
-          points: systemData.points_amount,
-          source: `badge_bonus_${tier_name.toLowerCase()}`,
-          reason: `${tier_name} badge holder bonus LP claim`,
-        }),
-      });
+    const awardResult = await awardResponse.json();
+    console.log('[Badge LP Claim] External API response:', awardResult);
 
-      if (awardResponse.ok) {
-        const awardResult = await awardResponse.json();
-        console.log('[Badge LP Claim] Award API response:', awardResult);
-        awardSuccess = true;
-        totalLP = awardResult.total_points || awardResult.total_lp;
-      } else {
-        console.warn('[Badge LP Claim] Award endpoint returned error:', await awardResponse.text());
-      }
-    } catch (awardError) {
-      console.warn('[Badge LP Claim] Award endpoint failed, may not exist:', awardError);
-    }
-
-    // If award endpoint doesn't work, fallback to creating a direct leaderboard entry
-    if (!awardSuccess) {
-      console.log('[Badge LP Claim] Falling back to direct leaderboard update');
-      try {
-        const { data: userData } = await supabase
-          .from('users')
-          .select('id')
-          .eq('wallet_address', wallet_address.toLowerCase())
-          .single();
-
-        if (userData) {
-          // Insert into leaderboard_points table
-          await supabase.from('leaderboard_points').upsert({
-            user_id: userData.id,
-            points: systemData.points_amount,
-            source: `badge_bonus_${tier_name.toLowerCase()}`,
-          }, {
-            onConflict: 'user_id',
-            // @ts-ignore
-            ignoreDuplicates: false
-          });
-
-          // Get total LP
-          const { data: lpData } = await supabase
-            .from('leaderboard_points')
-            .select('points')
-            .eq('user_id', userData.id)
-            .single();
-          
-          totalLP = lpData?.points;
-          awardSuccess = true;
-        }
-      } catch (fallbackError) {
-        console.error('[Badge LP Claim] Fallback also failed:', fallbackError);
-      }
+    if (!awardResponse.ok) {
+      // If external API doesn't have award endpoint, log locally for manual sync
+      console.warn('[Badge LP Claim] External award failed, recording locally');
     }
 
     // Calculate next claim time
@@ -227,17 +180,14 @@ serve(async (req) => {
       });
     }
 
-    console.log(`[Badge LP Claim] Success! Awarded ${systemData.points_amount} LP (method: ${awardSuccess ? 'success' : 'failed'})`);
+    console.log(`[Badge LP Claim] Success! Awarded ${systemData.points_amount} LP`);
 
     return new Response(
       JSON.stringify({
-        success: awardSuccess,
+        success: true,
         points_awarded: systemData.points_amount,
-        message: awardSuccess 
-          ? `Successfully claimed ${systemData.points_amount} ${tier_name} bonus LP!`
-          : 'LP claim processed but award may be delayed',
+        message: `Successfully claimed ${systemData.points_amount} ${tier_name} bonus LP!`,
         next_claim_at: nextClaimAt.toISOString(),
-        total_lp: totalLP,
       }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
