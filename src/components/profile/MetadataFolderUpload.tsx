@@ -493,7 +493,7 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
 
       // Validate metadata accessibility by testing actual URLs (doesn't require minted tokens)
       // Test a few sample files to ensure they're accessible
-      const baseUri = folderUrl.endsWith("/") ? folderUrl : `${folderUrl}/`;
+      // baseUri already defined above on line 457, reuse it here
       const testFiles = [0, 1, 2].slice(0, Math.min(3, Array.from(metadataFiles).filter(f => f.name.endsWith('.json')).length));
       
       let accessibleCount = 0;
