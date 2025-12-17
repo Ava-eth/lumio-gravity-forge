@@ -66,7 +66,10 @@ async function uploadFileToR2(
 
     const payloadHash = await sha256(fileBuffer);
 
-    const canonicalUri = path;
+    // URL-encode the path for signature calculation (AWS Signature V4 requirement)
+    // encodeURIComponent encodes spaces as %20, which is required for signature
+    const pathParts = path.split('/').map(part => encodeURIComponent(part)).join('/');
+    const canonicalUri = pathParts;
     const canonicalQuerystring = '';
     const canonicalHeaders = `content-type:${contentType}\nhost:${host}\nx-amz-content-sha256:${payloadHash}\nx-amz-date:${amzDate}\n`;
     const signedHeaders = 'content-type;host;x-amz-content-sha256;x-amz-date';

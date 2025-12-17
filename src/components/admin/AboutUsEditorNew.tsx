@@ -284,6 +284,73 @@ export function AboutUsEditorNew() {
     }
   };
 
+  const createNewSection = async () => {
+    if (!newSectionLabel.trim()) {
+      toast.error('Please enter a section label');
+      return;
+    }
+
+    const sectionId = newSectionLabel.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+    
+    // Check if section ID already exists
+    if (sections.some(s => s.section_id === sectionId)) {
+      toast.error('A section with this name already exists');
+      return;
+    }
+
+    const maxOrder = Math.max(...sections.map(s => s.section_order), 0);
+    
+    const newSection = {
+      section_id: sectionId,
+      section_label: newSectionLabel.trim(),
+      content: {
+        blocks: [
+          {
+            id: '1',
+            type: 'text',
+            order: 1,
+            content: {
+              title: newSectionLabel.trim(),
+              text: '',
+              title_size: 'text-4xl',
+              text_size: 'text-base',
+              text_align: 'left'
+            }
+          }
+        ]
+      },
+      section_order: maxOrder + 1,
+      is_active: true
+    };
+
+    try {
+      setSaving(true);
+      
+      const { error } = await supabase.functions.invoke(FUNCTION_NAME, {
+        body: { 
+          action: 'insert',
+          row: newSection
+        },
+        headers: {
+          'x-admin-wallet': (address || '').toLowerCase()
+        }
+      });
+
+      if (error) throw error;
+
+      await fetchSections();
+      setNewSectionLabel('');
+      setAddOpen(false);
+      setActiveTab(sectionId);
+      toast.success('Section created successfully');
+    } catch (error: any) {
+      console.error('Error creating section:', error);
+      toast.error(error.message || 'Failed to create section');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const insertImage = () => {
     if (!imageUrl || !currentSectionId) return;
     
@@ -676,6 +743,53 @@ export function AboutUsEditorNew() {
           </div>
         </CardHeader>
         <CardContent>
+          <div className="mb-4 flex justify-end">
+            <Dialog open={addOpen} onOpenChange={setAddOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="sm">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add New Section
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Create New Section</DialogTitle>
+                  <DialogDescription>
+                    Add a new section to your About Us page
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="section-label">Section Label</Label>
+                    <Input
+                      id="section-label"
+                      value={newSectionLabel}
+                      onChange={(e) => setNewSectionLabel(e.target.value)}
+                      placeholder="e.g., List Your Collection"
+                    />
+                    <p className="text-sm text-muted-foreground">
+                      This will be displayed in the navigation menu
+                    </p>
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setAddOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button onClick={createNewSection} disabled={saving || !newSectionLabel.trim()}>
+                    {saving ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Creating...
+                      </>
+                    ) : (
+                      'Create Section'
+                    )}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
           <Tabs value={activeTab} onValueChange={setActiveTab}>
             <TabsList className="mb-4">
               {sections.map((section) => (

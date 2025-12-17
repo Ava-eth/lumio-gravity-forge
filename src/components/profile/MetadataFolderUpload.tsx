@@ -152,7 +152,15 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
 
       if (error) {
         console.error("Folder upload to R2 failed:", error);
-        throw new Error(error.message || "Failed to upload folder to R2");
+        console.error("Error details:", JSON.stringify(error, null, 2));
+        const errorMsg = error.message || data?.error || "Failed to upload folder to R2";
+        throw new Error(errorMsg);
+      }
+      
+      // Check if data contains an error field (edge function returned error in data)
+      if (data?.error) {
+        console.error("Edge function returned error:", data.error);
+        throw new Error(data.error);
       }
 
       const folderUrl: string | undefined = data?.folderUrl || data?.url;
