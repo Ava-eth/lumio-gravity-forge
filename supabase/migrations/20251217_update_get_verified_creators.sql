@@ -1,5 +1,8 @@
 -- Update get_verified_creators function to include priority sorting
 
+-- Drop the existing function first since we're changing the return type
+DROP FUNCTION IF EXISTS public.get_verified_creators();
+
 CREATE OR REPLACE FUNCTION public.get_verified_creators()
 RETURNS TABLE(
   id uuid,

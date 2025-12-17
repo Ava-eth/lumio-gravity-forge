@@ -21,9 +21,6 @@ export interface PrioritySortedCollection {
   contract_id: string;
   contract_address: string;
   contract_name: string;
-  description: string | null;
-  image_url: string | null;
-  banner_image: string | null;
   creator_wallet: string;
   creator_username: string | null;
   is_public: boolean;
@@ -31,7 +28,6 @@ export interface PrioritySortedCollection {
   collection_page_priority: number;
   deployed_at: string;
   total_supply: number | null;
-  floor_price: number | null;
 }
 
 /**

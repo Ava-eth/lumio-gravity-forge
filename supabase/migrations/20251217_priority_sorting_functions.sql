@@ -60,17 +60,13 @@ RETURNS TABLE (
   contract_id UUID,
   contract_address TEXT,
   contract_name TEXT,
-  description TEXT,
-  image_url TEXT,
-  banner_image TEXT,
   creator_wallet TEXT,
   creator_username TEXT,
   is_public BOOLEAN,
   is_featured BOOLEAN,
   collection_page_priority INTEGER,
   deployed_at TIMESTAMPTZ,
-  total_supply BIGINT,
-  floor_price NUMERIC
+  total_supply BIGINT
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -81,19 +77,15 @@ BEGIN
     uc.id as contract_id,
     uc.contract_address,
     uc.contract_name,
-    uc.description,
-    uc.image_url,
-    uc.banner_image,
-    uc.creator_wallet,
+    u.wallet_address as creator_wallet,
     u.username as creator_username,
     uc.is_public,
     COALESCE(uc.is_featured, false) as is_featured,
     COALESCE(uc.collection_page_priority, 0) as collection_page_priority,
     uc.deployed_at,
-    uc.max_supply as total_supply,
-    uc.floor_price
+    uc.max_supply as total_supply
   FROM user_contracts uc
-  LEFT JOIN users u ON u.wallet_address = uc.creator_wallet
+  LEFT JOIN users u ON u.id = uc.user_id
   WHERE uc.is_public = true
   ORDER BY 
     COALESCE(uc.collection_page_priority, 0) DESC,  -- Highest priority first

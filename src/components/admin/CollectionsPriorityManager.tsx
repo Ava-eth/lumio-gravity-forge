@@ -45,7 +45,7 @@ export function CollectionsPriorityManager() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('user_contracts')
-        .select('id, contract_address, contract_name, collection_page_priority, is_featured, deployed_at, creator_wallet')
+        .select('id, contract_address, contract_name, collection_page_priority, is_featured, deployed_at, users!inner(wallet_address)')
         .eq('is_public', true)
         .order('collection_page_priority', { ascending: false })
         .order('deployed_at', { ascending: false });
@@ -59,7 +59,7 @@ export function CollectionsPriorityManager() {
         collection_page_priority: item.collection_page_priority || 0,
         is_featured: item.is_featured || false,
         deployed_at: item.deployed_at,
-        creator_wallet: item.creator_wallet || 'Unknown',
+        creator_wallet: (item.users as any)?.wallet_address || 'Unknown',
       })) as CollectionMarketplacePriority[];
     },
   });
