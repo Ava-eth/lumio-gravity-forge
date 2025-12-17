@@ -288,6 +288,68 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
     }
   };
 
+  // Validate metadata file naming convention
+  const validateMetadataFileNames = (files: FileList): { valid: boolean; issues: string[] } => {
+    const issues: string[] = [];
+    const fileArray = Array.from(files);
+    const jsonFiles = fileArray.filter(f => f.name.toLowerCase().endsWith('.json'));
+    
+    if (jsonFiles.length === 0) {
+      issues.push("No JSON files found");
+      return { valid: false, issues };
+    }
+
+    // Check if files follow numeric naming (0.json, 1.json, etc.)
+    const numericPattern = /^(\d+)\.json$/i;
+    const numericFiles = jsonFiles.filter(f => {
+      const name = f.name.split('/').pop() || f.name; // Handle folder uploads
+      return numericPattern.test(name);
+    });
+
+    if (numericFiles.length === 0) {
+      issues.push(
+        `Files should be named: 0.json, 1.json, 2.json, etc. Found: ${jsonFiles.slice(0, 3).map(f => f.name).join(', ')}${jsonFiles.length > 3 ? '...' : ''}`
+      );
+      return { valid: false, issues };
+    }
+
+    if (numericFiles.length < jsonFiles.length) {
+      issues.push(
+        `Some files don't follow naming convention. Expected: 0.json, 1.json, etc. Found ${numericFiles.length} valid of ${jsonFiles.length} total`
+      );
+    }
+
+    // Check for sequential numbering
+    const tokenIds = numericFiles
+      .map(f => {
+        const name = f.name.split('/').pop() || f.name;
+        const match = name.match(numericPattern);
+        return match ? parseInt(match[1]) : -1;
+      })
+      .filter(id => id >= 0)
+      .sort((a, b) => a - b);
+
+    if (tokenIds.length > 0) {
+      const hasZero = tokenIds.includes(0);
+      if (!hasZero) {
+        issues.push("⚠️ Metadata should start from 0.json (found first file: " + tokenIds[0] + ".json)");
+      }
+
+      // Check for gaps
+      const gaps: number[] = [];
+      for (let i = 1; i < tokenIds.length; i++) {
+        if (tokenIds[i] - tokenIds[i-1] > 1) {
+          gaps.push(tokenIds[i-1] + 1);
+        }
+      }
+      if (gaps.length > 0 && gaps.length < 5) {
+        issues.push(`⚠️ Missing token IDs: ${gaps.join(', ')}`);
+      }
+    }
+
+    return { valid: numericFiles.length > 0, issues };
+  };
+
   // Upload metadata folder (Step 2) and attempt to set baseURI on-chain; then validate
   const handleMetadataUploadAndSetBaseURI = async () => {
     if (!metadataFiles || metadataFiles.length === 0) {
@@ -297,6 +359,26 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
     if (!address) {
       toast({ title: "Wallet not connected", description: "Please connect your wallet to continue", variant: "destructive" });
       return;
+    }
+
+    // Validate file names before uploading
+    const validation = validateMetadataFileNames(metadataFiles);
+    if (!validation.valid) {
+      toast({ 
+        title: "Invalid file names", 
+        description: validation.issues.join('. '),
+        variant: "destructive" 
+      });
+      return;
+    }
+
+    // Show warning if there are issues but continue
+    if (validation.issues.length > 0) {
+      toast({ 
+        title: "File naming warnings", 
+        description: validation.issues.join('. '),
+        variant: "default" 
+      });
     }
 
     setUploadingMetadata(true);
@@ -350,94 +432,49 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
         setIsSettingBaseURI(false);
       }
 
-      // Validate on-chain resolution:
-      //  - read tokenCounter and probe candidate token ids: 0, 1, tokenCounter-1 (if positive)
-      //  - read tokenURI and try fetching via gateways
+      // Validate metadata accessibility by testing actual URLs (doesn't require minted tokens)
+      // Test a few sample files to ensure they're accessible
+      const baseUri = folderUrl.endsWith("/") ? folderUrl : `${folderUrl}/`;
+      const testFiles = [0, 1, 2].slice(0, Math.min(3, Array.from(metadataFiles).filter(f => f.name.endsWith('.json')).length));
+      
+      let accessibleCount = 0;
+      const testResults: Array<{ tokenId: number; accessible: boolean; error?: string }> = [];
 
-      const tc = await readTokenCounter();
-      const candidates = new Set<number>([0, 1]);
-      if (tc !== null) {
-        if (tc > 0) candidates.add(tc - 1);
-      }
-      const candidateIds = Array.from(candidates).sort((a, b) => a - b);
-
-      let success = false;
-      let successInfo: { tokenId: number; tokenURI: string; gatewayUrl: string } | null = null;
-      const failures: Array<{ tokenId: number; reason: string }> = [];
-
-      for (const tokenId of candidateIds) {
-        // read on-chain tokenURI
-        const tokenURI = await readTokenURI(tokenId);
-        if (!tokenURI) {
-          failures.push({ tokenId, reason: "tokenURI() call returned empty or failed" });
-          continue;
-        }
-        // tokenURI may be ipfs://CID/1.json or an http URL — normalize if ipfs://
-        if (tokenURI.startsWith("ipfs://")) {
-          // extract cid and path
-          // tokenURI might be "ipfs://CID/1.json" or "ipfs://CID"
-          const match = tokenURI.replace(/^ipfs:\/\//, "");
-          // If tokenURI is just base (ends with /) then append tokenId.json
-          let cidPart = match;
-          let path = `${tokenId}.json`;
-          if (match.endsWith("/")) {
-            cidPart = match.slice(0, -1);
-            // path is tokenId.json
-          } else if (match.includes("/")) {
-            // possible full path provided, e.g., CID/1.json
-            const idx = match.indexOf("/");
-            cidPart = match.slice(0, idx);
-            path = match.slice(idx + 1);
+      for (const tokenId of testFiles) {
+        const testUrl = `${baseUri}${tokenId}.json`;
+        try {
+          const res = await fetch(testUrl, { 
+            headers: { Accept: "application/json" },
+            method: 'HEAD' // Use HEAD to just check if file exists without downloading
+          });
+          
+          if (res.ok) {
+            accessibleCount++;
+            testResults.push({ tokenId, accessible: true });
           } else {
-            // just CID, so path is tokenId.json
+            testResults.push({ tokenId, accessible: false, error: `HTTP ${res.status}` });
           }
-          // Try gateways
-          const test = await testIpfsFile(cidPart, path);
-          if (test.ok) {
-            success = true;
-            successInfo = { tokenId, tokenURI, gatewayUrl: test.url };
-            break;
-          } else {
-            failures.push({ tokenId, reason: `IPFS fetch failed: ${String(test.error)}` });
-            continue;
-          }
-        } else if (tokenURI.startsWith("http://") || tokenURI.startsWith("https://")) {
-          // Try direct fetch
-          try {
-            const res = await fetch(tokenURI, { headers: { Accept: "application/json" } });
-            if (res.ok) {
-              await res.json(); // ensure parseable
-              success = true;
-              successInfo = { tokenId, tokenURI, gatewayUrl: tokenURI };
-              break;
-            } else {
-              failures.push({ tokenId, reason: `HTTP ${res.status} fetching ${tokenURI}` });
-              continue;
-            }
-          } catch (err) {
-            failures.push({ tokenId, reason: `Fetch failed: ${String(err)}` });
-            continue;
-          }
-        } else {
-          failures.push({ tokenId, reason: `Unsupported tokenURI format: ${tokenURI}` });
-          continue;
+        } catch (err) {
+          testResults.push({ tokenId, accessible: false, error: String(err) });
         }
       }
 
-      if (success && successInfo) {
+      // Show results
+      if (accessibleCount > 0) {
         toast({
-          title: "Metadata verified",
-          description: `Token ${successInfo.tokenId} resolves: ${successInfo.gatewayUrl}`,
+          title: "✅ Metadata verified",
+          description: `${accessibleCount}/${testFiles.length} test files are accessible at ${baseUri}`,
         });
       } else {
-        // Show detailed failure message
-        const lines = failures.map((f) => `token ${f.tokenId}: ${f.reason}`).join("\n");
+        const failureDetails = testResults
+          .filter(r => !r.accessible)
+          .map(r => `${r.tokenId}.json: ${r.error}`)
+          .join(', ');
+        
         toast({
-          title: "Metadata verification failed",
-          description: `No metadata files were reachable via tokenURI. Checked candidates: ${candidateIds.join(
-            ", ",
-          )}. Details: ${lines}`,
-          variant: "destructive",
+          title: "⚠️ Metadata uploaded but verification failed",
+          description: `Files uploaded to R2 but couldn't verify accessibility. This might be due to: 1) Files still propagating, 2) CORS configuration, or 3) File naming. Tested: ${failureDetails}. Base URI has been set on-chain.`,
+          variant: "default"
         });
       }
 
@@ -720,8 +757,18 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                 <>
                   <Alert className="bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
                     <Info className="h-4 w-4 text-blue-600" />
-                    <AlertDescription className="text-xs text-blue-900 dark:text-blue-100">
-                      <strong>Important:</strong> Name your JSON files by token ID (0.json, 1.json, 2.json, etc.)
+                    <AlertDescription className="text-xs text-blue-900 dark:text-blue-100 space-y-2">
+                      <div>
+                        <strong className="block mb-1">📋 File Naming Requirements:</strong>
+                        <ul className="list-disc list-inside space-y-1 ml-2">
+                          <li>Files must be named: <code className="bg-blue-100 dark:bg-blue-900/30 px-1 py-0.5 rounded">0.json</code>, <code className="bg-blue-100 dark:bg-blue-900/30 px-1 py-0.5 rounded">1.json</code>, <code className="bg-blue-100 dark:bg-blue-900/30 px-1 py-0.5 rounded">2.json</code>, etc.</li>
+                          <li>Start from 0 and use sequential numbering</li>
+                          <li>Each file represents metadata for one NFT token</li>
+                        </ul>
+                      </div>
+                      <div className="pt-1 border-t border-blue-200 dark:border-blue-700">
+                        <strong>Example structure:</strong> <code className="text-xs">0.json, 1.json, 2.json, ... 9999.json</code>
+                      </div>
                     </AlertDescription>
                   </Alert>
 
@@ -813,9 +860,46 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                     </div>
                     
                     {metadataFiles && metadataFiles.length > 0 && (
-                      <div className="flex items-center gap-2 text-sm text-green-600">
-                        <CheckCircle2 className="w-4 h-4" />
-                        <span>{metadataFiles.length} file{metadataFiles.length !== 1 ? 's' : ''} ready to upload</span>
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2 text-sm">
+                          <CheckCircle2 className="w-4 h-4 text-green-600" />
+                          <span className="text-green-600 font-medium">
+                            {metadataFiles.length} file{metadataFiles.length !== 1 ? 's' : ''} selected
+                          </span>
+                        </div>
+                        {(() => {
+                          const validation = validateMetadataFileNames(metadataFiles);
+                          const jsonFiles = Array.from(metadataFiles).filter(f => f.name.toLowerCase().endsWith('.json'));
+                          const validCount = jsonFiles.filter(f => {
+                            const name = f.name.split('/').pop() || f.name;
+                            return /^(\d+)\.json$/i.test(name);
+                          }).length;
+                          
+                          return (
+                            <div className="text-xs space-y-1">
+                              <div className="flex items-center gap-1.5">
+                                {validCount === jsonFiles.length ? (
+                                  <CheckCircle2 className="w-3 h-3 text-green-600" />
+                                ) : (
+                                  <AlertCircle className="w-3 h-3 text-amber-600" />
+                                )}
+                                <span className={validCount === jsonFiles.length ? 'text-green-600' : 'text-amber-600'}>
+                                  {validCount} of {jsonFiles.length} files correctly named
+                                </span>
+                              </div>
+                              {validation.issues.length > 0 && (
+                                <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded p-2 space-y-1">
+                                  {validation.issues.map((issue, i) => (
+                                    <div key={i} className="text-amber-800 dark:text-amber-200 flex items-start gap-1">
+                                      <AlertCircle className="w-3 h-3 mt-0.5 flex-shrink-0" />
+                                      <span>{issue}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </div>
                     )}
                   </div>
