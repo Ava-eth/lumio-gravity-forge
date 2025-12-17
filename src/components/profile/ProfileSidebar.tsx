@@ -71,12 +71,14 @@ export function ProfileSidebar({
   },
   ...(isOwnProfile ? [
     // Only show contracts if user has contracts
-    ...(contractsCount > 0 ? [{
+    // ...(contractsCount > 0 ? [{
+    {
       id: 'contracts',
       title: 'My Contracts',
       icon: Package,
       description: 'Deployed NFT contracts'
-    }] : []),
+    // }] : []),
+    },
     // Only show ERC20 Tokens if Discord is connected
     ...(hasDiscord ? [{
       id: 'erc20',
