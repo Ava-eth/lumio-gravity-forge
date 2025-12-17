@@ -47,6 +47,8 @@ import {
 import { AboutUsEditorNew } from '@/components/admin/AboutUsEditorNew';
 import { LiveMintSpotlightManager } from '@/components/admin/LiveMintSpotlightManager';
 import { CollectionPriorityManager } from '@/components/admin/CollectionPriorityManager';
+import { CreatorPriorityManager } from '@/components/admin/CreatorPriorityManager';
+import { CollectionsPriorityManager } from '@/components/admin/CollectionsPriorityManager';
 
 type AdminView = 
   | 'dashboard'
@@ -54,6 +56,8 @@ type AdminView =
   | 'spotlight'
   | 'live-mint-spotlight'
   | 'collection-priority'
+  | 'creator-priority'
+  | 'collections-priority'
   | 'bootcamp'
   | 'claims'
   | 'lp-claims'
@@ -130,7 +134,9 @@ export default function Admin() {
     { id: 'projects' as AdminView, label: 'Upcoming Projects', icon: FileText },
     { id: 'spotlight' as AdminView, label: 'Spotlight', icon: Zap },
     { id: 'live-mint-spotlight' as AdminView, label: 'Live Mint Spotlight', icon: Star },
-    { id: 'collection-priority' as AdminView, label: 'Collection Priority', icon: BarChart3 },
+    { id: 'collection-priority' as AdminView, label: 'Live Collections Priority', icon: BarChart3 },
+    { id: 'creator-priority' as AdminView, label: 'Creator Priority', icon: Users },
+    { id: 'collections-priority' as AdminView, label: 'Collections Priority', icon: Diamond },
     { id: 'bootcamp' as AdminView, label: 'Bootcamp', icon: GraduationCap },
     { id: 'claims' as AdminView, label: 'Reward Claims', icon: Coins },
     { id: 'lp-claims' as AdminView, label: 'LP Claims', icon: Diamond },
@@ -239,6 +245,30 @@ export default function Admin() {
               </p>
             </div>
             <CollectionPriorityManager />
+          </div>
+        );
+      case 'creator-priority':
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">Creator Priority</h2>
+              <p className="text-muted-foreground mt-1">
+                Control the display order of creators on the Creators page. Official creators should have priority 1000+.
+              </p>
+            </div>
+            <CreatorPriorityManager />
+          </div>
+        );
+      case 'collections-priority':
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">Collections Marketplace Priority</h2>
+              <p className="text-muted-foreground mt-1">
+                Control the display order of collections on the Collections marketplace page. Official collections should have priority 1000+.
+              </p>
+            </div>
+            <CollectionsPriorityManager />
           </div>
         );
       case 'bootcamp':

@@ -7,6 +7,7 @@ export interface CreatorWithStats {
   display_name: string;
   avatar_url: string;
   is_verified_creator: boolean;
+  creator_profile_priority: number;
   collection_count: number;
   floor_price_trend: "up" | "down" | "neutral";
   floor_prices: number[];
@@ -115,6 +116,7 @@ export function useCreatorsWithStats() {
             display_name: user.display_name || `${user.wallet_address.slice(0, 6)}...${user.wallet_address.slice(-4)}`,
             avatar_url: user.avatar_url || "",
             is_verified_creator: !!user.is_verified_creator,
+            creator_profile_priority: user.creator_profile_priority || 0,
             collection_count: collectionCount,
             floor_price_trend: trend,
             floor_prices: floorPrices,

@@ -3,6 +3,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { useAllCollectionStats } from "@/hooks/useAllCollectionStats";
 import { useCollectionPriceChanges } from "@/hooks/useCollectionPriceChanges";
+import { usePrioritySortedCollections } from "@/hooks/usePrioritySorted";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
@@ -45,6 +46,16 @@ const Collections = () => {
   const navigate = useNavigate();
   const { data: allCollections, isLoading: collectionsLoading } = useAllCollectionStats();
   const { data: priceChangesMap } = useCollectionPriceChanges();
+  const { data: priorityCollections } = usePrioritySortedCollections(200, 0); // Fetch priority data
+
+  // Create a priority map for quick lookup
+  const priorityMap = useMemo(() => {
+    const map = new Map<string, number>();
+    priorityCollections?.forEach(col => {
+      map.set(col.contract_address.toLowerCase(), col.collection_page_priority);
+    });
+    return map;
+  }, [priorityCollections]);
 
   // Filters state
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
@@ -124,6 +135,17 @@ const Collections = () => {
 
     // Sort collections
     filtered = [...filtered].sort((a, b) => {
+      // PRIORITY FIRST: Official (1000+) > Featured (100-999) > Community (0-99)
+      // Get priority values from the priority map
+      const aPriority = priorityMap.get(a.collection_address.toLowerCase()) || 0;
+      const bPriority = priorityMap.get(b.collection_address.toLowerCase()) || 0;
+      
+      // If priorities are different, sort by priority first (higher priority first)
+      if (aPriority !== bPriority) {
+        return bPriority - aPriority;
+      }
+      
+      // Within same priority tier, sort by selected field
       let aVal = 0;
       let bVal = 0;
 
@@ -165,7 +187,7 @@ const Collections = () => {
     });
 
     return filtered;
-  }, [allCollections, selectedCategories, activeTab, watchlist, sortField, sortDirection, timePeriod]);
+  }, [allCollections, selectedCategories, activeTab, watchlist, sortField, sortDirection, timePeriod, priorityMap]);
 
   // Scroll to top on mount
   useEffect(() => {
