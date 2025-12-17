@@ -35,6 +35,7 @@ import { OpenMarketNFTOffersDisplay } from "@/components/marketplace/OpenMarketN
 import { RoyaltySplitConfig } from "@/components/marketplace/RoyaltySplitConfig";
 import { CollectionVerificationStatus } from "@/components/marketplace/CollectionVerificationStatus";
 import { useExternalNFTMarketplaceListing } from "@/hooks/useExternalMarketplaceItems";
+import { extractRarityData } from "@/lib/rarity-utils";
 
 const NFT_COLLECTION_ABI = [
   {
@@ -316,12 +317,22 @@ export default function NFTProfile() {
           }
         }
 
-        // Set metadata with converted image URL
+        // Extract rarity data from metadata
+        const rarityData = extractRarityData({
+          ...metadataJson,
+          attributes: normalizedAttributes,
+        });
+
+        // Set metadata with converted image URL and rarity data
         setMetadata({
           name: metadataJson.name || `Token #${tokenId}`,
           description: metadataJson.description || '',
           image: convertIpfsUrl(metadataJson.image || ''),
           attributes: normalizedAttributes,
+          rarity_score: rarityData.rarity_score,
+          rarity_rank: rarityData.rarity_rank,
+          external_url: rarityData.external_url || metadataJson.external_url,
+          animation_url: rarityData.animation_url || metadataJson.animation_url,
         });
 
         // Get current owner from blockchain
@@ -343,7 +354,7 @@ export default function NFTProfile() {
         try {
           const { data: dbMetadata, error: dbError } = await supabase
             .from('nft_metadata')
-            .select('name, description, image_url, attributes, owner_address')
+            .select('name, description, image_url, attributes, owner_address, rarity_score, rarity_rank, external_url, animation_url')
             .eq('collection_address', collectionAddress.toLowerCase())
             .eq('token_id', parseInt(tokenId))
             .single();
@@ -367,6 +378,10 @@ export default function NFTProfile() {
             description: dbMetadata.description || '',
             image: dbMetadata.image_url || '',
             attributes: Array.isArray(parsedAttributes) ? parsedAttributes : [],
+            rarity_score: dbMetadata.rarity_score,
+            rarity_rank: dbMetadata.rarity_rank,
+            external_url: dbMetadata.external_url,
+            animation_url: dbMetadata.animation_url,
           });
 
           // Try to get owner from blockchain
@@ -759,7 +774,18 @@ export default function NFTProfile() {
               </div>
               <div className="text-center">
                 <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Rarity</p>
-                <p className="font-semibold text-foreground">—</p>
+                <p className="font-semibold text-foreground">
+                  {metadata?.rarity_rank ? (
+                    <span className="flex flex-col items-center">
+                      <span className="text-primary">#{metadata.rarity_rank}</span>
+                      {metadata.rarity_score && (
+                        <span className="text-xs text-muted-foreground">
+                          {metadata.rarity_score.toFixed(2)}
+                        </span>
+                      )}
+                    </span>
+                  ) : '—'}
+                </p>
               </div>
               <div className="text-center">
                 <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Last Sale</p>

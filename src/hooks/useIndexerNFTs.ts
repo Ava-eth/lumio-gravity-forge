@@ -19,6 +19,12 @@ export interface IndexerNFT {
     block_number: string;
     timestamp: string;
   };
+  // Rarity data (optional - only present if collection has rarity calculated)
+  rarity_score?: number | null;
+  rarity_rank?: number | null;
+  // Additional metadata fields
+  external_url?: string | null;
+  animation_url?: string | null;
 }
 
 interface WalletNFTsResponse {
