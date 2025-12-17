@@ -801,7 +801,7 @@ export function AboutUsEditorNew() {
 
             {sections.map((section) => (
               <TabsContent key={section.section_id} value={section.section_id} className="space-y-4">
-                <div className="flex justify-between items-center mb-4">
+                <div className="sticky top-0 z-10 bg-background border-b pb-4 mb-4 flex justify-between items-center">
                   <div className="flex items-center gap-2">
                     <h3 className="text-lg font-semibold">{section.section_label}</h3>
                     <div className="flex gap-1">
