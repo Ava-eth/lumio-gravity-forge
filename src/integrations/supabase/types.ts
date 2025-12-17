@@ -172,6 +172,102 @@ export type Database = {
         }
         Relationships: []
       }
+      badge_lp_claim_cooldowns: {
+        Row: {
+          created_at: string | null
+          id: string
+          last_claim_at: string
+          next_claim_at: string
+          tier_name: string
+          updated_at: string | null
+          user_address: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          last_claim_at?: string
+          next_claim_at: string
+          tier_name: string
+          updated_at?: string | null
+          user_address: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          last_claim_at?: string
+          next_claim_at?: string
+          tier_name?: string
+          updated_at?: string | null
+          user_address?: string
+        }
+        Relationships: []
+      }
+      badge_lp_claim_systems: {
+        Row: {
+          button_text: string
+          created_at: string | null
+          enabled: boolean | null
+          id: number
+          interval_type: string
+          interval_value: number
+          points_amount: number
+          tier_name: string
+          updated_at: string | null
+        }
+        Insert: {
+          button_text?: string
+          created_at?: string | null
+          enabled?: boolean | null
+          id?: number
+          interval_type: string
+          interval_value: number
+          points_amount: number
+          tier_name: string
+          updated_at?: string | null
+        }
+        Update: {
+          button_text?: string
+          created_at?: string | null
+          enabled?: boolean | null
+          id?: number
+          interval_type?: string
+          interval_value?: number
+          points_amount?: number
+          tier_name?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      badge_tiers: {
+        Row: {
+          collection_address: string
+          created_at: string | null
+          id: string
+          perk_lp_multiplier: number
+          tier_level: number
+          tier_name: string
+          updated_at: string | null
+        }
+        Insert: {
+          collection_address: string
+          created_at?: string | null
+          id?: string
+          perk_lp_multiplier?: number
+          tier_level: number
+          tier_name: string
+          updated_at?: string | null
+        }
+        Update: {
+          collection_address?: string
+          created_at?: string | null
+          id?: string
+          perk_lp_multiplier?: number
+          tier_level?: number
+          tier_name?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       bootcamp_attendance: {
         Row: {
           attended_at: string
@@ -653,6 +749,30 @@ export type Database = {
           token_id?: string
           transaction_hash?: string | null
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      indexer_state: {
+        Row: {
+          created_at: string | null
+          id: number
+          indexer_name: string
+          last_processed_block: number
+          last_updated: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: number
+          indexer_name: string
+          last_processed_block: number
+          last_updated?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: number
+          indexer_name?: string
+          last_processed_block?: number
+          last_updated?: string | null
         }
         Relationships: []
       }
@@ -1630,6 +1750,42 @@ export type Database = {
         }
         Relationships: []
       }
+      user_badges: {
+        Row: {
+          created_at: string | null
+          current_tier: string
+          id: string
+          last_checked_at: string | null
+          lp_multiplier: number
+          owned_collections: string[] | null
+          tier_level: number
+          updated_at: string | null
+          user_address: string
+        }
+        Insert: {
+          created_at?: string | null
+          current_tier: string
+          id?: string
+          last_checked_at?: string | null
+          lp_multiplier?: number
+          owned_collections?: string[] | null
+          tier_level?: number
+          updated_at?: string | null
+          user_address: string
+        }
+        Update: {
+          created_at?: string | null
+          current_tier?: string
+          id?: string
+          last_checked_at?: string | null
+          lp_multiplier?: number
+          owned_collections?: string[] | null
+          tier_level?: number
+          updated_at?: string | null
+          user_address?: string
+        }
+        Relationships: []
+      }
       user_bootcamp_progress: {
         Row: {
           class_id: string
@@ -1735,6 +1891,7 @@ export type Database = {
         Row: {
           base_uri: string | null
           category: string | null
+          collection_page_priority: number | null
           contract_address: string
           contract_name: string
           contract_symbol: string
@@ -1742,6 +1899,7 @@ export type Database = {
           deployed_at: string
           deployment_tx_hash: string | null
           display_image: string | null
+          display_priority: number | null
           id: string
           is_featured: boolean | null
           is_public: boolean | null
@@ -1768,6 +1926,7 @@ export type Database = {
         Insert: {
           base_uri?: string | null
           category?: string | null
+          collection_page_priority?: number | null
           contract_address: string
           contract_name: string
           contract_symbol: string
@@ -1775,6 +1934,7 @@ export type Database = {
           deployed_at?: string
           deployment_tx_hash?: string | null
           display_image?: string | null
+          display_priority?: number | null
           id?: string
           is_featured?: boolean | null
           is_public?: boolean | null
@@ -1801,6 +1961,7 @@ export type Database = {
         Update: {
           base_uri?: string | null
           category?: string | null
+          collection_page_priority?: number | null
           contract_address?: string
           contract_name?: string
           contract_symbol?: string
@@ -1808,6 +1969,7 @@ export type Database = {
           deployed_at?: string
           deployment_tx_hash?: string | null
           display_image?: string | null
+          display_priority?: number | null
           id?: string
           is_featured?: boolean | null
           is_public?: boolean | null
@@ -1950,6 +2112,7 @@ export type Database = {
           bio: string | null
           collections_deployed: number | null
           created_at: string
+          creator_profile_priority: number | null
           discord_id: string | null
           discord_username: string | null
           dismissed_onboarding: boolean | null
@@ -1976,6 +2139,7 @@ export type Database = {
           bio?: string | null
           collections_deployed?: number | null
           created_at?: string
+          creator_profile_priority?: number | null
           discord_id?: string | null
           discord_username?: string | null
           dismissed_onboarding?: boolean | null
@@ -2002,6 +2166,7 @@ export type Database = {
           bio?: string | null
           collections_deployed?: number | null
           created_at?: string
+          creator_profile_priority?: number | null
           discord_id?: string | null
           discord_username?: string | null
           dismissed_onboarding?: boolean | null
@@ -2152,6 +2317,25 @@ export type Database = {
         }
         Returns: number
       }
+      calculate_user_badge_tier: {
+        Args: { wallet_address: string }
+        Returns: {
+          lp_multiplier: number
+          owned_collections: string[]
+          tier_level: number
+          tier_name: string
+        }[]
+      }
+      can_claim_badge_lp: {
+        Args: { p_tier_name: string; p_user_address: string }
+        Returns: {
+          can_claim: boolean
+          cooldown_active: boolean
+          last_claimed_at: string
+          next_claim_at: string
+          time_remaining_ms: number
+        }[]
+      }
       can_view_user_profile: {
         Args: { target_user_id: string; viewer_wallet: string }
         Returns: boolean
@@ -2167,6 +2351,15 @@ export type Database = {
       check_profile_completion: {
         Args: { user_row: Database["public"]["Tables"]["users"]["Row"] }
         Returns: boolean
+      }
+      claim_badge_lp: {
+        Args: { p_tier_name: string; p_user_address: string }
+        Returns: {
+          message: string
+          next_claim_at: string
+          points_awarded: number
+          success: boolean
+        }[]
       }
       cleanup_duplicate_activities: {
         Args: never
@@ -2211,6 +2404,18 @@ export type Database = {
           seller_wallet: string
           token_id: number
           total_bids: number
+        }[]
+      }
+      get_badge_lp_claim_systems: {
+        Args: never
+        Returns: {
+          button_text: string
+          enabled: boolean
+          id: number
+          interval_type: string
+          interval_value: number
+          points_amount: number
+          tier_name: string
         }[]
       }
       get_bootcamp_signups: {
@@ -2383,6 +2588,39 @@ export type Database = {
           views_count: number
         }[]
       }
+      get_priority_sorted_collections: {
+        Args: { limit_count?: number; offset_count?: number }
+        Returns: {
+          collection_page_priority: number
+          contract_address: string
+          contract_id: string
+          contract_name: string
+          creator_username: string
+          creator_wallet: string
+          deployed_at: string
+          is_featured: boolean
+          is_public: boolean
+          total_supply: number
+        }[]
+      }
+      get_priority_sorted_creators: {
+        Args: { limit_count?: number; offset_count?: number }
+        Returns: {
+          avatar_url: string
+          banner_url: string
+          bio: string
+          collections_deployed: number
+          created_at: string
+          creator_profile_priority: number
+          discord_username: string
+          display_name: string
+          galxe_passport_verified: boolean
+          id: string
+          twitter_url: string
+          wallet_address: string
+          website_url: string
+        }[]
+      }
       get_public_live_contracts: {
         Args: never
         Returns: {
@@ -2396,6 +2634,7 @@ export type Database = {
           creator_wallet: string
           deployed_at: string
           display_image: string
+          display_priority: number
           is_featured: boolean
           is_verified: boolean
           is_verified_creator: boolean
@@ -2513,6 +2752,10 @@ export type Database = {
           user_id: string
         }[]
       }
+      get_user_first_collection_mint_percentage: {
+        Args: { p_user_id: string }
+        Returns: number
+      }
       get_user_followers: {
         Args: { user_wallet: string }
         Returns: {
@@ -2624,6 +2867,7 @@ export type Database = {
           banner_url: string
           bio: string
           created_at: string
+          creator_profile_priority: number
           display_name: string
           id: string
           is_verified_creator: boolean
@@ -2697,6 +2941,10 @@ export type Database = {
           nfts_bought: number
           nfts_sold: number
         }[]
+      }
+      refresh_user_badge: {
+        Args: { wallet_address: string }
+        Returns: undefined
       }
       refresh_user_tracking_analytics: { Args: never; Returns: undefined }
       snapshot_floor_prices: { Args: never; Returns: undefined }
