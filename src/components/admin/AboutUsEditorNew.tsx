@@ -510,7 +510,7 @@ export function AboutUsEditorNew() {
                 onChange={(value) => updateBlock(sectionId, block.id, { ...block.content, text: value })}
                 modules={quillModules}
                 formats={quillFormats}
-                className="bg-white dark:bg-gray-900 [&_.ql-editor]:text-gray-900 dark:[&_.ql-editor]:text-gray-100 [&_.ql-editor]:min-h-[200px]"
+                className="bg-white dark:bg-gray-900 [&_.ql-editor]:text-gray-900 dark:[&_.ql-editor]:text-gray-100 [&_.ql-editor]:min-h-[200px] [&_.ql-toolbar]:sticky [&_.ql-toolbar]:top-0 [&_.ql-toolbar]:z-50 [&_.ql-toolbar]:bg-white dark:[&_.ql-toolbar]:bg-gray-800"
               />
             </div>
           </div>

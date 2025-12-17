@@ -482,6 +482,13 @@ const CollectionProfile = () => {
                         <img src={verifiedBadge} alt="Verified Creator" className="h-4 w-4" />
                       )}
                     </>
+                  ) : externalCollection?.deployer_address ? (
+                    <span 
+                      className="text-foreground font-medium text-sm hover:text-lumio-primary cursor-pointer transition-colors"
+                      onClick={() => navigate(`/profile/${externalCollection.deployer_address}`)}
+                    >
+                      {externalCollection.deployer_address.slice(0, 6)}...{externalCollection.deployer_address.slice(-4)}
+                    </span>
                   ) : (
                     <span className="text-foreground font-medium text-sm">
                       {'collection_type' in collection && collection.collection_type === 'external' ? 'Gravity NFT' : 'Lumio Collection'}

@@ -134,6 +134,7 @@ export interface ExternalCollectionStats {
   avg_price: number;
   highest_sale: number;
   is_verified: boolean;
+  deployer_address?: string;
 }
 
 interface IndexerCollection {
@@ -145,6 +146,7 @@ interface IndexerCollection {
   is_verified?: boolean;
   profile_image?: string | null; // New field from API
   image_url?: string | null; // Legacy field
+  deployer_address?: string; // Contract deployer address
   stats?: {
     nft_count: number;
     unique_holders: number;
@@ -267,6 +269,7 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
             avg_price: 0,
             highest_sale: 0,
             is_verified: col.is_verified || false,
+            deployer_address: col.deployer_address,
           };
         });
 
