@@ -21,6 +21,7 @@ import {
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
+import 'react-quill/dist/quill.snow.css';
 
 // Icon mapping
 const iconMap: Record<string, any> = {
@@ -160,25 +161,7 @@ const About = () => {
             )}
             {block.content.text && (
               <div
-                className={`prose prose-lg max-w-none ${textAlign}
-                  prose-headings:text-gray-900 prose-headings:font-bold prose-headings:tracking-tight
-                  prose-h1:text-4xl prose-h1:mb-6 prose-h1:mt-8
-                  prose-h2:text-3xl prose-h2:mb-5 prose-h2:mt-7
-                  prose-h3:text-2xl prose-h3:mb-4 prose-h3:mt-6
-                  prose-h4:text-xl prose-h4:mb-3 prose-h4:mt-5
-                  prose-p:text-gray-700 prose-p:leading-relaxed prose-p:mb-4
-                  prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-a:font-medium
-                  prose-strong:text-gray-900 prose-strong:font-bold
-                  prose-em:text-gray-700 prose-em:italic
-                  prose-code:text-orange-700 prose-code:bg-orange-50 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm prose-code:font-mono prose-code:before:content-[''] prose-code:after:content-['']
-                  prose-pre:bg-gray-50 prose-pre:border prose-pre:border-gray-200
-                  prose-blockquote:border-l-4 prose-blockquote:border-primary prose-blockquote:pl-4 prose-blockquote:italic prose-blockquote:text-gray-600
-                  prose-ul:list-disc prose-ul:ml-6 prose-ul:space-y-2
-                  prose-ol:list-decimal prose-ol:ml-6 prose-ol:space-y-2
-                  prose-li:text-gray-700 prose-li:leading-relaxed
-                  prose-img:rounded-lg prose-img:shadow-md
-                  prose-hr:border-gray-300 prose-hr:my-8
-                  ${block.content.text_size || "text-base"}`}
+                className="ql-editor bg-white text-gray-900 p-0 [&_*]:text-gray-900"
                 dangerouslySetInnerHTML={{ __html: block.content.text }}
               />
             )}
@@ -223,7 +206,7 @@ const About = () => {
               </div>
               <div className="p-4 overflow-x-auto">
                 <pre className="text-sm font-mono leading-relaxed">
-                  <code className="text-gray-800">{block.content.code}</code>
+                  <code className="text-gray-900">{block.content.code}</code>
                 </pre>
               </div>
             </div>
@@ -233,9 +216,9 @@ const About = () => {
       case "quote":
         return (
           <div key={block.id || index} className="border-l-4 border-primary bg-orange-50/50 pl-6 pr-4 py-4 rounded-r-lg italic my-8 shadow-sm">
-            <p className="text-lg leading-relaxed text-gray-800">{block.content.text}</p>
+            <p className="text-lg leading-relaxed text-gray-900">{block.content.text}</p>
             {block.content.author && (
-              <p className="text-sm text-gray-600 mt-3 font-semibold not-italic">— {block.content.author}</p>
+              <p className="text-sm text-gray-900 mt-3 font-semibold not-italic">— {block.content.author}</p>
             )}
           </div>
         );
