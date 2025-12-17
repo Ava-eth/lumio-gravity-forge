@@ -101,7 +101,8 @@ Deno.serve(async (req) => {
 
             // Check V2 marketplace first (most common)
             let isActiveOnChain = false;
-            let checkError = null;
+            let v2CheckFailed = false;
+            let v1CheckFailed = false;
 
             try {
               const v2Listing = await publicClient.readContract({
@@ -116,11 +117,12 @@ Deno.serve(async (req) => {
                 isActiveOnChain = true;
               }
             } catch (e) {
-              checkError = e;
+              v2CheckFailed = true;
+              console.log(`    V2 check failed for ${collection}/${item.token_id}: ${e}`);
             }
 
             // If not active on V2, check V1
-            if (!isActiveOnChain) {
+            if (!isActiveOnChain && !v2CheckFailed) {
               try {
                 const v1Listing = await publicClient.readContract({
                   address: MARKETPLACE_V1_ADDRESS as `0x${string}`,
@@ -133,15 +135,15 @@ Deno.serve(async (req) => {
                   isActiveOnChain = true;
                 }
               } catch (e) {
-                // If both fail, likely not listed
+                v1CheckFailed = true;
+                console.log(`    V1 check failed for ${collection}/${item.token_id}: ${e}`);
               }
             }
 
-            // If not active on chain, clean it up
-            if (!isActiveOnChain) {
-              console.log(`  ❌ Stale listing found: ${collection}/${item.token_id}`);
-              
-              // Get the actual owner from the NFT contract
+            // Only delist if we successfully verified it's not active AND owner is not marketplace
+            // If RPC checks failed, skip delisting to avoid false positives
+            if (!isActiveOnChain && !v2CheckFailed && !v1CheckFailed) {
+              // Get the actual owner from the NFT contract to verify
               let actualOwner = null;
               try {
                 actualOwner = await publicClient.readContract({
@@ -153,6 +155,19 @@ Deno.serve(async (req) => {
               } catch (e) {
                 console.log(`    Could not get actual owner: ${e}`);
               }
+
+              // If owner is still a marketplace contract, skip delisting (likely still listed)
+              if (actualOwner) {
+                const ownerLower = actualOwner.toLowerCase();
+                if (ownerLower === MARKETPLACE_V2_ADDRESS.toLowerCase() || 
+                    ownerLower === MARKETPLACE_V1_ADDRESS.toLowerCase() ||
+                    ownerLower === OPEN_MARKET_ADDRESS.toLowerCase()) {
+                  console.log(`    Skipping delist - owner is marketplace: ${actualOwner}`);
+                  continue;
+                }
+              }
+
+              console.log(`  ❌ Stale listing found: ${collection}/${item.token_id}`);
 
               // Update marketplace_items
               const { error: updateError } = await supabaseClient
