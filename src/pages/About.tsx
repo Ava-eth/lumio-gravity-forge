@@ -161,7 +161,7 @@ const About = () => {
             )}
             {block.content.text && (
               <div
-                className="ql-editor bg-white text-gray-900 p-0 [&_*]:text-gray-900"
+                className="bg-white ql-editor [&_*]:text-gray-900 [&_p]:text-gray-900 [&_h1]:text-gray-900 [&_h2]:text-gray-900 [&_h3]:text-gray-900 [&_h4]:text-gray-900 [&_strong]:text-gray-900 [&_em]:text-gray-900 [&_a]:text-blue-600 [&_a]:underline [&_li]:text-gray-900 [&_code]:text-gray-900 [&_code]:bg-gray-100 [&_blockquote]:text-gray-900"
                 dangerouslySetInnerHTML={{ __html: block.content.text }}
               />
             )}
@@ -170,14 +170,14 @@ const About = () => {
 
       case "image":
         return (
-          <div key={block.id || index} className="space-y-3 my-8">
+          <div key={block.id || index} className="my-6">
             <img
               src={block.content.url}
               alt={block.content.alt || ""}
-              className="w-full rounded-lg max-h-[500px] object-cover shadow-md border border-border"
+              className="w-full rounded-lg max-h-[500px] object-cover shadow-sm"
             />
             {block.content.caption && (
-              <p className="text-sm text-muted-foreground text-center italic px-4">{block.content.caption}</p>
+              <p className="text-sm text-gray-600 text-center mt-2 italic">{block.content.caption}</p>
             )}
           </div>
         );
@@ -185,11 +185,11 @@ const About = () => {
       case "container":
         const styles = getContainerStyles(block.content.type);
         return (
-          <div key={block.id || index} className={`${styles.bg} ${styles.border} border-2 rounded-lg p-5 flex gap-4 items-start my-6 shadow-sm`}>
+          <div key={block.id || index} className={`${styles.bg} ${styles.border} border-l-4 rounded p-4 flex gap-3 items-start my-6`}>
             <div className="flex-shrink-0 mt-0.5">
               {styles.icon}
             </div>
-            <div className={`text-sm flex-1 leading-relaxed ${styles.textColor}`}>
+            <div className={`text-sm flex-1 ${styles.textColor}`}>
               {block.content.content}
             </div>
           </div>
@@ -197,16 +197,16 @@ const About = () => {
 
       case "code":
         return (
-          <div key={block.id || index} className="space-y-2 my-6">
-            <div className="bg-gray-50 border-2 border-orange-200 rounded-lg overflow-hidden shadow-sm">
-              <div className="bg-gradient-to-r from-orange-50 to-orange-100 px-4 py-2 border-b border-orange-200 flex items-center justify-between">
-                <span className="text-xs font-semibold text-orange-800 uppercase tracking-wide">
+          <div key={block.id || index} className="my-6">
+            <div className="bg-gray-50 rounded border border-gray-200">
+              <div className="bg-gray-100 px-4 py-2 border-b border-gray-200">
+                <span className="text-xs font-semibold text-gray-700 uppercase">
                   {block.content.language || "code"}
                 </span>
               </div>
-              <div className="p-4 overflow-x-auto">
-                <pre className="text-sm font-mono leading-relaxed">
-                  <code className="text-gray-900">{block.content.code}</code>
+              <div className="p-4">
+                <pre className="text-sm font-mono text-gray-900 overflow-x-auto">
+                  <code>{block.content.code}</code>
                 </pre>
               </div>
             </div>
@@ -215,10 +215,10 @@ const About = () => {
 
       case "quote":
         return (
-          <div key={block.id || index} className="border-l-4 border-primary bg-orange-50/50 pl-6 pr-4 py-4 rounded-r-lg italic my-8 shadow-sm">
-            <p className="text-lg leading-relaxed text-gray-900">{block.content.text}</p>
+          <div key={block.id || index} className="border-l-4 border-gray-300 bg-gray-50 pl-6 py-4 my-6 italic">
+            <p className="text-base text-gray-900">{block.content.text}</p>
             {block.content.author && (
-              <p className="text-sm text-gray-900 mt-3 font-semibold not-italic">— {block.content.author}</p>
+              <p className="text-sm text-gray-700 mt-2 not-italic">— {block.content.author}</p>
             )}
           </div>
         );
@@ -244,7 +244,7 @@ const About = () => {
     // NEW: Check if content has blocks (new format)
     if (content.blocks && Array.isArray(content.blocks)) {
       return (
-        <section className="space-y-10 mb-16">
+        <section className="space-y-6">
           {content.blocks
             .sort((a: any, b: any) => a.order - b.order)
             .map((block: any, index: number) => renderBlock(block, index))}
@@ -439,17 +439,17 @@ const About = () => {
 
       <main className="flex flex-1 container mx-auto px-4 sm:px-6 py-12 gap-10 flex-col md:flex-row">
         {/* Sidebar for desktop */}
-        <aside className="hidden md:block w-64 pr-4 sticky top-24 self-start">
-          <div className="bg-white rounded-lg border-2 border-orange-200 p-4 shadow-md">
-            <nav className="space-y-2">
+        <aside className="hidden md:block w-64 pr-6 sticky top-24 self-start">
+          <div className="bg-white rounded-lg p-4 shadow-md">
+            <nav className="space-y-1">
               {sections.map((section) => (
                 <button
                   key={section.section_id}
                   onClick={() => setActiveSection(section.section_id)}
-                  className={`block w-full text-left px-3 py-2 rounded-md transition-colors font-medium ${
+                  className={`block w-full text-left px-4 py-2 rounded-md text-sm font-medium transition-colors ${
                     activeSection === section.section_id
-                      ? "bg-gradient-to-r from-orange-100 to-orange-50 text-orange-900 border border-orange-300"
-                      : "text-gray-700 hover:bg-orange-50 hover:text-orange-900"
+                      ? "bg-primary text-white"
+                      : "text-gray-700 hover:bg-gray-100"
                   }`}
                 >
                   {section.section_label}
@@ -479,11 +479,11 @@ const About = () => {
         </div>
 
         {/* Dynamic Content Area */}
-        <div className="flex-1 space-y-16 animate-fadeIn max-w-4xl">
+        <div className="flex-1 animate-fadeIn max-w-5xl">
           {sections.map(
             (section) =>
               activeSection === section.section_id && (
-                <div key={section.section_id} className="bg-white rounded-xl p-8 md:p-12 border-2 border-orange-200 shadow-xl">
+                <div key={section.section_id} className="bg-white rounded-lg p-8 shadow-md">
                   {renderSection(section)}
                 </div>
               ),
