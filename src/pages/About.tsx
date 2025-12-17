@@ -108,33 +108,38 @@ const About = () => {
     switch (type) {
       case "info":
         return {
-          bg: "bg-blue-50 dark:bg-blue-950",
-          border: "border-blue-200 dark:border-blue-800",
+          bg: "bg-blue-50",
+          border: "border-blue-300",
           icon: <Info className="w-5 h-5 text-blue-600" />,
+          textColor: "text-blue-900",
         };
       case "warning":
         return {
-          bg: "bg-yellow-50 dark:bg-yellow-950",
-          border: "border-yellow-200 dark:border-yellow-800",
+          bg: "bg-yellow-50",
+          border: "border-yellow-300",
           icon: <AlertTriangle className="w-5 h-5 text-yellow-600" />,
+          textColor: "text-yellow-900",
         };
       case "success":
         return {
-          bg: "bg-green-50 dark:bg-green-950",
-          border: "border-green-200 dark:border-green-800",
+          bg: "bg-green-50",
+          border: "border-green-300",
           icon: <CheckCircle className="w-5 h-5 text-green-600" />,
+          textColor: "text-green-900",
         };
       case "error":
         return {
-          bg: "bg-red-50 dark:bg-red-950",
-          border: "border-red-200 dark:border-red-800",
+          bg: "bg-red-50",
+          border: "border-red-300",
           icon: <AlertCircle className="w-5 h-5 text-red-600" />,
+          textColor: "text-red-900",
         };
       default:
         return {
-          bg: "bg-gray-50 dark:bg-gray-950",
-          border: "border-gray-200 dark:border-gray-800",
+          bg: "bg-gray-50",
+          border: "border-gray-300",
           icon: <Info className="w-5 h-5 text-gray-600" />,
+          textColor: "text-gray-900",
         };
     }
   };
@@ -155,24 +160,24 @@ const About = () => {
             )}
             {block.content.text && (
               <div
-                className={`prose prose-lg dark:prose-invert max-w-none ${textAlign}
-                  prose-headings:font-bold prose-headings:tracking-tight
+                className={`prose prose-lg max-w-none ${textAlign}
+                  prose-headings:text-gray-900 prose-headings:font-bold prose-headings:tracking-tight
                   prose-h1:text-4xl prose-h1:mb-6 prose-h1:mt-8
                   prose-h2:text-3xl prose-h2:mb-5 prose-h2:mt-7
                   prose-h3:text-2xl prose-h3:mb-4 prose-h3:mt-6
                   prose-h4:text-xl prose-h4:mb-3 prose-h4:mt-5
-                  prose-p:text-base prose-p:leading-relaxed prose-p:mb-4
+                  prose-p:text-gray-700 prose-p:leading-relaxed prose-p:mb-4
                   prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-a:font-medium
-                  prose-strong:text-foreground prose-strong:font-bold
-                  prose-em:text-foreground prose-em:italic
-                  prose-code:text-primary prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm prose-code:font-mono prose-code:before:content-[''] prose-code:after:content-['']
-                  prose-pre:bg-muted prose-pre:border prose-pre:border-border
-                  prose-blockquote:border-l-4 prose-blockquote:border-primary prose-blockquote:pl-4 prose-blockquote:italic prose-blockquote:text-muted-foreground
+                  prose-strong:text-gray-900 prose-strong:font-bold
+                  prose-em:text-gray-700 prose-em:italic
+                  prose-code:text-orange-700 prose-code:bg-orange-50 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm prose-code:font-mono prose-code:before:content-[''] prose-code:after:content-['']
+                  prose-pre:bg-gray-50 prose-pre:border prose-pre:border-gray-200
+                  prose-blockquote:border-l-4 prose-blockquote:border-primary prose-blockquote:pl-4 prose-blockquote:italic prose-blockquote:text-gray-600
                   prose-ul:list-disc prose-ul:ml-6 prose-ul:space-y-2
                   prose-ol:list-decimal prose-ol:ml-6 prose-ol:space-y-2
-                  prose-li:text-foreground prose-li:leading-relaxed
+                  prose-li:text-gray-700 prose-li:leading-relaxed
                   prose-img:rounded-lg prose-img:shadow-md
-                  prose-hr:border-border prose-hr:my-8
+                  prose-hr:border-gray-300 prose-hr:my-8
                   ${block.content.text_size || "text-base"}`}
                 dangerouslySetInnerHTML={{ __html: block.content.text }}
               />
@@ -201,7 +206,7 @@ const About = () => {
             <div className="flex-shrink-0 mt-0.5">
               {styles.icon}
             </div>
-            <div className="text-sm flex-1 leading-relaxed">
+            <div className={`text-sm flex-1 leading-relaxed ${styles.textColor}`}>
               {block.content.content}
             </div>
           </div>
@@ -210,15 +215,15 @@ const About = () => {
       case "code":
         return (
           <div key={block.id || index} className="space-y-2 my-6">
-            <div className="bg-muted/50 backdrop-blur-sm border border-border rounded-lg overflow-hidden shadow-sm">
-              <div className="bg-muted/80 px-4 py-2 border-b border-border flex items-center justify-between">
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+            <div className="bg-gray-50 border-2 border-orange-200 rounded-lg overflow-hidden shadow-sm">
+              <div className="bg-gradient-to-r from-orange-50 to-orange-100 px-4 py-2 border-b border-orange-200 flex items-center justify-between">
+                <span className="text-xs font-semibold text-orange-800 uppercase tracking-wide">
                   {block.content.language || "code"}
                 </span>
               </div>
               <div className="p-4 overflow-x-auto">
                 <pre className="text-sm font-mono leading-relaxed">
-                  <code className="text-foreground">{block.content.code}</code>
+                  <code className="text-gray-800">{block.content.code}</code>
                 </pre>
               </div>
             </div>
@@ -227,10 +232,10 @@ const About = () => {
 
       case "quote":
         return (
-          <div key={block.id || index} className="border-l-4 border-primary/50 bg-muted/30 pl-6 pr-4 py-4 rounded-r-lg italic my-8 shadow-sm">
-            <p className="text-lg leading-relaxed text-foreground/90">{block.content.text}</p>
+          <div key={block.id || index} className="border-l-4 border-primary bg-orange-50/50 pl-6 pr-4 py-4 rounded-r-lg italic my-8 shadow-sm">
+            <p className="text-lg leading-relaxed text-gray-800">{block.content.text}</p>
             {block.content.author && (
-              <p className="text-sm text-muted-foreground mt-3 font-semibold not-italic">— {block.content.author}</p>
+              <p className="text-sm text-gray-600 mt-3 font-semibold not-italic">— {block.content.author}</p>
             )}
           </div>
         );
@@ -451,22 +456,24 @@ const About = () => {
 
       <main className="flex flex-1 container mx-auto px-4 sm:px-6 py-12 gap-10 flex-col md:flex-row">
         {/* Sidebar for desktop */}
-        <aside className="hidden md:block w-64 border-r border-border pr-4 sticky top-24 self-start">
-          <nav className="space-y-2">
-            {sections.map((section) => (
-              <button
-                key={section.section_id}
-                onClick={() => setActiveSection(section.section_id)}
-                className={`block w-full text-left px-3 py-2 rounded-md transition-colors font-medium ${
-                  activeSection === section.section_id
-                    ? "bg-primary/10 text-primary"
-                    : "text-muted-foreground hover:text-primary"
-                }`}
-              >
-                {section.section_label}
-              </button>
-            ))}
-          </nav>
+        <aside className="hidden md:block w-64 pr-4 sticky top-24 self-start">
+          <div className="bg-white rounded-lg border-2 border-orange-200 p-4 shadow-md">
+            <nav className="space-y-2">
+              {sections.map((section) => (
+                <button
+                  key={section.section_id}
+                  onClick={() => setActiveSection(section.section_id)}
+                  className={`block w-full text-left px-3 py-2 rounded-md transition-colors font-medium ${
+                    activeSection === section.section_id
+                      ? "bg-gradient-to-r from-orange-100 to-orange-50 text-orange-900 border border-orange-300"
+                      : "text-gray-700 hover:bg-orange-50 hover:text-orange-900"
+                  }`}
+                >
+                  {section.section_label}
+                </button>
+              ))}
+            </nav>
+          </div>
         </aside>
 
         {/* Mobile horizontal menu */}
@@ -493,7 +500,7 @@ const About = () => {
           {sections.map(
             (section) =>
               activeSection === section.section_id && (
-                <div key={section.section_id} className="bg-card/30 backdrop-blur-sm rounded-xl p-8 border border-border/50 shadow-lg">
+                <div key={section.section_id} className="bg-white rounded-xl p-8 md:p-12 border-2 border-orange-200 shadow-xl">
                   {renderSection(section)}
                 </div>
               ),
