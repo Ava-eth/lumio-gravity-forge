@@ -198,17 +198,10 @@ const About = () => {
       case "code":
         return (
           <div key={block.id || index} className="my-6">
-            <div className="bg-gray-50 rounded border border-gray-200">
-              <div className="bg-gray-100 px-4 py-2 border-b border-gray-200">
-                <span className="text-xs font-semibold text-gray-700 uppercase">
-                  {block.content.language || "code"}
-                </span>
-              </div>
-              <div className="p-4">
-                <pre className="text-sm font-mono text-gray-900 overflow-x-auto">
-                  <code>{block.content.code}</code>
-                </pre>
-              </div>
+            <div className="rounded overflow-hidden">
+              <pre className="bg-gray-900 text-gray-100 p-4 overflow-x-auto">
+                <code className="text-sm font-mono">{block.content.code}</code>
+              </pre>
             </div>
           </div>
         );
