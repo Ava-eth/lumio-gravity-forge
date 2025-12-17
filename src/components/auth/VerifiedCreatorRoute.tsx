@@ -29,8 +29,12 @@ export function VerifiedCreatorRoute({ children }: VerifiedCreatorRouteProps) {
     return <Navigate to="/" replace />;
   }
 
-  // Show access denied for unverified creators
-  if (!user?.is_verified_creator) {
+  // Check deployment requirements: profile_completed AND galxe_passport_verified
+  // Note: is_verified_creator requires a deployed collection, so we can't check that here (chicken-egg problem)
+  const canDeploy = !!(user?.profile_completed && user?.galxe_passport_verified);
+
+  // Show access denied if deployment requirements not met
+  if (!canDeploy) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <Card className="max-w-md mx-auto">
@@ -63,6 +67,6 @@ export function VerifiedCreatorRoute({ children }: VerifiedCreatorRouteProps) {
     );
   }
 
-  // Render children for verified creators
+  // Render children for users who meet deployment requirements
   return <>{children}</>;
 }
