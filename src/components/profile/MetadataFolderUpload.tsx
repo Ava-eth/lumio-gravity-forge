@@ -207,6 +207,23 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
       return;
     }
 
+    // Validate file sizes (1MB limit per file)
+    const sizeValidation = validateFileSizes(imageFiles, 1);
+    if (!sizeValidation.valid) {
+      const fileList = sizeValidation.oversizedFiles
+        .slice(0, 5)
+        .map(f => `${f.name} (${formatBytes(f.size)})`)
+        .join(', ');
+      const remaining = sizeValidation.oversizedFiles.length > 5 ? ` and ${sizeValidation.oversizedFiles.length - 5} more` : '';
+      
+      toast({ 
+        title: "Files too large", 
+        description: `Each file must be under 1MB. Oversized files: ${fileList}${remaining}`,
+        variant: "destructive" 
+      });
+      return;
+    }
+
     setUploadingImages(true);
     try {
       const { folderUrl, uploadedCount, failedCount, failedFiles } = await uploadFilesToR2(imageFiles, "images");
@@ -350,6 +367,31 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
     return { valid: numericFiles.length > 0, issues };
   };
 
+  // Validate file sizes (1MB limit per file)
+  const validateFileSizes = (files: FileList, maxSizeInMB: number = 1): { valid: boolean; oversizedFiles: Array<{ name: string; size: number; maxSize: number }> } => {
+    const maxSizeInBytes = maxSizeInMB * 1024 * 1024;
+    const fileArray = Array.from(files);
+    const oversizedFiles = fileArray
+      .filter(f => f.size > maxSizeInBytes)
+      .map(f => ({
+        name: f.name,
+        size: f.size,
+        maxSize: maxSizeInBytes
+      }));
+
+    return {
+      valid: oversizedFiles.length === 0,
+      oversizedFiles
+    };
+  };
+
+  // Format bytes to human readable
+  const formatBytes = (bytes: number): string => {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+  };
+
   // Upload metadata folder (Step 2) and attempt to set baseURI on-chain; then validate
   const handleMetadataUploadAndSetBaseURI = async () => {
     if (!metadataFiles || metadataFiles.length === 0) {
@@ -367,6 +409,23 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
       toast({ 
         title: "Invalid file names", 
         description: validation.issues.join('. '),
+        variant: "destructive" 
+      });
+      return;
+    }
+
+    // Validate file sizes (1MB limit per file)
+    const sizeValidation = validateFileSizes(metadataFiles, 1);
+    if (!sizeValidation.valid) {
+      const fileList = sizeValidation.oversizedFiles
+        .slice(0, 5)
+        .map(f => `${f.name} (${formatBytes(f.size)})`)
+        .join(', ');
+      const remaining = sizeValidation.oversizedFiles.length > 5 ? ` and ${sizeValidation.oversizedFiles.length - 5} more` : '';
+      
+      toast({ 
+        title: "Files too large", 
+        description: `Each metadata file must be under 1MB. Oversized files: ${fileList}${remaining}`,
         variant: "destructive" 
       });
       return;
@@ -557,12 +616,19 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                   {imagesIpfsCID && <CheckCircle2 className="w-4 h-4 text-green-600" />}
                 </h3>
                 <p className="text-sm text-muted-foreground mt-0.5">
-                  Select the folder containing your NFT image files
+                  Select the folder containing your NFT image files (max 1MB per file)
                 </p>
               </div>
 
               {!imagesIpfsCID ? (
                 <>
+                  <Alert className="bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800">
+                    <Info className="h-4 w-4 text-amber-600" />
+                    <AlertDescription className="text-xs text-amber-900 dark:text-amber-100">
+                      <strong>⚠️ File Size Limit:</strong> Each image must be under 1MB for optimal performance
+                    </AlertDescription>
+                  </Alert>
+
                   <div className="space-y-3">
                     <Label className="text-sm font-medium flex items-center gap-2">
                       <FolderOpen className="w-4 h-4" />
@@ -654,6 +720,9 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                       <div className="flex items-center gap-2 text-sm text-green-600">
                         <CheckCircle2 className="w-4 h-4" />
                         <span>{imageFiles.length} file{imageFiles.length !== 1 ? 's' : ''} ready to upload</span>
+                        <span className="text-xs text-muted-foreground">
+                          ({formatBytes(Array.from(imageFiles).reduce((sum, f) => sum + f.size, 0))} total)
+                        </span>
                       </div>
                     )}
                   </div>
@@ -759,15 +828,15 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                     <Info className="h-4 w-4 text-blue-600" />
                     <AlertDescription className="text-xs text-blue-900 dark:text-blue-100 space-y-2">
                       <div>
-                        <strong className="block mb-1">📋 File Naming Requirements:</strong>
+                        <strong className="block mb-1">📋 File Requirements:</strong>
                         <ul className="list-disc list-inside space-y-1 ml-2">
-                          <li>Files must be named: <code className="bg-blue-100 dark:bg-blue-900/30 px-1 py-0.5 rounded">0.json</code>, <code className="bg-blue-100 dark:bg-blue-900/30 px-1 py-0.5 rounded">1.json</code>, <code className="bg-blue-100 dark:bg-blue-900/30 px-1 py-0.5 rounded">2.json</code>, etc.</li>
+                          <li><strong>Naming:</strong> Files must be named: <code className="bg-blue-100 dark:bg-blue-900/30 px-1 py-0.5 rounded">0.json</code>, <code className="bg-blue-100 dark:bg-blue-900/30 px-1 py-0.5 rounded">1.json</code>, <code className="bg-blue-100 dark:bg-blue-900/30 px-1 py-0.5 rounded">2.json</code>, etc.</li>
+                          <li><strong>Size:</strong> Each file must be under 1MB</li>
                           <li>Start from 0 and use sequential numbering</li>
-                          <li>Each file represents metadata for one NFT token</li>
                         </ul>
                       </div>
                       <div className="pt-1 border-t border-blue-200 dark:border-blue-700">
-                        <strong>Example structure:</strong> <code className="text-xs">0.json, 1.json, 2.json, ... 9999.json</code>
+                        <strong>Example:</strong> <code className="text-xs">0.json (500KB), 1.json (450KB), 2.json (320KB)</code>
                       </div>
                     </AlertDescription>
                   </Alert>
@@ -866,9 +935,13 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                           <span className="text-green-600 font-medium">
                             {metadataFiles.length} file{metadataFiles.length !== 1 ? 's' : ''} selected
                           </span>
+                          <span className="text-xs text-muted-foreground">
+                            ({formatBytes(Array.from(metadataFiles).reduce((sum, f) => sum + f.size, 0))} total)
+                          </span>
                         </div>
                         {(() => {
                           const validation = validateMetadataFileNames(metadataFiles);
+                          const sizeValidation = validateFileSizes(metadataFiles, 1);
                           const jsonFiles = Array.from(metadataFiles).filter(f => f.name.toLowerCase().endsWith('.json'));
                           const validCount = jsonFiles.filter(f => {
                             const name = f.name.split('/').pop() || f.name;
@@ -887,7 +960,19 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                                   {validCount} of {jsonFiles.length} files correctly named
                                 </span>
                               </div>
-                              {validation.issues.length > 0 && (
+                              {!sizeValidation.valid && (
+                                <div className="bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 rounded p-2">
+                                  <div className="text-red-800 dark:text-red-200 flex items-start gap-1">
+                                    <AlertCircle className="w-3 h-3 mt-0.5 flex-shrink-0" />
+                                    <span>
+                                      {sizeValidation.oversizedFiles.length} file{sizeValidation.oversizedFiles.length !== 1 ? 's' : ''} exceed 1MB limit: {
+                                        sizeValidation.oversizedFiles.slice(0, 2).map(f => `${f.name} (${formatBytes(f.size)})`).join(', ')
+                                      }{sizeValidation.oversizedFiles.length > 2 ? ` and ${sizeValidation.oversizedFiles.length - 2} more` : ''}
+                                    </span>
+                                  </div>
+                                </div>
+                              )}
+                              {validation.issues.length > 0 && sizeValidation.valid && (
                                 <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded p-2 space-y-1">
                                   {validation.issues.map((issue, i) => (
                                     <div key={i} className="text-amber-800 dark:text-amber-200 flex items-start gap-1">
