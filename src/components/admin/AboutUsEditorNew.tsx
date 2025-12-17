@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -82,6 +82,11 @@ export function AboutUsEditorNew() {
   const [containerType, setContainerType] = useState<'info' | 'warning' | 'success' | 'error'>('info');
   const [containerContent, setContainerContent] = useState('');
   const [newSectionLabel, setNewSectionLabel] = useState('');
+  
+  // Refs for scroll position preservation
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const quillRefs = useRef<{ [key: string]: any }>({});
+  const scrollPositionRef = useRef<number>(0);
 
   const FUNCTION_NAME = 'update-about-content';
 
@@ -171,6 +176,9 @@ export function AboutUsEditorNew() {
     const section = sections.find(s => s.section_id === sectionId);
     if (!section) return;
 
+    // Preserve scroll position before state update
+    scrollPositionRef.current = window.scrollY;
+
     const updatedContent = {
       ...section.content,
       blocks: blocks.sort((a, b) => a.order - b.order)
@@ -179,6 +187,11 @@ export function AboutUsEditorNew() {
     setSections(sections.map(s => 
       s.section_id === sectionId ? { ...s, content: updatedContent } : s
     ));
+
+    // Restore scroll position after React updates DOM
+    requestAnimationFrame(() => {
+      window.scrollTo(0, scrollPositionRef.current);
+    });
 
     if (autoSave) {
       updateSection(sectionId, { content: updatedContent });

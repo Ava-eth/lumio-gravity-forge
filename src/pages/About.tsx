@@ -155,7 +155,25 @@ const About = () => {
             )}
             {block.content.text && (
               <div
-                className={`${block.content.text_size || "text-base"} max-w-2xl ${textAlign === "text-center" ? "mx-auto" : ""} [&_ul]:list-disc [&_ul]:ml-6 [&_ol]:list-decimal [&_ol]:ml-6 [&_li]:mb-1 [&_a]:text-primary [&_a]:underline hover:[&_a]:no-underline`}
+                className={`prose prose-lg dark:prose-invert max-w-none ${textAlign}
+                  prose-headings:font-bold prose-headings:tracking-tight
+                  prose-h1:text-4xl prose-h1:mb-6 prose-h1:mt-8
+                  prose-h2:text-3xl prose-h2:mb-5 prose-h2:mt-7
+                  prose-h3:text-2xl prose-h3:mb-4 prose-h3:mt-6
+                  prose-h4:text-xl prose-h4:mb-3 prose-h4:mt-5
+                  prose-p:text-base prose-p:leading-relaxed prose-p:mb-4
+                  prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-a:font-medium
+                  prose-strong:text-foreground prose-strong:font-bold
+                  prose-em:text-foreground prose-em:italic
+                  prose-code:text-primary prose-code:bg-muted prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm prose-code:font-mono prose-code:before:content-[''] prose-code:after:content-['']
+                  prose-pre:bg-muted prose-pre:border prose-pre:border-border
+                  prose-blockquote:border-l-4 prose-blockquote:border-primary prose-blockquote:pl-4 prose-blockquote:italic prose-blockquote:text-muted-foreground
+                  prose-ul:list-disc prose-ul:ml-6 prose-ul:space-y-2
+                  prose-ol:list-decimal prose-ol:ml-6 prose-ol:space-y-2
+                  prose-li:text-foreground prose-li:leading-relaxed
+                  prose-img:rounded-lg prose-img:shadow-md
+                  prose-hr:border-border prose-hr:my-8
+                  ${block.content.text_size || "text-base"}`}
                 dangerouslySetInnerHTML={{ __html: block.content.text }}
               />
             )}
@@ -164,14 +182,14 @@ const About = () => {
 
       case "image":
         return (
-          <div key={block.id || index} className="space-y-2">
+          <div key={block.id || index} className="space-y-3 my-8">
             <img
               src={block.content.url}
               alt={block.content.alt || ""}
-              className="w-full rounded-lg max-h-96 object-cover"
+              className="w-full rounded-lg max-h-[500px] object-cover shadow-md border border-border"
             />
             {block.content.caption && (
-              <p className="text-sm text-muted-foreground text-center italic">{block.content.caption}</p>
+              <p className="text-sm text-muted-foreground text-center italic px-4">{block.content.caption}</p>
             )}
           </div>
         );
@@ -179,38 +197,50 @@ const About = () => {
       case "container":
         const styles = getContainerStyles(block.content.type);
         return (
-          <div key={block.id || index} className={`${styles.bg} ${styles.border} border-2 rounded-lg p-4 flex gap-3`}>
-            {styles.icon}
-            <p className="text-sm flex-1">{block.content.content}</p>
+          <div key={block.id || index} className={`${styles.bg} ${styles.border} border-2 rounded-lg p-5 flex gap-4 items-start my-6 shadow-sm`}>
+            <div className="flex-shrink-0 mt-0.5">
+              {styles.icon}
+            </div>
+            <div className="text-sm flex-1 leading-relaxed">
+              {block.content.content}
+            </div>
           </div>
         );
 
       case "code":
         return (
-          <div key={block.id || index} className="space-y-2">
-            <div className="bg-muted rounded-lg p-4 overflow-x-auto">
-              <div className="text-xs text-muted-foreground mb-2 uppercase">{block.content.language || "code"}</div>
-              <pre className="text-sm font-mono whitespace-pre-wrap">
-                <code>{block.content.code}</code>
-              </pre>
+          <div key={block.id || index} className="space-y-2 my-6">
+            <div className="bg-muted/50 backdrop-blur-sm border border-border rounded-lg overflow-hidden shadow-sm">
+              <div className="bg-muted/80 px-4 py-2 border-b border-border flex items-center justify-between">
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                  {block.content.language || "code"}
+                </span>
+              </div>
+              <div className="p-4 overflow-x-auto">
+                <pre className="text-sm font-mono leading-relaxed">
+                  <code className="text-foreground">{block.content.code}</code>
+                </pre>
+              </div>
             </div>
           </div>
         );
 
       case "quote":
         return (
-          <div key={block.id || index} className="border-l-4 border-primary pl-6 py-2 italic my-6">
-            <p className="text-lg">{block.content.text}</p>
-            {block.content.author && <p className="text-sm text-muted-foreground mt-2">— {block.content.author}</p>}
+          <div key={block.id || index} className="border-l-4 border-primary/50 bg-muted/30 pl-6 pr-4 py-4 rounded-r-lg italic my-8 shadow-sm">
+            <p className="text-lg leading-relaxed text-foreground/90">{block.content.text}</p>
+            {block.content.author && (
+              <p className="text-sm text-muted-foreground mt-3 font-semibold not-italic">— {block.content.author}</p>
+            )}
           </div>
         );
 
       case "divider":
-        return <hr key={block.id || index} className="my-8 border-t-2 border-border" />;
+        return <hr key={block.id || index} className="my-12 border-t-2 border-border/50" />;
 
       case "emoji":
         return (
-          <div key={block.id || index} className="text-6xl text-center my-6">
+          <div key={block.id || index} className="text-7xl text-center my-10 animate-in fade-in duration-300">
             {block.content.emoji || "😀"}
           </div>
         );
@@ -226,7 +256,7 @@ const About = () => {
     // NEW: Check if content has blocks (new format)
     if (content.blocks && Array.isArray(content.blocks)) {
       return (
-        <section className="space-y-8">
+        <section className="space-y-10 mb-16">
           {content.blocks
             .sort((a: any, b: any) => a.order - b.order)
             .map((block: any, index: number) => renderBlock(block, index))}
@@ -459,10 +489,14 @@ const About = () => {
         </div>
 
         {/* Dynamic Content Area */}
-        <div className="flex-1 space-y-12 animate-fadeIn">
+        <div className="flex-1 space-y-16 animate-fadeIn max-w-4xl">
           {sections.map(
             (section) =>
-              activeSection === section.section_id && <div key={section.section_id}>{renderSection(section)}</div>,
+              activeSection === section.section_id && (
+                <div key={section.section_id} className="bg-card/30 backdrop-blur-sm rounded-xl p-8 border border-border/50 shadow-lg">
+                  {renderSection(section)}
+                </div>
+              ),
           )}
         </div>
       </main>
