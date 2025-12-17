@@ -351,6 +351,41 @@ export function AboutUsEditorNew() {
     }
   };
 
+  const deleteSection = async (sectionId: string) => {
+    try {
+      setSaving(true);
+      
+      const { error } = await supabase.functions.invoke(FUNCTION_NAME, {
+        body: { 
+          action: 'delete',
+          section_id: sectionId
+        },
+        headers: {
+          'x-admin-wallet': (address || '').toLowerCase()
+        }
+      });
+
+      if (error) throw error;
+
+      // Switch to another tab before deleting
+      const currentIndex = sections.findIndex(s => s.section_id === sectionId);
+      if (activeTab === sectionId) {
+        const newActiveIndex = currentIndex > 0 ? currentIndex - 1 : (sections.length > 1 ? 1 : 0);
+        if (sections[newActiveIndex]) {
+          setActiveTab(sections[newActiveIndex].section_id);
+        }
+      }
+
+      await fetchSections();
+      toast.success('Section deleted successfully');
+    } catch (error: any) {
+      console.error('Error deleting section:', error);
+      toast.error(error.message || 'Failed to delete section');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const insertImage = () => {
     if (!imageUrl || !currentSectionId) return;
     
@@ -823,6 +858,32 @@ export function AboutUsEditorNew() {
                       >
                         <ChevronDown className="w-4 h-4" />
                       </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                            title="Delete section"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete Section?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Are you sure you want to delete the "{section.section_label}" section? This will remove all content blocks in this section. This action cannot be undone.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => deleteSection(section.section_id)} className="bg-destructive hover:bg-destructive/90">
+                              Delete Section
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </div>
                   </div>
                   <div className="flex gap-2">
