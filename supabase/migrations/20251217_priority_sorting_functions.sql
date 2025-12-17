@@ -1,5 +1,9 @@
 -- RPC functions for priority-sorted creators and collections
 
+-- Drop existing functions first since we're changing return types
+DROP FUNCTION IF EXISTS get_priority_sorted_creators(integer, integer);
+DROP FUNCTION IF EXISTS get_priority_sorted_collections(integer, integer);
+
 -- Function to get creators with priority sorting
 CREATE OR REPLACE FUNCTION get_priority_sorted_creators(
   limit_count INTEGER DEFAULT 50,
@@ -8,11 +12,11 @@ CREATE OR REPLACE FUNCTION get_priority_sorted_creators(
 RETURNS TABLE (
   id UUID,
   wallet_address TEXT,
-  username TEXT,
+  display_name TEXT,
   bio TEXT,
-  profile_image TEXT,
-  banner_image TEXT,
-  twitter_handle TEXT,
+  avatar_url TEXT,
+  banner_url TEXT,
+  twitter_url TEXT,
   discord_username TEXT,
   website_url TEXT,
   galxe_passport_verified BOOLEAN,
@@ -28,11 +32,11 @@ BEGIN
   SELECT 
     u.id,
     u.wallet_address,
-    u.username,
+    u.display_name,
     u.bio,
-    u.profile_image,
-    u.banner_image,
-    u.twitter_handle,
+    u.avatar_url,
+    u.banner_url,
+    u.twitter_url,
     u.discord_username,
     u.website_url,
     u.galxe_passport_verified,

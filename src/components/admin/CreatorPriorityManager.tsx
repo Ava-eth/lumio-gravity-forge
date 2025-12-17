@@ -26,7 +26,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 interface CreatorPriority {
   id: string;
   wallet_address: string;
-  username: string | null;
+  display_name: string | null;
   creator_profile_priority: number;
   galxe_passport_verified: boolean;
   collections_deployed: number;
@@ -45,7 +45,7 @@ export function CreatorPriorityManager() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('users')
-        .select('id, wallet_address, username, creator_profile_priority, galxe_passport_verified, collections_deployed, created_at')
+        .select('id, wallet_address, display_name, creator_profile_priority, galxe_passport_verified, collections_deployed, created_at')
         .gt('collections_deployed', 0) // Only show users who have deployed collections
         .order('creator_profile_priority', { ascending: false })
         .order('created_at', { ascending: false });
@@ -160,7 +160,7 @@ export function CreatorPriorityManager() {
                   <TableCell>
                     <div className="flex flex-col">
                       <div className="font-medium flex items-center gap-2">
-                        {creator.username || 'Anonymous'}
+                        {creator.display_name || 'Anonymous'}
                         {creator.galxe_passport_verified && (
                           <Badge variant="secondary" className="text-xs">
                             <CheckCircle2 className="h-3 w-3 mr-1" />

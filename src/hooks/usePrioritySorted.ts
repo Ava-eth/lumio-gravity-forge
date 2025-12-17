@@ -4,11 +4,11 @@ import { supabase } from '@/integrations/supabase/client';
 export interface PrioritySortedCreator {
   id: string;
   wallet_address: string;
-  username: string | null;
+  display_name: string | null;
   bio: string | null;
-  profile_image: string | null;
-  banner_image: string | null;
-  twitter_handle: string | null;
+  avatar_url: string | null;
+  banner_url: string | null;
+  twitter_url: string | null;
   discord_username: string | null;
   website_url: string | null;
   galxe_passport_verified: boolean;
