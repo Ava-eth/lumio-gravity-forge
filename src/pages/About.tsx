@@ -157,7 +157,7 @@ const About = () => {
         return (
           <div key={block.id || index} className={`space-y-4 ${textAlign}`}>
             {block.content.title && (
-              <h3 className={`${block.content.title_size || "text-2xl"} font-bold`}>{block.content.title}</h3>
+              <h3 className={`${block.content.title_size || "text-2xl"} font-bold text-gray-900`}>{block.content.title}</h3>
             )}
             {block.content.text && (
               <div
