@@ -161,7 +161,7 @@ const About = () => {
             )}
             {block.content.text && (
               <div
-                className="bg-white ql-editor [&_*]:text-gray-900 [&_p]:text-gray-900 [&_h1]:text-gray-900 [&_h2]:text-gray-900 [&_h3]:text-gray-900 [&_h4]:text-gray-900 [&_strong]:text-gray-900 [&_em]:text-gray-900 [&_a]:text-blue-600 [&_a]:underline [&_li]:text-gray-900 [&_code]:text-gray-900 [&_code]:bg-gray-100 [&_blockquote]:text-gray-900"
+                className="bg-white ql-editor [&_*]:text-gray-900 [&_p]:text-gray-900 [&_h1]:text-gray-900 [&_h2]:text-gray-900 [&_h3]:text-gray-900 [&_h4]:text-gray-900 [&_strong]:text-gray-900 [&_em]:text-gray-900 [&_a]:text-blue-600 [&_a]:underline [&_li]:text-gray-900 [&_blockquote]:text-gray-900 [&_code]:bg-gray-900 [&_code]:text-gray-100 [&_code]:px-2 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-sm [&_pre]:bg-gray-900 [&_pre]:text-gray-100 [&_pre]:p-4 [&_pre]:rounded [&_pre]:overflow-x-auto [&_pre_code]:bg-transparent [&_pre_code]:p-0"
                 dangerouslySetInnerHTML={{ __html: block.content.text }}
               />
             )}
