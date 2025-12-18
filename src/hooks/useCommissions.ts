@@ -41,7 +41,8 @@ export function useCommissions() {
       return data[0];
     },
     enabled: !!address,
-    refetchInterval: 30000, // Refetch every 30 seconds
+    refetchInterval: 3600000, // Refetch every 1 hour (reduced from 30s)
+    staleTime: 3500000,
   });
 
   // Fetch staking rewards details

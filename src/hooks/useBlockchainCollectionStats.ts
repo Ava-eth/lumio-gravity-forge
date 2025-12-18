@@ -28,8 +28,8 @@ export interface BlockchainCollectionStats {
   category?: string;
 }
 
-// Increased refresh interval to 5 minutes
-const REFRESH_INTERVAL = 300000; // 5 * 60 * 1000
+// Increased refresh interval to 1 hour to prevent DB overload
+const REFRESH_INTERVAL = 3600000; // 60 * 60 * 1000
 
 export function useBlockchainCollectionStats() {
   const [stats, setStats] = useState<BlockchainCollectionStats[]>([]);

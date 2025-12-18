@@ -31,8 +31,8 @@ export function useUserData(address: string | undefined | null) {
       return data;
     },
     enabled: !!address,
-    staleTime: 10000, // 10 seconds - data stays fresh
-    refetchInterval: 30000, // Auto-refresh every 30 seconds
+    staleTime: 3500000, // Data stays fresh for 58 minutes
+    refetchInterval: 3600000, // Auto-refresh every 1 hour (reduced from 30s)
     refetchOnWindowFocus: true, // Refresh when user returns to tab
     refetchOnMount: true, // Always fetch latest on component mount
   });

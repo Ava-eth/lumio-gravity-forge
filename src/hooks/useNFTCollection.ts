@@ -152,7 +152,8 @@ export const useNFTCollection = (collectionAddress?: string) => {
     functionName: 'mintEnabled',
     query: { 
       enabled,
-      refetchInterval: 5000, // Auto-refresh every 5 seconds
+      refetchInterval: 3600000, // Auto-refresh every 1 hour (reduced from 5s)
+      staleTime: 3500000,
     }
   });
 
@@ -162,7 +163,8 @@ export const useNFTCollection = (collectionAddress?: string) => {
     functionName: 'whitelistEnabled',
     query: { 
       enabled,
-      refetchInterval: 5000, // Auto-refresh every 5 seconds to catch state changes
+      refetchInterval: 3600000, // Auto-refresh every 1 hour (reduced from 5s)
+      staleTime: 3500000,
     }
   });
 

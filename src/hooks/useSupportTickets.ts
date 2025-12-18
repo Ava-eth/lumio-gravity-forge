@@ -43,7 +43,8 @@ export function useSupportTickets() {
       return data && data.length > 0 ? data[0] : null;
     },
     enabled: !!address,
-    refetchInterval: 5000, // Check for updates every 5 seconds
+    refetchInterval: 3600000, // Check for updates every 1 hour (reduced from 5s to prevent DB overload)
+    staleTime: 3500000, // Consider data fresh for 58 minutes
   });
 
   // Get ticket messages
@@ -61,7 +62,8 @@ export function useSupportTickets() {
       return data || [];
     },
     enabled: !!activeTicket?.ticket_id && !!address,
-    refetchInterval: 3000, // Check for new messages every 3 seconds
+    refetchInterval: 3600000, // Check for new messages every 1 hour (reduced from 3s, rely on real-time subscription)
+    staleTime: 3500000,
   });
 
   // Real-time subscription for new messages
