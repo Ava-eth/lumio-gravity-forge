@@ -152,6 +152,31 @@ const CollectionProfile = () => {
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
+  // Fetch deployer profile info for external collections
+  const { data: deployerData } = useQuery({
+    queryKey: ['collection-deployer', externalCollection?.deployer_address],
+    queryFn: async () => {
+      const deployerAddress = externalCollection?.deployer_address;
+      if (!deployerAddress) return null;
+      
+      const { data: userData, error } = await supabase
+        .from('users')
+        .select('display_name, avatar_url, is_verified_creator, wallet_address, has_g_domain')
+        .eq('wallet_address', deployerAddress.toLowerCase())
+        .maybeSingle();
+      
+      if (error || !userData) {
+        console.log('Deployer lookup: No profile found for', deployerAddress);
+        return null;
+      }
+      
+      console.log('Deployer found:', userData);
+      return userData;
+    },
+    enabled: !!collectionAddress,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+
   const [collection, setCollection] = useState<any>(null);
   const [imageError, setImageError] = useState(false);
   const [filterMode, setFilterMode] = useState<"all" | "listed" | "unlisted">("all");
@@ -482,6 +507,18 @@ const CollectionProfile = () => {
                         <img src={verifiedBadge} alt="Verified Creator" className="h-4 w-4" />
                       )}
                     </>
+                  ) : deployerData ? (
+                    <>
+                      <span 
+                        className="text-foreground font-medium text-sm hover:text-lumio-primary cursor-pointer transition-colors"
+                        onClick={() => navigate(`/profile/${deployerData.wallet_address}`)}
+                      >
+                        {deployerData.display_name || `${deployerData.wallet_address?.slice(0, 6)}...${deployerData.wallet_address?.slice(-4)}`}
+                      </span>
+                      {deployerData.is_verified_creator && (
+                        <img src={verifiedBadge} alt="Verified Creator" className="h-4 w-4" />
+                      )}
+                    </>
                   ) : externalCollection?.deployer_address ? (
                     <span 
                       className="text-foreground font-medium text-sm hover:text-lumio-primary cursor-pointer transition-colors"
@@ -491,7 +528,7 @@ const CollectionProfile = () => {
                     </span>
                   ) : (
                     <span className="text-foreground font-medium text-sm">
-                      {'collection_type' in collection && collection.collection_type === 'external' ? 'Gravity NFT' : 'Lumio Collection'}
+                      {'collection_type' in collection && collection.collection_type === 'external' ? 'Unknown Creator' : 'Lumio Collection'}
                     </span>
                   )}
                 </div>
