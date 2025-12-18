@@ -268,9 +268,15 @@ export function useOpenMarketplace() {
           args: [listId],
         }) as any;
 
-        if (listing && listing.seller && listing.seller !== '0x0000000000000000000000000000000000000000') {
-          collectionAddress = listing.nftAddress;
-          tokenId = listing.tokenId;
+        // Listing struct returns: [seller, token, tokenId, payToken, pricePerUnit, amount, expiresAt, createdAt, isERC1155, isPrivate, allowedBuyer]
+        // Index 0 = seller, Index 1 = token (collection address), Index 2 = tokenId
+        const seller = listing[0];
+        const token = listing[1];
+        const listingTokenId = listing[2];
+        
+        if (seller && seller !== '0x0000000000000000000000000000000000000000') {
+          collectionAddress = token;
+          tokenId = listingTokenId;
           console.log('Read listing before cancel:', { collectionAddress, tokenId: tokenId?.toString() });
         } else {
           console.warn('Listing not found or already deleted');

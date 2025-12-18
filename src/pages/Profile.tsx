@@ -1213,9 +1213,11 @@ export default function Profile() {
                             
                             // Get real name and symbol from blockchain
                             const nftContract = new ethers.Contract(contractAddress, ERC721_ABI, provider);
-                            const [name, symbol] = await Promise.all([
+                            const [name, symbol, maxSupply, mintPrice] = await Promise.all([
                               nftContract.name().catch(() => 'Unknown Collection'),
-                              nftContract.symbol().catch(() => 'UNK')
+                              nftContract.symbol().catch(() => 'UNK'),
+                              nftContract.maxSupply().catch(() => 10000),
+                              nftContract.mintPrice().catch(() => 0)
                             ]);
                             
                             const { error: insertError } = await supabase
@@ -1225,8 +1227,8 @@ export default function Profile() {
                                 contract_address: contractAddress.toLowerCase(),
                                 contract_name: name,
                                 contract_symbol: symbol,
-                                max_supply: 10000,
-                                mint_price: 0,
+                                max_supply: Number(maxSupply),
+                                mint_price: Number(ethers.formatEther(mintPrice)),
                                 royalty_fee: 500
                               });
                             if (!insertError) {
