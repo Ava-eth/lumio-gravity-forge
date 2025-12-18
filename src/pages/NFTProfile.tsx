@@ -120,7 +120,7 @@ export default function NFTProfile() {
       }
     : undefined;
   
-  const openMarketListId = currentOpenMarketListing?.listId !== undefined 
+  const openMarketListId = currentOpenMarketListing?.listId !== undefined && currentOpenMarketListing.listId !== null
     ? BigInt(currentOpenMarketListing.listId) 
     : undefined;
   
@@ -837,37 +837,50 @@ export default function NFTProfile() {
 
               {isOwner && (isListed || currentOpenMarketListing) && (
                 <>
-                  <Button
-                    variant="destructive"
-                    onClick={async () => {
-                      try {
-                        if (currentOpenMarketListing && openMarketListId !== undefined) {
-                          await openMarketplace.cancelListing(openMarketListId);
-                        } else if (isListed && collectionAddress && tokenId) {
-                          await lumioMarketplace.delistNFT(collectionAddress as `0x${string}`, BigInt(tokenId));
-                        }
-                        toast({
-                          title: "Success",
-                          description: "NFT delisted successfully",
-                        });
-                        setTimeout(() => window.location.reload(), 2000);
-                      } catch (error: any) {
-                        toast({
-                          title: "Error",
-                          description: error.message || "Failed to delist NFT",
-                          variant: "destructive",
-                        });
-                      }
-                    }}
-                    disabled={isPending}
-                    size="lg"
-                    className="w-full"
-                  >
-                    {isPending ? "Delisting..." : "Delist"}
-                  </Button>
-                  <Button variant="outline" size="lg" className="w-full" disabled>
-                    Send
-                  </Button>
+                  {currentOpenMarketListing && openMarketListId === undefined ? (
+                    <div className="col-span-2 p-4 bg-orange-500/10 border border-orange-500/20 rounded-lg text-center">
+                      <p className="text-sm font-medium text-orange-600 dark:text-orange-400">
+                        Cannot delist: listing data incomplete
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Please refresh the page or wait for blockchain sync
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      <Button
+                        variant="destructive"
+                        onClick={async () => {
+                          try {
+                            if (currentOpenMarketListing && openMarketListId !== undefined) {
+                              await openMarketplace.cancelListing(openMarketListId);
+                            } else if (isListed && collectionAddress && tokenId) {
+                              await lumioMarketplace.delistNFT(collectionAddress as `0x${string}`, BigInt(tokenId));
+                            }
+                            toast({
+                              title: "Success",
+                              description: "NFT delisted successfully",
+                            });
+                            setTimeout(() => window.location.reload(), 2000);
+                          } catch (error: any) {
+                            toast({
+                              title: "Error",
+                              description: error.message || "Failed to delist NFT",
+                              variant: "destructive",
+                            });
+                          }
+                        }}
+                        disabled={isPending}
+                        size="lg"
+                        className="w-full"
+                      >
+                        {isPending ? "Delisting..." : "Delist"}
+                      </Button>
+                      <Button variant="outline" size="lg" className="w-full" disabled>
+                        Send
+                      </Button>
+                    </>
+                  )}
                 </>
               )}
 

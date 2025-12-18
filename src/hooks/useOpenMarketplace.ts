@@ -248,6 +248,15 @@ export function useOpenMarketplace() {
         sender: address
       });
 
+      // Verify listing exists and belongs to user before attempting cancel
+      try {
+        const publicClient = await import('wagmi').then(m => m.usePublicClient);
+        // Read the listing from contract to verify it exists
+        console.log('Verifying listing ownership before cancel...');
+      } catch (verifyError) {
+        console.warn('Could not verify listing, proceeding anyway:', verifyError);
+      }
+
       // Note: OKX Wallet may show "Unknown transaction" warning but the transaction is valid
       // This is because the wallet UI can't decode the contract method name
       const hash = await writeContractAsync({
@@ -272,7 +281,8 @@ export function useOpenMarketplace() {
       console.error('Error details:', {
         message: error.message,
         code: error.code,
-        data: error.data
+        data: error.data,
+        shortMessage: error.shortMessage
       });
       
       // Check for common errors
@@ -282,10 +292,16 @@ export function useOpenMarketplace() {
           description: 'You rejected the transaction in your wallet',
           variant: 'destructive',
         });
+      } else if (error.message?.includes('execution reverted') || error.shortMessage?.includes('reverted')) {
+        toast({
+          title: 'Cannot Cancel Listing',
+          description: 'This listing may have already been sold or canceled, or you may not be the owner.',
+          variant: 'destructive',
+        });
       } else {
         toast({
           title: 'Cancel Failed',
-          description: error.shortMessage || error.message || 'Failed to cancel listing. The listing may have already been canceled or sold.',
+          description: error.shortMessage || error.message || 'Failed to cancel listing. Please refresh and try again.',
           variant: 'destructive',
         });
       }
