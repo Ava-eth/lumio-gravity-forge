@@ -239,7 +239,9 @@ export function useOpenMarketplace() {
   const cancelListing = async (listId: bigint) => {
     try {
       console.log('Canceling listing on Open Marketplace:', {
-        listId: listId.toString()
+        listId: listId.toString(),
+        address: OPEN_MARKET_CONFIG.address,
+        sender: address
       });
 
       const hash = await writeContractAsync({
@@ -249,6 +251,7 @@ export function useOpenMarketplace() {
         args: [listId],
         account: address as `0x${string}`,
         chain: gravityChain,
+        gas: BigInt(500000), // Add explicit gas limit
       });
 
       setTxHash(hash);
@@ -261,6 +264,11 @@ export function useOpenMarketplace() {
       return hash;
     } catch (error: any) {
       console.error('Error canceling listing:', error);
+      console.error('Error details:', {
+        message: error.message,
+        code: error.code,
+        data: error.data
+      });
       toast({
         title: 'Cancel Failed',
         description: error.message || 'Failed to cancel listing',
