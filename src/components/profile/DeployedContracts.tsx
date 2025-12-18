@@ -106,7 +106,7 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
               contract_name: name,
               contract_symbol: symbol,
               max_supply: Number(maxSupply),
-              mint_price: Number(mintPrice),
+              mint_price: Number(ethers.formatEther(mintPrice)),
               royalty_fee: 500
             });
           if (!insertError) {
