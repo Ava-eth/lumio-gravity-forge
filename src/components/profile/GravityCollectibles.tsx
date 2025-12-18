@@ -40,8 +40,10 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
       setDelistingId(listId);
       await cancelListing(BigInt(listId));
       
-      // Refetch listings after successful delist
+      // Refetch both listings and indexer NFTs after successful delist
       queryClient.invalidateQueries({ queryKey: ['openMarketListings'] });
+      queryClient.invalidateQueries({ queryKey: ['indexerNFTs', walletAddress] });
+      refetchIndexer();
     } catch (error) {
       console.error('Failed to delist:', error);
     } finally {
@@ -52,6 +54,16 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
   const indexerNFTs = indexerData?.nfts || [];
   const pagination = indexerData?.pagination;
 
+  // Filter out NFTs that are currently listed on the Open Marketplace
+  const unlistedNFTs = indexerNFTs.filter((nft) => {
+    return !userListings.some(
+      (listing) =>
+        listing.token.toLowerCase() === nft.collection_address.toLowerCase() &&
+        listing.tokenId === nft.token_id &&
+        listing.isActive
+    );
+  });
+
   return (
     <div className="space-y-6 w-full max-w-7xl mx-auto">
       <Tabs defaultValue="gravity" className="w-full">
@@ -59,9 +71,9 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
           <TabsTrigger value="gravity" className="flex items-center gap-2">
             <Package className="w-4 h-4" />
             Gravity NFTs
-            {indexerNFTs.length > 0 && (
+            {unlistedNFTs.length > 0 && (
               <Badge variant="secondary" className="ml-1">
-                {indexerNFTs.length}
+                {unlistedNFTs.length}
               </Badge>
             )}
           </TabsTrigger>
@@ -108,10 +120,10 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
                 <p className="text-muted-foreground">Loading Gravity NFTs...</p>
               </div>
-            ) : indexerNFTs.length > 0 ? (
+            ) : unlistedNFTs.length > 0 ? (
               <>
                 <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
-                  {indexerNFTs.map((nft) => (
+                  {unlistedNFTs.map((nft) => (
                     <Card 
                       key={nft.id} 
                       className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer"
