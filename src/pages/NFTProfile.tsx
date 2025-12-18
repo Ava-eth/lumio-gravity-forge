@@ -838,13 +838,21 @@ export default function NFTProfile() {
               {isOwner && (isListed || currentOpenMarketListing) && (
                 <>
                   {currentOpenMarketListing && openMarketListId === undefined ? (
-                    <div className="col-span-2 p-4 bg-orange-500/10 border border-orange-500/20 rounded-lg text-center">
-                      <p className="text-sm font-medium text-orange-600 dark:text-orange-400">
-                        Cannot delist: listing data incomplete
+                    <div className="col-span-2 p-4 bg-orange-500/10 border border-orange-500/20 rounded-lg">
+                      <p className="text-sm font-medium text-orange-600 dark:text-orange-400 mb-2">
+                        ⚠️ Listing data incomplete
                       </p>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Please refresh the page or wait for blockchain sync
+                      <p className="text-xs text-muted-foreground mb-3">
+                        This NFT is held by the marketplace contract but the listing ID is missing from the database. This may be due to blockchain data corruption or indexer sync issues.
                       </p>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full"
+                        onClick={() => window.open('https://discord.gg/lumio', '_blank')}
+                      >
+                        Contact Support on Discord
+                      </Button>
                     </div>
                   ) : (
                     <>
