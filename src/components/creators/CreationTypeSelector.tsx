@@ -12,14 +12,22 @@ import { useWallet } from '@/hooks/useWallet';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Plus, Award, Palette, ShieldCheck } from 'lucide-react';
 import { useUserData, useDeploymentRequirements } from '@/hooks/useUserData';
-
 export function CreationTypeSelector() {
-  const { address } = useWallet();
-  const { toast } = useToast();
+  const {
+    address
+  } = useWallet();
+  const {
+    toast
+  } = useToast();
 
   // Use unified user data hook with auto-refresh
-  const { data: userData } = useUserData(address);
-  const { canDeploy, requirements } = useDeploymentRequirements(userData);
+  const {
+    data: userData
+  } = useUserData(address);
+  const {
+    canDeploy,
+    requirements
+  } = useDeploymentRequirements(userData);
 
   // Unified Collection Form
   const [collectionForm, setCollectionForm] = useState({
@@ -31,18 +39,18 @@ export function CreationTypeSelector() {
     royaltyReceiver: address || '',
     mintPrice: '0.1',
     maxSupply: 10000,
-    isNonTransferable: false, // SBT toggle (immutable)
-    mintEnabled: true, // Start with minting enabled
+    isNonTransferable: false,
+    // SBT toggle (immutable)
+    mintEnabled: true,
+    // Start with minting enabled
     whitelistEnabled: false // Whitelist mode
   });
-
   const {
     createCollection,
     isLoading: isCreating,
     isSuccess: createSuccess,
     hash: createHash
   } = useNFTCollectionFactory();
-
   const handleCreateCollection = async () => {
     if (!address) {
       toast({
@@ -75,10 +83,8 @@ export function CreationTypeSelector() {
       console.error('Error creating collection:', error);
     }
   };
-
   if (!canDeploy) {
-    return (
-      <Card className="max-w-2xl mx-auto">
+    return <Card className="max-w-2xl mx-auto">
         <CardContent className="p-8 text-center">
           <Award className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
           <h2 className="text-2xl font-bold mb-2">Complete Requirements to Deploy</h2>
@@ -93,28 +99,20 @@ export function CreationTypeSelector() {
               {requirements.passportVerified ? "✓" : "○"} Verify your Galxe Passport
             </p>
           </div>
-          <Button 
-            onClick={() => window.location.href = '/create'}
-            className="mt-6"
-          >
+          <Button onClick={() => window.location.href = '/create'} className="mt-6">
             Complete Requirements
           </Button>
         </CardContent>
-      </Card>
-    );
+      </Card>;
   }
-
-  return (
-    <div className="max-w-4xl mx-auto space-y-6">
+  return <div className="max-w-4xl mx-auto space-y-6">
       {/* Header */}
       <div className="text-center space-y-4">
         <h1 className="text-3xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
           Create Your Collection
         </h1>
         <p className="text-muted-foreground">
-          {collectionForm.isNonTransferable 
-            ? "Creating a Soulbound Token (SBT) - Non-transferable NFTs" 
-            : "Creating a standard NFT Collection - Tradeable tokens"}
+          {collectionForm.isNonTransferable ? "Creating a Soulbound Token (SBT) - Non-transferable NFTs" : "Creating a standard NFT Collection - Tradeable tokens"}
         </p>
       </div>
 
@@ -122,17 +120,13 @@ export function CreationTypeSelector() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            {collectionForm.isNonTransferable ? (
-              <>
+            {collectionForm.isNonTransferable ? <>
                 <Award className="w-5 h-5 text-lumio-primary" />
                 Soulbound Token Collection
-              </>
-            ) : (
-              <>
+              </> : <>
                 <Palette className="w-5 h-5 text-lumio-primary" />
                 NFT Collection
-              </>
-            )}
+              </>}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -141,7 +135,7 @@ export function CreationTypeSelector() {
             <h3 className="text-lg font-semibold">Collection Features</h3>
             
             {/* Non-Transferable Toggle */}
-            <div className="flex items-center justify-between p-4 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
+            <div className="flex items-center justify-between p-4 rounded-lg bg-transparent">
               <div className="space-y-1 flex-1">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-orange-600 dark:text-orange-400" />
@@ -151,13 +145,10 @@ export function CreationTypeSelector() {
                   When enabled, creates Soulbound Tokens (SBTs) that cannot be transferred after minting
                 </p>
               </div>
-              <Switch 
-                checked={collectionForm.isNonTransferable} 
-                onCheckedChange={checked => setCollectionForm({
-                  ...collectionForm,
-                  isNonTransferable: checked
-                })} 
-              />
+              <Switch checked={collectionForm.isNonTransferable} onCheckedChange={checked => setCollectionForm({
+              ...collectionForm,
+              isNonTransferable: checked
+            })} />
             </div>
 
             {/* Mint Enabled Toggle */}
@@ -171,13 +162,10 @@ export function CreationTypeSelector() {
                   Allow users to mint NFTs immediately after deployment (can be toggled later)
                 </p>
               </div>
-              <Switch 
-                checked={collectionForm.mintEnabled} 
-                onCheckedChange={checked => setCollectionForm({
-                  ...collectionForm,
-                  mintEnabled: checked
-                })} 
-              />
+              <Switch checked={collectionForm.mintEnabled} onCheckedChange={checked => setCollectionForm({
+              ...collectionForm,
+              mintEnabled: checked
+            })} />
             </div>
 
             {/* Whitelist Toggle */}
@@ -191,24 +179,19 @@ export function CreationTypeSelector() {
                   Restrict minting to whitelisted addresses only (can be configured later)
                 </p>
               </div>
-              <Switch 
-                checked={collectionForm.whitelistEnabled} 
-                onCheckedChange={checked => setCollectionForm({
-                  ...collectionForm,
-                  whitelistEnabled: checked
-                })} 
-              />
+              <Switch checked={collectionForm.whitelistEnabled} onCheckedChange={checked => setCollectionForm({
+              ...collectionForm,
+              whitelistEnabled: checked
+            })} />
             </div>
           </div>
 
-          {collectionForm.isNonTransferable && (
-            <Alert className="bg-orange-50 dark:bg-orange-900/20">
+          {collectionForm.isNonTransferable && <Alert className="bg-orange-50 dark:bg-orange-900/20">
               <Award className="h-4 w-4 text-orange-600 dark:text-orange-400" />
               <AlertDescription>
                 🏆 <strong>SBT Mode Active:</strong> Tokens will be bound to the recipient's wallet and cannot be traded or transferred. Perfect for achievements, credentials, and identity tokens.
               </AlertDescription>
-            </Alert>
-          )}
+            </Alert>}
 
           <Separator />
 
@@ -216,73 +199,43 @@ export function CreationTypeSelector() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
               <Label htmlFor="collection-name">Collection Name *</Label>
-              <Input 
-                id="collection-name" 
-                placeholder={collectionForm.isNonTransferable ? "Achievement Badges" : "My Awesome Collection"}
-                value={collectionForm.name} 
-                onChange={e => setCollectionForm({
-                  ...collectionForm,
-                  name: e.target.value
-                })} 
-              />
+              <Input id="collection-name" placeholder={collectionForm.isNonTransferable ? "Achievement Badges" : "My Awesome Collection"} value={collectionForm.name} onChange={e => setCollectionForm({
+              ...collectionForm,
+              name: e.target.value
+            })} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="collection-symbol">Symbol *</Label>
-              <Input 
-                id="collection-symbol" 
-                placeholder={collectionForm.isNonTransferable ? "ACH" : "MAC"}
-                value={collectionForm.symbol} 
-                onChange={e => setCollectionForm({
-                  ...collectionForm,
-                  symbol: e.target.value.toUpperCase()
-                })} 
-              />
+              <Input id="collection-symbol" placeholder={collectionForm.isNonTransferable ? "ACH" : "MAC"} value={collectionForm.symbol} onChange={e => setCollectionForm({
+              ...collectionForm,
+              symbol: e.target.value.toUpperCase()
+            })} />
             </div>
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="collection-description">Description</Label>
-            <Textarea 
-              id="collection-description" 
-              placeholder={collectionForm.isNonTransferable 
-                ? "Describe your soulbound token collection..." 
-                : "Describe your collection..."}
-              value={collectionForm.description} 
-              onChange={e => setCollectionForm({
-                ...collectionForm,
-                description: e.target.value
-              })} 
-            />
+            <Textarea id="collection-description" placeholder={collectionForm.isNonTransferable ? "Describe your soulbound token collection..." : "Describe your collection..."} value={collectionForm.description} onChange={e => setCollectionForm({
+            ...collectionForm,
+            description: e.target.value
+          })} />
           </div>
 
           {/* Supply and Pricing */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
               <Label htmlFor="mint-price">Mint Price (G)</Label>
-              <Input 
-                id="mint-price" 
-                type="number" 
-                step="0.01" 
-                placeholder="0.1" 
-                value={collectionForm.mintPrice} 
-                onChange={e => setCollectionForm({
-                  ...collectionForm,
-                  mintPrice: e.target.value
-                })} 
-              />
+              <Input id="mint-price" type="number" step="0.01" placeholder="0.1" value={collectionForm.mintPrice} onChange={e => setCollectionForm({
+              ...collectionForm,
+              mintPrice: e.target.value
+            })} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="max-supply">Max Supply</Label>
-              <Input 
-                id="max-supply" 
-                type="number" 
-                placeholder="10000" 
-                value={collectionForm.maxSupply} 
-                onChange={e => setCollectionForm({
-                  ...collectionForm,
-                  maxSupply: parseInt(e.target.value) || 0
-                })} 
-              />
+              <Input id="max-supply" type="number" placeholder="10000" value={collectionForm.maxSupply} onChange={e => setCollectionForm({
+              ...collectionForm,
+              maxSupply: parseInt(e.target.value) || 0
+            })} />
             </div>
           </div>
 
@@ -290,68 +243,39 @@ export function CreationTypeSelector() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
               <Label htmlFor="royalty-fee">Royalty Fee (%)</Label>
-              <Input 
-                id="royalty-fee" 
-                type="number" 
-                min="0" 
-                max="10" 
-                step="0.1" 
-                placeholder="5" 
-                value={collectionForm.royaltyFee / 100} 
-                onChange={e => setCollectionForm({
-                  ...collectionForm,
-                  royaltyFee: parseFloat(e.target.value) * 100
-                })} 
-                disabled={collectionForm.isNonTransferable}
-              />
-              {collectionForm.isNonTransferable && (
-                <p className="text-xs text-muted-foreground">Royalties not applicable for non-transferable tokens</p>
-              )}
+              <Input id="royalty-fee" type="number" min="0" max="10" step="0.1" placeholder="5" value={collectionForm.royaltyFee / 100} onChange={e => setCollectionForm({
+              ...collectionForm,
+              royaltyFee: parseFloat(e.target.value) * 100
+            })} disabled={collectionForm.isNonTransferable} />
+              {collectionForm.isNonTransferable && <p className="text-xs text-muted-foreground">Royalties not applicable for non-transferable tokens</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="base-uri">Base URI (Optional)</Label>
-              <Input 
-                id="base-uri" 
-                placeholder="https://api.example.com/metadata/" 
-                value={collectionForm.baseURI} 
-                onChange={e => setCollectionForm({
-                  ...collectionForm,
-                  baseURI: e.target.value
-                })} 
-              />
+              <Input id="base-uri" placeholder="https://api.example.com/metadata/" value={collectionForm.baseURI} onChange={e => setCollectionForm({
+              ...collectionForm,
+              baseURI: e.target.value
+            })} />
             </div>
           </div>
 
           <Separator />
 
-          <Button 
-            onClick={handleCreateCollection} 
-            disabled={isCreating || !collectionForm.name || !collectionForm.symbol} 
-            className="w-full" 
-            size="lg"
-          >
-            {isCreating ? (
-              <>
+          <Button onClick={handleCreateCollection} disabled={isCreating || !collectionForm.name || !collectionForm.symbol} className="w-full" size="lg">
+            {isCreating ? <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                 Creating {collectionForm.isNonTransferable ? 'SBT' : 'NFT'} Collection...
-              </>
-            ) : (
-              <>
+              </> : <>
                 <Plus className="w-4 h-4 mr-2" />
                 Create {collectionForm.isNonTransferable ? 'SBT' : 'NFT'} Collection
-              </>
-            )}
+              </>}
           </Button>
 
-          {createSuccess && createHash && (
-            <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
+          {createSuccess && createHash && <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
               <p className="text-green-800 dark:text-green-200 text-sm">
                 ✅ {collectionForm.isNonTransferable ? 'SBT' : 'NFT'} Collection created successfully! Transaction hash: {createHash}
               </p>
-            </div>
-          )}
+            </div>}
         </CardContent>
       </Card>
-    </div>
-  );
+    </div>;
 }
