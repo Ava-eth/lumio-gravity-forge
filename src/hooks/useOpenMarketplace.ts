@@ -1,9 +1,11 @@
 import { useWriteContract, useWaitForTransactionReceipt, useAccount } from 'wagmi';
 import { useState } from 'react';
-import { parseEther } from 'viem';
+import { parseEther, getPublicClient } from 'viem';
+import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { OPEN_MARKET_CONFIG } from '@/config/contracts';
 import { gravityChain } from '@/config/wagmi';
+import { supabase } from '@/integrations/supabase/client';
 
 /**
  * Hook for Open Marketplace contract (TheOpenMarket - for external/public NFT collections)
@@ -20,6 +22,7 @@ export function useOpenMarketplace() {
   const { toast } = useToast();
   const { address } = useAccount();
   const { writeContractAsync } = useWriteContract();
+  const queryClient = useQueryClient();
   const [txHash, setTxHash] = useState<`0x${string}` | undefined>();
 
   const { isLoading: isConfirming } = useWaitForTransactionReceipt({
@@ -241,6 +244,9 @@ export function useOpenMarketplace() {
       throw new Error('Wallet not connected');
     }
 
+    let collectionAddress: string | null = null;
+    let tokenId: bigint | null = null;
+
     try {
       console.log('Canceling listing on Open Marketplace:', {
         listId: listId.toString(),
@@ -248,17 +254,30 @@ export function useOpenMarketplace() {
         sender: address
       });
 
-      // Verify listing exists and belongs to user before attempting cancel
+      // CRITICAL: Read listing data BEFORE cancellation (contract deletes it)
       try {
-        const publicClient = await import('wagmi').then(m => m.usePublicClient);
-        // Read the listing from contract to verify it exists
-        console.log('Verifying listing ownership before cancel...');
-      } catch (verifyError) {
-        console.warn('Could not verify listing, proceeding anyway:', verifyError);
+        const publicClient = getPublicClient({ chainId: gravityChain.id });
+        if (!publicClient) throw new Error('Public client not available');
+
+        const listing = await publicClient.readContract({
+          address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+          abi: OPEN_MARKET_CONFIG.abi,
+          functionName: 'listings',
+          args: [listId],
+        }) as any;
+
+        if (listing && listing.seller && listing.seller !== '0x0000000000000000000000000000000000000000') {
+          collectionAddress = listing.nftAddress;
+          tokenId = listing.tokenId;
+          console.log('Read listing before cancel:', { collectionAddress, tokenId: tokenId?.toString() });
+        } else {
+          console.warn('Listing not found or already deleted');
+        }
+      } catch (readError) {
+        console.warn('Could not read listing before cancel:', readError);
       }
 
-      // Note: OKX Wallet may show "Unknown transaction" warning but the transaction is valid
-      // This is because the wallet UI can't decode the contract method name
+      // Execute contract cancellation
       const hash = await writeContractAsync({
         address: OPEN_MARKET_CONFIG.address as `0x${string}`,
         abi: OPEN_MARKET_CONFIG.abi,
@@ -269,6 +288,61 @@ export function useOpenMarketplace() {
       });
 
       setTxHash(hash);
+
+      // Immediate database update (don't wait for event listener)
+      try {
+        // Dual update strategy: by collection+tokenId (primary) OR by list_id (fallback)
+        let updateResult;
+        
+        if (collectionAddress && tokenId !== null) {
+          // Primary: Update by collection_address + token_id (most reliable)
+          updateResult = await supabase
+            .from('external_marketplace_items')
+            .update({ 
+              is_active: false,
+              updated_at: new Date().toISOString()
+            })
+            .eq('collection_address', collectionAddress.toLowerCase())
+            .eq('token_id', tokenId.toString())
+            .eq('is_active', true)
+            .select();
+          
+          console.log('Database update by collection+tokenId:', updateResult);
+        } else {
+          // Fallback: Update by list_id only
+          updateResult = await supabase
+            .from('external_marketplace_items')
+            .update({ 
+              is_active: false,
+              updated_at: new Date().toISOString()
+            })
+            .eq('list_id', Number(listId))
+            .eq('is_active', true)
+            .select();
+          
+          console.log('Database update by list_id:', updateResult);
+        }
+
+        if (updateResult.error) {
+          console.error('Database update error:', updateResult.error);
+        } else if (!updateResult.data?.length) {
+          console.warn('Database update returned no rows - RLS may have blocked or listing not found');
+        } else {
+          console.log('Database updated successfully:', updateResult.data);
+        }
+      } catch (dbError) {
+        console.error('Failed to update database:', dbError);
+        // Don't throw - contract cancellation succeeded
+      }
+
+      // Invalidate React Query caches for instant UI updates
+      queryClient.invalidateQueries({ queryKey: ['user-marketplace-listings'] });
+      queryClient.invalidateQueries({ queryKey: ['external-marketplace-items'] });
+      if (collectionAddress && tokenId !== null) {
+        queryClient.invalidateQueries({ 
+          queryKey: ['nft', collectionAddress.toLowerCase(), tokenId.toString()] 
+        });
+      }
 
       toast({
         title: 'Listing Canceled',
