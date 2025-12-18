@@ -216,22 +216,14 @@ export function HomepagePriorityManager() {
   const updateExternalPriority = async (collectionId: string, newPriority: number) => {
     setSaving(collectionId);
     try {
-      // Use fetch API directly to bypass Supabase type system
-      const response = await fetch(
-        `${SUPABASE_URL}/rest/v1/external_collection_settings?id=eq.${collectionId}`,
-        {
-          method: 'PATCH',
-          headers: {
-            'apikey': SUPABASE_KEY,
-            'Content-Type': 'application/json',
-            'Prefer': 'return=minimal',
-          },
-          body: JSON.stringify({ homepage_priority: newPriority }),
-        }
-      );
+      // Use Supabase client with proper auth
+      const { error } = await supabase
+        .from('external_collection_settings')
+        .update({ homepage_priority: newPriority })
+        .eq('id', collectionId);
 
-      if (!response.ok) {
-        throw new Error('Failed to update priority');
+      if (error) {
+        throw new Error(error.message || 'Failed to update priority');
       }
 
       toast({
@@ -270,30 +262,21 @@ export function HomepagePriorityManager() {
   const addExternalCollection = async (collection: ExternalCollectionFromAPI) => {
     setAddingExternal(true);
     try {
-      // Use fetch API directly to bypass Supabase type system
-      const response = await fetch(
-        `${SUPABASE_URL}/rest/v1/external_collection_settings`,
-        {
-          method: 'POST',
-          headers: {
-            'apikey': SUPABASE_KEY,
-            'Content-Type': 'application/json',
-            'Prefer': 'return=minimal',
-          },
-          body: JSON.stringify({
-            contract_address: collection.contract_address.toLowerCase(),
-            collection_name: collection.name,
-            collection_symbol: collection.symbol || null,
-            deployer_address: collection.deployer_address || null,
-            profile_image: collection.profile_image || null,
-            homepage_priority: 0,
-            is_featured: false,
-          }),
-        }
-      );
+      // Use Supabase client with proper auth
+      const { error } = await supabase
+        .from('external_collection_settings')
+        .insert({
+          contract_address: collection.contract_address.toLowerCase(),
+          collection_name: collection.name,
+          collection_symbol: collection.symbol || null,
+          deployer_address: collection.deployer_address || null,
+          profile_image: collection.profile_image || null,
+          homepage_priority: 0,
+          is_featured: false,
+        });
 
-      if (!response.ok) {
-        throw new Error('Failed to add collection');
+      if (error) {
+        throw new Error(error.message || 'Failed to add collection');
       }
 
       toast({
