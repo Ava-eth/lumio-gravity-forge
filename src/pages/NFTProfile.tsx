@@ -36,6 +36,7 @@ import { RoyaltySplitConfig } from "@/components/marketplace/RoyaltySplitConfig"
 import { CollectionVerificationStatus } from "@/components/marketplace/CollectionVerificationStatus";
 import { useExternalNFTMarketplaceListing } from "@/hooks/useExternalMarketplaceItems";
 import { extractRarityData } from "@/lib/rarity-utils";
+import { useIndexerNFT } from "@/hooks/useIndexerNFT";
 
 const NFT_COLLECTION_ABI = [
   {
@@ -286,6 +287,12 @@ export default function NFTProfile() {
   });
   const [approvalStep, setApprovalStep] = useState<'idle' | 'approving' | 'approved' | 'listing'>('idle');
 
+  // ⚡ FAST: Try Indexer API first for external collections (no RPC calls!)
+  const { data: indexerNFT, isLoading: isLoadingIndexer } = useIndexerNFT(
+    !isLumioCollection ? collectionAddress : undefined,
+    !isLumioCollection ? tokenId : undefined
+  );
+
   // Get listing/auction data
   const { listing, auction, isListed, isAuction } = useMarketplaceListing(
     collectionAddress as `0x${string}`,
@@ -318,9 +325,30 @@ export default function NFTProfile() {
   // Fetch last sale price
   const { data: lastSale } = useNFTLastSale(collectionAddress || "", tokenId || "");
 
-  // Fetch NFT metadata via RPC (fallback when indexer doesn't have the data)
+  // Fetch NFT metadata - Priority: Indexer API > Database > Blockchain RPC
   useEffect(() => {
     if (!collectionAddress || !tokenId || !publicClient) return;
+
+    // ⚡ FAST PATH: Use Indexer API data if available (external collections only)
+    if (indexerNFT && !isLumioCollection) {
+      console.log(`✅ Using Indexer API data (fast path):`, indexerNFT);
+      
+      setMetadata({
+        name: indexerNFT.name || `Token #${tokenId}`,
+        description: indexerNFT.description || '',
+        image: indexerNFT.image_url || '',
+        attributes: indexerNFT.attributes || [],
+      });
+      
+      setOwner(indexerNFT.owner_address || '');
+      
+      toast({
+        title: "Loaded from Indexer",
+        description: "NFT data loaded instantly from indexer API",
+      });
+      
+      return; // Skip blockchain fetching entirely
+    }
 
     const fetchNFTData = async () => {
       try {
@@ -481,7 +509,7 @@ export default function NFTProfile() {
     };
 
     fetchNFTData();
-  }, [collectionAddress, tokenId, publicClient, toast]);
+  }, [collectionAddress, tokenId, publicClient, toast, indexerNFT, isLumioCollection]);
 
 
   const handleBuy = async () => {
