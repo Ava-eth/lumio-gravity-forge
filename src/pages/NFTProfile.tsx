@@ -103,13 +103,71 @@ export default function NFTProfile() {
     tokenId || ''
   );
   
+  const publicClient = usePublicClient({ chainId: gravityChain.id });
+  
+  // Fetch the real listId from blockchain if database doesn't have it
+  const { data: blockchainListId } = useQuery({
+    queryKey: ['open-market-list-id', collectionAddress, tokenId],
+    queryFn: async () => {
+      if (!publicClient || !collectionAddress || !tokenId) return null;
+      
+      // Get nextListId to know the range
+      const nextListId = await publicClient.readContract({
+        address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+        abi: OPEN_MARKET_CONFIG.abi,
+        functionName: 'nextListId',
+      }) as bigint;
+      
+      // Scan from newest to oldest (more likely to find recent listings first)
+      for (let i = Number(nextListId) - 1; i >= 0; i--) {
+        try {
+          const listing = await publicClient.readContract({
+            address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+            abi: OPEN_MARKET_CONFIG.abi,
+            functionName: 'listings',
+            args: [BigInt(i)],
+          }) as any;
+          
+          // listing[0] = seller, listing[1] = token, listing[2] = tokenId, listing[4] = pricePerUnit
+          const listingToken = listing[1]?.toLowerCase();
+          const listingTokenId = listing[2];
+          const pricePerUnit = listing[4];
+          const seller = listing[0];
+          
+          // Check if this listing matches our NFT and is active
+          if (listingToken === collectionAddress.toLowerCase() && 
+              listingTokenId?.toString() === tokenId &&
+              pricePerUnit > 0n &&
+              seller !== '0x0000000000000000000000000000000000000000') {
+            console.log('Found matching listId from blockchain:', i);
+            return BigInt(i);
+          }
+        } catch (err) {
+          // Skip failed reads
+        }
+      }
+      return null;
+    },
+    enabled: !!publicClient && !!collectionAddress && !!tokenId && 
+             !!externalMarketplaceListing && 
+             (!externalMarketplaceListing.list_id || externalMarketplaceListing.list_id === 0),
+    staleTime: 60000,
+  });
+  
   // ONLY for debugging - slow blockchain query as fallback (can be removed later)
   // const { listings: openMarketListings } = useOpenMarketListings();
   
   // Use database listing (instant) - marketplace listener keeps this updated
+  // Use blockchain listId as fallback if database doesn't have it
+  const resolvedListId = externalMarketplaceListing?.list_id && externalMarketplaceListing.list_id > 0
+    ? externalMarketplaceListing.list_id
+    : blockchainListId !== null && blockchainListId !== undefined
+      ? Number(blockchainListId)
+      : null;
+  
   const currentOpenMarketListing = externalMarketplaceListing 
     ? {
-        listId: externalMarketplaceListing.list_id || 0,
+        listId: resolvedListId,
         token: externalMarketplaceListing.collection_address,
         tokenId: BigInt(externalMarketplaceListing.token_id),
         seller: externalMarketplaceListing.seller_address,
