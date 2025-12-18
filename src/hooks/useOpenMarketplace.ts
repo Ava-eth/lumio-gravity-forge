@@ -1,6 +1,7 @@
-import { useWriteContract, useWaitForTransactionReceipt, useAccount } from 'wagmi';
+import { useWriteContract, useWaitForTransactionReceipt, useAccount, useConfig } from 'wagmi';
 import { useState } from 'react';
-import { parseEther, getPublicClient } from 'viem';
+import { parseEther } from 'viem';
+import { getPublicClient } from 'wagmi/actions';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { OPEN_MARKET_CONFIG } from '@/config/contracts';
@@ -23,6 +24,7 @@ export function useOpenMarketplace() {
   const { address } = useAccount();
   const { writeContractAsync } = useWriteContract();
   const queryClient = useQueryClient();
+  const config = useConfig();
   const [txHash, setTxHash] = useState<`0x${string}` | undefined>();
 
   const { isLoading: isConfirming } = useWaitForTransactionReceipt({
@@ -256,7 +258,7 @@ export function useOpenMarketplace() {
 
       // CRITICAL: Read listing data BEFORE cancellation (contract deletes it)
       try {
-        const publicClient = getPublicClient({ chainId: gravityChain.id });
+        const publicClient = getPublicClient(config, { chainId: gravityChain.id });
         if (!publicClient) throw new Error('Public client not available');
 
         const listing = await publicClient.readContract({
