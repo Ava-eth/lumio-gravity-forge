@@ -56,15 +56,14 @@ export function useSBTFactory() {
     }
 
     try {
-      // Platform fee: 2500G for SBT deployment
-      const platformFee = parseEther("2500");
+      // Note: SBT Factory contract is currently nonpayable (no platform fee)
+      // If the contract is upgraded to accept fees, add value: parseEther("X")
       
       writeContract({
         address: SBT_FACTORY_CONFIG.address as `0x${string}`,
         abi: SBT_FACTORY_CONFIG.abi,
         functionName: 'createSBT',
         args: [params.name, params.symbol, params.burnable, params.revocable],
-        value: platformFee,
       } as any);
 
       toast({

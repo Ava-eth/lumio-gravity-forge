@@ -34,6 +34,7 @@ interface ContractData {
   enableOwnerMinting: boolean;
   enablePriceUpdates: boolean;
   enableWithdrawals: boolean;
+  isSoulbound: boolean; // V2: Non-transferable (SBT) toggle
 }
 
 import { NFT_COLLECTION_FACTORY_CONFIG } from "@/config/contracts";
@@ -66,9 +67,9 @@ export function RealContractDeployment() {
     enableWhitelist: false,
     enableOwnerMinting: true,
     enablePriceUpdates: true,
-    enableWithdrawals: true
+    enableWithdrawals: true,
+    isSoulbound: false // V2: Default to transferable NFTs
   });
-  
   
   const { 
     createCollection,
@@ -192,7 +193,8 @@ const { data: deployedCollections, refetch } = useReadContract({
         royaltyFee: parseInt(contractData.royaltyFee) * 100, // Convert to basis points
         royaltyRecipient: address,
         mintPrice: contractData.mintPrice,
-        maxSupply: parseInt(contractData.maxSupply)
+        maxSupply: parseInt(contractData.maxSupply),
+        transferable: !contractData.isSoulbound // V2: Pass transferable flag (inverted from isSoulbound)
       });
     } catch (error: any) {
       console.error('Contract deployment error:', error);
@@ -460,10 +462,10 @@ const { data: deployedCollections, refetch } = useReadContract({
       <CardHeader>
         <CardTitle className="flex items-center gap-3">
           <Rocket className="w-6 h-6" />
-          Deploy Your NFT Contract
+          Deploy Your {contractData.isSoulbound ? 'SBT' : 'NFT'} Collection
         </CardTitle>
         <p className="text-muted-foreground">
-          Create your own NFT smart contract on Gravity Chain. You'll pay gas fees with your G tokens.
+          Create your own {contractData.isSoulbound ? 'Soulbound Token (non-transferable)' : 'NFT'} smart contract on Gravity Chain. You'll pay gas fees with your G tokens.
         </p>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -603,8 +605,35 @@ const { data: deployedCollections, refetch } = useReadContract({
                 onCheckedChange={(checked) => handleInputChange('enableWithdrawals', checked)}
               />
             </div>
+            
+            <div className="flex items-center justify-between col-span-full">
+              <div>
+                <Label className="font-medium">🏆 Soulbound Token (SBT)</Label>
+                <p className="text-xs text-muted-foreground">Non-transferable NFTs (can mint and burn, but not transfer)</p>
+              </div>
+              <Switch
+                checked={contractData.isSoulbound}
+                onCheckedChange={(checked) => handleInputChange('isSoulbound', checked)}
+              />
+            </div>
           </div>
         </div>
+        
+        {/* SBT Info Banner */}
+        {contractData.isSoulbound && (
+          <div className="bg-orange-50 border border-orange-200 p-4 rounded-lg">
+            <div className="flex items-start gap-3">
+              <span className="text-2xl">🏆</span>
+              <div>
+                <h4 className="font-medium text-orange-900">Soulbound Token (SBT) Mode</h4>
+                <p className="text-sm text-orange-700 mt-1">
+                  This collection will create <strong>non-transferable NFTs</strong>. Once minted, tokens cannot be transferred or sold. 
+                  Perfect for achievements, certifications, credentials, and identity-based assets. Tokens can still be burned by the owner.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Galxe Passport Warning */}
         {!passportData?.verified && (
@@ -629,11 +658,11 @@ const { data: deployedCollections, refetch } = useReadContract({
               <div>
                 <h4 className="font-medium text-blue-900">📋 Contract Deployment in Progress</h4>
                 <p className="text-sm text-blue-700">
-                  You are deploying an NFT Collection Contract to Gravity Chain.
+                  You are deploying a {contractData.isSoulbound ? 'Soulbound Token (SBT)' : 'NFT'} Collection Contract to Gravity Chain.
                   <br />
                   <strong>Contract:</strong> {contractData.name} ({contractData.symbol})
                   <br />
-                  <strong>Action:</strong> Creating new ERC-721 smart contract
+                  <strong>Type:</strong> {contractData.isSoulbound ? 'Non-Transferable (Soulbound)' : 'Transferable (Standard NFT)'}
                   <br />
                   <strong>Network:</strong> Gravity Chain (Secure & Verified)
                 </p>
