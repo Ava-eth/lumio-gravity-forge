@@ -166,6 +166,7 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
               listId: item.list_id, // Include list_id for delisting
               metadata,
             });
+            console.log('Added listing with listId:', item.list_id);
           }
         }
 

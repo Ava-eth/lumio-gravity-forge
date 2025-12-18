@@ -32,7 +32,13 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
   const handleDelist = async (listId: number, e: React.MouseEvent) => {
     e.stopPropagation(); // Prevent card click navigation
     
+    if (!listId && listId !== 0) {
+      console.error('Cannot delist: listId is undefined');
+      return;
+    }
+    
     try {
+      console.log('Delisting item with listId:', listId);
       setDelistingId(listId);
       await cancelListing(BigInt(listId));
       
@@ -276,7 +282,14 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
                           size="sm"
                           className="w-full"
                           disabled={isPending || delistingId === listing.listId}
-                          onClick={(e) => handleDelist(listing.listId!, e)}
+                          onClick={(e) => {
+                            console.log('Delist clicked for listing:', { 
+                              listId: listing.listId, 
+                              collection: listing.collection, 
+                              tokenId: listing.tokenId?.toString() 
+                            });
+                            handleDelist(listing.listId!, e);
+                          }}
                         >
                           {delistingId === listing.listId ? (
                             <>
