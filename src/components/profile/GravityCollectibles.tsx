@@ -54,8 +54,8 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
   const unlistedNFTs = indexerNFTs.filter((nft) => {
     return !userListings.some(
       (listing) =>
-        listing.collection.toLowerCase() === nft.collection_address.toLowerCase() &&
-        listing.tokenId.toString() === nft.token_id &&
+        listing.collection?.toLowerCase() === nft.collection_address?.toLowerCase() &&
+        listing.tokenId?.toString() === nft.token_id &&
         listing.active
     );
   });
