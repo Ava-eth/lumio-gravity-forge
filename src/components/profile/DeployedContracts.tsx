@@ -86,12 +86,16 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
           // Get collection name and symbol
           const ERC721_ABI = [
             'function name() view returns (string)',
-            'function symbol() view returns (string)'
+            'function symbol() view returns (string)',
+            'function maxSupply() view returns (uint256)',
+            'function mintPrice() view returns (uint256)'
           ];
           const nftContract = new ethers.Contract(contractAddress, ERC721_ABI, provider);
-          const [name, symbol] = await Promise.all([
+          const [name, symbol, maxSupply, mintPrice] = await Promise.all([
             nftContract.name().catch(() => 'Unknown Collection'),
-            nftContract.symbol().catch(() => 'UNK')
+            nftContract.symbol().catch(() => 'UNK'),
+            nftContract.maxSupply().catch(() => BigInt(10000)),
+            nftContract.mintPrice().catch(() => BigInt(0))
           ]);
           
           const { error: insertError } = await supabase
@@ -101,8 +105,8 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
               contract_address: contractAddress.toLowerCase(),
               contract_name: name,
               contract_symbol: symbol,
-              max_supply: 10000,
-              mint_price: 0,
+              max_supply: Number(maxSupply),
+              mint_price: Number(mintPrice),
               royalty_fee: 500
             });
           if (!insertError) {
