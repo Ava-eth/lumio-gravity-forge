@@ -42,8 +42,8 @@ export function useLumioMarketplaceItems() {
         price: String(item.price)
       })) as LumioMarketplaceItem[];
     },
-    staleTime: 1 * 60 * 1000, // 1 minute
-    refetchInterval: 2 * 60 * 1000, // Auto-refresh every 2 minutes (same as external)
+    staleTime: 3500000,
+    refetchInterval: 3600000, // 1 hour
   });
 }
 
@@ -77,10 +77,10 @@ export function useLumioCollectionMarketplaceItems(collectionAddress: string) {
       return items;
     },
     enabled: !!collectionAddress,
-    staleTime: 1 * 60 * 1000, // 1 minute
-    refetchInterval: 2 * 60 * 1000, // Auto-refresh every 2 minutes
-    refetchOnWindowFocus: true, // Refresh when user returns to tab
-    refetchOnMount: true, // Always fetch fresh data on mount
+    staleTime: 3500000,
+    refetchInterval: 3600000, // 1 hour
+    refetchOnWindowFocus: true,
+    refetchOnMount: true,
   });
 }
 
@@ -137,8 +137,8 @@ export function useLumioCollectionFloorPrice(collectionAddress: string) {
       return data ? Number(data.price) : 0;
     },
     enabled: !!collectionAddress,
-    staleTime: 1 * 60 * 1000, // 1 minute
-    refetchInterval: 2 * 60 * 1000, // Auto-refresh every 2 minutes
-    refetchOnWindowFocus: true, // Refresh when user returns to page
+    staleTime: 3500000,
+    refetchInterval: 3600000, // 1 hour
+    refetchOnWindowFocus: true,
   });
 }

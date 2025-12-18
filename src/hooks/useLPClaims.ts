@@ -195,8 +195,8 @@ export function useLPClaimsForUser(discordId: string | null) {
 
     fetchAllStatuses();
     
-    // Set up polling
-    const interval = setInterval(fetchAllStatuses, 30000);
+    // Set up polling - reduced from 30s to 1 hour
+    const interval = setInterval(fetchAllStatuses, 3600000);
     return () => clearInterval(interval);
   }, [discordId, systems]);
 

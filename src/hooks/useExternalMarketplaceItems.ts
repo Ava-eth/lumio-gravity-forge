@@ -41,8 +41,8 @@ export function useExternalMarketplaceItems() {
         price: String(item.price)
       })) as ExternalMarketplaceItem[];
     },
-    staleTime: 1 * 60 * 1000, // 1 minute
-    refetchInterval: 2 * 60 * 1000, // Auto-refresh every 2 minutes
+    staleTime: 3500000,
+    refetchInterval: 3600000, // 1 hour
   });
 }
 
@@ -68,10 +68,10 @@ export function useExternalCollectionMarketplaceItems(collectionAddress: string)
       })) as ExternalMarketplaceItem[];
     },
     enabled: !!collectionAddress,
-    staleTime: 1 * 60 * 1000,
-    refetchInterval: 2 * 60 * 1000,
-    refetchOnWindowFocus: true, // Refresh when user returns to tab
-    refetchOnMount: true, // Always fetch fresh data on mount
+    staleTime: 3500000,
+    refetchInterval: 3600000, // 1 hour
+    refetchOnWindowFocus: true,
+    refetchOnMount: true,
   });
 }
 
@@ -123,9 +123,9 @@ export function useExternalCollectionFloorPrice(collectionAddress: string) {
       return data as number;
     },
     enabled: !!collectionAddress,
-    staleTime: 1 * 60 * 1000,
-    refetchInterval: 2 * 60 * 1000,
-    refetchOnWindowFocus: true, // Refresh when user returns to page
+    staleTime: 3500000,
+    refetchInterval: 3600000, // 1 hour
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -145,7 +145,7 @@ export function useExternalCollectionStats(collectionAddress: string) {
       return data?.[0] || null;
     },
     enabled: !!collectionAddress,
-    staleTime: 2 * 60 * 1000,
-    refetchInterval: 5 * 60 * 1000,
+    staleTime: 3500000,
+    refetchInterval: 3600000, // 1 hour
   });
 }
