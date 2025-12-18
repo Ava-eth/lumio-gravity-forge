@@ -53,8 +53,8 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
     functionName: 'getAllCollectionStats',
     query: {
       enabled: uniqueCollections.length > 0,
-      refetchInterval: 30000,
-      staleTime: 15000,
+      refetchInterval: 3600000, // 1 hour
+      staleTime: 3500000,
     },
   });
 

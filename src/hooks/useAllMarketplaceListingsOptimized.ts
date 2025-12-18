@@ -230,8 +230,8 @@ export const useAllMarketplaceListingsOptimized = () => {
       return { listings: activeListings, auctions: activeAuctions };
     },
     enabled: !!publicClient,
-    refetchInterval: 60000, // Auto-refresh every 60 seconds (1 minute)
-    staleTime: 50000, // Consider data stale after 50 seconds
+    refetchInterval: 3600000, // 1 hour
+    staleTime: 3500000,
   });
 
   const listings = data?.listings || [];

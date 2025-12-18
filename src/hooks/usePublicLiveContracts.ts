@@ -94,7 +94,8 @@ export function usePublicLiveContracts() {
       
       return contractsWithData as PublicLiveContract[];
     },
-    refetchInterval: 30000, // Refetch every 30 seconds
+    refetchInterval: 3600000, // 1 hour
+    staleTime: 3500000,
   });
 
   // Filter out spotlight-only contracts for the public display list

@@ -61,7 +61,8 @@ export function useBadgeClaimStatus(walletAddress: string | undefined, tierName:
       } as BadgeClaimStatus;
     },
     enabled: !!walletAddress && !!tierName && tierName !== 'None',
-    refetchInterval: 30000, // Refresh every 30s
+    refetchInterval: 3600000, // 1 hour
+    staleTime: 3500000,
   });
 }
 

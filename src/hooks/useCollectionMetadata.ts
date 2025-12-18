@@ -37,7 +37,7 @@ export function useCollectionMetadata() {
       
       return metadataMap;
     },
-    refetchInterval: 120000, // Refetch every 2 minutes (metadata doesn't change often)
-    staleTime: 60000, // Consider data fresh for 1 minute
+    refetchInterval: 3600000, // 1 hour
+    staleTime: 3500000,
   });
 }

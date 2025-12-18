@@ -216,7 +216,8 @@ export function useOpenMarketAuctions() {
   const { data: auctions = [], isLoading: loading } = useQuery({
     queryKey: ['openMarketAuctions'],
     queryFn: fetchAuctions,
-    refetchInterval: 30000, // Refetch every 30 seconds
+    refetchInterval: 3600000, // 1 hour
+    staleTime: 3500000,
     enabled: !!publicClient,
   });
 

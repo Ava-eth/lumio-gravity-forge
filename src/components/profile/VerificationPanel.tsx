@@ -44,8 +44,8 @@ export default function VerificationPanel({ profileAddress }: VerificationPanelP
       return data;
     },
     enabled: !!address,
-    staleTime: 10000, // 10 seconds
-    refetchInterval: 30000, // Auto-refresh every 30 seconds
+    staleTime: 3500000,
+    refetchInterval: 3600000, // 1 hour
     refetchOnWindowFocus: true
   });
 

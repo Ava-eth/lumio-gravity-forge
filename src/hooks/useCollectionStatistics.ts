@@ -30,7 +30,7 @@ export function useCollectionStatistics() {
       
       return ((data || []) as unknown) as CollectionStatistics[];
     },
-    refetchInterval: 30000, // Refetch every 30 seconds for real-time updates
-    staleTime: 20000, // Consider data fresh for 20 seconds
+    refetchInterval: 3600000, // 1 hour
+    staleTime: 3500000,
   });
 }

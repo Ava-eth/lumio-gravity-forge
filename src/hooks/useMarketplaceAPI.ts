@@ -53,8 +53,8 @@ export function useMarketplaceStats() {
       if (!response.ok) throw new Error('Failed to fetch marketplace stats');
       return response.json();
     },
-    staleTime: 60000,
-    refetchInterval: 60000,
+    staleTime: 3500000,
+    refetchInterval: 3600000, // 1 hour
   });
 }
 
@@ -159,8 +159,8 @@ export function useMarketplaceLeaderboard(metric: LeaderboardMetric = 'sales', l
         leaderboard: enrichedLeaderboard
       };
     },
-    staleTime: 30000,
-    refetchInterval: 30000,
+    staleTime: 3500000,
+    refetchInterval: 3600000, // 1 hour
   });
 }
 

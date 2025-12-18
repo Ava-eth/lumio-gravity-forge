@@ -29,7 +29,8 @@ export function useCollectionStats(collectionAddress: string | undefined) {
     args: collectionAddress ? [collectionAddress as `0x${string}`] : undefined,
     query: {
       enabled: !!collectionAddress,
-      refetchInterval: 15000, // Refetch every 15 seconds for more real-time data
+      refetchInterval: 3600000, // 1 hour
+      staleTime: 3500000,
     },
   });
 }
@@ -46,8 +47,8 @@ export function useAllCollectionStats() {
     abi: STATS_HELPER_ABI,
     functionName: 'getAllCollectionStats',
     query: {
-      refetchInterval: 30000, // Refetch every 30 seconds
-      staleTime: 15000, // Consider data stale after 15 seconds
+      refetchInterval: 3600000, // 1 hour
+      staleTime: 3500000,
     },
   });
 
@@ -124,8 +125,8 @@ export function useFloorPrice(collectionAddress: string | undefined) {
     args: collectionAddress ? [collectionAddress as `0x${string}`] : undefined,
     query: {
       enabled: !!collectionAddress,
-      refetchInterval: 10000, // Refetch every 10 seconds (floor price changes frequently)
-      staleTime: 5000,
+      refetchInterval: 3600000, // 1 hour
+      staleTime: 3500000,
     },
   });
 }
@@ -141,7 +142,8 @@ export function useHoldersCount(collectionAddress: string | undefined) {
     args: collectionAddress ? [collectionAddress as `0x${string}`, BigInt(0)] : undefined,
     query: {
       enabled: !!collectionAddress,
-      refetchInterval: 60000, // Refetch every minute
+      refetchInterval: 3600000, // 1 hour
+      staleTime: 3500000,
     },
   });
 }
@@ -157,7 +159,8 @@ export function useSupplyInfo(collectionAddress: string | undefined) {
     args: collectionAddress ? [collectionAddress as `0x${string}`] : undefined,
     query: {
       enabled: !!collectionAddress,
-      refetchInterval: 30000,
+      refetchInterval: 3600000, // 1 hour
+      staleTime: 3500000,
     },
   });
 }
@@ -173,7 +176,8 @@ export function useBatchFloorPrices(collectionAddresses: string[] | undefined) {
     args: collectionAddresses ? [collectionAddresses as `0x${string}`[]] : undefined,
     query: {
       enabled: !!collectionAddresses && collectionAddresses.length > 0,
-      refetchInterval: 30000,
+      refetchInterval: 3600000, // 1 hour
+      staleTime: 3500000,
     },
   });
 }
@@ -189,7 +193,8 @@ export function useBatchHolderCounts(collectionAddresses: string[] | undefined) 
     args: collectionAddresses ? [collectionAddresses as `0x${string}`[]] : undefined,
     query: {
       enabled: !!collectionAddresses && collectionAddresses.length > 0,
-      refetchInterval: 60000,
+      refetchInterval: 3600000, // 1 hour
+      staleTime: 3500000,
     },
   });
 }
@@ -203,7 +208,8 @@ export function useAllCollections() {
     abi: STATS_HELPER_ABI,
     functionName: 'getAllCollections',
     query: {
-      refetchInterval: 120000, // Refetch every 2 minutes
+      refetchInterval: 3600000, // 1 hour
+      staleTime: 3500000,
     },
   });
 }
@@ -222,8 +228,8 @@ export function useMarketplaceStats(collectionAddress: string | undefined) {
     args: collectionAddress ? [collectionAddress as `0x${string}`] : undefined,
     query: {
       enabled: !!collectionAddress,
-      refetchInterval: 15000, // Refetch every 15 seconds
-      staleTime: 10000,
+      refetchInterval: 3600000, // 1 hour
+      staleTime: 3500000,
     },
   });
 

@@ -63,7 +63,7 @@ export function useNFTMetrics(
       }));
     },
     enabled: nfts.length > 0,
-    staleTime: 30000, // Consider data fresh for 30 seconds
-    refetchInterval: 60000, // Refetch every 60 seconds
+    staleTime: 3500000,
+    refetchInterval: 3600000, // 1 hour
   });
 }

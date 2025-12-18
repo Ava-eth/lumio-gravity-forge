@@ -71,8 +71,8 @@ export function useActivity() {
       return data as Activity[];
     },
     enabled: !!address,
-    staleTime: 30000,
-    refetchInterval: 30000,
+    staleTime: 3500000,
+    refetchInterval: 3600000, // 1 hour
   });
 
   // Get unread notification count
@@ -105,7 +105,8 @@ export function useActivity() {
       return count || 0;
     },
     enabled: !!address,
-    refetchInterval: 15000,
+    refetchInterval: 3600000, // 1 hour
+    staleTime: 3500000,
   });
 
   // Real-time subscription for activity updates

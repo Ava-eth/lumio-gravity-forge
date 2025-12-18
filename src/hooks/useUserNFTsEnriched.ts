@@ -120,7 +120,7 @@ export const useUserNFTsEnriched = (walletAddress: string | undefined) => {
       return enrichedNFTs;
     },
     enabled: !!walletAddress && !!publicClient,
-    staleTime: 30000, // 30 seconds
-    refetchInterval: 60000, // Refetch every 60 seconds
+    staleTime: 3500000,
+    refetchInterval: 3600000, // 1 hour
   });
 };

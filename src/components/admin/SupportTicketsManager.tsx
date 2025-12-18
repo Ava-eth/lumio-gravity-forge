@@ -34,7 +34,8 @@ export function SupportTicketsManager() {
       return data || [];
     },
     enabled: !!selectedTicket && !!address,
-    refetchInterval: 3000,
+    refetchInterval: 3600000, // 1 hour
+    staleTime: 3500000,
   });
 
   const handleSendReply = () => {

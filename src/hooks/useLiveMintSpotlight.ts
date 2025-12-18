@@ -49,7 +49,8 @@ export function useLiveMintSpotlight() {
         priority: data.priority,
       } : null;
     },
-    refetchInterval: 30000,
+    refetchInterval: 3600000, // 1 hour
+    staleTime: 3500000,
   });
 }
 

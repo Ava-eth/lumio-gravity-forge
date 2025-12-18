@@ -87,8 +87,8 @@ export const useUserNFTsEnrichedFast = (walletAddress: string | undefined) => {
       return enrichedNFTs;
     },
     enabled: !!walletAddress,
-    staleTime: 30000, // 30 seconds - data is fresh from database
-    refetchInterval: 60000, // Auto-refresh every 60 seconds
+    staleTime: 3500000,
+    refetchInterval: 3600000, // 1 hour
   });
 };
 

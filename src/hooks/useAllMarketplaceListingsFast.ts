@@ -418,8 +418,8 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
 
       return listings;
     },
-    staleTime: 60000, // 1 minute - marketplace data changes less frequently
-    refetchInterval: 120000, // Auto-refresh every 2 minutes
+    staleTime: 3500000,
+    refetchInterval: 3600000, // 1 hour
   });
 };
 
@@ -637,8 +637,8 @@ export const useAllAuctionsFast = (limit = 50) => {
 
       return activeAuctions;
     },
-    staleTime: 30000,
-    refetchInterval: 60000,
+    staleTime: 3500000,
+    refetchInterval: 3600000, // 1 hour
   });
 };
 

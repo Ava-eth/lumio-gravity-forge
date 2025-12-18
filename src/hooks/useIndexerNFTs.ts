@@ -77,8 +77,8 @@ export function useIndexerNFTs(walletAddress: string | undefined, page = 1, limi
       };
     },
     enabled: !!walletAddress,
-    staleTime: 30000, // 30 seconds
-    refetchInterval: 60000, // Refetch every 60 seconds
+    staleTime: 3500000,
+    refetchInterval: 3600000, // 1 hour
   });
 }
 
@@ -114,7 +114,7 @@ export function useIndexerCollectionNFTs(
       };
     },
     enabled: !!collectionAddress,
-    staleTime: 30000,
-    refetchInterval: 60000,
+    staleTime: 3500000,
+    refetchInterval: 3600000, // 1 hour
   });
 }

@@ -76,8 +76,8 @@ export function useUserTracking({
       return ((data || []) as unknown) as UserTrackingData[];
     },
     enabled,
-    staleTime: 30000, // Consider data fresh for 30 seconds
-    refetchInterval: 60000, // Auto-refetch every minute for real-time feel
+    staleTime: 3500000,
+    refetchInterval: 3600000, // 1 hour
   });
 
   // Real-time subscription to activities table

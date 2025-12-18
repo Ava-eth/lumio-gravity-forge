@@ -36,6 +36,7 @@ export function useSpotlightItems() {
         priority: item.priority,
       }));
     },
-    refetchInterval: 30000,
+    refetchInterval: 3600000, // 1 hour
+    staleTime: 3500000,
   });
 }

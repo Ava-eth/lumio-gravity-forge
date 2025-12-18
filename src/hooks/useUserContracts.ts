@@ -98,7 +98,8 @@ export function useUserContracts() {
       return contractsWithBlockchainData;
     },
     enabled: !!address,
-    refetchInterval: 30000
+    refetchInterval: 3600000, // 1 hour
+    staleTime: 3500000,
   });
 
   // Get contract details by address (normalize to lowercase)

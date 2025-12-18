@@ -218,7 +218,8 @@ export function useAdminSupportTickets() {
       return data;
     },
     enabled: !!address,
-    refetchInterval: 10000,
+    refetchInterval: 3600000, // 1 hour
+    staleTime: 3500000,
   });
 
   // Send admin message

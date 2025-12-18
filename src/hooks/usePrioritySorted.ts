@@ -57,8 +57,8 @@ export function usePrioritySortedCreators(limit = 50, offset = 0) {
 
       return (data || []) as PrioritySortedCreator[];
     },
-    staleTime: 30000, // 30 seconds
-    refetchInterval: 60000, // Refetch every minute
+    staleTime: 3500000,
+    refetchInterval: 3600000, // 1 hour
   });
 }
 
@@ -88,8 +88,8 @@ export function usePrioritySortedCollections(limit = 50, offset = 0) {
 
       return (data || []) as PrioritySortedCollection[];
     },
-    staleTime: 30000, // 30 seconds
-    refetchInterval: 60000, // Refetch every minute
+    staleTime: 3500000,
+    refetchInterval: 3600000, // 1 hour
   });
 }
 
