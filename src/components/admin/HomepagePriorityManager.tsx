@@ -330,12 +330,19 @@ export function HomepagePriorityManager() {
           <div className="flex items-center justify-between">
             <div>
               <CardTitle>Homepage Collections Priority</CardTitle>
-              <CardDescription>
-                Control the order collections appear on the homepage (New Collections, Hot Collections).
-                <br />
-                Higher priority = appears first. This applies to <strong>both Lumio Factory and External collections</strong>.
-                <br />
-                <strong>Recommended:</strong> Official: 1000+, Featured: 100-999, Community: 0-99
+              <CardDescription className="space-y-2">
+                <p>Control which collections appear in homepage carousels and stats table.</p>
+                <div className="mt-2 p-3 bg-muted/50 rounded-md text-sm">
+                  <p className="font-semibold mb-2">How Priority Affects Each Section:</p>
+                  <ul className="space-y-1 list-disc list-inside">
+                    <li><strong>New Collections:</strong> Top 12 collections sorted by priority (highest first), then by date</li>
+                    <li><strong>Hot Collections:</strong> Priority ≥100 shown first, then by trading activity</li>
+                    <li><strong>Collection Stats:</strong> All collections sorted by priority (highest first)</li>
+                  </ul>
+                  <p className="mt-2 text-muted-foreground">
+                    <strong>Priority Tiers:</strong> Official (1000+) • Featured (100-999) • Community (0-99)
+                  </p>
+                </div>
               </CardDescription>
             </div>
             <Button variant="outline" size="sm" onClick={refetchAll}>
@@ -534,9 +541,9 @@ function CollectionsTable({
         <TableRow>
           <TableHead>Collection</TableHead>
           <TableHead>Type</TableHead>
-          <TableHead>Deployer</TableHead>
           <TableHead className="w-[120px]">Priority</TableHead>
-          <TableHead className="w-[200px]">Set Priority</TableHead>
+          <TableHead className="w-[180px]">Appears In</TableHead>
+          <TableHead className="w-[150px]">Set Priority</TableHead>
           <TableHead className="w-[250px]">Quick Actions</TableHead>
         </TableRow>
       </TableHeader>
@@ -544,6 +551,12 @@ function CollectionsTable({
         {collections.map((collection) => {
           const editValue = priorityEdits[collection.id];
           const hasEdit = editValue !== undefined;
+          const priority = collection.homepage_priority;
+
+          // Determine which sections this collection will appear in
+          const appearsInNew = priority > 0; // Higher priority = more likely in New (top 12)
+          const appearsInHot = priority >= 100; // Priority 100+ guaranteed in Hot
+          const appearsInStats = true; // All appear in stats, just sorted by priority
 
           return (
             <TableRow key={collection.id}>
@@ -580,18 +593,36 @@ function CollectionsTable({
                 </Badge>
               </TableCell>
               <TableCell>
-                <code className="text-xs text-muted-foreground">
-                  {collection.deployer_address 
-                    ? `${collection.deployer_address.slice(0, 8)}...`
-                    : 'Unknown'}
-                </code>
+                <Badge 
+                  variant={priority >= 1000 ? "default" : priority >= 100 ? "secondary" : "outline"}
+                >
+                  {priority}
+                </Badge>
               </TableCell>
               <TableCell>
-                <Badge 
-                  variant={collection.homepage_priority >= 1000 ? "default" : collection.homepage_priority >= 100 ? "secondary" : "outline"}
-                >
-                  {collection.homepage_priority}
-                </Badge>
+                <div className="flex flex-wrap gap-1">
+                  <Badge 
+                    variant={appearsInNew ? "default" : "outline"} 
+                    className={`text-xs ${appearsInNew ? 'bg-green-600' : 'opacity-40'}`}
+                    title={appearsInNew ? "Will appear in New Collections (top 12 by priority)" : "Set priority > 0 to boost in New Collections"}
+                  >
+                    New
+                  </Badge>
+                  <Badge 
+                    variant={appearsInHot ? "default" : "outline"} 
+                    className={`text-xs ${appearsInHot ? 'bg-orange-600' : 'opacity-40'}`}
+                    title={appearsInHot ? "Guaranteed to appear first in Hot Collections" : "Set priority ≥100 to guarantee Hot Collections placement"}
+                  >
+                    Hot
+                  </Badge>
+                  <Badge 
+                    variant="outline" 
+                    className="text-xs bg-blue-600/20"
+                    title="All collections appear in Stats table, sorted by priority"
+                  >
+                    Stats
+                  </Badge>
+                </div>
               </TableCell>
               <TableCell>
                 <div className="flex items-center gap-2">
