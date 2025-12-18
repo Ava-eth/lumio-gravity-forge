@@ -186,7 +186,7 @@ export function CreationTypeSelector() {
             </div>
           </div>
 
-          {collectionForm.isNonTransferable && <Alert className="bg-orange-50 dark:bg-orange-900/20">
+          {collectionForm.isNonTransferable && <Alert className="bg-transparent">
               <Award className="h-4 w-4 text-orange-600 dark:text-orange-400" />
               <AlertDescription>
                 🏆 <strong>SBT Mode Active:</strong> Tokens will be bound to the recipient's wallet and cannot be traded or transferred. Perfect for achievements, credentials, and identity tokens.
