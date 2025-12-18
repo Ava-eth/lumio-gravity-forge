@@ -10,7 +10,7 @@ This means requests are coming in and your connection pool cannot serve them fas
 ## Solution
 Changed ALL `refetchInterval` values from 3s-120s to `3600000` (1 hour) and added `staleTime: 3500000` to prevent redundant fetches.
 
-## Files Modified (35+ files, 48+ intervals fixed)
+## Files Modified (33 files, 58+ intervals fixed)
 
 ### Critical - Very Aggressive (3-15 second polling) ⚠️
 1. **src/hooks/useSupportTickets.ts** - 3 intervals
@@ -117,21 +117,43 @@ Changed ALL `refetchInterval` values from 3s-120s to `3600000` (1 hour) and adde
 28. **src/hooks/useUserNFTsEnriched.ts**
     - Line 124: `60000ms` → `3600000ms`
 
+### Additional Marketplace Items (2-5 minute polling) 🟠
+29. **src/hooks/useExternalMarketplaceItems.ts** - 4 intervals
+    - Line 45: `120000ms` (2min) → `3600000ms` (all external items)
+    - Line 72: `120000ms` (2min) → `3600000ms` (by collection)
+    - Line 127: `120000ms` (2min) → `3600000ms` (floor price)
+    - Line 149: `300000ms` (5min) → `3600000ms` (item details)
+
+30. **src/hooks/useLumioMarketplaceItems.ts** - 3 intervals
+    - Line 46: `120000ms` (2min) → `3600000ms` (all Lumio items)
+    - Line 81: `120000ms` (2min) → `3600000ms` (by collection)
+    - Line 141: `120000ms` (2min) → `3600000ms` (floor price)
+
+31. **src/hooks/useCollectionNFTsWithMarketplace.ts**
+    - Line 167: `120000ms` (2min) → `3600000ms`
+
+32. **src/hooks/useCollectionPriceChanges.ts**
+    - Line 39: `300000ms` (5min) → `3600000ms`
+
+33. **src/hooks/useLPClaims.ts** - setInterval
+    - Line 199: `setInterval(..., 30000)` → `setInterval(..., 3600000)` (30s → 1h)
+
 ## Impact Analysis
 
 ### Before Fix
-- **Total polling hooks**: 48 intervals across 28+ files
+- **Total polling hooks**: 58 intervals across 33 files
 - **Query frequency**: 
   - 2 hooks @ 3s = 40 queries/min
   - 4 hooks @ 10-15s = 18 queries/min
   - 25 hooks @ 30s = 50 queries/min
   - 12 hooks @ 60s = 12 queries/min
   - 5 hooks @ 120-300s = 1.5 queries/min
-- **Total**: ~121 queries/minute overwhelming connection pool
+  - 10 hooks @ 120-300s (marketplace items) = 3 queries/min
+- **Total**: ~124 queries/minute overwhelming connection pool
 
 ### After Fix
-- **Query frequency**: 48 hooks × (60min/3600s) = **0.8 queries/minute**
-- **Reduction**: **99.3%** reduction in polling load
+- **Query frequency**: 58 hooks × (60min/3600s) = **0.97 queries/minute**
+- **Reduction**: **99.2%** reduction in polling load
 
 ### Real-Time Updates Still Work Via:
 1. ✅ `refetchOnWindowFocus` - Updates when user returns to tab
@@ -153,7 +175,8 @@ Changed ALL `refetchInterval` values from 3s-120s to `3600000` (1 hour) and adde
 **Deployed**: December 2024  
 **Commits**: 
 - `ca3cac5` - Initial critical fixes (7 hooks)
-- `8d83b05` - Complete fix (all remaining 41 intervals)
+- `8d83b05` - Second wave fixes (28 hooks)
+- `d7d9aff` - Final marketplace & LP claims fixes (10 hooks, 1 setInterval)
 
 **Monitor**: Supabase connection pool metrics at https://supabase.com/dashboard
 
