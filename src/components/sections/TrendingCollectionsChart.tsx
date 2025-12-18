@@ -1,7 +1,7 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { TrendingUp, ChevronRight, ChevronDown, Verified } from "lucide-react";
-import { useAllCollectionStatsWithPriority } from "@/hooks/useHomepagePriority";
+import { useStatsCollections } from "@/hooks/useHomepagePriority";
 import { FloorPriceChart } from "@/components/charts/FloorPriceChart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -21,24 +21,12 @@ export default function TrendingCollectionsChart() {
   const navigate = useNavigate();
   const [timeframe, setTimeframe] = useState<Timeframe>('24h');
   
-  // Use priority-sorted unified data source (Lumio Factory + External Gravity collections)
-  // Collections are sorted by homepage_priority (highest first), then by creation date
-  const { data: collections, isLoading, error } = useAllCollectionStatsWithPriority();
+  // Use section-specific stats_priority hook
+  // Collections with stats_priority set appear in the order specified
+  const { statsCollections, isLoading, error } = useStatsCollections();
 
-  // Remove duplicates and filter to only collections with images
-  // Note: Collections are already sorted by priority from useAllCollectionStatsWithPriority
-  const uniqueCollections = useMemo(() => {
-    if (!collections) return [];
-
-    // Remove duplicates by collection address
-    // Priority sorting is preserved from the hook
-    const unique = Array.from(
-      new Map(collections.map(c => [c.collection_address, c])).values()
-    );
-
-    // Filter to only show collections with profile images on homepage
-    return unique.filter(c => c.collection_image && c.collection_image.trim() !== '');
-  }, [collections]);
+  // uniqueCollections is already processed by the hook (filtered and sorted)
+  const uniqueCollections = statsCollections;
 
   // Limit to 5 collections on mobile, show 20 on desktop to match NFTSortedList height
   const displayedCollections = uniqueCollections?.slice(0, 5) || [];

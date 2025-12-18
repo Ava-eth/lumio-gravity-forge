@@ -22,20 +22,36 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ArrowUp, ArrowDown, Star, Save, RefreshCw, Plus, Globe, Factory, Search } from "lucide-react";
+import { 
+  RefreshCw, 
+  Plus, 
+  Globe, 
+  Factory, 
+  Search,
+  Sparkles,
+  Flame,
+  BarChart3,
+  X,
+  ChevronUp,
+  ChevronDown
+} from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface HomepageCollection {
   id: string;
   contract_address: string;
   collection_name: string;
   collection_symbol?: string;
-  homepage_priority: number;
-  is_featured: boolean;
   is_lumio_factory: boolean;
   deployer_address?: string;
   profile_image?: string;
+  collection_image?: string;
   created_at?: string;
+  // Section-specific priorities (null = not in section)
+  new_priority: number | null;
+  hot_priority: number | null;
+  stats_priority: number | null;
 }
 
 interface ExternalCollectionFromAPI {
@@ -47,26 +63,24 @@ interface ExternalCollectionFromAPI {
   is_verified?: boolean;
 }
 
-const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
+type SectionType = 'new' | 'hot' | 'stats';
 
 export function HomepagePriorityManager() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState<string | null>(null);
-  const [priorityEdits, setPriorityEdits] = useState<Record<string, number>>({});
   const [searchTerm, setSearchTerm] = useState("");
   const [addingExternal, setAddingExternal] = useState(false);
   const [externalSearch, setExternalSearch] = useState("");
 
-  // Fetch Lumio Factory collections with homepage priority
+  // Fetch Lumio Factory collections
   const { data: lumioCollections, isLoading: lumioLoading, refetch: refetchLumio } = useQuery({
-    queryKey: ['admin-homepage-lumio-priorities'],
+    queryKey: ['admin-homepage-lumio-all'],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('user_contracts')
-        .select('id, contract_address, contract_name, contract_symbol, homepage_priority, is_featured, deployed_at, users!inner(wallet_address)')
+        .select('id, contract_address, contract_name, contract_symbol, new_priority, hot_priority, stats_priority, deployed_at, users!inner(wallet_address)')
         .eq('is_public', true)
-        .order('homepage_priority', { ascending: false })
         .order('deployed_at', { ascending: false });
 
       if (error) throw error;
@@ -76,8 +90,9 @@ export function HomepagePriorityManager() {
         contract_address: item.contract_address,
         collection_name: item.contract_name,
         collection_symbol: item.contract_symbol,
-        homepage_priority: item.homepage_priority || 0,
-        is_featured: item.is_featured || false,
+        new_priority: item.new_priority,
+        hot_priority: item.hot_priority,
+        stats_priority: item.stats_priority,
         is_lumio_factory: true,
         deployer_address: item.users?.wallet_address || undefined,
         created_at: item.deployed_at,
@@ -85,19 +100,17 @@ export function HomepagePriorityManager() {
     },
   });
 
-  // Fetch External collections with homepage priority from our settings table
-  const { data: externalSettings, isLoading: externalLoading, refetch: refetchExternal } = useQuery({
-    queryKey: ['admin-homepage-external-priorities'],
+  // Fetch External collections from our settings table
+  const { data: externalCollections, isLoading: externalLoading, refetch: refetchExternal } = useQuery({
+    queryKey: ['admin-homepage-external-all'],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('external_collection_settings')
         .select('*')
-        .order('homepage_priority', { ascending: false })
         .order('created_at', { ascending: false });
 
       if (error) {
-        // Table might not exist yet
-        console.warn('external_collection_settings table error:', error.message);
+        console.warn('external_collection_settings error:', error.message);
         return [];
       }
 
@@ -106,8 +119,9 @@ export function HomepagePriorityManager() {
         contract_address: item.contract_address,
         collection_name: item.collection_name,
         collection_symbol: item.collection_symbol,
-        homepage_priority: item.homepage_priority || 0,
-        is_featured: item.is_featured || false,
+        new_priority: item.new_priority,
+        hot_priority: item.hot_priority,
+        stats_priority: item.stats_priority,
         is_lumio_factory: false,
         deployer_address: item.deployer_address,
         profile_image: item.profile_image,
@@ -116,35 +130,55 @@ export function HomepagePriorityManager() {
     },
   });
 
-  // Fetch all external collections from Indexer API for adding new ones
+  // Fetch all external collections from Indexer API (for adding new ones)
   const { data: indexerCollections } = useExternalCollections(1, 200, false);
 
   // Combine all collections
   const allCollections = useMemo(() => {
-    const lumio = lumioCollections || [];
-    const external = externalSettings || [];
-    return [...lumio, ...external].sort((a, b) => b.homepage_priority - a.homepage_priority);
-  }, [lumioCollections, externalSettings]);
+    return [...(lumioCollections || []), ...(externalCollections || [])];
+  }, [lumioCollections, externalCollections]);
 
-  // Filter collections by search term
-  const filteredCollections = useMemo(() => {
-    if (!searchTerm) return allCollections;
-    const term = searchTerm.toLowerCase();
-    return allCollections.filter(c => 
-      c.collection_name.toLowerCase().includes(term) ||
-      c.contract_address.toLowerCase().includes(term)
-    );
-  }, [allCollections, searchTerm]);
+  // Get collections for a specific section (those with non-null priority)
+  const getCollectionsForSection = (section: SectionType) => {
+    const priorityKey = `${section}_priority` as keyof HomepageCollection;
+    return allCollections
+      .filter(c => c[priorityKey] !== null && c[priorityKey] !== undefined)
+      .sort((a, b) => {
+        const aPriority = a[priorityKey] as number;
+        const bPriority = b[priorityKey] as number;
+        return aPriority - bPriority;
+      });
+  };
 
-  // Get external collections not yet in settings
+  // Get collections NOT in a specific section (those with null priority)
+  const getAvailableCollections = (section: SectionType) => {
+    const priorityKey = `${section}_priority` as keyof HomepageCollection;
+    return allCollections
+      .filter(c => c[priorityKey] === null || c[priorityKey] === undefined)
+      .filter(c => {
+        if (!searchTerm) return true;
+        const term = searchTerm.toLowerCase();
+        return (
+          c.collection_name.toLowerCase().includes(term) ||
+          c.contract_address.toLowerCase().includes(term)
+        );
+      });
+  };
+
+  // Available external collections (from Indexer, not yet added to our system)
   const availableExternalCollections = useMemo(() => {
-    const existingAddresses = new Set((externalSettings || []).map(e => e.contract_address.toLowerCase()));
-    const lumioAddresses = new Set((lumioCollections || []).map(l => l.contract_address.toLowerCase()));
-    
-    // Type the indexer collections properly
     const collections = (indexerCollections?.collections || []) as any[];
+    if (!collections.length) return [];
+
+    const existingAddresses = new Set(
+      (externalCollections || []).map(c => c.contract_address.toLowerCase())
+    );
+    const lumioAddresses = new Set(
+      (lumioCollections || []).map(c => c.contract_address.toLowerCase())
+    );
+
     return collections
-      .filter((c: any) => 
+      .filter((c: any) =>
         c.collection_address &&
         !existingAddresses.has(c.collection_address.toLowerCase()) &&
         !lumioAddresses.has(c.collection_address.toLowerCase())
@@ -163,70 +197,36 @@ export function HomepagePriorityManager() {
         profile_image: c.collection_image || c.profile_image,
         is_verified: c.is_verified,
       }));
-  }, [indexerCollections, externalSettings, lumioCollections, externalSearch]);
+  }, [indexerCollections, externalCollections, lumioCollections, externalSearch]);
 
-  const updateLumioPriority = async (collectionId: string, newPriority: number) => {
-    setSaving(collectionId);
+  // Add collection to a section
+  const addToSection = async (collection: HomepageCollection, section: SectionType) => {
+    setSaving(collection.id);
     try {
-      const { error } = await supabase
-        .from('user_contracts')
-        .update({ homepage_priority: newPriority })
-        .eq('id', collectionId);
+      const priorityKey = `${section}_priority`;
+      const currentCollections = getCollectionsForSection(section);
+      const newPriority = currentCollections.length + 1;
 
-      if (error) throw error;
-
-      toast({
-        title: "Priority Updated",
-        description: `Collection homepage priority set to ${newPriority}`,
-      });
-
-      // Clear local edit
-      const { [collectionId]: _, ...rest } = priorityEdits;
-      setPriorityEdits(rest);
-
-      // Invalidate queries
-      queryClient.invalidateQueries({ queryKey: ['admin-homepage-lumio-priorities'] });
-      queryClient.invalidateQueries({ queryKey: ['all-collection-stats'] });
-      queryClient.invalidateQueries({ queryKey: ['blockchain-collections'] });
-      queryClient.invalidateQueries({ queryKey: ['homepage-lumio-priorities'] });
-    } catch (error: any) {
-      toast({
-        title: "Error",
-        description: error.message,
-        variant: "destructive",
-      });
-    } finally {
-      setSaving(null);
-    }
-  };
-
-  const updateExternalPriority = async (collectionId: string, newPriority: number) => {
-    setSaving(collectionId);
-    try {
-      // Use Supabase client with proper auth
-      const { error } = await supabase
-        .from('external_collection_settings')
-        .update({ homepage_priority: newPriority })
-        .eq('id', collectionId);
-
-      if (error) {
-        throw new Error(error.message || 'Failed to update priority');
+      if (collection.is_lumio_factory) {
+        const { error } = await supabase
+          .from('user_contracts')
+          .update({ [priorityKey]: newPriority })
+          .eq('id', collection.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('external_collection_settings')
+          .update({ [priorityKey]: newPriority })
+          .eq('id', collection.id);
+        if (error) throw error;
       }
 
       toast({
-        title: "Priority Updated",
-        description: `External collection homepage priority set to ${newPriority}`,
+        title: "Collection Added",
+        description: `${collection.collection_name} added to ${getSectionName(section)}`,
       });
 
-      // Clear local edit
-      const { [collectionId]: _, ...rest } = priorityEdits;
-      setPriorityEdits(rest);
-
-      // Invalidate queries
-      queryClient.invalidateQueries({ queryKey: ['admin-homepage-external-priorities'] });
-      queryClient.invalidateQueries({ queryKey: ['all-collection-stats'] });
-      queryClient.invalidateQueries({ queryKey: ['external-collections'] });
-      queryClient.invalidateQueries({ queryKey: ['homepage-external-priorities'] });
+      invalidateQueries();
     } catch (error: any) {
       toast({
         title: "Error",
@@ -238,18 +238,140 @@ export function HomepagePriorityManager() {
     }
   };
 
-  const updatePriority = async (collection: HomepageCollection, newPriority: number) => {
-    if (collection.is_lumio_factory) {
-      await updateLumioPriority(collection.id, newPriority);
-    } else {
-      await updateExternalPriority(collection.id, newPriority);
+  // Remove collection from a section
+  const removeFromSection = async (collection: HomepageCollection, section: SectionType) => {
+    setSaving(collection.id);
+    try {
+      const priorityKey = `${section}_priority`;
+
+      if (collection.is_lumio_factory) {
+        const { error } = await supabase
+          .from('user_contracts')
+          .update({ [priorityKey]: null })
+          .eq('id', collection.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('external_collection_settings')
+          .update({ [priorityKey]: null })
+          .eq('id', collection.id);
+        if (error) throw error;
+      }
+
+      // Reorder remaining collections
+      await reorderAfterRemoval(section, collection);
+
+      toast({
+        title: "Collection Removed",
+        description: `${collection.collection_name} removed from ${getSectionName(section)}`,
+      });
+
+      invalidateQueries();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(null);
     }
   };
 
+  // Reorder after removal to keep sequential numbering
+  const reorderAfterRemoval = async (section: SectionType, removedCollection: HomepageCollection) => {
+    const priorityKey = `${section}_priority` as keyof HomepageCollection;
+    const remainingCollections = getCollectionsForSection(section)
+      .filter(c => c.id !== removedCollection.id);
+
+    for (let i = 0; i < remainingCollections.length; i++) {
+      const col = remainingCollections[i];
+      if (col.is_lumio_factory) {
+        await supabase
+          .from('user_contracts')
+          .update({ [priorityKey]: i + 1 })
+          .eq('id', col.id);
+      } else {
+        await supabase
+          .from('external_collection_settings')
+          .update({ [priorityKey]: i + 1 })
+          .eq('id', col.id);
+      }
+    }
+  };
+
+  // Move collection up in order
+  const moveUp = async (collection: HomepageCollection, section: SectionType) => {
+    const priorityKey = `${section}_priority` as keyof HomepageCollection;
+    const currentPriority = collection[priorityKey] as number;
+    if (currentPriority <= 1) return;
+
+    setSaving(collection.id);
+    try {
+      const collections = getCollectionsForSection(section);
+      const swapWith = collections.find(c => (c[priorityKey] as number) === currentPriority - 1);
+
+      if (swapWith) {
+        // Swap priorities
+        if (collection.is_lumio_factory) {
+          await supabase.from('user_contracts').update({ [priorityKey]: currentPriority - 1 }).eq('id', collection.id);
+        } else {
+          await supabase.from('external_collection_settings').update({ [priorityKey]: currentPriority - 1 }).eq('id', collection.id);
+        }
+
+        if (swapWith.is_lumio_factory) {
+          await supabase.from('user_contracts').update({ [priorityKey]: currentPriority }).eq('id', swapWith.id);
+        } else {
+          await supabase.from('external_collection_settings').update({ [priorityKey]: currentPriority }).eq('id', swapWith.id);
+        }
+      }
+
+      invalidateQueries();
+    } catch (error: any) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  // Move collection down in order
+  const moveDown = async (collection: HomepageCollection, section: SectionType) => {
+    const priorityKey = `${section}_priority` as keyof HomepageCollection;
+    const currentPriority = collection[priorityKey] as number;
+    const collections = getCollectionsForSection(section);
+    if (currentPriority >= collections.length) return;
+
+    setSaving(collection.id);
+    try {
+      const swapWith = collections.find(c => (c[priorityKey] as number) === currentPriority + 1);
+
+      if (swapWith) {
+        // Swap priorities
+        if (collection.is_lumio_factory) {
+          await supabase.from('user_contracts').update({ [priorityKey]: currentPriority + 1 }).eq('id', collection.id);
+        } else {
+          await supabase.from('external_collection_settings').update({ [priorityKey]: currentPriority + 1 }).eq('id', collection.id);
+        }
+
+        if (swapWith.is_lumio_factory) {
+          await supabase.from('user_contracts').update({ [priorityKey]: currentPriority }).eq('id', swapWith.id);
+        } else {
+          await supabase.from('external_collection_settings').update({ [priorityKey]: currentPriority }).eq('id', swapWith.id);
+        }
+      }
+
+      invalidateQueries();
+    } catch (error: any) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  // Add external collection to our system
   const addExternalCollection = async (collection: ExternalCollectionFromAPI) => {
     setAddingExternal(true);
     try {
-      // Use Supabase client with proper auth
       const { error } = await supabase
         .from('external_collection_settings')
         .insert({
@@ -259,20 +381,16 @@ export function HomepagePriorityManager() {
           deployer_address: collection.deployer_address || null,
           profile_image: collection.profile_image || null,
           homepage_priority: 0,
-          is_featured: false,
         });
 
-      if (error) {
-        throw new Error(error.message || 'Failed to add collection');
-      }
+      if (error) throw new Error(error.message);
 
       toast({
         title: "Collection Added",
-        description: `${collection.name} added to homepage priority management`,
+        description: `${collection.name} added. You can now assign it to any section.`,
       });
 
-      // Invalidate queries
-      queryClient.invalidateQueries({ queryKey: ['admin-homepage-external-priorities'] });
+      invalidateQueries();
     } catch (error: any) {
       toast({
         title: "Error",
@@ -284,20 +402,21 @@ export function HomepagePriorityManager() {
     }
   };
 
-  const quickSetPriority = async (collection: HomepageCollection, priority: number) => {
-    await updatePriority(collection, priority);
-  };
-
-  const handlePriorityChange = (collectionId: string, value: string) => {
-    const numValue = parseInt(value) || 0;
-    setPriorityEdits({ ...priorityEdits, [collectionId]: numValue });
-  };
-
-  const savePriorityEdit = (collection: HomepageCollection) => {
-    const newPriority = priorityEdits[collection.id];
-    if (newPriority !== undefined) {
-      updatePriority(collection, newPriority);
+  const getSectionName = (section: SectionType) => {
+    switch (section) {
+      case 'new': return 'New Collections';
+      case 'hot': return 'Hot Collections';
+      case 'stats': return 'Stats Table';
     }
+  };
+
+  const invalidateQueries = () => {
+    queryClient.invalidateQueries({ queryKey: ['admin-homepage-lumio-all'] });
+    queryClient.invalidateQueries({ queryKey: ['admin-homepage-external-all'] });
+    queryClient.invalidateQueries({ queryKey: ['homepage-new-collections'] });
+    queryClient.invalidateQueries({ queryKey: ['homepage-hot-collections'] });
+    queryClient.invalidateQueries({ queryKey: ['homepage-stats-collections'] });
+    queryClient.invalidateQueries({ queryKey: ['all-collection-stats'] });
   };
 
   const refetchAll = () => {
@@ -311,7 +430,7 @@ export function HomepagePriorityManager() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Homepage Collections Priority</CardTitle>
+          <CardTitle>Homepage Display Priority</CardTitle>
           <CardDescription>Loading collections...</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -329,20 +448,13 @@ export function HomepagePriorityManager() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle>Homepage Collections Priority</CardTitle>
-              <CardDescription className="space-y-2">
-                <p>Control which collections appear in homepage carousels and stats table.</p>
-                <div className="mt-2 p-3 bg-muted/50 rounded-md text-sm">
-                  <p className="font-semibold mb-2">How Priority Affects Each Section:</p>
-                  <ul className="space-y-1 list-disc list-inside">
-                    <li><strong>New Collections:</strong> Top 12 collections sorted by priority (highest first), then by date</li>
-                    <li><strong>Hot Collections:</strong> Priority ≥100 shown first, then by trading activity</li>
-                    <li><strong>Collection Stats:</strong> All collections sorted by priority (highest first)</li>
-                  </ul>
-                  <p className="mt-2 text-muted-foreground">
-                    <strong>Priority Tiers:</strong> Official (1000+) • Featured (100-999) • Community (0-99)
-                  </p>
-                </div>
+              <CardTitle>Homepage Display Priority</CardTitle>
+              <CardDescription>
+                Control which collections appear in each homepage section. Each section has independent ordering.
+                <br />
+                <span className="text-muted-foreground">
+                  Add collections from the left panel, then reorder them on the right.
+                </span>
               </CardDescription>
             </div>
             <Button variant="outline" size="sm" onClick={refetchAll}>
@@ -352,67 +464,74 @@ export function HomepagePriorityManager() {
           </div>
         </CardHeader>
         <CardContent>
-          <Tabs defaultValue="all" className="space-y-4">
-            <div className="flex items-center justify-between">
-              <TabsList>
-                <TabsTrigger value="all">
-                  All ({allCollections.length})
-                </TabsTrigger>
-                <TabsTrigger value="lumio">
-                  <Factory className="h-4 w-4 mr-1" />
-                  Lumio ({lumioCollections?.length || 0})
-                </TabsTrigger>
-                <TabsTrigger value="external">
-                  <Globe className="h-4 w-4 mr-1" />
-                  External ({externalSettings?.length || 0})
-                </TabsTrigger>
-                <TabsTrigger value="add">
-                  <Plus className="h-4 w-4 mr-1" />
-                  Add External
-                </TabsTrigger>
-              </TabsList>
-              
-              <div className="flex items-center gap-2">
-                <Search className="h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search collections..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-64"
-                />
-              </div>
-            </div>
+          <Tabs defaultValue="new" className="space-y-4">
+            <TabsList className="grid w-full grid-cols-4">
+              <TabsTrigger value="new" className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4" />
+                New ({getCollectionsForSection('new').length})
+              </TabsTrigger>
+              <TabsTrigger value="hot" className="flex items-center gap-2">
+                <Flame className="h-4 w-4" />
+                Hot ({getCollectionsForSection('hot').length})
+              </TabsTrigger>
+              <TabsTrigger value="stats" className="flex items-center gap-2">
+                <BarChart3 className="h-4 w-4" />
+                Stats ({getCollectionsForSection('stats').length})
+              </TabsTrigger>
+              <TabsTrigger value="add" className="flex items-center gap-2">
+                <Plus className="h-4 w-4" />
+                Add External
+              </TabsTrigger>
+            </TabsList>
 
-            <TabsContent value="all">
-              <CollectionsTable
-                collections={filteredCollections}
-                priorityEdits={priorityEdits}
+            <TabsContent value="new">
+              <SectionManager
+                section="new"
+                sectionName="New Collections Carousel"
+                sectionDescription="Collections shown in the 'New Collections' carousel on homepage (max 12 displayed)"
+                selectedCollections={getCollectionsForSection('new')}
+                availableCollections={getAvailableCollections('new')}
+                searchTerm={searchTerm}
+                onSearchChange={setSearchTerm}
+                onAdd={(c) => addToSection(c, 'new')}
+                onRemove={(c) => removeFromSection(c, 'new')}
+                onMoveUp={(c) => moveUp(c, 'new')}
+                onMoveDown={(c) => moveDown(c, 'new')}
                 saving={saving}
-                onPriorityChange={handlePriorityChange}
-                onSavePriorityEdit={savePriorityEdit}
-                onQuickSetPriority={quickSetPriority}
               />
             </TabsContent>
 
-            <TabsContent value="lumio">
-              <CollectionsTable
-                collections={filteredCollections.filter(c => c.is_lumio_factory)}
-                priorityEdits={priorityEdits}
+            <TabsContent value="hot">
+              <SectionManager
+                section="hot"
+                sectionName="Hot Collections Carousel"
+                sectionDescription="Collections shown in the 'Hot Collections' carousel on homepage (max 12 displayed)"
+                selectedCollections={getCollectionsForSection('hot')}
+                availableCollections={getAvailableCollections('hot')}
+                searchTerm={searchTerm}
+                onSearchChange={setSearchTerm}
+                onAdd={(c) => addToSection(c, 'hot')}
+                onRemove={(c) => removeFromSection(c, 'hot')}
+                onMoveUp={(c) => moveUp(c, 'hot')}
+                onMoveDown={(c) => moveDown(c, 'hot')}
                 saving={saving}
-                onPriorityChange={handlePriorityChange}
-                onSavePriorityEdit={savePriorityEdit}
-                onQuickSetPriority={quickSetPriority}
               />
             </TabsContent>
 
-            <TabsContent value="external">
-              <CollectionsTable
-                collections={filteredCollections.filter(c => !c.is_lumio_factory)}
-                priorityEdits={priorityEdits}
+            <TabsContent value="stats">
+              <SectionManager
+                section="stats"
+                sectionName="Collection Stats Table"
+                sectionDescription="Collections shown in the stats table on homepage sidebar (max 20 displayed)"
+                selectedCollections={getCollectionsForSection('stats')}
+                availableCollections={getAvailableCollections('stats')}
+                searchTerm={searchTerm}
+                onSearchChange={setSearchTerm}
+                onAdd={(c) => addToSection(c, 'stats')}
+                onRemove={(c) => removeFromSection(c, 'stats')}
+                onMoveUp={(c) => moveUp(c, 'stats')}
+                onMoveDown={(c) => moveDown(c, 'stats')}
                 saving={saving}
-                onPriorityChange={handlePriorityChange}
-                onSavePriorityEdit={savePriorityEdit}
-                onQuickSetPriority={quickSetPriority}
               />
             </TabsContent>
 
@@ -429,77 +548,65 @@ export function HomepagePriorityManager() {
                 </div>
                 
                 <p className="text-sm text-muted-foreground">
-                  Add external Gravity NFT collections to the homepage priority system. 
-                  Collections shown are from the Indexer API and not yet added.
+                  Add external Gravity NFT collections to the system. Once added, you can assign them to any section (New, Hot, Stats).
                 </p>
 
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Collection</TableHead>
-                      <TableHead>Contract Address</TableHead>
-                      <TableHead>Deployer</TableHead>
-                      <TableHead className="w-[100px]">Action</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {availableExternalCollections.slice(0, 50).map((collection) => (
-                      <TableRow key={collection.contract_address}>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            {collection.profile_image && (
-                              <img 
-                                src={collection.profile_image} 
-                                alt={collection.name}
-                                className="w-8 h-8 rounded-full object-cover"
-                              />
-                            )}
-                            <div className="flex flex-col">
-                              <span className="font-medium">{collection.name}</span>
-                              {collection.symbol && (
-                                <span className="text-xs text-muted-foreground">{collection.symbol}</span>
-                              )}
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <code className="text-xs">
-                            {collection.contract_address.slice(0, 10)}...{collection.contract_address.slice(-6)}
-                          </code>
-                        </TableCell>
-                        <TableCell>
-                          <code className="text-xs text-muted-foreground">
-                            {collection.deployer_address 
-                              ? `${collection.deployer_address.slice(0, 8)}...`
-                              : 'Unknown'}
-                          </code>
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            size="sm"
-                            onClick={() => addExternalCollection(collection)}
-                            disabled={addingExternal}
-                          >
-                            <Plus className="h-4 w-4 mr-1" />
-                            Add
-                          </Button>
-                        </TableCell>
+                <ScrollArea className="h-[400px] border rounded-md">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Collection</TableHead>
+                        <TableHead>Contract Address</TableHead>
+                        <TableHead className="w-[100px]">Action</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-
-                {availableExternalCollections.length === 0 && (
-                  <div className="text-center py-8 text-muted-foreground">
-                    No external collections available to add
-                  </div>
-                )}
-
-                {availableExternalCollections.length > 50 && (
-                  <p className="text-sm text-muted-foreground text-center">
-                    Showing first 50 results. Use search to find specific collections.
-                  </p>
-                )}
+                    </TableHeader>
+                    <TableBody>
+                      {availableExternalCollections.slice(0, 50).map((collection) => (
+                        <TableRow key={collection.contract_address}>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              {collection.profile_image && (
+                                <img 
+                                  src={collection.profile_image} 
+                                  alt={collection.name}
+                                  className="w-8 h-8 rounded-full object-cover"
+                                />
+                              )}
+                              <div className="flex flex-col">
+                                <span className="font-medium">{collection.name}</span>
+                                {collection.symbol && (
+                                  <span className="text-xs text-muted-foreground">{collection.symbol}</span>
+                                )}
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <code className="text-xs">
+                              {collection.contract_address.slice(0, 10)}...{collection.contract_address.slice(-6)}
+                            </code>
+                          </TableCell>
+                          <TableCell>
+                            <Button
+                              size="sm"
+                              onClick={() => addExternalCollection(collection)}
+                              disabled={addingExternal}
+                            >
+                              <Plus className="h-4 w-4 mr-1" />
+                              Add
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      {availableExternalCollections.length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={3} className="text-center text-muted-foreground py-8">
+                            No external collections available to add
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </ScrollArea>
               </div>
             </TabsContent>
           </Tabs>
@@ -509,176 +616,194 @@ export function HomepagePriorityManager() {
   );
 }
 
-// Separate table component for reuse
-interface CollectionsTableProps {
-  collections: HomepageCollection[];
-  priorityEdits: Record<string, number>;
+// Section Manager Component - Two panel layout
+interface SectionManagerProps {
+  section: SectionType;
+  sectionName: string;
+  sectionDescription: string;
+  selectedCollections: HomepageCollection[];
+  availableCollections: HomepageCollection[];
+  searchTerm: string;
+  onSearchChange: (value: string) => void;
+  onAdd: (collection: HomepageCollection) => void;
+  onRemove: (collection: HomepageCollection) => void;
+  onMoveUp: (collection: HomepageCollection) => void;
+  onMoveDown: (collection: HomepageCollection) => void;
   saving: string | null;
-  onPriorityChange: (id: string, value: string) => void;
-  onSavePriorityEdit: (collection: HomepageCollection) => void;
-  onQuickSetPriority: (collection: HomepageCollection, priority: number) => void;
 }
 
-function CollectionsTable({
-  collections,
-  priorityEdits,
+function SectionManager({
+  section,
+  sectionName,
+  sectionDescription,
+  selectedCollections,
+  availableCollections,
+  searchTerm,
+  onSearchChange,
+  onAdd,
+  onRemove,
+  onMoveUp,
+  onMoveDown,
   saving,
-  onPriorityChange,
-  onSavePriorityEdit,
-  onQuickSetPriority,
-}: CollectionsTableProps) {
-  if (!collections.length) {
-    return (
-      <div className="text-center py-8 text-muted-foreground">
-        No collections found
-      </div>
-    );
-  }
+}: SectionManagerProps) {
+  const priorityKey = `${section}_priority` as keyof HomepageCollection;
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Collection</TableHead>
-          <TableHead>Type</TableHead>
-          <TableHead className="w-[120px]">Priority</TableHead>
-          <TableHead className="w-[180px]">Appears In</TableHead>
-          <TableHead className="w-[150px]">Set Priority</TableHead>
-          <TableHead className="w-[250px]">Quick Actions</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {collections.map((collection) => {
-          const editValue = priorityEdits[collection.id];
-          const hasEdit = editValue !== undefined;
-          const priority = collection.homepage_priority;
+    <div className="grid grid-cols-2 gap-6">
+      {/* Left side - Available Collections */}
+      <div className="space-y-3">
+        <div>
+          <h3 className="font-semibold text-sm mb-1">Available Collections</h3>
+          <p className="text-xs text-muted-foreground">Click + to add to {sectionName}</p>
+        </div>
+        
+        <div className="flex items-center gap-2">
+          <Search className="h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search collections..."
+            value={searchTerm}
+            onChange={(e) => onSearchChange(e.target.value)}
+            className="h-8"
+          />
+        </div>
 
-          // Determine which sections this collection will appear in
-          const appearsInNew = priority > 0; // Higher priority = more likely in New (top 12)
-          const appearsInHot = priority >= 100; // Priority 100+ guaranteed in Hot
-          const appearsInStats = true; // All appear in stats, just sorted by priority
-
-          return (
-            <TableRow key={collection.id}>
-              <TableCell>
-                <div className="flex flex-col">
-                  <div className="font-medium flex items-center gap-2">
-                    {collection.profile_image && (
-                      <img 
-                        src={collection.profile_image} 
-                        alt={collection.collection_name}
-                        className="w-6 h-6 rounded-full object-cover"
-                      />
-                    )}
-                    {collection.collection_name}
-                    {collection.is_featured && (
-                      <Badge variant="secondary" className="text-xs">
-                        <Star className="h-3 w-3 mr-1" />
-                        Featured
-                      </Badge>
-                    )}
-                  </div>
-                  <code className="text-xs text-muted-foreground">
-                    {collection.contract_address.slice(0, 10)}...
-                  </code>
-                </div>
-              </TableCell>
-              <TableCell>
-                <Badge variant={collection.is_lumio_factory ? "default" : "outline"}>
-                  {collection.is_lumio_factory ? (
-                    <><Factory className="h-3 w-3 mr-1" /> Lumio</>
+        <ScrollArea className="h-[350px] border rounded-md">
+          <div className="p-2 space-y-1">
+            {availableCollections.map((collection) => (
+              <div
+                key={collection.id}
+                className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50 group"
+              >
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  {collection.profile_image ? (
+                    <img 
+                      src={collection.profile_image} 
+                      alt={collection.collection_name}
+                      className="w-8 h-8 rounded-full object-cover flex-shrink-0"
+                    />
                   ) : (
-                    <><Globe className="h-3 w-3 mr-1" /> External</>
+                    <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
+                      {collection.is_lumio_factory ? (
+                        <Factory className="h-4 w-4 text-muted-foreground" />
+                      ) : (
+                        <Globe className="h-4 w-4 text-muted-foreground" />
+                      )}
+                    </div>
                   )}
-                </Badge>
-              </TableCell>
-              <TableCell>
-                <Badge 
-                  variant={priority >= 1000 ? "default" : priority >= 100 ? "secondary" : "outline"}
+                  <div className="min-w-0">
+                    <p className="font-medium text-sm truncate">{collection.collection_name}</p>
+                    <div className="flex items-center gap-1">
+                      <Badge variant={collection.is_lumio_factory ? "default" : "outline"} className="text-[10px] px-1 py-0">
+                        {collection.is_lumio_factory ? "Lumio" : "External"}
+                      </Badge>
+                    </div>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="opacity-0 group-hover:opacity-100 transition-opacity"
+                  onClick={() => onAdd(collection)}
+                  disabled={saving === collection.id}
                 >
-                  {priority}
-                </Badge>
-              </TableCell>
-              <TableCell>
-                <div className="flex flex-wrap gap-1">
-                  <Badge 
-                    variant={appearsInNew ? "default" : "outline"} 
-                    className={`text-xs ${appearsInNew ? 'bg-green-600' : 'opacity-40'}`}
-                    title={appearsInNew ? "Will appear in New Collections (top 12 by priority)" : "Set priority > 0 to boost in New Collections"}
-                  >
-                    New
-                  </Badge>
-                  <Badge 
-                    variant={appearsInHot ? "default" : "outline"} 
-                    className={`text-xs ${appearsInHot ? 'bg-orange-600' : 'opacity-40'}`}
-                    title={appearsInHot ? "Guaranteed to appear first in Hot Collections" : "Set priority ≥100 to guarantee Hot Collections placement"}
-                  >
-                    Hot
-                  </Badge>
-                  <Badge 
-                    variant="outline" 
-                    className="text-xs bg-blue-600/20"
-                    title="All collections appear in Stats table, sorted by priority"
-                  >
-                    Stats
-                  </Badge>
-                </div>
-              </TableCell>
-              <TableCell>
-                <div className="flex items-center gap-2">
-                  <Input
-                    type="number"
-                    value={hasEdit ? editValue : collection.homepage_priority}
-                    onChange={(e) => onPriorityChange(collection.id, e.target.value)}
-                    className="w-24"
-                    disabled={saving === collection.id}
-                  />
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+            {availableCollections.length === 0 && (
+              <p className="text-center text-muted-foreground py-8 text-sm">
+                {searchTerm ? "No matching collections" : "All collections are already added"}
+              </p>
+            )}
+          </div>
+        </ScrollArea>
+      </div>
+
+      {/* Right side - Selected Collections */}
+      <div className="space-y-3">
+        <div>
+          <h3 className="font-semibold text-sm mb-1">{sectionName}</h3>
+          <p className="text-xs text-muted-foreground">{sectionDescription}</p>
+        </div>
+
+        <div className="text-xs text-muted-foreground">
+          {selectedCollections.length} collection{selectedCollections.length !== 1 ? 's' : ''} selected
+        </div>
+
+        <ScrollArea className="h-[350px] border rounded-md bg-muted/20">
+          <div className="p-2 space-y-1">
+            {selectedCollections.map((collection, index) => (
+              <div
+                key={collection.id}
+                className="flex items-center gap-2 p-2 rounded-md bg-background border"
+              >
+                <div className="flex flex-col items-center gap-0.5">
                   <Button
                     size="sm"
-                    onClick={() => onSavePriorityEdit(collection)}
-                    disabled={!hasEdit || saving === collection.id}
+                    variant="ghost"
+                    className="h-5 w-5 p-0"
+                    onClick={() => onMoveUp(collection)}
+                    disabled={index === 0 || saving === collection.id}
                   >
-                    <Save className="h-4 w-4" />
+                    <ChevronUp className="h-3 w-3" />
+                  </Button>
+                  <span className="text-xs font-bold text-muted-foreground w-5 text-center">
+                    {collection[priorityKey]}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-5 w-5 p-0"
+                    onClick={() => onMoveDown(collection)}
+                    disabled={index === selectedCollections.length - 1 || saving === collection.id}
+                  >
+                    <ChevronDown className="h-3 w-3" />
                   </Button>
                 </div>
-              </TableCell>
-              <TableCell>
-                <div className="flex items-center gap-1">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onQuickSetPriority(collection, 1000)}
-                    disabled={saving === collection.id}
-                    title="Set as Official (1000)"
-                  >
-                    <ArrowUp className="h-4 w-4" />
-                    Official
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onQuickSetPriority(collection, 100)}
-                    disabled={saving === collection.id}
-                    title="Set as Featured (100)"
-                  >
-                    Featured
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onQuickSetPriority(collection, 0)}
-                    disabled={saving === collection.id}
-                    title="Reset to 0"
-                  >
-                    <ArrowDown className="h-4 w-4" />
-                    Reset
-                  </Button>
+
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  {collection.profile_image ? (
+                    <img 
+                      src={collection.profile_image} 
+                      alt={collection.collection_name}
+                      className="w-8 h-8 rounded-full object-cover flex-shrink-0"
+                    />
+                  ) : (
+                    <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
+                      {collection.is_lumio_factory ? (
+                        <Factory className="h-4 w-4 text-muted-foreground" />
+                      ) : (
+                        <Globe className="h-4 w-4 text-muted-foreground" />
+                      )}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-medium text-sm truncate">{collection.collection_name}</p>
+                    <Badge variant={collection.is_lumio_factory ? "default" : "outline"} className="text-[10px] px-1 py-0">
+                      {collection.is_lumio_factory ? "Lumio" : "External"}
+                    </Badge>
+                  </div>
                 </div>
-              </TableCell>
-            </TableRow>
-          );
-        })}
-      </TableBody>
-    </Table>
+
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                  onClick={() => onRemove(collection)}
+                  disabled={saving === collection.id}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+            {selectedCollections.length === 0 && (
+              <p className="text-center text-muted-foreground py-8 text-sm">
+                No collections added yet. Add from the left panel.
+              </p>
+            )}
+          </div>
+        </ScrollArea>
+      </div>
+    </div>
   );
 }
