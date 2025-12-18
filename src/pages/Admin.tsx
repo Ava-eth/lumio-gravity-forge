@@ -49,6 +49,7 @@ import { LiveMintSpotlightManager } from '@/components/admin/LiveMintSpotlightMa
 import { CollectionPriorityManager } from '@/components/admin/CollectionPriorityManager';
 import { CreatorPriorityManager } from '@/components/admin/CreatorPriorityManager';
 import { CollectionsPriorityManager } from '@/components/admin/CollectionsPriorityManager';
+import { HomepagePriorityManager } from '@/components/admin/HomepagePriorityManager';
 
 type AdminView = 
   | 'dashboard'
@@ -56,6 +57,7 @@ type AdminView =
   | 'spotlight'
   | 'live-mint-spotlight'
   | 'collection-priority'
+  | 'homepage-priority'
   | 'creator-priority'
   | 'collections-priority'
   | 'bootcamp'
@@ -135,6 +137,7 @@ export default function Admin() {
     { id: 'spotlight' as AdminView, label: 'Spotlight', icon: Zap },
     { id: 'live-mint-spotlight' as AdminView, label: 'Live Mint Spotlight', icon: Star },
     { id: 'collection-priority' as AdminView, label: 'Live Collections Priority', icon: BarChart3 },
+    { id: 'homepage-priority' as AdminView, label: 'Homepage Priority', icon: Home },
     { id: 'creator-priority' as AdminView, label: 'Creator Priority', icon: Users },
     { id: 'collections-priority' as AdminView, label: 'Collections Priority', icon: Diamond },
     { id: 'bootcamp' as AdminView, label: 'Bootcamp', icon: GraduationCap },
@@ -257,6 +260,19 @@ export default function Admin() {
               </p>
             </div>
             <CreatorPriorityManager />
+          </div>
+        );
+      case 'homepage-priority':
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">Homepage Collections Priority</h2>
+              <p className="text-muted-foreground mt-1">
+                Control the display order of collections on the homepage (New Collections, Hot Collections).
+                This includes <strong>both Lumio Factory and External Gravity collections</strong>.
+              </p>
+            </div>
+            <HomepagePriorityManager />
           </div>
         );
       case 'collections-priority':

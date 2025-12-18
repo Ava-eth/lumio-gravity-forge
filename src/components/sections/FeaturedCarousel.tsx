@@ -4,7 +4,7 @@ import { FaPalette, FaFire, FaClock, FaCrown, FaChevronRight, FaUser, FaTrophy, 
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DragCarousel, DragCarouselItem } from "@/components/ui/drag-carousel";
-import { useAllCollectionStats } from "@/hooks/useAllCollectionStats";
+import { useHomepageCollections } from "@/hooks/useHomepagePriority";
 import { useMarketplaceLeaderboard } from "@/hooks/useMarketplaceAPI";
 
 // Import collection type 3D icons
@@ -265,10 +265,12 @@ export function FeaturedCarousel() {
     return () => timers.forEach(t => clearTimeout(t));
   }, []);
 
+  // Use the new priority-aware hook for homepage collections
   const {
-    data: collections,
+    newCollections,
+    hotCollections,
     isLoading: collectionsLoading
-  } = useAllCollectionStats();
+  } = useHomepageCollections();
   
   // Only fetch leaderboard when that section becomes visible
   const {
@@ -277,30 +279,6 @@ export function FeaturedCarousel() {
   } = useMarketplaceLeaderboard("spent", 12);
   const leaderboard = leaderboardData?.leaderboard || [];
 
-  // Filter to only show collections with profile images on homepage
-  const collectionsWithImages = useMemo(() => {
-    if (!collections) return [];
-    return collections.filter(c => c.collection_image && c.collection_image.trim() !== "");
-  }, [collections]);
-  const newCollections = useMemo(() => {
-    return collectionsWithImages.slice(0, 12);
-  }, [collectionsWithImages]);
-  const hotCollections = useMemo(() => {
-    // First get collections with activity, sorted by score
-    const activeCollections = [...collectionsWithImages].filter(c => c.total_volume > 0 || c.total_sales > 0 || typeof c.floor_price === "number" && c.floor_price > 0).sort((a, b) => {
-      const scoreA = (a.total_volume || 0) + (a.floor_price || 0) * 10 + (a.total_sales || 0);
-      const scoreB = (b.total_volume || 0) + (b.floor_price || 0) * 10 + (b.total_sales || 0);
-      return scoreB - scoreA;
-    });
-
-    // If not enough active collections, fill with random collections that have images
-    if (activeCollections.length < 12) {
-      const activeAddresses = new Set(activeCollections.map(c => c.collection_address));
-      const remainingCollections = collectionsWithImages.filter(c => !activeAddresses.has(c.collection_address)).sort(() => Math.random() - 0.5); // Shuffle randomly
-      return [...activeCollections, ...remainingCollections].slice(0, 12);
-    }
-    return activeCollections.slice(0, 12);
-  }, [collectionsWithImages]);
   return <section className="container px-3 sm:px-4 mx-auto py-3 sm:py-4 space-y-4 sm:space-y-6">
       {/* Collection Types - loads first (static, no API) */}
       {sectionsVisible.types && (
