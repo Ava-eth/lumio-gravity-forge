@@ -8,6 +8,7 @@ export interface MarketplaceListing {
   price: bigint;
   active: boolean;
   isPrivate: boolean;
+  listId?: number; // For Open Market listings
   metadata?: any;
 }
 
@@ -50,7 +51,7 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
         // SECOND: Query external_marketplace_items for Open Market listings
         const { data: externalItems, error: externalError } = await supabase
           .from('external_marketplace_items')
-          .select('*')
+          .select('*') // Include list_id for delisting
           .ilike('seller_address', walletAddress.toLowerCase())
           .eq('is_active', true);
 
@@ -159,9 +160,10 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
               collection: item.collection_address,
               tokenId: BigInt(item.token_id || 0),
               seller: item.seller_address,
-              price: BigInt(item.price || 0),
+              price: BigInt(Math.floor((item.price || 0) * 1e18)), // Convert to wei
               active: true,
               isPrivate: false,
+              listId: item.list_id, // Include list_id for delisting
               metadata,
             });
           }

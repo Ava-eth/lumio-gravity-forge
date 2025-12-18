@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Package, List, RefreshCw, Trash2, Shield, ExternalLink } from "lucide-react";
-import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
+import { useUserMarketplaceListings } from "@/hooks/useUserMarketplaceListings";
 import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
 import { WalletNFTsSection } from "@/components/marketplace/WalletNFTsSection";
 import { CollectionVerificationStatus } from "@/components/marketplace/CollectionVerificationStatus";
@@ -22,16 +22,12 @@ interface GravityCollectiblesProps {
 export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityCollectiblesProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { listings: allListings, loading: listingsLoading } = useOpenMarketListings();
+  // ⚡ OPTIMIZED: Use database hook instead of slow blockchain queries
+  const { listings: userListings, loading: listingsLoading } = useUserMarketplaceListings(walletAddress);
   const { cancelListing, isPending } = useOpenMarketplace();
   const { contracts, isLoading: contractsLoading } = useUserContracts();
   const { data: indexerData, isLoading: indexerLoading, refetch: refetchIndexer } = useIndexerNFTs(walletAddress);
   const [delistingId, setDelistingId] = useState<number | null>(null);
-
-  // Filter listings for this user (seller)
-  const userListings = allListings.filter(
-    (listing) => listing.seller.toLowerCase() === walletAddress.toLowerCase() && listing.isActive
-  );
 
   const handleDelist = async (listId: number, e: React.MouseEvent) => {
     e.stopPropagation(); // Prevent card click navigation
@@ -41,7 +37,7 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
       await cancelListing(BigInt(listId));
       
       // Refetch both listings and indexer NFTs after successful delist
-      queryClient.invalidateQueries({ queryKey: ['openMarketListings'] });
+      queryClient.invalidateQueries({ queryKey: ['user-marketplace-listings', walletAddress?.toLowerCase()] });
       queryClient.invalidateQueries({ queryKey: ['indexerNFTs', walletAddress] });
       refetchIndexer();
     } catch (error) {
@@ -58,9 +54,9 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
   const unlistedNFTs = indexerNFTs.filter((nft) => {
     return !userListings.some(
       (listing) =>
-        listing.token.toLowerCase() === nft.collection_address.toLowerCase() &&
-        listing.tokenId === nft.token_id &&
-        listing.isActive
+        listing.collection.toLowerCase() === nft.collection_address.toLowerCase() &&
+        listing.tokenId.toString() === nft.token_id &&
+        listing.active
     );
   });
 
@@ -231,17 +227,17 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
               <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-4">
                 {userListings.map((listing) => (
                   <Card
-                    key={listing.listId}
+                    key={`${listing.collection}-${listing.tokenId}`}
                     className="overflow-hidden hover:shadow-lg transition-shadow"
                   >
                     <div 
                       className="aspect-square relative cursor-pointer"
-                      onClick={() => navigate(`/nft/${listing.token}/${listing.tokenId}`)}
+                      onClick={() => navigate(`/nft/${listing.collection}/${listing.tokenId}`)}
                     >
-                      {listing.image ? (
+                      {listing.metadata?.image ? (
                         <img
-                          src={listing.image}
-                          alt={listing.name || `NFT #${listing.tokenId}`}
+                          src={listing.metadata.image}
+                          alt={listing.metadata?.name || `NFT #${listing.tokenId}`}
                           className="w-full h-full object-cover"
                         />
                       ) : (
@@ -256,34 +252,31 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
                     <CardContent className="p-4 space-y-3">
                       <div 
                         className="cursor-pointer"
-                        onClick={() => navigate(`/nft/${listing.token}/${listing.tokenId}`)}
+                        onClick={() => navigate(`/nft/${listing.collection}/${listing.tokenId}`)}
                       >
                         <h4 className="font-semibold truncate mb-2">
-                          {listing.name || `NFT #${listing.tokenId}`}
+                          {listing.metadata?.name || `NFT #${listing.tokenId}`}
                         </h4>
                         <div className="flex justify-between items-center">
                           <span className="text-sm text-muted-foreground">Price</span>
                           <span className="font-bold text-lg">
-                            {formatEther(BigInt(listing.pricePerUnit))} G
+                            {formatEther(listing.price)} G
                           </span>
                         </div>
-                        {listing.collectionName && (
-                          <p className="text-xs text-muted-foreground mt-2 truncate">
-                            {listing.collectionName}
+                        {listing.metadata?.description && (
+                          <p className="text-xs text-muted-foreground mt-2 line-clamp-2">
+                            {listing.metadata.description}
                           </p>
                         )}
-                        <div className="text-xs text-muted-foreground mt-2">
-                          Expires: {new Date(listing.expiresAt).toLocaleDateString()}
-                        </div>
                       </div>
                       
-                      {isOwnProfile && (
+                      {isOwnProfile && listing.listId != null && (
                         <Button
                           variant="destructive"
                           size="sm"
                           className="w-full"
                           disabled={isPending || delistingId === listing.listId}
-                          onClick={(e) => handleDelist(listing.listId, e)}
+                          onClick={(e) => handleDelist(listing.listId!, e)}
                         >
                           {delistingId === listing.listId ? (
                             <>
