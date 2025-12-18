@@ -161,7 +161,7 @@ export function CreationTypeSelector() {
             </div>
 
             {/* Mint Enabled Toggle */}
-            <div className="flex items-center justify-between p-4 border rounded-lg">
+            <div className="flex items-center justify-between p-4 bg-card/50 rounded-lg">
               <div className="space-y-1 flex-1">
                 <div className="flex items-center gap-2">
                   <Plus className="w-5 h-5" />
@@ -181,7 +181,7 @@ export function CreationTypeSelector() {
             </div>
 
             {/* Whitelist Toggle */}
-            <div className="flex items-center justify-between p-4 border rounded-lg">
+            <div className="flex items-center justify-between p-4 bg-card/50 rounded-lg">
               <div className="space-y-1 flex-1">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5" />
