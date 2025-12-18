@@ -621,7 +621,7 @@ const { data: deployedCollections, refetch } = useReadContract({
         
         {/* SBT Info Banner */}
         {contractData.isSoulbound && (
-          <div className="bg-orange-50 border border-orange-200 p-4 rounded-lg">
+          <div className="bg-orange-50 p-4 rounded-lg">
             <div className="flex items-start gap-3">
               <span className="text-2xl">🏆</span>
               <div>
@@ -637,7 +637,7 @@ const { data: deployedCollections, refetch } = useReadContract({
 
         {/* Galxe Passport Warning */}
         {!passportData?.verified && (
-          <div className="bg-red-50 border border-red-200 p-4 rounded-lg">
+          <div className="bg-red-50 p-4 rounded-lg">
             <div className="flex items-start gap-3">
               <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
               <div>
@@ -652,7 +652,7 @@ const { data: deployedCollections, refetch } = useReadContract({
 
         {/* Transaction Status Display */}
         {isDeploying && (
-          <div className="bg-blue-50 border border-blue-200 p-4 rounded-lg">
+          <div className="bg-blue-50 p-4 rounded-lg">
             <div className="flex items-center gap-3">
               <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
               <div>
@@ -672,7 +672,7 @@ const { data: deployedCollections, refetch } = useReadContract({
         )}
 
         {isConfirming && (
-          <div className="bg-yellow-50 border border-yellow-200 p-4 rounded-lg">
+          <div className="bg-yellow-50 p-4 rounded-lg">
             <div className="flex items-center gap-3">
               <Loader2 className="w-5 h-5 animate-spin text-yellow-600" />
               <div>
@@ -730,7 +730,7 @@ const { data: deployedCollections, refetch } = useReadContract({
         </div>
 
         {deployError && (
-          <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
+          <div className="p-3 bg-destructive/10 rounded-lg">
             <p className="text-sm text-destructive">
               {deployError?.message || "Deployment failed"}
             </p>
