@@ -237,6 +237,10 @@ export function useOpenMarketplace() {
    * @param listId - The listing ID
    */
   const cancelListing = async (listId: bigint) => {
+    if (!address) {
+      throw new Error('Wallet not connected');
+    }
+
     try {
       console.log('Canceling listing on Open Marketplace:', {
         listId: listId.toString(),
@@ -244,6 +248,8 @@ export function useOpenMarketplace() {
         sender: address
       });
 
+      // Note: OKX Wallet may show "Unknown transaction" warning but the transaction is valid
+      // This is because the wallet UI can't decode the contract method name
       const hash = await writeContractAsync({
         address: OPEN_MARKET_CONFIG.address as `0x${string}`,
         abi: OPEN_MARKET_CONFIG.abi,
@@ -251,13 +257,12 @@ export function useOpenMarketplace() {
         args: [listId],
         account: address as `0x${string}`,
         chain: gravityChain,
-        gas: BigInt(500000), // Add explicit gas limit
       });
 
       setTxHash(hash);
 
       toast({
-        title: 'Canceling Listing',
+        title: 'Listing Canceled',
         description: 'Transaction submitted. Waiting for confirmation...',
       });
 
@@ -269,11 +274,21 @@ export function useOpenMarketplace() {
         code: error.code,
         data: error.data
       });
-      toast({
-        title: 'Cancel Failed',
-        description: error.message || 'Failed to cancel listing',
-        variant: 'destructive',
-      });
+      
+      // Check for common errors
+      if (error.message?.includes('user rejected')) {
+        toast({
+          title: 'Transaction Rejected',
+          description: 'You rejected the transaction in your wallet',
+          variant: 'destructive',
+        });
+      } else {
+        toast({
+          title: 'Cancel Failed',
+          description: error.shortMessage || error.message || 'Failed to cancel listing. The listing may have already been canceled or sold.',
+          variant: 'destructive',
+        });
+      }
       throw error;
     }
   };
