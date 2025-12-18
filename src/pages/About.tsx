@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { Card, CardContent } from "@/components/ui/card";
@@ -37,6 +38,8 @@ const iconMap: Record<string, any> = {
 };
 
 const About = () => {
+  const { section } = useParams<{ section?: string }>();
+  const navigate = useNavigate();
   const [sections, setSections] = useState<any[]>([]);
   const [activeSection, setActiveSection] = useState("");
   const [loading, setLoading] = useState(true);
@@ -65,6 +68,16 @@ const About = () => {
       supabase.removeChannel(channel);
     };
   }, []);
+
+  // Update active section when URL parameter changes
+  useEffect(() => {
+    if (section && sections.length > 0) {
+      const matchingSection = sections.find(s => s.section_id === section);
+      if (matchingSection) {
+        setActiveSection(section);
+      }
+    }
+  }, [section, sections]);
 
   const fetchContent = async () => {
     try {
@@ -95,8 +108,18 @@ const About = () => {
 
       setSections(contentSections);
 
-      if (contentSections.length > 0 && !activeSection) {
-        setActiveSection(contentSections[0].section_id);
+      // Set active section based on URL parameter or default to first section
+      if (section) {
+        const matchingSection = contentSections.find(s => s.section_id === section);
+        if (matchingSection) {
+          setActiveSection(section);
+        } else if (contentSections.length > 0) {
+          // If section in URL doesn't exist, redirect to first section
+          navigate(`/about/${contentSections[0].section_id}`, { replace: true });
+        }
+      } else if (contentSections.length > 0) {
+        // If no section in URL, redirect to first section
+        navigate(`/about/${contentSections[0].section_id}`, { replace: true });
       }
     } catch (error) {
       console.error("Error fetching content:", error);
@@ -438,7 +461,7 @@ const About = () => {
               {sections.map((section) => (
                 <button
                   key={section.section_id}
-                  onClick={() => setActiveSection(section.section_id)}
+                  onClick={() => navigate(`/about/${section.section_id}`)}
                   className={`block w-full text-left px-4 py-2 rounded-md text-sm font-medium transition-colors ${
                     activeSection === section.section_id
                       ? "bg-primary text-white"
@@ -458,7 +481,7 @@ const About = () => {
             {sections.map((section) => (
               <button
                 key={section.section_id}
-                onClick={() => setActiveSection(section.section_id)}
+                onClick={() => navigate(`/about/${section.section_id}`)}
                 className={`whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium transition-colors ${
                   activeSection === section.section_id
                     ? "bg-primary text-primary-foreground"
