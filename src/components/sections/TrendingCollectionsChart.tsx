@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { TrendingUp, ChevronRight, ChevronDown, Verified } from "lucide-react";
-import { useAllCollectionStats } from "@/hooks/useAllCollectionStats";
+import { useAllCollectionStatsWithPriority } from "@/hooks/useHomepagePriority";
 import { FloorPriceChart } from "@/components/charts/FloorPriceChart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -21,15 +21,17 @@ export default function TrendingCollectionsChart() {
   const navigate = useNavigate();
   const [timeframe, setTimeframe] = useState<Timeframe>('24h');
   
-  // Use unified data source (Lumio Factory + External Gravity collections)
-  const { data: collections, isLoading, error } = useAllCollectionStats();
+  // Use priority-sorted unified data source (Lumio Factory + External Gravity collections)
+  // Collections are sorted by homepage_priority (highest first), then by creation date
+  const { data: collections, isLoading, error } = useAllCollectionStatsWithPriority();
 
   // Remove duplicates and filter to only collections with images
+  // Note: Collections are already sorted by priority from useAllCollectionStatsWithPriority
   const uniqueCollections = useMemo(() => {
     if (!collections) return [];
 
     // Remove duplicates by collection address
-    // Preserve the original order from the indexer API
+    // Priority sorting is preserved from the hook
     const unique = Array.from(
       new Map(collections.map(c => [c.collection_address, c])).values()
     );

@@ -19,11 +19,10 @@ export function useHomepagePrioritySettings() {
   const { data: lumioPriorities } = useQuery({
     queryKey: ['homepage-lumio-priorities'],
     queryFn: async () => {
-      // Use raw SQL query to avoid type issues with new column
       const { data, error } = await supabase
         .from('user_contracts')
-        .select('contract_address, homepage_priority, is_featured' as any)
-        .gt('homepage_priority' as any, 0) as any;
+        .select('contract_address, homepage_priority, is_featured')
+        .gt('homepage_priority', 0);
 
       if (error) {
         console.warn('Error fetching Lumio homepage priorities:', error.message);
@@ -40,24 +39,16 @@ export function useHomepagePrioritySettings() {
   const { data: externalPriorities } = useQuery({
     queryKey: ['homepage-external-priorities'],
     queryFn: async () => {
-      // Direct REST API call to avoid Supabase type system
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL || 'https://qgpfqigfgnlexepgkncd.supabase.co'}/rest/v1/external_collection_settings?select=contract_address,homepage_priority,is_featured`,
-        {
-          headers: {
-            'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFncGZxaWdmZ25sZXhlcGdrbmNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg1ODA0MjUsImV4cCI6MjA3NDE1NjQyNX0.X7njaPdVz9np7IB-aoFBaZtnUWHYga_j1hmzqyZmV7E',
-            'Content-Type': 'application/json',
-          },
-        }
-      );
+      const { data, error } = await supabase
+        .from('external_collection_settings')
+        .select('contract_address, homepage_priority, is_featured');
 
-      if (!response.ok) {
+      if (error) {
         // Table might not exist yet
-        console.warn('Error fetching external homepage priorities:', response.statusText);
+        console.warn('Error fetching external homepage priorities:', error.message);
         return [];
       }
 
-      const data = await response.json();
       return (data || []) as HomepagePrioritySetting[];
     },
     staleTime: 5 * 60 * 1000, // 5 minutes

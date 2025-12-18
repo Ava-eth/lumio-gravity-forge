@@ -58,21 +58,16 @@ export function HomepagePriorityManager() {
   const [addingExternal, setAddingExternal] = useState(false);
   const [externalSearch, setExternalSearch] = useState("");
 
-  const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://qgpfqigfgnlexepgkncd.supabase.co';
-  const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFncGZxaWdmZ25sZXhlcGdrbmNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg1ODA0MjUsImV4cCI6MjA3NDE1NjQyNX0.X7njaPdVz9np7IB-aoFBaZtnUWHYga_j1hmzqyZmV7E';
-
   // Fetch Lumio Factory collections with homepage priority
-  // Note: homepage_priority column added via migration 20251218_external_collection_display_settings.sql
   const { data: lumioCollections, isLoading: lumioLoading, refetch: refetchLumio } = useQuery({
     queryKey: ['admin-homepage-lumio-priorities'],
     queryFn: async () => {
-      // Use raw query to avoid type issues with new column
       const { data, error } = await supabase
         .from('user_contracts')
-        .select('id, contract_address, contract_name, contract_symbol, homepage_priority, is_featured, deployed_at, users!inner(wallet_address)' as any)
+        .select('id, contract_address, contract_name, contract_symbol, homepage_priority, is_featured, deployed_at, users!inner(wallet_address)')
         .eq('is_public', true)
-        .order('homepage_priority' as any, { ascending: false })
-        .order('deployed_at', { ascending: false }) as any;
+        .order('homepage_priority', { ascending: false })
+        .order('deployed_at', { ascending: false });
 
       if (error) throw error;
 
@@ -91,29 +86,22 @@ export function HomepagePriorityManager() {
   });
 
   // Fetch External collections with homepage priority from our settings table
-  // Note: external_collection_settings table created via migration
   const { data: externalSettings, isLoading: externalLoading, refetch: refetchExternal } = useQuery({
     queryKey: ['admin-homepage-external-priorities'],
     queryFn: async () => {
-      // Use fetch API directly to bypass Supabase type system for new table
-      const response = await fetch(
-        `${SUPABASE_URL}/rest/v1/external_collection_settings?select=*&order=homepage_priority.desc,created_at.desc`,
-        {
-          headers: {
-            'apikey': SUPABASE_KEY,
-            'Content-Type': 'application/json',
-          },
-        }
-      );
+      const { data, error } = await supabase
+        .from('external_collection_settings')
+        .select('*')
+        .order('homepage_priority', { ascending: false })
+        .order('created_at', { ascending: false });
 
-      if (!response.ok) {
+      if (error) {
         // Table might not exist yet
-        console.warn('external_collection_settings table error:', response.statusText);
+        console.warn('external_collection_settings table error:', error.message);
         return [];
       }
 
-      const data = await response.json();
-      return (data || []).map((item: any) => ({
+      return (data || []).map((item) => ({
         id: item.id,
         contract_address: item.contract_address,
         collection_name: item.collection_name,
@@ -180,10 +168,9 @@ export function HomepagePriorityManager() {
   const updateLumioPriority = async (collectionId: string, newPriority: number) => {
     setSaving(collectionId);
     try {
-      // Use raw update to bypass type checking for new column
       const { error } = await supabase
         .from('user_contracts')
-        .update({ homepage_priority: newPriority } as any)
+        .update({ homepage_priority: newPriority })
         .eq('id', collectionId);
 
       if (error) throw error;
