@@ -71,7 +71,7 @@ export default function NFTProfile() {
   const { collectionAddress, tokenId } = useParams<{ collectionAddress: string; tokenId: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const publicClient = usePublicClient();
+  const publicClient = usePublicClient({ chainId: gravityChain.id });
   const { isConnected, address } = useWallet();
   
   // Detect if collection is from Lumio factory or external
@@ -102,8 +102,6 @@ export default function NFTProfile() {
     collectionAddress || '', 
     tokenId || ''
   );
-  
-  const publicClient = usePublicClient({ chainId: gravityChain.id });
   
   // Fetch the real listId from blockchain if database doesn't have it
   const { data: blockchainListId } = useQuery({
