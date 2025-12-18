@@ -48,10 +48,10 @@ export const useNFTCollectionFactory = () => {
 
   // Calculate total fee from contract or use default
   // IMPORTANT: This must be defined BEFORE any useEffect that references it
-  // Fallback is 1500 G (1500 * 10^18 wei) if contract reads fail
+  // Fallback is 1500 G (actual fees: 1000G deployment + 500G collection)
   const TOTAL_DEPLOYMENT_FEE = (deploymentFeeData && collectionFeeData) 
     ? (deploymentFeeData as bigint) + (collectionFeeData as bigint)
-    : parseEther('1500'); // Fallback to 1500G in wei
+    : parseEther('1500'); // Fallback: 1000G deployment + 500G collection
 
   // Read user's deployed collections
   const { data: deployedCollections } = useReadContract({
@@ -208,14 +208,16 @@ export const useNFTCollectionFactory = () => {
           royaltyRecipient: params.royaltyRecipient,
           mintPrice: parseEther(params.mintPrice).toString(),
           maxSupply: BigInt(params.maxSupply),
+          transferable: params.transferable ?? true,
         },
         value: totalFee.toString(),
+        valueInG: formatEther(totalFee),
         chainId: chain.id
       });
       
       // Write contract transaction
       // V2 Factory requires _transferable parameter (default to true for normal NFTs)
-      writeContract({
+      const txConfig = {
         address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
         abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
         functionName: 'createCollection',
@@ -230,7 +232,15 @@ export const useNFTCollectionFactory = () => {
           params.transferable ?? true, // V2: NFTs are transferable by default
         ],
         value: totalFee,
-      } as any);
+      };
+      
+      console.log('Transaction config:', {
+        ...txConfig,
+        value: txConfig.value.toString(),
+        valueInG: formatEther(txConfig.value)
+      });
+      
+      writeContract(txConfig as any);
 
       toast({
         title: "Collection creation initiated",
