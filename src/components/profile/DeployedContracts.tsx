@@ -94,7 +94,7 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
           const [name, symbol, maxSupply, mintPrice] = await Promise.all([
             nftContract.name().catch(() => 'Unknown Collection'),
             nftContract.symbol().catch(() => 'UNK'),
-            nftContract.maxSupply().catch(() => BigInt(10000)),
+            nftContract.maxSupply(),
             nftContract.mintPrice().catch(() => BigInt(0))
           ]);
           
