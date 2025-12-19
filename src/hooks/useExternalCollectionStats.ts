@@ -439,6 +439,7 @@ export function useExternalCollection(collectionAddress: string | undefined) {
         avg_price: 0,
         highest_sale: 0,
         is_verified: col.is_verified || false,
+        deployer_address: col.deployer_address, // Include deployer for creator display
       };
 
       return stats;
