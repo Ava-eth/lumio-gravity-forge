@@ -1514,7 +1514,7 @@ export default function Profile() {
 
             {/* Tabs */}
             <Tabs defaultValue="nfts" className="w-full px-2 sm:px-0">
-              <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto">
+              <TabsList className="grid w-full grid-cols-3 h-auto">
                 <TabsTrigger value="nfts" className="text-xs sm:text-sm py-2 sm:py-2.5">
                   <span className="hidden sm:inline">NFTs </span>
                   <span className="sm:hidden">NFTs</span>
