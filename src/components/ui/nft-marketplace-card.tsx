@@ -113,10 +113,7 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
           className="absolute inset-0 bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center"
           style={{ display: displayImage ? 'none' : 'flex' }}
         >
-          <div className="text-center">
-            <div className="text-2xl font-bold mb-1">{metadata?.name || `NFT #${listing.tokenId}`}</div>
-            <div className="text-sm text-muted-foreground">No image available</div>
-          </div>
+          <div className="text-3xl font-bold text-muted-foreground/60">NFT</div>
         </div>
 
         {/* Hover overlay with details */}
