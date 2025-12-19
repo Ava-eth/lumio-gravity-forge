@@ -394,12 +394,38 @@ export function useExternalCollection(collectionAddress: string | undefined) {
     queryFn: async () => {
       if (!collectionAddress) return null;
 
+      const normalizedAddress = collectionAddress.toLowerCase();
+
+      // Fetch from main collection endpoint
       const response = await fetch(
         `${INDEXER_BASE_URL}/collection/${collectionAddress}`,
         {
           cache: 'no-cache', // Prevent stale cached data
         }
       );
+
+      // Also fetch from collections list to get deployer_address (not returned by single collection endpoint)
+      let deployerAddress: string | undefined;
+      try {
+        const collectionsResponse = await fetch(
+          `${INDEXER_BASE_URL}/collections?page=1&limit=500`,
+          { cache: 'no-cache' }
+        );
+        if (collectionsResponse.ok) {
+          const collectionsData = await collectionsResponse.json();
+          const collections = collectionsData.collections || collectionsData;
+          if (Array.isArray(collections)) {
+            const matchingCollection = collections.find(
+              (c: IndexerCollection) => c.contract_address?.toLowerCase() === normalizedAddress
+            );
+            if (matchingCollection) {
+              deployerAddress = matchingCollection.deployer_address;
+            }
+          }
+        }
+      } catch (e) {
+        console.log('Could not fetch deployer from collections list:', e);
+      }
 
       if (!response.ok) {
         if (response.status === 404) return null;
@@ -439,7 +465,7 @@ export function useExternalCollection(collectionAddress: string | undefined) {
         avg_price: 0,
         highest_sale: 0,
         is_verified: col.is_verified || false,
-        deployer_address: col.deployer_address, // Include deployer for creator display
+        deployer_address: deployerAddress || col.deployer_address, // Include deployer for creator display
       };
 
       return stats;
