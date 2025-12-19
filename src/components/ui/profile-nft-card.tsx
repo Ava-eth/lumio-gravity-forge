@@ -351,8 +351,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
       {/* Fallback placeholder */}
       <div className={`absolute inset-0 bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center ${(nft.image_url || nft.image) ? 'hidden' : ''}`}>
         <div className="text-center p-4">
-          <div className="text-4xl font-bold mb-2">{nft.name}</div>
-          <div className="text-sm text-muted-foreground">#{nft.token_id}</div>
+          <div className="text-3xl font-bold text-muted-foreground/60">NFT</div>
         </div>
       </div>
 
