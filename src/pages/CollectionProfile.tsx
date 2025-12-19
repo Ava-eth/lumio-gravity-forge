@@ -167,13 +167,14 @@ const CollectionProfile = () => {
       
       if (error || !userData) {
         console.log('Deployer lookup: No profile found for', deployerAddress);
-        return null;
+        // Return a minimal object with just the wallet address so we can display it
+        return { wallet_address: deployerAddress };
       }
       
       console.log('Deployer found:', userData);
       return userData;
     },
-    enabled: !!collectionAddress,
+    enabled: !!externalCollection?.deployer_address,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
