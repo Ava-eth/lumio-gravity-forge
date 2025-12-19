@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CheckCircle, XCircle, Clock, ExternalLink, Shield, AlertTriangle, Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useWriteContract, useAccount, useReadContract } from 'wagmi';
+import { useWriteContract, useAccount, useReadContract, usePublicClient } from 'wagmi';
 import { OPEN_MARKET_CONFIG } from '@/config/contracts';
 import { gravityChain } from '@/config/wagmi';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -32,6 +32,7 @@ export function VerificationRequestsAdmin() {
   const { toast } = useToast();
   const { address } = useAccount();
   const { writeContractAsync } = useWriteContract();
+  const publicClient = usePublicClient();
   const [requests, setRequests] = useState<VerificationRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedRequest, setSelectedRequest] = useState<VerificationRequest | null>(null);
@@ -128,7 +129,7 @@ export function VerificationRequestsAdmin() {
       });
 
       // If approving AND user is contract owner, also verify on-chain
-      if (actionType === 'approve' && isContractOwner) {
+      if (actionType === 'approve' && isContractOwner && publicClient) {
         toast({
           title: 'Verifying On-Chain',
           description: 'Please confirm the transaction to verify the collection on the blockchain...',
@@ -144,7 +145,21 @@ export function VerificationRequestsAdmin() {
             chain: gravityChain,
           });
 
-          // Update status to 'verified' after successful on-chain verification
+          toast({
+            title: 'Transaction Submitted',
+            description: `Waiting for confirmation... Hash: ${hash.slice(0, 10)}...`,
+          });
+
+          // Wait for transaction to be confirmed
+          const receipt = await publicClient.waitForTransactionReceipt({ hash });
+          
+          if (receipt.status === 'reverted') {
+            throw new Error('Transaction reverted on-chain');
+          }
+
+          console.log('[VerificationRequestsAdmin] Transaction confirmed:', receipt.transactionHash);
+
+          // Update status to 'verified' after CONFIRMED on-chain verification
           console.log('[VerificationRequestsAdmin] Updating status to verified for request:', selectedRequest.id);
           const { data: updateData, error: updateError } = await supabase
             .from('collection_verification_requests')
@@ -218,6 +233,15 @@ export function VerificationRequestsAdmin() {
       return;
     }
 
+    if (!publicClient) {
+      toast({
+        title: 'Error',
+        description: 'Public client not available',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setIsProcessing(true);
     try {
       toast({
@@ -233,8 +257,22 @@ export function VerificationRequestsAdmin() {
         account: address as `0x${string}`,
         chain: gravityChain,
       });
+
+      toast({
+        title: 'Transaction Submitted',
+        description: `Waiting for confirmation... Hash: ${hash.slice(0, 10)}...`,
+      });
+
+      // Wait for transaction to be confirmed
+      const receipt = await publicClient.waitForTransactionReceipt({ hash });
       
-      // Update status to 'verified' after successful on-chain verification
+      if (receipt.status === 'reverted') {
+        throw new Error('Transaction reverted on-chain');
+      }
+
+      console.log('[VerificationRequestsAdmin] Transaction confirmed:', receipt.transactionHash);
+      
+      // Update status to 'verified' after CONFIRMED on-chain verification
       console.log('[VerificationRequestsAdmin] handleVerifyOnChain - Updating status to verified for request:', request.id);
       const { data: updateData, error: updateError } = await supabase
         .from('collection_verification_requests')
@@ -256,7 +294,7 @@ export function VerificationRequestsAdmin() {
 
       toast({
         title: 'Success',
-        description: `Collection verified on-chain. Transaction: ${hash.slice(0, 10)}...`,
+        description: `Collection verified on-chain! Transaction: ${hash.slice(0, 10)}...`,
       });
       
       fetchRequests(); // Refresh to show updated status
