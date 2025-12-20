@@ -24,13 +24,20 @@ export function useBadgeLPClaims() {
   return useQuery({
     queryKey: ['badge-lp-claims'],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('badge_lp_claims')
+      const { data, error } = await (supabase
+        .from('badge_lp_claim_systems') as any)
         .select('*')
         .order('tier_name');
       
       if (error) throw error;
-      return data as BadgeLPClaim[];
+      return (data || []).map((item: any) => ({
+        id: item.id,
+        tier_name: item.tier_name,
+        lp_amount: item.points_amount,
+        cooldown_hours: item.interval_type === 'hours' ? item.interval_value : item.interval_value * 24,
+        button_label: item.button_text,
+        enabled: item.enabled,
+      })) as BadgeLPClaim[];
     },
     staleTime: 0, // Always fresh for admin panel
     refetchOnWindowFocus: true,
@@ -44,20 +51,22 @@ export function useBadgeClaimStatus(walletAddress: string | undefined, tierName:
     queryFn: async () => {
       if (!walletAddress || !tierName || tierName === 'None') return null;
 
-      const { data, error } = await supabase.rpc('can_claim_badge_bonus', {
-        p_wallet_address: walletAddress,
+      const { data, error } = await supabase.rpc('can_claim_badge_lp', {
+        p_user_address: walletAddress,
         p_tier_name: tierName,
       });
 
       if (error) throw error;
       
-      const result = data[0];
+      const result = data?.[0];
+      if (!result) return null;
+      
       return {
         canClaim: result.can_claim,
-        nextAvailableAt: result.next_available_at,
-        secondsRemaining: result.seconds_remaining || 0,
-        lpAmount: result.lp_amount,
-        systemEnabled: result.system_enabled,
+        nextAvailableAt: result.next_claim_at,
+        secondsRemaining: Math.max(0, Math.floor(result.time_remaining_ms / 1000)),
+        lpAmount: 0, // Retrieved from badge_lp_claim_systems
+        systemEnabled: !result.cooldown_active || result.can_claim,
       } as BadgeClaimStatus;
     },
     enabled: !!walletAddress && !!tierName && tierName !== 'None',

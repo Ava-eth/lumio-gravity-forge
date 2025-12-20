@@ -514,9 +514,11 @@ const CollectionProfile = () => {
                         className="text-foreground font-medium text-sm hover:text-lumio-primary cursor-pointer transition-colors"
                         onClick={() => navigate(`/profile/${deployerData.wallet_address}`)}
                       >
-                        {deployerData.display_name || `${deployerData.wallet_address?.slice(0, 6)}...${deployerData.wallet_address?.slice(-4)}`}
+                        {'display_name' in deployerData && deployerData.display_name 
+                          ? deployerData.display_name 
+                          : `${deployerData.wallet_address?.slice(0, 6)}...${deployerData.wallet_address?.slice(-4)}`}
                       </span>
-                      {deployerData.is_verified_creator && (
+                      {'is_verified_creator' in deployerData && deployerData.is_verified_creator && (
                         <img src={verifiedBadge} alt="Verified Creator" className="h-4 w-4" />
                       )}
                     </>

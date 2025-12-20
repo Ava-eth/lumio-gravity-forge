@@ -76,11 +76,11 @@ export function useCreatorsWithStats() {
               collections.map(async (collection) => {
                 try {
                   // Query marketplace_items for active listings of this collection
-                  const { data: listings } = await supabase
-                    .from("marketplace_items")
+                  const { data: listings } = await (supabase
+                    .from("marketplace_items") as any)
                     .select("price")
-                    .eq("collection_address", collection.contract_address.toLowerCase())
-                    .eq("status", "active")
+                    .eq("contract_address", collection.contract_address.toLowerCase())
+                    .eq("is_active", true)
                     .gt("price", 0)
                     .order("price", { ascending: true })
                     .limit(1);
@@ -89,7 +89,7 @@ export function useCreatorsWithStats() {
                     return 0;
                   }
 
-                  return parseFloat(listings[0].price);
+                  return parseFloat(String(listings[0].price));
                 } catch (err) {
                   console.error(`Error fetching floor price for ${collection.contract_address}:`, err);
                   return 0;

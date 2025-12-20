@@ -261,7 +261,7 @@ export function useOpenMarketplace() {
         const publicClient = getPublicClient(config, { chainId: gravityChain.id });
         if (!publicClient) throw new Error('Public client not available');
 
-        const listing = await publicClient.readContract({
+        const listing = await (publicClient.readContract as any)({
           address: OPEN_MARKET_CONFIG.address as `0x${string}`,
           abi: OPEN_MARKET_CONFIG.abi,
           functionName: 'listings',

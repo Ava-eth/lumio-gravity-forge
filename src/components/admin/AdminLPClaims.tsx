@@ -727,8 +727,8 @@ function BadgeLPSection() {
   const handleToggle = async (claim: any) => {
     setUpdating(claim.id);
     try {
-      const { data, error } = await supabase
-        .from('badge_lp_claims')
+      const { data, error } = await (supabase
+        .from('badge_lp_claim_systems') as any)
         .update({ enabled: !claim.enabled, updated_at: new Date().toISOString() })
         .eq('id', claim.id)
         .select();
@@ -758,9 +758,9 @@ function BadgeLPSection() {
     
     setUpdating(claim.id);
     try {
-      const { data, error } = await supabase
-        .from('badge_lp_claims')
-        .update({ lp_amount: newAmount, updated_at: new Date().toISOString() })
+      const { data, error } = await (supabase
+        .from('badge_lp_claim_systems') as any)
+        .update({ points_amount: newAmount, updated_at: new Date().toISOString() })
         .eq('id', claim.id)
         .select();
 

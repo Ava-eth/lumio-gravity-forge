@@ -317,11 +317,11 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
         description: `Adding ${csvPreview.valid.length} addresses in a single transaction...`,
       });
 
-      const { synced, failed } = await bulkWhitelistV2(csvPreview.valid, true);
+      bulkWhitelistV2(csvPreview.valid, true);
 
       toast({
-        title: 'Bulk whitelist complete',
-        description: `Synced ${synced} addresses to blockchain${failed > 0 ? `, ${failed} failed` : ''}`,
+        title: 'Bulk whitelist initiated',
+        description: `Processing ${csvPreview.valid.length} addresses - check wallet for transaction`,
       });
 
       // Clear preview and file name
