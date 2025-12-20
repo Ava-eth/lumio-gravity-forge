@@ -134,8 +134,8 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
         // Get the listing price (prioritize Lumio marketplace_items, then external, then nft object)
         let listingPrice: string | undefined;
         if (lumioListing) {
-          // Lumio marketplace_items stores price in wei
-          listingPrice = (Number(lumioListing.price) / 1e18).toString();
+          // Lumio marketplace_items stores price in G (native units)
+          listingPrice = String(lumioListing.price);
         } else if (externalListing) {
           listingPrice = String(externalListing.price);
         } else if (nft.isListed && nft.price) {
