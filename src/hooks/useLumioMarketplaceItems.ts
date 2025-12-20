@@ -61,6 +61,7 @@ export function useLumioCollectionMarketplaceItems(collectionAddress: string) {
         .eq('contract_address', collectionAddress.toLowerCase())
         .eq('is_active', true)
         .eq('listing_type', 'fixed_price')
+        .gt('price', 0)  // Filter out zero/invalid prices
         .order('price', { ascending: true });
 
       if (error) {

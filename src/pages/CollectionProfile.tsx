@@ -329,38 +329,23 @@ const CollectionProfile = () => {
     });
   }, [collectionNFTs, filterMode, searchQuery, sortBy]);
 
-  // Calculate floor price and floor listing from BOTH sources
+  // Calculate floor price from consolidated marketplace_items table
+  // Both Lumio and External hooks now query the same table, so we just use one source
   const { calculatedFloorPrice, floorListing, floorListingSource } = useMemo(() => {
-    console.log('🔍 Calculating floor price for:', collectionAddress);
-    console.log('  External items:', externalMarketplaceItems.length);
-    console.log('  Lumio items:', lumioMarketplaceItems.length);
+    // Combine all marketplace items (both hooks now query same table but with different cache keys)
+    // Use lumioMarketplaceItems as primary source since it's already sorted by price ascending
+    const allListings = lumioMarketplaceItems.filter(item => parseFloat(String(item.price)) > 0);
     
-    // External marketplace floor
-    const externalFloor = externalMarketplaceItems
-      .filter((item) => item.is_active)
-      .sort((a, b) => parseFloat(String(a.price)) - parseFloat(String(b.price)))[0];
-    const externalFloorPrice = externalFloor ? parseFloat(String(externalFloor.price)) : Infinity;
-
-    // Lumio marketplace floor - price is stored in G units directly (not Wei)
-    const lumioFloor = lumioMarketplaceItems[0]; // Already sorted by price ascending
-    const lumioFloorPrice = lumioFloor ? parseFloat(String(lumioFloor.price)) : Infinity;
-
-    console.log('  External floor:', externalFloorPrice, externalFloor);
-    console.log('  Lumio floor:', lumioFloorPrice, lumioFloor);
-
-    // Determine which is cheaper
-    if (externalFloorPrice <= lumioFloorPrice && externalFloor) {
-      console.log('  ✅ Using external floor:', externalFloorPrice);
+    console.log('🔍 Calculating floor price for:', collectionAddress);
+    console.log('  Total active listings:', allListings.length);
+    
+    if (allListings.length > 0) {
+      const floor = allListings[0]; // Already sorted by price ascending
+      const floorPrice = parseFloat(String(floor.price));
+      console.log('  ✅ Floor price:', floorPrice, 'G from token', floor.token_id);
       return {
-        calculatedFloorPrice: externalFloorPrice,
-        floorListing: externalFloor,
-        floorListingSource: 'external' as const,
-      };
-    } else if (lumioFloor) {
-      console.log('  ✅ Using Lumio floor:', lumioFloorPrice);
-      return {
-        calculatedFloorPrice: lumioFloorPrice,
-        floorListing: lumioFloor,
+        calculatedFloorPrice: floorPrice,
+        floorListing: floor,
         floorListingSource: 'lumio' as const,
       };
     }
@@ -374,12 +359,10 @@ const CollectionProfile = () => {
       floorListing: null,
       floorListingSource: null,
     };
-  }, [externalMarketplaceItems, lumioMarketplaceItems, externalMarketplaceStats, collectionAddress]);
+  }, [lumioMarketplaceItems, externalMarketplaceStats, collectionAddress]);
 
-  // Listed count from both sources
-  const listedCount = (externalMarketplaceStats?.total_listed 
-    ? Number(externalMarketplaceStats.total_listed) 
-    : 0) + lumioMarketplaceItems.length || collectionNFTs.filter((nft) => nft.hasActiveListing).length;
+  // Listed count from marketplace_items
+  const listedCount = lumioMarketplaceItems.length || collectionNFTs.filter((nft) => nft.hasActiveListing).length;
 
   const isLoading = statsLoading || nftsLoading;
 
