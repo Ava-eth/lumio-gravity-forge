@@ -120,11 +120,6 @@ const Collections = () => {
   const filteredCollections = useMemo(() => {
     let filtered = allCollections || [];
 
-    // Filter to only show collections with market activity (floor price or volume > 0)
-    filtered = filtered.filter((c) => 
-      (c.floor_price && c.floor_price > 0) || (c.total_volume && c.total_volume > 0)
-    );
-
     // Filter by watchlist if on watchlist tab
     if (activeTab === "watchlist") {
       filtered = filtered.filter((c) => watchlist.has(c.collection_address));
@@ -140,17 +135,22 @@ const Collections = () => {
 
     // Sort collections
     filtered = [...filtered].sort((a, b) => {
-      // PRIORITY FIRST: Official (1000+) > Featured (100-999) > Community (0-99)
-      // Get priority values from the priority map
+      // First: Collections with market activity (floor_price > 0 OR total_volume > 0) come first
+      const aHasActivity = (a.floor_price && a.floor_price > 0) || (a.total_volume && a.total_volume > 0);
+      const bHasActivity = (b.floor_price && b.floor_price > 0) || (b.total_volume && b.total_volume > 0);
+      
+      if (aHasActivity && !bHasActivity) return -1;
+      if (!aHasActivity && bHasActivity) return 1;
+      
+      // Second: PRIORITY - Official (1000+) > Featured (100-999) > Community (0-99)
       const aPriority = priorityMap.get(a.collection_address.toLowerCase()) || 0;
       const bPriority = priorityMap.get(b.collection_address.toLowerCase()) || 0;
       
-      // If priorities are different, sort by priority first (higher priority first)
       if (aPriority !== bPriority) {
         return bPriority - aPriority;
       }
       
-      // Within same priority tier, sort by selected field
+      // Third: Sort by selected field
       let aVal = 0;
       let bVal = 0;
 
