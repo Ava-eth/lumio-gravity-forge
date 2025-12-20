@@ -262,7 +262,7 @@ export default function Profile() {
 
     // Add Lumio NFTs first (higher priority)
     for (const nft of lumioNFTs) {
-      const key = `${nft.contract_address?.toLowerCase()}-${nft.token_id}`;
+      const key = `${(nft as any).contract_address?.toLowerCase() || nft.collection_address?.toLowerCase()}-${nft.token_id}`;
       if (!seenKeys.has(key)) {
         seenKeys.add(key);
         merged.push({
@@ -1266,7 +1266,7 @@ export default function Profile() {
                     Lumio Factory + Gravity Chain NFTs
                     {lumioNFTs.length > 0 && indexerNFTs.length > 0 && (
                       <span className="ml-1">
-                        ({lumioNFTs.length} Lumio, {indexerNFTs.filter(n => !lumioNFTs.some(l => l.contract_address?.toLowerCase() === n.collection_address?.toLowerCase() && l.token_id?.toString() === n.token_id?.toString())).length} Gravity)
+                        ({lumioNFTs.length} Lumio, {indexerNFTs.filter(n => !lumioNFTs.some(l => ((l as any).contract_address?.toLowerCase() || l.collection_address?.toLowerCase()) === n.collection_address?.toLowerCase() && l.token_id?.toString() === n.token_id?.toString())).length} Gravity)
                       </span>
                     )}
                   </p>
@@ -1591,7 +1591,7 @@ export default function Profile() {
                       Showing {walletNFTs.length} NFT{walletNFTs.length !== 1 ? "s" : ""} from wallet
                       {lumioNFTs.length > 0 && indexerNFTs.length > 0 && (
                         <span className="ml-1">
-                          ({lumioNFTs.length} Lumio, {indexerNFTs.filter(n => !lumioNFTs.some(l => l.contract_address?.toLowerCase() === n.collection_address?.toLowerCase() && l.token_id?.toString() === n.token_id?.toString())).length} Gravity)
+                          ({lumioNFTs.length} Lumio, {indexerNFTs.filter(n => !lumioNFTs.some(l => ((l as any).contract_address?.toLowerCase() || l.collection_address?.toLowerCase()) === n.collection_address?.toLowerCase() && l.token_id?.toString() === n.token_id?.toString())).length} Gravity)
                         </span>
                       )}
                     </p>

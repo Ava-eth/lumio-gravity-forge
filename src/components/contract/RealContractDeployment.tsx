@@ -361,7 +361,8 @@ const { data: deployedCollections, refetch } = useReadContract({
       enableWhitelist: false,
       enableOwnerMinting: true,
       enablePriceUpdates: true,
-      enableWithdrawals: true
+      enableWithdrawals: true,
+      isSoulbound: false
     });
   };
 

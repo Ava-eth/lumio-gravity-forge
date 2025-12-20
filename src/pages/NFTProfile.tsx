@@ -111,7 +111,7 @@ export default function NFTProfile() {
       if (!publicClient || !collectionAddress || !tokenId) return null;
       
       // Get nextListId to know the range
-      const nextListId = await publicClient.readContract({
+      const nextListId = await (publicClient.readContract as any)({
         address: OPEN_MARKET_CONFIG.address as `0x${string}`,
         abi: OPEN_MARKET_CONFIG.abi,
         functionName: 'nextListId',
@@ -120,7 +120,7 @@ export default function NFTProfile() {
       // Scan from newest to oldest (more likely to find recent listings first)
       for (let i = Number(nextListId) - 1; i >= 0; i--) {
         try {
-          const listing = await publicClient.readContract({
+          const listing = await (publicClient.readContract as any)({
             address: OPEN_MARKET_CONFIG.address as `0x${string}`,
             abi: OPEN_MARKET_CONFIG.abi,
             functionName: 'listings',
@@ -436,9 +436,9 @@ export default function NFTProfile() {
         // FALLBACK: Try to load metadata from database
         console.log("🔄 Attempting database fallback for metadata...");
         try {
-          const { data: dbMetadata, error: dbError } = await supabase
-            .from('nft_metadata')
-            .select('name, description, image_url, attributes, owner_address, rarity_score, rarity_rank, external_url, animation_url')
+          const { data: dbMetadata, error: dbError } = await (supabase
+            .from('nft_metadata') as any)
+            .select('name, description, image_url, attributes, owner_address')
             .eq('collection_address', collectionAddress.toLowerCase())
             .eq('token_id', parseInt(tokenId))
             .single();
@@ -462,10 +462,10 @@ export default function NFTProfile() {
             description: dbMetadata.description || '',
             image: dbMetadata.image_url || '',
             attributes: Array.isArray(parsedAttributes) ? parsedAttributes : [],
-            rarity_score: dbMetadata.rarity_score,
-            rarity_rank: dbMetadata.rarity_rank,
-            external_url: dbMetadata.external_url,
-            animation_url: dbMetadata.animation_url,
+            rarity_score: undefined,
+            rarity_rank: undefined,
+            external_url: undefined,
+            animation_url: undefined,
           });
 
           // Try to get owner from blockchain

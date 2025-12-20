@@ -176,7 +176,7 @@ export function useContractSync() {
           // Insert/upsert NFT into nft_metadata
           // CRITICAL: Don't overwrite is_listed, seller_address, marketplace_contract, price
           // These are managed by the listing flow, not sync
-          const { data: existing } = await supabase
+          const { data: existingForUpsert } = await supabase
             .from('nft_metadata')
             .select('is_listed')
             .eq('collection_address', contractAddress.toLowerCase())
@@ -195,7 +195,7 @@ export function useContractSync() {
           };
           
           // Only set is_listed: false for NEW entries, not updates
-          if (!existing) {
+          if (!existingForUpsert) {
             upsertData.is_listed = false;
           }
           
