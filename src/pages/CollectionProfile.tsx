@@ -810,18 +810,15 @@ const CollectionProfile = () => {
                               collection: nft.collection_address,
                               tokenId: BigInt(nft.token_id),
                               seller: nft.externalListing?.seller_address || nft.seller || nft.owner_address,
-                              price: hasExternalListing 
-                                ? (() => {
-                                    // External listings: price is already in wei format from blockchain
-                                    const priceStr = String(nft.externalListing!.price);
-                                    // If price looks like a decimal (contains '.'), it's in G and needs conversion
-                                    if (priceStr.includes('.')) {
-                                      return BigInt(Math.floor(parseFloat(priceStr) * 1e18));
-                                    }
-                                    // Otherwise it's already in wei
-                                    return BigInt(priceStr);
-                                  })()
-                                : BigInt(Math.floor(Number(nft.price || 0))),
+                              price: (() => {
+                                // Use listingPrice which is properly set by useCollectionNFTsWithMarketplace
+                                // listingPrice is always in G tokens (human readable)
+                                const priceInG = nft.listingPrice || nft.externalListing?.price || '0';
+                                const priceNum = parseFloat(String(priceInG));
+                                
+                                // Convert G tokens to wei for the Listing type
+                                return BigInt(Math.floor(priceNum * 1e18));
+                              })(),
                               active: nft.hasActiveListing,
                               isPrivate: nft.isPrivate || false,
                               allowedBuyer: nft.allowedBuyer || "",
