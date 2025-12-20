@@ -23,9 +23,11 @@ const isMarketplaceAddress = (address: string): boolean => {
 const ERC721_ABI = [
   'function tokenCounter() view returns (uint256)',
   'function maxSupply() view returns (uint256)',
+  'function totalSupply() view returns (uint256)',
   'function ownerOf(uint256 tokenId) view returns (address)',
   'function tokenURI(uint256 tokenId) view returns (string)',
   'function balanceOf(address owner) view returns (uint256)',
+  'event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)',
 ];
 
 const MARKETPLACE_ABI = [
@@ -310,32 +312,72 @@ Deno.serve(async (req) => {
     }
 
     // Get token counter (number of minted tokens)
+    // Try multiple methods as different contracts use different standards
     let totalSupply: number;
+    let useEventFallback = false;
+    
     try {
-      // Try tokenCounter first (our custom contracts use this)
+      // Try tokenCounter first (Lumio factory contracts use this)
       const counter = await withRetry(() => collectionContract.tokenCounter());
       totalSupply = Number(counter);
       console.log(`Token counter: ${totalSupply}`);
     } catch (error: any) {
-      console.warn('tokenCounter not available, trying maxSupply:', error.message);
+      console.warn('tokenCounter not available, trying totalSupply:', error.message);
       try {
-        // Fall back to maxSupply and scan all possible tokens
-        const maxSupply = await withRetry(() => collectionContract.maxSupply());
-        totalSupply = Number(maxSupply);
-        console.log(`Using maxSupply: ${totalSupply}`);
+        // Try standard ERC-721 Enumerable totalSupply (most common for external contracts)
+        const supply = await withRetry(() => collectionContract.totalSupply());
+        totalSupply = Number(supply);
+        console.log(`Using totalSupply: ${totalSupply}`);
       } catch (error2: any) {
-        console.error('Error fetching supply info:', error2);
+        console.warn('totalSupply not available, trying maxSupply:', error2.message);
+        try {
+          // Try maxSupply (some contracts use this)
+          const maxSupply = await withRetry(() => collectionContract.maxSupply());
+          totalSupply = Number(maxSupply);
+          console.log(`Using maxSupply: ${totalSupply}`);
+        } catch (error3: any) {
+          console.warn('No supply methods available, falling back to Transfer event scanning');
+          useEventFallback = true;
+          totalSupply = 0;
+        }
+      }
+    }
+
+    // If no supply method works, scan Transfer events to find minted tokens
+    let discoveredTokenIds: number[] = [];
+    if (useEventFallback) {
+      console.log('Scanning Transfer events to discover minted token IDs...');
+      try {
+        // Get Transfer events from genesis (from address 0x0 = mint)
+        const filter = collectionContract.filters.Transfer(ethers.ZeroAddress);
+        const events = await withRetry(() => collectionContract.queryFilter(filter, 0, 'latest'));
+        
+        // Extract unique token IDs from mint events
+        const tokenIdSet = new Set<number>();
+        for (const event of events) {
+          if (event.args && event.args[2] !== undefined) {
+            tokenIdSet.add(Number(event.args[2]));
+          }
+        }
+        discoveredTokenIds = Array.from(tokenIdSet).sort((a, b) => a - b);
+        totalSupply = discoveredTokenIds.length;
+        console.log(`Discovered ${totalSupply} minted tokens from Transfer events`);
+      } catch (eventError: any) {
+        console.error('Failed to scan Transfer events:', eventError.message);
         await supabase
           .from('nft_sync_status')
           .update({
             status: 'failed',
-            last_error: `Failed to fetch supply info: ${error2.message}`,
+            last_error: `Failed to determine token supply: No supply methods and event scanning failed`,
             sync_completed_at: new Date().toISOString(),
           })
           .eq('id', syncStatus.id);
         
         return new Response(
-          JSON.stringify({ error: 'Failed to fetch supply info', details: error2.message }),
+          JSON.stringify({ 
+            error: 'Failed to fetch supply info', 
+            details: 'Contract does not expose tokenCounter, totalSupply, or maxSupply, and Transfer event scanning failed' 
+          }),
           { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
@@ -400,29 +442,45 @@ Deno.serve(async (req) => {
     let failed = 0;
     const errors: string[] = [];
 
-    // Calculate end token: limit by batchSize to avoid timeout
-    const endTokenId = Math.min(startTokenId + batchSize, totalSupply);
-    const tokensToSync = endTokenId - startTokenId;
-    const hasMore = endTokenId < totalSupply;
+    // Determine which tokens to sync based on discovery method
+    let tokensToProcess: number[] = [];
     
-    console.log(`Syncing ${tokensToSync} tokens (${startTokenId} to ${endTokenId - 1}), batchSize=${batchSize}, hasMore=${hasMore}`);
+    if (useEventFallback && discoveredTokenIds.length > 0) {
+      // Use discovered token IDs from events
+      tokensToProcess = discoveredTokenIds.slice(startTokenId, startTokenId + batchSize);
+      console.log(`Processing ${tokensToProcess.length} discovered tokens (event-based)`);
+    } else {
+      // Use sequential token IDs (standard method)
+      const endTokenId = Math.min(startTokenId + batchSize, totalSupply);
+      for (let i = startTokenId; i < endTokenId; i++) {
+        tokensToProcess.push(i);
+      }
+    }
+    
+    const hasMore = useEventFallback 
+      ? (startTokenId + batchSize < discoveredTokenIds.length)
+      : (startTokenId + batchSize < totalSupply);
+    
+    console.log(`Syncing ${tokensToProcess.length} tokens, batchSize=${batchSize}, hasMore=${hasMore}`);
 
     // Process tokens in smaller internal batches with delays to avoid rate limiting
     const INTERNAL_BATCH_SIZE = 5;
     const BATCH_DELAY = 2000; // 2 seconds between internal batches
 
-    for (let i = startTokenId; i < endTokenId; i++) {
+    for (let idx = 0; idx < tokensToProcess.length; idx++) {
+      const tokenId = tokensToProcess[idx];
+      
       // Add delay every INTERNAL_BATCH_SIZE tokens
-      if (i > startTokenId && (i - startTokenId) % INTERNAL_BATCH_SIZE === 0) {
+      if (idx > 0 && idx % INTERNAL_BATCH_SIZE === 0) {
         console.log(`Internal batch complete, waiting ${BATCH_DELAY}ms...`);
         await delay(BATCH_DELAY);
       }
 
-console.log(`Syncing token ${i}/${endTokenId - 1} (${i - startTokenId + 1}/${tokensToSync})`);
+      console.log(`Syncing token ${tokenId} (${idx + 1}/${tokensToProcess.length})`);
 
       const result = await syncSingleToken(
         supabase, provider, collectionContract, marketplaceContract,
-        collectionAddress, i
+        collectionAddress, tokenId
       );
 
       if (result.success) {
@@ -430,7 +488,7 @@ console.log(`Syncing token ${i}/${endTokenId - 1} (${i - startTokenId + 1}/${tok
       } else {
         failed++;
         if (result.error) {
-          errors.push(`Token ${i}: ${result.error}`);
+          errors.push(`Token ${tokenId}: ${result.error}`);
         }
       }
     }
@@ -451,6 +509,8 @@ console.log(`Syncing token ${i}/${endTokenId - 1} (${i - startTokenId + 1}/${tok
 
     console.log(`Sync batch completed: ${synced} synced, ${failed} failed, hasMore=${hasMore}`);
 
+    const nextStartFrom = hasMore ? startTokenId + tokensToProcess.length : null;
+    
     return new Response(
       JSON.stringify({
         success: true,
@@ -459,9 +519,10 @@ console.log(`Syncing token ${i}/${endTokenId - 1} (${i - startTokenId + 1}/${tok
         total: totalSupply,
         alreadySynced,
         mode: incremental ? 'incremental' : 'full',
+        discoveryMethod: useEventFallback ? 'events' : 'supply',
         hasMore,
-        nextStartFrom: hasMore ? endTokenId : null,
-        processedRange: { start: startTokenId, end: endTokenId - 1 },
+        nextStartFrom,
+        processedCount: tokensToProcess.length,
         errors: errors.slice(0, 10), // Return first 10 errors
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
