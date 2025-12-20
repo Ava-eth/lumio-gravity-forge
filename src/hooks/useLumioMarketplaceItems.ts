@@ -52,7 +52,7 @@ export function useLumioMarketplaceItems() {
  */
 export function useLumioCollectionMarketplaceItems(collectionAddress: string) {
   return useQuery({
-    queryKey: ['lumio-marketplace-items', collectionAddress],
+    queryKey: ['lumio-collection-marketplace-items', collectionAddress?.toLowerCase()],
     queryFn: async () => {
       console.log('🔵 Fetching Lumio marketplace items for:', collectionAddress);
       const { data, error } = await supabase
@@ -69,19 +69,20 @@ export function useLumioCollectionMarketplaceItems(collectionAddress: string) {
         throw error;
       }
       
+      // Map and ensure numeric sorting is preserved
       const items = (data || []).map(item => ({
         ...item,
         price: String(item.price)
       })) as LumioMarketplaceItem[];
       
-      console.log(`✅ Found ${items.length} active Lumio listings:`, items.slice(0, 3));
+      console.log(`✅ Found ${items.length} active Lumio listings, floor:`, items[0]?.price, 'from token', items[0]?.token_id);
       return items;
     },
     enabled: !!collectionAddress,
-    staleTime: 3500000,
-    refetchInterval: 3600000, // 1 hour
+    staleTime: 30 * 1000, // 30 seconds - keep data fresh for floor price accuracy
+    gcTime: 5 * 60 * 1000, // Keep in cache for 5 minutes
     refetchOnWindowFocus: true,
-    refetchOnMount: true,
+    refetchOnMount: 'always', // Always refetch on mount to ensure fresh data
   });
 }
 

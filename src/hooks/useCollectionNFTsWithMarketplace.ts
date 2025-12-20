@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCollectionNFTs, CollectionNFT } from './useCollectionNFTs';
 import { useExternalCollectionMarketplaceItems } from './useExternalMarketplaceItems';
+import { useLumioCollectionMarketplaceItems } from './useLumioMarketplaceItems';
 import { supabase } from '@/integrations/supabase/client';
 
 export interface EnrichedCollectionNFT extends CollectionNFT {
@@ -38,28 +39,11 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
     isLoading: externalMarketplaceLoading,
   } = useExternalCollectionMarketplaceItems(collectionAddress);
 
-  // Get Lumio marketplace_items for this collection (for external collections listed on Lumio)
+  // Get Lumio marketplace_items for this collection (uses dedicated hook with proper sorting/filtering)
   const {
     data: lumioMarketplaceItems = [],
     isLoading: lumioMarketplaceLoading,
-  } = useQuery({
-    queryKey: ['lumio-marketplace-items', collectionAddress?.toLowerCase()],
-    queryFn: async () => {
-      if (!collectionAddress) return [];
-      const { data, error } = await supabase
-        .from('marketplace_items')
-        .select('id, contract_address, token_id, price, listing_type, seller_wallet_address, is_active')
-        .eq('is_active', true)
-        .ilike('contract_address', collectionAddress);
-      if (error) {
-        console.error('Error fetching Lumio marketplace items:', error);
-        return [];
-      }
-      return data || [];
-    },
-    enabled: !!collectionAddress,
-    staleTime: 30000,
-  });
+  } = useLumioCollectionMarketplaceItems(collectionAddress || '');
 
   // Combine both marketplace sources
   const marketplaceItems = externalMarketplaceItems;
