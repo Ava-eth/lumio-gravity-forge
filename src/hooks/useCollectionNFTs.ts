@@ -405,10 +405,14 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
         });
 
         if (allNewNFTs.length > 0) {
-          const updatedNFTs = [...progressiveNFTs, ...allNewNFTs];
-          setProgressiveNFTs(updatedNFTs);
-          console.log(`📦 Loaded batch (pages ${page}-${page + validResults.length - 1}): ${allNewNFTs.length} NFTs (Total: ${updatedNFTs.length})`);
-          
+          setProgressiveNFTs((prev) => {
+            const updatedNFTs = [...prev, ...allNewNFTs];
+            console.log(
+              `📦 Loaded batch (pages ${page}-${page + validResults.length - 1}): ${allNewNFTs.length} NFTs (Total: ${updatedNFTs.length})`,
+            );
+            return updatedNFTs;
+          });
+
           // Don't enrich additional pages - users can click individual NFTs to see full metadata
           // This keeps the collection page fast even with 10k+ NFTs
         }
