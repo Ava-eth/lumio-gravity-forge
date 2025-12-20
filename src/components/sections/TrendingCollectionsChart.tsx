@@ -175,7 +175,7 @@ export default function TrendingCollectionsChart() {
                     {typeof col.floor_price === "number" && col.floor_price > 0 ? (
                       <FloorPriceChart
                         currentPrice={col.floor_price}
-                        timeframe={timeframe as '24h' | '3d' | '7d'}
+                        timeframe={timeframe}
                         collectionAddress={col.collection_address}
                       />
                     ) : (
@@ -259,7 +259,7 @@ export default function TrendingCollectionsChart() {
                 {typeof col.floor_price === "number" && col.floor_price > 0 ? (
                   <FloorPriceChart
                     currentPrice={col.floor_price}
-                    timeframe={timeframe as '24h' | '3d' | '7d'}
+                    timeframe={timeframe}
                     collectionAddress={col.collection_address}
                   />
                 ) : (
