@@ -32,7 +32,7 @@ export interface BlockchainCollectionStats {
 const STALE_TIME = 5 * 60 * 1000;
 const REFETCH_INTERVAL = 10 * 60 * 1000;
 
-async function fetchCollectionStats(): Promise<BlockchainCollectionStats[]> {
+const fetchCollectionStats = async (): Promise<BlockchainCollectionStats[]> => {
   // Fetch contracts from database
   const { data: contracts, error: contractsError } = await supabase
     .from("user_contracts")
