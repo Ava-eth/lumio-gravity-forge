@@ -19,7 +19,7 @@ type Timeframe = '1h' | '24h' | '3d' | '7d';
 
 export default function TrendingCollectionsChart() {
   const navigate = useNavigate();
-  const [timeframe, setTimeframe] = useState<Timeframe>('24h');
+  const [timeframe, setTimeframe] = useState<Timeframe>('7d');
   
   // Use section-specific stats_priority hook
   // Collections with stats_priority set appear in the order specified

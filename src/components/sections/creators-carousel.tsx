@@ -9,7 +9,7 @@ type Timeframe = '24h' | '3d' | '7d';
 export function CreatorsCarousel() {
   const { data: collections, isLoading } = useAllCollectionStats();
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [timeframe] = useState<Timeframe>('24h');
+  const [timeframe] = useState<Timeframe>('7d');
   const navigate = useNavigate();
 
   // Auto-advance carousel
