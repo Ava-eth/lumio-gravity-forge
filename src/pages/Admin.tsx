@@ -15,6 +15,7 @@ import { VerificationRequestsAdmin } from '@/components/admin/VerificationReques
 import UserTracking from '@/components/admin/UserTracking';
 import TreasuryManager from '@/components/admin/TreasuryManager';
 import PlatformFeesManager from '@/components/admin/PlatformFeesManager';
+import { ExternalCollectionsManager } from '@/components/admin/ExternalCollectionsManager';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -42,7 +43,8 @@ import {
   Wallet,
   Diamond,
   Star,
-  Zap
+  Zap,
+  Database
 } from 'lucide-react';
 import { AboutUsEditorNew } from '@/components/admin/AboutUsEditorNew';
 import { LiveMintSpotlightManager } from '@/components/admin/LiveMintSpotlightManager';
@@ -73,6 +75,7 @@ type AdminView =
   | 'support'
   | 'public'
   | 'contracts'
+  | 'external-collections'
   | 'tokens'
   | 'about'
   | 'settings';
@@ -151,6 +154,7 @@ export default function Admin() {
     { id: 'open-marketplace-verification' as AdminView, label: 'Open Market Verify', icon: Shield },
     { id: 'support' as AdminView, label: 'Support Tickets', icon: MessageCircle },
     { id: 'public' as AdminView, label: 'Public Contracts', icon: Globe },
+    { id: 'external-collections' as AdminView, label: 'External Collections', icon: Database },
     { id: 'tokens' as AdminView, label: 'ERC20 Tokens', icon: Coins },
     { id: 'about' as AdminView, label: 'About Us', icon: BookOpen },
     { id: 'contracts' as AdminView, label: 'Contracts', icon: Code },
@@ -355,6 +359,8 @@ export default function Admin() {
         return <SupportTicketsManager />;
       case 'public':
         return <PublicContractsManager />;
+      case 'external-collections':
+        return <ExternalCollectionsManager />;
       case 'contracts':
         return <ContractsManager />;
       case 'tokens':
