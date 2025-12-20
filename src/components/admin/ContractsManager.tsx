@@ -28,8 +28,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Trash2, CheckCircle } from "lucide-react";
+import { Plus, Trash2, CheckCircle, RefreshCw, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useSyncMetadata } from "@/hooks/useNFTMetadata";
 import { z } from "zod";
 
 const contractSchema = z.object({
@@ -44,6 +45,8 @@ export function ContractsManager() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
+  const [syncingContract, setSyncingContract] = useState<string | null>(null);
+  const { syncMetadataFull, isSyncing } = useSyncMetadata();
   const [formData, setFormData] = useState({
     contract_address: "",
     contract_name: "",
@@ -147,6 +150,13 @@ export function ContractsManager() {
       toast({ title: "Verification status updated" });
     }
   });
+
+  const handleSyncMetadata = (contractAddress: string) => {
+    setSyncingContract(contractAddress.toLowerCase());
+    syncMetadataFull(contractAddress);
+    // Reset after a short delay (the hook will show toast on completion)
+    setTimeout(() => setSyncingContract(null), 2000);
+  };
 
   const handleAdd = () => {
     try {
@@ -300,6 +310,19 @@ export function ContractsManager() {
                   </TableCell>
                   <TableCell>
                     <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleSyncMetadata(contract.contract_address)}
+                        disabled={isSyncing && syncingContract === contract.contract_address.toLowerCase()}
+                      >
+                        {isSyncing && syncingContract === contract.contract_address.toLowerCase() ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <RefreshCw className="h-4 w-4" />
+                        )}
+                        <span className="ml-1">Sync</span>
+                      </Button>
                       <Button
                         variant="outline"
                         size="sm"
