@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCollectionNFTs, CollectionNFT } from './useCollectionNFTs';
 import { useExternalCollectionMarketplaceItems } from './useExternalMarketplaceItems';
+import { supabase } from '@/integrations/supabase/client';
 
 export interface EnrichedCollectionNFT extends CollectionNFT {
   // External marketplace data
@@ -33,69 +34,109 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
 
   // Get external marketplace listings for this collection
   const {
-    data: marketplaceItems = [],
-    isLoading: marketplaceLoading,
+    data: externalMarketplaceItems = [],
+    isLoading: externalMarketplaceLoading,
   } = useExternalCollectionMarketplaceItems(collectionAddress);
+
+  // Get Lumio marketplace_items for this collection (for external collections listed on Lumio)
+  const {
+    data: lumioMarketplaceItems = [],
+    isLoading: lumioMarketplaceLoading,
+  } = useQuery({
+    queryKey: ['lumio-marketplace-items', collectionAddress?.toLowerCase()],
+    queryFn: async () => {
+      if (!collectionAddress) return [];
+      const { data, error } = await supabase
+        .from('marketplace_items')
+        .select('id, contract_address, token_id, price, listing_type, seller_wallet_address, is_active')
+        .eq('is_active', true)
+        .ilike('contract_address', collectionAddress);
+      if (error) {
+        console.error('Error fetching Lumio marketplace items:', error);
+        return [];
+      }
+      return data || [];
+    },
+    enabled: !!collectionAddress,
+    staleTime: 30000,
+  });
+
+  // Combine both marketplace sources
+  const marketplaceItems = externalMarketplaceItems;
+  const marketplaceLoading = externalMarketplaceLoading || lumioMarketplaceLoading;
 
   console.log('🔍 useCollectionNFTsWithMarketplace status:', {
     collectionAddress,
     nftsCount: nfts.length,
     nftsLoading,
     marketplaceItemsCount: marketplaceItems.length,
+    lumioMarketplaceCount: lumioMarketplaceItems.length,
     marketplaceLoading,
-    willEnrich: !!collectionAddress && (nfts.length > 0 || marketplaceItems.length > 0)
+    willEnrich: !!collectionAddress && (nfts.length > 0 || marketplaceItems.length > 0 || lumioMarketplaceItems.length > 0)
   });
 
   // Merge the data
   const query = useQuery({
-    queryKey: ['collection-nfts-with-marketplace', collectionAddress, nfts.length, marketplaceItems.length],
+    queryKey: ['collection-nfts-with-marketplace', collectionAddress, nfts.length, marketplaceItems.length, lumioMarketplaceItems.length],
     queryFn: async (): Promise<EnrichedCollectionNFT[]> => {
-      console.log(`🔗 Enriching ${nfts.length} NFTs with marketplace data (${marketplaceItems.length} listings)`);
+      console.log(`🔗 Enriching ${nfts.length} NFTs with marketplace data (${marketplaceItems.length} external + ${lumioMarketplaceItems.length} Lumio listings)`);
       console.log('📊 NFTs sample:', nfts.slice(0, 3).map(n => ({ addr: n.collection_address, token_id: n.token_id })));
-      console.log('📊 Marketplace items sample:', marketplaceItems.slice(0, 3).map(m => ({ addr: m.collection_address, token_id: m.token_id, is_active: m.is_active })));
+      console.log('📊 External marketplace items sample:', marketplaceItems.slice(0, 3).map(m => ({ addr: m.collection_address, token_id: m.token_id, is_active: m.is_active })));
+      console.log('📊 Lumio marketplace items sample:', lumioMarketplaceItems.slice(0, 3).map(m => ({ addr: m.contract_address, token_id: m.token_id, is_active: m.is_active })));
       
       // Log all NFT token IDs to check if listed NFT is present
       const nftTokenIds = nfts.map(n => n.token_id);
       const marketplaceTokenIds = marketplaceItems.map(m => m.token_id);
+      const lumioTokenIds = lumioMarketplaceItems.map(m => String(m.token_id));
       console.log(`🎯 All NFT token IDs (first 20):`, nftTokenIds.slice(0, 20));
-      console.log(`🎯 All marketplace token IDs:`, marketplaceTokenIds);
-      console.log(`🔍 Checking if marketplace tokens exist in NFT array:`, 
-        marketplaceTokenIds.map(mtid => ({
-          token_id: mtid,
-          exists: nftTokenIds.includes(parseInt(mtid))
-        }))
-      );
+      console.log(`🎯 External marketplace token IDs:`, marketplaceTokenIds);
+      console.log(`🎯 Lumio marketplace token IDs:`, lumioTokenIds);
 
-      // Create a lookup map for marketplace items
-      const marketplaceMap = new Map<string, typeof marketplaceItems[0]>();
+      // Create a lookup map for external marketplace items
+      const externalMarketplaceMap = new Map<string, typeof marketplaceItems[0]>();
       marketplaceItems.forEach(item => {
         const key = `${item.collection_address.toLowerCase()}_${item.token_id}`;
-        console.log(`  🔑 Adding to map: ${key} (is_active: ${item.is_active})`);
-        // Only add if active
         if (item.is_active) {
-          marketplaceMap.set(key, item);
+          externalMarketplaceMap.set(key, item);
         }
       });
 
-      console.log(`🗺️ Marketplace map size: ${marketplaceMap.size}`);
+      // Create a lookup map for Lumio marketplace items
+      const lumioMarketplaceMap = new Map<string, typeof lumioMarketplaceItems[0]>();
+      lumioMarketplaceItems.forEach(item => {
+        const key = `${item.contract_address?.toLowerCase()}_${item.token_id}`;
+        if (item.is_active) {
+          lumioMarketplaceMap.set(key, item);
+        }
+      });
+
+      console.log(`🗺️ External marketplace map size: ${externalMarketplaceMap.size}, Lumio map size: ${lumioMarketplaceMap.size}`);
 
       // Enrich each NFT
       const enrichedNFTs: EnrichedCollectionNFT[] = nfts.map(nft => {
         const key = `${nft.collection_address.toLowerCase()}_${nft.token_id}`;
-        const externalListing = marketplaceMap.get(key);
+        const externalListing = externalMarketplaceMap.get(key);
+        const lumioListing = lumioMarketplaceMap.get(key);
 
         if (externalListing) {
-          console.log(`  ✅ Found listing for ${key}: price=${externalListing.price}`);
+          console.log(`  ✅ Found external listing for ${key}: price=${externalListing.price}`);
+        }
+        if (lumioListing) {
+          console.log(`  ✅ Found Lumio listing for ${key}: price=${lumioListing.price}`);
         }
 
-        // Determine if NFT has any active listing (Lumio or external)
-        const hasLumioListing = nft.isListed || nft.isAuction;
+        // Determine if NFT has any active listing (Lumio marketplace_items, external, or from nft object)
+        const hasLumioListingFromNft = nft.isListed || nft.isAuction;
+        const hasLumioMarketplaceListing = !!lumioListing;
         const hasExternalListing = !!externalListing;
-        const hasActiveListing = hasLumioListing || hasExternalListing;
+        const hasActiveListing = hasLumioListingFromNft || hasLumioMarketplaceListing || hasExternalListing;
 
-        // Get the listing price (prioritize external if available)
+        // Get the listing price (prioritize Lumio marketplace_items, then external, then nft object)
         let listingPrice: string | undefined;
-        if (externalListing) {
+        if (lumioListing) {
+          // Lumio marketplace_items stores price in wei
+          listingPrice = (Number(lumioListing.price) / 1e18).toString();
+        } else if (externalListing) {
           listingPrice = String(externalListing.price);
         } else if (nft.isListed && nft.price) {
           // Convert bigint to string for Lumio listings
@@ -107,6 +148,7 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
 
         return {
           ...nft,
+          // Include external listing info if available
           externalListing: externalListing ? {
             price: externalListing.price,
             listing_type: externalListing.listing_type,
@@ -116,22 +158,23 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
             transaction_hash: externalListing.transaction_hash,
             list_id: externalListing.list_id,
           } : undefined,
+          // Override with Lumio marketplace listing if available
+          isListed: hasLumioMarketplaceListing || nft.isListed,
           hasActiveListing,
           listingPrice,
         };
       });
 
-      // Add placeholder NFTs for marketplace items that weren't in the main NFT array
-      // This ensures listed NFTs show up even if they weren't fetched from indexer yet
+      // Add placeholder NFTs for external marketplace items that weren't in the main NFT array
       const nftTokenIdSet = new Set(nfts.map(n => n.token_id));
-      const missingListedNFTs = marketplaceItems.filter(item => 
+      const missingExternalListedNFTs = marketplaceItems.filter(item => 
         item.is_active && !nftTokenIdSet.has(parseInt(item.token_id))
       );
 
-      if (missingListedNFTs.length > 0) {
-        console.log(`⚠️ Found ${missingListedNFTs.length} listed NFTs not in main array, adding placeholders...`);
+      if (missingExternalListedNFTs.length > 0) {
+        console.log(`⚠️ Found ${missingExternalListedNFTs.length} external listed NFTs not in main array, adding placeholders...`);
         
-        missingListedNFTs.forEach(item => {
+        missingExternalListedNFTs.forEach(item => {
           const placeholderNFT: EnrichedCollectionNFT = {
             collection_address: item.collection_address,
             token_id: parseInt(item.token_id),
@@ -158,10 +201,43 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
         });
       }
 
+      // Add placeholder NFTs for Lumio marketplace items that weren't in the main NFT array
+      const missingLumioListedNFTs = lumioMarketplaceItems.filter(item => 
+        item.is_active && !nftTokenIdSet.has(Number(item.token_id))
+      );
+
+      if (missingLumioListedNFTs.length > 0) {
+        console.log(`⚠️ Found ${missingLumioListedNFTs.length} Lumio listed NFTs not in main array, adding placeholders...`);
+        
+        missingLumioListedNFTs.forEach(item => {
+          // Check if already added from external
+          const alreadyAdded = enrichedNFTs.some(n => 
+            n.collection_address.toLowerCase() === item.contract_address?.toLowerCase() && 
+            n.token_id === Number(item.token_id)
+          );
+          if (alreadyAdded) return;
+
+          const placeholderNFT: EnrichedCollectionNFT = {
+            collection_address: item.contract_address || collectionAddress || '',
+            token_id: Number(item.token_id),
+            name: `#${item.token_id}`,
+            description: null,
+            image_url: null,
+            owner_address: item.seller_wallet_address,
+            attributes: null,
+            isListed: true,
+            isAuction: item.listing_type === 'auction',
+            hasActiveListing: true,
+            listingPrice: (Number(item.price) / 1e18).toString(),
+          };
+          enrichedNFTs.push(placeholderNFT);
+        });
+      }
+
       console.log(`✅ Enriched NFTs: ${enrichedNFTs.filter(n => n.hasActiveListing).length} with active listings`);
       return enrichedNFTs;
     },
-    enabled: !!collectionAddress && (nfts.length > 0 || marketplaceItems.length > 0),
+    enabled: !!collectionAddress && (nfts.length > 0 || marketplaceItems.length > 0 || lumioMarketplaceItems.length > 0),
     staleTime: 3500000,
     refetchInterval: 3600000, // 1 hour
   });
