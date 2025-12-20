@@ -120,6 +120,11 @@ const Collections = () => {
   const filteredCollections = useMemo(() => {
     let filtered = allCollections || [];
 
+    // Filter to only show collections with market activity (floor price or volume > 0)
+    filtered = filtered.filter((c) => 
+      (c.floor_price && c.floor_price > 0) || (c.total_volume && c.total_volume > 0)
+    );
+
     // Filter by watchlist if on watchlist tab
     if (activeTab === "watchlist") {
       filtered = filtered.filter((c) => watchlist.has(c.collection_address));
