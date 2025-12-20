@@ -60,7 +60,7 @@ const Collections = () => {
   // Filters state
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<string>("top");
-  const [timePeriod, setTimePeriod] = useState<string>("24h");
+  const [timePeriod, setTimePeriod] = useState<string>("7d");
   const [viewMode, setViewMode] = useState<"table" | "grid">("table");
   const [sortField, setSortField] = useState<SortField>("volume");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
