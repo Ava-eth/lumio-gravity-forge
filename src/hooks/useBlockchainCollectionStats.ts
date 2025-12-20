@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { createPublicClient, http } from "viem";
-import { MARKETPLACE_ABI, MARKETPLACE_CONTRACT_ADDRESS, NFT_COLLECTION_ABI, OPEN_MARKET_CONFIG } from "@/config/contracts";
+import { NFT_COLLECTION_ABI, OPEN_MARKET_CONFIG } from "@/config/contracts";
 import { supabase } from "@/integrations/supabase/client";
 import { gravityChain } from "@/config/wagmi";
 
@@ -28,321 +28,250 @@ export interface BlockchainCollectionStats {
   category?: string;
 }
 
-// Increased refresh interval to 1 hour to prevent DB overload
-const REFRESH_INTERVAL = 3600000; // 60 * 60 * 1000
+// Cache for 5 minutes, refetch every 10 minutes
+const STALE_TIME = 5 * 60 * 1000;
+const REFETCH_INTERVAL = 10 * 60 * 1000;
+
+async function fetchCollectionStats(): Promise<BlockchainCollectionStats[]> {
+  // Fetch contracts from database
+  const { data: contracts, error: contractsError } = await supabase
+    .from("user_contracts")
+    .select("contract_address, contract_name, display_image, max_supply, is_verified, user_id, category")
+    .eq("is_public", true)
+    .order("deployed_at", { ascending: false });
+
+  if (contractsError) {
+    console.error("Error fetching contracts:", contractsError);
+    throw contractsError;
+  }
+
+  if (!contracts || contracts.length === 0) {
+    return [];
+  }
+
+  console.log(`✅ Found ${contracts.length} collections in database`);
+
+  const publicClient = createPublicClient({
+    chain: gravityChain,
+    transport: http(),
+  });
+
+  // Batch fetch creator verification status for all users at once
+  const userIds = [...new Set(contracts.map(c => c.user_id).filter(Boolean))];
+  const { data: usersData } = await supabase
+    .from("users")
+    .select("id, is_verified_creator")
+    .in("id", userIds);
+  
+  const creatorVerifiedMap = new Map(
+    usersData?.map(u => [u.id, u.is_verified_creator]) || []
+  );
+
+  // Batch fetch all marketplace listings at once
+  const contractAddresses = contracts.map(c => c.contract_address.toLowerCase());
+  const { data: allListings } = await supabase
+    .from("marketplace_items")
+    .select("contract_address, price")
+    .in("contract_address", contractAddresses)
+    .eq("is_active", true)
+    .gt("price", 0);
+
+  // Create a map of contract -> listings
+  const listingsMap = new Map<string, number[]>();
+  allListings?.forEach(l => {
+    const addr = l.contract_address.toLowerCase();
+    if (!listingsMap.has(addr)) listingsMap.set(addr, []);
+    listingsMap.get(addr)!.push(Number(l.price));
+  });
+
+  // Batch fetch all sales at once
+  const { data: allSales } = await supabase
+    .from("activities")
+    .select("collection_address, price, created_at")
+    .in("collection_address", contractAddresses)
+    .eq("activity_type", "sale")
+    .not("price", "is", null)
+    .order("created_at", { ascending: false });
+
+  // Create a map of contract -> sales
+  const salesMap = new Map<string, { price: number; created_at: string }[]>();
+  allSales?.forEach(s => {
+    const addr = s.collection_address.toLowerCase();
+    if (!salesMap.has(addr)) salesMap.set(addr, []);
+    salesMap.get(addr)!.push({ price: Number(s.price), created_at: s.created_at });
+  });
+
+  // Batch fetch all NFT metadata for images and owners
+  const { data: allNFTMetadata } = await supabase
+    .from("nft_metadata")
+    .select("collection_address, image_url, owner_address")
+    .in("collection_address", contractAddresses);
+
+  // Create maps for images and owners
+  const imageMap = new Map<string, string>();
+  const ownersMap = new Map<string, Set<string>>();
+  
+  allNFTMetadata?.forEach(n => {
+    const addr = n.collection_address.toLowerCase();
+    if (!imageMap.has(addr) && n.image_url) {
+      imageMap.set(addr, n.image_url);
+    }
+    if (n.owner_address) {
+      if (!ownersMap.has(addr)) ownersMap.set(addr, new Set());
+      ownersMap.get(addr)!.add(n.owner_address.toLowerCase());
+    }
+  });
+
+  // Process each contract in parallel (but with batched DB data)
+  const statsPromises = contracts.map(async (contract: any) => {
+    const collectionAddress = contract.contract_address;
+    const addrLower = collectionAddress.toLowerCase();
+    
+    const creatorVerified = creatorVerifiedMap.get(contract.user_id) || false;
+
+    try {
+      // Blockchain calls (can't batch these easily)
+      let tokenCounter = BigInt(0);
+      try {
+        tokenCounter = (await publicClient.readContract({
+          address: collectionAddress as `0x${string}`,
+          abi: NFT_COLLECTION_ABI,
+          functionName: "tokenCounter",
+        } as any)) as bigint;
+      } catch {
+        // Silent fail for blockchain calls
+      }
+      
+      // Check on-chain verification status
+      let onchainVerified = false;
+      try {
+        onchainVerified = (await publicClient.readContract({
+          address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+          abi: OPEN_MARKET_CONFIG.abi,
+          functionName: "verifiedCollections",
+          args: [collectionAddress as `0x${string}`],
+        } as any)) as boolean;
+      } catch {
+        // Silent fail
+      }
+      
+      const shouldShowBadge = creatorVerified && onchainVerified;
+
+      // Use batched data from maps
+      const listings = listingsMap.get(addrLower) || [];
+      const floorPrice = listings.length > 0 ? Math.min(...listings) : 0;
+      const listedCount = listings.length;
+
+      const sales = salesMap.get(addrLower) || [];
+      
+      // Time calculations
+      const now = Date.now();
+      const oneHourAgo = now - (60 * 60 * 1000);
+      const oneDayAgo = now - (24 * 60 * 60 * 1000);
+      const twoDaysAgo = now - (48 * 60 * 60 * 1000);
+      const sevenDaysAgo = now - (7 * 24 * 60 * 60 * 1000);
+      const fourteenDaysAgo = now - (14 * 24 * 60 * 60 * 1000);
+
+      const sales1h = sales.filter(s => new Date(s.created_at).getTime() >= oneHourAgo);
+      const sales24h = sales.filter(s => new Date(s.created_at).getTime() >= oneDayAgo);
+      const sales24hTo48h = sales.filter(s => {
+        const t = new Date(s.created_at).getTime();
+        return t >= twoDaysAgo && t < oneDayAgo;
+      });
+      const sales7d = sales.filter(s => new Date(s.created_at).getTime() >= sevenDaysAgo);
+      const sales7dTo14d = sales.filter(s => {
+        const t = new Date(s.created_at).getTime();
+        return t >= fourteenDaysAgo && t < sevenDaysAgo;
+      });
+
+      const totalVolume = sales.reduce((sum, s) => sum + s.price, 0);
+      const volume1h = sales1h.reduce((sum, s) => sum + s.price, 0);
+      const volume24h = sales24h.reduce((sum, s) => sum + s.price, 0);
+      const volume7d = sales7d.reduce((sum, s) => sum + s.price, 0);
+      const volume24hTo48h = sales24hTo48h.reduce((sum, s) => sum + s.price, 0);
+      const volume7dTo14d = sales7dTo14d.reduce((sum, s) => sum + s.price, 0);
+
+      const volume_change_24h = volume24hTo48h > 0 
+        ? ((volume24h - volume24hTo48h) / volume24hTo48h) * 100 
+        : volume24h > 0 ? 100 : 0;
+        
+      const volume_change_7d = volume7dTo14d > 0 
+        ? ((volume7d - volume7dTo14d) / volume7dTo14d) * 100 
+        : volume7d > 0 ? 100 : 0;
+
+      const uniqueOwners = ownersMap.get(addrLower) || new Set();
+      const totalHolders = uniqueOwners.size;
+
+      const avgPrice = sales.length > 0 ? totalVolume / sales.length : 0;
+      const highestSale = sales.length > 0 ? Math.max(...sales.map(s => s.price)) : 0;
+
+      return {
+        collection_address: collectionAddress,
+        collection_name: contract.contract_name,
+        collection_image: contract.display_image || imageMap.get(addrLower) || "",
+        floor_price: floorPrice,
+        total_volume: totalVolume,
+        volume_1h: volume1h,
+        volume_24h: volume24h,
+        volume_7d: volume7d,
+        volume_change_24h,
+        volume_change_7d,
+        total_supply: contract.max_supply,
+        total_holders: totalHolders,
+        total_sales: sales.length,
+        sales_1h: sales1h.length,
+        sales_24h: sales24h.length,
+        sales_7d: sales7d.length,
+        listed_count: listedCount,
+        avg_price: avgPrice,
+        highest_sale: highestSale,
+        is_verified: shouldShowBadge,
+        category: contract.category || undefined,
+      };
+    } catch (error: any) {
+      // Return minimal data on error
+      return {
+        collection_address: collectionAddress,
+        collection_name: contract.contract_name,
+        collection_image: contract.display_image || "",
+        floor_price: 0,
+        total_volume: 0,
+        volume_1h: 0,
+        volume_24h: 0,
+        volume_7d: 0,
+        volume_change_24h: 0,
+        volume_change_7d: 0,
+        total_supply: contract.max_supply,
+        total_holders: 0,
+        total_sales: 0,
+        sales_1h: 0,
+        sales_24h: 0,
+        sales_7d: 0,
+        listed_count: 0,
+        avg_price: 0,
+        highest_sale: 0,
+        is_verified: contract.is_verified || false,
+        category: contract.category || undefined,
+      };
+    }
+  });
+
+  const results = await Promise.all(statsPromises);
+  
+  // Sort by 24h volume (highest first)
+  results.sort((a, b) => b.volume_24h - a.volume_24h);
+  
+  return results;
+}
 
 export function useBlockchainCollectionStats() {
-  const [stats, setStats] = useState<BlockchainCollectionStats[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let isMounted = true; // Flag to prevent state updates if component unmounts
-
-    const fetchCollectionStats = async () => {
-      // Don't set loading to true on interval refresh, only on initial load
-      // setLoading(true); // Commented out for interval refresh
-      setError(null);
-
-      try {
-        console.log("🔍 Fetching collection stats from database...");
-
-        // Fetch contracts with user info separately to avoid complex join type issues
-        const { data: contracts, error: contractsError } = await supabase
-          .from("user_contracts")
-          .select("contract_address, contract_name, display_image, max_supply, is_verified, user_id, category")
-          .eq("is_public", true)
-          .order("deployed_at", { ascending: false });
-
-        if (contractsError) {
-          console.error("Error fetching contracts:", contractsError);
-          throw contractsError;
-        }
-
-        if (!isMounted) return; // Prevent state update if unmounted
-
-        if (!contracts || contracts.length === 0) {
-          console.log("❌ No collections found in database");
-          setStats([]);
-          // setLoading(false); // Only set loading false at the end
-          return;
-        }
-
-        console.log(`✅ Found ${contracts.length} collections in database`);
-
-        const publicClient = createPublicClient({
-          chain: gravityChain,
-          transport: http(),
-        });
-
-        const statsPromises = contracts.map(async (contract: any) => {
-          const collectionAddress = contract.contract_address;
-          
-          // Fetch creator verification status separately
-          let creatorVerified = false;
-          if (contract.user_id) {
-            const { data: userData } = await supabase
-              .from("users")
-              .select("is_verified_creator")
-              .eq("id", contract.user_id)
-              .single();
-            creatorVerified = userData?.is_verified_creator || false;
-          }
-
-          try {
-            console.log(`📊 Fetching stats for: ${contract.contract_name} (${collectionAddress})`);
-            console.log(`  Creator verified: ${creatorVerified}`);
-
-            const tokenCounter = (await publicClient.readContract({
-              address: collectionAddress as `0x${string}`,
-              abi: NFT_COLLECTION_ABI,
-              functionName: "tokenCounter",
-            } as any)) as bigint;
-
-            console.log(`  Tokens minted: ${tokenCounter}`);
-            
-            // Check on-chain verification status from Open Marketplace
-            let onchainVerified = false;
-            try {
-              // @ts-ignore - viem version type mismatch
-              onchainVerified = (await publicClient.readContract({
-                address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-                abi: OPEN_MARKET_CONFIG.abi,
-                functionName: "verifiedCollections",
-                args: [collectionAddress as `0x${string}`],
-              } as any)) as boolean;
-              console.log(`  On-chain verified: ${onchainVerified}`);
-            } catch (err) {
-              console.log(`  Could not check on-chain verification, defaulting to false`);
-            }
-            
-            // Badge shows ONLY when BOTH creator is verified AND collection is verified on-chain
-            const shouldShowBadge = creatorVerified && onchainVerified;
-            console.log(`  Show verified badge: ${shouldShowBadge} (creator: ${creatorVerified}, onchain: ${onchainVerified})`);
-
-
-            const { data: firstNFT } = await supabase
-              .from("nft_metadata")
-              .select("image_url")
-              .eq("collection_address", collectionAddress.toLowerCase())
-              .limit(1)
-              .maybeSingle();
-
-            // Get floor price and listed count from marketplace_items table (fast DB query)
-            let floorPrice = 0;
-            let listedCount = 0;
-
-            const { data: activeListings } = await supabase
-              .from("marketplace_items")
-              .select("price")
-              .eq("contract_address", collectionAddress.toLowerCase())
-              .eq("is_active", true)
-              .gt("price", 0);
-
-            if (activeListings && activeListings.length > 0) {
-              listedCount = activeListings.length;
-              const prices = activeListings.map(l => Number(l.price));
-              floorPrice = Math.min(...prices);
-            }
-
-            console.log(`  Listed: ${listedCount}, Floor: ${floorPrice} G`);
-
-            // Get sales data from activities table
-          const { data: sales } = await supabase
-  .from("activities")
-  .select("price, created_at, transaction_hash")  // Add transaction_hash
-  .eq("collection_address", collectionAddress.toLowerCase())
-  .eq("activity_type", "sale")  // Only count "sale", not both
-  .not("price", "is", null)
-  .order("created_at", { ascending: false });
-
-            console.log(`  Sales found: ${sales?.length || 0}`);
-
-           const now = Date.now();
-const oneHourAgo = now - (60 * 60 * 1000);
-const oneDayAgo = now - (24 * 60 * 60 * 1000);
-const twoDaysAgo = now - (48 * 60 * 60 * 1000);
-const sevenDaysAgo = now - (7 * 24 * 60 * 60 * 1000);
-const fourteenDaysAgo = now - (14 * 24 * 60 * 60 * 1000);
-
-// Filter by timestamp directly
-const sales1h = sales?.filter((s) => {
-  const saleTime = new Date(s.created_at).getTime();
-  return saleTime >= oneHourAgo;
-}) || [];
-
-const sales24h = sales?.filter((s) => {
-  const saleTime = new Date(s.created_at).getTime();
-  return saleTime >= oneDayAgo;
-}) || [];
-
-const sales24hTo48h = sales?.filter((s) => {
-  const saleTime = new Date(s.created_at).getTime();
-  return saleTime >= twoDaysAgo && saleTime < oneDayAgo;
-}) || [];
-
-const sales7d = sales?.filter((s) => {
-  const saleTime = new Date(s.created_at).getTime();
-  return saleTime >= sevenDaysAgo;
-}) || [];
-
-const sales7dTo14d = sales?.filter((s) => {
-  const saleTime = new Date(s.created_at).getTime();
-  return saleTime >= fourteenDaysAgo && saleTime < sevenDaysAgo;
-}) || [];
-
-// Calculate volumes correctly
-const totalVolume = sales?.reduce((sum, s) => sum + Number(s.price), 0) || 0;
-const volume1h = sales1h.reduce((sum, s) => sum + Number(s.price), 0);
-const volume24h = sales24h.reduce((sum, s) => sum + Number(s.price), 0);
-const volume7d = sales7d.reduce((sum, s) => sum + Number(s.price), 0);
-const volume24hTo48h = sales24hTo48h.reduce((sum, s) => sum + Number(s.price), 0);
-const volume7dTo14d = sales7dTo14d.reduce((sum, s) => sum + Number(s.price), 0);
-
-// Calculate sales counts for each period
-const sales1hCount = sales1h.length;
-const sales24hCount = sales24h.length;
-const sales7dCount = sales7d.length;
-
-// Calculate volume change percentages
-const volume_change_24h =
-  volume24hTo48h > 0 
-    ? ((volume24h - volume24hTo48h) / volume24hTo48h) * 100 
-    : volume24h > 0 ? 100 : 0;
-    
-const volume_change_7d =
-  volume7dTo14d > 0 
-    ? ((volume7d - volume7dTo14d) / volume7dTo14d) * 100 
-    : volume7d > 0 ? 100 : 0;
-            // REMOVED Floor price change calculations
-
-            // Get unique holders count from nft_metadata
-            const { data: ownersData } = await supabase
-              .from("nft_metadata")
-              .select("owner_address")
-              .eq("collection_address", collectionAddress.toLowerCase())
-              .not("owner_address", "is", null);
-
-            // Count unique owner addresses
-            const uniqueOwners = new Set(ownersData?.map((o) => o.owner_address.toLowerCase()) || []);
-            const totalHolders = uniqueOwners.size;
-
-            const avgPrice =
-              sales && sales.length > 0 ? sales.reduce((sum, s) => sum + Number(s.price), 0) / sales.length : 0;
-
-            const highestSale = sales && sales.length > 0 ? Math.max(...sales.map((s) => Number(s.price))) : 0;
-
-            const collectionStats = {
-              collection_address: collectionAddress,
-              collection_name: contract.contract_name,
-              collection_image: contract.display_image || firstNFT?.image_url || "",
-              floor_price: floorPrice,
-              total_volume: totalVolume,
-              volume_1h: volume1h,
-              volume_24h: volume24h,
-              volume_7d: volume7d,
-              volume_change_24h,
-              volume_change_7d,
-              total_supply: contract.max_supply,
-              total_holders: totalHolders,
-              total_sales: sales?.length || 0,
-              sales_1h: sales1hCount,
-              sales_24h: sales24hCount,
-              sales_7d: sales7dCount,
-              listed_count: listedCount,
-              avg_price: avgPrice,
-              highest_sale: highestSale,
-              // Verified badge shows ONLY when BOTH conditions are true:
-              // 1. Creator is verified creator
-              // 2. Collection is verified on-chain by admin
-              is_verified: shouldShowBadge,
-              category: contract.category || undefined,
-            };
-
-            console.log(`✅ Stats complete for ${contract.contract_name}`);
-            return collectionStats;
-          } catch (error: any) {
-            console.error(`❌ Error fetching stats for ${collectionAddress}:`, error?.message || error);
-            // Return minimal data
-            return {
-              collection_address: collectionAddress,
-              collection_name: contract.contract_name,
-              collection_image: contract.display_image || "",
-              floor_price: 0,
-              total_volume: 0,
-              volume_1h: 0,
-              volume_24h: 0,
-              volume_7d: 0,
-              volume_change_24h: 0,
-              volume_change_7d: 0,
-              total_supply: contract.max_supply,
-              total_holders: 0,
-              total_sales: 0,
-              sales_1h: 0,
-              sales_24h: 0,
-              sales_7d: 0,
-              listed_count: 0,
-              avg_price: 0,
-              highest_sale: 0,
-              is_verified: contract.is_verified || false,
-              category: contract.category || undefined,
-            };
-          }
-        });
-
-        const results = await Promise.all(statsPromises);
-
-        if (!isMounted) return; // Prevent state update if unmounted
-
-        const validStats: BlockchainCollectionStats[] = results.filter((s) => 
-          s !== null && s.is_verified !== undefined
-        ) as BlockchainCollectionStats[];
-
-        console.log(`📊 Final stats count: ${validStats.length}`);
-
-        // Sort by 24h volume (highest first)
-        validStats.sort((a, b) => b.volume_24h - a.volume_24h);
-
-        setStats(validStats);
-      } catch (err: any) {
-        console.error("❌ Error in fetchCollectionStats:", err);
-        if (isMounted) {
-          // Check if mounted before setting error
-          setError(err.message || "Failed to fetch collection stats");
-        }
-      } finally {
-        if (isMounted) {
-          // Check if mounted before setting loading state
-          setLoading(false);
-        }
-      }
-    };
-
-    fetchCollectionStats(); // Initial fetch
-
-    // Refresh interval
-    const interval = setInterval(fetchCollectionStats, REFRESH_INTERVAL);
-
-    // Cleanup function
-    return () => {
-      isMounted = false; // Set flag to false when component unmounts
-      clearInterval(interval);
-    };
-  }, []); // Empty dependency array means run once on mount, plus interval cleanup
-
-  // Add RPC function in Supabase SQL Editor:
-  /*
-   CREATE OR REPLACE FUNCTION get_distinct_owners(_collection_address TEXT)
-   RETURNS TABLE(owner_address TEXT) AS $$
-   BEGIN
-     RETURN QUERY
-     SELECT DISTINCT md.owner_address
-     FROM nft_metadata md
-     WHERE md.collection_address = lower(_collection_address)
-       AND md.owner_address IS NOT NULL;
-   END;
-   $$ LANGUAGE plpgsql;
-   */
-
-  return { data: stats, isLoading: loading, error };
+  return useQuery({
+    queryKey: ['blockchain-collection-stats'],
+    queryFn: fetchCollectionStats,
+    staleTime: STALE_TIME,
+    gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
+    refetchInterval: REFETCH_INTERVAL,
+    refetchOnWindowFocus: false, // Don't refetch on focus to reduce load
+    retry: 2,
+  });
 }

@@ -332,17 +332,12 @@ const CollectionProfile = () => {
   // Calculate floor price from consolidated marketplace_items table
   // Both Lumio and External hooks now query the same table, so we just use one source
   const { calculatedFloorPrice, floorListing, floorListingSource } = useMemo(() => {
-    // Combine all marketplace items (both hooks now query same table but with different cache keys)
     // Use lumioMarketplaceItems as primary source since it's already sorted by price ascending
     const allListings = lumioMarketplaceItems.filter(item => parseFloat(String(item.price)) > 0);
-    
-    console.log('🔍 Calculating floor price for:', collectionAddress);
-    console.log('  Total active listings:', allListings.length);
     
     if (allListings.length > 0) {
       const floor = allListings[0]; // Already sorted by price ascending
       const floorPrice = parseFloat(String(floor.price));
-      console.log('  ✅ Floor price:', floorPrice, 'G from token', floor.token_id);
       return {
         calculatedFloorPrice: floorPrice,
         floorListing: floor,
@@ -351,7 +346,6 @@ const CollectionProfile = () => {
     }
 
     // Fallback to external stats if no active listings
-    console.log('  ⚠️ No active listings, using stats fallback');
     return {
       calculatedFloorPrice: externalMarketplaceStats?.floor_price 
         ? Number(externalMarketplaceStats.floor_price) 

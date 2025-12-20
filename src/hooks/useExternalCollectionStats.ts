@@ -233,15 +233,11 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
             },
           };
         }
-        
-        console.log('📊 Total collections before filtering:', collections.length);
 
         // Filter out Invalid/Spam collections if verifiedOnly is true
         const filteredCollections = verifiedOnly 
           ? collections.filter(col => col.name !== 'Invalid/Spam')
           : collections;
-          
-        console.log('📊 Filtered collections:', filteredCollections.length);
 
         // Transform indexer format to marketplace stats format
         const transformedCollections: ExternalCollectionStats[] = filteredCollections.map(col => {
@@ -274,7 +270,6 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
         });
 
         // Enrich with database floor prices and volume from activities
-        console.log('🔗 Enriching external collections with database floor prices and volume...');
         const enrichedCollections = await Promise.all(
           transformedCollections.map(async (col) => {
             try {
