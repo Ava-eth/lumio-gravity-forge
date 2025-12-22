@@ -34,6 +34,8 @@ export function useFollowedContent() {
       // TODO: Redesign to fetch from user_contracts and join with nft_metadata
       return [];
     },
-    enabled: following.length > 0
+    enabled: following.length > 0,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
   });
 }

@@ -43,7 +43,9 @@ export function useUserDataByWallet(walletAddress: string | null) {
       if (error) throw error;
       return data as any;
     },
-    enabled: !!walletAddress
+    enabled: !!walletAddress,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
   });
 }
 
@@ -65,7 +67,9 @@ export function usePublicUserData(userId: string | null) {
       if (error) throw error;
       return data as unknown as PublicUserData | null;
     },
-    enabled: !!userId
+    enabled: !!userId,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
   });
 }
 
@@ -86,7 +90,9 @@ export function useSecureFollowData() {
       if (error) throw error;
       return data || [];
     },
-    enabled: !!address
+    enabled: !!address,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
   });
 
   const followersQuery = useQuery({
@@ -102,7 +108,9 @@ export function useSecureFollowData() {
       if (error) throw error;
       return data || [];
     },
-    enabled: !!address
+    enabled: !!address,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
   });
 
   return {

@@ -52,6 +52,8 @@ export function useNFTMetadata(collectionAddress?: string, ownerAddress?: string
       return data as NFTMetadata[];
     },
     enabled: !!(collectionAddress || ownerAddress),
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
   });
 
   return { 

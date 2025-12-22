@@ -190,6 +190,8 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
       return { listings: foundListings, auctions: foundAuctions };
     },
     enabled: !!walletAddress,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
   });
 
   return {

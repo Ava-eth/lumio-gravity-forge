@@ -57,7 +57,9 @@ export function useFollow() {
 
       return follows || [];
     },
-    enabled: !!address
+    enabled: !!address,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
   });
 
   // Follow a creator

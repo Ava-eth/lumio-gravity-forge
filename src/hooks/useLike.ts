@@ -30,7 +30,9 @@ export function useLike() {
 
       return userLikes?.map(like => like.nft_id) || [];
     },
-    enabled: !!address
+    enabled: !!address,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
   });
 
   // Like an NFT
