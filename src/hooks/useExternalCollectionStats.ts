@@ -143,10 +143,12 @@ export interface ExternalCollectionStats {
 
 interface IndexerCollection {
   contract_address: string;
-  name: string;
-  symbol: string;
-  contract_type: string;
-  total_supply: number;
+  name?: string; // From collections list endpoint
+  collection_name?: string; // From single collection endpoint
+  symbol?: string;
+  collection_symbol?: string; // From single collection endpoint
+  contract_type?: string;
+  total_supply?: number;
   total_nfts?: number; // From single collection endpoint
   is_verified?: boolean;
   profile_image?: string | null; // New field from API
@@ -448,12 +450,15 @@ export function useExternalCollection(collectionAddress: string | undefined) {
 
       const col: IndexerCollection = await response.json();
 
+      // Get collection name - API returns collection_name, fallback to name
+      const collectionName = col.collection_name || col.name || '';
+
       // Try profile_image first (new API field), then image_url (legacy)
       let collectionImage = resolveUrl(col.profile_image) || resolveUrl(col.image_url) || '';
 
       // If no image from indexer, try RPC fallback
       if (!collectionImage) {
-        DEBUG && console.log(`No indexer image for ${col.name}, trying RPC fallback...`);
+        DEBUG && console.log(`No indexer image for ${collectionName}, trying RPC fallback...`);
         collectionImage = await fetchFirstNFTImage(col.contract_address);
       }
 
@@ -468,7 +473,7 @@ export function useExternalCollection(collectionAddress: string | undefined) {
       // Transform to marketplace stats format
       const stats: ExternalCollectionStats = {
         collection_address: col.contract_address,
-        collection_name: gravityTokenInfo?.name || col.name,
+        collection_name: gravityTokenInfo?.name || collectionName,
         collection_image: collectionImage,
         floor_price: 0,
         total_volume: 0,
