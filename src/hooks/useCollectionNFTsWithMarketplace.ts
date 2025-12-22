@@ -131,15 +131,22 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
         const hasExternalListing = !!externalListing;
         const hasActiveListing = hasLumioListingFromNft || hasLumioMarketplaceListing || hasExternalListing;
 
-        // Get the listing price (prioritize Lumio marketplace_items, then external, then nft object)
+        // Get the listing price
+        // For external collections: prioritize external listing (from external_marketplace_items) 
+        // which has authoritative pricing from TheOpenMarket contract.
+        // The marketplace_items table may have stale/incorrect data for external collections.
         let listingPrice: string | undefined;
-        if (lumioListing) {
+        const externalPrice = externalListing ? Number(externalListing.price) : 0;
+        const lumioPrice = lumioListing ? Number(lumioListing.price) : 0;
+        
+        if (externalListing && externalPrice > 0) {
+          // Prioritize external listing price when valid (authoritative for external collections)
+          listingPrice = String(externalListing.price);
+        } else if (lumioListing && lumioPrice > 0) {
           // Lumio marketplace_items stores price in G (native units)
           listingPrice = String(lumioListing.price);
-        } else if (externalListing) {
-          listingPrice = String(externalListing.price);
         } else if (nft.isListed && nft.price) {
-          // Convert bigint to string for Lumio listings
+          // Convert bigint to string for Lumio listings from blockchain
           listingPrice = (Number(nft.price) / 1e18).toString();
         } else if (nft.isAuction && nft.startingPrice) {
           // V2 uses startingPrice instead of minBid

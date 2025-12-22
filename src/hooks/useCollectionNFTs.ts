@@ -60,6 +60,88 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
     };
   }, [abortController]);
 
+  // Function to refresh stale/hidden NFTs from single NFT endpoint
+  // The collection endpoint may return cached "Hidden" metadata while single endpoint has fresh data
+  const refreshStaleNFTsFromIndexer = async (nfts: CollectionNFT[], address: string) => {
+    // Find NFTs with "Hidden" in the name - these likely have stale metadata
+    const staleNFTs = nfts.filter(nft => 
+      nft.name?.toLowerCase().includes('hidden') || 
+      nft.image_url?.toLowerCase().includes('hidden')
+    );
+    
+    if (staleNFTs.length === 0) {
+      console.log('✅ No stale/hidden NFTs found, skipping refresh');
+      return;
+    }
+    
+    console.log(`🔄 Found ${staleNFTs.length} stale/hidden NFTs, refreshing from single-NFT endpoint...`);
+    
+    // Limit to first 50 for performance
+    const nftsToRefresh = staleNFTs.slice(0, 50);
+    const BATCH_SIZE = 10;
+    
+    for (let i = 0; i < nftsToRefresh.length; i += BATCH_SIZE) {
+      const batch = nftsToRefresh.slice(i, i + BATCH_SIZE);
+      
+      const refreshedData = await Promise.all(
+        batch.map(async (nft) => {
+          try {
+            const url = `${INDEXER_BASE_URL}/nft/${address}/${nft.token_id}`;
+            const response = await fetch(url, { cache: 'no-cache' });
+            
+            if (!response.ok) return null;
+            
+            const result = await response.json();
+            const freshNFT = result.success ? result.data : result;
+            
+            // Only use fresh data if it's actually different (revealed)
+            if (freshNFT && freshNFT.name && !freshNFT.name.toLowerCase().includes('hidden')) {
+              return {
+                token_id: nft.token_id,
+                name: freshNFT.name,
+                description: freshNFT.description,
+                image_url: resolveUrl(freshNFT.image_url || freshNFT.image),
+                attributes: freshNFT.attributes,
+              };
+            }
+            return null;
+          } catch (error) {
+            return null;
+          }
+        })
+      );
+      
+      // Update progressiveNFTs with refreshed data
+      const validRefreshes = refreshedData.filter(r => r !== null);
+      if (validRefreshes.length > 0) {
+        setProgressiveNFTs(prev => {
+          const updated = [...prev];
+          validRefreshes.forEach(refresh => {
+            if (refresh) {
+              const index = updated.findIndex(n => n.token_id === refresh.token_id);
+              if (index !== -1) {
+                updated[index] = {
+                  ...updated[index],
+                  name: refresh.name,
+                  description: refresh.description,
+                  image_url: refresh.image_url,
+                  attributes: refresh.attributes,
+                };
+              }
+            }
+          });
+          return updated;
+        });
+        console.log(`✅ Refreshed ${validRefreshes.length} NFTs with revealed metadata`);
+      }
+      
+      // Small delay between batches
+      if (i + BATCH_SIZE < nftsToRefresh.length) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+    }
+  };
+
   // Function to fetch metadata from blockchain for NFTs without image_url
   const enrichWithBlockchainMetadata = async (nfts: CollectionNFT[], limit: number = 20) => {
     if (!publicClient || !collectionAddress) return nfts;
@@ -220,9 +302,11 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
                 }, 100);
               }
 
-              // NOTE: For external collections, we trust the Indexer API metadata as authoritative.
-              // Do NOT enrich with blockchain RPC - the indexer has the current state.
-              // This prevents showing stale "revealed" data when collection has hidden metadata.
+              // Refresh stale/hidden NFTs in background from single-NFT endpoint
+              // The collection endpoint may have cached "Hidden" metadata while single-NFT has revealed data
+              setTimeout(() => {
+                refreshStaleNFTsFromIndexer(allNFTs, collectionAddress);
+              }, 200);
 
               return allNFTs;
             }
@@ -312,11 +396,11 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
       return enrichedNFTs;
     },
     enabled: !!collectionAddress, // publicClient not required for Indexer API path
-    // External collections: allow periodic refresh since metadata can be updated on the indexer
+    // External collections: allow frequent refresh since metadata can be updated on the indexer
     // Lumio collections: use Supabase as source of truth
-    staleTime: isLumioCollection ? Infinity : 5 * 60 * 1000, // 5 minutes for external, infinite for Lumio
+    staleTime: isLumioCollection ? Infinity : 60 * 1000, // 1 minute for external, infinite for Lumio
     refetchOnMount: isLumioCollection ? false : 'always', // Always refresh external on mount
-    refetchOnWindowFocus: false, // Don't refetch on window focus (too aggressive)
+    refetchOnWindowFocus: !isLumioCollection, // Refresh external on window focus
   });
 
   // Background function to fetch remaining pages in parallel batches

@@ -342,10 +342,8 @@ export default function NFTProfile() {
       
       setOwner(indexerNFT.owner_address || '');
       
-      toast({
-        title: "Loaded from Indexer",
-        description: "NFT data loaded instantly from indexer API",
-      });
+      // Silently loaded from indexer - no user notification needed
+      console.log("✅ NFT data loaded from indexer API");
       
       return; // Skip blockchain fetching entirely
     }
@@ -482,10 +480,8 @@ export default function NFTProfile() {
             setOwner(dbMetadata.owner_address || '');
           }
 
-          toast({
-            title: "Loaded from Database",
-            description: "Metadata loaded from cached database (blockchain tokenURI unavailable)",
-          });
+          // Silently load from database without user notification
+          console.log("✅ Loaded from database cache (blockchain tokenURI unavailable)");
 
         } catch (fallbackError: any) {
           console.error("❌ Database fallback also failed:", fallbackError);
