@@ -637,7 +637,6 @@ export type Database = {
       external_collection_settings: {
         Row: {
           collection_name: string
-          collection_page_priority: number | null
           collection_symbol: string | null
           contract_address: string
           created_at: string | null
@@ -654,7 +653,6 @@ export type Database = {
         }
         Insert: {
           collection_name: string
-          collection_page_priority?: number | null
           collection_symbol?: string | null
           contract_address: string
           created_at?: string | null
@@ -671,7 +669,6 @@ export type Database = {
         }
         Update: {
           collection_name?: string
-          collection_page_priority?: number | null
           collection_symbol?: string | null
           contract_address?: string
           created_at?: string | null

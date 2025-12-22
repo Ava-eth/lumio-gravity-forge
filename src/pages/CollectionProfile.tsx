@@ -329,23 +329,44 @@ const CollectionProfile = () => {
     });
   }, [collectionNFTs, filterMode, searchQuery, sortBy]);
 
-  // Calculate floor price from consolidated marketplace_items table
-  // Both Lumio and External hooks now query the same table, so we just use one source
+  // Calculate floor price and floor listing from BOTH sources
   const { calculatedFloorPrice, floorListing, floorListingSource } = useMemo(() => {
-    // Use lumioMarketplaceItems as primary source since it's already sorted by price ascending
-    const allListings = lumioMarketplaceItems.filter(item => parseFloat(String(item.price)) > 0);
+    console.log('🔍 Calculating floor price for:', collectionAddress);
+    console.log('  External items:', externalMarketplaceItems.length);
+    console.log('  Lumio items:', lumioMarketplaceItems.length);
     
-    if (allListings.length > 0) {
-      const floor = allListings[0]; // Already sorted by price ascending
-      const floorPrice = parseFloat(String(floor.price));
+    // External marketplace floor
+    const externalFloor = externalMarketplaceItems
+      .filter((item) => item.is_active)
+      .sort((a, b) => parseFloat(String(a.price)) - parseFloat(String(b.price)))[0];
+    const externalFloorPrice = externalFloor ? parseFloat(String(externalFloor.price)) : Infinity;
+
+    // Lumio marketplace floor - price is stored in G units directly (not Wei)
+    const lumioFloor = lumioMarketplaceItems[0]; // Already sorted by price ascending
+    const lumioFloorPrice = lumioFloor ? parseFloat(String(lumioFloor.price)) : Infinity;
+
+    console.log('  External floor:', externalFloorPrice, externalFloor);
+    console.log('  Lumio floor:', lumioFloorPrice, lumioFloor);
+
+    // Determine which is cheaper
+    if (externalFloorPrice <= lumioFloorPrice && externalFloor) {
+      console.log('  ✅ Using external floor:', externalFloorPrice);
       return {
-        calculatedFloorPrice: floorPrice,
-        floorListing: floor,
+        calculatedFloorPrice: externalFloorPrice,
+        floorListing: externalFloor,
+        floorListingSource: 'external' as const,
+      };
+    } else if (lumioFloor) {
+      console.log('  ✅ Using Lumio floor:', lumioFloorPrice);
+      return {
+        calculatedFloorPrice: lumioFloorPrice,
+        floorListing: lumioFloor,
         floorListingSource: 'lumio' as const,
       };
     }
 
     // Fallback to external stats if no active listings
+    console.log('  ⚠️ No active listings, using stats fallback');
     return {
       calculatedFloorPrice: externalMarketplaceStats?.floor_price 
         ? Number(externalMarketplaceStats.floor_price) 
@@ -353,10 +374,12 @@ const CollectionProfile = () => {
       floorListing: null,
       floorListingSource: null,
     };
-  }, [lumioMarketplaceItems, externalMarketplaceStats, collectionAddress]);
+  }, [externalMarketplaceItems, lumioMarketplaceItems, externalMarketplaceStats, collectionAddress]);
 
-  // Listed count from marketplace_items
-  const listedCount = lumioMarketplaceItems.length || collectionNFTs.filter((nft) => nft.hasActiveListing).length;
+  // Listed count from both sources
+  const listedCount = (externalMarketplaceStats?.total_listed 
+    ? Number(externalMarketplaceStats.total_listed) 
+    : 0) + lumioMarketplaceItems.length || collectionNFTs.filter((nft) => nft.hasActiveListing).length;
 
   const isLoading = statsLoading || nftsLoading;
 
@@ -787,15 +810,9 @@ const CollectionProfile = () => {
                               collection: nft.collection_address,
                               tokenId: BigInt(nft.token_id),
                               seller: nft.externalListing?.seller_address || nft.seller || nft.owner_address,
-                              price: (() => {
-                                // Use listingPrice which is properly set by useCollectionNFTsWithMarketplace
-                                // listingPrice is always in G tokens (human readable)
-                                const priceInG = nft.listingPrice || nft.externalListing?.price || '0';
-                                const priceNum = parseFloat(String(priceInG));
-                                
-                                // Convert G tokens to wei for the Listing type
-                                return BigInt(Math.floor(priceNum * 1e18));
-                              })(),
+                              price: hasExternalListing 
+                                ? BigInt(Math.floor(parseFloat(String(nft.externalListing!.price)) * 1e18))
+                                : BigInt(Math.floor(Number(nft.price || 0))),
                               active: nft.hasActiveListing,
                               isPrivate: nft.isPrivate || false,
                               allowedBuyer: nft.allowedBuyer || "",

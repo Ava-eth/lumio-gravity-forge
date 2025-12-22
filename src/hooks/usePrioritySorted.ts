@@ -64,7 +64,6 @@ export function usePrioritySortedCreators(limit = 50, offset = 0) {
 
 /**
  * Fetches collections sorted by marketplace priority (Official > Featured > Community)
- * Combines both Lumio Factory collections and External collections
  * 
  * Priority tiers:
  * - 1000+: Lumio Official Collections
@@ -77,73 +76,17 @@ export function usePrioritySortedCollections(limit = 50, offset = 0) {
   return useQuery({
     queryKey: ['priority-sorted-collections', limit, offset],
     queryFn: async () => {
-      // Fetch from both Lumio Factory (user_contracts) and External collections
-      const [lumioResult, externalResult] = await Promise.all([
-        // Lumio Factory collections - use RPC if available, else direct query
-        supabase.rpc('get_priority_sorted_collections', {
-          limit_count: limit,
-          offset_count: offset,
-        }).catch(() => 
-          // Fallback to direct query if RPC doesn't exist
-          supabase
-            .from('user_contracts')
-            .select('id, contract_address, contract_name, collection_page_priority, is_featured, deployed_at, users!inner(wallet_address, username)')
-            .eq('is_public', true)
-            .order('collection_page_priority', { ascending: false })
-            .order('deployed_at', { ascending: false })
-            .range(offset, offset + limit - 1)
-        ),
-        // External collections
-        supabase
-          .from('external_collection_settings')
-          .select('id, contract_address, collection_name, collection_page_priority, is_featured, created_at')
-          .order('collection_page_priority', { ascending: false })
-          .order('created_at', { ascending: false })
-      ]);
-
-      // Process Lumio collections
-      const lumioData = lumioResult.data || [];
-      const lumioCollections: PrioritySortedCollection[] = lumioData.map((item: any) => ({
-        contract_id: item.id || item.contract_id,
-        contract_address: item.contract_address,
-        contract_name: item.contract_name,
-        creator_wallet: item.creator_wallet || (item.users as any)?.wallet_address || '',
-        creator_username: item.creator_username || (item.users as any)?.username || null,
-        is_public: true,
-        is_featured: item.is_featured || false,
-        collection_page_priority: item.collection_page_priority || 0,
-        deployed_at: item.deployed_at || item.created_at,
-        total_supply: item.total_supply || null,
-        collection_type: 'lumio' as const,
-      }));
-
-      // Process External collections
-      const externalData = externalResult.data || [];
-      const externalCollections: PrioritySortedCollection[] = externalData.map((item: any) => ({
-        contract_id: item.id,
-        contract_address: item.contract_address,
-        contract_name: item.collection_name,
-        creator_wallet: item.deployer_address || '',
-        creator_username: null,
-        is_public: true,
-        is_featured: item.is_featured || false,
-        collection_page_priority: item.collection_page_priority || 0,
-        deployed_at: item.created_at,
-        total_supply: null,
-        collection_type: 'external' as const,
-      }));
-
-      // Combine and sort by priority
-      const allCollections = [...lumioCollections, ...externalCollections].sort((a, b) => {
-        // Sort by priority first (higher priority first)
-        if (a.collection_page_priority !== b.collection_page_priority) {
-          return b.collection_page_priority - a.collection_page_priority;
-        }
-        // Then by deployed_at date (newest first)
-        return new Date(b.deployed_at).getTime() - new Date(a.deployed_at).getTime();
+      const { data, error } = await supabase.rpc('get_priority_sorted_collections', {
+        limit_count: limit,
+        offset_count: offset,
       });
 
-      return allCollections.slice(0, limit);
+      if (error) {
+        console.error('Error fetching priority-sorted collections:', error);
+        throw error;
+      }
+
+      return (data || []) as PrioritySortedCollection[];
     },
     staleTime: 3500000,
     refetchInterval: 3600000, // 1 hour

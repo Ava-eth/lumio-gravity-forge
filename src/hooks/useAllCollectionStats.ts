@@ -12,10 +12,13 @@ import { useExternalCollections } from './useExternalCollectionStats';
 export function useAllCollectionStats() {
   const { data: lumioCollections, isLoading: lumioLoading, error: lumioError } = useBlockchainCollectionStats();
   const { data: externalData, isLoading: externalLoading, error: externalError } = useExternalCollections(1, 100, false);
+
+  console.log('🔍 useAllCollectionStats called');
+  console.log('📊 Lumio collections:', lumioCollections?.length || 0, 'loading:', lumioLoading);
+  console.log('📊 External collections:', externalData?.collections?.length || 0, 'loading:', externalLoading);
   
-  // Removed verbose logging - only log errors
   if (externalError) {
-    console.error('❌ External collections error:', externalError);
+    console.error('❌ External collections error in useAllCollectionStats:', externalError);
   }
 
   const combined = useMemo(() => {

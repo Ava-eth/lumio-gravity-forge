@@ -52,15 +52,15 @@ export function useLumioMarketplaceItems() {
  */
 export function useLumioCollectionMarketplaceItems(collectionAddress: string) {
   return useQuery({
-    queryKey: ['lumio-collection-marketplace-items', collectionAddress?.toLowerCase()],
+    queryKey: ['lumio-marketplace-items', collectionAddress],
     queryFn: async () => {
+      console.log('🔵 Fetching Lumio marketplace items for:', collectionAddress);
       const { data, error } = await supabase
         .from('marketplace_items')
         .select('id, contract_address, token_id, price, listing_type, seller_wallet_address, is_active, transaction_hash, created_at, updated_at, auction_end_time, highest_bid, highest_bidder_wallet')
         .eq('contract_address', collectionAddress.toLowerCase())
         .eq('is_active', true)
         .eq('listing_type', 'fixed_price')
-        .gt('price', 0)  // Filter out zero/invalid prices
         .order('price', { ascending: true });
 
       if (error) {
@@ -68,19 +68,19 @@ export function useLumioCollectionMarketplaceItems(collectionAddress: string) {
         throw error;
       }
       
-      // Map and ensure numeric sorting is preserved
       const items = (data || []).map(item => ({
         ...item,
         price: String(item.price)
       })) as LumioMarketplaceItem[];
       
+      console.log(`✅ Found ${items.length} active Lumio listings:`, items.slice(0, 3));
       return items;
     },
     enabled: !!collectionAddress,
-    staleTime: 30 * 1000, // 30 seconds - keep data fresh for floor price accuracy
-    gcTime: 5 * 60 * 1000, // Keep in cache for 5 minutes
+    staleTime: 3500000,
+    refetchInterval: 3600000, // 1 hour
     refetchOnWindowFocus: true,
-    refetchOnMount: 'always', // Always refetch on mount to ensure fresh data
+    refetchOnMount: true,
   });
 }
 

@@ -48,39 +48,23 @@ export function useExternalMarketplaceItems() {
 
 /**
  * Get marketplace items for a specific external collection
- * Now queries from consolidated marketplace_items table (same as Lumio collections)
  */
 export function useExternalCollectionMarketplaceItems(collectionAddress: string) {
   return useQuery({
     queryKey: ['external-marketplace-items', collectionAddress],
     queryFn: async () => {
-      // Query from consolidated marketplace_items table
-      // This includes both Lumio Factory and Open Market listings
+      // Use direct table query to include list_id (needed for Buy Now functionality)
       const { data, error } = await supabase
-        .from('marketplace_items')
-        .select('id, contract_address, token_id, price, listing_type, seller_wallet_address, is_active, list_id, transaction_hash, created_at, updated_at, marketplace_source')
-        .eq('contract_address', collectionAddress.toLowerCase())
+        .from('external_marketplace_items')
+        .select('id, collection_address, token_id, price, listing_type, listing_status, seller_address, buyer_address, marketplace_name, is_active, list_id, transaction_hash, block_number, created_at, updated_at')
+        .eq('collection_address', collectionAddress.toLowerCase())
         .eq('is_active', true)
-        .gt('price', 0)  // Filter out zero/invalid prices
         .order('price', { ascending: true });
 
       if (error) throw error;
-      
-      // Map to ExternalMarketplaceItem format for compatibility
       return (data || []).map(item => ({
-        id: item.id,
-        collection_address: item.contract_address,
-        token_id: String(item.token_id),
-        price: String(item.price),
-        listing_type: item.listing_type === 'fixed_price' ? 'fixed' : item.listing_type,
-        listing_status: 'active',
-        seller_address: item.seller_wallet_address,
-        marketplace_name: item.marketplace_source || 'openmarket',
-        is_active: item.is_active,
-        list_id: item.list_id,
-        transaction_hash: item.transaction_hash,
-        created_at: item.created_at,
-        updated_at: item.updated_at,
+        ...item,
+        price: String(item.price)
       })) as ExternalMarketplaceItem[];
     },
     enabled: !!collectionAddress,

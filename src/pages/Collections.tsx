@@ -60,7 +60,7 @@ const Collections = () => {
   // Filters state
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<string>("top");
-  const [timePeriod, setTimePeriod] = useState<string>("7d");
+  const [timePeriod, setTimePeriod] = useState<string>("24h");
   const [viewMode, setViewMode] = useState<"table" | "grid">("table");
   const [sortField, setSortField] = useState<SortField>("volume");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
@@ -135,22 +135,17 @@ const Collections = () => {
 
     // Sort collections
     filtered = [...filtered].sort((a, b) => {
-      // First: Collections with market activity (floor_price > 0 OR total_volume > 0) come first
-      const aHasActivity = (a.floor_price && a.floor_price > 0) || (a.total_volume && a.total_volume > 0);
-      const bHasActivity = (b.floor_price && b.floor_price > 0) || (b.total_volume && b.total_volume > 0);
-      
-      if (aHasActivity && !bHasActivity) return -1;
-      if (!aHasActivity && bHasActivity) return 1;
-      
-      // Second: PRIORITY - Official (1000+) > Featured (100-999) > Community (0-99)
+      // PRIORITY FIRST: Official (1000+) > Featured (100-999) > Community (0-99)
+      // Get priority values from the priority map
       const aPriority = priorityMap.get(a.collection_address.toLowerCase()) || 0;
       const bPriority = priorityMap.get(b.collection_address.toLowerCase()) || 0;
       
+      // If priorities are different, sort by priority first (higher priority first)
       if (aPriority !== bPriority) {
         return bPriority - aPriority;
       }
       
-      // Third: Sort by selected field
+      // Within same priority tier, sort by selected field
       let aVal = 0;
       let bVal = 0;
 

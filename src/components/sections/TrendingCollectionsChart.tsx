@@ -19,7 +19,7 @@ type Timeframe = '1h' | '24h' | '3d' | '7d';
 
 export default function TrendingCollectionsChart() {
   const navigate = useNavigate();
-  const [timeframe, setTimeframe] = useState<Timeframe>('7d');
+  const [timeframe, setTimeframe] = useState<Timeframe>('24h');
   
   // Use section-specific stats_priority hook
   // Collections with stats_priority set appear in the order specified
@@ -175,7 +175,7 @@ export default function TrendingCollectionsChart() {
                     {typeof col.floor_price === "number" && col.floor_price > 0 ? (
                       <FloorPriceChart
                         currentPrice={col.floor_price}
-                        timeframe={timeframe}
+                        timeframe={timeframe as '24h' | '3d' | '7d'}
                         collectionAddress={col.collection_address}
                       />
                     ) : (
@@ -259,7 +259,7 @@ export default function TrendingCollectionsChart() {
                 {typeof col.floor_price === "number" && col.floor_price > 0 ? (
                   <FloorPriceChart
                     currentPrice={col.floor_price}
-                    timeframe={timeframe}
+                    timeframe={timeframe as '24h' | '3d' | '7d'}
                     collectionAddress={col.collection_address}
                   />
                 ) : (
