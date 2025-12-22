@@ -342,10 +342,8 @@ export default function NFTProfile() {
       
       setOwner(indexerNFT.owner_address || '');
       
-      toast({
-        title: "Loaded from Indexer",
-        description: "NFT data loaded instantly from indexer API",
-      });
+      // Successfully loaded from indexer - no need to show toast to users
+      console.log('✅ NFT data loaded instantly from indexer API');
       
       return; // Skip blockchain fetching entirely
     }
@@ -488,19 +486,12 @@ export default function NFTProfile() {
         } catch (fallbackError: any) {
           console.error("❌ Database fallback also failed:", fallbackError);
           
-          // Check if token doesn't exist
+          // Log the error but don't show toast - the NFT may have already loaded via indexer
+          // or the loading spinner will remain visible if truly failed
           if (error?.message?.includes('nonexistent token') || error?.message?.includes('invalid token')) {
-            toast({
-              title: "NFT Not Found",
-              description: `Token #${tokenId} does not exist in this collection`,
-              variant: "destructive",
-            });
+            console.error(`NFT Not Found: Token #${tokenId} does not exist in this collection`);
           } else {
-            toast({
-              title: "Error Loading NFT",
-              description: "Could not load NFT from blockchain or database",
-              variant: "destructive",
-            });
+            console.error('Could not load NFT from blockchain or database');
           }
         }
       }
