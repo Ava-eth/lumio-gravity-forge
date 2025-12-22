@@ -482,10 +482,8 @@ export default function NFTProfile() {
             setOwner(dbMetadata.owner_address || '');
           }
 
-          toast({
-            title: "Loaded from Database",
-            description: "Metadata loaded from cached database (blockchain tokenURI unavailable)",
-          });
+          // Metadata loaded successfully from database - no need to show user a toast
+          console.log("✅ Metadata loaded from cached database");
 
         } catch (fallbackError: any) {
           console.error("❌ Database fallback also failed:", fallbackError);
