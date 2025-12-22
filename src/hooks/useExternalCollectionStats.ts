@@ -403,25 +403,33 @@ export function useExternalCollection(collectionAddress: string | undefined) {
 
       const normalizedAddress = collectionAddress.toLowerCase();
 
-      // Fetch from Gravity Explorer API for accurate stats (holders, total supply)
+      // Fetch from Gravity Explorer API FIRST - this is the authoritative source for stats
       let gravityTokenInfo: Awaited<ReturnType<typeof GravityExplorerAPI.getTokenInfo>> = null;
       try {
         gravityTokenInfo = await GravityExplorerAPI.getTokenInfo(collectionAddress);
-        DEBUG && console.log('Gravity Explorer token info:', gravityTokenInfo);
+        console.log('✅ Gravity Explorer token info:', gravityTokenInfo);
       } catch (e) {
-        DEBUG && console.log('Could not fetch from Gravity Explorer:', e);
+        console.warn('⚠️ Could not fetch from Gravity Explorer:', e);
       }
 
-      // Fetch from main collection endpoint
-      const response = await fetch(
-        `${INDEXER_BASE_URL}/collection/${collectionAddress}`,
-        {
-          cache: 'no-cache', // Prevent stale cached data
-        }
-      );
-
-      // Also fetch from collections list to get deployer_address (not returned by single collection endpoint)
+      // Fetch from Lumio indexer for image and deployer (not for stats!)
+      let indexerData: IndexerCollection | null = null;
       let deployerAddress: string | undefined;
+      
+      try {
+        const response = await fetch(
+          `${INDEXER_BASE_URL}/collection/${collectionAddress}`,
+          { cache: 'no-cache' }
+        );
+        if (response.ok) {
+          indexerData = await response.json();
+          console.log('📦 Indexer data:', indexerData);
+        }
+      } catch (e) {
+        console.warn('⚠️ Could not fetch from Lumio indexer:', e);
+      }
+
+      // Try to get deployer from collections list
       try {
         const collectionsResponse = await fetch(
           `${INDEXER_BASE_URL}/collections?page=1&limit=500`,
@@ -443,37 +451,46 @@ export function useExternalCollection(collectionAddress: string | undefined) {
         DEBUG && console.log('Could not fetch deployer from collections list:', e);
       }
 
-      if (!response.ok) {
-        if (response.status === 404) return null;
-        throw new Error('Failed to fetch collection details');
+      // If neither source has data, return null
+      if (!gravityTokenInfo && !indexerData) {
+        console.warn('❌ No data from either Gravity Explorer or Lumio indexer');
+        return null;
       }
 
-      const col: IndexerCollection = await response.json();
-
-      // Get collection name - API returns collection_name, fallback to name
-      const collectionName = col.collection_name || col.name || '';
-
-      // Try profile_image first (new API field), then image_url (legacy)
-      let collectionImage = resolveUrl(col.profile_image) || resolveUrl(col.image_url) || '';
-
+      // Get collection image from indexer (Gravity Explorer doesn't have custom images)
+      let collectionImage = '';
+      if (indexerData) {
+        collectionImage = resolveUrl(indexerData.profile_image) || resolveUrl(indexerData.image_url) || '';
+      }
+      
       // If no image from indexer, try RPC fallback
       if (!collectionImage) {
-        DEBUG && console.log(`No indexer image for ${collectionName}, trying RPC fallback...`);
-        collectionImage = await fetchFirstNFTImage(col.contract_address);
+        const name = gravityTokenInfo?.name || indexerData?.collection_name || indexerData?.name || 'Unknown';
+        DEBUG && console.log(`No indexer image for ${name}, trying RPC fallback...`);
+        collectionImage = await fetchFirstNFTImage(collectionAddress);
       }
 
-      // Use Gravity Explorer data for accurate holder count and supply, fallback to indexer data
+      // PRIORITY: Use Gravity Explorer for name, holders, supply (always accurate)
+      // Fallback to indexer only if Gravity fails
+      const collectionName = gravityTokenInfo?.name 
+        || indexerData?.collection_name 
+        || indexerData?.name 
+        || 'Unknown Collection';
+      
       const holdersCount = gravityTokenInfo?.holders_count 
         ? parseInt(gravityTokenInfo.holders_count, 10) 
-        : (col.stats?.unique_holders || 0);
+        : (indexerData?.stats?.unique_holders || 0);
+      
       const totalSupply = gravityTokenInfo?.total_supply 
         ? parseInt(gravityTokenInfo.total_supply, 10) 
-        : (col.total_supply || col.total_nfts || 0);
+        : (indexerData?.total_supply || indexerData?.total_nfts || 0);
+
+      console.log('🎯 Final collection data:', { collectionName, holdersCount, totalSupply });
 
       // Transform to marketplace stats format
       const stats: ExternalCollectionStats = {
-        collection_address: col.contract_address,
-        collection_name: gravityTokenInfo?.name || collectionName,
+        collection_address: normalizedAddress,
+        collection_name: collectionName,
         collection_image: collectionImage,
         floor_price: 0,
         total_volume: 0,
@@ -488,11 +505,11 @@ export function useExternalCollection(collectionAddress: string | undefined) {
         sales_1h: 0,
         sales_24h: 0,
         sales_7d: 0,
-        listed_count: col.stats?.listed_count || 0,
+        listed_count: indexerData?.stats?.listed_count || 0,
         avg_price: 0,
         highest_sale: 0,
-        is_verified: col.is_verified || false,
-        deployer_address: deployerAddress || col.deployer_address, // Include deployer for creator display
+        is_verified: indexerData?.is_verified || false,
+        deployer_address: deployerAddress || indexerData?.deployer_address,
       };
 
       return stats;
