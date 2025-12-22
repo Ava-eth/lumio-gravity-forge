@@ -3,11 +3,9 @@ import { useParams, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
-import { useAllCollectionStats } from "@/hooks/useAllCollectionStats";
 import { useExternalCollection } from "@/hooks/useExternalCollectionStats";
 import { useCollectionNFTsWithMarketplace } from "@/hooks/useCollectionNFTsWithMarketplace";
-import { useExternalCollectionStats, useExternalCollectionMarketplaceItems } from "@/hooks/useExternalMarketplaceItems";
-import { useLumioCollectionMarketplaceItems } from "@/hooks/useLumioMarketplaceItems";
+import { useExternalCollectionStats } from "@/hooks/useExternalMarketplaceItems";
 import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -47,6 +45,9 @@ import { ActivityFeed } from "@/components/ui/activity-feed";
 import verifiedBadge from "@/assets/verified.png";
 import { useIsLumioCollection } from "@/hooks/useIsLumioCollection";
 
+// Debug mode - set to false in production for performance
+const DEBUG = import.meta.env.DEV && false;
+
 const CollectionProfile = () => {
   const { collectionAddress } = useParams<{ collectionAddress: string }>();
   const navigate = useNavigate();
@@ -55,25 +56,21 @@ const CollectionProfile = () => {
   // Check if this is a Lumio Factory collection
   const { isLumioCollection } = useIsLumioCollection(collectionAddress);
   
-  // Try to get collection from both sources
-  const { data: allCollections, isLoading: statsLoading } = useAllCollectionStats();
-  const { data: externalCollection } = useExternalCollection(collectionAddress);
+  // Get external collection info (single collection, not all)
+  const { data: externalCollection, isLoading: externalLoading } = useExternalCollection(collectionAddress);
   
-  // Get NFTs enriched with marketplace data (pass isLumioCollection to avoid stale indexer data)
+  // Get NFTs enriched with marketplace data (also returns raw marketplace items)
   const {
     data: collectionNFTs = [],
     isLoading: nftsLoading,
     isLoadingMore,
     refetch: refetchNFTs,
+    externalMarketplaceItems = [],
+    lumioMarketplaceItems = [],
   } = useCollectionNFTsWithMarketplace(collectionAddress, isLumioCollection);
   
   // Get external marketplace stats for floor price
   const { data: externalMarketplaceStats } = useExternalCollectionStats(collectionAddress);
-  // Get external marketplace items directly for floor buying
-  const { data: externalMarketplaceItems = [] } = useExternalCollectionMarketplaceItems(collectionAddress || '');
-  
-  // Get Lumio marketplace items for this collection (dedicated hook with auto-refresh)
-  const { data: lumioMarketplaceItems = [] } = useLumioCollectionMarketplaceItems(collectionAddress || '');
 
   // Get collection activity (limited for display)
   const { data: collectionActivity = [] } = useQuery({
@@ -129,7 +126,7 @@ const CollectionProfile = () => {
         .maybeSingle();
       
       if (contractError || !contractData?.user_id) {
-        console.log('Creator lookup: No user_id found for collection', collectionAddress);
+        if (DEBUG) console.log('Creator lookup: No user_id found for collection', collectionAddress);
         return null;
       }
       
@@ -141,11 +138,11 @@ const CollectionProfile = () => {
         .maybeSingle();
       
       if (userError || !userData) {
-        console.log('Creator lookup: No user found for user_id', contractData.user_id, userError);
+        if (DEBUG) console.log('Creator lookup: No user found for user_id', contractData.user_id, userError);
         return null;
       }
       
-      console.log('Creator found:', userData);
+      if (DEBUG) console.log('Creator found:', userData);
       return userData;
     },
     enabled: !!collectionAddress,
@@ -166,12 +163,12 @@ const CollectionProfile = () => {
         .maybeSingle();
       
       if (error || !userData) {
-        console.log('Deployer lookup: No profile found for', deployerAddress);
+        if (DEBUG) console.log('Deployer lookup: No profile found for', deployerAddress);
         // Return a minimal object with just the wallet address so we can display it
         return { wallet_address: deployerAddress };
       }
       
-      console.log('Deployer found:', userData);
+      if (DEBUG) console.log('Deployer found:', userData);
       return userData;
     },
     enabled: !!externalCollection?.deployer_address,
@@ -226,7 +223,7 @@ const CollectionProfile = () => {
       // Try to fetch from user_contracts first (Lumio Factory collections)
       const { data: contractData, error } = await supabase
         .from("user_contracts")
-        .select("display_image, contract_name")
+        .select("display_image, contract_name, max_supply, total_minted")
         .eq("contract_address", collectionAddress.toLowerCase())
         .maybeSingle();
 
@@ -237,26 +234,21 @@ const CollectionProfile = () => {
       let foundCollection = null;
       let foundImage = "";
 
-      // Find the collection from unified stats (Lumio + External)
-      if (allCollections && allCollections.length > 0) {
-        const found = allCollections.find(
-          (c) => c.collection_address.toLowerCase() === collectionAddress.toLowerCase(),
-        );
-        if (found) {
-          foundCollection = found;
-          
-          const displayImg = convertImgurUrl(contractData?.display_image);
-          const collectionImg = convertImgurUrl(found.collection_image);
-          
-          if (displayImg) {
-            foundImage = displayImg;
-          } else if (collectionImg) {
-            foundImage = collectionImg;
-          }
+      // Check if it's a Lumio Factory collection
+      if (contractData) {
+        foundCollection = {
+          collection_address: collectionAddress,
+          collection_name: contractData.contract_name || "Unknown Collection",
+          collection_image: contractData.display_image || "",
+          total_supply: contractData.max_supply || contractData.total_minted || 0,
+        };
+        const displayImg = convertImgurUrl(contractData.display_image);
+        if (displayImg) {
+          foundImage = displayImg;
         }
       }
       
-      // If not found in unified stats, try external collection API
+      // If not a Lumio collection, use external collection API data
       if (!foundCollection && externalCollection) {
         foundCollection = externalCollection;
         if (externalCollection.collection_image) {
@@ -271,13 +263,13 @@ const CollectionProfile = () => {
           setCollectionImage(foundImage);
           setImageError(false);
         }
-      } else if (!statsLoading) {
+      } else if (!externalLoading) {
         setCollection(null);
       }
     };
 
     fetchCollectionData();
-  }, [collectionAddress, allCollections, externalCollection, statsLoading]);
+  }, [collectionAddress, externalCollection, externalLoading]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -331,10 +323,6 @@ const CollectionProfile = () => {
 
   // Calculate floor price and floor listing from BOTH sources
   const { calculatedFloorPrice, floorListing, floorListingSource } = useMemo(() => {
-    console.log('🔍 Calculating floor price for:', collectionAddress);
-    console.log('  External items:', externalMarketplaceItems.length);
-    console.log('  Lumio items:', lumioMarketplaceItems.length);
-    
     // External marketplace floor
     const externalFloor = externalMarketplaceItems
       .filter((item) => item.is_active)
@@ -345,19 +333,14 @@ const CollectionProfile = () => {
     const lumioFloor = lumioMarketplaceItems[0]; // Already sorted by price ascending
     const lumioFloorPrice = lumioFloor ? parseFloat(String(lumioFloor.price)) : Infinity;
 
-    console.log('  External floor:', externalFloorPrice, externalFloor);
-    console.log('  Lumio floor:', lumioFloorPrice, lumioFloor);
-
     // Determine which is cheaper
     if (externalFloorPrice <= lumioFloorPrice && externalFloor) {
-      console.log('  ✅ Using external floor:', externalFloorPrice);
       return {
         calculatedFloorPrice: externalFloorPrice,
         floorListing: externalFloor,
         floorListingSource: 'external' as const,
       };
     } else if (lumioFloor) {
-      console.log('  ✅ Using Lumio floor:', lumioFloorPrice);
       return {
         calculatedFloorPrice: lumioFloorPrice,
         floorListing: lumioFloor,
@@ -366,7 +349,6 @@ const CollectionProfile = () => {
     }
 
     // Fallback to external stats if no active listings
-    console.log('  ⚠️ No active listings, using stats fallback');
     return {
       calculatedFloorPrice: externalMarketplaceStats?.floor_price 
         ? Number(externalMarketplaceStats.floor_price) 
@@ -381,7 +363,7 @@ const CollectionProfile = () => {
     ? Number(externalMarketplaceStats.total_listed) 
     : 0) + lumioMarketplaceItems.length || collectionNFTs.filter((nft) => nft.hasActiveListing).length;
 
-  const isLoading = statsLoading || nftsLoading;
+  const isLoading = externalLoading || nftsLoading;
 
   // Calculate unique holders percentage
   const holdersPercentage = collection?.total_supply && collection?.total_holders 

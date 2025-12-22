@@ -6,6 +6,9 @@ import { resolveUrl } from '@/lib/ipfs-resolver';
 
 const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
+// Debug mode - set to false in production for performance
+const DEBUG = import.meta.env.DEV && false;
+
 // Create public client for RPC calls
 const publicClient = createPublicClient({
   chain: gravityChain,
@@ -96,7 +99,7 @@ async function fetchFirstNFTImage(collectionAddress: string): Promise<string> {
     }
 
     // Fallback to RPC: Try to fetch tokenURI for token ID 0 or 1
-    console.log(`Falling back to RPC for collection: ${collectionAddress}`);
+    DEBUG && console.log(`Falling back to RPC for collection: ${collectionAddress}`);
     
     // Try token ID 1 first (most common starting point)
     let imageUrl = await fetchNFTMetadataViaRPC(collectionAddress, 1);
@@ -166,7 +169,7 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
   return useQuery({
     queryKey: ['external-collections', page, limit, verifiedOnly],
     queryFn: async () => {
-      console.log('🌐 useExternalCollections queryFn called with:', { page, limit, verifiedOnly });
+      DEBUG && console.log('🌐 useExternalCollections queryFn called with:', { page, limit, verifiedOnly });
       
       const params = new URLSearchParams({
         page: page.toString(),
@@ -176,13 +179,13 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
 
       try {
         const url = `${INDEXER_BASE_URL}/collections?${params}`;
-        console.log('📡 Fetching external collections from:', url);
+        DEBUG && console.log('📡 Fetching external collections from:', url);
         
         const response = await fetch(url, {
           cache: 'no-cache', // Prevent stale cached data
         });
         
-        console.log('📡 Response status:', response.status, response.statusText);
+        DEBUG && console.log('📡 Response status:', response.status, response.statusText);
         
         if (!response.ok) {
           const errorText = await response.text();
@@ -202,7 +205,7 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
         }
         
         const result = await response.json();
-        console.log('📦 External collections API raw response:', result);
+        DEBUG && console.log('📦 External collections API raw response:', result);
         
         // Handle new API structure: { success: true, data: [...] }
         // Also handle case where API returns array directly or object with collections array
@@ -211,15 +214,15 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
         if (result.success && result.data) {
           // New structure: { success: true, data: { collections: [...] } } or { success: true, data: [...] }
           collections = Array.isArray(result.data) ? result.data : (result.data.collections || result.data);
-          console.log('✅ Parsed from result.data:', collections.length, 'collections');
+          DEBUG && console.log('✅ Parsed from result.data:', collections.length, 'collections');
         } else if (Array.isArray(result)) {
           // Direct array response
           collections = result;
-          console.log('✅ Direct array response:', collections.length, 'collections');
+          DEBUG && console.log('✅ Direct array response:', collections.length, 'collections');
         } else if (result.collections) {
           // Object with collections property
           collections = result.collections;
-          console.log('✅ Parsed from result.collections:', collections.length, 'collections');
+          DEBUG && console.log('✅ Parsed from result.collections:', collections.length, 'collections');
         } else {
           console.error('❌ Unexpected API response structure:', result);
           return {
@@ -234,14 +237,14 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
           };
         }
         
-        console.log('📊 Total collections before filtering:', collections.length);
+        DEBUG && console.log('📊 Total collections before filtering:', collections.length);
 
         // Filter out Invalid/Spam collections if verifiedOnly is true
         const filteredCollections = verifiedOnly 
           ? collections.filter(col => col.name !== 'Invalid/Spam')
           : collections;
           
-        console.log('📊 Filtered collections:', filteredCollections.length);
+        DEBUG && console.log('📊 Filtered collections:', filteredCollections.length);
 
         // Transform indexer format to marketplace stats format
         const transformedCollections: ExternalCollectionStats[] = filteredCollections.map(col => {
@@ -274,7 +277,7 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
         });
 
         // Enrich with database floor prices and volume from activities
-        console.log('🔗 Enriching external collections with database floor prices and volume...');
+        DEBUG && console.log('🔗 Enriching external collections with database floor prices and volume...');
         const enrichedCollections = await Promise.all(
           transformedCollections.map(async (col) => {
             try {
@@ -326,7 +329,7 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
           })
         );
 
-        console.log('✅ Returning', enrichedCollections.length, 'enriched collections with floor prices');
+        DEBUG && console.log('✅ Returning', enrichedCollections.length, 'enriched collections with floor prices');
 
         return {
           collections: enrichedCollections,
@@ -424,7 +427,7 @@ export function useExternalCollection(collectionAddress: string | undefined) {
           }
         }
       } catch (e) {
-        console.log('Could not fetch deployer from collections list:', e);
+        DEBUG && console.log('Could not fetch deployer from collections list:', e);
       }
 
       if (!response.ok) {
@@ -439,7 +442,7 @@ export function useExternalCollection(collectionAddress: string | undefined) {
 
       // If no image from indexer, try RPC fallback
       if (!collectionImage) {
-        console.log(`No indexer image for ${col.name}, trying RPC fallback...`);
+        DEBUG && console.log(`No indexer image for ${col.name}, trying RPC fallback...`);
         collectionImage = await fetchFirstNFTImage(col.contract_address);
       }
 

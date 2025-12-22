@@ -4,6 +4,9 @@ import { useExternalCollectionMarketplaceItems } from './useExternalMarketplaceI
 import { useLumioCollectionMarketplaceItems } from './useLumioMarketplaceItems';
 import { supabase } from '@/integrations/supabase/client';
 
+// Debug mode - set to false in production for performance
+const DEBUG = import.meta.env.DEV && false;
+
 export interface EnrichedCollectionNFT extends CollectionNFT {
   // External marketplace data
   externalListing?: {
@@ -76,7 +79,7 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
         }
       });
 
-      console.log(`🗺️ External marketplace map size: ${externalMarketplaceMap.size}, Lumio map size: ${lumioMarketplaceMap.size}`);
+      DEBUG && console.log(`🗺️ External marketplace map size: ${externalMarketplaceMap.size}, Lumio map size: ${lumioMarketplaceMap.size}`);
 
       // Enrich each NFT
       const enrichedNFTs: EnrichedCollectionNFT[] = nfts.map(nft => {
@@ -84,12 +87,8 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
         const externalListing = externalMarketplaceMap.get(key);
         const lumioListing = lumioMarketplaceMap.get(key);
 
-        if (externalListing) {
-          console.log(`  ✅ Found external listing for ${key}: price=${externalListing.price}`);
-        }
-        if (lumioListing) {
-          console.log(`  ✅ Found Lumio listing for ${key}: price=${lumioListing.price}`);
-        }
+        // Debug logs for individual listings are too verbose - removed for performance
+        // These would fire for every NFT in the collection
 
         // Determine if NFT has any active listing (Lumio marketplace_items, external, or from nft object)
         const hasLumioListingFromNft = nft.isListed || nft.isAuction;
@@ -138,7 +137,7 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
       );
 
       if (missingExternalListedNFTs.length > 0) {
-        console.log(`⚠️ Found ${missingExternalListedNFTs.length} external listed NFTs not in main array, adding placeholders...`);
+        DEBUG && console.log(`⚠️ Found ${missingExternalListedNFTs.length} external listed NFTs not in main array, adding placeholders...`);
         
         missingExternalListedNFTs.forEach(item => {
           const placeholderNFT: EnrichedCollectionNFT = {
@@ -173,7 +172,7 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
       );
 
       if (missingLumioListedNFTs.length > 0) {
-        console.log(`⚠️ Found ${missingLumioListedNFTs.length} Lumio listed NFTs not in main array, adding placeholders...`);
+        DEBUG && console.log(`⚠️ Found ${missingLumioListedNFTs.length} Lumio listed NFTs not in main array, adding placeholders...`);
         
         missingLumioListedNFTs.forEach(item => {
           // Check if already added from external
@@ -200,7 +199,7 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
         });
       }
 
-      console.log(`✅ Enriched NFTs: ${enrichedNFTs.filter(n => n.hasActiveListing).length} with active listings`);
+      DEBUG && console.log(`✅ Enriched NFTs: ${enrichedNFTs.filter(n => n.hasActiveListing).length} with active listings`);
       return enrichedNFTs;
     },
     enabled: !!collectionAddress && (nfts.length > 0 || marketplaceItems.length > 0 || lumioMarketplaceItems.length > 0),
@@ -216,6 +215,9 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
       await refetchNFTs();
       await query.refetch();
     },
+    // Expose raw marketplace items for floor price calculation
+    externalMarketplaceItems,
+    lumioMarketplaceItems,
   };
 };
 
