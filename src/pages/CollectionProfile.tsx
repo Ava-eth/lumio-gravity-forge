@@ -368,9 +368,13 @@ const CollectionProfile = () => {
 
   const isLoading = externalLoading || nftsLoading;
 
+  // Get holders count - prioritize externalCollection (from Gravity Explorer) over collection state
+  const holdersCount = externalCollection?.total_holders || collection?.total_holders || 0;
+  const supplyCount = externalCollection?.total_supply || collection?.total_supply || 0;
+
   // Calculate unique holders percentage
-  const holdersPercentage = collection?.total_supply && collection?.total_holders 
-    ? ((collection.total_holders / collection.total_supply) * 100).toFixed(1)
+  const holdersPercentage = supplyCount && holdersCount 
+    ? ((holdersCount / supplyCount) * 100).toFixed(1)
     : null;
 
   if (isLoading) {
@@ -599,7 +603,7 @@ const CollectionProfile = () => {
                     <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Owners (Unique)</p>
                     <div className="flex items-center gap-1.5">
                       <span className="text-lg font-bold text-foreground">
-                        {collection.total_holders?.toLocaleString() || "—"}
+                        {holdersCount > 0 ? holdersCount.toLocaleString() : "—"}
                       </span>
                       {holdersPercentage && (
                         <span className="text-xs text-muted-foreground">({holdersPercentage}%)</span>
@@ -883,7 +887,7 @@ const CollectionProfile = () => {
                     Total Holders
                   </div>
                   <p className="text-3xl font-bold text-foreground">
-                    {collection.total_holders?.toLocaleString() || "—"}
+                    {holdersCount > 0 ? holdersCount.toLocaleString() : "—"}
                   </p>
                 </div>
                 <div className="bg-card rounded-lg border border-border p-6">
