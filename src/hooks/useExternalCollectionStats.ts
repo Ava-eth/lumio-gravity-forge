@@ -471,8 +471,9 @@ export function useExternalCollection(collectionAddress: string | undefined) {
       return stats;
     },
     enabled: !!collectionAddress,
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 2 * 60 * 1000, // 2 minutes - external collections can have metadata updates
     gcTime: 10 * 60 * 1000, // 10 minutes in cache
+    refetchOnMount: 'always', // Always fetch fresh data when component mounts
     refetchOnWindowFocus: false,
   });
 }
