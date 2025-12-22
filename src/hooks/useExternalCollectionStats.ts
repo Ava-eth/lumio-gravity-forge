@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { createPublicClient, http } from 'viem';
 import { gravityChain } from '@/config/wagmi';
 import { resolveUrl } from '@/lib/ipfs-resolver';
+import { GravityExplorerAPI } from '@/services/gravityExplorerApi';
 
 const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
@@ -146,6 +147,7 @@ interface IndexerCollection {
   symbol: string;
   contract_type: string;
   total_supply: number;
+  total_nfts?: number; // From single collection endpoint
   is_verified?: boolean;
   profile_image?: string | null; // New field from API
   image_url?: string | null; // Legacy field
@@ -399,6 +401,15 @@ export function useExternalCollection(collectionAddress: string | undefined) {
 
       const normalizedAddress = collectionAddress.toLowerCase();
 
+      // Fetch from Gravity Explorer API for accurate stats (holders, total supply)
+      let gravityTokenInfo: Awaited<ReturnType<typeof GravityExplorerAPI.getTokenInfo>> = null;
+      try {
+        gravityTokenInfo = await GravityExplorerAPI.getTokenInfo(collectionAddress);
+        DEBUG && console.log('Gravity Explorer token info:', gravityTokenInfo);
+      } catch (e) {
+        DEBUG && console.log('Could not fetch from Gravity Explorer:', e);
+      }
+
       // Fetch from main collection endpoint
       const response = await fetch(
         `${INDEXER_BASE_URL}/collection/${collectionAddress}`,
@@ -446,10 +457,18 @@ export function useExternalCollection(collectionAddress: string | undefined) {
         collectionImage = await fetchFirstNFTImage(col.contract_address);
       }
 
+      // Use Gravity Explorer data for accurate holder count and supply, fallback to indexer data
+      const holdersCount = gravityTokenInfo?.holders_count 
+        ? parseInt(gravityTokenInfo.holders_count, 10) 
+        : (col.stats?.unique_holders || 0);
+      const totalSupply = gravityTokenInfo?.total_supply 
+        ? parseInt(gravityTokenInfo.total_supply, 10) 
+        : (col.total_supply || col.total_nfts || 0);
+
       // Transform to marketplace stats format
       const stats: ExternalCollectionStats = {
         collection_address: col.contract_address,
-        collection_name: col.name,
+        collection_name: gravityTokenInfo?.name || col.name,
         collection_image: collectionImage,
         floor_price: 0,
         total_volume: 0,
@@ -458,8 +477,8 @@ export function useExternalCollection(collectionAddress: string | undefined) {
         volume_7d: 0,
         volume_change_24h: 0,
         volume_change_7d: 0,
-        total_supply: col.total_supply,
-        total_holders: col.stats?.unique_holders || 0,
+        total_supply: totalSupply,
+        total_holders: holdersCount,
         total_sales: 0,
         sales_1h: 0,
         sales_24h: 0,
