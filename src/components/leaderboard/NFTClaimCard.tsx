@@ -64,18 +64,6 @@ function NFTClaimSystemButton({
   const isCooldown = !isEligible && eligibility?.reason === 'Cooldown active';
   const noNFT = !isEligible && eligibility?.reason?.includes('do not own');
 
-  // Debug: Log eligibility to see what we're getting
-  console.log('NFT Claim Eligibility Debug:', {
-    systemId: system.id,
-    collection: system.collection,
-    eligibility,
-    hasError,
-    errorMessage,
-    isEligible,
-    isCooldown,
-    noNFT,
-  });
-
   const handleClaim = async () => {
     try {
       const result = await claim(system.id, discordId, walletAddress);
@@ -263,17 +251,6 @@ export function NFTClaimCard({
   const { systems, eligibilities, isLoading, error, hasDiscord, hasWallet } =
     useNFTClaimsForUser(discordId, walletAddress);
   const [refreshKey, setRefreshKey] = useState(0);
-
-  // Debug: Log what we're working with
-  console.log('NFTClaimCard User Data:', {
-    discordId,
-    discordUsername,
-    walletAddress: walletAddress ? `${walletAddress.slice(0, 10)}...` : null,
-    hasDiscord,
-    hasWallet,
-    systemsCount: systems?.length,
-    eligibilitiesCount: eligibilities.size,
-  });
 
   const handleClaimSuccess = () => {
     setRefreshKey((prev) => prev + 1);

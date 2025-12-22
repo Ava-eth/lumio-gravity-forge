@@ -1,18 +1,155 @@
 import { useState } from 'react';
-import { Diamond, Clock, CheckCircle2, Loader2, AlertCircle, ExternalLink } from 'lucide-react';
+import { Diamond, Clock, CheckCircle2, Loader2, AlertCircle, ExternalLink, Sparkles, Lock, Image as ImageIcon } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { useLPClaimsForUser, useLPClaim, useCountdown, LPClaimSystem, LPClaimStatus } from '@/hooks/useLPClaims';
+import {
+  useNFTClaimsForUser,
+  useNFTClaim,
+  useNFTClaimCountdown,
+  NFTClaimSystem,
+  NFTClaimEligibility,
+} from '@/hooks/useNFTClaims';
 import { cn } from '@/lib/utils';
+import { Link } from 'react-router-dom';
 
 interface LPClaimCardProps {
   discordId: string | null;
   discordUsername?: string | null;
   walletAddress?: string | null;
   className?: string;
+}
+
+// Shorten address helper
+function shortenAddress(address: string): string {
+  if (!address) return '';
+  return `${address.slice(0, 6)}...${address.slice(-4)}`;
+}
+
+// NFT Bonus claim button (compact version for inside the main card)
+function NFTBonusClaimButton({
+  system,
+  eligibility,
+  discordId,
+  walletAddress,
+  onClaimSuccess,
+}: {
+  system: NFTClaimSystem;
+  eligibility: NFTClaimEligibility | undefined;
+  discordId: string;
+  walletAddress: string;
+  onClaimSuccess: () => void;
+}) {
+  const { claim, claiming } = useNFTClaim();
+  const { toast } = useToast();
+  const { timeLeft } = useNFTClaimCountdown(eligibility?.nextClaimTime);
+  
+  const hasError = eligibility && 'error' in eligibility;
+  const isEligible = eligibility?.eligible ?? false;
+  const isCooldown = !isEligible && eligibility?.reason === 'Cooldown active';
+  const noNFT = !isEligible && eligibility?.reason?.includes('do not own');
+
+  const handleClaim = async () => {
+    try {
+      const result = await claim(system.id, discordId, walletAddress);
+      if (result.success) {
+        toast({
+          title: '🎉 NFT Bonus Claimed!',
+          description: `+${result.pointsAwarded} LP bonus claimed!`,
+        });
+        onClaimSuccess();
+      } else {
+        toast({
+          title: 'Claim Failed',
+          description: result.error || 'Unable to claim bonus.',
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'Failed to process bonus claim.',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const intervalText = system.interval === 'daily' ? 'daily' : 
+    system.interval === 'hourly' ? 'hourly' : 
+    system.interval === 'weekly' ? 'weekly' : `${system.intervalValue}h`;
+
+  return (
+    <div
+      className={cn(
+        'flex items-center justify-between py-2 px-3 rounded-lg transition-all',
+        isEligible
+          ? 'bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20'
+          : noNFT
+          ? 'bg-muted/10 opacity-50'
+          : 'bg-muted/20'
+      )}
+    >
+      <div className="flex items-center gap-2">
+        <Sparkles className={cn('w-4 h-4', isEligible ? 'text-amber-500' : 'text-muted-foreground')} />
+        <div className="flex items-center gap-2">
+          <span className={cn('font-semibold text-sm', isEligible ? 'text-amber-400' : 'text-foreground')}>
+            +{system.points} LP
+          </span>
+          <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4">
+            {intervalText}
+          </Badge>
+          <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 gap-0.5 bg-purple-500/10 text-purple-400 border-purple-500/20">
+            <ImageIcon className="w-2.5 h-2.5" />
+            NFT
+          </Badge>
+        </div>
+        <Link
+          to={`/collection/${system.collection}`}
+          className="text-[10px] text-cyan-400/70 hover:text-cyan-400 hover:underline"
+        >
+          {shortenAddress(system.collection)}
+        </Link>
+      </div>
+
+      <div className="flex items-center gap-2">
+        {isCooldown && (
+          <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+            <Clock className="w-3 h-3" />
+            <span>{timeLeft}</span>
+          </div>
+        )}
+
+        <Button
+          size="sm"
+          onClick={handleClaim}
+          disabled={!isEligible || claiming || hasError}
+          className={cn(
+            'h-7 px-3 text-xs',
+            isEligible
+              ? 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white'
+              : ''
+          )}
+        >
+          {claiming ? (
+            <Loader2 className="w-3 h-3 animate-spin" />
+          ) : isEligible ? (
+            'Claim'
+          ) : isCooldown ? (
+            <CheckCircle2 className="w-3 h-3" />
+          ) : noNFT ? (
+            <Lock className="w-3 h-3" />
+          ) : hasError ? (
+            <AlertCircle className="w-3 h-3" />
+          ) : (
+            <AlertCircle className="w-3 h-3" />
+          )}
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 // Individual claim button for a system
@@ -122,15 +259,28 @@ function ClaimSystemButton({
 export function LPClaimCard({
   discordId,
   discordUsername,
+  walletAddress,
   className
 }: LPClaimCardProps) {
   const { systems, statuses, isLoading, error, hasDiscord } = useLPClaimsForUser(discordId);
+  const { 
+    systems: nftSystems, 
+    eligibilities: nftEligibilities, 
+    isLoading: nftLoading 
+  } = useNFTClaimsForUser(discordId, walletAddress || null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   const handleClaimSuccess = () => {
     // Trigger refresh after successful claim
     setRefreshKey(prev => prev + 1);
   };
+
+  // Count available NFT bonus claims
+  const availableNFTClaims = nftSystems?.filter(s => nftEligibilities.get(s.id)?.eligible).length || 0;
+  const totalNFTBonus = nftSystems?.reduce((sum, s) => {
+    const elig = nftEligibilities.get(s.id);
+    return sum + (elig?.eligible ? s.points : 0);
+  }, 0) || 0;
 
   // Don't show card if user doesn't have Discord linked
   if (!hasDiscord) {
@@ -195,6 +345,7 @@ export function LPClaimCard({
 
   // Count available claims
   const availableClaims = systems.filter(s => statuses.get(s.id)?.can_claim).length;
+  const totalAvailable = availableClaims + availableNFTClaims;
 
   return (
     <Card className={cn('bg-card/50 backdrop-blur border-border/50', className)}>
@@ -203,10 +354,16 @@ export function LPClaimCard({
           <CardTitle className="flex items-center gap-2 text-lg">
             <Diamond className="w-5 h-5 text-cyan-500" />
             Daily LP Rewards
+            {nftSystems && nftSystems.length > 0 && (
+              <Badge variant="secondary" className="text-[10px] gap-1 bg-amber-500/10 text-amber-400 border-amber-500/20">
+                <Sparkles className="w-3 h-3" />
+                {nftSystems.length}x Bonus
+              </Badge>
+            )}
           </CardTitle>
-          {availableClaims > 0 && (
+          {totalAvailable > 0 && (
             <Badge className="bg-cyan-500/20 text-cyan-400 border-cyan-500/30">
-              {availableClaims} Available
+              {totalAvailable} Available
             </Badge>
           )}
         </div>
@@ -219,6 +376,7 @@ export function LPClaimCard({
         )}
       </CardHeader>
       <CardContent className="space-y-3">
+        {/* Main LP Claims */}
         {systems.map(system => (
           <ClaimSystemButton 
             key={`${system.id}-${refreshKey}`} 
@@ -228,6 +386,31 @@ export function LPClaimCard({
             onClaimSuccess={handleClaimSuccess} 
           />
         ))}
+        
+        {/* NFT Holder Bonuses */}
+        {nftSystems && nftSystems.length > 0 && walletAddress && (
+          <div className="pt-2 space-y-2">
+            <div className="flex items-center gap-2 px-1">
+              <div className="flex-1 h-px bg-border/50" />
+              <span className="text-[10px] text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                <Sparkles className="w-3 h-3 text-amber-500" />
+                NFT Holder Bonuses
+              </span>
+              <div className="flex-1 h-px bg-border/50" />
+            </div>
+            
+            {nftSystems.map(nftSystem => (
+              <NFTBonusClaimButton
+                key={`nft-${nftSystem.id}-${refreshKey}`}
+                system={nftSystem}
+                eligibility={nftEligibilities.get(nftSystem.id)}
+                discordId={discordId!}
+                walletAddress={walletAddress}
+                onClaimSuccess={handleClaimSuccess}
+              />
+            ))}
+          </div>
+        )}
         
         <div className="pt-2 flex items-center justify-center gap-1 text-xs text-muted-foreground">
           <span>Claims sync with</span>

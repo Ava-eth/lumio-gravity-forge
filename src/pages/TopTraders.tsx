@@ -12,7 +12,6 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { LPClaimCard } from '@/components/leaderboard/LPClaimCard';
-import { NFTClaimCard } from '@/components/leaderboard/NFTClaimCard';
 const truncateAddress = (address: string) => `${address.slice(0, 6)}...${address.slice(-4)}`;
 const formatNumber = (num: number) => new Intl.NumberFormat('en-US').format(num);
 const metricConfig: Record<LeaderboardMetric, {
@@ -411,19 +410,10 @@ export default function TopTraders() {
         {/* My Stats Card */}
         <MyStatsCard metric={selectedMetric} leaderboardData={leaderboardData?.leaderboard} />
 
-        {/* LP Claim Card - Daily Rewards */}
+        {/* LP Claim Card - Daily Rewards + NFT Holder Bonuses */}
         <div className="mb-6">
           <LPClaimCard 
             discordId={user?.discord_id || null} 
-            discordUsername={user?.discord_username || null}
-            walletAddress={user?.wallet_address || null}
-          />
-        </div>
-
-        {/* NFT Holder Bonus - Minter Rewards */}
-        <div className="mb-6">
-          <NFTClaimCard
-            discordId={user?.discord_id || null}
             discordUsername={user?.discord_username || null}
             walletAddress={user?.wallet_address || null}
           />
