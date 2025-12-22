@@ -66,7 +66,6 @@ import { CommissionDashboard } from "@/components/profile/CommissionDashboard";
 import { UserERC20Manager } from "@/components/contract/UserERC20Manager";
 import { nftCache } from "@/lib/indexeddb-cache";
 import { useNFTPortfolioValue } from "@/hooks/useNFTPortfolioValue";
-import { Perks } from "@/components/profile/Perks";
 
 /* Types */
 interface NFTMetadata {
@@ -1021,11 +1020,6 @@ export default function Profile() {
               </CardContent>
             </Card>
           </div>
-
-          {/* Honor Badge & Perks Card */}
-          {isOwnProfile && (
-            <Perks walletAddress={targetAddress || undefined} className="mb-6" />
-          )}
 
           {/* Tabs for NFTs and Collections */}
           <Tabs defaultValue={isOwnProfile ? "listed" : "nfts"} className="w-full">
