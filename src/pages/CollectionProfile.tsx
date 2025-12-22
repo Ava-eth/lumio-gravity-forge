@@ -792,9 +792,9 @@ const CollectionProfile = () => {
                               collection: nft.collection_address,
                               tokenId: BigInt(nft.token_id),
                               seller: nft.externalListing?.seller_address || nft.seller || nft.owner_address,
-                              price: hasExternalListing 
-                                ? BigInt(Math.floor(parseFloat(String(nft.externalListing!.price)) * 1e18))
-                                : BigInt(Math.floor(Number(nft.price || 0))),
+                              price: nft.listingPrice 
+                                ? BigInt(Math.floor(parseFloat(nft.listingPrice) * 1e18))
+                                : (nft.price || BigInt(0)),
                               active: nft.hasActiveListing,
                               isPrivate: nft.isPrivate || false,
                               allowedBuyer: nft.allowedBuyer || "",
