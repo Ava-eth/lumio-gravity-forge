@@ -55,6 +55,11 @@ function NFTClaimSystemButton({
   const { claim, claiming } = useNFTClaim();
   const { toast } = useToast();
   const { timeLeft } = useNFTClaimCountdown(eligibility?.nextClaimTime);
+  
+  // Check if eligibility check returned an error
+  const hasError = eligibility && 'error' in eligibility;
+  const errorMessage = hasError ? (eligibility as any).error : null;
+  
   const isEligible = eligibility?.eligible ?? false;
   const isCooldown = !isEligible && eligibility?.reason === 'Cooldown active';
   const noNFT = !isEligible && eligibility?.reason?.includes('do not own');
@@ -64,6 +69,8 @@ function NFTClaimSystemButton({
     systemId: system.id,
     collection: system.collection,
     eligibility,
+    hasError,
+    errorMessage,
     isEligible,
     isCooldown,
     noNFT,
@@ -184,6 +191,11 @@ function NFTClaimSystemButton({
               ⚠️ You need to mint an NFT from this collection
             </p>
           )}
+          {hasError && (
+            <p className="text-xs text-red-400/80 mt-1">
+              ⚠️ Error checking eligibility: {errorMessage}
+            </p>
+          )}
         </div>
       </div>
 
@@ -198,7 +210,7 @@ function NFTClaimSystemButton({
         <Button
           size="sm"
           onClick={handleClaim}
-          disabled={!isEligible || claiming}
+          disabled={!isEligible || claiming || hasError}
           className={cn(
             'min-w-[100px]',
             isEligible &&
@@ -225,6 +237,11 @@ function NFTClaimSystemButton({
               <Lock className="w-4 h-4 mr-1" />
               Locked
             </>
+          ) : hasError ? (
+            <>
+              <AlertCircle className="w-4 h-4 mr-1" />
+              Error
+            </>
           ) : (
             <>
               <AlertCircle className="w-4 h-4 mr-1" />
@@ -246,6 +263,17 @@ export function NFTClaimCard({
   const { systems, eligibilities, isLoading, error, hasDiscord, hasWallet } =
     useNFTClaimsForUser(discordId, walletAddress);
   const [refreshKey, setRefreshKey] = useState(0);
+
+  // Debug: Log what we're working with
+  console.log('NFTClaimCard User Data:', {
+    discordId,
+    discordUsername,
+    walletAddress: walletAddress ? `${walletAddress.slice(0, 10)}...` : null,
+    hasDiscord,
+    hasWallet,
+    systemsCount: systems?.length,
+    eligibilitiesCount: eligibilities.size,
+  });
 
   const handleClaimSuccess = () => {
     setRefreshKey((prev) => prev + 1);

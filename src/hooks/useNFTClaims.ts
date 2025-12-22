@@ -67,18 +67,35 @@ async function checkEligibility(
   discordId: string,
   walletAddress: string
 ): Promise<NFTClaimEligibility> {
-  const response = await fetch(`${NFT_CLAIMS_API_BASE}/nft-claims/check-eligibility`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemId,
-      discordId,
-      walletAddress,
-    }),
-  });
-  
-  const data = await response.json();
-  return data;
+  try {
+    const response = await fetch(`${NFT_CLAIMS_API_BASE}/nft-claims/check-eligibility`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemId,
+        discordId,
+        walletAddress,
+      }),
+    });
+    
+    const data = await response.json();
+    
+    // If the response has an error, return it in the expected format
+    if (data.error) {
+      return {
+        eligible: false,
+        reason: data.error || 'Unknown error occurred',
+      };
+    }
+    
+    return data;
+  } catch (error) {
+    // Network or parsing error
+    return {
+      eligible: false,
+      reason: error instanceof Error ? error.message : 'Failed to check eligibility',
+    };
+  }
 }
 
 // Process an NFT claim
