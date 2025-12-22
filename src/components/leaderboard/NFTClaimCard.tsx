@@ -59,6 +59,16 @@ function NFTClaimSystemButton({
   const isCooldown = !isEligible && eligibility?.reason === 'Cooldown active';
   const noNFT = !isEligible && eligibility?.reason?.includes('do not own');
 
+  // Debug: Log eligibility to see what we're getting
+  console.log('NFT Claim Eligibility Debug:', {
+    systemId: system.id,
+    collection: system.collection,
+    eligibility,
+    isEligible,
+    isCooldown,
+    noNFT,
+  });
+
   const handleClaim = async () => {
     try {
       const result = await claim(system.id, discordId, walletAddress);
