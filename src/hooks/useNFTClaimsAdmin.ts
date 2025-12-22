@@ -4,18 +4,18 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 const NFT_CLAIMS_API_BASE = 'https://lumio-bot-production.up.railway.app';
 const LUMIO_GUILD_ID = '1419996272906993787';
 
-// Types for Admin API
+// Types for Admin API - matches API response (camelCase)
 export interface NFTClaimSystemAdmin {
   id: number;
-  guild_id: string;
   collection: string;
-  collection_name?: string;
   points: number;
   interval: 'hourly' | 'daily' | 'weekly' | 'custom';
-  interval_value: number;
-  cooldown_type: 'per_user_per_system';
-  enabled: boolean;
-  created_at: string;
+  intervalValue: number;
+  cooldownType: 'per_user_per_system';
+  createdAt: string;
+  // Optional fields that may or may not be in response
+  enabled?: boolean;
+  collection_name?: string;
 }
 
 export interface CreateNFTClaimSystemParams {
@@ -76,12 +76,18 @@ async function adminFetch<T>(
   return data;
 }
 
-// Fetch all NFT claim systems (including disabled) - Admin only
+// Fetch all NFT claim systems - uses public endpoint (no /all admin endpoint)
 async function fetchAllSystems(walletAddress: string): Promise<NFTClaimSystemAdmin[]> {
-  const data = await adminFetch<SystemsListResponse>(
-    `/api/nft-claims/systems/${LUMIO_GUILD_ID}/all`,
-    walletAddress
+  // The API returns all systems from the public endpoint
+  const response = await fetch(
+    `${NFT_CLAIMS_API_BASE}/api/nft-claims/systems/${LUMIO_GUILD_ID}`
   );
+  
+  if (!response.ok) {
+    throw new Error('Failed to fetch NFT claim systems');
+  }
+  
+  const data = await response.json();
   return data.systems || [];
 }
 

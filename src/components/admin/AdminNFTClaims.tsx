@@ -272,7 +272,7 @@ function EditSystemDialog({
     collection_name: system.collection_name || '',
     points: String(system.points),
     interval: system.interval,
-    interval_value: String(system.interval_value),
+    interval_value: String(system.intervalValue),
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -458,7 +458,7 @@ export function AdminNFTClaims() {
 
   const handleToggleEnabled = async (system: NFTClaimSystemAdmin) => {
     try {
-      if (system.enabled) {
+      if (system.enabled !== false) {
         await disableSystem(system.id);
         toast({
           title: 'System Disabled',
@@ -515,8 +515,8 @@ export function AdminNFTClaims() {
     );
   }
 
-  const enabledSystems = systems.filter((s) => s.enabled);
-  const disabledSystems = systems.filter((s) => !s.enabled);
+  const enabledSystems = systems.filter((s) => s.enabled !== false);
+  const disabledSystems = systems.filter((s) => s.enabled === false);
 
   return (
     <div className="space-y-6">
@@ -614,7 +614,7 @@ export function AdminNFTClaims() {
               </TableHeader>
               <TableBody>
                 {systems.map((system) => (
-                  <TableRow key={system.id} className={cn(!system.enabled && 'opacity-50')}>
+                  <TableRow key={system.id} className={cn(system.enabled === false && 'opacity-50')}>
                     <TableCell className="font-mono text-sm">#{system.id}</TableCell>
                     <TableCell>
                       <div className="flex flex-col">
@@ -639,23 +639,23 @@ export function AdminNFTClaims() {
                     <TableCell>
                       <div className="flex items-center gap-1 text-sm">
                         <Clock className="w-3 h-3 text-muted-foreground" />
-                        {formatInterval(system.interval, system.interval_value)}
+                        {formatInterval(system.interval, system.intervalValue)}
                       </div>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <Switch
-                          checked={system.enabled}
+                          checked={system.enabled !== false}
                           onCheckedChange={() => handleToggleEnabled(system)}
                           disabled={isUpdating || isDisabling}
                         />
                         <span
                           className={cn(
                             'text-sm',
-                            system.enabled ? 'text-green-600' : 'text-muted-foreground'
+                            system.enabled !== false ? 'text-green-600' : 'text-muted-foreground'
                           )}
                         >
-                          {system.enabled ? 'Active' : 'Disabled'}
+                          {system.enabled !== false ? 'Active' : 'Disabled'}
                         </span>
                       </div>
                     </TableCell>
