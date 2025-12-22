@@ -151,7 +151,8 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
   };
 
   const query = useQuery({
-    queryKey: ['collection-nfts', collectionAddress],
+    // Include isLumioCollection in key to prevent stale cache across collection types
+    queryKey: ['collection-nfts', collectionAddress, isLumioCollection],
     queryFn: async () => {
       console.log(`🔍 useCollectionNFTs queryFn called for: ${collectionAddress}, publicClient: ${!!publicClient}, isLumioCollection: ${isLumioCollection}`);
       
@@ -219,10 +220,9 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
                 }, 100);
               }
 
-              // Enrich NFTs without images via RPC in background
-              setTimeout(() => {
-                enrichWithBlockchainMetadata(allNFTs, 30);
-              }, 0);
+              // NOTE: For external collections, we trust the Indexer API metadata as authoritative.
+              // Do NOT enrich with blockchain RPC - the indexer has the current state.
+              // This prevents showing stale "revealed" data when collection has hidden metadata.
 
               return allNFTs;
             }
@@ -312,9 +312,11 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
       return enrichedNFTs;
     },
     enabled: !!collectionAddress, // publicClient not required for Indexer API path
-    staleTime: Infinity, // Don't refetch - data is static for a collection
-    refetchOnMount: false, // Don't refetch when component mounts
-    refetchOnWindowFocus: false, // Don't refetch on window focus
+    // External collections: allow periodic refresh since metadata can be updated on the indexer
+    // Lumio collections: use Supabase as source of truth
+    staleTime: isLumioCollection ? Infinity : 5 * 60 * 1000, // 5 minutes for external, infinite for Lumio
+    refetchOnMount: isLumioCollection ? false : 'always', // Always refresh external on mount
+    refetchOnWindowFocus: false, // Don't refetch on window focus (too aggressive)
   });
 
   // Background function to fetch remaining pages in parallel batches
