@@ -140,6 +140,7 @@ serve(async (req) => {
     const folderName = (formData.get('folder') as string) || 'nft-metadata';
     const pinataMetadata = formData.get('pinataMetadata') as string;
     const preserveStructure = formData.get('preserveStructure') === 'true';
+    const sharedFolderId = formData.get('sharedFolderId') as string | null;  // For batched uploads
 
     if (!files || files.length === 0) {
       return new Response(
@@ -151,7 +152,7 @@ serve(async (req) => {
     // Validate paths array if provided
     const hasPaths = paths.length > 0 && paths.length === files.length;
     
-    console.log(`Uploading ${files.length} files to R2 folder: ${folderName}, preserveStructure: ${preserveStructure}, hasPaths: ${hasPaths}`);
+    console.log(`Uploading ${files.length} files to R2 folder: ${folderName}, preserveStructure: ${preserveStructure}, hasPaths: ${hasPaths}, sharedFolderId: ${sharedFolderId || 'none'}`);
 
     // Parse metadata if provided
     let metadata: any = {};
@@ -163,10 +164,12 @@ serve(async (req) => {
       }
     }
 
-    // Generate unique folder ID (similar to IPFS CID)
-    const timestamp = Date.now();
-    const randomStr = Math.random().toString(36).substring(2, 10);
-    const folderId = `${timestamp}-${randomStr}`;
+    // Use shared folder ID if provided (for batched uploads), otherwise generate new one
+    const folderId = sharedFolderId || (() => {
+      const timestamp = Date.now();
+      const randomStr = Math.random().toString(36).substring(2, 10);
+      return `${timestamp}-${randomStr}`;
+    })();
     const basePath = `${folderName}/${folderId}`;
 
     const config = {

@@ -107,13 +107,23 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
     }
   };
 
-  // Upload multiple files to R2 in a single edge function call (more reliable for large folders)
+  // Upload multiple files to R2 in batches (handles large folders)
   const uploadFilesToR2 = async (files: FileList | null, type: "images" | "metadata") => {
     if (!files || files.length === 0) throw new Error("No files selected");
 
     const folderName = type === "images" ? "nft-images" : "nft-metadata";
+    const fileArray = Array.from(files);
+    const BATCH_SIZE = 50; // Upload 50 files at a time to avoid Edge Function limits
+    
+    // Check if this is a folder upload by looking for webkitRelativePath
+    const isFolderUpload = fileArray.some(f => (f as any).webkitRelativePath && (f as any).webkitRelativePath.includes('/'));
+    
+    // Generate a shared folder ID for all batches
+    const timestamp = Date.now();
+    const randomStr = Math.random().toString(36).substring(2, 10);
+    const sharedFolderId = `${timestamp}-${randomStr}`;
 
-    // Basic progress state while the edge function runs
+    // Progress tracking
     setUploadProgress({
       current: 0,
       total: files.length,
@@ -121,87 +131,106 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
       failedFiles: [],
     });
 
-    const formData = new FormData();
-    const fileArray = Array.from(files);
+    const allUploadedFiles: { name: string; url: string; size: number; path?: string }[] = [];
+    const allErrors: string[] = [];
+    let folderUrl = "";
+
+    // Split files into batches
+    const batches: File[][] = [];
+    const pathBatches: string[][] = [];
     
-    // Check if this is a folder upload by looking for webkitRelativePath
-    const isFolderUpload = fileArray.some(f => (f as any).webkitRelativePath && (f as any).webkitRelativePath.includes('/'));
-    
-    // Edge function expects multiple "files" entries + optional "paths" for folder structure
-    fileArray.forEach((file) => {
-      formData.append("files", file);
-      
-      // If folder upload, include the relative path to preserve directory structure
+    for (let i = 0; i < fileArray.length; i += BATCH_SIZE) {
+      batches.push(fileArray.slice(i, i + BATCH_SIZE));
       if (isFolderUpload) {
-        const relativePath = (file as any).webkitRelativePath || file.name;
-        formData.append("paths", relativePath);
+        pathBatches.push(
+          fileArray.slice(i, i + BATCH_SIZE).map(f => (f as any).webkitRelativePath || f.name)
+        );
       }
-    });
-    
-    formData.append("folder", folderName);
-    
-    // Tell the backend whether to preserve folder structure
-    if (isFolderUpload) {
-      formData.append("preserveStructure", "true");
     }
 
-    try {
-      const { data, error } = await supabase.functions.invoke("upload-folder-to-r2", {
-        body: formData,
-      });
+    console.log(`Uploading ${fileArray.length} files in ${batches.length} batches of ${BATCH_SIZE}`);
 
-      if (error) {
-        console.error("Folder upload to R2 failed:", error);
-        console.error("Error details:", JSON.stringify(error, null, 2));
-        const errorMsg = error.message || data?.error || "Failed to upload folder to R2";
-        throw new Error(errorMsg);
-      }
+    // Upload each batch sequentially
+    for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
+      const batch = batches[batchIndex];
+      const paths = pathBatches[batchIndex] || [];
       
-      // Check if data contains an error field (edge function returned error in data)
-      if (data?.error) {
-        console.error("Edge function returned error:", data.error);
-        throw new Error(data.error);
+      setUploadProgress(prev => prev ? {
+        ...prev,
+        current: batchIndex * BATCH_SIZE,
+        currentFileName: `Batch ${batchIndex + 1}/${batches.length}: ${batch[0]?.name || 'uploading...'}`,
+      } : null);
+
+      const formData = new FormData();
+      batch.forEach((file, idx) => {
+        formData.append("files", file);
+        if (isFolderUpload && paths[idx]) {
+          formData.append("paths", paths[idx]);
+        }
+      });
+      
+      formData.append("folder", folderName);
+      formData.append("sharedFolderId", sharedFolderId); // Use same folder for all batches
+      
+      if (isFolderUpload) {
+        formData.append("preserveStructure", "true");
       }
 
-      const folderUrl: string | undefined = data?.folderUrl || data?.url;
-      const uploadedFiles = (data?.files as { name: string; url: string; size: number }[] | undefined) || [];
-      const errorMessages = (data?.errors as string[] | undefined) || [];
+      try {
+        const { data, error } = await supabase.functions.invoke("upload-folder-to-r2", {
+          body: formData,
+        });
 
-      const failedFiles = errorMessages.map((msg) => msg.split(":")[0] || msg);
-      const uploadedCount = uploadedFiles.length || Math.max(files.length - failedFiles.length, 0);
-      const failedCount = failedFiles.length;
+        if (error) {
+          console.error(`Batch ${batchIndex + 1} upload failed:`, error);
+          batch.forEach(f => allErrors.push(`${f.name}: ${error.message || 'Upload failed'}`));
+          continue;
+        }
+        
+        if (data?.error) {
+          console.error(`Batch ${batchIndex + 1} returned error:`, data.error);
+          batch.forEach(f => allErrors.push(`${f.name}: ${data.error}`));
+          continue;
+        }
 
-      // Mark progress as complete
-      setUploadProgress((prev) =>
-        prev
-          ? {
-              ...prev,
-              current: files.length,
-              currentFileName: "Complete!",
-              failedFiles,
-            }
-          : null,
-      );
-
-      // Clear progress after a short delay
-      setTimeout(() => setUploadProgress(null), 2000);
-
-      if (!folderUrl) {
-        throw new Error("Upload succeeded but no folderUrl returned from R2 function");
+        // Collect results
+        if (data?.files) {
+          allUploadedFiles.push(...data.files);
+        }
+        if (data?.errors) {
+          allErrors.push(...data.errors);
+        }
+        if (data?.folderUrl && !folderUrl) {
+          folderUrl = data.folderUrl;
+        }
+      } catch (err: any) {
+        console.error(`Batch ${batchIndex + 1} exception:`, err);
+        batch.forEach(f => allErrors.push(`${f.name}: ${err?.message || 'Network error'}`));
       }
-
-      return {
-        folderUrl,
-        folderId: (data?.IpfsHash as string | undefined) || (data?.basePath as string | undefined) || "",
-        uploadedCount,
-        failedCount,
-        failedFiles,
-      };
-    } catch (err) {
-      console.error("Folder upload failed:", err);
-      setTimeout(() => setUploadProgress(null), 2000);
-      throw err;
     }
+
+    // Mark progress as complete
+    setUploadProgress(prev => prev ? {
+      ...prev,
+      current: files.length,
+      currentFileName: "Complete!",
+      failedFiles: allErrors.map(msg => msg.split(":")[0] || msg),
+    } : null);
+
+    // Clear progress after a short delay
+    setTimeout(() => setUploadProgress(null), 2000);
+
+    if (!folderUrl && allUploadedFiles.length === 0) {
+      throw new Error("All uploads failed");
+    }
+
+    return {
+      folderUrl,
+      folderId: sharedFolderId,
+      uploadedCount: allUploadedFiles.length,
+      failedCount: allErrors.length,
+      failedFiles: allErrors.map(msg => msg.split(":")[0] || msg),
+    };
   };
 
   // Upload images (Step 1)
@@ -804,7 +833,7 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
 
         {/* Step 2: Metadata */}
         <div className={`space-y-4 p-4 rounded-lg border-2 transition-all ${
-          currentStep === 2 ? 'border-primary bg-primary/5' : metadataIpfsCID ? 'border-green-500/50 bg-green-500/5' : 'border-muted bg-muted/20 opacity-60'
+          metadataIpfsCID ? 'border-green-500/50 bg-green-500/5' : 'border-primary bg-primary/5'
         }`}>
           <div className="flex items-start gap-3">
             <div className="mt-1">
@@ -821,16 +850,7 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
                 </p>
               </div>
 
-              {currentStep < 2 && !metadataIpfsCID && (
-                <Alert>
-                  <Info className="h-4 w-4" />
-                  <AlertDescription className="text-sm">
-                    Complete Step 1 first to unlock metadata upload
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              {(currentStep === 2 || metadataIpfsCID) && !metadataIpfsCID && (
+              {!metadataIpfsCID && (
                 <>
                   <Alert className="bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
                     <Info className="h-4 w-4 text-blue-600" />
