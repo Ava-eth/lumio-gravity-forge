@@ -52,6 +52,7 @@ import { CollectionPriorityManager } from '@/components/admin/CollectionPriority
 import { CreatorPriorityManager } from '@/components/admin/CreatorPriorityManager';
 import { CollectionsPriorityManager } from '@/components/admin/CollectionsPriorityManager';
 import { HomepagePriorityManager } from '@/components/admin/HomepagePriorityManager';
+import { AdminNFTClaims } from '@/components/admin/AdminNFTClaims';
 
 type AdminView = 
   | 'dashboard'
@@ -65,6 +66,7 @@ type AdminView =
   | 'bootcamp'
   | 'claims'
   | 'lp-claims'
+  | 'nft-claims'
   | 'fees'
   | 'treasury'
   | 'users'
@@ -146,6 +148,7 @@ export default function Admin() {
     { id: 'bootcamp' as AdminView, label: 'Bootcamp', icon: GraduationCap },
     { id: 'claims' as AdminView, label: 'Reward Claims', icon: Coins },
     { id: 'lp-claims' as AdminView, label: 'LP Claims', icon: Diamond },
+    { id: 'nft-claims' as AdminView, label: 'NFT Holder Bonus', icon: Star },
     { id: 'fees' as AdminView, label: 'Platform Fees', icon: DollarSign },
     { id: 'treasury' as AdminView, label: 'Treasury', icon: Wallet },
     { id: 'users' as AdminView, label: 'Users & Admins', icon: Users },
@@ -297,6 +300,8 @@ export default function Admin() {
         return <AdminRewardClaims />;
       case 'lp-claims':
         return <AdminLPClaims />;
+      case 'nft-claims':
+        return <AdminNFTClaims />;
       case 'fees':
         return (
           <div className="space-y-6">
