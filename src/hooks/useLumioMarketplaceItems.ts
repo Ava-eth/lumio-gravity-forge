@@ -4,6 +4,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
+const DEBUG = import.meta.env.DEV && false;
+
 export interface LumioMarketplaceItem {
   id: string;
   contract_address: string;
@@ -54,7 +56,7 @@ export function useLumioCollectionMarketplaceItems(collectionAddress: string) {
   return useQuery({
     queryKey: ['lumio-marketplace-items', collectionAddress],
     queryFn: async () => {
-      console.log('🔵 Fetching Lumio marketplace items for:', collectionAddress);
+      DEBUG && console.log('🔵 Fetching Lumio marketplace items for:', collectionAddress);
       const { data, error } = await supabase
         .from('marketplace_items')
         .select('id, contract_address, token_id, price, listing_type, seller_wallet_address, is_active, transaction_hash, created_at, updated_at, auction_end_time, highest_bid, highest_bidder_wallet')
@@ -73,7 +75,7 @@ export function useLumioCollectionMarketplaceItems(collectionAddress: string) {
         price: String(item.price)
       })) as LumioMarketplaceItem[];
       
-      console.log(`✅ Found ${items.length} active Lumio listings:`, items.slice(0, 3));
+      DEBUG && console.log(`✅ Found ${items.length} active Lumio listings:`, items.slice(0, 3));
       return items;
     },
     enabled: !!collectionAddress,

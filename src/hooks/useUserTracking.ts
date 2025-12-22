@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useEffect } from 'react';
 
+const DEBUG = import.meta.env.DEV && false;
+
 export interface UserTrackingData {
   user_id: string;
   wallet_address: string;
@@ -69,7 +71,7 @@ export function useUserTracking({
       });
 
       if (error) {
-        console.error('Error fetching user tracking:', error);
+        DEBUG && console.error('Error fetching user tracking:', error);
         throw error;
       }
 
@@ -84,7 +86,7 @@ export function useUserTracking({
   useEffect(() => {
     if (!enabled) return;
 
-    console.log('🔴 Setting up real-time user tracking listener');
+    DEBUG && console.log('🔴 Setting up real-time user tracking listener');
 
     const channel = supabase
       .channel('user-tracking-realtime')
@@ -93,7 +95,7 @@ export function useUserTracking({
         schema: 'public',
         table: 'activities'
       }, async (payload) => {
-        console.log('🔴 New activity detected, refreshing tracking data:', payload);
+        DEBUG && console.log('🔴 New activity detected, refreshing tracking data:', payload);
         
         // Refresh the materialized view
         await supabase.rpc('refresh_user_tracking_analytics' as any);
@@ -106,7 +108,7 @@ export function useUserTracking({
         schema: 'public',
         table: 'user_contracts'
       }, async (payload) => {
-        console.log('🔴 New contract deployed, refreshing tracking data:', payload);
+        DEBUG && console.log('🔴 New contract deployed, refreshing tracking data:', payload);
         
         // Refresh the materialized view
         await supabase.rpc('refresh_user_tracking_analytics' as any);
@@ -117,7 +119,7 @@ export function useUserTracking({
       .subscribe();
 
     return () => {
-      console.log('🔴 Cleaning up user tracking listener');
+      DEBUG && console.log('🔴 Cleaning up user tracking listener');
       supabase.removeChannel(channel);
     };
   }, [enabled, refetch]);

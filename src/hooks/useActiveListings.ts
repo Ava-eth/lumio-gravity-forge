@@ -4,6 +4,8 @@ import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI, NFT_COLLECTION_FACTORY_C
 import { NFT_COLLECTION_ABI } from '@/config/contracts'
 import { resolveUrl } from '@/lib/ipfs-resolver';
 
+const DEBUG = import.meta.env.DEV && false;
+
 export interface ActiveListing {
   collection: string
   tokenId: bigint
@@ -52,12 +54,12 @@ export const useActiveListings = () => {
 
   useEffect(() => {
     const fetchActiveListings = async () => {
-      console.log('🔍 Starting marketplace listings fetch...')
-      console.log('📦 Collections from factory:', collections)
-      console.log('🌐 Public client ready:', !!publicClient)
+      DEBUG && console.log('🔍 Starting marketplace listings fetch...')
+      DEBUG && console.log('📦 Collections from factory:', collections)
+      DEBUG && console.log('🌐 Public client ready:', !!publicClient)
       
       if (!collections || !(collections as string[]).length || !publicClient) {
-        console.log('❌ Missing requirements - collections or client')
+        DEBUG && console.log('❌ Missing requirements - collections or client')
         setLoading(false)
         return
       }
@@ -68,7 +70,7 @@ export const useActiveListings = () => {
 
       try {
         for (const collection of collections as string[]) {
-          console.log(`🔎 Scanning collection: ${collection}`)
+          DEBUG && console.log(`🔎 Scanning collection: ${collection}`)
           
           // Get token counter to know how many NFTs exist
           let tokenCounter = 0n
@@ -80,16 +82,16 @@ export const useActiveListings = () => {
               functionName: 'tokenCounter',
             })
             tokenCounter = result as bigint
-            console.log(`📊 Collection ${collection} has ${tokenCounter} tokens`)
+            DEBUG && console.log(`📊 Collection ${collection} has ${tokenCounter} tokens`)
           } catch (err) {
-            console.log(`❌ No tokens minted in collection ${collection}`)
+            DEBUG && console.log(`❌ No tokens minted in collection ${collection}`)
             continue
           }
 
           // Check each token for active listings/auctions
           for (let tokenId = 0n; tokenId < tokenCounter; tokenId++) {
             try {
-              console.log(`🔍 Checking token #${tokenId} in ${collection}`)
+              DEBUG && console.log(`🔍 Checking token #${tokenId} in ${collection}`)
               
               // Verify NFT owner - should be marketplace if listed
               // @ts-ignore
@@ -100,9 +102,9 @@ export const useActiveListings = () => {
                 args: [tokenId],
               }) as string
 
-              console.log(`👤 Token #${tokenId} owner: ${nftOwner}`)
-              console.log(`🏪 Marketplace address: ${MARKETPLACE_CONTRACT_ADDRESS}`)
-              console.log(`✅ Is in escrow: ${nftOwner.toLowerCase() === MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()}`)
+              DEBUG && console.log(`👤 Token #${tokenId} owner: ${nftOwner}`)
+              DEBUG && console.log(`🏪 Marketplace address: ${MARKETPLACE_CONTRACT_ADDRESS}`)
+              DEBUG && console.log(`✅ Is in escrow: ${nftOwner.toLowerCase() === MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()}`)
 
               // Check for listing
               // @ts-ignore - wagmi type issue with readContract
@@ -115,7 +117,7 @@ export const useActiveListings = () => {
 
               const [listingCollection, listingTokenId, seller, price, active, isPrivate, allowedBuyer] = listingData as readonly [string, bigint, string, bigint, boolean, boolean, string]
 
-              console.log(`📋 Listing data for token #${tokenId}:`, {
+              DEBUG && console.log(`📋 Listing data for token #${tokenId}:`, {
                 seller,
                 price: price.toString(),
                 active,
@@ -125,7 +127,7 @@ export const useActiveListings = () => {
 
               // NFT must be in marketplace contract AND listing must be active
               if (active && nftOwner.toLowerCase() === MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()) {
-                console.log(`✅ Active listing found: ${collection} #${tokenId}`)
+                DEBUG && console.log(`✅ Active listing found: ${collection} #${tokenId}`)
                 
                 // Fetch metadata
                 try {
@@ -159,7 +161,7 @@ export const useActiveListings = () => {
                     metadata,
                   })
                 } catch (metaErr) {
-                  console.error(`⚠️ Error fetching metadata for ${collection} #${tokenId}:`, metaErr)
+                  DEBUG && console.error(`⚠️ Error fetching metadata for ${collection} #${tokenId}:`, metaErr)
                   allListings.push({
                     collection,
                     tokenId,
@@ -185,7 +187,7 @@ export const useActiveListings = () => {
 
               // NFT must be in marketplace contract AND auction must be active
               if (auctionActive && nftOwner.toLowerCase() === MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()) {
-                console.log(`🔨 Active auction found: ${collection} #${tokenId}`)
+                DEBUG && console.log(`🔨 Active auction found: ${collection} #${tokenId}`)
                 
                 // Fetch metadata
                 try {
@@ -222,7 +224,7 @@ export const useActiveListings = () => {
                     metadata,
                   })
                 } catch (metaErr) {
-                  console.error(`⚠️ Error fetching auction metadata for ${collection} #${tokenId}:`, metaErr)
+                  DEBUG && console.error(`⚠️ Error fetching auction metadata for ${collection} #${tokenId}:`, metaErr)
                   allAuctions.push({
                     collection,
                     tokenId,
@@ -243,12 +245,12 @@ export const useActiveListings = () => {
           }
         }
 
-        console.log(`📋 Found ${allListings.length} active listings`)
-        console.log(`🔨 Found ${allAuctions.length} active auctions`)
+        DEBUG && console.log(`📋 Found ${allListings.length} active listings`)
+        DEBUG && console.log(`🔨 Found ${allAuctions.length} active auctions`)
         setListings(allListings)
         setAuctions(allAuctions)
       } catch (error) {
-        console.error('❌ Error fetching active listings:', error)
+        DEBUG && console.error('❌ Error fetching active listings:', error)
       } finally {
         setLoading(false)
       }

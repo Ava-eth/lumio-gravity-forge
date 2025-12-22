@@ -5,6 +5,8 @@ import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 
+const DEBUG = import.meta.env.DEV && false;
+
 export default function AuthCallback() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -17,7 +19,7 @@ export default function AuthCallback() {
         // Retrieve wallet address from localStorage (already normalized to lowercase)
         const walletAddress = localStorage.getItem('discord_oauth_wallet');
         
-        console.log('🔍 Discord OAuth Callback - Wallet Address:', walletAddress);
+        DEBUG && console.log('🔍 Discord OAuth Callback - Wallet Address:', walletAddress);
         
         if (!walletAddress) {
           throw new Error('Wallet address not found. Please try connecting again from your profile.');
@@ -28,25 +30,25 @@ export default function AuthCallback() {
 
         const { data: { user }, error: userError } = await supabase.auth.getUser();
         
-        console.log('🔍 Discord OAuth Callback - User:', user);
-        console.log('🔍 Discord OAuth Callback - User Error:', userError);
+        DEBUG && console.log('🔍 Discord OAuth Callback - User:', user);
+        DEBUG && console.log('🔍 Discord OAuth Callback - User Error:', userError);
         
         if (userError) throw userError;
         if (!user) throw new Error('No user found');
 
         // Try to find Discord identity from the user or fetch identities explicitly
         let discordIdentity = user.identities?.find((identity) => identity.provider === 'discord');
-        console.log('🔍 Discord Identity from user.identities:', discordIdentity);
+        DEBUG && console.log('🔍 Discord Identity from user.identities:', discordIdentity);
         
         if (!discordIdentity) {
           const { data: identitiesData } = await supabase.auth.getUserIdentities();
-          console.log('🔍 Fetched identities data:', identitiesData);
+          DEBUG && console.log('🔍 Fetched identities data:', identitiesData);
           discordIdentity = identitiesData?.identities?.find((i) => i.provider === 'discord');
-          console.log('🔍 Discord Identity from getUserIdentities:', discordIdentity);
+          DEBUG && console.log('🔍 Discord Identity from getUserIdentities:', discordIdentity);
         }
 
         if (discordIdentity) {
-          console.log('🔍 Discord Identity Data:', discordIdentity.identity_data);
+          DEBUG && console.log('🔍 Discord Identity Data:', discordIdentity.identity_data);
           const di: any = discordIdentity.identity_data || {};
           const discordId = di?.id ?? di?.user_id ?? di?.sub ?? null;
 
@@ -59,9 +61,9 @@ export default function AuthCallback() {
               : baseName
             : 'Discord User';
 
-          console.log('🔍 Formatted Discord Username:', formattedUsername);
-          console.log('🔍 Discord ID:', discordId);
-          console.log('🔍 Updating wallet address:', walletAddress);
+          DEBUG && console.log('🔍 Formatted Discord Username:', formattedUsername);
+          DEBUG && console.log('🔍 Discord ID:', discordId);
+          DEBUG && console.log('🔍 Updating wallet address:', walletAddress);
 
           const { data: updatedRows, error: updateError } = await supabase
             .from('users')
@@ -73,8 +75,8 @@ export default function AuthCallback() {
             .eq('wallet_address', normalizedWallet)
             .select('id');
 
-          console.log('🔍 Update result - Rows:', updatedRows);
-          console.log('🔍 Update error:', updateError);
+          DEBUG && console.log('🔍 Update result - Rows:', updatedRows);
+          DEBUG && console.log('🔍 Update error:', updateError);
           
           if (updateError) throw updateError;
           if (!updatedRows || updatedRows.length === 0) {
@@ -98,7 +100,7 @@ export default function AuthCallback() {
           throw new Error('Discord identity not found');
         }
       } catch (error) {
-        console.error('Auth callback error:', error);
+        DEBUG && console.error('Auth callback error:', error);
         setStatus('error');
         toast.error(error instanceof Error ? error.message : 'Failed to connect Discord account');
         

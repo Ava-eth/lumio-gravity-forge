@@ -1,6 +1,8 @@
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
 
+const DEBUG = import.meta.env.DEV && false;
+
 export interface MarketplaceListing {
   collection: string;
   tokenId: bigint;
@@ -45,7 +47,7 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
           .eq('is_active', true);
 
         if (lumioError) {
-          console.error('❌ Error fetching Lumio marketplace_items:', lumioError);
+          DEBUG && console.error('❌ Error fetching Lumio marketplace_items:', lumioError);
         }
 
         // SECOND: Query external_marketplace_items for Open Market listings
@@ -56,7 +58,7 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
           .eq('is_active', true);
 
         if (externalError) {
-          console.error('❌ Error fetching external_marketplace_items:', externalError);
+          DEBUG && console.error('❌ Error fetching external_marketplace_items:', externalError);
         }
 
         // Collect all collection+tokenId pairs to batch fetch metadata
@@ -166,15 +168,15 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
               listId: item.list_id, // Include list_id for delisting
               metadata,
             });
-            console.log('Added listing with listId:', item.list_id);
+            DEBUG && console.log('Added listing with listId:', item.list_id);
           }
         }
 
-        console.log(`✅ Total: ${foundListings.length} user listings and ${foundAuctions.length} user auctions`);
+        DEBUG && console.log(`✅ Total: ${foundListings.length} user listings and ${foundAuctions.length} user auctions`);
         
         // Debug: Show which NFTs were found
         if (foundListings.length > 0) {
-          console.log('🔍 Found listings:', foundListings.map(l => ({
+          DEBUG && console.log('🔍 Found listings:', foundListings.map(l => ({
             collection: l.collection,
             tokenId: String(l.tokenId),
             seller: l.seller,
@@ -182,7 +184,7 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
           })));
         }
       } catch (error) {
-        console.error('Error fetching user marketplace listings:', error);
+        DEBUG && console.error('Error fetching user marketplace listings:', error);
       }
 
       return { listings: foundListings, auctions: foundAuctions };

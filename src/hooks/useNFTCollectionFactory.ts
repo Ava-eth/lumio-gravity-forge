@@ -6,6 +6,8 @@ import { gravityChain } from '@/config/wagmi';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 
+const DEBUG = import.meta.env.DEV && false;
+
 export interface CreateCollectionParams {
   name: string;
   symbol: string;
@@ -65,8 +67,8 @@ export const useNFTCollectionFactory = () => {
   const deployedContractAddress = useMemo(() => {
     if (!receipt?.logs || !isSuccess) return null;
     
-    console.log('🔍 Parsing receipt logs for CollectionDeployed event...');
-    console.log('Receipt logs count:', receipt.logs.length);
+    DEBUG && console.log('🔍 Parsing receipt logs for CollectionDeployed event...');
+    DEBUG && console.log('Receipt logs count:', receipt.logs.length);
     
     try {
       // Look for CollectionDeployed event in the transaction logs
@@ -77,7 +79,7 @@ export const useNFTCollectionFactory = () => {
             data: log.data,
             topics: log.topics,
           });
-          console.log('Decoded event:', (decoded as any).eventName);
+          DEBUG && console.log('Decoded event:', (decoded as any).eventName);
           return (decoded as any).eventName === 'CollectionDeployed';
         } catch (e) {
           // Not this event
@@ -92,16 +94,16 @@ export const useNFTCollectionFactory = () => {
           topics: contractDeployedEvent.topics,
         }) as any;
         
-        console.log('✅ CollectionDeployed event found!');
-        console.log('Decoded args:', decoded.args);
+        DEBUG && console.log('✅ CollectionDeployed event found!');
+        DEBUG && console.log('Decoded args:', decoded.args);
         
         // Return the collection address from the event args
         return decoded.args?.collection as string || null;
       } else {
-        console.log('⚠️ CollectionDeployed event not found in logs');
+        DEBUG && console.log('⚠️ CollectionDeployed event not found in logs');
       }
     } catch (error) {
-      console.error('Error extracting contract address:', error);
+      DEBUG && console.error('Error extracting contract address:', error);
     }
     
     return null;
@@ -123,7 +125,7 @@ export const useNFTCollectionFactory = () => {
           .maybeSingle();
         
         if (existing) {
-          console.log('📊 Deployment fee already tracked for tx:', hash);
+          DEBUG && console.log('📊 Deployment fee already tracked for tx:', hash);
           return;
         }
         
@@ -140,12 +142,12 @@ export const useNFTCollectionFactory = () => {
         });
         
         if (feeError) {
-          console.error('❌ Failed to record deployment fee:', feeError);
+          DEBUG && console.error('❌ Failed to record deployment fee:', feeError);
         } else {
-          console.log('📊 Deployment fee recorded:', feeAmount, 'G for collection:', deployedContractAddress);
+          DEBUG && console.log('📊 Deployment fee recorded:', feeAmount, 'G for collection:', deployedContractAddress);
         }
       } catch (error) {
-        console.error('❌ Error tracking deployment fee:', error);
+        DEBUG && console.error('❌ Error tracking deployment fee:', error);
       }
     };
     
@@ -177,7 +179,7 @@ export const useNFTCollectionFactory = () => {
         });
         return; // Stop here and let user click deploy again
       } catch (error) {
-        console.error('Failed to switch network:', error);
+        DEBUG && console.error('Failed to switch network:', error);
         toast({
           title: "Switch Failed",
           description: "Please manually switch to Gravity network in your wallet",
@@ -198,7 +200,7 @@ export const useNFTCollectionFactory = () => {
       // Total fee from contract readings or fallback
       const totalFee = TOTAL_DEPLOYMENT_FEE;
       
-      console.log('Creating collection with:', {
+      DEBUG && console.log('Creating collection with:', {
         factoryAddress: NFT_COLLECTION_FACTORY_CONFIG.address,
         params: {
           name: params.name,
@@ -234,7 +236,7 @@ export const useNFTCollectionFactory = () => {
         value: totalFee,
       };
       
-      console.log('Transaction config:', {
+      DEBUG && console.log('Transaction config:', {
         ...txConfig,
         value: txConfig.value.toString(),
         valueInG: formatEther(txConfig.value)
@@ -247,8 +249,8 @@ export const useNFTCollectionFactory = () => {
         description: `Deploying on Gravity chain. Fee: ${formatEther(totalFee)}G. Approve in wallet.`,
       });
     } catch (error: any) {
-      console.error('Collection creation error:', error);
-      console.error('Error details:', {
+      DEBUG && console.error('Collection creation error:', error);
+      DEBUG && console.error('Error details:', {
         message: error?.message,
         code: error?.code,
         data: error?.data,

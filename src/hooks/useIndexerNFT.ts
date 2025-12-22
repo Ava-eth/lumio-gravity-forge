@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { resolveUrl } from '@/lib/ipfs-resolver';
 
+const DEBUG = import.meta.env.DEV && false;
 const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
 export interface IndexerNFT {
@@ -23,7 +24,7 @@ export function useIndexerNFT(collectionAddress: string | undefined, tokenId: st
       if (!collectionAddress || !tokenId) return null;
 
       const url = `${INDEXER_BASE_URL}/nft/${collectionAddress}/${tokenId}`;
-      console.log(`🌐 Fetching NFT from Indexer API:`, url);
+      DEBUG && console.log(`🌐 Fetching NFT from Indexer API:`, url);
 
       const response = await fetch(url, {
         cache: 'no-cache',
@@ -37,7 +38,7 @@ export function useIndexerNFT(collectionAddress: string | undefined, tokenId: st
       const result = await response.json();
       const nft = result.success ? result.data : result;
 
-      console.log(`✅ Indexer API NFT result:`, nft);
+      DEBUG && console.log(`✅ Indexer API NFT result:`, nft);
 
       return {
         token_id: nft.token_id,

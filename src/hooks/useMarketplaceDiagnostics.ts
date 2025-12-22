@@ -1,6 +1,8 @@
 import { useReadContract } from 'wagmi';
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
 
+const DEBUG = import.meta.env.DEV && false;
+
 /**
  * Hook to diagnose marketplace fee configuration
  * Use this to check if platform fees are properly configured
@@ -41,7 +43,7 @@ export const useMarketplaceDiagnostics = () => {
  * Helper to log marketplace configuration to console
  */
 export const logMarketplaceConfig = (diagnostics: ReturnType<typeof useMarketplaceDiagnostics>) => {
-  console.log('🔍 MARKETPLACE DIAGNOSTICS:', {
+  DEBUG && console.log('🔍 MARKETPLACE DIAGNOSTICS:', {
     marketplaceFee: diagnostics.marketplaceFee,
     feePercentage: `${diagnostics.feePercentage}%`,
     treasury: diagnostics.treasury,

@@ -14,6 +14,8 @@ import { Loader2, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
 import { backfillTransferEvents, getCurrentBlockNumber, estimateBlocksForTimeRange, type BackfillProgress } from '@/services/transfer-backfill-service';
 import TheOpenMarketABI from '@/../artifacts/contracts/TheOpenMarket.sol/TheOpenMarket.json';
 
+const DEBUG = import.meta.env.DEV && false;
+
 export default function MarketplaceListenerDebug() {
   const publicClient = usePublicClient();
   const { 
@@ -46,7 +48,7 @@ export default function MarketplaceListenerDebug() {
     const timestamp = `[${new Date().toLocaleTimeString()}]`;
     const fullMessage = `${timestamp} ${message}`;
     setLogs(prev => [fullMessage, ...prev.slice(0, 19)]);
-    console.log(`[DEBUG PAGE] ${fullMessage}`); // Also log to browser console
+    DEBUG && console.log(`[DEBUG PAGE] ${fullMessage}`); // Also log to browser console
   };
 
   const clearLocalStorage = () => {
@@ -622,7 +624,7 @@ export default function MarketplaceListenerDebug() {
     } catch (error: any) {
       addLog(`❌ Error: ${error.message}`);
       addLog(`📋 Full error: ${JSON.stringify(error, null, 2)}`);
-      console.error('Scan error:', error);
+      DEBUG && console.error('Scan error:', error);
     } finally {
       setIsScanning(false);
       addLog('🏁 Scan completed');
@@ -700,7 +702,7 @@ export default function MarketplaceListenerDebug() {
       }
     } catch (error: any) {
       addLog(`❌ Error: ${error.message}`);
-      console.error('Manual sync error:', error);
+      DEBUG && console.error('Manual sync error:', error);
     } finally {
       setIsScanning(false);
     }

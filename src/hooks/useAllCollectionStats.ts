@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 import { useBlockchainCollectionStats } from './useBlockchainCollectionStats';
 import { useExternalCollections } from './useExternalCollectionStats';
 
+const DEBUG = import.meta.env.DEV && false;
+
 /**
  * Unified hook that combines:
  * 1. Lumio Factory collections (from useBlockchainCollectionStats)
@@ -13,12 +15,12 @@ export function useAllCollectionStats() {
   const { data: lumioCollections, isLoading: lumioLoading, error: lumioError } = useBlockchainCollectionStats();
   const { data: externalData, isLoading: externalLoading, error: externalError } = useExternalCollections(1, 100, false);
 
-  console.log('🔍 useAllCollectionStats called');
-  console.log('📊 Lumio collections:', lumioCollections?.length || 0, 'loading:', lumioLoading);
-  console.log('📊 External collections:', externalData?.collections?.length || 0, 'loading:', externalLoading);
+  DEBUG && console.log('🔍 useAllCollectionStats called');
+  DEBUG && console.log('📊 Lumio collections:', lumioCollections?.length || 0, 'loading:', lumioLoading);
+  DEBUG && console.log('📊 External collections:', externalData?.collections?.length || 0, 'loading:', externalLoading);
   
   if (externalError) {
-    console.error('❌ External collections error in useAllCollectionStats:', externalError);
+    DEBUG && console.error('❌ External collections error in useAllCollectionStats:', externalError);
   }
 
   const combined = useMemo(() => {

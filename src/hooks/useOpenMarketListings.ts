@@ -3,6 +3,8 @@ import { usePublicClient } from "wagmi";
 import { parseAbiItem } from "viem";
 import { OPEN_MARKET_CONFIG } from "@/config/contracts";
 
+const DEBUG = import.meta.env.DEV && false;
+
 interface Listing {
   listId: number;
   seller: string;
@@ -72,7 +74,7 @@ export function useOpenMarketListings() {
         const currentBlock = await publicClient.getBlockNumber();
         const fromBlock = 0n; // Fetch all listings from contract deployment
 
-        console.log("Fetching Open Market listings...");
+        DEBUG && console.log("Fetching Open Market listings...");
 
         // Fetch all Listed events
         const listedEvents = await publicClient.getLogs({
@@ -82,7 +84,7 @@ export function useOpenMarketListings() {
           toBlock: currentBlock,
         });
 
-        console.log("Found Listed events:", listedEvents.length);
+        DEBUG && console.log("Found Listed events:", listedEvents.length);
 
         // Fetch all Bought events
         const boughtEvents = await publicClient.getLogs({
@@ -92,7 +94,7 @@ export function useOpenMarketListings() {
           toBlock: currentBlock,
         });
 
-        console.log("Found Bought events:", boughtEvents.length);
+        DEBUG && console.log("Found Bought events:", boughtEvents.length);
 
         // Fetch all Canceled events
         const canceledEvents = await publicClient.getLogs({
@@ -102,7 +104,7 @@ export function useOpenMarketListings() {
           toBlock: currentBlock,
         });
 
-        console.log("Found Canceled events:", canceledEvents.length);
+        DEBUG && console.log("Found Canceled events:", canceledEvents.length);
 
         // Create sets of sold/canceled listIds
         const soldListIds = new Set(boughtEvents.map(e => e.args.listId?.toString()));
@@ -115,7 +117,7 @@ export function useOpenMarketListings() {
           functionName: "nextListId",
         } as any);
         
-        console.log("Next list ID:", nextListId.toString());
+        DEBUG && console.log("Next list ID:", nextListId.toString());
 
         const allListings: Listing[] = [];
         const now = Date.now();
@@ -164,10 +166,10 @@ export function useOpenMarketListings() {
                 name = metadata?.name;
                 image = metadata?.image;
               } catch (e) {
-                console.log("Failed to get token metadata:", e);
+                DEBUG && console.log("Failed to get token metadata:", e);
               }
             } catch (e) {
-              console.log("Failed to get collection name:", e);
+              DEBUG && console.log("Failed to get collection name:", e);
             }
 
             allListings.push({
@@ -188,19 +190,19 @@ export function useOpenMarketListings() {
               collectionName,
             });
           } catch (e) {
-            console.log(`Error reading listing ${i}:`, e);
+            DEBUG && console.log(`Error reading listing ${i}:`, e);
           }
         }
 
-        console.log("Total listings fetched:", allListings.length);
-        console.log("Active listings:", allListings.filter(l => l.isActive).length);
+        DEBUG && console.log("Total listings fetched:", allListings.length);
+        DEBUG && console.log("Active listings:", allListings.filter(l => l.isActive).length);
 
         if (isMounted) {
           setListings(allListings);
           setLoading(false);
         }
       } catch (err) {
-        console.error("Error fetching listings:", err);
+        DEBUG && console.error("Error fetching listings:", err);
         if (isMounted) {
           setError(err instanceof Error ? err.message : "Failed to fetch listings");
           setLoading(false);

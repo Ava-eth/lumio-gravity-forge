@@ -5,6 +5,8 @@ import { NFT_COLLECTION_ABI } from '@/config/contracts';
 import { useToast } from './use-toast';
 import { resolveUrl } from '@/lib/ipfs-resolver';
 
+const DEBUG = import.meta.env.DEV && false;
+
 export function useContractSync() {
   const { toast } = useToast();
   const [isSyncing, setIsSyncing] = useState(false);
@@ -170,7 +172,7 @@ export function useContractSync() {
               }
             }
           } catch (metadataError) {
-            console.log(`No metadata for token ${tokenId}, using defaults`);
+            DEBUG && console.log(`No metadata for token ${tokenId}, using defaults`);
           }
 
           // Insert/upsert NFT into nft_metadata

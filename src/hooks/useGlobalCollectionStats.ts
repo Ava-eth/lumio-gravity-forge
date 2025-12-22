@@ -15,6 +15,8 @@ import { parseAbiItem } from 'viem';
 import { supabase } from '@/integrations/supabase/client';
 import { MARKETPLACE_CONTRACT_ADDRESS } from '@/config/contracts';
 
+const DEBUG = import.meta.env.DEV && false;
+
 interface GlobalSyncStatus {
   isSyncing: boolean;
   salesSynced: number;
@@ -36,7 +38,7 @@ export function useGlobalCollectionStats() {
     const lastSyncKey = 'global_collection_stats_sync';
     const lastSync = localStorage.getItem(lastSyncKey);
     if (lastSync && Date.now() - parseInt(lastSync) < 60 * 60 * 1000) {
-      console.log('⏭️ Skipping global stats sync - recent sync found');
+      DEBUG && console.log('⏭️ Skipping global stats sync - recent sync found');
       return;
     }
 
@@ -46,13 +48,13 @@ export function useGlobalCollectionStats() {
       if (!isMounted) return;
 
       setSyncStatus({ isSyncing: true, salesSynced: 0, error: null });
-      console.log('📊 Starting global collection statistics sync...');
+      DEBUG && console.log('📊 Starting global collection statistics sync...');
 
       try {
         const latestBlock = await client.getBlockNumber();
         const fromBlock = latestBlock - 100000n; // Last ~100k blocks
 
-        console.log(`📈 Fetching NFTSold events from block ${fromBlock} to ${latestBlock}`);
+        DEBUG && console.log(`📈 Fetching NFTSold events from block ${fromBlock} to ${latestBlock}`);
 
         // Fetch ALL sales events (not filtered by user)
         const soldEvents = await client.getLogs({
@@ -62,7 +64,7 @@ export function useGlobalCollectionStats() {
           toBlock: 'latest',
         });
 
-        console.log(`📋 Found ${soldEvents.length} sale events`);
+        DEBUG && console.log(`📋 Found ${soldEvents.length} sale events`);
 
         if (!isMounted || soldEvents.length === 0) {
           if (isMounted) {
@@ -145,7 +147,7 @@ export function useGlobalCollectionStats() {
 
         // Batch insert with deduplication
         if (activitiesToInsert.length > 0) {
-          console.log(`💾 Inserting ${activitiesToInsert.length} sale/purchase activities...`);
+          DEBUG && console.log(`💾 Inserting ${activitiesToInsert.length} sale/purchase activities...`);
 
           const chunkSize = 100;
           let insertedCount = 0;
@@ -161,13 +163,13 @@ export function useGlobalCollectionStats() {
               });
 
             if (error && error.code !== '23505') {
-              console.error('Error inserting activities chunk:', error);
+              DEBUG && console.error('Error inserting activities chunk:', error);
             } else {
               insertedCount += chunk.length;
             }
           }
 
-          console.log(`✅ Collection stats sync complete: ${insertedCount} activities processed`);
+          DEBUG && console.log(`✅ Collection stats sync complete: ${insertedCount} activities processed`);
 
           if (isMounted) {
             setSyncStatus({
@@ -177,34 +179,34 @@ export function useGlobalCollectionStats() {
             });
           }
         } else {
-          console.log('ℹ️ No new sale activities to sync');
+          DEBUG && console.log('ℹ️ No new sale activities to sync');
           if (isMounted) {
             setSyncStatus({ isSyncing: false, salesSynced: 0, error: null });
           }
         }
 
         // Cache floor prices for trend tracking
-        console.log('💾 Caching floor prices...');
+        DEBUG && console.log('💾 Caching floor prices...');
         const { error: cacheError } = await supabase.rpc('cache_floor_prices');
         if (cacheError) {
-          console.error('Error caching floor prices:', cacheError);
+          DEBUG && console.error('Error caching floor prices:', cacheError);
         } else {
-          console.log('✅ Floor prices cached');
+          DEBUG && console.log('✅ Floor prices cached');
         }
 
         // Mark sync as complete
         localStorage.setItem(lastSyncKey, Date.now().toString());
 
         // Trigger collection statistics refresh
-        console.log('🔄 Refreshing collection statistics...');
+        DEBUG && console.log('🔄 Refreshing collection statistics...');
         const { error: statsError } = await supabase.rpc('get_collection_statistics');
         if (statsError) {
-          console.error('Error refreshing collection statistics:', statsError);
+          DEBUG && console.error('Error refreshing collection statistics:', statsError);
         } else {
-          console.log('✅ Collection statistics refreshed');
+          DEBUG && console.log('✅ Collection statistics refreshed');
         }
       } catch (error: any) {
-        console.error('❌ Global collection stats sync failed:', error);
+        DEBUG && console.error('❌ Global collection stats sync failed:', error);
         if (isMounted) {
           setSyncStatus({
             isSyncing: false,

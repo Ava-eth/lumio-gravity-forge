@@ -8,6 +8,8 @@ import { OPEN_MARKET_CONFIG } from '@/config/contracts';
 import { gravityChain } from '@/config/wagmi';
 import { supabase } from '@/integrations/supabase/client';
 
+const DEBUG = import.meta.env.DEV && false;
+
 /**
  * Hook for Open Marketplace contract (TheOpenMarket - for external/public NFT collections)
  * - Platform Fee: 5% (on sales, bids, and auctions)
@@ -56,7 +58,7 @@ export function useOpenMarketplace() {
       const payToken = '0x0000000000000000000000000000000000000000';
       const amount = BigInt(1);
 
-      console.log('Listing on Open Marketplace:', {
+      DEBUG && console.log('Listing on Open Marketplace:', {
         nftAddress,
         tokenId: tokenId.toString(),
         payToken,
@@ -86,7 +88,7 @@ export function useOpenMarketplace() {
 
       return hash;
     } catch (error: any) {
-      console.error('Error listing NFT:', error);
+      DEBUG && console.error('Error listing NFT:', error);
       toast({
         title: 'Listing Failed',
         description: error.message || 'Failed to list NFT',
@@ -104,7 +106,7 @@ export function useOpenMarketplace() {
    */
   const buyItem = async (listId: bigint, amount: bigint, totalPrice: bigint) => {
     try {
-      console.log('Buying from Open Marketplace:', {
+      DEBUG && console.log('Buying from Open Marketplace:', {
         listId: listId.toString(),
         amount: amount.toString(),
         totalPrice: totalPrice.toString()
@@ -128,11 +130,11 @@ export function useOpenMarketplace() {
       });
 
       // Activity recording disabled - database tables not available
-      console.log('✅ Open Market purchase completed');
+      DEBUG && console.log('✅ Open Market purchase completed');
 
       return hash;
     } catch (error: any) {
-      console.error('Error buying NFT:', error);
+      DEBUG && console.error('Error buying NFT:', error);
       toast({
         title: 'Purchase Failed',
         description: error.message || 'Failed to buy NFT',
@@ -154,7 +156,7 @@ export function useOpenMarketplace() {
     try {
       const duration = BigInt(durationDays * 24 * 60 * 60); // Convert days to seconds
 
-      console.log('Making offer on Open Marketplace:', {
+      DEBUG && console.log('Making offer on Open Marketplace:', {
         listId: listId.toString(),
         payToken,
         offerAmount: offerAmount.toString(),
@@ -175,7 +177,7 @@ export function useOpenMarketplace() {
       setTxHash(hash);
 
       // Activity recording disabled - database tables not available
-      console.log('✅ Open Market offer made');
+      DEBUG && console.log('✅ Open Market offer made');
 
       toast({
         title: 'Making Offer',
@@ -184,7 +186,7 @@ export function useOpenMarketplace() {
 
       return hash;
     } catch (error: any) {
-      console.error('Error making offer:', error);
+      DEBUG && console.error('Error making offer:', error);
       toast({
         title: 'Offer Failed',
         description: error.message || 'Failed to make offer',
@@ -201,7 +203,7 @@ export function useOpenMarketplace() {
    */
   const acceptOffer = async (listId: bigint, offerId: bigint) => {
     try {
-      console.log('Accepting offer on Open Marketplace:', {
+      DEBUG && console.log('Accepting offer on Open Marketplace:', {
         listId: listId.toString(),
         offerId: offerId.toString()
       });
@@ -218,7 +220,7 @@ export function useOpenMarketplace() {
       setTxHash(hash);
 
       // Activity recording disabled - database tables not available
-      console.log('✅ Open Market offer accepted');
+      DEBUG && console.log('✅ Open Market offer accepted');
 
       toast({
         title: 'Accepting Offer',
@@ -227,7 +229,7 @@ export function useOpenMarketplace() {
 
       return hash;
     } catch (error: any) {
-      console.error('Error accepting offer:', error);
+      DEBUG && console.error('Error accepting offer:', error);
       toast({
         title: 'Accept Failed',
         description: error.message || 'Failed to accept offer',
@@ -250,7 +252,7 @@ export function useOpenMarketplace() {
     let tokenId: bigint | null = null;
 
     try {
-      console.log('Canceling listing on Open Marketplace:', {
+      DEBUG && console.log('Canceling listing on Open Marketplace:', {
         listId: listId.toString(),
         address: OPEN_MARKET_CONFIG.address,
         sender: address
@@ -277,12 +279,12 @@ export function useOpenMarketplace() {
         if (seller && seller !== '0x0000000000000000000000000000000000000000') {
           collectionAddress = token;
           tokenId = listingTokenId;
-          console.log('Read listing before cancel:', { collectionAddress, tokenId: tokenId?.toString() });
+          DEBUG && console.log('Read listing before cancel:', { collectionAddress, tokenId: tokenId?.toString() });
         } else {
-          console.warn('Listing not found or already deleted');
+          DEBUG && console.warn('Listing not found or already deleted');
         }
       } catch (readError) {
-        console.warn('Could not read listing before cancel:', readError);
+        DEBUG && console.warn('Could not read listing before cancel:', readError);
       }
 
       // Execute contract cancellation
@@ -315,7 +317,7 @@ export function useOpenMarketplace() {
             .eq('is_active', true)
             .select();
           
-          console.log('Database update by collection+tokenId:', updateResult);
+          DEBUG && console.log('Database update by collection+tokenId:', updateResult);
         } else {
           // Fallback: Update by list_id only
           updateResult = await supabase
@@ -328,18 +330,18 @@ export function useOpenMarketplace() {
             .eq('is_active', true)
             .select();
           
-          console.log('Database update by list_id:', updateResult);
+          DEBUG && console.log('Database update by list_id:', updateResult);
         }
 
         if (updateResult.error) {
-          console.error('Database update error:', updateResult.error);
+          DEBUG && console.error('Database update error:', updateResult.error);
         } else if (!updateResult.data?.length) {
-          console.warn('Database update returned no rows - RLS may have blocked or listing not found');
+          DEBUG && console.warn('Database update returned no rows - RLS may have blocked or listing not found');
         } else {
-          console.log('Database updated successfully:', updateResult.data);
+          DEBUG && console.log('Database updated successfully:', updateResult.data);
         }
       } catch (dbError) {
-        console.error('Failed to update database:', dbError);
+        DEBUG && console.error('Failed to update database:', dbError);
         // Don't throw - contract cancellation succeeded
       }
 
@@ -359,8 +361,8 @@ export function useOpenMarketplace() {
 
       return hash;
     } catch (error: any) {
-      console.error('Error canceling listing:', error);
-      console.error('Error details:', {
+      DEBUG && console.error('Error canceling listing:', error);
+      DEBUG && console.error('Error details:', {
         message: error.message,
         code: error.code,
         data: error.data,
@@ -412,7 +414,7 @@ export function useOpenMarketplace() {
       const payToken = '0x0000000000000000000000000000000000000000'; // Native G token
       const amount = BigInt(1); // For ERC721, always 1
 
-      console.log('Creating auction on Open Marketplace:', {
+      DEBUG && console.log('Creating auction on Open Marketplace:', {
         nftAddress,
         tokenId: tokenId.toString(),
         payToken,
@@ -508,7 +510,7 @@ export function useOpenMarketplace() {
 
       return hash;
     } catch (error: any) {
-      console.error('Error creating auction:', error);
+      DEBUG && console.error('Error creating auction:', error);
       toast({
         title: 'Auction Creation Failed',
         description: error.message || 'Failed to create auction',
@@ -525,7 +527,7 @@ export function useOpenMarketplace() {
    */
   const placeBid = async (auctionId: bigint, bidAmountInWei: bigint) => {
     try {
-      console.log('Placing bid on Open Marketplace auction:', {
+      DEBUG && console.log('Placing bid on Open Marketplace auction:', {
         auctionId: auctionId.toString(),
         bidAmount: bidAmountInWei.toString()
       });
@@ -543,7 +545,7 @@ export function useOpenMarketplace() {
       setTxHash(hash);
 
       // Activity recording disabled - database tables not available
-      console.log('✅ Open Market bid placed');
+      DEBUG && console.log('✅ Open Market bid placed');
 
       toast({
         title: 'Placing Bid',
@@ -552,7 +554,7 @@ export function useOpenMarketplace() {
 
       return hash;
     } catch (error: any) {
-      console.error('Error placing bid:', error);
+      DEBUG && console.error('Error placing bid:', error);
       toast({
         title: 'Bid Failed',
         description: error.message || 'Failed to place bid',
@@ -568,7 +570,7 @@ export function useOpenMarketplace() {
    */
   const endAuction = async (auctionId: bigint) => {
     try {
-      console.log('Ending auction on Open Marketplace:', {
+      DEBUG && console.log('Ending auction on Open Marketplace:', {
         auctionId: auctionId.toString()
       });
 
@@ -590,7 +592,7 @@ export function useOpenMarketplace() {
 
       return hash;
     } catch (error: any) {
-      console.error('Error ending auction:', error);
+      DEBUG && console.error('Error ending auction:', error);
       toast({
         title: 'End Auction Failed',
         description: error.message || 'Failed to end auction',
@@ -606,7 +608,7 @@ export function useOpenMarketplace() {
    */
   const cancelAuction = async (auctionId: bigint) => {
     try {
-      console.log('Canceling auction on Open Marketplace:', {
+      DEBUG && console.log('Canceling auction on Open Marketplace:', {
         auctionId: auctionId.toString()
       });
 
@@ -628,7 +630,7 @@ export function useOpenMarketplace() {
 
       return hash;
     } catch (error: any) {
-      console.error('Error canceling auction:', error);
+      DEBUG && console.error('Error canceling auction:', error);
       toast({
         title: 'Cancel Auction Failed',
         description: error.message || 'Failed to cancel auction',

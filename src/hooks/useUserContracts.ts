@@ -6,6 +6,8 @@ import { createPublicClient, http } from 'viem';
 import { gravityChain } from '@/config/wagmi';
 import { NFT_COLLECTION_ABI } from '@/config/contracts';
 
+const DEBUG = import.meta.env.DEV && false;
+
 export interface UserContract {
   contract_id: string;
   contract_address: string;
@@ -40,17 +42,17 @@ export function useUserContracts() {
     queryFn: async () => {
       if (!address) return [];
       
-      console.log('useUserContracts: Fetching contracts for address:', address);
+      DEBUG && console.log('useUserContracts: Fetching contracts for address:', address);
       
       const { data, error } = await supabase
         .rpc('get_user_contracts_with_stats', { user_wallet: address });
       
       if (error) {
-        console.error('useUserContracts: Error fetching contracts:', error);
+        DEBUG && console.error('useUserContracts: Error fetching contracts:', error);
         throw error;
       }
       
-      console.log('useUserContracts: Fetched contracts:', data);
+      DEBUG && console.log('useUserContracts: Fetched contracts:', data);
       
       // Create public client to read token counters from blockchain
       const publicClient = createPublicClient({
@@ -70,7 +72,7 @@ export function useUserContracts() {
           
           // Skip invalid addresses
           if (!isValidAddress(contract.contract_address)) {
-            console.warn(`Skipping invalid contract address: ${contract.contract_address}`);
+            DEBUG && console.warn(`Skipping invalid contract address: ${contract.contract_address}`);
             return {
               ...contract,
               total_minted: totalMinted
@@ -85,7 +87,7 @@ export function useUserContracts() {
             } as any);
             totalMinted = Number(tokenCounter);
           } catch (err) {
-            console.error(`Failed to read tokenCounter for ${contract.contract_address}:`, err);
+            DEBUG && console.error(`Failed to read tokenCounter for ${contract.contract_address}:`, err);
           }
           
           return {

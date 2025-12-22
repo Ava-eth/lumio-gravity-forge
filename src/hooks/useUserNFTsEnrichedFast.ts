@@ -12,6 +12,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
+const DEBUG = import.meta.env.DEV && false;
+
 export interface EnrichedNFTFast {
   id: string;
   collection_address: string;
@@ -49,7 +51,7 @@ export const useUserNFTsEnrichedFast = (walletAddress: string | undefined) => {
     queryFn: async () => {
       if (!walletAddress) return [];
 
-      console.log(`⚡ Fast query: Fetching enriched NFTs for ${walletAddress}`);
+      DEBUG && console.log(`⚡ Fast query: Fetching enriched NFTs for ${walletAddress}`);
 
       // Query the optimized view - single database query with all data
       const { data, error } = await supabase
@@ -59,11 +61,11 @@ export const useUserNFTsEnrichedFast = (walletAddress: string | undefined) => {
         .order('created_at', { ascending: false });
 
       if (error) {
-        console.error('❌ Error fetching enriched NFTs:', error);
+        DEBUG && console.error('❌ Error fetching enriched NFTs:', error);
         throw error;
       }
 
-      console.log(`✅ Fast query complete: ${data?.length || 0} NFTs with marketplace data`);
+      DEBUG && console.log(`✅ Fast query complete: ${data?.length || 0} NFTs with marketplace data`);
 
       // Transform to match expected format
       const enrichedNFTs: EnrichedNFTFast[] = (data || []).map((nft: any) => ({
@@ -82,7 +84,7 @@ export const useUserNFTsEnrichedFast = (walletAddress: string | undefined) => {
       }));
 
       const listedCount = enrichedNFTs.filter(nft => nft.has_active_listing).length;
-      console.log(`📊 Fast stats: ${enrichedNFTs.length} total, ${listedCount} listed/auctioned`);
+      DEBUG && console.log(`📊 Fast stats: ${enrichedNFTs.length} total, ${listedCount} listed/auctioned`);
 
       return enrichedNFTs;
     },

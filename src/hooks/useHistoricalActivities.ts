@@ -22,6 +22,8 @@ import {
   NFT_COLLECTION_FACTORY_CONFIG 
 } from '@/config/contracts';
 
+const DEBUG = import.meta.env.DEV && false;
+
 interface SyncStatus {
   isSyncing: boolean;
   lastSyncedBlock: bigint | null;
@@ -43,7 +45,7 @@ export function useHistoricalActivities(walletAddress?: string) {
     const lastSyncKey = `historical_sync_${walletAddress}`;
     const lastSync = localStorage.getItem(lastSyncKey);
     if (lastSync && Date.now() - parseInt(lastSync) < 5 * 60 * 1000) {
-      console.log('⏭️ Skipping historical sync - recent sync found');
+      DEBUG && console.log('⏭️ Skipping historical sync - recent sync found');
       return;
     }
 
@@ -53,13 +55,13 @@ export function useHistoricalActivities(walletAddress?: string) {
       if (!isMounted) return;
 
       setSyncStatus({ isSyncing: true, lastSyncedBlock: null, error: null });
-      console.log('📜 Starting historical activity sync for:', walletAddress);
+      DEBUG && console.log('📜 Starting historical activity sync for:', walletAddress);
 
       try {
         const latestBlock = await client.getBlockNumber();
         const fromBlock = latestBlock - 100000n; // Last ~100k blocks (~7-10 days on most chains)
 
-        console.log(`📊 Scanning blocks ${fromBlock} to ${latestBlock} (~${Number(latestBlock - fromBlock).toLocaleString()} blocks)`);
+        DEBUG && console.log(`📊 Scanning blocks ${fromBlock} to ${latestBlock} (~${Number(latestBlock - fromBlock).toLocaleString()} blocks)`);
 
         // Fetch all marketplace events in parallel
         // V2 Marketplace event signatures (different from V1)
@@ -172,7 +174,7 @@ export function useHistoricalActivities(walletAddress?: string) {
           log.args.winner?.toLowerCase() === walletAddress.toLowerCase()
         );
 
-        console.log(`📋 Found events: ${relevantListedEvents.length} listings, ${relevantSoldEvents.length} sales, ${delistedEvents.length} delistings, ${relevantOffersMadeEvents.length} offers, ${relevantAuctionCreatedEvents.length} auctions, ${collectionDeployedEvents.length} deployments`);
+        DEBUG && console.log(`📋 Found events: ${relevantListedEvents.length} listings, ${relevantSoldEvents.length} sales, ${delistedEvents.length} delistings, ${relevantOffersMadeEvents.length} offers, ${relevantAuctionCreatedEvents.length} auctions, ${collectionDeployedEvents.length} deployments`);
 
         // Get user_id for this wallet (auto-create if doesn't exist)
         let userId: string | null = null;
@@ -187,7 +189,7 @@ export function useHistoricalActivities(walletAddress?: string) {
           userId = userData.id;
         } else {
           // Auto-create user profile
-          console.log('📝 Creating user profile for historical sync...');
+          DEBUG && console.log('📝 Creating user profile for historical sync...');
           const displayName = `User ${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}`;
           const { data: newUser, error: createError } = await supabase
             .from('users')
@@ -204,7 +206,7 @@ export function useHistoricalActivities(walletAddress?: string) {
             .single();
           
           if (createError || !newUser?.id) {
-            console.warn('⚠️ Could not create user profile, activities will not be recorded');
+            DEBUG && console.warn('⚠️ Could not create user profile, activities will not be recorded');
             return;
           }
           userId = newUser.id;
@@ -280,7 +282,7 @@ export function useHistoricalActivities(walletAddress?: string) {
 
         // Batch insert with duplicate checking
         if (activitiesToInsert.length > 0) {
-          console.log(`💾 Inserting ${activitiesToInsert.length} activities...`);
+          DEBUG && console.log(`💾 Inserting ${activitiesToInsert.length} activities...`);
 
           // Split into chunks of 100 to avoid payload limits
           const chunkSize = 100;
@@ -314,14 +316,14 @@ export function useHistoricalActivities(walletAddress?: string) {
                 .insert(activity);
 
               if (error && error.code !== '23505') {
-                console.error('Error inserting activity:', error);
+                DEBUG && console.error('Error inserting activity:', error);
               }
             }
           }
 
-          console.log('✅ Historical activities synced successfully');
+          DEBUG && console.log('✅ Historical activities synced successfully');
         } else {
-          console.log('ℹ️ No new activities to sync');
+          DEBUG && console.log('ℹ️ No new activities to sync');
         }
 
         // Mark sync as complete
@@ -335,7 +337,7 @@ export function useHistoricalActivities(walletAddress?: string) {
           });
         }
       } catch (error: any) {
-        console.error('❌ Historical activity sync failed:', error);
+        DEBUG && console.error('❌ Historical activity sync failed:', error);
         if (isMounted) {
           setSyncStatus({
             isSyncing: false,

@@ -1,6 +1,7 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useReadContract, usePublicClient, useWriteContract } from "wagmi";
+import { debug } from "@/lib/debug";
 import { useQuery } from "@tanstack/react-query";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
@@ -37,6 +38,8 @@ import { CollectionVerificationStatus } from "@/components/marketplace/Collectio
 import { useExternalNFTMarketplaceListing } from "@/hooks/useExternalMarketplaceItems";
 import { extractRarityData } from "@/lib/rarity-utils";
 import { useIndexerNFT } from "@/hooks/useIndexerNFT";
+
+const DEBUG = import.meta.env.DEV && false;
 
 const NFT_COLLECTION_ABI = [
   {
@@ -138,7 +141,7 @@ export default function NFTProfile() {
               listingTokenId?.toString() === tokenId &&
               pricePerUnit > 0n &&
               seller !== '0x0000000000000000000000000000000000000000') {
-            console.log('Found matching listId from blockchain:', i);
+            DEBUG && console.log('Found matching listId from blockchain:', i);
             return BigInt(i);
           }
         } catch (err) {
@@ -224,7 +227,6 @@ export default function NFTProfile() {
       // Return minimum floor from both sources
       if (prices.length > 0) {
         const floor = Math.min(...prices);
-        console.log('NFTProfile - Floor from active listings:', floor);
         return floor;
       }
       
@@ -237,7 +239,6 @@ export default function NFTProfile() {
         .limit(1);
       
       if (cacheData && cacheData.length > 0 && cacheData[0].floor_price) {
-        console.log('NFTProfile - Floor from cache:', cacheData[0].floor_price);
         return Number(cacheData[0].floor_price);
       }
       
@@ -258,17 +259,6 @@ export default function NFTProfile() {
   const floorPrice = onChainFloorFormatted !== null 
     ? (onChainFloorFormatted > 0 ? onChainFloorFormatted : null)
     : dbFloorPrice;
-  
-  console.log("NFTProfile - collectionAddress:", collectionAddress);
-  console.log("NFTProfile - onChainFloorPrice (raw):", onChainFloorPrice?.toString());
-  console.log("NFTProfile - onChainFloorFormatted:", onChainFloorFormatted);
-  console.log("NFTProfile - dbFloorPrice:", dbFloorPrice);
-  console.log("NFTProfile - floorPrice (final):", floorPrice);
-  console.log("NFTProfile - isLumioCollection:", isLumioCollection);
-  console.log("NFTProfile - externalMarketplaceListing:", externalMarketplaceListing);
-  console.log("NFTProfile - currentOpenMarketListing:", currentOpenMarketListing);
-  console.log("NFTProfile - openMarketListId:", openMarketListId?.toString());
-  console.log("NFTProfile - isLoadingDbListing:", isLoadingDbListing);
   
   const { writeContractAsync } = useWriteContract();
 
@@ -304,13 +294,6 @@ export default function NFTProfile() {
   const actualOwner = currentOpenMarketListing?.seller 
     ? currentOpenMarketListing.seller 
     : (isListed && listing?.seller ? listing.seller : owner);
-  
-  console.log("NFTProfile - owner (from blockchain):", owner);
-  console.log("NFTProfile - isListed:", isListed);
-  console.log("NFTProfile - listing seller:", listing?.seller);
-  console.log("NFTProfile - currentOpenMarketListing seller:", currentOpenMarketListing?.seller);
-  console.log("NFTProfile - actualOwner:", actualOwner);
-  console.log("NFTProfile - connected address:", address);
 
   // Like and view functionality - use actual owner
   const {
@@ -331,8 +314,6 @@ export default function NFTProfile() {
 
     // ⚡ FAST PATH: Use Indexer API data if available (external collections only)
     if (indexerNFT && !isLumioCollection) {
-      console.log(`✅ Using Indexer API data (fast path):`, indexerNFT);
-      
       setMetadata({
         name: indexerNFT.name || `Token #${tokenId}`,
         description: indexerNFT.description || '',
@@ -341,17 +322,11 @@ export default function NFTProfile() {
       });
       
       setOwner(indexerNFT.owner_address || '');
-      
-      // Successfully loaded from indexer - no need to show toast to users
-      console.log('✅ NFT data loaded instantly from indexer API');
-      
       return; // Skip blockchain fetching entirely
     }
 
     const fetchNFTData = async () => {
       try {
-        console.log(`🔍 Fetching NFT data for ${collectionAddress}/${tokenId}`);
-        
         // Get tokenURI from contract via RPC
         const tokenURI = (await publicClient.readContract({
           address: collectionAddress as `0x${string}`,
@@ -359,8 +334,6 @@ export default function NFTProfile() {
           functionName: "tokenURI",
           args: [BigInt(tokenId)],
         } as any)) as string;
-
-        console.log(`📄 TokenURI:`, tokenURI);
 
         if (!tokenURI) {
           throw new Error("Token URI is empty");
@@ -375,7 +348,6 @@ export default function NFTProfile() {
         };
 
         const metadataUrl = convertIpfsUrl(tokenURI);
-        console.log(`🌐 Fetching metadata from:`, metadataUrl);
 
         // Fetch metadata JSON
         const metadataResponse = await fetch(metadataUrl);
@@ -384,7 +356,6 @@ export default function NFTProfile() {
         }
 
         const metadataJson = await metadataResponse.json();
-        console.log(`✅ Metadata loaded:`, metadataJson);
 
         // Normalize attributes to always be an array
         let normalizedAttributes = [];
@@ -424,15 +395,10 @@ export default function NFTProfile() {
           functionName: "ownerOf",
           args: [BigInt(tokenId)],
         } as any)) as string;
-
-        console.log(`👤 Owner:`, currentOwner);
         setOwner(currentOwner);
 
       } catch (error: any) {
-        console.error("❌ Error fetching NFT data from blockchain:", error);
-        
         // FALLBACK: Try to load metadata from database
-        console.log("🔄 Attempting database fallback for metadata...");
         try {
           const { data: dbMetadata, error: dbError } = await supabase
             .from('nft_metadata')
@@ -444,8 +410,6 @@ export default function NFTProfile() {
           if (dbError || !dbMetadata) {
             throw new Error("No metadata found in database");
           }
-
-          console.log("✅ Loaded metadata from database:", dbMetadata);
 
           // Parse attributes if they're stored as JSON string
           let parsedAttributes = [];
@@ -476,23 +440,11 @@ export default function NFTProfile() {
             } as any)) as string;
             setOwner(currentOwner);
           } catch (ownerErr) {
-            console.warn("Could not fetch owner from blockchain, using database owner");
             setOwner(dbMetadata.owner_address || '');
           }
 
-          // Metadata loaded successfully from database - no need to show user a toast
-          console.log("✅ Metadata loaded from cached database");
-
         } catch (fallbackError: any) {
-          console.error("❌ Database fallback also failed:", fallbackError);
-          
-          // Log the error but don't show toast - the NFT may have already loaded via indexer
-          // or the loading spinner will remain visible if truly failed
-          if (error?.message?.includes('nonexistent token') || error?.message?.includes('invalid token')) {
-            console.error(`NFT Not Found: Token #${tokenId} does not exist in this collection`);
-          } else {
-            console.error('Could not load NFT from blockchain or database');
-          }
+          // NFT load failed - show loading spinner will remain
         }
       }
     };
@@ -593,7 +545,7 @@ export default function NFTProfile() {
       const platformFee = isLumioCollection ? 0.025 : 0.10;
       const listingFee = isLumioCollection ? 0 : 5;
       
-      console.log('📝 LISTING NFT:', {
+      DEBUG && console.log('📝 LISTING NFT:', {
         collectionType: isLumioCollection ? 'Lumio Factory' : 'External Collection',
         marketplace: isLumioCollection ? 'Main Marketplace' : 'Open Marketplace',
         priceInput: listingForm.price,
@@ -665,7 +617,7 @@ export default function NFTProfile() {
       // Reload page to show updated listing status
       window.location.reload();
     } catch (error: any) {
-      console.error("Error listing NFT:", error);
+      DEBUG && console.error("Error listing NFT:", error);
       setApprovalStep('idle');
       toast({
         title: "Error",
@@ -677,45 +629,28 @@ export default function NFTProfile() {
 
   const isOwner = address?.toLowerCase() === actualOwner?.toLowerCase();
   
-  // Calculate price from either marketplace (same logic as homepage)
+  // Calculate price from either marketplace
   let price = "0";
-  console.log('💰 Price calculation:', {
-    hasListing: !!listing,
-    listingPrice: listing?.price,
-    hasAuction: !!auction,
-    hasOpenMarketListing: !!currentOpenMarketListing,
-    pricePerUnit: currentOpenMarketListing?.pricePerUnit,
-    isLumioCollection,
-  });
   
   // For external collections, prioritize Open Market listing
   if (!isLumioCollection && currentOpenMarketListing && currentOpenMarketListing.pricePerUnit) {
     try {
-      console.log('💰 Raw pricePerUnit:', currentOpenMarketListing.pricePerUnit, typeof currentOpenMarketListing.pricePerUnit);
       price = formatEther(BigInt(currentOpenMarketListing.pricePerUnit));
-      console.log('💰 Using Open Market price:', price);
     } catch (e) {
-      console.error('Error formatting Open Market price:', e);
       price = "0";
     }
   } else if (listing && listing.price && listing.price > 0n) {
     price = formatEther(listing.price);
-    console.log('💰 Using Lumio listing price:', price);
   } else if (auction) {
     // V2 uses startingPrice instead of minBid
     price = formatEther(auction.startingPrice);
-    console.log('💰 Using auction startingPrice:', price);
   } else if (currentOpenMarketListing && currentOpenMarketListing.pricePerUnit) {
     // Fallback for Lumio collections listed on Open Market
     try {
       price = formatEther(BigInt(currentOpenMarketListing.pricePerUnit));
-      console.log('💰 Using Open Market price (fallback):', price);
     } catch (e) {
-      console.error('Error formatting Open Market price:', e);
       price = "0";
     }
-  } else {
-    console.log('💰 No price available - all conditions failed');
   }
 
   if (!metadata) {

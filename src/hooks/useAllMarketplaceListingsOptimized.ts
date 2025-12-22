@@ -11,6 +11,8 @@ import {
 import { useWallet } from '@/hooks/useWallet';
 import { toast } from 'sonner';
 
+const DEBUG = import.meta.env.DEV && false;
+
 export interface AllMarketplaceListing {
   collection: string;
   tokenId: bigint;
@@ -66,7 +68,7 @@ export const useAllMarketplaceListingsOptimized = () => {
           .order('token_id', { ascending: true });
         
         if (v2Error) {
-          console.error('Supabase V2 marketplace query error:', v2Error);
+          DEBUG && console.error('Supabase V2 marketplace query error:', v2Error);
         } else {
           v2MarketplaceNFTs = v2Data || [];
         }
@@ -79,12 +81,12 @@ export const useAllMarketplaceListingsOptimized = () => {
           .order('token_id', { ascending: true });
         
         if (v1Error) {
-          console.error('Supabase V1 marketplace query error:', v1Error);
+          DEBUG && console.error('Supabase V1 marketplace query error:', v1Error);
         } else {
           v1MarketplaceNFTs = v1Data || [];
         }
 
-        console.log(`📦 Marketplace NFTs: V1=${v1MarketplaceNFTs.length}, V2=${v2MarketplaceNFTs.length}`);
+        DEBUG && console.log(`📦 Marketplace NFTs: V1=${v1MarketplaceNFTs.length}, V2=${v2MarketplaceNFTs.length}`);
         
       } catch (e) {
         console.error('Supabase connection error:', e);
@@ -226,7 +228,7 @@ export const useAllMarketplaceListingsOptimized = () => {
         }
       }
 
-      console.log(`Marketplace query completed: ${activeListings.length} listings (V1+V2), ${activeAuctions.length} auctions (V2 only), ${successCount} successes, ${errorCount} errors`);
+      DEBUG && console.log(`Marketplace query completed: ${activeListings.length} listings (V1+V2), ${activeAuctions.length} auctions (V2 only), ${successCount} successes, ${errorCount} errors`);
       return { listings: activeListings, auctions: activeAuctions };
     },
     enabled: !!publicClient,

@@ -67,6 +67,8 @@ import { UserERC20Manager } from "@/components/contract/UserERC20Manager";
 import { nftCache } from "@/lib/indexeddb-cache";
 import { useNFTPortfolioValue } from "@/hooks/useNFTPortfolioValue";
 
+const DEBUG = import.meta.env.DEV && false;
+
 /* Types */
 interface NFTMetadata {
   name?: string | null;
@@ -167,16 +169,16 @@ export default function Profile() {
     queryFn: async () => {
       if (!targetAddress) return [];
 
-      console.log("Profile: Fetching contracts for address:", targetAddress);
+      DEBUG && console.log("Profile: Fetching contracts for address:", targetAddress);
 
       const { data, error } = await supabase.rpc("get_user_contracts_with_stats", { user_wallet: targetAddress });
 
       if (error) {
-        console.error("Profile: Error fetching contracts:", error);
+        DEBUG && console.error("Profile: Error fetching contracts:", error);
         throw error;
       }
 
-      console.log("Profile: Fetched contracts:", data);
+      DEBUG && console.log("Profile: Fetched contracts:", data);
       return data || [];
     },
     enabled: !!targetAddress,
@@ -193,11 +195,11 @@ export default function Profile() {
   // Log sync status
   useEffect(() => {
     if (historicalSyncStatus.isSyncing) {
-      console.log("🔄 Syncing historical activities...");
+      DEBUG && console.log("🔄 Syncing historical activities...");
     } else if (historicalSyncStatus.lastSyncedBlock) {
-      console.log(`✅ Historical sync complete up to block ${historicalSyncStatus.lastSyncedBlock}`);
+      DEBUG && console.log(`✅ Historical sync complete up to block ${historicalSyncStatus.lastSyncedBlock}`);
     } else if (historicalSyncStatus.error) {
-      console.error("❌ Historical sync error:", historicalSyncStatus.error);
+      DEBUG && console.error("❌ Historical sync error:", historicalSyncStatus.error);
     }
   }, [historicalSyncStatus]);
 
@@ -347,7 +349,7 @@ export default function Profile() {
         });
         refetchActivities();
       } catch (error) {
-        console.error("Auto-sync activities failed:", error);
+        DEBUG && console.error("Auto-sync activities failed:", error);
       }
     };
 
@@ -396,7 +398,7 @@ export default function Profile() {
         .eq("token_id", numericTokenId)
         .maybeSingle();
       if (error) {
-        console.error("DB metadata fallback error:", error);
+        DEBUG && console.error("DB metadata fallback error:", error);
         return null;
       }
       if (dbNft) {
@@ -411,7 +413,7 @@ export default function Profile() {
       }
       return null;
     } catch (err) {
-      console.error("DB fallback failed:", err);
+      DEBUG && console.error("DB fallback failed:", err);
       return null;
     }
   };
@@ -438,7 +440,7 @@ export default function Profile() {
         const jsonStr = typeof atob === "function" ? atob(b64) : Buffer.from(b64, "base64").toString("utf8");
         return JSON.parse(jsonStr);
       } catch (err) {
-        console.error("Failed parsing base64 tokenURI", err);
+        DEBUG && console.error("Failed parsing base64 tokenURI", err);
         return null;
       }
     }
@@ -464,7 +466,7 @@ export default function Profile() {
           lastErr = err;
         }
       }
-      console.error("IPFS fetch failed:", lastErr);
+      DEBUG && console.error("IPFS fetch failed:", lastErr);
       return null;
     }
 
@@ -479,7 +481,7 @@ export default function Profile() {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return await res.json();
       } catch (err) {
-        console.error("HTTP tokenURI fetch failed:", err);
+        DEBUG && console.error("HTTP tokenURI fetch failed:", err);
         return null;
       }
     }
@@ -506,7 +508,7 @@ export default function Profile() {
       if (!meta) return null;
       return normalizeMetadataImage(meta);
     } catch (err) {
-      console.warn("On-chain metadata fetch failed:", err);
+      DEBUG && console.warn("On-chain metadata fetch failed:", err);
       return null;
     }
   };
@@ -535,7 +537,7 @@ export default function Profile() {
             });
           }
         } catch (err) {
-          console.error("Failed to enrich listing metadata:", err);
+          DEBUG && console.error("Failed to enrich listing metadata:", err);
         }
       }
     })();
@@ -571,7 +573,7 @@ export default function Profile() {
       });
       setLocalUserListings((prev) => prev.filter((p) => `${p.collection}-${String(p.tokenId)}` !== key));
     } catch (err: any) {
-      console.error("Delist failed:", err);
+      DEBUG && console.error("Delist failed:", err);
       toast({
         title: "Delist failed",
         description: err?.message || "Failed to delist NFT",
@@ -602,11 +604,11 @@ export default function Profile() {
     }
   }, [profileUser, isOwnProfile]);
   const handleUpdateProfile = async (data: any) => {
-    console.log("🔄 handleUpdateProfile called with data:", data);
-    console.log("🔄 profileUser:", profileUser);
+    DEBUG && console.log("🔄 handleUpdateProfile called with data:", data);
+    DEBUG && console.log("🔄 profileUser:", profileUser);
 
     if (!profileUser?.wallet_address && !profileUser?.id) {
-      console.error("❌ No wallet address or user ID found, cannot update profile");
+      DEBUG && console.error("❌ No wallet address or user ID found, cannot update profile");
       toast({
         title: "Error",
         description: "Unable to identify user. Please refresh the page.",
@@ -622,12 +624,12 @@ export default function Profile() {
       // Prefer wallet address, fallback to user ID
       if (profileUser.wallet_address) {
         const normalizedAddress = profileUser.wallet_address.toLowerCase();
-        console.log("📝 Updating profile with wallet address:", normalizedAddress);
-        console.log("📝 Data to update:", JSON.stringify(data, null, 2));
+        DEBUG && console.log("📝 Updating profile with wallet address:", normalizedAddress);
+        DEBUG && console.log("📝 Data to update:", JSON.stringify(data, null, 2));
         updateQuery = supabase.from("users").update(data).eq("wallet_address", normalizedAddress).select();
       } else if (profileUser.id) {
-        console.log("📝 Updating profile with user ID:", profileUser.id);
-        console.log("📝 Data to update:", JSON.stringify(data, null, 2));
+        DEBUG && console.log("📝 Updating profile with user ID:", profileUser.id);
+        DEBUG && console.log("📝 Data to update:", JSON.stringify(data, null, 2));
         updateQuery = supabase.from("users").update(data).eq("id", profileUser.id).select();
       }
 
@@ -635,11 +637,11 @@ export default function Profile() {
       const { error, data: updatedData } = result;
 
       if (error) {
-        console.error("❌ Database update error:", error);
+        DEBUG && console.error("❌ Database update error:", error);
         throw error;
       }
 
-      console.log("✅ Profile updated successfully. Updated rows:", updatedData);
+      DEBUG && console.log("✅ Profile updated successfully. Updated rows:", updatedData);
 
       // Invalidate all user data queries to refresh the profile
       const cacheKey = profileUser.wallet_address?.toLowerCase() || profileUser.id;
@@ -657,7 +659,7 @@ export default function Profile() {
         description: "Profile updated successfully",
       });
     } catch (error) {
-      console.error("Error updating profile:", error);
+      DEBUG && console.error("Error updating profile:", error);
       toast({
         title: "Error",
         description: "Failed to update profile",
@@ -764,7 +766,7 @@ export default function Profile() {
         description: "NFT data updated successfully.",
       });
     } catch (e: any) {
-      console.error("NFT refresh failed:", e);
+      DEBUG && console.error("NFT refresh failed:", e);
       toast({
         title: "Refresh failed",
         description: e?.message || "Could not refresh NFTs",
@@ -1142,7 +1144,7 @@ export default function Profile() {
                             const owner = await ownableContract.owner();
                             
                             if (owner.toLowerCase() !== address.toLowerCase()) {
-                              console.log(`Skipping ${contractAddress} - owned by ${owner}`);
+                              DEBUG && console.log(`Skipping ${contractAddress} - owned by ${owner}`);
                               continue;
                             }
                             
@@ -1170,7 +1172,7 @@ export default function Profile() {
                               syncedCount++;
                             }
                           } catch (err) {
-                            console.warn(`Failed to check ${contractAddress}:`, err);
+                            DEBUG && console.warn(`Failed to check ${contractAddress}:`, err);
                           }
                         }
                         
@@ -1188,7 +1190,7 @@ export default function Profile() {
                           });
                         }
                       } catch (error: any) {
-                        console.error('Sync error:', error);
+                        DEBUG && console.error('Sync error:', error);
                         toast({
                           title: "Sync Failed",
                           description: error.message || "Failed to sync collections from blockchain",
@@ -1689,7 +1691,7 @@ export default function Profile() {
                               const owner = await ownableContract.owner();
                               
                               if (owner.toLowerCase() !== address.toLowerCase()) {
-                                console.log(`Skipping ${contractAddress} - owned by ${owner}`);
+                                DEBUG && console.log(`Skipping ${contractAddress} - owned by ${owner}`);
                                 continue;
                               }
                               
@@ -1717,7 +1719,7 @@ export default function Profile() {
                                 syncedCount++;
                               }
                             } catch (err) {
-                              console.warn(`Failed to check ${contractAddress}:`, err);
+                              DEBUG && console.warn(`Failed to check ${contractAddress}:`, err);
                             }
                           }
                           
@@ -1735,7 +1737,7 @@ export default function Profile() {
                             });
                           }
                         } catch (error: any) {
-                          console.error('Sync error:', error);
+                          DEBUG && console.error('Sync error:', error);
                           toast({
                             title: "Sync Failed",
                             description: error.message || "Failed to sync collections from blockchain",

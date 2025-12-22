@@ -4,6 +4,8 @@ import { MARKETPLACE_ABI, MARKETPLACE_CONTRACT_ADDRESS, NFT_COLLECTION_ABI, OPEN
 import { supabase } from "@/integrations/supabase/client";
 import { gravityChain } from "@/config/wagmi";
 
+const DEBUG = import.meta.env.DEV && false;
+
 export interface BlockchainCollectionStats {
   collection_address: string;
   collection_name: string;
@@ -45,7 +47,7 @@ export function useBlockchainCollectionStats() {
       setError(null);
 
       try {
-        console.log("🔍 Fetching collection stats from database...");
+        DEBUG && console.log("🔍 Fetching collection stats from database...");
 
         // Fetch contracts with user info separately to avoid complex join type issues
         const { data: contracts, error: contractsError } = await supabase
@@ -55,20 +57,20 @@ export function useBlockchainCollectionStats() {
           .order("deployed_at", { ascending: false });
 
         if (contractsError) {
-          console.error("Error fetching contracts:", contractsError);
+          DEBUG && console.error("Error fetching contracts:", contractsError);
           throw contractsError;
         }
 
         if (!isMounted) return; // Prevent state update if unmounted
 
         if (!contracts || contracts.length === 0) {
-          console.log("❌ No collections found in database");
+          DEBUG && console.log("❌ No collections found in database");
           setStats([]);
           // setLoading(false); // Only set loading false at the end
           return;
         }
 
-        console.log(`✅ Found ${contracts.length} collections in database`);
+        DEBUG && console.log(`✅ Found ${contracts.length} collections in database`);
 
         const publicClient = createPublicClient({
           chain: gravityChain,
@@ -90,8 +92,8 @@ export function useBlockchainCollectionStats() {
           }
 
           try {
-            console.log(`📊 Fetching stats for: ${contract.contract_name} (${collectionAddress})`);
-            console.log(`  Creator verified: ${creatorVerified}`);
+            DEBUG && console.log(`📊 Fetching stats for: ${contract.contract_name} (${collectionAddress})`);
+            DEBUG && console.log(`  Creator verified: ${creatorVerified}`);
 
             const tokenCounter = (await publicClient.readContract({
               address: collectionAddress as `0x${string}`,
@@ -99,7 +101,7 @@ export function useBlockchainCollectionStats() {
               functionName: "tokenCounter",
             } as any)) as bigint;
 
-            console.log(`  Tokens minted: ${tokenCounter}`);
+            DEBUG && console.log(`  Tokens minted: ${tokenCounter}`);
             
             // Check on-chain verification status from Open Marketplace
             let onchainVerified = false;
@@ -111,14 +113,14 @@ export function useBlockchainCollectionStats() {
                 functionName: "verifiedCollections",
                 args: [collectionAddress as `0x${string}`],
               } as any)) as boolean;
-              console.log(`  On-chain verified: ${onchainVerified}`);
+              DEBUG && console.log(`  On-chain verified: ${onchainVerified}`);
             } catch (err) {
-              console.log(`  Could not check on-chain verification, defaulting to false`);
+              DEBUG && console.log(`  Could not check on-chain verification, defaulting to false`);
             }
             
             // Badge shows ONLY when BOTH creator is verified AND collection is verified on-chain
             const shouldShowBadge = creatorVerified && onchainVerified;
-            console.log(`  Show verified badge: ${shouldShowBadge} (creator: ${creatorVerified}, onchain: ${onchainVerified})`);
+            DEBUG && console.log(`  Show verified badge: ${shouldShowBadge} (creator: ${creatorVerified}, onchain: ${onchainVerified})`);
 
 
             const { data: firstNFT } = await supabase
@@ -145,7 +147,7 @@ export function useBlockchainCollectionStats() {
               floorPrice = Math.min(...prices);
             }
 
-            console.log(`  Listed: ${listedCount}, Floor: ${floorPrice} G`);
+            DEBUG && console.log(`  Listed: ${listedCount}, Floor: ${floorPrice} G`);
 
             // Get sales data from activities table
           const { data: sales } = await supabase
@@ -156,7 +158,7 @@ export function useBlockchainCollectionStats() {
   .not("price", "is", null)
   .order("created_at", { ascending: false });
 
-            console.log(`  Sales found: ${sales?.length || 0}`);
+            DEBUG && console.log(`  Sales found: ${sales?.length || 0}`);
 
            const now = Date.now();
 const oneHourAgo = now - (60 * 60 * 1000);
@@ -259,10 +261,10 @@ const volume_change_7d =
               category: contract.category || undefined,
             };
 
-            console.log(`✅ Stats complete for ${contract.contract_name}`);
+            DEBUG && console.log(`✅ Stats complete for ${contract.contract_name}`);
             return collectionStats;
           } catch (error: any) {
-            console.error(`❌ Error fetching stats for ${collectionAddress}:`, error?.message || error);
+            DEBUG && console.error(`❌ Error fetching stats for ${collectionAddress}:`, error?.message || error);
             // Return minimal data
             return {
               collection_address: collectionAddress,
@@ -298,14 +300,14 @@ const volume_change_7d =
           s !== null && s.is_verified !== undefined
         ) as BlockchainCollectionStats[];
 
-        console.log(`📊 Final stats count: ${validStats.length}`);
+        DEBUG && console.log(`📊 Final stats count: ${validStats.length}`);
 
         // Sort by 24h volume (highest first)
         validStats.sort((a, b) => b.volume_24h - a.volume_24h);
 
         setStats(validStats);
       } catch (err: any) {
-        console.error("❌ Error in fetchCollectionStats:", err);
+        DEBUG && console.error("❌ Error in fetchCollectionStats:", err);
         if (isMounted) {
           // Check if mounted before setting error
           setError(err.message || "Failed to fetch collection stats");

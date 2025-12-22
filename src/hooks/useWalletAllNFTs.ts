@@ -3,6 +3,8 @@ import { usePublicClient } from "wagmi";
 import { parseAbiItem } from "viem";
 import { resolveUrl } from "@/lib/ipfs-resolver";
 
+const DEBUG = import.meta.env.DEV && false;
+
 interface NFT {
   contractAddress: string;
   tokenId: string;
@@ -133,13 +135,13 @@ export function useWalletAllNFTs(address: `0x${string}` | undefined) {
 
       try {
         const currentBlock = await publicClient.getBlockNumber();
-        console.log("Fetching NFT transfers for", address);
-        console.log("Current block:", currentBlock.toString());
+        DEBUG && console.log("Fetching NFT transfers for", address);
+        DEBUG && console.log("Current block:", currentBlock.toString());
         
         const allNFTs: NFT[] = [];
 
         // STEP 1: Check known Gravity contracts first (for old NFTs like Galxe)
-        console.log("Step 1: Checking", KNOWN_GRAVITY_CONTRACTS.length, "known contracts...");
+        DEBUG && console.log("Step 1: Checking", KNOWN_GRAVITY_CONTRACTS.length, "known contracts...");
         
         for (const contractAddress of KNOWN_GRAVITY_CONTRACTS) {
           try {
@@ -152,7 +154,7 @@ export function useWalletAllNFTs(address: `0x${string}` | undefined) {
             } as any);
             
             if ((balance as bigint) > 0n) {
-              console.log(`Found ${(balance as bigint).toString()} NFTs in`, contractAddress);
+              DEBUG && console.log(`Found ${(balance as bigint).toString()} NFTs in`, contractAddress);
               
               // Get collection name
               let collectionName = undefined;
@@ -163,7 +165,7 @@ export function useWalletAllNFTs(address: `0x${string}` | undefined) {
                   functionName: "name",
                 } as any);
               } catch (e) {
-                console.log("Failed to get collection name");
+                DEBUG && console.log("Failed to get collection name");
               }
               
               // Try to get token IDs using tokenOfOwnerByIndex (ERC721Enumerable)
@@ -200,7 +202,7 @@ export function useWalletAllNFTs(address: `0x${string}` | undefined) {
                     name = metadata?.name;
                     image = metadata?.image;
                   } catch (e) {
-                    console.log("Failed to get metadata for token", tokenId.toString());
+                    DEBUG && console.log("Failed to get metadata for token", tokenId.toString());
                   }
                   
                   allNFTs.push({
@@ -224,31 +226,31 @@ export function useWalletAllNFTs(address: `0x${string}` | undefined) {
               }
             }
           } catch (e) {
-            console.log("Error checking contract", contractAddress, ":", e);
+            DEBUG && console.log("Error checking contract", contractAddress, ":", e);
           }
         }
 
-        console.log("Found", allNFTs.length, "NFTs from known contracts");
+        DEBUG && console.log("Found", allNFTs.length, "NFTs from known contracts");
 
         // STEP 2: Scan recent blocks for new/unknown NFTs
-        console.log("Step 2: Scanning recent blocks for additional NFTs...");
+        DEBUG && console.log("Step 2: Scanning recent blocks for additional NFTs...");
         
         // Scan from a reasonable starting point
         let fromBlock = 0n;
         
-        console.log("Scanning from block", fromBlock.toString());
+        DEBUG && console.log("Scanning from block", fromBlock.toString());
 
         // Fetch ERC721 transfers TO this address
-        console.log("Querying ERC721 Transfer events...");
+        DEBUG && console.log("Querying ERC721 Transfer events...");
         const erc721Transfers = await publicClient.getLogs({
           event: ERC721_TRANSFER_EVENT,
           args: { to: address },
           fromBlock,
           toBlock: currentBlock,
         }).catch((err) => {
-          console.error("Error fetching ERC721 transfers:", err.message);
+          DEBUG && console.log("Error fetching ERC721 transfers:", err.message);
           // If scanning from 0 fails, try last 2M blocks
-          console.log("Retrying with smaller block range...");
+          DEBUG && console.log("Retrying with smaller block range...");
           return publicClient.getLogs({
             event: ERC721_TRANSFER_EVENT,
             args: { to: address },
@@ -257,35 +259,35 @@ export function useWalletAllNFTs(address: `0x${string}` | undefined) {
           });
         });
 
-        console.log("Found ERC721 transfers:", erc721Transfers.length);
+        DEBUG && console.log("Found ERC721 transfers:", erc721Transfers.length);
 
         // Fetch ERC1155 TransferSingle TO this address
-        console.log("Querying ERC1155 TransferSingle events...");
+        DEBUG && console.log("Querying ERC1155 TransferSingle events...");
         const erc1155SingleTransfers = await publicClient.getLogs({
           event: ERC1155_TRANSFER_SINGLE_EVENT,
           args: { to: address },
           fromBlock,
           toBlock: currentBlock,
         }).catch((err) => {
-          console.error("Error fetching ERC1155 single transfers:", err.message);
+          DEBUG && console.log("Error fetching ERC1155 single transfers:", err.message);
           return [];
         });
 
-        console.log("Found ERC1155 single transfers:", erc1155SingleTransfers.length);
+        DEBUG && console.log("Found ERC1155 single transfers:", erc1155SingleTransfers.length);
 
         // Fetch ERC1155 TransferBatch TO this address
-        console.log("Querying ERC1155 TransferBatch events...");
+        DEBUG && console.log("Querying ERC1155 TransferBatch events...");
         const erc1155BatchTransfers = await publicClient.getLogs({
           event: ERC1155_TRANSFER_BATCH_EVENT,
           args: { to: address },
           fromBlock,
           toBlock: currentBlock,
         }).catch((err) => {
-          console.error("Error fetching ERC1155 batch transfers:", err.message);
+          DEBUG && console.log("Error fetching ERC1155 batch transfers:", err.message);
           return [];
         });
 
-        console.log("Found ERC1155 batch transfers:", erc1155BatchTransfers.length);
+        DEBUG && console.log("Found ERC1155 batch transfers:", erc1155BatchTransfers.length);
 
         // Process ERC721 transfers
         const erc721NFTs = new Map<string, { contractAddress: string; tokenId: string }>();
@@ -322,8 +324,8 @@ export function useWalletAllNFTs(address: `0x${string}` | undefined) {
           }
         }
 
-        console.log("Unique ERC721 NFTs:", erc721NFTs.size);
-        console.log("Unique ERC1155 NFTs:", erc1155NFTs.size);
+        DEBUG && console.log("Unique ERC721 NFTs:", erc721NFTs.size);
+        DEBUG && console.log("Unique ERC1155 NFTs:", erc1155NFTs.size);
 
         // Verify ownership and fetch metadata for recently transferred NFTs
         // Merge with allNFTs from known contracts (avoiding duplicates)
@@ -354,7 +356,7 @@ export function useWalletAllNFTs(address: `0x${string}` | undefined) {
                 functionName: "name",
               } as any);
             } catch (e) {
-              console.log("Failed to get collection name:", e);
+              DEBUG && console.log("Failed to get collection name:", e);
             }
 
             try {
@@ -368,7 +370,7 @@ export function useWalletAllNFTs(address: `0x${string}` | undefined) {
               name = metadata?.name;
               image = metadata?.image;
             } catch (e) {
-              console.log("Failed to get token metadata:", e);
+              DEBUG && console.log("Failed to get token metadata:", e);
             }
 
             allNFTs.push({
@@ -380,7 +382,7 @@ export function useWalletAllNFTs(address: `0x${string}` | undefined) {
               standard: "ERC721",
             });
           } catch (e) {
-            console.log("Error verifying ERC721 ownership:", e);
+            DEBUG && console.log("Error verifying ERC721 ownership:", e);
           }
         }
 
@@ -413,7 +415,7 @@ export function useWalletAllNFTs(address: `0x${string}` | undefined) {
               name = metadata?.name;
               image = metadata?.image;
             } catch (e) {
-              console.log("Failed to get ERC1155 metadata:", e);
+              DEBUG && console.log("Failed to get ERC1155 metadata:", e);
             }
 
             allNFTs.push({
@@ -425,18 +427,18 @@ export function useWalletAllNFTs(address: `0x${string}` | undefined) {
               balance: balance.toString(),
             });
           } catch (e) {
-            console.log("Error verifying ERC1155 ownership:", e);
+            DEBUG && console.log("Error verifying ERC1155 ownership:", e);
           }
         }
 
-        console.log("Final verified NFTs:", allNFTs.length);
+        DEBUG && console.log("Final verified NFTs:", allNFTs.length);
 
         if (isMounted) {
           setNfts(allNFTs);
           setLoading(false);
         }
       } catch (err) {
-        console.error("Error fetching NFTs:", err);
+        DEBUG && console.error("Error fetching NFTs:", err);
         if (isMounted) {
           setError(err instanceof Error ? err.message : "Failed to fetch NFTs");
           setLoading(false);
@@ -477,7 +479,7 @@ async function fetchMetadata(uri: string): Promise<{ name?: string; image?: stri
       image,
     };
   } catch (e) {
-    console.log("Failed to fetch metadata from", uri, e);
+    DEBUG && console.log("Failed to fetch metadata from", uri, e);
     return null;
   }
 }

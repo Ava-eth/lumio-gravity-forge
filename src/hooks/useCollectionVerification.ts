@@ -5,6 +5,8 @@ import { OPEN_MARKET_CONFIG } from '@/config/contracts';
 import { useToast } from '@/hooks/use-toast';
 import { gravityChain } from '@/config/wagmi';
 
+const DEBUG = import.meta.env.DEV && false;
+
 /**
  * Hook to manage collection verification for Open Marketplace
  * - Checks on-chain verification status
@@ -68,7 +70,7 @@ export function useCollectionVerification(collectionAddress: string) {
           filter: `contract_address=eq.${collectionAddress.toLowerCase()}`,
         },
         (payload) => {
-          console.log('Verification request updated:', payload);
+          DEBUG && console.log('Verification request updated:', payload);
           if (payload.eventType === 'DELETE') {
             setVerificationRequest(null);
           } else {

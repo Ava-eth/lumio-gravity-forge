@@ -14,6 +14,8 @@ import {
 } from '@/config/contracts';
 import { toast } from 'sonner';
 
+const DEBUG = import.meta.env.DEV && false;
+
 /**
  * Hook to listen to all contract events and automatically record activities
  * This provides real-time tracking of all blockchain events
@@ -108,7 +110,7 @@ export function useContractEventListeners() {
           if (updateError) {
             console.error('❌ Error updating marketplace_items on delist:', updateError);
           } else {
-            console.log(`✅ Delisted ${collection}/${tokenId} - updated marketplace_items`);
+            DEBUG && console.log(`✅ Delisted ${collection}/${tokenId} - updated marketplace_items`);
           }
 
           // Update nft_metadata to clear listing status

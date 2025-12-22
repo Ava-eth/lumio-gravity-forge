@@ -11,6 +11,8 @@ import {
 } from '@/config/contracts'
 import { nftCache } from '@/lib/indexeddb-cache'
 
+const DEBUG = import.meta.env.DEV && false;
+
 export const useMarketplace = () => {
   const { toast } = useToast()
   const queryClient = useQueryClient()
@@ -64,7 +66,7 @@ export const useMarketplace = () => {
     allowedBuyer: string = '0x0000000000000000000000000000000000000000'
   ) => {
     try {
-      console.log('🏷️ LIST NFT DEBUG - ACTUAL CONTRACT CALL:', {
+      DEBUG && console.log('🏷️ LIST NFT DEBUG - ACTUAL CONTRACT CALL:', {
         collectionAddress,
         tokenId: tokenId.toString(),
         priceParam: price.toString(),
@@ -119,7 +121,7 @@ export const useMarketplace = () => {
         description: "Your NFT has been listed on the marketplace",
       })
     } catch (error: any) {
-      console.error('List NFT error:', error)
+      DEBUG && console.error('List NFT error:', error)
       toast({
         title: "Listing Failed",
         description: error.message || "Failed to list NFT",
@@ -146,7 +148,7 @@ export const useMarketplace = () => {
       const marketplaceAddress = isV1Listing ? MARKETPLACE_V1_CONTRACT_ADDRESS : MARKETPLACE_CONTRACT_ADDRESS
       const marketplaceAbi = isV1Listing ? MARKETPLACE_V1_ABI : MARKETPLACE_ABI
       
-      console.log('🔄 Delist NFT - Marketplace Detection:', {
+      DEBUG && console.log('🔄 Delist NFT - Marketplace Detection:', {
         collection: collectionAddress,
         tokenId: tokenId.toString(),
         storedMarketplace: nftData?.marketplace_contract,
@@ -220,7 +222,7 @@ export const useMarketplace = () => {
         description: "Your NFT has been removed from the marketplace",
       })
     } catch (error: any) {
-      console.error('Delist error:', error)
+      DEBUG && console.error('Delist error:', error)
       toast({
         title: "Delisting Failed",
         description: error.message || "Failed to delist NFT",
@@ -233,7 +235,7 @@ export const useMarketplace = () => {
     try {
       await ensureGravityChain()
       
-      console.log('🔍 BUY NFT DEBUG - INPUT PARAMETERS:', {
+      DEBUG && console.log('🔍 BUY NFT DEBUG - INPUT PARAMETERS:', {
         collectionAddress,
         tokenId: tokenId.toString(),
         priceParam: price.toString(),
@@ -260,7 +262,7 @@ export const useMarketplace = () => {
       const marketplaceAddress = isV1Listing ? MARKETPLACE_V1_CONTRACT_ADDRESS : MARKETPLACE_CONTRACT_ADDRESS
       const marketplaceAbi = isV1Listing ? MARKETPLACE_V1_ABI : MARKETPLACE_ABI
       
-      console.log('🔍 BUY NFT - MARKETPLACE DETECTION:', {
+      DEBUG && console.log('🔍 BUY NFT - MARKETPLACE DETECTION:', {
         isV1Listing,
         marketplaceAddress,
         marketplaceContract: nftData?.marketplace_contract,
@@ -279,7 +281,7 @@ export const useMarketplace = () => {
       })
       
       // 🚨 CRITICAL VERIFICATION: Ensure we're sending the FULL listing price
-      console.warn('🚨 CRITICAL - BUYER PAYS FULL PRICE:', {
+      DEBUG && console.warn('🚨 CRITICAL - BUYER PAYS FULL PRICE:', {
         YOU_PAY_TOTAL: `${priceInG} G`,
         msgValueInWei: price.toString(),
         msgValueInG: priceInG.toFixed(6),
@@ -304,7 +306,7 @@ export const useMarketplace = () => {
         account: address,
       })
       
-      console.log('✅ BUY NFT DEBUG - TRANSACTION SENT:', {
+      DEBUG && console.log('✅ BUY NFT DEBUG - TRANSACTION SENT:', {
         txHash,
         sentValue: price.toString(),
         sentValueG: priceInG,
@@ -312,7 +314,7 @@ export const useMarketplace = () => {
       
       // Update database after successful purchase
       if (address) {
-        console.log('🔍 STARTING DATABASE UPDATE:', {
+        DEBUG && console.log('🔍 STARTING DATABASE UPDATE:', {
           buyerAddress: address,
           collectionAddress,
           tokenId: Number(tokenId),
@@ -332,14 +334,14 @@ export const useMarketplace = () => {
           .single()
         
         if (listingError) {
-          console.error('❌ Failed to get listing data from marketplace_items:', listingError)
+          DEBUG && console.error('❌ Failed to get listing data from marketplace_items:', listingError)
         }
         
         // Fallback: get seller from nft_metadata.seller_address (set when NFT was listed)
         let sellerAddress = listingData?.seller_wallet_address
         
         if (!sellerAddress || sellerAddress === '0x0000000000000000000000000000000000000000') {
-          console.log('🔍 Trying nft_metadata.seller_address as fallback...')
+          DEBUG && console.log('🔍 Trying nft_metadata.seller_address as fallback...')
           const { data: metaData } = await supabase
             .from('nft_metadata')
             .select('seller_address')
@@ -351,11 +353,11 @@ export const useMarketplace = () => {
               metaData.seller_address !== MARKETPLACE_CONTRACT_ADDRESS.toLowerCase() &&
               metaData.seller_address !== MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase()) {
             sellerAddress = metaData.seller_address
-            console.log('✅ Found seller from nft_metadata:', sellerAddress)
+            DEBUG && console.log('✅ Found seller from nft_metadata:', sellerAddress)
           }
         }
         
-        console.log('🔍 SELLER DEBUG:', {
+        DEBUG && console.log('🔍 SELLER DEBUG:', {
           sellerAddress,
           listingData,
           listingError,
@@ -365,7 +367,7 @@ export const useMarketplace = () => {
         })
         
         if (!sellerAddress || sellerAddress === '0x0000000000000000000000000000000000000000') {
-          console.error('❌ CRITICAL: No valid seller address found! Cannot record activities.')
+          DEBUG && console.error('❌ CRITICAL: No valid seller address found! Cannot record activities.')
           toast({
             title: "Warning",
             description: "Purchase successful but unable to record activity (no seller found)",
@@ -397,7 +399,7 @@ export const useMarketplace = () => {
           .eq('token_id', Number(tokenId))
         
         if (updateError) {
-          console.error('❌ Failed to update NFT metadata:', updateError)
+          DEBUG && console.error('❌ Failed to update NFT metadata:', updateError)
         }
         
         // Ensure buyer exists in users table (but DON'T manually update nfts_bought - trigger will do it)
@@ -444,10 +446,10 @@ export const useMarketplace = () => {
           })
           
           if (feeError) {
-            console.error('❌ Failed to record platform fee:', feeError)
+            DEBUG && console.error('❌ Failed to record platform fee:', feeError)
           }
           
-          console.log('📝 ABOUT TO INSERT PURCHASE ACTIVITY:', {
+          DEBUG && console.log('📝 ABOUT TO INSERT PURCHASE ACTIVITY:', {
             activity_type: 'purchase',
             from_address: sellerAddress.toLowerCase(),
             to_address: address.toLowerCase(),
@@ -484,7 +486,7 @@ export const useMarketplace = () => {
           }).select()
           
           if (purchaseError) {
-            console.error('❌ Failed to record purchase activity:', {
+            DEBUG && console.error('❌ Failed to record purchase activity:', {
               error: purchaseError,
               message: purchaseError.message,
               details: purchaseError.details,
@@ -492,10 +494,10 @@ export const useMarketplace = () => {
               code: purchaseError.code
             })
           } else {
-            console.log('✅ Purchase activity recorded successfully:', purchaseData)
+            DEBUG && console.log('✅ Purchase activity recorded successfully:', purchaseData)
           }
           
-          console.log('📝 ABOUT TO INSERT SALE ACTIVITY:', {
+          DEBUG && console.log('📝 ABOUT TO INSERT SALE ACTIVITY:', {
             activity_type: 'sale',
             seller_address: sellerAddress.toLowerCase()
           })
@@ -508,11 +510,11 @@ export const useMarketplace = () => {
             .single()
           
           if (sellerUserError) {
-            console.error('❌ Failed to get seller user_id:', sellerUserError)
+            DEBUG && console.error('❌ Failed to get seller user_id:', sellerUserError)
           }
           
           if (!sellerUserData?.id) {
-            console.warn('⚠️ WARNING: Seller user not found in database. They will not receive a notification!')
+            DEBUG && console.warn('⚠️ WARNING: Seller user not found in database. They will not receive a notification!')
           }
           
           // Record sale activity for seller (needed for statistics AND notification)
@@ -533,7 +535,7 @@ export const useMarketplace = () => {
           }).select()
           
           if (saleError) {
-            console.error('❌ Failed to record sale activity:', {
+            DEBUG && console.error('❌ Failed to record sale activity:', {
               error: saleError,
               message: saleError.message,
               details: saleError.details,
@@ -541,7 +543,7 @@ export const useMarketplace = () => {
               code: saleError.code
             })
           } else {
-            console.log('✅ Sale activity recorded successfully:', saleData)
+            DEBUG && console.log('✅ Sale activity recorded successfully:', saleData)
           }
         }
       }
@@ -551,7 +553,7 @@ export const useMarketplace = () => {
         description: "NFT purchased successfully!",
       })
     } catch (error: any) {
-      console.error('Buy NFT error:', error)
+      DEBUG && console.error('Buy NFT error:', error)
       toast({
         title: "Purchase Failed",
         description: error.message || "Failed to buy NFT",
@@ -631,7 +633,7 @@ export const useMarketplace = () => {
         description: "Your auction has been created successfully",
       })
     } catch (error: any) {
-      console.error('Create auction error:', error)
+      DEBUG && console.error('Create auction error:', error)
       toast({
         title: "Auction Creation Failed",
         description: error.message || "Failed to create auction",
@@ -733,7 +735,7 @@ export const useMarketplace = () => {
         description: "Your bid has been placed successfully",
       })
     } catch (error: any) {
-      console.error('Place bid error:', error)
+      DEBUG && console.error('Place bid error:', error)
       toast({
         title: "Bid Failed",
         description: error.message || "Failed to place bid",
@@ -857,7 +859,7 @@ export const useMarketplace = () => {
         description: "Auction has been finalized",
       })
     } catch (error: any) {
-      console.error('End auction error:', error)
+      DEBUG && console.error('End auction error:', error)
       toast({
         title: "Failed to End Auction",
         description: error.message || "Failed to end auction",
@@ -883,7 +885,7 @@ export const useMarketplace = () => {
       const marketplaceAddress = isV1Auction ? MARKETPLACE_V1_CONTRACT_ADDRESS : MARKETPLACE_CONTRACT_ADDRESS
       const marketplaceAbi = isV1Auction ? MARKETPLACE_V1_ABI : MARKETPLACE_ABI
       
-      console.log('🔄 Cancel Auction - Marketplace Detection:', {
+      DEBUG && console.log('🔄 Cancel Auction - Marketplace Detection:', {
         collection: collectionAddress,
         tokenId: tokenId.toString(),
         storedMarketplace: nftData?.marketplace_contract,
@@ -916,7 +918,7 @@ export const useMarketplace = () => {
         description: "Your auction has been cancelled",
       })
     } catch (error: any) {
-      console.error('Cancel auction error:', error)
+      DEBUG && console.error('Cancel auction error:', error)
       toast({
         title: "Cancellation Failed",
         description: error.message || "Failed to cancel auction",
@@ -939,7 +941,7 @@ export const useMarketplace = () => {
         description: "Funds withdrawn successfully",
       })
     } catch (error: any) {
-      console.error('Withdraw error:', error)
+      DEBUG && console.error('Withdraw error:', error)
       toast({
         title: "Withdrawal Failed",
         description: error.message || "Failed to withdraw funds",
@@ -1030,7 +1032,7 @@ export const useMarketplace = () => {
         description: "Your offer has been placed successfully",
       })
     } catch (error: any) {
-      console.error('Make offer error:', error)
+      DEBUG && console.error('Make offer error:', error)
       toast({
         title: "Offer Failed",
         description: error.message || "Failed to make offer",
@@ -1091,7 +1093,7 @@ export const useMarketplace = () => {
         description: "You've successfully accepted the offer",
       })
     } catch (error: any) {
-      console.error('Accept offer error:', error)
+      DEBUG && console.error('Accept offer error:', error)
       toast({
         title: "Failed to Accept",
         description: error.shortMessage || error.message || "Failed to accept offer",
@@ -1123,7 +1125,7 @@ export const useMarketplace = () => {
         description: "Your offer has been cancelled and refunded",
       })
     } catch (error: any) {
-      console.error('Cancel offer error:', error)
+      DEBUG && console.error('Cancel offer error:', error)
       toast({
         title: "Cancellation Failed",
         description: error.shortMessage || error.message || "Failed to cancel offer",
@@ -1157,7 +1159,7 @@ export const useMarketplace = () => {
         description: "Your collection offer is now active",
       })
     } catch (error: any) {
-      console.error('Make collection offer error:', error)
+      DEBUG && console.error('Make collection offer error:', error)
       toast({
         title: "Offer Failed",
         description: error.message || "Failed to make collection offer",
@@ -1183,7 +1185,7 @@ export const useMarketplace = () => {
         description: "You've successfully sold your NFT",
       })
     } catch (error: any) {
-      console.error('Accept collection offer error:', error)
+      DEBUG && console.error('Accept collection offer error:', error)
       toast({
         title: "Failed to Accept",
         description: error.message || "Failed to accept collection offer",
@@ -1207,7 +1209,7 @@ export const useMarketplace = () => {
         description: "Your offer has been cancelled and refunded",
       })
     } catch (error: any) {
-      console.error('Cancel collection offer error:', error)
+      DEBUG && console.error('Cancel collection offer error:', error)
       toast({
         title: "Cancellation Failed",
         description: error.message || "Failed to cancel collection offer",
@@ -1239,7 +1241,7 @@ export const useMarketplace = () => {
         description: "Multiple creators will now receive royalty payments",
       })
     } catch (error: any) {
-      console.error('Configure royalty split error:', error)
+      DEBUG && console.error('Configure royalty split error:', error)
       toast({
         title: "Configuration Failed",
         description: error.message || "Failed to configure royalty split",

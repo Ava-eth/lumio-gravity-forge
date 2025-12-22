@@ -323,7 +323,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
             }
           }
         } catch (error) {
-          console.error('❌ Error fetching from Indexer API:', error);
+          DEBUG && console.error('❌ Error fetching from Indexer API:', error);
         }
         
         // Fallback to Supabase for external collections if Indexer fails
@@ -338,7 +338,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
         .order('token_id', { ascending: true });
 
       if (error) {
-        console.error('Error fetching collection NFTs from Supabase:', error);
+        DEBUG && console.error('Error fetching collection NFTs from Supabase:', error);
       }
 
       // If no NFTs found in Supabase
@@ -522,7 +522,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
           await new Promise(resolve => setTimeout(resolve, 300));
         }
       } catch (error) {
-        console.error(`Error fetching batch starting at page ${page}:`, error);
+        DEBUG && console.error(`Error fetching batch starting at page ${page}:`, error);
         break;
       }
     }

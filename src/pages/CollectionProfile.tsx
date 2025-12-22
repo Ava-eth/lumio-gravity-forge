@@ -228,7 +228,7 @@ const CollectionProfile = () => {
         .maybeSingle();
 
       if (error) {
-        console.error("Error fetching contract data:", error);
+        DEBUG && console.error("Error fetching contract data:", error);
       }
 
       let foundCollection = null;

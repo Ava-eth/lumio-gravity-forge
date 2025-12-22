@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useAccount, usePublicClient } from 'wagmi';
 import { resolveUrl } from '@/lib/ipfs-resolver';
 
+const DEBUG = import.meta.env.DEV && false;
+
 const ERC721_ABI = [
   {
     inputs: [{ name: 'owner', type: 'address' }],
@@ -66,10 +68,10 @@ export const useWalletNFTs = (walletAddress?: string) => {
           .select('contract_address, contract_name, contract_symbol, base_uri')
           .order('deployed_at', { ascending: false });
         
-        console.log(`📋 Found ${allContracts?.length || 0} total factory contracts to scan`);
+        DEBUG && console.log(`📋 Found ${allContracts?.length || 0} total factory contracts to scan`);
         setContracts(allContracts || []);
       } catch (error) {
-        console.error('Error fetching factory contracts:', error);
+        DEBUG && console.error('Error fetching factory contracts:', error);
         setContracts([]);
       }
     };
@@ -92,7 +94,7 @@ export const useWalletNFTs = (walletAddress?: string) => {
         // For each contract with metadata (base_uri), check balance and fetch NFTs
         for (const contract of contracts) {
           try {
-            console.log(`📡 Checking contract ${contract.contract_address} for ${targetAddress}`);
+            DEBUG && console.log(`📡 Checking contract ${contract.contract_address} for ${targetAddress}`);
             
             // Get baseURI from blockchain using baseURI function
             let baseURI = '';
@@ -102,17 +104,17 @@ export const useWalletNFTs = (walletAddress?: string) => {
                 abi: ERC721_ABI,
                 functionName: 'baseURI',
               } as any) as string;
-              console.log(`📂 BaseURI from contract (baseURI): ${baseURI}`);
+              DEBUG && console.log(`📂 BaseURI from contract (baseURI): ${baseURI}`);
             } catch (baseURIError) {
-              console.log(`⚠️ Could not read baseURI from contract, trying database value`);
+              DEBUG && console.log(`⚠️ Could not read baseURI from contract, trying database value`);
               baseURI = contract.base_uri || '';
-              console.log(`📂 BaseURI from database: ${baseURI}`);
+              DEBUG && console.log(`📂 BaseURI from database: ${baseURI}`);
             }
 
             // Normalize baseURI to ensure trailing slash for folder-based metadata
             if (baseURI && !baseURI.endsWith('/')) {
               baseURI = `${baseURI}/`;
-              console.log(`✅ Normalized baseURI: ${baseURI}`);
+              DEBUG && console.log(`✅ Normalized baseURI: ${baseURI}`);
             }
 
             // Get balance first (before checking metadata)
@@ -123,7 +125,7 @@ export const useWalletNFTs = (walletAddress?: string) => {
               args: [targetAddress as `0x${string}`],
             } as any);
 
-            console.log(`💰 Balance: ${balance} NFTs`);
+            DEBUG && console.log(`💰 Balance: ${balance} NFTs`);
 
             if (!balance || balance === 0n) continue;
 
@@ -131,7 +133,7 @@ export const useWalletNFTs = (walletAddress?: string) => {
             const hasMetadata = baseURI && baseURI !== '';
             
             if (!hasMetadata) {
-              console.log(`⚠️ Contract ${contract.contract_address} has no metadata, will display raw blockchain data`);
+              DEBUG && console.log(`⚠️ Contract ${contract.contract_address} has no metadata, will display raw blockchain data`);
             }
             
             // Try to find owned tokens by checking sequential token IDs
@@ -147,7 +149,7 @@ export const useWalletNFTs = (walletAddress?: string) => {
                 } as any) as string;
 
                 if (owner.toLowerCase() === targetAddress.toLowerCase()) {
-                  console.log(`🎨 Found owned token ID: ${tokenId}`);
+                  DEBUG && console.log(`🎨 Found owned token ID: ${tokenId}`);
                   foundCount++;
 
                   let metadata: any = null;
@@ -160,17 +162,17 @@ export const useWalletNFTs = (walletAddress?: string) => {
                     try {
                       const httpUrl = metadataUrl.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
                       
-                      console.log(`📄 Fetching metadata from: ${httpUrl}`);
+                      DEBUG && console.log(`📄 Fetching metadata from: ${httpUrl}`);
                       const response = await fetch(httpUrl);
                       
                       if (response.ok) {
                         metadata = await response.json();
-                        console.log(`✅ Metadata loaded for token ${tokenId}:`, metadata);
+                        DEBUG && console.log(`✅ Metadata loaded for token ${tokenId}:`, metadata);
                       } else {
-                        console.error(`❌ Failed to fetch metadata (HTTP ${response.status})`);
+                        DEBUG && console.error(`❌ Failed to fetch metadata (HTTP ${response.status})`);
                       }
                     } catch (metaError) {
-                      console.error(`❌ Failed to fetch metadata for token ${tokenId}:`, metaError);
+                      DEBUG && console.error(`❌ Failed to fetch metadata for token ${tokenId}:`, metaError);
                     }
 
                     // Process image URL
@@ -179,7 +181,7 @@ export const useWalletNFTs = (walletAddress?: string) => {
                       imageUrl = metadata.image.replace('ipfs://', 'https://gateway.pinata.cloud/ipfs/');
                     }
                   } else {
-                    console.log(`📦 No metadata for token ${tokenId}, using contract info only`);
+                    DEBUG && console.log(`📦 No metadata for token ${tokenId}, using contract info only`);
                   }
 
                   // Add to NFT list (with or without metadata)
@@ -213,7 +215,7 @@ export const useWalletNFTs = (walletAddress?: string) => {
                           onConflict: 'collection_address,token_id',
                         });
                     } catch (dbError) {
-                      console.error('Background DB sync failed:', dbError);
+                      DEBUG && console.error('Background DB sync failed:', dbError);
                     }
                   })();
                 }
@@ -222,14 +224,14 @@ export const useWalletNFTs = (walletAddress?: string) => {
               }
             }
           } catch (contractError) {
-            console.error(`❌ Error reading contract ${contract.contract_address}:`, contractError);
+            DEBUG && console.error(`❌ Error reading contract ${contract.contract_address}:`, contractError);
           }
         }
 
-        console.log(`✅ Total NFTs found: ${allNFTs.length}`);
+        DEBUG && console.log(`✅ Total NFTs found: ${allNFTs.length}`);
         setNfts(allNFTs);
       } catch (error) {
-        console.error('❌ Error fetching wallet NFTs:', error);
+        DEBUG && console.error('❌ Error fetching wallet NFTs:', error);
       } finally {
         setLoading(false);
       }

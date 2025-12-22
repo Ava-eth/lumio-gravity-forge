@@ -5,6 +5,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { resolveUrl } from '@/lib/ipfs-resolver';
 
+const DEBUG = import.meta.env.DEV && false;
+
 const ERC721_ABI = [
   {
     inputs: [{ name: 'owner', type: 'address' }],
@@ -114,7 +116,7 @@ export const useWalletNFTsOptimized = (walletAddress?: string) => {
           // Scan for owned tokens
           let foundCount = 0;
           const balanceNum = Number(balance);
-          console.log(`📊 Wallet owns ${balanceNum} NFTs from ${contract.contract_name}`);
+          DEBUG && console.log(`📊 Wallet owns ${balanceNum} NFTs from ${contract.contract_name}`);
 
           for (let tokenId = 0; tokenId < 100 && foundCount < balanceNum; tokenId++) {
             try {
@@ -128,7 +130,7 @@ export const useWalletNFTsOptimized = (walletAddress?: string) => {
 
               if (owner.toLowerCase() === targetAddress) {
                 foundCount++;
-                console.log(`✅ Found owned token #${tokenId}`);
+                DEBUG && console.log(`✅ Found owned token #${tokenId}`);
 
                 // Get metadata
                 let tokenURI = '';
@@ -154,7 +156,7 @@ export const useWalletNFTsOptimized = (walletAddress?: string) => {
                     
                     // If 404, try appending .json
                     if (response.status === 404 && !httpUrl.endsWith('.json')) {
-                      console.log(`404 for ${httpUrl}, trying with .json extension`);
+                      DEBUG && console.log(`404 for ${httpUrl}, trying with .json extension`);
                       response = await fetch(`${httpUrl}.json`);
                     }
                     
@@ -162,7 +164,7 @@ export const useWalletNFTsOptimized = (walletAddress?: string) => {
                       metadata = await response.json();
                     }
                   } catch (e) {
-                    console.error('Failed to fetch metadata:', e);
+                    DEBUG && console.error('Failed to fetch metadata:', e);
                   }
                 }
 
@@ -192,17 +194,17 @@ export const useWalletNFTsOptimized = (walletAddress?: string) => {
             }
           }
         } catch (contractError) {
-          console.error(`Error syncing contract ${contract.contract_address}:`, contractError);
+          DEBUG && console.error(`Error syncing contract ${contract.contract_address}:`, contractError);
         }
       }
 
       // Note: Cleanup of transferred NFTs is handled by ownership verification on next sync
 
-      console.log(`✅ Synced ${syncedCount} owned NFTs (scanned ${scannedTokens} total tokens)`);
+      DEBUG && console.log(`✅ Synced ${syncedCount} owned NFTs (scanned ${scannedTokens} total tokens)`);
       toast.success(`Synced ${syncedCount} NFTs from blockchain`);
       await refetch();
     } catch (error) {
-      console.error('Error refreshing NFTs:', error);
+      DEBUG && console.error('Error refreshing NFTs:', error);
       toast.error('Failed to sync NFTs');
     } finally {
       setIsRefreshing(false);

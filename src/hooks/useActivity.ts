@@ -4,6 +4,9 @@ import { useWallet } from './useWallet';
 import { useToast } from './use-toast';
 import { useEffect } from 'react';
 
+// Debug mode - disabled in production
+const DEBUG = import.meta.env.DEV && false;
+
 export interface Activity {
   id: string;
   user_id: string;
@@ -173,8 +176,6 @@ export function useActivity() {
   const markAsRead = useMutation({
     mutationFn: async (activityIds: string | string[]) => {
       const ids = Array.isArray(activityIds) ? activityIds : [activityIds];
-      
-      console.log('🔔 Marking as read:', ids);
 
       const { error } = await supabase
         .from('activities')
@@ -182,18 +183,12 @@ export function useActivity() {
         .in('id', ids);
       
       if (error) {
-        console.error('❌ Error marking as read:', error);
         throw error;
       }
-
-      console.log('✅ Successfully marked as read');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user-activity', address] });
       queryClient.invalidateQueries({ queryKey: ['unread-activity-count', address] });
-    },
-    onError: (error) => {
-      console.error('❌ markAsRead mutation error:', error);
     },
   });
 
@@ -201,11 +196,8 @@ export function useActivity() {
   const markAllAsRead = useMutation({
     mutationFn: async () => {
       if (!address) {
-        console.log('❌ No address for markAllAsRead');
         return;
       }
-      
-      console.log('🔔 Marking all as read for:', address);
       
       const { data: userData } = await supabase
         .from('users')
@@ -214,11 +206,8 @@ export function useActivity() {
         .single();
       
       if (!userData) {
-        console.log('❌ No user found for address:', address);
         return;
       }
-
-      console.log('🔔 Updating activities for user_id:', userData.id);
 
       const { error } = await supabase
         .from('activities')
@@ -227,18 +216,12 @@ export function useActivity() {
         .eq('is_read', false);
       
       if (error) {
-        console.error('❌ Error marking all as read:', error);
         throw error;
       }
-
-      console.log('✅ Successfully marked all as read');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user-activity', address] });
       queryClient.invalidateQueries({ queryKey: ['unread-activity-count', address] });
-    },
-    onError: (error) => {
-      console.error('❌ markAllAsRead mutation error:', error);
     },
   });
 
@@ -307,7 +290,6 @@ export function useActivity() {
         if (activityData.transaction_hash && activityData.user_id) {
           const isDuplicate = await checkDuplicate(activityData);
           if (isDuplicate) {
-            console.log('⏭️ Skipping duplicate activity:', activityData.activity_type, activityData.transaction_hash);
             return;
           }
         }
@@ -348,8 +330,6 @@ export function useActivity() {
 
   // Real-time subscription for global activities
   useEffect(() => {
-    console.log('🌍 Setting up global activity listener');
-
     const channel = supabase
       .channel('global-activities-realtime')
       .on('postgres_changes', {
@@ -357,7 +337,6 @@ export function useActivity() {
         schema: 'public',
         table: 'activities'
       }, (payload) => {
-        console.log('🌍 New global activity:', payload);
         queryClient.invalidateQueries({ queryKey: ['global-activity'] });
       })
       .subscribe();

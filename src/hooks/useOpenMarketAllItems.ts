@@ -3,6 +3,8 @@ import { usePublicClient } from "wagmi";
 import { parseAbiItem } from "viem";
 import { OPEN_MARKET_CONFIG } from "@/config/contracts";
 
+const DEBUG = import.meta.env.DEV && false;
+
 interface MarketItem {
   listId: number;
   seller: string;
@@ -50,7 +52,7 @@ export function useOpenMarketAllItems() {
         const currentBlock = await publicClient.getBlockNumber();
         const fromBlock = 0n;
 
-        console.log("Fetching all Open Market items...");
+        DEBUG && console.log("Fetching all Open Market items...");
 
         // Fetch all events
         const [listedEvents, boughtEvents, canceledEvents] = await Promise.all([
@@ -74,9 +76,9 @@ export function useOpenMarketAllItems() {
           }),
         ]);
 
-        console.log("Listed events:", listedEvents.length);
-        console.log("Bought events:", boughtEvents.length);
-        console.log("Canceled events:", canceledEvents.length);
+        DEBUG && console.log("Listed events:", listedEvents.length);
+        DEBUG && console.log("Bought events:", boughtEvents.length);
+        DEBUG && console.log("Canceled events:", canceledEvents.length);
 
         // Create maps for status tracking
         const boughtMap = new Map(
@@ -93,7 +95,7 @@ export function useOpenMarketAllItems() {
           functionName: "nextListId",
         } as any);
         
-        console.log("Next list ID:", nextListId.toString());
+        DEBUG && console.log("Next list ID:", nextListId.toString());
 
         const allItems: MarketItem[] = [];
         const now = Date.now();
@@ -144,25 +146,25 @@ export function useOpenMarketAllItems() {
               transactionHash,
             });
           } catch (e) {
-            console.log(`Error reading listing ${i}:`, e);
+            DEBUG && console.log(`Error reading listing ${i}:`, e);
           }
         }
 
         // Sort by listId descending (newest first)
         allItems.sort((a, b) => b.listId - a.listId);
 
-        console.log("Total items:", allItems.length);
-        console.log("Active:", allItems.filter(i => i.status === "active").length);
-        console.log("Sold:", allItems.filter(i => i.status === "sold").length);
-        console.log("Expired:", allItems.filter(i => i.status === "expired").length);
-        console.log("Cancelled:", allItems.filter(i => i.status === "cancelled").length);
+        DEBUG && console.log("Total items:", allItems.length);
+        DEBUG && console.log("Active:", allItems.filter(i => i.status === "active").length);
+        DEBUG && console.log("Sold:", allItems.filter(i => i.status === "sold").length);
+        DEBUG && console.log("Expired:", allItems.filter(i => i.status === "expired").length);
+        DEBUG && console.log("Cancelled:", allItems.filter(i => i.status === "cancelled").length);
 
         if (isMounted) {
           setItems(allItems);
           setLoading(false);
         }
       } catch (err) {
-        console.error("Error fetching marketplace items:", err);
+        DEBUG && console.error("Error fetching marketplace items:", err);
         if (isMounted) {
           setError(err instanceof Error ? err.message : "Failed to fetch marketplace items");
           setLoading(false);

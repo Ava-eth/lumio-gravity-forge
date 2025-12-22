@@ -5,6 +5,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from './use-toast';
 import IPFSService from '@/services/ipfs';
 
+const DEBUG = import.meta.env.DEV && false;
+
 interface MintNFTParams {
   contractAddress: string;
   name: string;
@@ -116,7 +118,7 @@ export function useRealNFTMinting() {
       setIsUploading(false);
 
     } catch (error: any) {
-      console.error('Minting error:', error);
+      DEBUG && console.error('Minting error:', error);
       setIsUploading(false);
       toast({
         title: "Minting failed",
@@ -135,9 +137,9 @@ export function useRealNFTMinting() {
       });
 
       // Upload image to IPFS via Pinata
-      console.log('📤 Uploading image to IPFS via Pinata...');
+      DEBUG && console.log('📤 Uploading image to IPFS via Pinata...');
       const imageResult = await IPFSService.uploadFile(params.image);
-      console.log('✅ Image uploaded to IPFS:', imageResult.url);
+      DEBUG && console.log('✅ Image uploaded to IPFS:', imageResult.url);
       const imageURI = imageResult.url;
       
       // Create metadata object
@@ -151,13 +153,13 @@ export function useRealNFTMinting() {
       };
 
       // Upload metadata to IPFS via Pinata
-      console.log('📤 Uploading metadata to IPFS via Pinata...');
+      DEBUG && console.log('📤 Uploading metadata to IPFS via Pinata...');
       const metadataResult = await IPFSService.uploadJSON(metadata);
-      console.log('✅ Metadata uploaded to IPFS:', metadataResult.url);
+      DEBUG && console.log('✅ Metadata uploaded to IPFS:', metadataResult.url);
       const metadataURI = metadataResult.url;
 
       // Store NFT data in nft_metadata (blockchain-synced table)
-      console.log('💾 Saving NFT to database with metadata...');
+      DEBUG && console.log('💾 Saving NFT to database with metadata...');
       const { error: dbError } = await supabase
         .from('nft_metadata')
         .upsert({
@@ -177,7 +179,7 @@ export function useRealNFTMinting() {
         });
       
       if (dbError) {
-        console.error('❌ Database error:', dbError);
+        DEBUG && console.error('❌ Database error:', dbError);
       } else {
         toast({
           title: "NFT minted successfully!",
@@ -186,7 +188,7 @@ export function useRealNFTMinting() {
       }
 
     } catch (error: any) {
-      console.error('Metadata upload error:', error);
+      DEBUG && console.error('Metadata upload error:', error);
       toast({
         title: "Metadata upload failed",
         description: "NFT was minted but metadata upload failed. You can retry later.",
@@ -225,7 +227,7 @@ export function useRealNFTMinting() {
       });
 
     } catch (error: any) {
-      console.error('Batch minting error:', error);
+      DEBUG && console.error('Batch minting error:', error);
       toast({
         title: "Batch minting failed",
         description: error.message || "Failed to batch mint NFTs",

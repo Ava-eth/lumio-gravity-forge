@@ -2,6 +2,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from './use-toast';
 
+const DEBUG = import.meta.env.DEV && false;
+
 export interface NFTMetadata {
   id: string;
   collection_address: string;
@@ -77,7 +79,7 @@ export function useSyncMetadata() {
       startFrom?: number;
       batchSize?: number;
     }) => {
-      console.log(`Starting ${incremental ? 'incremental' : 'full'} sync for ${collectionAddress}${startFrom !== undefined ? ` from token ${startFrom}` : ''}`);
+      DEBUG && console.log(`Starting ${incremental ? 'incremental' : 'full'} sync for ${collectionAddress}${startFrom !== undefined ? ` from token ${startFrom}` : ''}`);
       
       let totalSynced = 0;
       let totalFailed = 0;
@@ -89,7 +91,7 @@ export function useSyncMetadata() {
       while (true) {
         iterations++;
         if (iterations > maxIterations) {
-          console.warn(`Full resync stopped after ${maxIterations} iterations`);
+          DEBUG && console.warn(`Full resync stopped after ${maxIterations} iterations`);
           break;
         }
         
@@ -101,11 +103,11 @@ export function useSyncMetadata() {
           
           const response = await supabase.functions.invoke('sync-nft-metadata', { body });
 
-          console.log(`Sync iteration ${iterations} response:`, response);
+          DEBUG && console.log(`Sync iteration ${iterations} response:`, response);
           
           // Check for response-level errors
           if (response.error) {
-            console.error('Edge function error:', response.error);
+            DEBUG && console.error('Edge function error:', response.error);
             const errorMessage = response.error.message || String(response.error);
             
             // Provide more helpful error messages
@@ -127,12 +129,12 @@ export function useSyncMetadata() {
           
           // Check if there are more tokens to sync
           if (data?.hasMore && data?.nextStartFrom !== null) {
-            console.log(`More tokens remaining. Next batch starts at token ${data.nextStartFrom}`);
+            DEBUG && console.log(`More tokens remaining. Next batch starts at token ${data.nextStartFrom}`);
             currentStartFrom = data.nextStartFrom;
             // Continue to next iteration
           } else {
             // All done!
-            console.log(`Full resync complete: ${totalSynced} synced, ${totalFailed} failed`);
+            DEBUG && console.log(`Full resync complete: ${totalSynced} synced, ${totalFailed} failed`);
             return {
               ...data,
               synced: totalSynced,
@@ -141,7 +143,7 @@ export function useSyncMetadata() {
             };
           }
         } catch (err: any) {
-          console.error('Sync request failed:', err);
+          DEBUG && console.error('Sync request failed:', err);
           if (err instanceof Error) throw err;
           throw new Error(err?.message || 'Unknown sync error');
         }
@@ -184,7 +186,7 @@ export function useSyncMetadata() {
       }
     },
     onError: (error: any, variables) => {
-      console.error('Sync failed:', error);
+      DEBUG && console.error('Sync failed:', error);
       const mode = variables.incremental === false ? 'Full resync' : 'Sync';
       toast({
         title: `${mode} Failed`,
@@ -230,7 +232,7 @@ export function useSyncSingleToken() {
       }
     },
     onError: (error: any) => {
-      console.error('Single token sync failed:', error);
+      DEBUG && console.error('Single token sync failed:', error);
       // Don't show toast for single token failures - handled by caller
     }
   });

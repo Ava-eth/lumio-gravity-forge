@@ -17,6 +17,8 @@ import { resolveUrl } from '@/lib/ipfs-resolver';
 
 const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
+const DEBUG = import.meta.env.DEV && false;
+
 // Create a viem public client for blockchain calls
 const publicClient = createPublicClient({
   chain: gravityChain,
@@ -59,12 +61,12 @@ async function saveMetadataToDatabase(
       });
     
     if (error) {
-      console.warn(`⚠️ Failed to cache metadata for ${collectionAddress}/${tokenId}:`, error.message);
+      DEBUG && console.warn(`⚠️ Failed to cache metadata for ${collectionAddress}/${tokenId}:`, error.message);
     } else {
-      console.log(`💾 Cached metadata for ${collectionAddress}/${tokenId}`);
+      DEBUG && console.log(`💾 Cached metadata for ${collectionAddress}/${tokenId}`);
     }
   } catch (err) {
-    console.warn(`⚠️ Error saving metadata:`, err);
+    DEBUG && console.warn(`⚠️ Error saving metadata:`, err);
   }
 }
 
@@ -73,7 +75,7 @@ async function saveMetadataToDatabase(
  */
 async function fetchNFTFromBlockchain(collectionAddress: string, tokenId: string) {
   try {
-    console.log(`🔗 Fetching tokenURI for ${collectionAddress}/${tokenId} from blockchain...`);
+    DEBUG && console.log(`🔗 Fetching tokenURI for ${collectionAddress}/${tokenId} from blockchain...`);
     
     // Step 1: Get tokenURI from blockchain
     const tokenURI = await publicClient.readContract({
@@ -84,11 +86,11 @@ async function fetchNFTFromBlockchain(collectionAddress: string, tokenId: string
     } as any) as string;
     
     if (!tokenURI) {
-      console.warn(`⚠️ No tokenURI returned for ${collectionAddress}/${tokenId}`);
+      DEBUG && console.warn(`⚠️ No tokenURI returned for ${collectionAddress}/${tokenId}`);
       return null;
     }
     
-    console.log(`📍 TokenURI: ${tokenURI}`);
+    DEBUG && console.log(`📍 TokenURI: ${tokenURI}`);
     
     // Step 2: Fetch metadata JSON from URI
     const metadataUrl = resolveUrl(tokenURI) || tokenURI;
@@ -98,7 +100,7 @@ async function fetchNFTFromBlockchain(collectionAddress: string, tokenId: string
     });
     
     if (!response.ok) {
-      console.warn(`⚠️ Metadata fetch failed: ${response.status} for ${metadataUrl}`);
+      DEBUG && console.warn(`⚠️ Metadata fetch failed: ${response.status} for ${metadataUrl}`);
       return null;
     }
     
@@ -107,7 +109,7 @@ async function fetchNFTFromBlockchain(collectionAddress: string, tokenId: string
     // Convert IPFS image URLs
     let imageUrl = resolveUrl(metadata.image) || '';
     
-    console.log(`✅ Fetched metadata for ${collectionAddress}/${tokenId}:`, {
+    DEBUG && console.log(`✅ Fetched metadata for ${collectionAddress}/${tokenId}:`, {
       name: metadata.name,
       hasImage: !!imageUrl,
     });
@@ -120,7 +122,7 @@ async function fetchNFTFromBlockchain(collectionAddress: string, tokenId: string
       owner_address: metadata.owner || '',
     };
   } catch (error) {
-    console.warn(`⚠️ Error fetching from blockchain:`, error);
+    DEBUG && console.warn(`⚠️ Error fetching from blockchain:`, error);
     return null;
   }
 }
@@ -134,7 +136,7 @@ async function fetchNFTFromIndexer(collectionAddress: string, tokenId: string) {
     const response = await fetch(url);
     
     if (!response.ok) {
-      console.warn(`⚠️ Indexer API returned ${response.status} for ${collectionAddress}/${tokenId}`);
+      DEBUG && console.warn(`⚠️ Indexer API returned ${response.status} for ${collectionAddress}/${tokenId}`);
       return null;
     }
     
@@ -152,7 +154,7 @@ async function fetchNFTFromIndexer(collectionAddress: string, tokenId: string) {
     
     return null;
   } catch (error) {
-    console.warn(`⚠️ Error fetching from Indexer API:`, error);
+    DEBUG && console.warn(`⚠️ Error fetching from Indexer API:`, error);
     return null;
   }
 }
@@ -199,7 +201,7 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
   return useQuery({
     queryKey: ['marketplace-listings-fast', limit],
     queryFn: async () => {
-      console.log('⚡ Fast query: Fetching marketplace listings from database');
+      DEBUG && console.log('⚡ Fast query: Fetching marketplace listings from database');
 
       // Step 1a: Get EXTERNAL marketplace items (Galxe, etc.)
       const { data: externalItems, error: externalError } = await supabase
@@ -211,7 +213,7 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
         .limit(limit);
 
       if (externalError) {
-        console.error('❌ Error fetching external marketplace listings:', externalError);
+        DEBUG && console.error('❌ Error fetching external marketplace listings:', externalError);
         throw externalError;
       }
 
@@ -247,10 +249,10 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
       }));
 
       if (lumioError) {
-        console.warn('⚠️ Error fetching Lumio factory listings, continuing without:', lumioError);
+        DEBUG && console.warn('⚠️ Error fetching Lumio factory listings, continuing without:', lumioError);
       }
 
-      console.log(`📦 Fetched ${externalItems?.length || 0} external listings + ${lumioItems?.length || 0} Lumio factory listings`);
+      DEBUG && console.log(`📦 Fetched ${externalItems?.length || 0} external listings + ${lumioItems?.length || 0} Lumio factory listings`);
 
       // Normalize Lumio factory items to match external items structure
       const normalizedLumioItems = (lumioItems || []).map(item => ({
@@ -280,14 +282,14 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
       const marketplaceItems = [...(externalItems || []), ...normalizedLumioItems];
 
       if (marketplaceItems.length === 0) {
-        console.log('✅ Fast query: 0 active listings');
+        DEBUG && console.log('✅ Fast query: 0 active listings');
         return [];
       }
 
       // Step 2: Get NFT metadata for all items in one query
       const uniqueCollections = [...new Set(marketplaceItems.map(i => i.collection_address.toLowerCase()))];
       
-      console.log(`🔍 Fetching metadata for ${uniqueCollections.length} collections:`, uniqueCollections);
+      DEBUG && console.log(`🔍 Fetching metadata for ${uniqueCollections.length} collections:`, uniqueCollections);
 
       const { data: metadata, error: metadataError } = await supabase
         .from('nft_metadata')
@@ -295,10 +297,10 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
         .in('collection_address', uniqueCollections);
 
       if (metadataError) {
-        console.warn('⚠️ Error fetching NFT metadata, continuing without:', metadataError);
+        DEBUG && console.warn('⚠️ Error fetching NFT metadata, continuing without:', metadataError);
       }
 
-      console.log(`📦 Fetched ${metadata?.length || 0} metadata records for ${marketplaceItems.length} marketplace items`);
+      DEBUG && console.log(`📦 Fetched ${metadata?.length || 0} metadata records for ${marketplaceItems.length} marketplace items`);
 
       // Create lookup map for fast metadata retrieval
       // CRITICAL: token_id in nft_metadata is BIGINT, in external_marketplace_items is TEXT
@@ -325,7 +327,7 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
         }
       });
 
-      console.log(`🗺️ Created metadata map with ${metadataMap.size} entries`);
+      DEBUG && console.log(`🗺️ Created metadata map with ${metadataMap.size} entries`);
 
       // Step 3: Fetch missing metadata from blockchain
       const missingItems = marketplaceItems.filter(item => {
@@ -334,7 +336,7 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
       });
 
       if (missingItems.length > 0) {
-        console.log(`🔗 Fetching ${missingItems.length} missing NFTs from blockchain...`);
+        DEBUG && console.log(`🔗 Fetching ${missingItems.length} missing NFTs from blockchain...`);
         
         const blockchainPromises = missingItems.map(item =>
           fetchNFTFromBlockchain(item.collection_address, item.token_id)
@@ -365,7 +367,7 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
           }
         });
         
-        console.log(`✅ Fetched ${blockchainFetched}/${missingItems.length} from blockchain`);
+        DEBUG && console.log(`✅ Fetched ${blockchainFetched}/${missingItems.length} from blockchain`);
         
         // Save fetched metadata to database in background (don't await)
         if (metadataToCache.length > 0) {
@@ -373,7 +375,7 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
             metadataToCache.map(({ collectionAddress, tokenId, metadata }) =>
               saveMetadataToDatabase(collectionAddress, tokenId, metadata)
             )
-          ).catch(err => console.warn('⚠️ Background metadata caching failed:', err));
+          ).catch(err => DEBUG && console.warn('⚠️ Background metadata caching failed:', err));
         }
       }
 
@@ -414,7 +416,7 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
       const withMetadata = listings.filter(l => l.nft_image_url).length;
       const fromDatabase = metadata?.length || 0;
       const fromBlockchain = metadataMap.size - fromDatabase;
-      console.log(`✅ Fast query: ${marketplaceItems.length} listings total, ${withMetadata} with images (${fromDatabase} from DB, ${fromBlockchain} from blockchain)`);
+      DEBUG && console.log(`✅ Fast query: ${marketplaceItems.length} listings total, ${withMetadata} with images (${fromDatabase} from DB, ${fromBlockchain} from blockchain)`);
 
       return listings;
     },
@@ -430,7 +432,7 @@ export const useAllAuctionsFast = (limit = 50) => {
   return useQuery({
     queryKey: ['marketplace-auctions-fast', limit],
     queryFn: async () => {
-      console.log('⚡ Fast query: Fetching marketplace auctions from database');
+      DEBUG && console.log('⚡ Fast query: Fetching marketplace auctions from database');
 
       // Step 1a: Get EXTERNAL marketplace auction items
       const { data: externalItems, error: externalError } = await supabase
@@ -442,7 +444,7 @@ export const useAllAuctionsFast = (limit = 50) => {
         .limit(limit);
 
       if (externalError) {
-        console.error('❌ Error fetching external marketplace auctions:', externalError);
+        DEBUG && console.error('❌ Error fetching external marketplace auctions:', externalError);
         throw externalError;
       }
 
@@ -457,7 +459,7 @@ export const useAllAuctionsFast = (limit = 50) => {
         .limit(limit);
 
       if (lumioError) {
-        console.warn('⚠️ Error fetching Lumio factory auctions, continuing without:', lumioError);
+        DEBUG && console.warn('⚠️ Error fetching Lumio factory auctions, continuing without:', lumioError);
       }
 
       // Convert to marketplace_items format with auction fields
@@ -486,7 +488,7 @@ export const useAllAuctionsFast = (limit = 50) => {
         },
       }));
 
-      console.log(`📦 Fetched ${externalItems?.length || 0} external auctions + ${lumioItems?.length || 0} Lumio factory auctions`);
+      DEBUG && console.log(`📦 Fetched ${externalItems?.length || 0} external auctions + ${lumioItems?.length || 0} Lumio factory auctions`);
 
       // Normalize Lumio factory items to match external items structure
       const normalizedLumioItems = (lumioItems || []).map(item => ({
@@ -520,7 +522,7 @@ export const useAllAuctionsFast = (limit = 50) => {
       const marketplaceItems = [...(externalItems || []), ...normalizedLumioItems];
 
       if (marketplaceItems.length === 0) {
-        console.log('✅ Fast query: 0 active auctions');
+        DEBUG && console.log('✅ Fast query: 0 active auctions');
         return [];
       }
 
@@ -533,7 +535,7 @@ export const useAllAuctionsFast = (limit = 50) => {
         .in('collection_address', uniqueCollections);
 
       if (metadataError) {
-        console.warn('⚠️ Error fetching NFT metadata, continuing without:', metadataError);
+        DEBUG && console.warn('⚠️ Error fetching NFT metadata, continuing without:', metadataError);
       }
 
       const metadataMap = new Map(
@@ -550,7 +552,7 @@ export const useAllAuctionsFast = (limit = 50) => {
       });
 
       if (missingItems.length > 0) {
-        console.log(`🔗 Fetching ${missingItems.length} missing auction NFTs from blockchain...`);
+        DEBUG && console.log(`🔗 Fetching ${missingItems.length} missing auction NFTs from blockchain...`);
         
         const blockchainResults = await Promise.all(
           missingItems.map(item =>
@@ -572,7 +574,7 @@ export const useAllAuctionsFast = (limit = 50) => {
           }
         });
         
-        console.log(`✅ Fetched ${blockchainFetched}/${missingItems.length} auction metadata from blockchain`);
+        DEBUG && console.log(`✅ Fetched ${blockchainFetched}/${missingItems.length} auction metadata from blockchain`);
       }
 
       // Step 4: Combine data and filter expired auctions
@@ -633,7 +635,7 @@ export const useAllAuctionsFast = (limit = 50) => {
       const fromDatabase = metadata?.length || 0;
       const fromBlockchain = metadataMap.size - fromDatabase;
       const expiredFiltered = auctions.length - activeAuctions.length;
-      console.log(`✅ Fast query: ${marketplaceItems.length} auctions → ${activeAuctions.length} active (${expiredFiltered} expired filtered out), ${withMetadata} with metadata (${fromDatabase} from DB, ${fromBlockchain} from blockchain)`);
+      DEBUG && console.log(`✅ Fast query: ${marketplaceItems.length} auctions → ${activeAuctions.length} active (${expiredFiltered} expired filtered out), ${withMetadata} with metadata (${fromDatabase} from DB, ${fromBlockchain} from blockchain)`);
 
       return activeAuctions;
     },

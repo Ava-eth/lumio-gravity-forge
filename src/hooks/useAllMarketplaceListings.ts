@@ -10,6 +10,8 @@ import {
 } from '@/config/contracts'
 import { resolveUrl } from '@/lib/ipfs-resolver';
 
+const DEBUG = import.meta.env.DEV && false;
+
 export interface MarketplaceListing {
   collection: string
   tokenId: bigint
@@ -62,10 +64,10 @@ export const useAllMarketplaceListings = () => {
 
   useEffect(() => {
     const fetchAllListingsAndAuctions = async () => {
-      console.log('🌍 Fetching ALL marketplace listings and auctions across collections')
+      DEBUG && console.log('🌍 Fetching ALL marketplace listings and auctions across collections')
       
       if (!collections || !(collections as string[]).length || !publicClient) {
-        console.log('❌ Missing requirements for marketplace listings')
+        DEBUG && console.log('❌ Missing requirements for marketplace listings')
         setLoading(false)
         return
       }
@@ -161,7 +163,7 @@ export const useAllMarketplaceListings = () => {
                 
                 // If 404, try appending .json
                 if (response.status === 404 && !metadataUrl.endsWith('.json')) {
-                  console.log(`404 for ${metadataUrl}, trying with .json extension`)
+                  DEBUG && console.log(`404 for ${metadataUrl}, trying with .json extension`)
                   response = await fetch(`${metadataUrl}.json`)
                 }
                 
@@ -175,7 +177,7 @@ export const useAllMarketplaceListings = () => {
                   metadata.image = resolveUrl(metadata.image) || metadata.image;
                 }
               } catch (metaErr) {
-                console.error(`Failed to fetch metadata for ${collection}/${tokenId}:`, metaErr)
+                DEBUG && console.error(`Failed to fetch metadata for ${collection}/${tokenId}:`, metaErr)
               }
 
               // Add to listings if active
@@ -224,17 +226,17 @@ export const useAllMarketplaceListings = () => {
                 }
               }
             } catch (err) {
-              console.error(`Error checking token ${tokenId} in ${collection}:`, err)
+              DEBUG && console.error(`Error checking token ${tokenId} in ${collection}:`, err)
               continue
             }
           }
         }
 
-        console.log(`✅ Found ${allListings.length} listings and ${allAuctions.length} auctions`)
+        DEBUG && console.log(`✅ Found ${allListings.length} listings and ${allAuctions.length} auctions`)
         setListings(allListings)
         setAuctions(allAuctions)
       } catch (error) {
-        console.error('❌ Error fetching marketplace data:', error)
+        DEBUG && console.error('❌ Error fetching marketplace data:', error)
       } finally {
         setLoading(false)
       }

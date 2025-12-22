@@ -23,6 +23,8 @@ import { usePublicClient } from 'wagmi';
 import { toast } from 'sonner';
 import { NFT_COLLECTION_ABI, MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
 
+const DEBUG = import.meta.env.DEV && false;
+
 interface NFT {
   collection_address: string;
   token_id: number;
@@ -56,7 +58,7 @@ export function useWalletNFTsHybrid(walletAddress?: string) {
         setIndexedDBChecked(true);
         
         if (cached) {
-          console.log(`⚡ IndexedDB: Loaded ${cached.length} NFTs instantly`);
+          DEBUG && console.log(`⚡ IndexedDB: Loaded ${cached.length} NFTs instantly`);
         }
       }
     });
@@ -77,7 +79,7 @@ export function useWalletNFTsHybrid(walletAddress?: string) {
     queryFn: async () => {
       if (!walletAddress) return [];
 
-      console.log('🌐 Supabase: Fetching NFTs from database...');
+      DEBUG && console.log('🌐 Supabase: Fetching NFTs from database...');
 
       const { data, error } = await supabase
         .from('nft_metadata')
@@ -87,11 +89,11 @@ export function useWalletNFTsHybrid(walletAddress?: string) {
         .order('created_at', { ascending: false });
 
       if (error) {
-        console.error('Supabase fetch error:', error);
+        DEBUG && console.error('Supabase fetch error:', error);
         throw error;
       }
 
-      console.log(`✅ Supabase: Fetched ${data?.length || 0} NFTs`);
+      DEBUG && console.log(`✅ Supabase: Fetched ${data?.length || 0} NFTs`);
 
       // Update IndexedDB cache with fresh data
       if (data && data.length > 0) {
@@ -133,7 +135,7 @@ export function useWalletNFTsHybrid(walletAddress?: string) {
   // Log data source for debugging
   useEffect(() => {
     if (!isLoading && nfts.length > 0) {
-      console.log(`📊 Data Source: ${dataSource.toUpperCase()} (${nfts.length} NFTs)`);
+      DEBUG && console.log(`📊 Data Source: ${dataSource.toUpperCase()} (${nfts.length} NFTs)`);
     }
   }, [dataSource, nfts.length, isLoading]);
 
@@ -141,7 +143,7 @@ export function useWalletNFTsHybrid(walletAddress?: string) {
   useEffect(() => {
     if (!walletAddress) return;
 
-    console.log('👂 Setting up real-time subscription for wallet:', walletAddress);
+    DEBUG && console.log('👂 Setting up real-time subscription for wallet:', walletAddress);
 
     const channel = supabase
       .channel(`nft-metadata-${walletAddress}`)
@@ -154,7 +156,7 @@ export function useWalletNFTsHybrid(walletAddress?: string) {
           filter: `owner_address=eq.${walletAddress.toLowerCase()}`,
         },
         async (payload) => {
-          console.log('🔔 Real-time update received:', payload);
+          DEBUG && console.log('🔔 Real-time update received:', payload);
           
           // Invalidate IndexedDB cache
           await nftCache.invalidateWallet(walletAddress);
@@ -173,7 +175,7 @@ export function useWalletNFTsHybrid(walletAddress?: string) {
 
   // Manual refresh function that invalidates all caches
   const refresh = async () => {
-    console.log('🔄 Manual refresh triggered');
+    DEBUG && console.log('🔄 Manual refresh triggered');
     
     if (walletAddress) {
       // Clear IndexedDB

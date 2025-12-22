@@ -5,6 +5,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { gravityChain } from '@/config/wagmi';
 import { useGDomain } from './useGDomain';
 
+// Debug mode - disabled in production
+const DEBUG = import.meta.env.DEV && false;
+
 interface WalletContextType {
   isConnected: boolean;
   address: string | null;
@@ -47,18 +50,14 @@ export const useWalletConnection = () => {
   const { fetchAndUpdateGDomain } = useGDomain();
 
   useEffect(() => {
-    console.log('Wallet state changed:', { wagmiConnected, address });
     if (wagmiConnected && address) {
-      console.log('Fetching user for address:', address);
       fetchUser(address);
     } else {
-      console.log('Wallet not connected or no address');
       setUser(null);
     }
   }, [wagmiConnected, address, fetchAndUpdateGDomain]);
 
   const fetchUser = async (walletAddress: string, retryCount = 0) => {
-    console.log('fetchUser called with address:', walletAddress, 'retryCount:', retryCount);
     try {
       const { data, error } = await supabase
         .from('users')
@@ -66,37 +65,25 @@ export const useWalletConnection = () => {
         .eq('wallet_address', walletAddress.toLowerCase())
         .single();
 
-      console.log('User fetch result:', { data, error, code: error?.code });
-
       if (error && error.code === 'PGRST116') {
         // User doesn't exist, create new profile
-        console.log('User not found, creating new profile');
         const created = await createUserProfile(walletAddress.toLowerCase());
         // After creating, fetch the user data again (max 1 retry)
         if (retryCount < 1 && created) {
-          console.log('Retrying fetch after user creation...');
           await new Promise(resolve => setTimeout(resolve, 100)); // Small delay for DB sync
           await fetchUser(walletAddress, retryCount + 1);
         }
         return;
       }
 
-      if (error) {
-        console.error('Error fetching user:', error);
+      if (error || !data) {
         return;
       }
 
-      if (!data) {
-        console.error('No user data returned');
-        return;
-      }
-
-      console.log('User found, setting user data:', data);
       setUser(data);
       
       // Fetch and update .g domain if user doesn't have one set or has default name
       if (!data.display_name || data.display_name.startsWith('User 0x')) {
-        console.log('Checking for .g domain for user...');
         const result = await fetchAndUpdateGDomain(walletAddress.toLowerCase());
         
         if (result?.success && result.domainName) {
@@ -110,15 +97,13 @@ export const useWalletConnection = () => {
         }
       }
     } catch (error) {
-      console.error('Error fetching user:', error);
+      // User fetch failed silently
     }
   };
 
   const createUserProfile = async (walletAddress: string): Promise<boolean> => {
-    console.log('Creating user profile for address:', walletAddress);
     try {
       const displayName = `User ${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}`;
-      console.log('Generated display name:', displayName);
       
       const { data, error } = await supabase
         .from('users')
@@ -134,24 +119,13 @@ export const useWalletConnection = () => {
         .select('*')
         .single();
 
-      console.log('User creation result:', { data, error });
-
-      if (error) {
-        console.error('Error creating user profile:', error);
+      if (error || !data) {
         return false;
       }
 
-      if (!data) {
-        console.error('No data returned from user creation');
-        return false;
-      }
-
-      console.log('User profile created successfully:', data);
-      // Ensure user state is set with complete data
       setUser(data);
       return true;
     } catch (error) {
-      console.error('Error creating user profile:', error);
       return false;
     }
   };

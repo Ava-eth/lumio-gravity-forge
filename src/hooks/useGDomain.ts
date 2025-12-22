@@ -1,6 +1,8 @@
 import { useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
+const DEBUG = import.meta.env.DEV && false;
+
 interface GDomainResult {
   success: boolean;
   domainName?: string;
@@ -30,7 +32,7 @@ export const useGDomain = () => {
     setError(null);
 
     try {
-      console.log('Fetching .g domain for:', walletAddress);
+      DEBUG && console.log('Fetching .g domain for:', walletAddress);
 
       // Check if user already has a custom display name (unless forcing update)
       if (!forceUpdate) {
@@ -41,7 +43,7 @@ export const useGDomain = () => {
           .single();
 
         if (userData?.display_name && !userData.display_name.startsWith('User 0x')) {
-          console.log('User already has a custom display name, skipping .g domain fetch');
+          DEBUG && console.log('User already has a custom display name, skipping .g domain fetch');
           return { success: false, message: 'User already has custom name' };
         }
       }
@@ -56,16 +58,16 @@ export const useGDomain = () => {
       }
 
       if (data?.success && data.domainName) {
-        console.log('Successfully updated display name to .g domain:', data.domainName);
+        DEBUG && console.log('Successfully updated display name to .g domain:', data.domainName);
         return data;
       }
 
-      console.log('No .g domain found for wallet');
+      DEBUG && console.log('No .g domain found for wallet');
       return { success: false, message: 'No .g domain found' };
 
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to fetch .g domain';
-      console.error('Error fetching .g domain:', err);
+      DEBUG && console.error('Error fetching .g domain:', err);
       setError(errorMessage);
       return null;
     } finally {
@@ -87,7 +89,7 @@ export const useGDomain = () => {
       );
 
       if (!response.ok) {
-        console.error('Space ID API error:', response.statusText);
+        DEBUG && console.error('Space ID API error:', response.statusText);
         return null;
       }
 

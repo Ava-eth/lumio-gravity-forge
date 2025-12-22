@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useAccount } from 'wagmi';
 import { supabase } from '@/integrations/supabase/client';
 
+const DEBUG = import.meta.env.DEV && false;
+
 interface AdminPrivileges {
   deploy_free: boolean;
   manage_upcoming: boolean;
@@ -22,7 +24,7 @@ export const useAdminPrivileges = () => {
       }
 
       try {
-        console.log('Checking admin privileges for:', address);
+        DEBUG && console.log('Checking admin privileges for:', address);
         
         const { data, error } = await supabase
           .from('admin_wallets')
@@ -31,21 +33,21 @@ export const useAdminPrivileges = () => {
           .maybeSingle();
 
         if (error && error.code !== 'PGRST116') {
-          console.error('Error checking admin privileges:', error);
+          DEBUG && console.error('Error checking admin privileges:', error);
         }
 
-        console.log('Admin privileges data:', data);
+        DEBUG && console.log('Admin privileges data:', data);
 
         if (data?.privileges && typeof data.privileges === 'object') {
           const adminPrivileges = data.privileges as unknown as AdminPrivileges;
           setPrivileges(adminPrivileges);
-          console.log('Admin privileges set:', adminPrivileges);
+          DEBUG && console.log('Admin privileges set:', adminPrivileges);
         } else {
           setPrivileges(null);
-          console.log('No admin privileges found');
+          DEBUG && console.log('No admin privileges found');
         }
       } catch (error) {
-        console.error('Error checking admin privileges:', error);
+        DEBUG && console.error('Error checking admin privileges:', error);
         setPrivileges(null);
       } finally {
         setIsLoading(false);
@@ -68,7 +70,7 @@ export const useAdminPrivileges = () => {
           filter: `wallet_address=eq.${address.toLowerCase()}`
         },
         () => {
-          console.log('Admin privileges changed, refreshing...');
+          DEBUG && console.log('Admin privileges changed, refreshing...');
           checkAdminPrivileges();
         }
       )

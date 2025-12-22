@@ -14,6 +14,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { OPEN_MARKET_CONFIG, MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI, MARKETPLACE_V1_CONTRACT_ADDRESS } from '@/config/contracts';
 import { updateIndexerOwnership } from '@/services/indexer-transfer-service';
 
+// Debug mode - only enable in development when explicitly needed
+const DEBUG = import.meta.env.DEV && false;
+
 // TEMPORARILY DISABLED: Event listener causing race conditions and data corruption
 // TODO: Fix by:
 // 1. Combine all events and sort by block number before processing
@@ -34,7 +37,7 @@ interface IndexerState {
 export function useMarketplaceEventListener() {
   // Early exit if disabled
   if (!EVENT_LISTENER_ENABLED) {
-    console.log('⏸️ [MARKETPLACE INDEXER] Client-side event listener is DISABLED');
+    DEBUG && console.log('⏸️ [MARKETPLACE INDEXER] Client-side event listener is DISABLED');
     return;
   }
   
@@ -76,7 +79,7 @@ export function useMarketplaceEventListener() {
           .limit(1);
         
         if (!error && data && data.length > 0) {
-          console.log(`⏭️ Activity already exists: ${activityType} for ${collectionAddress}/${tokenId} tx ${transactionHash}`);
+          DEBUG && console.log(`⏭️ Activity already exists: ${activityType} for ${collectionAddress}/${tokenId} tx ${transactionHash}`);
           return true;
         }
       }
@@ -110,10 +113,10 @@ export function useMarketplaceEventListener() {
         ? BigInt(storedBlock)
         : currentBlock - BLOCKS_PER_DAY; // Start from 24 hours ago on first run
       
-      console.log('🎧 [MARKETPLACE INDEXER] Initialized at block:', stateRef.current.lastProcessedBlock.toString());
-      console.log('🎧 [MARKETPLACE INDEXER] Current block:', currentBlock.toString());
-      console.log('🎧 [MARKETPLACE INDEXER] Scanning last ~24 hours of blocks');
-      console.log('🎧 [MARKETPLACE INDEXER] Will scan immediately, then every 2 minutes');
+      DEBUG && console.log('🎧 [MARKETPLACE INDEXER] Initialized at block:', stateRef.current.lastProcessedBlock.toString());
+      DEBUG && console.log('🎧 [MARKETPLACE INDEXER] Current block:', currentBlock.toString());
+      DEBUG && console.log('🎧 [MARKETPLACE INDEXER] Scanning last ~24 hours of blocks');
+      DEBUG && console.log('🎧 [MARKETPLACE INDEXER] Will scan immediately, then every 2 minutes');
       
       // Process immediately, then every 2 minutes
       processEvents();
@@ -121,7 +124,7 @@ export function useMarketplaceEventListener() {
 
     const processEvents = async () => {
       if (stateRef.current.isProcessing) {
-        console.log('⏭️ Already processing events, skipping...');
+        DEBUG && console.log('⏭️ Already processing events, skipping...');
         return;
       }
 
@@ -133,12 +136,12 @@ export function useMarketplaceEventListener() {
         const toBlock = currentBlock; // Scan all the way to current block
 
         if (fromBlock > toBlock) {
-          console.log('✅ Already synced to latest block');
+          DEBUG && console.log('✅ Already synced to latest block');
           stateRef.current.isProcessing = false;
           return;
         }
 
-        console.log(`🔍 [MARKETPLACE INDEXER] Scanning blocks ${fromBlock} to ${toBlock} for marketplace events (${Number(toBlock - fromBlock) + 1} blocks)...`);
+        DEBUG && console.log(`🔍 [MARKETPLACE INDEXER] Scanning blocks ${fromBlock} to ${toBlock} for marketplace events (${Number(toBlock - fromBlock) + 1} blocks)...`);
 
         // Fetch all marketplace events in parallel (using actual TheOpenMarket event signatures)
         const [listedLogs, soldLogs, canceledLogs, auctionCreatedLogs] = await Promise.all([
@@ -191,7 +194,7 @@ export function useMarketplaceEventListener() {
             
             // Only update if this event is newer (higher block number) or doesn't exist
             if (!existing || Number(log.blockNumber) > (existing.block_number || 0)) {
-              console.log(`🔄 BEFORE UPSERT - Token ${token}/${tokenId} - Existing:`, existing, 'New block:', log.blockNumber);
+              DEBUG && console.log(`🔄 BEFORE UPSERT - Token ${token}/${tokenId} - Existing:`, existing, 'New block:', log.blockNumber);
               
               // Query contract to find the listId using sellerListings mapping
               // Note: sellerListings returns uint256[] but Solidity's getter requires index parameter
@@ -218,7 +221,7 @@ export function useMarketplaceEventListener() {
                   }
                 }
                 
-                console.log(`   📋 Found ${sellerListingsArray.length} listing(s) for ${token}/${tokenId}`);
+                DEBUG && console.log(`   📋 Found ${sellerListingsArray.length} listing(s) for ${token}/${tokenId}`);
                 
                 // Find the most recent active listing that matches this event
                 for (let i = sellerListingsArray.length - 1; i >= 0; i--) {
@@ -235,7 +238,7 @@ export function useMarketplaceEventListener() {
                     // Match by price and expiry
                     if (listing.pricePerUnit === pricePerUnit && listing.expiresAt === expiresAt) {
                       listId = Number(currentListId);
-                      console.log(`   ✅ Matched to listId: ${listId}`);
+                      DEBUG && console.log(`   ✅ Matched to listId: ${listId}`);
                       break;
                     }
                   } catch (e) {
@@ -245,10 +248,10 @@ export function useMarketplaceEventListener() {
                 
                 if (!listId && sellerListingsArray.length > 0) {
                   listId = Number(sellerListingsArray[sellerListingsArray.length - 1]);
-                  console.log(`   ⚠️ Using newest listId as fallback: ${listId}`);
+                  DEBUG && console.log(`   ⚠️ Using newest listId as fallback: ${listId}`);
                 }
               } catch (contractError) {
-                console.error(`   ❌ Error querying contract for listId:`, contractError);
+                DEBUG && console.error(`   ❌ Error querying contract for listId:`, contractError);
               }
               
               const { error: upsertError } = await (supabase.from('external_marketplace_items') as any).upsert({
@@ -270,7 +273,7 @@ export function useMarketplaceEventListener() {
               });
 
               if (upsertError) {
-                console.error(`❌ UPSERT ERROR for Listed:`, upsertError);
+                DEBUG && console.error(`❌ UPSERT ERROR for Listed:`, upsertError);
                 throw upsertError;
               }
 
@@ -282,7 +285,7 @@ export function useMarketplaceEventListener() {
                 .eq('token_id', tokenId.toString())
                 .single();
               
-              console.log(`✅ AFTER UPSERT - Listed ${token}/${tokenId}:`, afterUpdate);
+              DEBUG && console.log(`✅ AFTER UPSERT - Listed ${token}/${tokenId}:`, afterUpdate);
 
               // Record activity and notify seller (with deduplication)
               const sellerId = await getUserIdFromWallet(seller);
@@ -303,18 +306,18 @@ export function useMarketplaceEventListener() {
                 });
                 
                 if (!listInsertError) {
-                  console.log(`   📧 Created list activity for seller`);
+                  DEBUG && console.log(`   📧 Created list activity for seller`);
                 } else {
-                  console.log(`   ⚠️ Failed to insert list activity (might be duplicate):`, listInsertError.message);
+                  DEBUG && console.log(`   ⚠️ Failed to insert list activity (might be duplicate):`, listInsertError.message);
                 }
               } else if (listExists) {
-                console.log(`   ⏭️ Skipping list notification - already exists in database`);
+                DEBUG && console.log(`   ⏭️ Skipping list notification - already exists in database`);
               }
 
               stats.listed++;
             }
           } catch (error) {
-            console.error('❌ Error processing Listed:', error);
+            DEBUG && console.error('❌ Error processing Listed:', error);
             stats.errors++;
           }
         }
@@ -334,7 +337,7 @@ export function useMarketplaceEventListener() {
             
             // Only update if this event is newer or doesn't exist
             if (!existing || Number(log.blockNumber) > (existing.block_number || 0)) {
-              console.log(`🔄 BEFORE UPSERT - Auction ${token}/${tokenId} - Existing:`, existing, 'New block:', log.blockNumber);
+              DEBUG && console.log(`🔄 BEFORE UPSERT - Auction ${token}/${tokenId} - Existing:`, existing, 'New block:', log.blockNumber);
               
               const { error: upsertError } = await (supabase.from('external_marketplace_items') as any).upsert({
                 collection_address: token.toLowerCase(),
@@ -354,7 +357,7 @@ export function useMarketplaceEventListener() {
               });
 
               if (upsertError) {
-                console.error(`❌ UPSERT ERROR for Auction:`, upsertError);
+                DEBUG && console.error(`❌ UPSERT ERROR for Auction:`, upsertError);
                 throw upsertError;
               }
 
@@ -366,12 +369,12 @@ export function useMarketplaceEventListener() {
                 .eq('token_id', tokenId.toString())
                 .single();
               
-              console.log(`✅ AFTER UPSERT - Auction ${token}/${tokenId}:`, afterUpdate);
+              DEBUG && console.log(`✅ AFTER UPSERT - Auction ${token}/${tokenId}:`, afterUpdate);
 
               stats.auctions++;
             }
           } catch (error) {
-            console.error('❌ Error processing AuctionCreated:', error);
+            DEBUG && console.error('❌ Error processing AuctionCreated:', error);
             stats.errors++;
           }
         }
@@ -381,7 +384,7 @@ export function useMarketplaceEventListener() {
           try {
             const { buyer, token, tokenId, payToken, totalPrice, quantity } = log.args as any;
             
-            console.log(`💰 Processing Bought event: Token ${token}/${tokenId}, Buyer ${buyer}`);
+            DEBUG && console.log(`💰 Processing Bought event: Token ${token}/${tokenId}, Buyer ${buyer}`);
             
             // Query database to find the listing (we need seller info which isn't in the event)
             const { data: dbListing } = await (supabase
@@ -397,10 +400,10 @@ export function useMarketplaceEventListener() {
             if (dbListing) {
               seller = dbListing.seller_address;
               listId = dbListing.list_id;
-              console.log(`   📦 Found listing in database: ListID ${listId}, Seller: ${seller}`);
+              DEBUG && console.log(`   📦 Found listing in database: ListID ${listId}, Seller: ${seller}`);
             } else {
               // Fallback: query contract to find active listing for this NFT
-              console.log(`   ⚠️ Listing not found in database, this NFT might not be tracked`);
+              DEBUG && console.log(`   ⚠️ Listing not found in database, this NFT might not be tracked`);
               // Skip this event as we can't determine the seller
               continue;
             }
@@ -408,7 +411,7 @@ export function useMarketplaceEventListener() {
             // We already have all the info from the event
             const seller_address = seller;
             
-            console.log(`   ✅ Processing sale: ${token}/${tokenId}, Price: ${formatEther(totalPrice)} ETH`);
+            DEBUG && console.log(`   ✅ Processing sale: ${token}/${tokenId}, Price: ${formatEther(totalPrice)} ETH`);
             
             // Update database
             const { error: updateError } = await (supabase
@@ -424,9 +427,9 @@ export function useMarketplaceEventListener() {
               .eq('is_active', true);
 
             if (updateError) {
-              console.error(`   ❌ Error updating database:`, updateError);
+              DEBUG && console.error(`   ❌ Error updating database:`, updateError);
             } else {
-              console.log(`   ✅ Database updated successfully`);
+              DEBUG && console.log(`   ✅ Database updated successfully`);
             }
 
             // Record sale activity - notify seller (with deduplication)
@@ -450,12 +453,12 @@ export function useMarketplaceEventListener() {
               });
               
               if (!saleInsertError) {
-                console.log(`   📧 Created sale notification for seller`);
+                DEBUG && console.log(`   📧 Created sale notification for seller`);
               } else {
-                console.log(`   ⚠️ Failed to insert sale activity (might be duplicate):`, saleInsertError.message);
+                DEBUG && console.log(`   ⚠️ Failed to insert sale activity (might be duplicate):`, saleInsertError.message);
               }
             } else if (saleExists) {
-              console.log(`   ⏭️ Skipping sale notification - already exists in database`);
+              DEBUG && console.log(`   ⏭️ Skipping sale notification - already exists in database`);
             }
 
             // Record purchase activity - notify buyer (with deduplication)
@@ -478,17 +481,17 @@ export function useMarketplaceEventListener() {
               });
               
               if (!purchaseInsertError) {
-                console.log(`   📧 Created purchase notification for buyer`);
+                DEBUG && console.log(`   📧 Created purchase notification for buyer`);
               } else {
-                console.log(`   ⚠️ Failed to insert purchase activity (might be duplicate):`, purchaseInsertError.message);
+                DEBUG && console.log(`   ⚠️ Failed to insert purchase activity (might be duplicate):`, purchaseInsertError.message);
               }
             } else if (purchaseExists) {
-              console.log(`   ⏭️ Skipping purchase notification - already exists in database`);
+              DEBUG && console.log(`   ⏭️ Skipping purchase notification - already exists in database`);
             }
 
             stats.sold++;
           } catch (error) {
-            console.error('❌ Error processing Bought:', error);
+            DEBUG && console.error('❌ Error processing Bought:', error);
             stats.errors++;
           }
         }
@@ -498,7 +501,7 @@ export function useMarketplaceEventListener() {
           try {
             const { seller, listId } = log.args as any;
             
-            console.log(`🗑️ Processing Canceled event: listId=${listId}, seller=${seller}, block=${log.blockNumber}`);
+            DEBUG && console.log(`🗑️ Processing Canceled event: listId=${listId}, seller=${seller}, block=${log.blockNumber}`);
             
             // Query the contract to get the exact NFT that was canceled
             let canceledCollection: string | null = null;
@@ -512,19 +515,19 @@ export function useMarketplaceEventListener() {
                 args: [listId],
               });
               
-              console.log(`📋 Contract returned for listId ${listId}:`, listingData);
+              DEBUG && console.log(`📋 Contract returned for listId ${listId}:`, listingData);
               
               // Check if listing data is valid (not deleted)
               // If deleted, contract returns zero address
               if (listingData && listingData.token && listingData.token !== '0x0000000000000000000000000000000000000000' && listingData.tokenId !== undefined) {
                 canceledCollection = listingData.token.toLowerCase();
                 canceledTokenId = listingData.tokenId.toString();
-                console.log(`📍 Canceled listId ${listId} maps to: ${canceledCollection} #${canceledTokenId}`);
+                DEBUG && console.log(`📍 Canceled listId ${listId} maps to: ${canceledCollection} #${canceledTokenId}`);
               } else {
-                console.warn(`⚠️ Listing ${listId} already deleted from contract (zero address returned)`);
+                DEBUG && console.warn(`⚠️ Listing ${listId} already deleted from contract (zero address returned)`);
               }
             } catch (contractError) {
-              console.warn(`⚠️ Could not query listing ${listId} from contract:`, contractError);
+              DEBUG && console.warn(`⚠️ Could not query listing ${listId} from contract:`, contractError);
             }
             
             if (canceledCollection && canceledTokenId) {
@@ -536,12 +539,12 @@ export function useMarketplaceEventListener() {
                 .eq('token_id', canceledTokenId)
                 .single();
               
-              console.log(`📊 Existing data: block=${existing?.block_number}, is_active=${existing?.is_active}, status=${existing?.listing_status}`);
-              console.log(`🔍 Event block: ${log.blockNumber}, Will update: ${!existing || Number(log.blockNumber) > (existing.block_number || 0)}`);
+              DEBUG && console.log(`📊 Existing data: block=${existing?.block_number}, is_active=${existing?.is_active}, status=${existing?.listing_status}`);
+              DEBUG && console.log(`🔍 Event block: ${log.blockNumber}, Will update: ${!existing || Number(log.blockNumber) > (existing.block_number || 0)}`);
               
               // Only cancel if this event is newer than existing data
               if (!existing || Number(log.blockNumber) > (existing.block_number || 0)) {
-                console.log(`🔄 BEFORE UPDATE - Cancel ${canceledCollection}/${canceledTokenId} - Existing:`, existing, 'New block:', log.blockNumber);
+                DEBUG && console.log(`🔄 BEFORE UPDATE - Cancel ${canceledCollection}/${canceledTokenId} - Existing:`, existing, 'New block:', log.blockNumber);
                 
                 const { error: updateError, data: updateResult } = await supabase
                   .from('external_marketplace_items')
@@ -556,11 +559,11 @@ export function useMarketplaceEventListener() {
                   .select();
 
                 if (updateError) {
-                  console.error(`❌ Update ERROR:`, updateError);
+                  DEBUG && console.error(`❌ Update ERROR:`, updateError);
                   throw updateError;
                 }
 
-                console.log(`✅ UPDATE SUCCESS! Result:`, updateResult);
+                DEBUG && console.log(`✅ UPDATE SUCCESS! Result:`, updateResult);
                 
                 // Verify the actual database state
                 const { data: verification } = await supabase
@@ -570,7 +573,7 @@ export function useMarketplaceEventListener() {
                   .eq('token_id', canceledTokenId)
                   .single();
                 
-                console.log(`🔍 VERIFIED STATE after cancel: ${canceledCollection}/#${canceledTokenId}:`, verification);
+                DEBUG && console.log(`🔍 VERIFIED STATE after cancel: ${canceledCollection}/#${canceledTokenId}:`, verification);
 
                 // Record delist activity (with deduplication)
                 const sellerId = await getUserIdFromWallet(seller);
@@ -590,12 +593,12 @@ export function useMarketplaceEventListener() {
                   });
                   
                   if (!delistInsertError) {
-                    console.log(`   📧 Created delist activity for seller`);
+                    DEBUG && console.log(`   📧 Created delist activity for seller`);
                   } else {
-                    console.log(`   ⚠️ Failed to insert delist activity (might be duplicate):`, delistInsertError.message);
+                    DEBUG && console.log(`   ⚠️ Failed to insert delist activity (might be duplicate):`, delistInsertError.message);
                   }
                 } else if (delistExists) {
-                  console.log(`   ⏭️ Skipping delist notification - already exists in database`);
+                  DEBUG && console.log(`   ⏭️ Skipping delist notification - already exists in database`);
                 }
 
                 stats.canceled++;
@@ -603,7 +606,7 @@ export function useMarketplaceEventListener() {
             } else {
               // Fallback: If we couldn't determine the exact NFT, cancel all seller's active listings
               // that are older than this cancel event (old behavior)
-              console.warn(`⚠️ Falling back to canceling all active listings for seller ${seller}`);
+              DEBUG && console.warn(`⚠️ Falling back to canceling all active listings for seller ${seller}`);
               
               const { data: activeListings } = await supabase
                 .from('external_marketplace_items')
@@ -626,11 +629,11 @@ export function useMarketplaceEventListener() {
                       .eq('token_id', listing.token_id);
 
                     if (updateError) {
-                      console.error(`❌ Failed to cancel listing ${listing.collection_address}/#${listing.token_id}:`, updateError);
+                      DEBUG && console.error(`❌ Failed to cancel listing ${listing.collection_address}/#${listing.token_id}:`, updateError);
                       continue; // Skip to next listing
                     }
 
-                    console.log(`✅ Cancelled (fallback): ${listing.collection_address}/#${listing.token_id} at block ${log.blockNumber}`);
+                    DEBUG && console.log(`✅ Cancelled (fallback): ${listing.collection_address}/#${listing.token_id} at block ${log.blockNumber}`);
 
                     // Record delist activity (with deduplication)
                     const delistExists2 = await activityExists('delist', listing.collection_address, listing.token_id, log.transactionHash);
@@ -647,12 +650,12 @@ export function useMarketplaceEventListener() {
                       });
                       
                       if (!delistInsertError2) {
-                        console.log(`   📧 Created delist activity (fallback path)`);
+                        DEBUG && console.log(`   📧 Created delist activity (fallback path)`);
                       } else {
-                        console.log(`   ⚠️ Failed to insert delist activity (might be duplicate):`, delistInsertError2.message);
+                        DEBUG && console.log(`   ⚠️ Failed to insert delist activity (might be duplicate):`, delistInsertError2.message);
                       }
                     } else {
-                      console.log(`   ⏭️ Skipping delist notification (fallback path) - already exists`);
+                      DEBUG && console.log(`   ⏭️ Skipping delist notification (fallback path) - already exists`);
                     }
 
                     stats.canceled++;
@@ -661,7 +664,7 @@ export function useMarketplaceEventListener() {
               }
             }
           } catch (error) {
-            console.error('❌ Error processing Canceled:', error);
+            DEBUG && console.error('❌ Error processing Canceled:', error);
             stats.errors++;
           }
         }
@@ -669,7 +672,7 @@ export function useMarketplaceEventListener() {
         // ==================== LUMIO MARKETPLACE EVENTS (Factory NFTs) ====================
         // These events update nft_metadata table, which triggers marketplace_items via DB trigger
         // Listen to BOTH V1 and V2 marketplaces
-        console.log('🏭 [LUMIO MARKETPLACE] Scanning for Lumio Factory NFT events (V1 + V2)...');
+        DEBUG && console.log('🏭 [LUMIO MARKETPLACE] Scanning for Lumio Factory NFT events (V1 + V2)...');
 
         // V2 Marketplace events
         const [lumioListedLogsV2, lumioSoldLogsV2, lumioDelistedLogsV2] = await Promise.all([
@@ -720,7 +723,7 @@ export function useMarketplaceEventListener() {
         const lumioSoldLogs = [...lumioSoldLogsV2, ...lumioSoldLogsV1];
         const lumioDelistedLogs = [...lumioDelistedLogsV2, ...lumioDelistedLogsV1];
 
-        console.log(`🔍 [LUMIO MARKETPLACE] Found: V2(${lumioListedLogsV2.length}/${lumioSoldLogsV2.length}/${lumioDelistedLogsV2.length}) V1(${lumioListedLogsV1.length}/${lumioSoldLogsV1.length}/${lumioDelistedLogsV1.length}) Listed/Sold/Delisted`);
+        DEBUG && console.log(`🔍 [LUMIO MARKETPLACE] Found: V2(${lumioListedLogsV2.length}/${lumioSoldLogsV2.length}/${lumioDelistedLogsV2.length}) V1(${lumioListedLogsV1.length}/${lumioSoldLogsV1.length}/${lumioDelistedLogsV1.length}) Listed/Sold/Delisted`);
 
 
         stats.listed += lumioListedLogs.length;
@@ -734,7 +737,7 @@ export function useMarketplaceEventListener() {
             // Determine which marketplace this event came from (V1 or V2)
             const isV1Event = log.address.toLowerCase() === MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase();
             const marketplaceAddr = isV1Event ? MARKETPLACE_V1_CONTRACT_ADDRESS : MARKETPLACE_CONTRACT_ADDRESS;
-            console.log(`📋 Lumio Listed (${isV1Event ? 'V1' : 'V2'}): ${collection}/${tokenId} - ${formatEther(price)} G by ${seller}`);
+            DEBUG && console.log(`📋 Lumio Listed (${isV1Event ? 'V1' : 'V2'}): ${collection}/${tokenId} - ${formatEther(price)} G by ${seller}`);
 
             // Update nft_metadata with marketplace_contract for V1/V2 detection
             const { error: metadataError } = await supabase
@@ -754,9 +757,9 @@ export function useMarketplaceEventListener() {
               });
 
             if (metadataError) {
-              console.error(`❌ Error updating nft_metadata:`, metadataError);
+              DEBUG && console.error(`❌ Error updating nft_metadata:`, metadataError);
             } else {
-              console.log(`✅ Updated nft_metadata`);
+              DEBUG && console.log(`✅ Updated nft_metadata`);
             }
 
             // Directly insert into marketplace_items (bypass trigger bug)
@@ -778,9 +781,9 @@ export function useMarketplaceEventListener() {
               });
 
             if (marketplaceError) {
-              console.error(`❌ Error updating marketplace_items:`, marketplaceError);
+              DEBUG && console.error(`❌ Error updating marketplace_items:`, marketplaceError);
             } else {
-              console.log(`✅ Updated marketplace_items directly`);
+              DEBUG && console.log(`✅ Updated marketplace_items directly`);
             }
 
             // Record activity (with deduplication)
@@ -802,15 +805,15 @@ export function useMarketplaceEventListener() {
               }]);
               
               if (!listInsertError2) {
-                console.log(`   📧 Created Lumio list activity`);
+                DEBUG && console.log(`   📧 Created Lumio list activity`);
               } else {
-                console.log(`   ⚠️ Failed to insert Lumio list activity (might be duplicate):`, listInsertError2.message);
+                DEBUG && console.log(`   ⚠️ Failed to insert Lumio list activity (might be duplicate):`, listInsertError2.message);
               }
             } else if (listExists2) {
-              console.log(`   ⏭️ Skipping Lumio list notification - already exists`);
+              DEBUG && console.log(`   ⏭️ Skipping Lumio list notification - already exists`);
             }
           } catch (error) {
-            console.error('❌ Error processing Lumio NFTListed:', error);
+            DEBUG && console.error('❌ Error processing Lumio NFTListed:', error);
             stats.errors++;
           }
         }
@@ -821,7 +824,7 @@ export function useMarketplaceEventListener() {
             const { collection, tokenId, buyer, price } = log.args as any;
             // Determine which marketplace this event came from (V1 or V2)
             const isV1Event = log.address.toLowerCase() === MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase();
-            console.log(`💰 Lumio Sold (${isV1Event ? 'V1' : 'V2'}): ${collection}/${tokenId} - ${formatEther(price)} G to ${buyer}`);
+            DEBUG && console.log(`💰 Lumio Sold (${isV1Event ? 'V1' : 'V2'}): ${collection}/${tokenId} - ${formatEther(price)} G to ${buyer}`);
 
             // Get seller from nft_metadata before updating
             const { data: metadataBefore } = await supabase
@@ -841,7 +844,7 @@ export function useMarketplaceEventListener() {
               seller.toLowerCase() === MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase();
             
             if (isSellerMarketplace) {
-              console.warn(`⚠️ Seller is marketplace contract (${seller}), activity tracking may be incomplete`);
+              DEBUG && console.warn(`⚠️ Seller is marketplace contract (${seller}), activity tracking may be incomplete`);
             }
 
             // Update nft_metadata (mark as not listed, new owner)
@@ -858,9 +861,9 @@ export function useMarketplaceEventListener() {
               .eq('token_id', Number(tokenId));
 
             if (metadataError) {
-              console.error(`❌ Error updating nft_metadata:`, metadataError);
+              DEBUG && console.error(`❌ Error updating nft_metadata:`, metadataError);
             } else {
-              console.log(`✅ Updated nft_metadata`);
+              DEBUG && console.log(`✅ Updated nft_metadata`);
             }
 
             // Directly update marketplace_items (bypass trigger bug)
@@ -875,9 +878,9 @@ export function useMarketplaceEventListener() {
               .eq('is_active', true);
 
             if (marketplaceError) {
-              console.error(`❌ Error updating marketplace_items:`, marketplaceError);
+              DEBUG && console.error(`❌ Error updating marketplace_items:`, marketplaceError);
             } else {
-              console.log(`✅ Deactivated marketplace_items directly (bypassed trigger)`);
+              DEBUG && console.log(`✅ Deactivated marketplace_items directly (bypassed trigger)`);
             }
 
             // Record sale activity for seller (with deduplication)
@@ -900,12 +903,12 @@ export function useMarketplaceEventListener() {
               }]);
               
               if (!saleInsertError2) {
-                console.log(`   📧 Created Lumio sale activity for seller`);
+                DEBUG && console.log(`   📧 Created Lumio sale activity for seller`);
               } else {
-                console.log(`   ⚠️ Failed to insert Lumio sale activity (might be duplicate):`, saleInsertError2.message);
+                DEBUG && console.log(`   ⚠️ Failed to insert Lumio sale activity (might be duplicate):`, saleInsertError2.message);
               }
             } else if (saleExists2) {
-              console.log(`   ⏭️ Skipping Lumio sale notification - already exists`);
+              DEBUG && console.log(`   ⏭️ Skipping Lumio sale notification - already exists`);
             }
 
             // Record purchase activity for buyer (with deduplication)
@@ -928,15 +931,15 @@ export function useMarketplaceEventListener() {
               }]);
               
               if (!purchaseInsertError2) {
-                console.log(`   📧 Created Lumio purchase activity for buyer`);
+                DEBUG && console.log(`   📧 Created Lumio purchase activity for buyer`);
               } else {
-                console.log(`   ⚠️ Failed to insert Lumio purchase activity (might be duplicate):`, purchaseInsertError2.message);
+                DEBUG && console.log(`   ⚠️ Failed to insert Lumio purchase activity (might be duplicate):`, purchaseInsertError2.message);
               }
             } else if (purchaseExists2) {
-              console.log(`   ⏭️ Skipping Lumio purchase notification - already exists`);
+              DEBUG && console.log(`   ⏭️ Skipping Lumio purchase notification - already exists`);
             }
           } catch (error) {
-            console.error('❌ Error processing Lumio NFTSold:', error);
+            DEBUG && console.error('❌ Error processing Lumio NFTSold:', error);
             stats.errors++;
           }
         }
@@ -947,7 +950,7 @@ export function useMarketplaceEventListener() {
             const { collection, tokenId } = log.args as any;
             // Determine which marketplace this event came from (V1 or V2)
             const isV1Event = log.address.toLowerCase() === MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase();
-            console.log(`🗑️ Lumio Delisted (${isV1Event ? 'V1' : 'V2'}): ${collection}/${tokenId}`);
+            DEBUG && console.log(`🗑️ Lumio Delisted (${isV1Event ? 'V1' : 'V2'}): ${collection}/${tokenId}`);
 
             // Get seller from current metadata
             const { data: metadata } = await supabase
@@ -985,9 +988,9 @@ export function useMarketplaceEventListener() {
               .eq('token_id', Number(tokenId));
 
             if (metadataError) {
-              console.error(`❌ Error updating nft_metadata:`, metadataError);
+              DEBUG && console.error(`❌ Error updating nft_metadata:`, metadataError);
             } else {
-              console.log(`✅ Updated nft_metadata`);
+              DEBUG && console.log(`✅ Updated nft_metadata`);
             }
 
             // Directly update marketplace_items (bypass trigger bug)
@@ -1002,9 +1005,9 @@ export function useMarketplaceEventListener() {
               .eq('is_active', true);
 
             if (marketplaceError) {
-              console.error(`❌ Error updating marketplace_items:`, marketplaceError);
+              DEBUG && console.error(`❌ Error updating marketplace_items:`, marketplaceError);
             } else {
-              console.log(`✅ Deactivated marketplace_items directly (bypassed trigger)`);
+              DEBUG && console.log(`✅ Deactivated marketplace_items directly (bypassed trigger)`);
             }
 
             // Record delist activity (with deduplication)
@@ -1025,26 +1028,26 @@ export function useMarketplaceEventListener() {
               });
               
               if (!delistInsertError3) {
-                console.log(`   📧 Created Lumio delist activity`);
+                DEBUG && console.log(`   📧 Created Lumio delist activity`);
               } else {
-                console.log(`   ⚠️ Failed to insert Lumio delist activity (might be duplicate):`, delistInsertError3.message);
+                DEBUG && console.log(`   ⚠️ Failed to insert Lumio delist activity (might be duplicate):`, delistInsertError3.message);
               }
             } else if (delistExists3) {
-              console.log(`   ⏭️ Skipping Lumio delist notification - already exists`);
+              DEBUG && console.log(`   ⏭️ Skipping Lumio delist notification - already exists`);
             }
           } catch (error) {
-            console.error('❌ Error processing Lumio NFTDelisted:', error);
+            DEBUG && console.error('❌ Error processing Lumio NFTDelisted:', error);
             stats.errors++;
           }
         }
 
-        console.log(`🏭 [LUMIO MARKETPLACE] Processed ${lumioListedLogs.length} listed, ${lumioSoldLogs.length} sold, ${lumioDelistedLogs.length} delisted`);
+        DEBUG && console.log(`🏭 [LUMIO MARKETPLACE] Processed ${lumioListedLogs.length} listed, ${lumioSoldLogs.length} sold, ${lumioDelistedLogs.length} delisted`);
 
         // Sync Transfer events to external indexer (if enabled)
         let transferSyncStats = { success: 0, errors: 0, skipped: 0 };
         if (stateRef.current.transferSyncEnabled) {
           try {
-            console.log(`🔄 [TRANSFER SYNC] Fetching Transfer events from blocks ${fromBlock} to ${toBlock}...`);
+            DEBUG && console.log(`🔄 [TRANSFER SYNC] Fetching Transfer events from blocks ${fromBlock} to ${toBlock}...`);
             
             // Fetch all ERC721 Transfer events (no address filter - all collections)
             const transferLogs = await publicClient.getLogs({
@@ -1053,7 +1056,7 @@ export function useMarketplaceEventListener() {
               toBlock,
             });
 
-            console.log(`📦 [TRANSFER SYNC] Found ${transferLogs.length} Transfer events`);
+            DEBUG && console.log(`📦 [TRANSFER SYNC] Found ${transferLogs.length} Transfer events`);
 
             // Process each transfer
             for (const log of transferLogs) {
@@ -1063,14 +1066,14 @@ export function useMarketplaceEventListener() {
 
                 // Skip if any required field is missing
                 if (!from || !to || tokenId === undefined || tokenId === null) {
-                  console.warn('⚠️ [TRANSFER SYNC] Skipping event with missing fields:', { from, to, tokenId, collection: collectionAddress });
+                  DEBUG && console.warn('⚠️ [TRANSFER SYNC] Skipping event with missing fields:', { from, to, tokenId, collection: collectionAddress });
                   transferSyncStats.errors++;
                   continue;
                 }
 
                 // Handle mint events (from zero address) - sync metadata to database
                 if (from === '0x0000000000000000000000000000000000000000') {
-                  console.log(`🎨 [MINT DETECTED] ${collectionAddress}/${tokenId} minted to ${to}`);
+                  DEBUG && console.log(`🎨 [MINT DETECTED] ${collectionAddress}/${tokenId} minted to ${to}`);
                   
                   // Check if this NFT already exists in nft_metadata
                   const { data: existing } = await supabase
@@ -1111,10 +1114,10 @@ export function useMarketplaceEventListener() {
                         const response = await fetch(fetchURI, { signal: AbortSignal.timeout(10000) });
                         if (response.ok) {
                           metadata = await response.json();
-                          console.log(`   ✅ Fetched metadata: ${metadata.name || 'Unnamed'}`);
+                          DEBUG && console.log(`   ✅ Fetched metadata: ${metadata.name || 'Unnamed'}`);
                         }
                       } catch (e) {
-                        console.warn(`   ⚠️ Could not fetch tokenURI for ${collectionAddress}/${tokenId}`);
+                        DEBUG && console.warn(`   ⚠️ Could not fetch tokenURI for ${collectionAddress}/${tokenId}`);
                       }
                       
                       // Convert image URL if IPFS
@@ -1160,14 +1163,14 @@ export function useMarketplaceEventListener() {
                         });
                       
                       if (upsertError) {
-                        console.error(`   ❌ Error syncing mint to nft_metadata:`, upsertError);
+                        DEBUG && console.error(`   ❌ Error syncing mint to nft_metadata:`, upsertError);
                         transferSyncStats.errors++;
                       } else {
-                        console.log(`   ✅ Synced mint ${collectionAddress}/${tokenId} to nft_metadata`);
+                        DEBUG && console.log(`   ✅ Synced mint ${collectionAddress}/${tokenId} to nft_metadata`);
                         transferSyncStats.success++;
                       }
                     } catch (e) {
-                      console.error(`   ❌ Error processing mint metadata:`, e);
+                      DEBUG && console.error(`   ❌ Error processing mint metadata:`, e);
                       transferSyncStats.errors++;
                     }
                   } else {
@@ -1195,18 +1198,18 @@ export function useMarketplaceEventListener() {
                 if (result.success) {
                   transferSyncStats.success++;
                 } else {
-                  console.warn(`⚠️ [TRANSFER SYNC] Failed to update indexer for ${collectionAddress}/${tokenId}:`, result.error);
+                  DEBUG && console.warn(`⚠️ [TRANSFER SYNC] Failed to update indexer for ${collectionAddress}/${tokenId}:`, result.error);
                   transferSyncStats.errors++;
                 }
               } catch (error) {
-                console.error('❌ [TRANSFER SYNC] Error processing Transfer event:', error);
+                DEBUG && console.error('❌ [TRANSFER SYNC] Error processing Transfer event:', error);
                 transferSyncStats.errors++;
               }
             }
 
-            console.log(`✅ [TRANSFER SYNC] Complete: ${transferSyncStats.success} updated, ${transferSyncStats.errors} errors, ${transferSyncStats.skipped} skipped (mints)`);
+            DEBUG && console.log(`✅ [TRANSFER SYNC] Complete: ${transferSyncStats.success} updated, ${transferSyncStats.errors} errors, ${transferSyncStats.skipped} skipped (mints)`);
           } catch (error) {
-            console.error('❌ [TRANSFER SYNC] Failed to fetch Transfer events:', error);
+            DEBUG && console.error('❌ [TRANSFER SYNC] Failed to fetch Transfer events:', error);
           }
         }
 
@@ -1217,8 +1220,8 @@ export function useMarketplaceEventListener() {
 
         const totalEvents = stats.listed + stats.sold + stats.canceled + stats.auctions;
         if (totalEvents > 0) {
-          console.log(`✅ [MARKETPLACE INDEXER] Processed ${totalEvents} marketplace events (both OpenMarket + Lumio):`, stats);
-          console.log(`📍 [MARKETPLACE INDEXER] Progress saved: Now at block ${toBlock.toString()}`);
+          DEBUG && console.log(`✅ [MARKETPLACE INDEXER] Processed ${totalEvents} marketplace events (both OpenMarket + Lumio):`, stats);
+          DEBUG && console.log(`📍 [MARKETPLACE INDEXER] Progress saved: Now at block ${toBlock.toString()}`);
           
           // Invalidate relevant queries to refresh UI
           queryClient.invalidateQueries({ queryKey: ['external-marketplace-items'] });
@@ -1227,8 +1230,8 @@ export function useMarketplaceEventListener() {
           queryClient.invalidateQueries({ queryKey: ['collection-stats'] });
           queryClient.invalidateQueries({ queryKey: ['activities'] });
         } else {
-          console.log('📭 [MARKETPLACE INDEXER] No new marketplace events found');
-          console.log(`📍 [MARKETPLACE INDEXER] Progress saved: Now at block ${toBlock.toString()}`);
+          DEBUG && console.log('📭 [MARKETPLACE INDEXER] No new marketplace events found');
+          DEBUG && console.log(`📍 [MARKETPLACE INDEXER] Progress saved: Now at block ${toBlock.toString()}`);
         }
 
         // Update floor prices for affected collections (both marketplaces)
@@ -1243,7 +1246,7 @@ export function useMarketplaceEventListener() {
         ].filter(Boolean));
 
         if (affectedCollections.size > 0) {
-          console.log(`📊 Updating floor prices for ${affectedCollections.size} collections...`);
+          DEBUG && console.log(`📊 Updating floor prices for ${affectedCollections.size} collections...`);
           for (const collection of affectedCollections) {
             queryClient.invalidateQueries({ 
               queryKey: ['collection-floor-price', collection] 
@@ -1252,7 +1255,7 @@ export function useMarketplaceEventListener() {
         }
 
       } catch (error) {
-        console.error('❌ Marketplace event listener error:', error);
+        DEBUG && console.error('❌ Marketplace event listener error:', error);
       } finally {
         stateRef.current.isProcessing = false;
       }
@@ -1277,7 +1280,7 @@ export function useMarketplaceEventListener() {
     transferSyncStats: stateRef.current.transferSyncStats,
     setTransferSyncEnabled: (enabled: boolean) => {
       stateRef.current.transferSyncEnabled = enabled;
-      console.log(`🔄 [TRANSFER SYNC] ${enabled ? 'Enabled' : 'Disabled'}`);
+      DEBUG && console.log(`🔄 [TRANSFER SYNC] ${enabled ? 'Enabled' : 'Disabled'}`);
     },
   };
 }

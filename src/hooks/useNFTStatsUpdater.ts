@@ -3,6 +3,8 @@ import { usePublicClient } from 'wagmi';
 import { supabase } from '@/integrations/supabase/client';
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
 
+const DEBUG = import.meta.env.DEV && false;
+
 /**
  * Hook to automatically update NFT stats when sales occur
  * This keeps the users table nfts_sold and nfts_bought counts accurate
@@ -30,12 +32,12 @@ export function useNFTStatsUpdater() {
             });
 
             if (error) {
-              console.error('Error updating buyer stats:', error);
+              DEBUG && console.error('Error updating buyer stats:', error);
             } else {
-              console.log('Buyer stats updated:', buyerAddress);
+              DEBUG && console.log('Buyer stats updated:', buyerAddress);
             }
           } catch (error) {
-            console.error('Error updating NFT stats:', error);
+            DEBUG && console.error('Error updating NFT stats:', error);
           }
         }
       },
@@ -62,12 +64,12 @@ export function useNFTStatsUpdater() {
             });
 
             if (error) {
-              console.error('Error updating winner stats:', error);
+              DEBUG && console.error('Error updating winner stats:', error);
             } else {
-              console.log('Auction winner stats updated:', winnerAddress);
+              DEBUG && console.log('Auction winner stats updated:', winnerAddress);
             }
           } catch (error) {
-            console.error('Error updating auction stats:', error);
+            DEBUG && console.error('Error updating auction stats:', error);
           }
         }
       },

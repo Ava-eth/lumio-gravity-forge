@@ -4,6 +4,9 @@ import { OPEN_MARKET_CONFIG } from "@/config/contracts";
 import { supabase } from "@/integrations/supabase/client";
 import { resolveUrl } from "@/lib/ipfs-resolver";
 
+// Debug mode - disabled in production
+const DEBUG = import.meta.env.DEV && false;
+
 export interface Auction {
   auctionId: number;
   seller: string;
@@ -36,7 +39,6 @@ export function useOpenMarketAuctions() {
 
   const fetchAuctions = async (): Promise<Auction[]> => {
     if (!publicClient) {
-      console.log('⚠️ No publicClient available for Open Market Auctions');
       return [];
     }
 
@@ -50,10 +52,7 @@ export function useOpenMarketAuctions() {
 
       const numAuctions = Number(nextAuctionId);
       
-      console.log('🎯 Open Market Auctions - nextAuctionId:', numAuctions);
-      
       if (numAuctions === 0) {
-        console.log('⚠️ No Open Market auctions exist yet');
         return [];
       }
 
@@ -130,23 +129,6 @@ export function useOpenMarketAuctions() {
       const displayableAuctions = auctions.filter(auction => 
         auction.isActive && (!auction.hasEnded || auction.needsClaiming)
       );
-      
-      console.log('✅ Open Market Auctions fetched:', {
-        total: auctions.length,
-        displayable: displayableAuctions.length,
-        expiredFiltered: auctions.filter(a => a.isActive).length - displayableAuctions.length,
-        auctions: displayableAuctions.map(a => ({
-          auctionId: a.auctionId,
-          seller: a.seller,
-          token: a.token,
-          tokenId: a.tokenId,
-          minBid: a.minBid,
-          endTime: a.endTime,
-          isActive: a.isActive,
-          hasEnded: a.hasEnded,
-          needsClaiming: a.needsClaiming
-        }))
-      });
 
       // Fetch metadata for displayable auctions
       const auctionsWithMetadata = await Promise.all(
@@ -190,25 +172,18 @@ export function useOpenMarketAuctions() {
                 };
               }
             } catch (err) {
-              console.error('Error fetching metadata for auction:', err);
+              // Metadata fetch failed, continue without it
             }
 
             return auction;
           } catch (error) {
-            console.error('Error fetching auction metadata:', error);
             return auction;
           }
         })
       );
 
-      console.log('📦 Open Market Auctions with metadata:', {
-        count: auctionsWithMetadata.length,
-        auctions: auctionsWithMetadata
-      });
-
       return auctionsWithMetadata;
     } catch (error) {
-      console.error('❌ Error fetching Open Market auctions:', error);
       return [];
     }
   };
@@ -219,12 +194,6 @@ export function useOpenMarketAuctions() {
     refetchInterval: 3600000, // 1 hour
     staleTime: 3500000,
     enabled: !!publicClient,
-  });
-
-  console.log('🔄 useOpenMarketAuctions hook state:', {
-    auctionsCount: auctions.length,
-    loading,
-    auctions
   });
 
   return {

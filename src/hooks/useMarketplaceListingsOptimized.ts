@@ -5,6 +5,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
 import { toast } from 'sonner';
 
+const DEBUG = import.meta.env.DEV && false;
+
 export interface OptimizedListing {
   collection: string;
   tokenId: bigint;
@@ -222,7 +224,7 @@ export const useMarketplaceListingsOptimized = (userAddress?: string) => {
                       
                       // If 404, try appending .json
                       if (response.status === 404 && !httpUrl.endsWith('.json')) {
-                        console.log(`404 for ${httpUrl}, trying with .json extension`);
+                        DEBUG && console.log(`404 for ${httpUrl}, trying with .json extension`);
                         response = await fetch(`${httpUrl}.json`);
                       }
                       

@@ -3,6 +3,8 @@ import { usePublicClient } from 'wagmi';
 import { supabase } from '@/integrations/supabase/client';
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
 
+const DEBUG = import.meta.env.DEV && false;
+
 export interface EnrichedNFT {
   collection_address: string;
   token_id: number;
@@ -32,7 +34,7 @@ export const useUserNFTsEnriched = (walletAddress: string | undefined) => {
     queryFn: async () => {
       if (!walletAddress || !publicClient) return [];
 
-      console.log(`🔍 Fetching ALL NFTs for user: ${walletAddress}`);
+      DEBUG && console.log(`🔍 Fetching ALL NFTs for user: ${walletAddress}`);
 
       // Fetch all NFTs owned by this user from database
       const { data: nfts, error } = await supabase
@@ -42,16 +44,16 @@ export const useUserNFTsEnriched = (walletAddress: string | undefined) => {
         .order('created_at', { ascending: false });
 
       if (error) {
-        console.error('Error fetching user NFTs:', error);
+        DEBUG && console.error('Error fetching user NFTs:', error);
         return [];
       }
 
       if (!nfts || nfts.length === 0) {
-        console.log(`⚠️ No NFTs found for user ${walletAddress}`);
+        DEBUG && console.log(`⚠️ No NFTs found for user ${walletAddress}`);
         return [];
       }
 
-      console.log(`✅ Found ${nfts.length} NFTs owned by user`);
+      DEBUG && console.log(`✅ Found ${nfts.length} NFTs owned by user`);
 
       // Enrich each NFT with marketplace data
       const enrichedNFTs: EnrichedNFT[] = await Promise.all(
@@ -96,7 +98,7 @@ export const useUserNFTsEnriched = (walletAddress: string | undefined) => {
               endTime: auctionActive ? endTime : undefined,
             };
           } catch (error) {
-            console.error(`Error fetching marketplace data for token ${nft.token_id}:`, error);
+            DEBUG && console.error(`Error fetching marketplace data for token ${nft.token_id}:`, error);
             // Return NFT without marketplace data
             return {
               collection_address: nft.collection_address,
@@ -115,7 +117,7 @@ export const useUserNFTsEnriched = (walletAddress: string | undefined) => {
 
       const listedCount = enrichedNFTs.filter(nft => nft.isListed).length;
       const auctionCount = enrichedNFTs.filter(nft => nft.isAuction).length;
-      console.log(`📊 User NFT stats: ${enrichedNFTs.length} total, ${listedCount} listed, ${auctionCount} in auction`);
+      DEBUG && console.log(`📊 User NFT stats: ${enrichedNFTs.length} total, ${listedCount} listed, ${auctionCount} in auction`);
 
       return enrichedNFTs;
     },

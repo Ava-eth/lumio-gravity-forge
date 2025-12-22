@@ -3,6 +3,8 @@ import { usePublicClient } from "wagmi";
 import { parseAbiItem } from "viem";
 import { resolveUrl } from "@/lib/ipfs-resolver";
 
+const DEBUG = import.meta.env.DEV && false;
+
 interface NFT {
   contractAddress: string;
   tokenId: string;
@@ -328,7 +330,7 @@ export function useWalletNFTsPaginated(address: `0x${string}` | undefined): Pagi
     async function discoverNFTs() {
       if (!address || !publicClient) return;
 
-      console.log("🔍 Starting background NFT discovery for", address);
+      DEBUG && console.log("🔍 Starting background NFT discovery for", address);
       const discovered: NFT[] = [];
 
       // Check known contracts one by one
@@ -346,7 +348,7 @@ export function useWalletNFTsPaginated(address: `0x${string}` | undefined): Pagi
           } as any);
           
           if ((balance as bigint) > 0n) {
-            console.log(`✅ Found ${(balance as bigint).toString()} NFTs in contract ${i + 1}/${KNOWN_GRAVITY_CONTRACTS.length}`);
+            DEBUG && console.log(`✅ Found ${(balance as bigint).toString()} NFTs in contract ${i + 1}/${KNOWN_GRAVITY_CONTRACTS.length}`);
             
             let collectionName = undefined;
             try {
@@ -397,14 +399,14 @@ export function useWalletNFTsPaginated(address: `0x${string}` | undefined): Pagi
             }
           }
         } catch (err) {
-          console.log(`❌ Error checking contract ${i + 1}:`, err);
+          DEBUG && console.log(`❌ Error checking contract ${i + 1}:`, err);
         }
         
         setContractsChecked(i + 1);
       }
 
       if (isMounted) {
-        console.log(`🎉 Discovery complete! Found ${discovered.length} NFTs total`);
+        DEBUG && console.log(`🎉 Discovery complete! Found ${discovered.length} NFTs total`);
         setAllDiscoveredNFTs(discovered);
         setInitialLoadDone(true);
       }
@@ -429,7 +431,7 @@ export function useWalletNFTsPaginated(address: `0x${string}` | undefined): Pagi
       const endIndex = startIndex + ITEMS_PER_PAGE;
       const pageNFTs = allDiscoveredNFTs.slice(startIndex, endIndex);
 
-      console.log(`📄 Loading page ${currentPage}: NFTs ${startIndex + 1}-${Math.min(endIndex, allDiscoveredNFTs.length)}`);
+      DEBUG && console.log(`📄 Loading page ${currentPage}: NFTs ${startIndex + 1}-${Math.min(endIndex, allDiscoveredNFTs.length)}`);
 
       // Fetch metadata for this page only
       const nftsWithMetadata = await Promise.all(
@@ -459,9 +461,9 @@ export function useWalletNFTsPaginated(address: `0x${string}` | undefined): Pagi
       );
 
       setDisplayedNFTs(nftsWithMetadata);
-      console.log(`✅ Page ${currentPage} loaded with ${nftsWithMetadata.length} NFTs`);
+      DEBUG && console.log(`✅ Page ${currentPage} loaded with ${nftsWithMetadata.length} NFTs`);
     } catch (err: any) {
-      console.error("Error loading page:", err);
+      DEBUG && console.error("Error loading page:", err);
       setError(err.message || "Failed to load NFT metadata");
     } finally {
       setLoading(false);

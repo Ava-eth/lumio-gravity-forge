@@ -7,6 +7,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { nftCache } from '@/lib/indexeddb-cache';
 import { supabase } from '@/integrations/supabase/client';
 
+const DEBUG = import.meta.env.DEV && false;
+
 export interface MintParams {
   amount: number;
   collectionAddress: string;
@@ -45,7 +47,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
       // Clear NFT cache for the minter's wallet
       if (address) {
         nftCache.invalidateWallet(address).then(() => {
-          console.log('✅ NFT cache cleared after mint');
+          DEBUG && console.log('✅ NFT cache cleared after mint');
         });
         
         // Invalidate React Query caches
@@ -75,9 +77,9 @@ export const useNFTCollection = (collectionAddress?: string) => {
             })
             .then(({ error }) => {
               if (error) {
-                console.error('Failed to record mint activity:', error);
+                DEBUG && console.error('Failed to record mint activity:', error);
               } else {
-                console.log('✅ Mint activity recorded');
+                DEBUG && console.log('✅ Mint activity recorded');
               }
             });
         }
@@ -89,7 +91,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
         queryClient.invalidateQueries({
           queryKey: ['readContract', { address: collectionAddress.toLowerCase() }]
         });
-        console.log('✅ Contract state cache invalidated');
+        DEBUG && console.log('✅ Contract state cache invalidated');
       }
       
       toast({
@@ -104,7 +106,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
   // Listen for errors (including user rejections) and reset loading state
   useEffect(() => {
     if (error) {
-      console.error('Transaction error:', error);
+      DEBUG && console.error('Transaction error:', error);
       setIsLoading(false);
       
       // Check if it's a user rejection
@@ -225,7 +227,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
       const totalFee = platformFee * BigInt(params.amount);
       const totalCost = mintCost + totalFee;
       
-      console.log('🎯 Mint calculation:', {
+      DEBUG && console.log('🎯 Mint calculation:', {
         isOwner: isCollectionOwner,
         mintPrice: price.toString(),
         platformFee: platformFee.toString(),

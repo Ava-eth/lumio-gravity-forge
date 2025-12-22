@@ -407,9 +407,9 @@ export function useExternalCollection(collectionAddress: string | undefined) {
       let gravityTokenInfo: Awaited<ReturnType<typeof GravityExplorerAPI.getTokenInfo>> = null;
       try {
         gravityTokenInfo = await GravityExplorerAPI.getTokenInfo(collectionAddress);
-        console.log('✅ Gravity Explorer token info:', gravityTokenInfo);
+        DEBUG && console.log('Gravity Explorer token info:', gravityTokenInfo);
       } catch (e) {
-        console.warn('⚠️ Could not fetch from Gravity Explorer:', e);
+        DEBUG && console.log('Could not fetch from Gravity Explorer:', e);
       }
 
       // Fetch from Lumio indexer for image and deployer (not for stats!)
@@ -423,10 +423,10 @@ export function useExternalCollection(collectionAddress: string | undefined) {
         );
         if (response.ok) {
           indexerData = await response.json();
-          console.log('📦 Indexer data:', indexerData);
+          DEBUG && console.log('Indexer data:', indexerData);
         }
       } catch (e) {
-        console.warn('⚠️ Could not fetch from Lumio indexer:', e);
+        DEBUG && console.log('Could not fetch from Lumio indexer:', e);
       }
 
       // Try to get deployer from collections list
@@ -453,7 +453,6 @@ export function useExternalCollection(collectionAddress: string | undefined) {
 
       // If neither source has data, return null
       if (!gravityTokenInfo && !indexerData) {
-        console.warn('❌ No data from either Gravity Explorer or Lumio indexer');
         return null;
       }
 
@@ -484,8 +483,6 @@ export function useExternalCollection(collectionAddress: string | undefined) {
       const totalSupply = gravityTokenInfo?.total_supply 
         ? parseInt(gravityTokenInfo.total_supply, 10) 
         : (indexerData?.total_supply || indexerData?.total_nfts || 0);
-
-      console.log('🎯 Final collection data:', { collectionName, holdersCount, totalSupply });
 
       // Transform to marketplace stats format
       const stats: ExternalCollectionStats = {
