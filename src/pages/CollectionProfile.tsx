@@ -323,14 +323,16 @@ const CollectionProfile = () => {
 
   // Calculate floor price and floor listing from BOTH sources
   const { calculatedFloorPrice, floorListing, floorListingSource } = useMemo(() => {
-    // External marketplace floor
+    // External marketplace floor - filter out invalid prices
     const externalFloor = externalMarketplaceItems
-      .filter((item) => item.is_active)
+      .filter((item) => item.is_active && parseFloat(String(item.price)) > 0)
       .sort((a, b) => parseFloat(String(a.price)) - parseFloat(String(b.price)))[0];
     const externalFloorPrice = externalFloor ? parseFloat(String(externalFloor.price)) : Infinity;
 
     // Lumio marketplace floor - price is stored in G units directly (not Wei)
-    const lumioFloor = lumioMarketplaceItems[0]; // Already sorted by price ascending
+    // Filter out any listings with price 0 (invalid data)
+    const validLumioItems = lumioMarketplaceItems.filter(item => parseFloat(String(item.price)) > 0);
+    const lumioFloor = validLumioItems[0]; // Already sorted by price ascending
     const lumioFloorPrice = lumioFloor ? parseFloat(String(lumioFloor.price)) : Infinity;
 
     // Determine which is cheaper
@@ -358,10 +360,11 @@ const CollectionProfile = () => {
     };
   }, [externalMarketplaceItems, lumioMarketplaceItems, externalMarketplaceStats, collectionAddress]);
 
-  // Listed count from both sources
+  // Listed count from both sources - exclude invalid (price 0) listings
+  const validLumioListingsCount = lumioMarketplaceItems.filter(item => parseFloat(String(item.price)) > 0).length;
   const listedCount = (externalMarketplaceStats?.total_listed 
     ? Number(externalMarketplaceStats.total_listed) 
-    : 0) + lumioMarketplaceItems.length || collectionNFTs.filter((nft) => nft.hasActiveListing).length;
+    : 0) + validLumioListingsCount || collectionNFTs.filter((nft) => nft.hasActiveListing).length;
 
   const isLoading = externalLoading || nftsLoading;
 
