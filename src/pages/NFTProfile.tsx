@@ -111,7 +111,7 @@ export default function NFTProfile() {
       if (!publicClient || !collectionAddress || !tokenId) return null;
       
       // Get nextListId to know the range
-      const nextListId = await (publicClient.readContract as any)({
+      const nextListId = await publicClient.readContract({
         address: OPEN_MARKET_CONFIG.address as `0x${string}`,
         abi: OPEN_MARKET_CONFIG.abi,
         functionName: 'nextListId',
@@ -120,7 +120,7 @@ export default function NFTProfile() {
       // Scan from newest to oldest (more likely to find recent listings first)
       for (let i = Number(nextListId) - 1; i >= 0; i--) {
         try {
-          const listing = await (publicClient.readContract as any)({
+          const listing = await publicClient.readContract({
             address: OPEN_MARKET_CONFIG.address as `0x${string}`,
             abi: OPEN_MARKET_CONFIG.abi,
             functionName: 'listings',
@@ -342,8 +342,10 @@ export default function NFTProfile() {
       
       setOwner(indexerNFT.owner_address || '');
       
-      // Silently loaded from indexer - no user notification needed
-      console.log("✅ NFT data loaded from indexer API");
+      toast({
+        title: "Loaded from Indexer",
+        description: "NFT data loaded instantly from indexer API",
+      });
       
       return; // Skip blockchain fetching entirely
     }
@@ -434,9 +436,9 @@ export default function NFTProfile() {
         // FALLBACK: Try to load metadata from database
         console.log("🔄 Attempting database fallback for metadata...");
         try {
-          const { data: dbMetadata, error: dbError } = await (supabase
-            .from('nft_metadata') as any)
-            .select('name, description, image_url, attributes, owner_address')
+          const { data: dbMetadata, error: dbError } = await supabase
+            .from('nft_metadata')
+            .select('name, description, image_url, attributes, owner_address, rarity_score, rarity_rank, external_url, animation_url')
             .eq('collection_address', collectionAddress.toLowerCase())
             .eq('token_id', parseInt(tokenId))
             .single();
@@ -460,10 +462,10 @@ export default function NFTProfile() {
             description: dbMetadata.description || '',
             image: dbMetadata.image_url || '',
             attributes: Array.isArray(parsedAttributes) ? parsedAttributes : [],
-            rarity_score: undefined,
-            rarity_rank: undefined,
-            external_url: undefined,
-            animation_url: undefined,
+            rarity_score: dbMetadata.rarity_score,
+            rarity_rank: dbMetadata.rarity_rank,
+            external_url: dbMetadata.external_url,
+            animation_url: dbMetadata.animation_url,
           });
 
           // Try to get owner from blockchain
@@ -480,8 +482,10 @@ export default function NFTProfile() {
             setOwner(dbMetadata.owner_address || '');
           }
 
-          // Silently load from database without user notification
-          console.log("✅ Loaded from database cache (blockchain tokenURI unavailable)");
+          toast({
+            title: "Loaded from Database",
+            description: "Metadata loaded from cached database (blockchain tokenURI unavailable)",
+          });
 
         } catch (fallbackError: any) {
           console.error("❌ Database fallback also failed:", fallbackError);
