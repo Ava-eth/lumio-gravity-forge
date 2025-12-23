@@ -41,6 +41,9 @@ export function PublicCollectionMintInterface({
   const { address, isConnected } = useWallet();
   const { toast } = useToast();
   
+  // Special handling for LUMIO OG Badge collection
+  const isOGBadge = collectionAddress.toLowerCase() === '0xe869068f5ebf5796a98a22007f1a0786e015734c';
+  
   const {
     mintPrice,
     maxSupply,
@@ -378,38 +381,42 @@ export function PublicCollectionMintInterface({
         </Button>
 
         {/* Quantity Controls - Below mint button like Magic Eden */}
-        <div className="flex items-center justify-center gap-4 pt-2">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => setQuantity(Math.max(1, quantity - 1))}
-            disabled={quantity <= 1 || !canMint}
-            className="w-12 h-12 rounded-xl text-xl font-bold"
-          >
-            <Minus className="w-5 h-5" />
-          </Button>
-          <div className="w-20 text-center">
-            <Input
-              type="number"
-              min="1"
-              max={Math.min(10, remainingSupply)}
-              value={quantity}
-              onChange={(e) => setQuantity(Math.min(Math.max(1, parseInt(e.target.value) || 1), Math.min(10, remainingSupply)))}
-              className="text-center text-2xl font-bold h-12 bg-transparent border-0 focus-visible:ring-0"
-              disabled={!canMint}
-            />
-          </div>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => setQuantity(Math.min(quantity + 1, remainingSupply, 10))}
-            disabled={quantity >= Math.min(10, remainingSupply) || !canMint}
-            className="w-12 h-12 rounded-xl text-xl font-bold"
-          >
-            <Plus className="w-5 h-5" />
-          </Button>
-        </div>
-        <p className="text-xs text-center text-muted-foreground">Maximum 10 NFTs per transaction</p>
+        {!isOGBadge && (
+          <>
+            <div className="flex items-center justify-center gap-4 pt-2">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                disabled={quantity <= 1 || !canMint}
+                className="w-12 h-12 rounded-xl text-xl font-bold"
+              >
+                <Minus className="w-5 h-5" />
+              </Button>
+              <div className="w-20 text-center">
+                <Input
+                  type="number"
+                  min="1"
+                  max={Math.min(10, remainingSupply)}
+                  value={quantity}
+                  onChange={(e) => setQuantity(Math.min(Math.max(1, parseInt(e.target.value) || 1), Math.min(10, remainingSupply)))}
+                  className="text-center text-2xl font-bold h-12 bg-transparent border-0 focus-visible:ring-0"
+                  disabled={!canMint}
+                />
+              </div>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setQuantity(Math.min(quantity + 1, remainingSupply, 10))}
+                disabled={quantity >= Math.min(10, remainingSupply) || !canMint}
+                className="w-12 h-12 rounded-xl text-xl font-bold"
+              >
+                <Plus className="w-5 h-5" />
+              </Button>
+            </div>
+            <p className="text-xs text-center text-muted-foreground">Maximum 10 NFTs per transaction</p>
+          </>
+        )}
 
         {/* Discord not linked warning - subtle */}
         {isConnected && hasDiscordLinked === false && (

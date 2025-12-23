@@ -106,6 +106,9 @@ function MintPhasesCard({
   const { address } = useWallet();
   const { whitelistEnabled, isWhitelisted, mintEnabled } = useNFTCollection(collectionAddress);
   
+  // Special handling for LUMIO OG Badge collection
+  const isOGBadge = collectionAddress.toLowerCase() === '0xe869068f5ebf5796a98a22007f1a0786e015734c';
+  
   // Determine current phase based on contract state
   const isWhitelistPhase = whitelistEnabled === true;
   const isPublicPhase = mintEnabled === true && !whitelistEnabled;
@@ -190,10 +193,13 @@ function MintPhasesCard({
                   </span>
                 )}
                 <span className="font-medium">Public</span>
-                {isWhitelistPhase && (
+                {isWhitelistPhase && !isOGBadge && (
                   <Badge variant="secondary" className="text-xs">UPCOMING</Badge>
                 )}
-                {!mintEnabled && !isWhitelistPhase && (
+                {isOGBadge && (
+                  <Badge variant="secondary" className="text-xs">NO PUBLIC PHASE</Badge>
+                )}
+                {!mintEnabled && !isWhitelistPhase && !isOGBadge && (
                   <Badge variant="secondary" className="text-xs">INACTIVE</Badge>
                 )}
               </div>
@@ -229,6 +235,10 @@ function EligibilityHeader({
 }) {
   const { address } = useWallet();
   const { whitelistEnabled, isWhitelisted, mintEnabled } = useNFTCollection(collectionAddress);
+  
+  // Special handling for LUMIO OG Badge collection
+  const isOGBadge = collectionAddress.toLowerCase() === '0xe869068f5ebf5796a98a22007f1a0786e015734c';
+  const displaySupply = isOGBadge ? '∞' : (maxSupply >= 1000000 ? '∞' : maxSupply.toLocaleString());
   
   const isWhitelistPhase = whitelistEnabled === true;
   const isPublicPhase = mintEnabled === true && !whitelistEnabled;
@@ -281,7 +291,7 @@ function EligibilityHeader({
             <div className="flex items-center gap-2">
               <span className="text-primary font-bold">{mintedPercent}%</span>
               <span className="text-sm text-muted-foreground">
-                {totalMinted.toLocaleString()} / {maxSupply >= 1000000 ? '∞' : maxSupply.toLocaleString()}
+                {totalMinted.toLocaleString()} / {displaySupply}
               </span>
             </div>
           </div>
@@ -726,7 +736,13 @@ const Live = () => {
                         <div className="text-center">
                           <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Items</div>
                           <div className="font-bold text-sm">
-                            {contract.max_supply >= 1000000 ? 'TBA' : contract.max_supply.toLocaleString()}
+                            {contract.contract_address.toLowerCase() === '0xe869068f5ebf5796a98a22007f1a0786e015734c' ? (
+                              <span>∞</span>
+                            ) : contract.max_supply >= 1000000 ? (
+                              'TBA'
+                            ) : (
+                              contract.max_supply.toLocaleString()
+                            )}
                           </div>
                         </div>
                         <div className="text-center">
