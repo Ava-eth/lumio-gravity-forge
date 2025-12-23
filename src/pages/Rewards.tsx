@@ -104,7 +104,7 @@ export default function Rewards() {
             <Card className="bg-card/50 backdrop-blur border-border/50 sticky top-24">
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-lg">
-                  <Gift className="w-5 h-5 text-purple-500" />
+                  <Gift className="w-5 h-5 text-lumio-primary" />
                   Rewards Hub
                 </CardTitle>
               </CardHeader>
@@ -116,7 +116,7 @@ export default function Rewards() {
                     className={cn(
                       'w-full justify-start gap-3 h-auto py-3 px-3',
                       activeSection === item.id
-                        ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20'
+                        ? 'bg-lumio-primary/10 text-lumio-primary border border-lumio-primary/20'
                         : 'hover:bg-muted/50'
                     )}
                     onClick={() => setActiveSection(item.id)}
@@ -127,7 +127,7 @@ export default function Rewards() {
                         <div className="flex items-center gap-2">
                           <span className="font-medium text-sm">{item.title}</span>
                           {item.badge && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-400">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-lumio-primary/20 text-lumio-primary">
                               {item.badge}
                             </span>
                           )}
@@ -160,7 +160,7 @@ function LPMarketSection({ user }: { user: any }) {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold mb-2 bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+        <h1 className="text-3xl font-bold mb-2 bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
           LP Market
         </h1>
         <p className="text-muted-foreground">
@@ -178,10 +178,10 @@ function LPMarketSection({ user }: { user: any }) {
       {/* Marketplace Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Mint NFTs with LP */}
-        <Card className="bg-card/50 backdrop-blur border-border/50 hover:border-purple-500/30 transition-all group cursor-pointer">
+        <Card className="bg-card/50 backdrop-blur border-border/50 hover:border-lumio-primary/30 transition-all group cursor-pointer">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <Sparkles className="w-5 h-5 text-purple-500" />
+              <Sparkles className="w-5 h-5 text-lumio-primary" />
               Mint with LP
             </CardTitle>
           </CardHeader>
@@ -189,17 +189,17 @@ function LPMarketSection({ user }: { user: any }) {
             <p className="text-sm text-muted-foreground mb-4">
               Mint exclusive collections using your LP points. Pay only the platform fee!
             </p>
-            <Button className="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600">
+            <Button className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90">
               Explore Collections
             </Button>
           </CardContent>
         </Card>
 
         {/* Mystery Box */}
-        <Card className="bg-card/50 backdrop-blur border-border/50 hover:border-amber-500/30 transition-all group cursor-pointer">
+        <Card className="bg-card/50 backdrop-blur border-border/50 hover:border-lumio-secondary/30 transition-all group cursor-pointer">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <Package className="w-5 h-5 text-amber-500" />
+              <Package className="w-5 h-5 text-lumio-secondary" />
               Mystery Box
             </CardTitle>
           </CardHeader>
@@ -207,17 +207,17 @@ function LPMarketSection({ user }: { user: any }) {
             <p className="text-sm text-muted-foreground mb-4">
               Purchase mystery boxes with LP and reveal random rewards after the timer!
             </p>
-            <Button className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600">
+            <Button className="w-full bg-gradient-to-r from-lumio-secondary to-lumio-primary hover:opacity-90">
               Open Mystery Box
             </Button>
           </CardContent>
         </Card>
 
         {/* Russian Doll */}
-        <Card className="bg-card/50 backdrop-blur border-border/50 hover:border-cyan-500/30 transition-all group cursor-pointer">
+        <Card className="bg-card/50 backdrop-blur border-border/50 hover:border-lumio-primary/30 transition-all group cursor-pointer">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <Gift className="w-5 h-5 text-cyan-500" />
+              <Gift className="w-5 h-5 text-lumio-primary" />
               LP Doll
             </CardTitle>
           </CardHeader>
@@ -225,17 +225,17 @@ function LPMarketSection({ user }: { user: any }) {
             <p className="text-sm text-muted-foreground mb-4">
               Unlock layers of rewards with each progressive unlock. High risk, high reward!
             </p>
-            <Button className="w-full bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600">
+            <Button className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90">
               Start Unlocking
             </Button>
           </CardContent>
         </Card>
 
         {/* In-Game NFT */}
-        <Card className="bg-card/50 backdrop-blur border-border/50 hover:border-green-500/30 transition-all group cursor-pointer">
+        <Card className="bg-card/50 backdrop-blur border-border/50 hover:border-lumio-secondary/30 transition-all group cursor-pointer">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <Gamepad2 className="w-5 h-5 text-green-500" />
+              <Gamepad2 className="w-5 h-5 text-lumio-secondary" />
               In-Game NFTs
             </CardTitle>
           </CardHeader>
@@ -243,7 +243,7 @@ function LPMarketSection({ user }: { user: any }) {
             <p className="text-sm text-muted-foreground mb-4">
               Purchase game-related NFTs using LP. Enhance your gameplay experience!
             </p>
-            <Button className="w-full bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600">
+            <Button className="w-full bg-gradient-to-r from-lumio-secondary to-lumio-primary hover:opacity-90">
               Browse NFTs
             </Button>
           </CardContent>
