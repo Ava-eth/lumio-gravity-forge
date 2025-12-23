@@ -107,6 +107,8 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
   const [selectedAddresses, setSelectedAddresses] = useState<Set<string>>(new Set());
   const [pendingBatchRemove, setPendingBatchRemove] = useState<{ count: number; addresses: string[] } | null>(null);
   const [pendingSingleRemove, setPendingSingleRemove] = useState<{ id: string; address: string } | null>(null);
+  const [pendingSingleAdd, setPendingSingleAdd] = useState<{ address: string } | null>(null);
+  const [pendingBulkAdd, setPendingBulkAdd] = useState<{ addresses: string[]; source: 'csv' | 'textarea' } | null>(null);
 
   // ---- Callbacks (defined before useEffect to avoid temporal dead zone) ----
   const fetchWhitelist = useCallback(async () => {
@@ -160,6 +162,93 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
       fetchWhitelist();
     }
   }, [isTxSuccess, pendingSingleRemove, toast, fetchWhitelist]);
+
+  // ---- Effect: Handle transaction success for single address ADD ----
+  useEffect(() => {
+    if (isTxSuccess && pendingSingleAdd) {
+      // Now safe to insert to database since blockchain tx confirmed
+      const insertToDb = async () => {
+        try {
+          const { error } = await supabase
+            .from('contract_whitelist')
+            .insert({
+              contract_address: contractAddress.toLowerCase(),
+              wallet_address: pendingSingleAdd.address.toLowerCase(),
+              added_by_wallet: address?.toLowerCase(),
+            });
+
+          if (error) {
+            console.error('DB insert error:', error);
+            toast({
+              title: 'Warning',
+              description: 'Blockchain updated but database sync failed',
+              variant: 'destructive',
+            });
+          } else {
+            toast({
+              title: 'Success',
+              description: 'Address added to whitelist',
+            });
+          }
+        } catch (err) {
+          console.error('DB insert error:', err);
+        } finally {
+          setPendingSingleAdd(null);
+          setIsLoading(false);
+          fetchWhitelist();
+        }
+      };
+      insertToDb();
+    }
+  }, [isTxSuccess, pendingSingleAdd, contractAddress, address, toast, fetchWhitelist]);
+
+  // ---- Effect: Handle transaction success for bulk ADD (CSV or textarea) ----
+  useEffect(() => {
+    if (isTxSuccess && pendingBulkAdd) {
+      // Now safe to insert to database since blockchain tx confirmed
+      const insertToDb = async () => {
+        try {
+          const records = pendingBulkAdd.addresses.map(addr => ({
+            contract_address: contractAddress.toLowerCase(),
+            wallet_address: addr.toLowerCase(),
+            added_by_wallet: address?.toLowerCase(),
+          }));
+
+          const { error } = await supabase
+            .from('contract_whitelist')
+            .insert(records);
+
+          if (error) {
+            console.error('DB insert error:', error);
+            toast({
+              title: 'Warning',
+              description: `Blockchain updated but database sync failed for ${pendingBulkAdd.addresses.length} addresses`,
+              variant: 'destructive',
+            });
+          } else {
+            toast({
+              title: 'Bulk Whitelist Complete',
+              description: `Successfully added ${pendingBulkAdd.addresses.length} addresses`,
+            });
+          }
+        } catch (err) {
+          console.error('DB insert error:', err);
+        } finally {
+          if (pendingBulkAdd.source === 'csv') {
+            setCsvPreview(null);
+            setCsvFileName('');
+          } else {
+            setCsvInput('');
+          }
+          setPendingBulkAdd(null);
+          setIsLoading(false);
+          setBulkProgress({ current: 0, total: 0, synced: 0, failed: 0 });
+          fetchWhitelist();
+        }
+      };
+      insertToDb();
+    }
+  }, [isTxSuccess, pendingBulkAdd, contractAddress, address, toast, fetchWhitelist]);
 
   // ---- Handler Functions ----
   // V2: True bulk whitelist - updates all addresses in ONE transaction
@@ -298,57 +387,30 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
 
     setIsLoading(true);
     try {
-      const records = csvPreview.valid.map(addr => ({
-        contract_address: contractAddress.toLowerCase(),
-        wallet_address: addr,
-        added_by_wallet: address.toLowerCase(),
-      }));
-
-      // First, insert to database
-      const { error: dbError } = await supabase
-        .from('contract_whitelist')
-        .insert(records);
-
-      if (dbError) throw dbError;
-
-      // V2: Single transaction for all addresses using bulkUpdateWhitelist
+      // First, initiate blockchain transaction
       toast({
-        title: 'Syncing to blockchain',
-        description: `Adding ${csvPreview.valid.length} addresses in a single transaction...`,
+        title: 'Confirm Transaction',
+        description: `Adding ${csvPreview.valid.length} addresses - please confirm in wallet`,
       });
 
+      // Set pending state - DB insert will happen in useEffect after tx confirms
+      setPendingBulkAdd({ addresses: csvPreview.valid, source: 'csv' });
       bulkWhitelistV2(csvPreview.valid, true);
 
-      toast({
-        title: 'Bulk whitelist initiated',
-        description: `Processing ${csvPreview.valid.length} addresses - check wallet for transaction`,
-      });
-
-      // Clear preview and file name
-      setCsvPreview(null);
-      setCsvFileName('');
-      fetchWhitelist();
+      // Note: Don't clear preview here - wait for tx success in useEffect
     } catch (error: any) {
       console.error('Error importing CSV addresses:', error);
-      
-      if (error.code === '23505') {
-        toast({
-          title: 'Duplicate addresses',
-          description: 'Some addresses are already whitelisted',
-          variant: 'destructive',
-        });
-      } else {
-        toast({
-          title: 'Error',
-          description: error.message || 'Failed to import addresses from CSV',
-          variant: 'destructive',
-        });
-      }
-    } finally {
+      setPendingBulkAdd(null);
       setIsLoading(false);
       setBulkProgress({ current: 0, total: 0, synced: 0, failed: 0 });
+      
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to initiate whitelist transaction',
+        variant: 'destructive',
+      });
     }
-  }, [address, csvPreview, contractAddress, toast, bulkWhitelistV2, fetchWhitelist]);
+  }, [address, csvPreview, contractAddress, toast, bulkWhitelistV2]);
 
   const addWhitelistAddress = useCallback(async () => {
     if (!address) {
@@ -371,46 +433,31 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
 
     setIsLoading(true);
     try {
-      // First, insert to database
-      const { error } = await supabase
-        .from('contract_whitelist')
-        .insert({
-          contract_address: contractAddress.toLowerCase(),
-          wallet_address: whitelistAddress.toLowerCase(),
-          added_by_wallet: address.toLowerCase(),
-        });
+      // First, initiate blockchain transaction
+      toast({
+        title: 'Confirm Transaction',
+        description: 'Please confirm the whitelist transaction in your wallet',
+      });
 
-      if (error) throw error;
-
-      // Then, add to on-chain whitelist
-      try {
-        updateSingleWhitelist(whitelistAddress.toLowerCase(), true);
-        toast({
-          title: 'Success',
-          description: 'Address added to whitelist (database + blockchain)',
-        });
-      } catch (blockchainError) {
-        console.error('Failed to add to blockchain:', blockchainError);
-        toast({
-          title: 'Partial success',
-          description: 'Address added to database but failed to sync to blockchain',
-          variant: 'destructive',
-        });
-      }
-
+      // Set pending state - DB insert will happen in useEffect after tx confirms
+      setPendingSingleAdd({ address: whitelistAddress.toLowerCase() });
+      updateSingleWhitelist(whitelistAddress.toLowerCase(), true);
+      
+      // Clear the input immediately for better UX
       setWhitelistAddress('');
-      fetchWhitelist();
+      
+      // Note: Don't set isLoading(false) here - useEffect will handle it after tx confirms
     } catch (error: any) {
       console.error('Error adding address:', error);
+      setPendingSingleAdd(null);
+      setIsLoading(false);
       toast({
         title: 'Error',
-        description: error.message || 'Failed to add address to whitelist',
+        description: error.message || 'Failed to initiate whitelist transaction',
         variant: 'destructive',
       });
-    } finally {
-      setIsLoading(false);
     }
-  }, [address, whitelistAddress, contractAddress, toast, updateSingleWhitelist, fetchWhitelist]);
+  }, [address, whitelistAddress, contractAddress, toast, updateSingleWhitelist]);
 
   const addBulkAddresses = useCallback(async () => {
     if (!address) {
@@ -453,54 +500,36 @@ export function ContractWhitelistManager({ contractAddress, contractName }: Cont
         return;
       }
 
-      const records = newAddresses.map(addr => ({
-        contract_address: contractAddress.toLowerCase(),
-        wallet_address: addr,
-        added_by_wallet: address.toLowerCase(),
-      }));
-
-      // First, insert to database
-      const { error } = await supabase
-        .from('contract_whitelist')
-        .insert(records);
-
-      if (error) throw error;
-
-      // V2: Single transaction for all NEW addresses using bulkUpdateWhitelist
-      toast({
-        title: 'Syncing to blockchain',
-        description: `Adding ${newAddresses.length} addresses in a single transaction...`,
-      });
-
-      await bulkWhitelistV2(newAddresses, true);
-      
-      setCsvInput('');
-      fetchWhitelist();
-
-      // Show summary
-      const messages = [];
-      if (newAddresses.length > 0) {
-        messages.push(`✅ Added ${newAddresses.length} address(es)`);
-      }
+      // Show duplicates warning if any
       if (duplicates.length > 0) {
-        messages.push(`⚠️ Skipped ${duplicates.length} duplicate(s)`);
+        toast({
+          title: 'Note',
+          description: `Skipping ${duplicates.length} duplicate address(es)`,
+        });
       }
 
+      // First, initiate blockchain transaction
       toast({
-        title: 'Bulk add complete',
-        description: messages.join('\n'),
+        title: 'Confirm Transaction',
+        description: `Adding ${newAddresses.length} addresses - please confirm in wallet`,
       });
+
+      // Set pending state - DB insert will happen in useEffect after tx confirms
+      setPendingBulkAdd({ addresses: newAddresses, source: 'textarea' });
+      bulkWhitelistV2(newAddresses, true);
+
+      // Note: Don't clear input or set isLoading(false) here - useEffect handles it after tx confirms
     } catch (error: any) {
       console.error('Error adding bulk addresses:', error);
+      setPendingBulkAdd(null);
+      setIsLoading(false);
       toast({
         title: 'Error',
-        description: error.message || 'Failed to add addresses to whitelist',
+        description: error.message || 'Failed to initiate whitelist transaction',
         variant: 'destructive',
       });
-    } finally {
-      setIsLoading(false);
     }
-  }, [address, csvInput, contractAddress, whitelistedAddresses, toast, bulkWhitelistV2, fetchWhitelist]);
+  }, [address, csvInput, contractAddress, whitelistedAddresses, toast, bulkWhitelistV2]);
 
   const removeAddress = useCallback(async (id: string) => {
     setIsLoading(true);
