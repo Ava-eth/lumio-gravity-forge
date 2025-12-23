@@ -62,7 +62,6 @@ import { usePublicClient } from "wagmi";
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
 import { useActivityRecorder } from "@/hooks/useActivityRecorder";
 import { useHistoricalActivities } from "@/hooks/useHistoricalActivities";
-import { CommissionDashboard } from "@/components/profile/CommissionDashboard";
 import { UserERC20Manager } from "@/components/contract/UserERC20Manager";
 import { nftCache } from "@/lib/indexeddb-cache";
 import { useNFTPortfolioValue } from "@/hooks/useNFTPortfolioValue";
@@ -94,7 +93,6 @@ export default function Profile() {
     '/collectibles': 'collectibles',
     '/erc20': 'erc20',
     '/verification': 'verification',
-    '/commissions': 'commissions',
     '/auction': 'auction',
   };
   
@@ -1353,8 +1351,6 @@ export default function Profile() {
         return <AuctionInterface />;
       case "verification":
         return <VerificationPanel profileAddress={targetAddress} />;
-      case "commissions":
-        return <CommissionDashboard />;
       default:
         return (
           <div className="space-y-6 sm:space-y-8 w-full max-w-7xl mx-auto">
@@ -2016,11 +2012,9 @@ export default function Profile() {
                               ? "ERC20 Tokens"
                               : activeView === "verification"
                                 ? "Verification"
-                                : activeView === "commissions"
-                                  ? "Commissions"
-                                  : activeView === "auction"
-                                    ? "Auctions"
-                                    : "Profile"}
+                                : activeView === "auction"
+                                  ? "Auctions"
+                                  : "Profile"}
                   </h2>
                 </div>
               </div>

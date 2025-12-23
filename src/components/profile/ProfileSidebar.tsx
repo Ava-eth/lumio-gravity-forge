@@ -86,13 +86,6 @@ export function ProfileSidebar({
       icon: Coins,
       description: 'Manage your ERC20 tokens'
     }] : []),
-    // Only show Rewards if Galxe Passport is verified
-    ...(hasGalxePassport ? [{
-      id: 'commissions',
-      title: 'Rewards',
-      icon: Zap,
-      description: 'Track your earnings'
-    }] : []),
     {
     id: 'settings',
     title: 'Settings',

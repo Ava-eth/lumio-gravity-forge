@@ -68,7 +68,6 @@ const App = () => {
               <Route path="/collectibles" element={<Profile />} />
               <Route path="/erc20" element={<Profile />} />
               <Route path="/verification" element={<Profile />} />
-              <Route path="/commissions" element={<Profile />} />
               <Route path="/auction" element={<Profile />} />
               <Route
                 path="/create"
