@@ -94,24 +94,26 @@ function NFTBonusClaimButton({
     >
       <div className="flex items-center gap-2">
         <Sparkles className={cn('w-4 h-4', isEligible ? 'text-amber-500' : 'text-muted-foreground')} />
-        <div className="flex items-center gap-2">
-          <span className={cn('font-semibold text-sm', isEligible ? 'text-amber-400' : 'text-foreground')}>
-            +{system.points} LP
-          </span>
-          <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4">
-            {intervalText}
-          </Badge>
-          <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 gap-0.5 bg-purple-500/10 text-purple-400 border-purple-500/20">
-            <ImageIcon className="w-2.5 h-2.5" />
-            NFT
-          </Badge>
+        <div className="flex flex-col gap-0.5">
+          <div className="flex items-center gap-2">
+            <span className={cn('font-semibold text-sm', isEligible ? 'text-amber-400' : 'text-foreground')}>
+              +{system.points} LP
+            </span>
+            <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4">
+              {intervalText}
+            </Badge>
+            <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 gap-0.5 bg-purple-500/10 text-purple-400 border-purple-500/20">
+              <ImageIcon className="w-2.5 h-2.5" />
+              NFT
+            </Badge>
+          </div>
+          <Link
+            to={`/live/${system.collection}`}
+            className="text-[10px] text-cyan-400/70 hover:text-cyan-400 hover:underline flex items-center gap-1"
+          >
+            {noNFT ? '🔗 Mint NFT to unlock' : `Collection: ${shortenAddress(system.collection)}`}
+          </Link>
         </div>
-        <Link
-          to={`/collection/${system.collection}`}
-          className="text-[10px] text-cyan-400/70 hover:text-cyan-400 hover:underline"
-        >
-          {shortenAddress(system.collection)}
-        </Link>
       </div>
 
       <div className="flex items-center gap-2">
