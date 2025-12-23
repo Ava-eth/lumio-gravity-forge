@@ -31,6 +31,7 @@ import OpenMarketTest from "./pages/OpenMarketTest";
 import Staking from "./pages/Staking";
 import MarketplaceListenerDebug from "./pages/MarketplaceListenerDebug";
 import TopTraders from "./pages/TopTraders";
+import Rewards from "./pages/Rewards";
 import Guide from "./pages/Guide";
 
 // Set to true to enable maintenance mode
@@ -100,6 +101,7 @@ const App = () => {
               <Route path="/omp-test" element={<OpenMarketTest />} />
               <Route path="/marketplace-debug" element={<MarketplaceListenerDebug />} />
               <Route path="/top-traders" element={<TopTraders />} />
+              <Route path="/rewards" element={<Rewards />} />
 
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
