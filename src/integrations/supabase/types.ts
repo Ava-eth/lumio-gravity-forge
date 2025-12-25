@@ -881,6 +881,81 @@ export type Database = {
         }
         Relationships: []
       }
+      lp_balances: {
+        Row: {
+          balance: number
+          created_at: string | null
+          id: string
+          last_synced_at: string | null
+          total_earned: number
+          total_spent: number
+          updated_at: string | null
+          user_wallet: string
+        }
+        Insert: {
+          balance?: number
+          created_at?: string | null
+          id?: string
+          last_synced_at?: string | null
+          total_earned?: number
+          total_spent?: number
+          updated_at?: string | null
+          user_wallet: string
+        }
+        Update: {
+          balance?: number
+          created_at?: string | null
+          id?: string
+          last_synced_at?: string | null
+          total_earned?: number
+          total_spent?: number
+          updated_at?: string | null
+          user_wallet?: string
+        }
+        Relationships: []
+      }
+      lp_transactions: {
+        Row: {
+          collection_address: string
+          created_at: string | null
+          external_reference_id: string | null
+          id: string
+          lp_amount: number
+          status: string
+          token_id: string | null
+          transaction_type: string
+          tx_hash: string | null
+          updated_at: string | null
+          user_wallet: string
+        }
+        Insert: {
+          collection_address: string
+          created_at?: string | null
+          external_reference_id?: string | null
+          id?: string
+          lp_amount: number
+          status?: string
+          token_id?: string | null
+          transaction_type: string
+          tx_hash?: string | null
+          updated_at?: string | null
+          user_wallet: string
+        }
+        Update: {
+          collection_address?: string
+          created_at?: string | null
+          external_reference_id?: string | null
+          id?: string
+          lp_amount?: number
+          status?: string
+          token_id?: string | null
+          transaction_type?: string
+          tx_hash?: string | null
+          updated_at?: string | null
+          user_wallet?: string
+        }
+        Relationships: []
+      }
       marketplace_bids: {
         Row: {
           bid_amount: number
@@ -1961,6 +2036,8 @@ export type Database = {
           is_public: boolean | null
           is_spotlight: boolean | null
           is_verified: boolean | null
+          lp_enabled: boolean | null
+          lp_price: number | null
           max_supply: number
           mint_end_date: string | null
           mint_limit_per_wallet: number | null
@@ -2000,6 +2077,8 @@ export type Database = {
           is_public?: boolean | null
           is_spotlight?: boolean | null
           is_verified?: boolean | null
+          lp_enabled?: boolean | null
+          lp_price?: number | null
           max_supply: number
           mint_end_date?: string | null
           mint_limit_per_wallet?: number | null
@@ -2039,6 +2118,8 @@ export type Database = {
           is_public?: boolean | null
           is_spotlight?: boolean | null
           is_verified?: boolean | null
+          lp_enabled?: boolean | null
+          lp_price?: number | null
           max_supply?: number
           mint_end_date?: string | null
           mint_limit_per_wallet?: number | null

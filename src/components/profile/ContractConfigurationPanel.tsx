@@ -975,6 +975,130 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
             </CardContent>
           </Card>
 
+          {/* LP Minting Card */}
+          <Card className="border-lumio-primary/30">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Coins className="w-5 h-5 text-lumio-primary" />
+                LP Minting
+                <Badge variant="secondary" className="ml-2 text-xs">Beta</Badge>
+              </CardTitle>
+              <CardDescription>
+                Allow users to mint with LP (Loyalty Points) instead of G tokens
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between p-3 bg-lumio-primary/10 rounded-lg border border-lumio-primary/20">
+                <div className="flex items-center gap-3">
+                  <div>
+                    <Label>Enable LP Minting</Label>
+                    <p className="text-sm text-muted-foreground">
+                      {(contract as any).lp_enabled 
+                        ? "Users can mint with LP" 
+                        : "LP minting is disabled"}
+                    </p>
+                  </div>
+                </div>
+                <Switch
+                  checked={(contract as any).lp_enabled || false}
+                  onCheckedChange={async (checked) => {
+                    try {
+                      // If enabling LP, require setting price to 0 first
+                      const currentPrice = parseFloat(String(blockchainMintPrice || contract.mint_price || 0));
+                      if (checked && currentPrice > 0) {
+                        toast({
+                          title: "Set Price to Zero First",
+                          description: "LP minting requires the mint price to be 0 G. Please update the mint price first.",
+                          variant: "destructive",
+                        });
+                        return;
+                      }
+                      
+                      const { error } = await supabase
+                        .from('user_contracts')
+                        .update({ lp_enabled: checked })
+                        .eq('contract_address', contract.contract_address.toLowerCase());
+                      
+                      if (error) throw error;
+                      
+                      queryClient.invalidateQueries({ queryKey: ['user-contracts'] });
+                      toast({
+                        title: checked ? "LP Minting Enabled" : "LP Minting Disabled",
+                        description: checked 
+                          ? "Users can now mint with LP points" 
+                          : "LP minting has been disabled",
+                      });
+                    } catch (error: any) {
+                      toast({
+                        title: "Error",
+                        description: error.message || "Failed to toggle LP minting",
+                        variant: "destructive",
+                      });
+                    }
+                  }}
+                />
+              </div>
+              
+              {(contract as any).lp_enabled && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label>LP Price per Mint</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Current: {(contract as any).lp_price || 0} LP
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="number"
+                        min="1"
+                        placeholder="100"
+                        className="w-24 h-8"
+                        defaultValue={(contract as any).lp_price || ''}
+                        onBlur={async (e) => {
+                          const lpPrice = parseInt(e.target.value) || 0;
+                          if (lpPrice < 1) return;
+                          
+                          try {
+                            const { error } = await supabase
+                              .from('user_contracts')
+                              .update({ lp_price: lpPrice })
+                              .eq('contract_address', contract.contract_address.toLowerCase());
+                            
+                            if (error) throw error;
+                            
+                            queryClient.invalidateQueries({ queryKey: ['user-contracts'] });
+                            toast({
+                              title: "LP Price Updated",
+                              description: `Mint price set to ${lpPrice} LP`,
+                            });
+                          } catch (error: any) {
+                            toast({
+                              title: "Error",
+                              description: error.message || "Failed to update LP price",
+                              variant: "destructive",
+                            });
+                          }
+                        }}
+                      />
+                      <span className="text-sm text-muted-foreground">LP</span>
+                    </div>
+                  </div>
+                  
+                  <div className="p-3 bg-muted/50 rounded-lg text-sm">
+                    <p className="font-medium mb-1">How LP Minting Works:</p>
+                    <ul className="list-disc list-inside text-muted-foreground space-y-1 text-xs">
+                      <li>Users pay LP instead of G tokens to mint</li>
+                      <li>You receive the LP as the collection owner</li>
+                      <li>LP is deducted before the mint transaction</li>
+                      <li>If mint fails, LP is refunded automatically</li>
+                    </ul>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
           {/* Marketplace Verification Card */}
           <Card>
             <CardHeader>

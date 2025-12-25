@@ -16,6 +16,9 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useWallet } from '@/hooks/useWallet';
 import { LPClaimCard } from '@/components/leaderboard/LPClaimCard';
+import { LPBalanceDisplay } from '@/components/rewards/LPBalanceDisplay';
+import { LPCollectionsGrid } from '@/components/rewards/LPCollectionsGrid';
+import { LumioDollGame } from '@/components/rewards/LumioDollGame';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 type RewardSection = 
@@ -93,9 +96,18 @@ export default function Rewards() {
     }
   };
 
+  const { user, address } = useWallet();
+
   return (
     <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
       <Navbar />
+      
+      {/* LP Balance Banner - Top Right */}
+      {address && (
+        <div className="fixed top-20 right-4 z-40">
+          <LPBalanceDisplay walletAddress={address} compact />
+        </div>
+      )}
       
       <div className="container mx-auto px-4 py-8">
         <div className="flex flex-col lg:flex-row gap-6">
@@ -168,6 +180,9 @@ function LPMarketSection({ user }: { user: any }) {
         </p>
       </div>
 
+      {/* LP Balance Card */}
+      <LPBalanceDisplay walletAddress={user?.wallet_address} />
+
       {/* LP Claim Card */}
       <LPClaimCard
         discordId={user?.discord_id || null}
@@ -175,79 +190,16 @@ function LPMarketSection({ user }: { user: any }) {
         walletAddress={user?.wallet_address || null}
       />
 
-      {/* Marketplace Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Mint NFTs with LP */}
-        <Card className="bg-card/50 backdrop-blur border-border/50 hover:border-lumio-primary/30 transition-all group cursor-pointer">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Sparkles className="w-5 h-5 text-lumio-primary" />
-              Mint with LP
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground mb-4">
-              Mint exclusive collections using your LP points. Pay only the platform fee!
-            </p>
-            <Button className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90">
-              Explore Collections
-            </Button>
-          </CardContent>
-        </Card>
+      {/* Lumio Doll Game */}
+      <LumioDollGame walletAddress={user?.wallet_address || null} />
 
-        {/* Mystery Box */}
-        <Card className="bg-card/50 backdrop-blur border-border/50 hover:border-lumio-secondary/30 transition-all group cursor-pointer">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Package className="w-5 h-5 text-lumio-secondary" />
-              Mystery Box
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground mb-4">
-              Purchase mystery boxes with LP and reveal random rewards after the timer!
-            </p>
-            <Button className="w-full bg-gradient-to-r from-lumio-secondary to-lumio-primary hover:opacity-90">
-              Open Mystery Box
-            </Button>
-          </CardContent>
-        </Card>
-
-        {/* Russian Doll */}
-        <Card className="bg-card/50 backdrop-blur border-border/50 hover:border-lumio-primary/30 transition-all group cursor-pointer">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Gift className="w-5 h-5 text-lumio-primary" />
-              LP Doll
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground mb-4">
-              Unlock layers of rewards with each progressive unlock. High risk, high reward!
-            </p>
-            <Button className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90">
-              Start Unlocking
-            </Button>
-          </CardContent>
-        </Card>
-
-        {/* In-Game NFT */}
-        <Card className="bg-card/50 backdrop-blur border-border/50 hover:border-lumio-secondary/30 transition-all group cursor-pointer">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Gamepad2 className="w-5 h-5 text-lumio-secondary" />
-              In-Game NFTs
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground mb-4">
-              Purchase game-related NFTs using LP. Enhance your gameplay experience!
-            </p>
-            <Button className="w-full bg-gradient-to-r from-lumio-secondary to-lumio-primary hover:opacity-90">
-              Browse NFTs
-            </Button>
-          </CardContent>
-        </Card>
+      {/* LP-Enabled Collections */}
+      <div>
+        <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+          <Sparkles className="w-5 h-5 text-lumio-primary" />
+          Mint with LP
+        </h2>
+        <LPCollectionsGrid />
       </div>
     </div>
   );
