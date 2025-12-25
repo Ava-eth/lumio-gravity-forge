@@ -355,8 +355,9 @@ Deno.serve(async (req) => {
         // Extract unique token IDs from mint events
         const tokenIdSet = new Set<number>();
         for (const event of events) {
-          if (event.args && event.args[2] !== undefined) {
-            tokenIdSet.add(Number(event.args[2]));
+          const eventLog = event as any;
+          if (eventLog.args && eventLog.args[2] !== undefined) {
+            tokenIdSet.add(Number(eventLog.args[2]));
           }
         }
         discoveredTokenIds = Array.from(tokenIdSet).sort((a, b) => a - b);
