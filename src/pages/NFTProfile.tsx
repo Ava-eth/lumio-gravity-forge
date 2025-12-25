@@ -118,7 +118,7 @@ export default function NFTProfile() {
         address: OPEN_MARKET_CONFIG.address as `0x${string}`,
         abi: OPEN_MARKET_CONFIG.abi,
         functionName: 'nextListId',
-      }) as bigint;
+      } as any) as bigint;
       
       // Scan from newest to oldest (more likely to find recent listings first)
       for (let i = Number(nextListId) - 1; i >= 0; i--) {
@@ -128,7 +128,7 @@ export default function NFTProfile() {
             abi: OPEN_MARKET_CONFIG.abi,
             functionName: 'listings',
             args: [BigInt(i)],
-          }) as any;
+          } as any) as any;
           
           // listing[0] = seller, listing[1] = token, listing[2] = tokenId, listing[4] = pricePerUnit
           const listingToken = listing[1]?.toLowerCase();
@@ -402,7 +402,7 @@ export default function NFTProfile() {
         try {
           const { data: dbMetadata, error: dbError } = await supabase
             .from('nft_metadata')
-            .select('name, description, image_url, attributes, owner_address, rarity_score, rarity_rank, external_url, animation_url')
+            .select('name, description, image_url, attributes, owner_address')
             .eq('collection_address', collectionAddress.toLowerCase())
             .eq('token_id', parseInt(tokenId))
             .single();
@@ -411,23 +411,21 @@ export default function NFTProfile() {
             throw new Error("No metadata found in database");
           }
 
+          const typedDbMetadata = dbMetadata as any;
+
           // Parse attributes if they're stored as JSON string
           let parsedAttributes = [];
-          if (dbMetadata.attributes) {
-            parsedAttributes = typeof dbMetadata.attributes === 'string' 
-              ? JSON.parse(dbMetadata.attributes) 
-              : dbMetadata.attributes;
+          if (typedDbMetadata.attributes) {
+            parsedAttributes = typeof typedDbMetadata.attributes === 'string' 
+              ? JSON.parse(typedDbMetadata.attributes) 
+              : typedDbMetadata.attributes;
           }
 
           setMetadata({
-            name: dbMetadata.name || `Token #${tokenId}`,
-            description: dbMetadata.description || '',
-            image: dbMetadata.image_url || '',
+            name: typedDbMetadata.name || `Token #${tokenId}`,
+            description: typedDbMetadata.description || '',
+            image: typedDbMetadata.image_url || '',
             attributes: Array.isArray(parsedAttributes) ? parsedAttributes : [],
-            rarity_score: dbMetadata.rarity_score,
-            rarity_rank: dbMetadata.rarity_rank,
-            external_url: dbMetadata.external_url,
-            animation_url: dbMetadata.animation_url,
           });
 
           // Try to get owner from blockchain
@@ -440,7 +438,7 @@ export default function NFTProfile() {
             } as any)) as string;
             setOwner(currentOwner);
           } catch (ownerErr) {
-            setOwner(dbMetadata.owner_address || '');
+            setOwner(typedDbMetadata.owner_address || '');
           }
 
         } catch (fallbackError: any) {
