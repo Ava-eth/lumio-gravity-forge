@@ -39,7 +39,7 @@ interface RewardMenuItem {
 
 export default function Rewards() {
   const [activeSection, setActiveSection] = useState<RewardSection>('lp-market');
-  const { user } = useWallet();
+  const { user, address } = useWallet();
 
   const menuItems: RewardMenuItem[] = [
     {
@@ -95,8 +95,6 @@ export default function Rewards() {
         return <LPMarketSection user={user} />;
     }
   };
-
-  const { user, address } = useWallet();
 
   return (
     <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
