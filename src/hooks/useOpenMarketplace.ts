@@ -640,6 +640,45 @@ export function useOpenMarketplace() {
     }
   };
 
+  /**
+   * Withdraw pending funds (from expired/cancelled offers, outbid auctions, etc.)
+   * Expired offers automatically get added to pendingWithdrawals
+   */
+  const withdraw = async () => {
+    try {
+      DEBUG && console.log('Withdrawing pending funds from Open Marketplace');
+
+      const hash = await writeContractAsync({
+        address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+        abi: OPEN_MARKET_CONFIG.abi,
+        functionName: 'withdraw',
+        args: [],
+        account: address as `0x${string}`,
+        chain: gravityChain,
+      });
+
+      setTxHash(hash);
+
+      toast({
+        title: 'Withdrawing Funds',
+        description: 'Transaction submitted. Waiting for confirmation...',
+      });
+
+      // Invalidate queries after withdrawal
+      queryClient.invalidateQueries({ queryKey: ['pending-withdrawals'] });
+
+      return hash;
+    } catch (error: any) {
+      DEBUG && console.error('Error withdrawing funds:', error);
+      toast({
+        title: 'Withdrawal Failed',
+        description: error.message || 'Failed to withdraw funds',
+        variant: 'destructive',
+      });
+      throw error;
+    }
+  };
+
   return {
     listItem,
     buyItem,
@@ -650,6 +689,7 @@ export function useOpenMarketplace() {
     placeBid,
     endAuction,
     cancelAuction,
+    withdraw,
     isPending,
     isConfirming,
   };
