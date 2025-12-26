@@ -441,7 +441,9 @@ export function useCollectionEventListener(collectionAddress: string | undefined
         logs.forEach((log: any) => {
           const { minter, tokenId, mintPrice } = log.args;
           
+          // Pass the actual minter address from the blockchain event
           activityRecorder.recordMint({
+            minter_address: minter, // Use actual minter from event, not connected wallet
             collection_address: collectionAddress,
             token_id: Number(tokenId),
             transaction_hash: log.transactionHash,

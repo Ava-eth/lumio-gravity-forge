@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAccount, useWriteContract, useReadContract, useWaitForTransactionReceipt } from 'wagmi';
-import { parseEther, formatEther } from 'viem';
+import { parseEther, formatEther, decodeEventLog } from 'viem';
 import { NFT_COLLECTION_ABI } from '@/config/contracts';
 import { useToast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
@@ -65,23 +65,84 @@ export const useNFTCollection = (collectionAddress?: string) => {
         });
         
         // Record mint activity in database
-        if (collectionAddress) {
-          supabase
-            .from('activities')
-            .insert({
-              activity_type: 'mint',
-              from_address: address.toLowerCase(),
-              collection_address: collectionAddress.toLowerCase(),
-              transaction_hash: hash,
-              currency: 'G'
-            })
-            .then(({ error }) => {
-              if (error) {
-                DEBUG && console.error('Failed to record mint activity:', error);
-              } else {
-                DEBUG && console.log('✅ Mint activity recorded');
+        if (collectionAddress && address) {
+          // Wrap in async IIFE since useEffect callback can't be async
+          (async () => {
+            // Get or create user to ensure we have user_id
+            const normalizedAddress = address.toLowerCase();
+            let userId: string | null = null;
+            
+            // Try to get existing user
+            const { data: existingUser } = await supabase
+              .from('users')
+              .select('id')
+              .ilike('wallet_address', normalizedAddress)
+              .single();
+            
+            if (existingUser) {
+              userId = existingUser.id;
+            } else {
+              // Auto-create user profile
+              const displayName = `User ${normalizedAddress.slice(0, 6)}...${normalizedAddress.slice(-4)}`;
+              const { data: newUser } = await supabase
+                .from('users')
+                .insert({ 
+                  wallet_address: normalizedAddress,
+                  display_name: displayName,
+                  bio: '',
+                  avatar_url: '',
+                  is_verified_creator: false,
+                  galxe_passport_verified: false,
+                  profile_completed: false
+                })
+                .select('id')
+                .single();
+              userId = newUser?.id || null;
+            }
+            
+            if (userId) {
+              // Try to extract token_id from transaction receipt logs
+              let tokenId: number | null = null;
+              if (receipt?.logs) {
+                for (const log of receipt.logs) {
+                  try {
+                    const decoded = decodeEventLog({
+                      abi: NFT_COLLECTION_ABI,
+                      data: log.data,
+                      topics: log.topics,
+                    });
+                    if (decoded.eventName === 'NFTMinted' && decoded.args) {
+                      tokenId = Number((decoded.args as any).tokenId);
+                      break;
+                    }
+                  } catch (e) {
+                    // Not our event, continue
+                  }
+                }
               }
-            });
+              
+              supabase
+                .from('activities')
+                .insert({
+                  user_id: userId,
+                  activity_type: 'mint',
+                  from_address: normalizedAddress,
+                  collection_address: collectionAddress.toLowerCase(),
+                  token_id: tokenId,
+                  transaction_hash: hash,
+                  currency: 'G'
+                })
+                .then(({ error }) => {
+                  if (error) {
+                    DEBUG && console.error('Failed to record mint activity:', error);
+                  } else {
+                    DEBUG && console.log('✅ Mint activity recorded with user_id and token_id:', tokenId);
+                  }
+                });
+            } else {
+              DEBUG && console.warn('Could not get/create user_id for mint activity');
+            }
+          })();
         }
       }
       

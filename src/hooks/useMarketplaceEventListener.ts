@@ -1174,6 +1174,57 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
                       } else {
                         DEBUG && console.log(`   ✅ Synced mint ${collectionAddress}/${tokenId} to nft_metadata`);
                         transferSyncStats.success++;
+                        
+                        // Record mint activity (with deduplication)
+                        const minterId = await getUserIdFromWallet(to);
+                        const mintExists = await activityExists('mint', collectionAddress.toLowerCase(), tokenId.toString(), log.transactionHash);
+                        
+                        if (!mintExists) {
+                          // Auto-create user if not exists (handles minters who haven't visited site yet)
+                          let actualMinterId = minterId;
+                          if (!actualMinterId) {
+                            const displayName = `User ${to.toLowerCase().slice(0, 6)}...${to.toLowerCase().slice(-4)}`;
+                            const { data: newUser } = await supabase
+                              .from('users')
+                              .insert({ 
+                                wallet_address: to.toLowerCase(),
+                                display_name: displayName,
+                                bio: '',
+                                avatar_url: '',
+                                is_verified_creator: false,
+                                galxe_passport_verified: false,
+                                profile_completed: false
+                              })
+                              .select('id')
+                              .single();
+                            actualMinterId = newUser?.id || null;
+                          }
+                          
+                          if (actualMinterId) {
+                            const { error: mintInsertError } = await (supabase.from('activities') as any).insert({
+                              activity_type: 'mint',
+                              user_id: actualMinterId,
+                              from_address: to.toLowerCase(),
+                              collection_address: collectionAddress.toLowerCase(),
+                              token_id: Number(tokenId),
+                              nft_name: metadata.name || `${collectionName} #${tokenId}`,
+                              nft_image_url: imageUrl || '',
+                              transaction_hash: log.transactionHash,
+                              data_source: 'blockchain',
+                              is_read: false,
+                              created_at: new Date().toISOString(),
+                              currency: 'G',
+                            });
+                            
+                            if (!mintInsertError) {
+                              DEBUG && console.log(`   📧 Created mint activity for ${to}`);
+                            } else {
+                              DEBUG && console.log(`   ⚠️ Failed to insert mint activity:`, mintInsertError.message);
+                            }
+                          }
+                        } else {
+                          DEBUG && console.log(`   ⏭️ Skipping mint activity - already exists`);
+                        }
                       }
                     } catch (e) {
                       DEBUG && console.error(`   ❌ Error processing mint metadata:`, e);
@@ -1186,6 +1237,51 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
                       .update({ owner_address: to.toLowerCase() })
                       .eq('collection_address', collectionAddress.toLowerCase())
                       .eq('token_id', Number(tokenId));
+                    
+                    // Still record mint activity even if metadata existed (deduplication will prevent duplicates)
+                    const minterId = await getUserIdFromWallet(to);
+                    const mintExists = await activityExists('mint', collectionAddress.toLowerCase(), tokenId.toString(), log.transactionHash);
+                    
+                    if (!mintExists) {
+                      let actualMinterId = minterId;
+                      if (!actualMinterId) {
+                        const displayName = `User ${to.toLowerCase().slice(0, 6)}...${to.toLowerCase().slice(-4)}`;
+                        const { data: newUser } = await supabase
+                          .from('users')
+                          .insert({ 
+                            wallet_address: to.toLowerCase(),
+                            display_name: displayName,
+                            bio: '',
+                            avatar_url: '',
+                            is_verified_creator: false,
+                            galxe_passport_verified: false,
+                            profile_completed: false
+                          })
+                          .select('id')
+                          .single();
+                        actualMinterId = newUser?.id || null;
+                      }
+                      
+                      if (actualMinterId) {
+                        const { error: mintInsertError } = await (supabase.from('activities') as any).insert({
+                          activity_type: 'mint',
+                          user_id: actualMinterId,
+                          from_address: to.toLowerCase(),
+                          collection_address: collectionAddress.toLowerCase(),
+                          token_id: Number(tokenId),
+                          transaction_hash: log.transactionHash,
+                          data_source: 'blockchain',
+                          is_read: false,
+                          created_at: new Date().toISOString(),
+                          currency: 'G',
+                        });
+                        
+                        if (!mintInsertError) {
+                          DEBUG && console.log(`   📧 Created mint activity for ${to} (metadata existed)`);
+                        }
+                      }
+                    }
+                    
                     transferSyncStats.skipped++;
                   }
                   continue;

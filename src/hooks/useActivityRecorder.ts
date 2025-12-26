@@ -10,23 +10,41 @@ export function useActivityRecorder() {
   const { recordActivity } = useActivity();
   const { address } = useWallet();
 
-  // Helper to get or create user and return user_id
+  // Helper to get or create user and return user_id (uses connected wallet)
   const getUserId = async (): Promise<string | null> => {
     if (!address) return null;
+    return getUserIdFromAddress(address);
+  };
+
+  // Helper to get or create user from any wallet address (for blockchain events)
+  const getUserIdFromAddress = async (walletAddress: string): Promise<string | null> => {
+    if (!walletAddress) return null;
+    
+    const normalizedAddress = walletAddress.toLowerCase();
 
     // Try to get existing user
     const { data: existingUser } = await supabase
       .from('users')
       .select('id')
-      .ilike('wallet_address', address)
+      .ilike('wallet_address', normalizedAddress)
       .single();
 
     if (existingUser) return existingUser.id;
 
-    // If not found, create user
+    // If not found, auto-create user profile
+    // This handles the case where someone mints before visiting the site
+    const displayName = `User ${normalizedAddress.slice(0, 6)}...${normalizedAddress.slice(-4)}`;
     const { data: newUser } = await supabase
       .from('users')
-      .insert({ wallet_address: address.toLowerCase() })
+      .insert({ 
+        wallet_address: normalizedAddress,
+        display_name: displayName,
+        bio: '',
+        avatar_url: '',
+        is_verified_creator: false,
+        galxe_passport_verified: false,
+        profile_completed: false
+      })
       .select('id')
       .single();
 
@@ -34,20 +52,24 @@ export function useActivityRecorder() {
   };
 
   const recordMint = async (params: {
+    minter_address?: string; // Allow passing explicit minter from blockchain events
     nft_name?: string;
     nft_image_url?: string;
     collection_address: string;
     token_id: number;
     transaction_hash?: string;
   }) => {
-    if (!address) return;
-    const user_id = await getUserId();
+    // Use provided minter_address or fall back to connected wallet
+    const minterAddr = params.minter_address || address;
+    if (!minterAddr) return;
+    
+    const user_id = await getUserIdFromAddress(minterAddr);
     if (!user_id) return;
     
     recordActivity({
       user_id,
       activity_type: 'mint',
-      from_address: address,
+      from_address: minterAddr.toLowerCase(),
       nft_name: params.nft_name,
       nft_image_url: params.nft_image_url,
       collection_address: params.collection_address,
