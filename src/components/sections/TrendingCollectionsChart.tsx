@@ -17,13 +17,28 @@ const COLLECTIONS_PER_PAGE = 20; // Display 20 collections to match NFTSortedLis
 
 type Timeframe = '1h' | '24h' | '3d' | '7d';
 
-export default function TrendingCollectionsChart() {
+interface TrendingCollectionsChartProps {
+  // ⚡ OPTIMIZED: Accept pre-fetched data from parent to avoid duplicate API calls
+  statsCollections?: any[];
+  isLoading?: boolean;
+}
+
+export default function TrendingCollectionsChart({ 
+  statsCollections: propStatsCollections, 
+  isLoading: propIsLoading 
+}: TrendingCollectionsChartProps) {
   const navigate = useNavigate();
   const [timeframe, setTimeframe] = useState<Timeframe>('24h');
   
-  // Use section-specific stats_priority hook
-  // Collections with stats_priority set appear in the order specified
-  const { statsCollections, isLoading, error } = useStatsCollections();
+  // Use passed data if available, otherwise fall back to hook (for standalone use)
+  const { statsCollections: hookStatsCollections, isLoading: hookIsLoading } = useStatsCollections(
+    propStatsCollections, // Pass through to prevent duplicate fetch
+    propIsLoading
+  );
+  
+  // Use props if provided, otherwise use hook data
+  const statsCollections = propStatsCollections ?? hookStatsCollections;
+  const isLoading = propIsLoading ?? hookIsLoading;
 
   // uniqueCollections is already processed by the hook (filtered and sorted)
   const uniqueCollections = statsCollections;
@@ -42,35 +57,6 @@ export default function TrendingCollectionsChart() {
         <Skeleton className="h-96 w-full rounded-lg" />
       </section>
     );
-  }
-
-  // Handle error state - but still show data if we have any
-  if (error) {
-    console.error('Collection statistics error:', error);
-    
-    // If we still have collections data despite the error, show it
-    if (uniqueCollections && uniqueCollections.length > 0) {
-      console.log('⚠️ Showing collections despite error (likely external API issue)');
-      // Continue to render normally
-    } else {
-      // Only show error state if we have no data at all
-      return (
-        <section className="relative py-6 space-y-4">
-          <div className="text-left mb-6">
-            <h2 className="text-2xl font-bold text-foreground flex items-center gap-2 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
-              <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6" />
-              Collection Statistics
-            </h2>
-          </div>
-          <div className="text-center py-12">
-            <p className="text-red-500 mb-2">Error loading collection data</p>
-            <p className="text-sm text-muted-foreground">
-              {(error instanceof Error ? error.message : error) || "Please try again later"}
-            </p>
-          </div>
-        </section>
-      );
-    }
   }
 
   if (!uniqueCollections || uniqueCollections.length === 0) {
