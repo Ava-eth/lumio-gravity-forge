@@ -132,13 +132,20 @@ export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOff
   const activeOffersWithIndices = offers
     .map((offer, originalIndex) => ({ offer, originalIndex }))
     .filter(({ offer }) => offer.active && BigInt(Math.floor(Date.now() / 1000)) < offer.expiryTime);
+
+  // Expired but still active offers (can be cancelled/withdrawn by offeror)
+  const expiredOffersWithIndices = offers
+    .map((offer, originalIndex) => ({ offer, originalIndex }))
+    .filter(({ offer }) => offer.active && BigInt(Math.floor(Date.now() / 1000)) >= offer.expiryTime);
   
   console.log("NFTOffersDisplay - isOwner:", isOwner, "address:", address);
   console.log("NFTOffersDisplay - activeOffers:", activeOffers.length);
-  console.log("NFTOffersDisplay - activeOffersWithIndices:", activeOffersWithIndices);
+  console.log("NFTOffersDisplay - expiredOffers:", expiredOffersWithIndices.length);
   console.log("NFTOffersDisplay - offers:", offers);
 
-  if (activeOffersWithIndices.length === 0) {
+  const totalOffers = activeOffersWithIndices.length + expiredOffersWithIndices.length;
+
+  if (totalOffers === 0) {
     return (
       <Card className="bg-card/50 border-border">
         <CardHeader>
@@ -152,85 +159,154 @@ export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOff
   return (
     <Card className="bg-card/50 border-border">
       <CardHeader>
-        <CardTitle className="text-lg">Active Offers ({activeOffersWithIndices.length})</CardTitle>
+        <CardTitle className="text-lg">Offers ({totalOffers})</CardTitle>
         <CardDescription>
           {isOwner ? 'Accept an offer to sell instantly' : 'Current offers on this NFT'}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3">
-        {activeOffersWithIndices.map(({ offer, originalIndex }) => {
-          const priceInG = formatEther(offer.offerPrice);
-          const expiresIn = formatDistanceToNow(Number(offer.expiryTime) * 1000, { addSuffix: true });
-          const sellerReceives = (parseFloat(priceInG) * 0.975).toFixed(4);
+      <CardContent className="space-y-4">
+        {/* Active Offers */}
+        {activeOffersWithIndices.length > 0 && (
+          <div className="space-y-3">
+            {activeOffersWithIndices.length > 0 && expiredOffersWithIndices.length > 0 && (
+              <h4 className="text-sm font-medium text-green-500 flex items-center gap-2">
+                <CheckCircle className="w-4 h-4" />
+                Active ({activeOffersWithIndices.length})
+              </h4>
+            )}
+            {activeOffersWithIndices.map(({ offer, originalIndex }) => {
+              const priceInG = formatEther(offer.offerPrice);
+              const expiresIn = formatDistanceToNow(Number(offer.expiryTime) * 1000, { addSuffix: true });
+              const sellerReceives = (parseFloat(priceInG) * 0.975).toFixed(4);
 
-          return (
-            <div
-              key={originalIndex}
-              className="p-4 rounded-lg border border-border bg-background/50 space-y-3"
-            >
-              <div className="flex justify-between items-start">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <User className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-sm font-mono">
-                      {offer.offeror.slice(0, 6)}...{offer.offeror.slice(-4)}
-                    </span>
+              return (
+                <div
+                  key={originalIndex}
+                  className="p-4 rounded-lg border border-border bg-background/50 space-y-3"
+                >
+                  <div className="flex justify-between items-start">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <User className="w-4 h-4 text-muted-foreground" />
+                        <span className="text-sm font-mono">
+                          {offer.offeror.slice(0, 6)}...{offer.offeror.slice(-4)}
+                        </span>
+                      </div>
+                      <p className="text-2xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
+                        {priceInG} G
+                      </p>
+                      {isOwner && (
+                        <p className="text-xs text-muted-foreground">
+                          You receive: {sellerReceives} G (after 2.5% fee)
+                        </p>
+                      )}
+                    </div>
+                    <div className="text-right space-y-2">
+                      <Badge variant="secondary" className="flex items-center gap-1 text-xs">
+                        <Clock className="w-3 h-3" />
+                        Expires {expiresIn}
+                      </Badge>
+                    </div>
                   </div>
-                  <p className="text-2xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
-                    {priceInG} G
-                  </p>
+
                   {isOwner && (
-                    <p className="text-xs text-muted-foreground">
-                      You receive: {sellerReceives} G (after 2.5% fee)
-                    </p>
+                    <Button
+                      onClick={() => handleAcceptOffer(originalIndex)}
+                      className="w-full"
+                      size="sm"
+                      disabled={acceptingOfferIndex !== null}
+                    >
+                      {acceptingOfferIndex === originalIndex ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Accepting Offer...
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle className="w-4 h-4 mr-2" />
+                          Accept Offer
+                        </>
+                      )}
+                    </Button>
+                  )}
+
+                  {!isOwner && address && offer.offeror.toLowerCase() === address.toLowerCase() && (
+                    <Button
+                      onClick={() => {
+                        console.log("Cancel button clicked for offer", originalIndex, "from", offer.offeror);
+                        handleCancelOffer(originalIndex);
+                      }}
+                      variant="outline"
+                      className="w-full"
+                      size="sm"
+                    >
+                      <XCircle className="w-4 h-4 mr-2" />
+                      Cancel My Offer
+                    </Button>
                   )}
                 </div>
-                <div className="text-right space-y-2">
-                  <Badge variant="secondary" className="flex items-center gap-1 text-xs">
-                    <Clock className="w-3 h-3" />
-                    Expires {expiresIn}
-                  </Badge>
-                </div>
-              </div>
+              );
+            })}
+          </div>
+        )}
 
-              {isOwner && (
-                <Button
-                  onClick={() => handleAcceptOffer(originalIndex)}
-                  className="w-full"
-                  size="sm"
-                  disabled={acceptingOfferIndex !== null}
+        {/* Expired Offers - can be withdrawn by offeror */}
+        {expiredOffersWithIndices.length > 0 && (
+          <div className="space-y-3">
+            <h4 className="text-sm font-medium text-orange-500 flex items-center gap-2">
+              <Clock className="w-4 h-4" />
+              Expired ({expiredOffersWithIndices.length})
+            </h4>
+            {expiredOffersWithIndices.map(({ offer, originalIndex }) => {
+              const priceInG = formatEther(offer.offerPrice);
+              const expiredAt = formatDistanceToNow(Number(offer.expiryTime) * 1000, { addSuffix: true });
+              const isMyOffer = address && offer.offeror.toLowerCase() === address.toLowerCase();
+
+              return (
+                <div
+                  key={originalIndex}
+                  className="p-4 rounded-lg border border-orange-500/30 bg-orange-500/5 space-y-3"
                 >
-                  {acceptingOfferIndex === originalIndex ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Accepting Offer...
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle className="w-4 h-4 mr-2" />
-                      Accept Offer
-                    </>
+                  <div className="flex justify-between items-start">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <User className="w-4 h-4 text-muted-foreground" />
+                        <span className="text-sm font-mono">
+                          {offer.offeror.slice(0, 6)}...{offer.offeror.slice(-4)}
+                        </span>
+                        {isMyOffer && (
+                          <Badge variant="outline" className="text-xs">You</Badge>
+                        )}
+                      </div>
+                      <p className="text-xl font-bold text-muted-foreground">
+                        {priceInG} G
+                      </p>
+                    </div>
+                    <Badge variant="destructive" className="flex items-center gap-1 text-xs">
+                      <Clock className="w-3 h-3" />
+                      Expired {expiredAt}
+                    </Badge>
+                  </div>
+
+                  {isMyOffer && (
+                    <Button
+                      onClick={() => {
+                        console.log("Withdraw expired offer", originalIndex);
+                        handleCancelOffer(originalIndex);
+                      }}
+                      variant="default"
+                      className="w-full"
+                      size="sm"
+                    >
+                      <XCircle className="w-4 h-4 mr-2" />
+                      Withdraw {priceInG} G
+                    </Button>
                   )}
-                </Button>
-              )}
-
-              {!isOwner && address && offer.offeror.toLowerCase() === address.toLowerCase() && (
-                <Button
-                  onClick={() => {
-                    console.log("Cancel button clicked for offer", originalIndex, "from", offer.offeror);
-                    handleCancelOffer(originalIndex);
-                  }}
-                  variant="outline"
-                  className="w-full"
-                  size="sm"
-                >
-                  <XCircle className="w-4 h-4 mr-2" />
-                  Cancel My Offer
-                </Button>
-              )}
-            </div>
-          );
-        })}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </CardContent>
     </Card>
   );
