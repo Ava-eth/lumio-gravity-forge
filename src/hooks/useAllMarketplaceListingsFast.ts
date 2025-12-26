@@ -286,21 +286,52 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
         return [];
       }
 
-      // Step 2: Get NFT metadata for all items in one query
-      const uniqueCollections = [...new Set(marketplaceItems.map(i => i.collection_address.toLowerCase()))];
+      // Step 2: Get NFT metadata for specific listed items only
+      // Build list of (collection, tokenId) pairs we need
+      const itemsToFetch = marketplaceItems
+        .filter((item: any) => !item._nft_metadata) // Skip items that already have metadata from view
+        .map((item: any) => ({
+          collection: item.collection_address.toLowerCase(),
+          tokenId: item.token_id?.toString() || '0',
+        }));
       
-      DEBUG && console.log(`🔍 Fetching metadata for ${uniqueCollections.length} collections:`, uniqueCollections);
+      DEBUG && console.log(`🔍 Fetching metadata for ${itemsToFetch.length} specific items`);
 
-      const { data: metadata, error: metadataError } = await supabase
-        .from('nft_metadata')
-        .select('collection_address, token_id, name, description, image_url, attributes')
-        .in('collection_address', uniqueCollections);
+      // Query metadata for specific token IDs in batches (avoid hitting 1000 row default limit)
+      let metadata: any[] = [];
+      if (itemsToFetch.length > 0) {
+        // Group by collection for efficient querying
+        const byCollection = new Map<string, string[]>();
+        itemsToFetch.forEach(({ collection, tokenId }) => {
+          if (!byCollection.has(collection)) {
+            byCollection.set(collection, []);
+          }
+          byCollection.get(collection)!.push(tokenId);
+        });
 
-      if (metadataError) {
-        DEBUG && console.warn('⚠️ Error fetching NFT metadata, continuing without:', metadataError);
+        // Query each collection's specific tokens
+        const metadataPromises = Array.from(byCollection.entries()).map(async ([collection, tokenIds]) => {
+          // Convert string tokenIds to numbers for the query
+          const numericTokenIds = tokenIds.map(t => parseInt(t, 10)).filter(n => !isNaN(n));
+          
+          const { data, error } = await supabase
+            .from('nft_metadata')
+            .select('collection_address, token_id, name, description, image_url, attributes')
+            .eq('collection_address', collection)
+            .in('token_id', numericTokenIds);
+          
+          if (error) {
+            DEBUG && console.warn(`⚠️ Error fetching metadata for ${collection}:`, error.message);
+            return [];
+          }
+          return data || [];
+        });
+
+        const results = await Promise.all(metadataPromises);
+        metadata = results.flat();
       }
 
-      DEBUG && console.log(`📦 Fetched ${metadata?.length || 0} metadata records for ${marketplaceItems.length} marketplace items`);
+      DEBUG && console.log(`📦 Fetched ${metadata.length} metadata records for ${itemsToFetch.length} marketplace items`);
 
       // Create lookup map for fast metadata retrieval
       // CRITICAL: token_id in nft_metadata is BIGINT, in external_marketplace_items is TEXT
