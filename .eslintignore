@@ -1,0 +1,5 @@
+# Ignore backup and build directories
+.cleanup-backup/
+dist/
+node_modules/
+*.bak

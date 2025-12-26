@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Backup and cleanup folders
+.cleanup-backup/
+*.bak
