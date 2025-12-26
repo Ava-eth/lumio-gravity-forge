@@ -586,6 +586,14 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
                 const delistExists = await activityExists('delist', canceledCollection, canceledTokenId, log.transactionHash);
                 
                 if (sellerId && !delistExists) {
+                  // Fetch NFT metadata for the notification image
+                  const { data: nftMetaForDelist } = await supabase
+                    .from('nft_metadata')
+                    .select('name, image_url')
+                    .eq('collection_address', canceledCollection)
+                    .eq('token_id', parseInt(canceledTokenId, 10))
+                    .single();
+                  
                   const { error: delistInsertError } = await (supabase.from('activities') as any).insert({
                     activity_type: 'delist',
                     user_id: sellerId,
@@ -595,11 +603,13 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
                     transaction_hash: log.transactionHash,
                     data_source: 'blockchain',
                     is_read: true, // Don't notify for own delisting
+                    nft_name: nftMetaForDelist?.name || `NFT #${canceledTokenId}`,
+                    nft_image_url: nftMetaForDelist?.image_url || null,
                     created_at: new Date().toISOString(),
                   });
                   
                   if (!delistInsertError) {
-                    DEBUG && console.log(`   📧 Created delist activity for seller`);
+                    DEBUG && console.log(`   📧 Created delist activity for seller with NFT image`);
                   } else {
                     DEBUG && console.log(`   ⚠️ Failed to insert delist activity (might be duplicate):`, delistInsertError.message);
                   }
@@ -642,26 +652,42 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
                     DEBUG && console.log(`✅ Cancelled (fallback): ${listing.collection_address}/#${listing.token_id} at block ${log.blockNumber}`);
 
                     // Record delist activity (with deduplication)
+                    // CRITICAL: Get seller's user_id to ensure notification goes to correct user only
+                    const sellerIdFallback = await getUserIdFromWallet(seller);
                     const delistExists2 = await activityExists('delist', listing.collection_address, listing.token_id, log.transactionHash);
                     
-                    if (!delistExists2) {
+                    if (sellerIdFallback && !delistExists2) {
+                      // Fetch NFT metadata for the notification image
+                      const { data: nftMetaFallback } = await supabase
+                        .from('nft_metadata')
+                        .select('name, image_url')
+                        .eq('collection_address', listing.collection_address.toLowerCase())
+                        .eq('token_id', parseInt(listing.token_id, 10))
+                        .single();
+                      
                       const { error: delistInsertError2 } = await (supabase.from('activities') as any).insert({
                         activity_type: 'delist',
+                        user_id: sellerIdFallback,
                         collection_address: listing.collection_address,
                         token_id: listing.token_id,
                         seller_address: seller.toLowerCase(),
                         transaction_hash: log.transactionHash,
                         data_source: 'blockchain',
+                        is_read: true,
+                        nft_name: nftMetaFallback?.name || `NFT #${listing.token_id}`,
+                        nft_image_url: nftMetaFallback?.image_url || null,
                         created_at: new Date().toISOString(),
                       });
                       
                       if (!delistInsertError2) {
-                        DEBUG && console.log(`   📧 Created delist activity (fallback path)`);
+                        DEBUG && console.log(`   📧 Created delist activity (fallback path) with NFT image`);
                       } else {
                         DEBUG && console.log(`   ⚠️ Failed to insert delist activity (might be duplicate):`, delistInsertError2.message);
                       }
-                    } else {
+                    } else if (delistExists2) {
                       DEBUG && console.log(`   ⏭️ Skipping delist notification (fallback path) - already exists`);
+                    } else {
+                      DEBUG && console.log(`   ⏭️ Skipping delist notification (fallback path) - no user_id found for seller`);
                     }
 
                     stats.canceled++;
@@ -1021,6 +1047,14 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
             const delistExists3 = await activityExists('delist', collection.toLowerCase(), tokenId.toString(), log.transactionHash);
             
             if (ownerId && !delistExists3) {
+              // Fetch NFT metadata for the notification image
+              const { data: nftMetaLumio } = await supabase
+                .from('nft_metadata')
+                .select('name, image_url')
+                .eq('collection_address', collection.toLowerCase())
+                .eq('token_id', Number(tokenId))
+                .single();
+              
               const { error: delistInsertError3 } = await supabase.from('activities').insert({
                 activity_type: 'delist',
                 user_id: ownerId,
@@ -1030,11 +1064,13 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
                 transaction_hash: log.transactionHash,
                 data_source: 'blockchain',
                 is_read: true,
+                nft_name: nftMetaLumio?.name || `NFT #${tokenId}`,
+                nft_image_url: nftMetaLumio?.image_url || null,
                 created_at: new Date().toISOString(),
               });
               
               if (!delistInsertError3) {
-                DEBUG && console.log(`   📧 Created Lumio delist activity`);
+                DEBUG && console.log(`   📧 Created Lumio delist activity with NFT image`);
               } else {
                 DEBUG && console.log(`   ⚠️ Failed to insert Lumio delist activity (might be duplicate):`, delistInsertError3.message);
               }

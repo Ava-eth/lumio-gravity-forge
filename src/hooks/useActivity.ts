@@ -59,10 +59,12 @@ export function useActivity() {
       }
 
       // Fetch activities - only select columns that exist in the table
+      // CRITICAL: Filter by user_id AND ensure user_id is not null to prevent cross-user notifications
       const { data, error } = await supabase
         .from('activities')
         .select('id, user_id, nft_id, collection_id, activity_type, from_address, to_address, price, currency, transaction_hash, created_at, nft_name, nft_image_url, collection_address, token_id, buyer_address, seller_address')
         .eq('user_id', userData.id)
+        .not('user_id', 'is', null)  // Extra safeguard against null user_id activities
         .order('created_at', { ascending: false })
         .limit(50);
       
@@ -98,6 +100,7 @@ export function useActivity() {
         .from('activities')
         .select('*', { count: 'exact', head: true })
         .eq('user_id', userData.id)
+        .not('user_id', 'is', null)  // Extra safeguard
         .eq('is_read', false);
       
       if (error) {
