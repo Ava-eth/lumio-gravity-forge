@@ -301,9 +301,11 @@ export default function NFTProfile() {
   const [approvalStep, setApprovalStep] = useState<'idle' | 'approving' | 'approved' | 'listing'>('idle');
 
   // ⚡ FAST: Try Indexer API first for external collections (no RPC calls!)
+  // IMPORTANT: Wait for isLumioCollection check to complete before calling indexer
+  // to prevent race condition where indexer is called for Lumio collections
   const { data: indexerNFT, isLoading: isLoadingIndexer } = useIndexerNFT(
-    !isLumioCollection ? collectionAddress : undefined,
-    !isLumioCollection ? tokenId : undefined
+    !isCheckingCollection && !isLumioCollection ? collectionAddress : undefined,
+    !isCheckingCollection && !isLumioCollection ? tokenId : undefined
   );
 
   // Get listing/auction data
@@ -334,6 +336,9 @@ export default function NFTProfile() {
   // Fetch NFT metadata - Priority: Indexer API > Database > Blockchain RPC
   useEffect(() => {
     if (!collectionAddress || !tokenId || !publicClient) return;
+    
+    // Wait for collection type check to complete before deciding data source
+    if (isCheckingCollection) return;
 
     // ⚡ FAST PATH: Use Indexer API data if available (external collections only)
     if (indexerNFT && !isLumioCollection) {
@@ -471,7 +476,7 @@ export default function NFTProfile() {
     };
 
     fetchNFTData();
-  }, [collectionAddress, tokenId, publicClient, toast, indexerNFT, isLumioCollection]);
+  }, [collectionAddress, tokenId, publicClient, toast, indexerNFT, isLumioCollection, isCheckingCollection]);
 
 
   const handleBuy = async () => {
