@@ -3181,8 +3181,10 @@ export const MARKETPLACE_V2_CONFIG = {
       outputs: [
         {
           components: [
-            { internalType: "address", name: "offerer", type: "address" },
-            { internalType: "uint256", name: "amount", type: "uint256" },
+            { internalType: "address", name: "collection", type: "address" },
+            { internalType: "uint256", name: "tokenId", type: "uint256" },
+            { internalType: "address", name: "offeror", type: "address" },
+            { internalType: "uint256", name: "offerPrice", type: "uint256" },
             { internalType: "uint256", name: "expiryTime", type: "uint256" },
             { internalType: "bool", name: "active", type: "bool" },
           ],

@@ -65,6 +65,8 @@ import { useHistoricalActivities } from "@/hooks/useHistoricalActivities";
 import { UserERC20Manager } from "@/components/contract/UserERC20Manager";
 import { nftCache } from "@/lib/indexeddb-cache";
 import { useNFTPortfolioValue } from "@/hooks/useNFTPortfolioValue";
+import { MyOffersPanel } from "@/components/marketplace/MyOffersPanel";
+import { useUserOffers } from "@/hooks/useUserOffers";
 
 const DEBUG = import.meta.env.DEV && false;
 
@@ -135,6 +137,10 @@ export default function Profile() {
   const targetAddress = address || currentAddress;
   const { data: userStats } = useUserStats(targetAddress || "");
   const { following, followCreator, unfollowCreator, isFollowing, isFollowingMutation, isUnfollowing } = useFollow();
+  
+  // User offers hook (only for own profile)
+  const { data: userOffers } = useUserOffers(isOwnProfile ? currentAddress : undefined);
+  const activeOffersCount = userOffers?.filter(o => o.active)?.length || 0;
 
   // Secure hooks
   const { data: profileUser, isLoading: isLoadingProfile } = useUserDataByWallet(targetAddress);
@@ -1024,7 +1030,7 @@ export default function Profile() {
           {/* Tabs for NFTs and Collections */}
           <Tabs defaultValue={isOwnProfile ? "listed" : "nfts"} className="w-full">
             <TabsList
-              className={`grid w-full ${isOwnProfile ? "grid-cols-3" : "grid-cols-2"} max-w-3xl mx-auto h-auto`}
+              className={`grid w-full ${isOwnProfile ? "grid-cols-4" : "grid-cols-2"} max-w-4xl mx-auto h-auto`}
             >
               {isOwnProfile && (
                 <TabsTrigger value="listed" className="text-sm sm:text-base py-2.5 sm:py-3">
@@ -1037,6 +1043,11 @@ export default function Profile() {
               <TabsTrigger value="collections" className="text-sm sm:text-base py-2.5 sm:py-3">
                 Collections ({profileContracts.length})
               </TabsTrigger>
+              {isOwnProfile && (
+                <TabsTrigger value="offers" className="text-sm sm:text-base py-2.5 sm:py-3">
+                  Offers ({activeOffersCount})
+                </TabsTrigger>
+              )}
             </TabsList>
 
             {/* Listed NFTs Tab (only for own profile) */}
@@ -1330,6 +1341,17 @@ export default function Profile() {
                 </div>
               )}
             </TabsContent>
+
+            {/* Offers Tab (only for own profile) */}
+            {isOwnProfile && (
+              <TabsContent value="offers" className="mt-6 sm:mt-8">
+                <div className="mb-6">
+                  <h3 className="text-xl sm:text-2xl font-bold mb-2">My Offers</h3>
+                  <p className="text-muted-foreground">Track offers you've made on NFTs. Cancel expired offers to get your G refunded.</p>
+                </div>
+                <MyOffersPanel />
+              </TabsContent>
+            )}
           </Tabs>
         </div>
       );
@@ -1506,15 +1528,15 @@ export default function Profile() {
 
             {/* Tabs */}
             <Tabs defaultValue="nfts" className="w-full px-2 sm:px-0">
-              <TabsList className="grid w-full grid-cols-3 h-auto">
+              <TabsList className={`grid w-full ${isOwnProfile ? "grid-cols-4" : "grid-cols-3"} h-auto`}>
                 <TabsTrigger value="nfts" className="text-xs sm:text-sm py-2 sm:py-2.5">
                   <span className="hidden sm:inline">NFTs </span>
                   <span className="sm:hidden">NFTs</span>
                   <span className="ml-1">({walletNFTs.length})</span>
                 </TabsTrigger>
                 <TabsTrigger value="collections" className="text-xs sm:text-sm py-2 sm:py-2.5">
-                  <span className="hidden sm:inline">Collections </span>
-                  <span className="sm:hidden">Collections</span>
+                  <span className="hidden sm:inline">Coll. </span>
+                  <span className="sm:hidden">Coll.</span>
                   <span className="ml-1">({profileContracts.length})</span>
                 </TabsTrigger>
                 <TabsTrigger value="listed" className="text-xs sm:text-sm py-2 sm:py-2.5">
@@ -1522,6 +1544,13 @@ export default function Profile() {
                   <span className="sm:hidden">Listed</span>
                   <span className="ml-1">({localUserListings?.length || 0})</span>
                 </TabsTrigger>
+                {isOwnProfile && (
+                  <TabsTrigger value="offers" className="text-xs sm:text-sm py-2 sm:py-2.5">
+                    <span className="hidden sm:inline">Offers </span>
+                    <span className="sm:hidden">Offers</span>
+                    <span className="ml-1">({activeOffersCount})</span>
+                  </TabsTrigger>
+                )}
               </TabsList>
 
               {/* NFTs Tab */}
@@ -1967,6 +1996,13 @@ export default function Profile() {
                   </div>
                 )}
               </TabsContent>
+
+              {/* Offers Tab (mobile - own profile only) */}
+              {isOwnProfile && (
+                <TabsContent value="offers" className="mt-4 sm:mt-6">
+                  <MyOffersPanel />
+                </TabsContent>
+              )}
             </Tabs>
           </div>
         );

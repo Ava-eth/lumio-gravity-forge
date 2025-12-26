@@ -23,10 +23,12 @@ interface Offer {
   active: boolean;
 }
 
-// Raw type from contract
+// Raw type from contract - matches LumioMarketplaceV2.Offer struct
 interface RawOffer {
-  offerer: `0x${string}`;
-  amount: bigint;
+  collection: `0x${string}`;
+  tokenId: bigint;
+  offeror: `0x${string}`;
+  offerPrice: bigint;
   expiryTime: bigint;
   active: boolean;
 }
@@ -50,8 +52,8 @@ export function NFTOffersDisplay({ collectionAddress, tokenId, isOwner }: NFTOff
       // Map raw contract data to our interface
       const rawOffers = offersData as readonly RawOffer[];
       const mappedOffers: Offer[] = rawOffers.map(offer => ({
-        offeror: offer.offerer,
-        offerPrice: offer.amount,
+        offeror: offer.offeror,
+        offerPrice: offer.offerPrice,
         expiryTime: offer.expiryTime,
         active: offer.active,
       }));
