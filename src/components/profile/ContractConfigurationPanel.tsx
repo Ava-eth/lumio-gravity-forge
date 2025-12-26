@@ -516,7 +516,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
     setIsSavingLPConfig(true);
     try {
       // If enabling LP minting, also set mint price to 0 on blockchain
-      if (lpMintingEnabled && (blockchainMintPrice || contract.mint_price) > 0) {
+      if (lpMintingEnabled && (Number(blockchainMintPrice) || contract.mint_price || 0) > 0) {
         await setMintPrice({
           collectionAddress: contract.contract_address,
           newPrice: '0',

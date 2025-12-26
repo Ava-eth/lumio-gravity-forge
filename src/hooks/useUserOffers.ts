@@ -71,7 +71,7 @@ export function useUserOffers(walletAddress: string | undefined) {
 
         try {
           // Fetch all current offers for this NFT
-          const offers = await publicClient.readContract({
+          const offers = await (publicClient as any).readContract({
             address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
             abi: MARKETPLACE_ABI,
             functionName: 'getOffers',
