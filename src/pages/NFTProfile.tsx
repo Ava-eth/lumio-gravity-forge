@@ -28,7 +28,7 @@ import { formatEther, parseEther } from "viem";
 import { useNFTLike } from "@/hooks/useNFTLike";
 import { useNFTView } from "@/hooks/useNFTView";
 import { useNFTLastSale } from "@/hooks/useNFTLastSale";
-import { MARKETPLACE_CONTRACT_ADDRESS, OPEN_MARKET_CONFIG } from "@/config/contracts";
+import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI, OPEN_MARKET_CONFIG } from "@/config/contracts";
 import { gravityChain } from "@/config/wagmi";
 import { MakeOfferDialog } from "@/components/marketplace/MakeOfferDialog";
 import { NFTOffersDisplay } from "@/components/marketplace/NFTOffersDisplay";
@@ -259,6 +259,29 @@ export default function NFTProfile() {
   const floorPrice = onChainFloorFormatted !== null 
     ? (onChainFloorFormatted > 0 ? onChainFloorFormatted : null)
     : dbFloorPrice;
+
+  // Fetch offers for this NFT from Main Marketplace
+  const { data: offersData } = useReadContract({
+    address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+    abi: MARKETPLACE_ABI,
+    functionName: 'getOffers',
+    args: collectionAddress && tokenId ? [collectionAddress as `0x${string}`, BigInt(tokenId)] : undefined,
+    query: {
+      enabled: !!collectionAddress && !!tokenId,
+    }
+  });
+
+  // Calculate top offer from all offers (including expired but active ones)
+  const topOffer = offersData && Array.isArray(offersData) && offersData.length > 0
+    ? offersData
+        .filter((offer: any) => offer.active) // Only consider active offers
+        .reduce((max: any, offer: any) => {
+          if (!max) return offer;
+          return offer.offerPrice > max.offerPrice ? offer : max;
+        }, null)
+    : null;
+
+  const topOfferPrice = topOffer ? Number(formatEther(topOffer.offerPrice)) : null;
   
   const { writeContractAsync } = useWriteContract();
 
@@ -768,7 +791,11 @@ export default function NFTProfile() {
             <div className="grid grid-cols-4 gap-4 p-4 bg-card rounded-lg border border-border">
               <div className="text-center">
                 <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Top Offer</p>
-                <p className="font-semibold text-foreground">—</p>
+                <p className="font-semibold text-foreground">
+                  {topOfferPrice !== null && topOfferPrice > 0
+                    ? `${topOfferPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })} G`
+                    : '—'}
+                </p>
               </div>
               <div className="text-center">
                 <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Floor</p>
