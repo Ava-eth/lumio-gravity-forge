@@ -1,12 +1,12 @@
 /**
  * Hook to fetch all offers made by a user across all NFTs
- * Reads OfferMade events and checks current offer state on-chain
+ * Reads OfferMade events from both Main Marketplace and Open Market
  */
 
 import { useQuery } from '@tanstack/react-query';
 import { usePublicClient } from 'wagmi';
-import { parseAbiItem } from 'viem';
-import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
+import { parseAbiItem, encodeFunctionData, decodeFunctionResult } from 'viem';
+import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI, OPEN_MARKET_CONFIG } from '@/config/contracts';
 import { gravityChain } from '@/config/wagmi';
 
 const DEBUG = import.meta.env.DEV && false;
@@ -22,6 +22,8 @@ export interface UserOffer {
   canWithdraw: boolean; // expired + active = can withdraw
   txHash?: string;
   blockNumber?: bigint;
+  marketplace: 'main' | 'open'; // Which marketplace
+  listId?: bigint; // For Open Market offers
 }
 
 export function useUserOffers(walletAddress: string | undefined) {
@@ -101,12 +103,145 @@ export function useUserOffers(walletAddress: string | undefined) {
                 canWithdraw,
                 txHash: matchingEvent?.transactionHash,
                 blockNumber: matchingEvent?.blockNumber,
+                marketplace: 'main',
               });
             }
           }
         } catch (error) {
           DEBUG && console.error(`Error fetching offers for ${key}:`, error);
         }
+      }
+
+      // ======== OPEN MARKET OFFERS ========
+      DEBUG && console.log('🔍 Fetching Open Market offers...');
+      
+      try {
+        // Get OfferCreated events from Open Market where user is buyer
+        const openMarketOfferEvents = await publicClient.getLogs({
+          address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+          event: parseAbiItem('event OfferCreated(uint256 indexed listId, uint256 indexed offerId, address indexed buyer, uint256 amount, address payToken, uint256 quantity)'),
+          args: { buyer: walletAddress as `0x${string}` },
+          fromBlock: BigInt(0),
+          toBlock: 'latest',
+        });
+
+        DEBUG && console.log('📋 Found Open Market OfferCreated events:', openMarketOfferEvents.length);
+
+        // Process Open Market offers
+        for (const event of openMarketOfferEvents) {
+          const listId = (event.args as any).listId;
+          const offerId = (event.args as any).offerId;
+          
+          try {
+            // Fetch offer details from contract
+            const OFFERS_ABI = [{
+              inputs: [
+                { name: "", type: "uint256" },
+                { name: "", type: "uint256" }
+              ],
+              name: "offers",
+              outputs: [
+                { name: "buyer", type: "address" },
+                { name: "offerAmount", type: "uint256" },
+                { name: "payToken", type: "address" },
+                { name: "quantity", type: "uint256" },
+                { name: "expiresAt", type: "uint256" },
+                { name: "accepted", type: "bool" },
+                { name: "canceled", type: "bool" }
+              ],
+              stateMutability: "view",
+              type: "function"
+            }] as const;
+
+            const data = encodeFunctionData({
+              abi: OFFERS_ABI,
+              functionName: "offers",
+              args: [listId, offerId],
+            });
+
+            const result = await publicClient.call({
+              to: OPEN_MARKET_CONFIG.address as `0x${string}`,
+              data,
+            });
+
+            if (!result.data) continue;
+
+            const offerData = decodeFunctionResult({
+              abi: OFFERS_ABI,
+              functionName: "offers",
+              data: result.data,
+            }) as readonly [string, bigint, string, bigint, bigint, boolean, boolean];
+
+            const [buyer, offerAmount, payToken, quantity, expiresAt, accepted, canceled] = offerData;
+            
+            // Skip if not this user's offer
+            if (buyer.toLowerCase() !== walletAddress.toLowerCase()) continue;
+            
+            // Check if active (not accepted, not canceled)
+            const isActive = !accepted && !canceled;
+            const isExpired = now > expiresAt;
+            const canWithdraw = isActive && isExpired;
+
+            // Get listing details for collection/tokenId
+            const LISTINGS_ABI = [{
+              inputs: [{ name: "", type: "uint256" }],
+              name: "listings",
+              outputs: [
+                { name: "seller", type: "address" },
+                { name: "token", type: "address" },
+                { name: "tokenId", type: "uint256" },
+                { name: "payToken", type: "address" },
+                { name: "pricePerUnit", type: "uint256" },
+                { name: "amount", type: "uint256" },
+                { name: "expiresAt", type: "uint256" },
+                { name: "sold", type: "bool" },
+                { name: "canceled", type: "bool" }
+              ],
+              stateMutability: "view",
+              type: "function"
+            }] as const;
+
+            const listingData = encodeFunctionData({
+              abi: LISTINGS_ABI,
+              functionName: "listings",
+              args: [listId],
+            });
+
+            const listingResult = await publicClient.call({
+              to: OPEN_MARKET_CONFIG.address as `0x${string}`,
+              data: listingData,
+            });
+
+            if (!listingResult.data) continue;
+
+            const listing = decodeFunctionResult({
+              abi: LISTINGS_ABI,
+              functionName: "listings",
+              data: listingResult.data,
+            }) as readonly [string, string, bigint, string, bigint, bigint, bigint, boolean, boolean];
+
+            const [, collectionAddr, tokenIdVal] = listing;
+
+            userOffers.push({
+              collection: collectionAddr.toLowerCase(),
+              tokenId: tokenIdVal,
+              offerIndex: Number(offerId),
+              offerPrice: offerAmount,
+              expiryTime: expiresAt,
+              active: isActive,
+              isExpired,
+              canWithdraw,
+              txHash: event.transactionHash,
+              blockNumber: event.blockNumber,
+              marketplace: 'open',
+              listId,
+            });
+          } catch (error) {
+            DEBUG && console.error(`Error fetching Open Market offer ${listId}/${offerId}:`, error);
+          }
+        }
+      } catch (error) {
+        DEBUG && console.error('Error fetching Open Market offers:', error);
       }
 
       // Sort by: withdrawable first, then active, then by expiry time

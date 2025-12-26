@@ -1192,6 +1192,8 @@ export default function NFTProfile() {
         onOpenChange={setIsOfferDialogOpen}
         collectionAddress={collectionAddress || ''}
         tokenId={tokenId || ''}
+        isLumioCollection={isLumioCollection}
+        openMarketListId={openMarketListId}
       />
 
       {/* Royalty Split Dialog */}

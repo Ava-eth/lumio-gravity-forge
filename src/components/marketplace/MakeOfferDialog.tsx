@@ -5,8 +5,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useMarketplace } from '@/hooks/useMarketplace';
+import { useOpenMarketplace } from '@/hooks/useOpenMarketplace';
 import { parseEther } from 'viem';
-import { DollarSign } from 'lucide-react';
+import { DollarSign, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface MakeOfferDialogProps {
@@ -14,10 +15,20 @@ interface MakeOfferDialogProps {
   onOpenChange: (open: boolean) => void;
   collectionAddress: string;
   tokenId: string;
+  isLumioCollection?: boolean;
+  openMarketListId?: bigint;
 }
 
-export function MakeOfferDialog({ open, onOpenChange, collectionAddress, tokenId }: MakeOfferDialogProps) {
-  const { makeOffer } = useMarketplace();
+export function MakeOfferDialog({ 
+  open, 
+  onOpenChange, 
+  collectionAddress, 
+  tokenId,
+  isLumioCollection = true,
+  openMarketListId 
+}: MakeOfferDialogProps) {
+  const { makeOffer: lumioMakeOffer } = useMarketplace();
+  const { makeOffer: openMakeOffer } = useOpenMarketplace();
   const { toast } = useToast();
   const [offerPrice, setOfferPrice] = useState('');
   const [duration, setDuration] = useState('24'); // hours
@@ -32,11 +43,34 @@ export function MakeOfferDialog({ open, onOpenChange, collectionAddress, tokenId
       return;
     }
 
+    // For external collections, need a listId to make offer
+    if (!isLumioCollection && openMarketListId === undefined) {
+      toast({
+        title: "Cannot Make Offer",
+        description: "This NFT must be listed on the Open Marketplace before you can make an offer",
+        variant: "destructive",
+      });
+      return;
+    }
+
     try {
       const priceInWei = parseEther(offerPrice);
-      const durationInSeconds = BigInt(parseInt(duration) * 3600);
       
-      await makeOffer(collectionAddress, BigInt(tokenId), priceInWei, durationInSeconds);
+      if (isLumioCollection) {
+        // Use Main Marketplace for Lumio collections
+        const durationInSeconds = BigInt(parseInt(duration) * 3600);
+        await lumioMakeOffer(collectionAddress, BigInt(tokenId), priceInWei, durationInSeconds);
+      } else if (openMarketListId !== undefined) {
+        // Use Open Marketplace for external collections
+        const durationInDays = parseInt(duration) / 24; // Convert hours to days
+        await openMakeOffer(
+          openMarketListId, 
+          '0x0000000000000000000000000000000000000000', // Native G token
+          priceInWei, 
+          BigInt(1), // quantity
+          durationInDays
+        );
+      }
       
       onOpenChange(false);
       setOfferPrice('');
@@ -60,6 +94,17 @@ export function MakeOfferDialog({ open, onOpenChange, collectionAddress, tokenId
         </DialogHeader>
 
         <div className="space-y-4">
+          {/* Warning for external collections not yet listed */}
+          {!isLumioCollection && openMarketListId === undefined && (
+            <div className="flex items-start gap-2 p-3 bg-orange-500/10 border border-orange-500/30 rounded-lg">
+              <AlertCircle className="w-5 h-5 text-orange-500 shrink-0 mt-0.5" />
+              <p className="text-sm text-orange-500">
+                This NFT is not currently listed on the Open Marketplace. 
+                You can only make offers on listed items.
+              </p>
+            </div>
+          )}
+
           <div className="space-y-2">
             <Label htmlFor="offer-price">Offer Amount (G)</Label>
             <Input
@@ -109,7 +154,11 @@ export function MakeOfferDialog({ open, onOpenChange, collectionAddress, tokenId
             </div>
           </div>
 
-          <Button onClick={handleSubmit} className="w-full" disabled={!offerPrice}>
+          <Button 
+            onClick={handleSubmit} 
+            className="w-full" 
+            disabled={!offerPrice || (!isLumioCollection && openMarketListId === undefined)}
+          >
             Place Offer
           </Button>
         </div>

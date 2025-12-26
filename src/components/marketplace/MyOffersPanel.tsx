@@ -1,17 +1,21 @@
 /**
  * Component to display all offers made by the current user
  * Allows canceling offers (especially expired ones to get refund)
+ * Supports both Main Marketplace and Open Market offers
+ * 
+ * NOTE: Main Marketplace offers can be canceled anytime
+ * NOTE: Open Market offers cannot be canceled - funds locked until expiry/acceptance
  */
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useUserOffers } from '@/hooks/useUserOffers';
+import { useUserOffers, UserOffer } from '@/hooks/useUserOffers';
 import { useMarketplace } from '@/hooks/useMarketplace';
 import { useWallet } from '@/hooks/useWallet';
 import { formatEther } from 'viem';
-import { Clock, AlertCircle, XCircle, ExternalLink, Loader2, DollarSign, CheckCircle } from 'lucide-react';
+import { Clock, AlertCircle, XCircle, ExternalLink, Loader2, DollarSign, CheckCircle, Store, Lock } from 'lucide-react';
 import { formatDistanceToNow, format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
@@ -22,14 +26,19 @@ export function MyOffersPanel() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: offers, isLoading, refetch } = useUserOffers(address);
-  const { cancelOffer, isPending } = useMarketplace();
+  const { cancelOffer: cancelMainOffer, isPending: mainPending } = useMarketplace();
   const [cancelingIndex, setCancelingIndex] = useState<string | null>(null);
 
-  const handleCancelOffer = async (collection: string, tokenId: bigint, offerIndex: number) => {
-    const key = `${collection}-${tokenId}-${offerIndex}`;
+  const handleCancelOffer = async (offer: UserOffer) => {
+    // Only Main Marketplace offers can be canceled
+    if (offer.marketplace !== 'main') {
+      return;
+    }
+    
+    const key = `${offer.marketplace}-${offer.collection}-${offer.tokenId}-${offer.offerIndex}`;
     setCancelingIndex(key);
     try {
-      await cancelOffer(collection, tokenId, BigInt(offerIndex));
+      await cancelMainOffer(offer.collection, offer.tokenId, BigInt(offer.offerIndex));
       // Refetch after cancel
       setTimeout(() => {
         refetch();
@@ -39,6 +48,8 @@ export function MyOffersPanel() {
       setCancelingIndex(null);
     }
   };
+
+  const isPending = mainPending;
 
   if (isLoading) {
     return (
@@ -105,8 +116,9 @@ export function MyOffersPanel() {
               These offers have expired. Cancel them to get your G refunded.
             </p>
             {withdrawableOffers.map((offer) => {
-              const key = `${offer.collection}-${offer.tokenId}-${offer.offerIndex}`;
+              const key = `${offer.marketplace}-${offer.collection}-${offer.tokenId}-${offer.offerIndex}`;
               const priceInG = formatEther(offer.offerPrice);
+              const canWithdraw = offer.marketplace === 'main';
               
               return (
                 <div
@@ -115,13 +127,18 @@ export function MyOffersPanel() {
                 >
                   <div className="flex justify-between items-start">
                     <div className="space-y-1">
-                      <button
-                        onClick={() => navigate(`/nft/${offer.collection}/${offer.tokenId}`)}
-                        className="text-sm font-mono hover:text-primary transition-colors flex items-center gap-1"
-                      >
-                        {offer.collection.slice(0, 6)}...{offer.collection.slice(-4)} #{offer.tokenId.toString()}
-                        <ExternalLink className="w-3 h-3" />
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => navigate(`/nft/${offer.collection}/${offer.tokenId}`)}
+                          className="text-sm font-mono hover:text-primary transition-colors flex items-center gap-1"
+                        >
+                          {offer.collection.slice(0, 6)}...{offer.collection.slice(-4)} #{offer.tokenId.toString()}
+                          <ExternalLink className="w-3 h-3" />
+                        </button>
+                        <Badge variant="outline" className="text-xs">
+                          {offer.marketplace === 'main' ? 'Main' : 'Open'}
+                        </Badge>
+                      </div>
                       <p className="text-xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
                         {parseFloat(priceInG).toFixed(4)} G
                       </p>
@@ -131,24 +148,31 @@ export function MyOffersPanel() {
                       Expired
                     </Badge>
                   </div>
-                  <Button
-                    onClick={() => handleCancelOffer(offer.collection, offer.tokenId, offer.offerIndex)}
-                    className="w-full"
-                    variant="default"
-                    disabled={cancelingIndex === key || isPending}
-                  >
-                    {cancelingIndex === key ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Withdrawing...
-                      </>
-                    ) : (
-                      <>
-                        <DollarSign className="w-4 h-4 mr-2" />
-                        Withdraw {parseFloat(priceInG).toFixed(4)} G
-                      </>
-                    )}
-                  </Button>
+                  {canWithdraw ? (
+                    <Button
+                      onClick={() => handleCancelOffer(offer)}
+                      className="w-full"
+                      variant="default"
+                      disabled={cancelingIndex === key || isPending}
+                    >
+                      {cancelingIndex === key ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Withdrawing...
+                        </>
+                      ) : (
+                        <>
+                          <DollarSign className="w-4 h-4 mr-2" />
+                          Withdraw {parseFloat(priceInG).toFixed(4)} G
+                        </>
+                      )}
+                    </Button>
+                  ) : (
+                    <div className="flex items-center justify-center gap-2 p-2 rounded-md bg-muted/50 text-muted-foreground text-sm">
+                      <AlertCircle className="w-4 h-4" />
+                      <span>Open Market - funds may be auto-refunded</span>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -163,10 +187,11 @@ export function MyOffersPanel() {
               <span className="font-medium">Active Offers ({activeOffers.length})</span>
             </div>
             {activeOffers.map((offer) => {
-              const key = `${offer.collection}-${offer.tokenId}-${offer.offerIndex}`;
+              const key = `${offer.marketplace}-${offer.collection}-${offer.tokenId}-${offer.offerIndex}`;
               const priceInG = formatEther(offer.offerPrice);
               const expiresAt = new Date(Number(offer.expiryTime) * 1000);
               const expiresIn = formatDistanceToNow(expiresAt, { addSuffix: true });
+              const canCancel = offer.marketplace === 'main';
 
               return (
                 <div
@@ -175,13 +200,18 @@ export function MyOffersPanel() {
                 >
                   <div className="flex justify-between items-start">
                     <div className="space-y-1">
-                      <button
-                        onClick={() => navigate(`/nft/${offer.collection}/${offer.tokenId}`)}
-                        className="text-sm font-mono hover:text-primary transition-colors flex items-center gap-1"
-                      >
-                        {offer.collection.slice(0, 6)}...{offer.collection.slice(-4)} #{offer.tokenId.toString()}
-                        <ExternalLink className="w-3 h-3" />
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => navigate(`/nft/${offer.collection}/${offer.tokenId}`)}
+                          className="text-sm font-mono hover:text-primary transition-colors flex items-center gap-1"
+                        >
+                          {offer.collection.slice(0, 6)}...{offer.collection.slice(-4)} #{offer.tokenId.toString()}
+                          <ExternalLink className="w-3 h-3" />
+                        </button>
+                        <Badge variant="outline" className="text-xs">
+                          {offer.marketplace === 'main' ? 'Main' : 'Open'}
+                        </Badge>
+                      </div>
                       <p className="text-xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
                         {parseFloat(priceInG).toFixed(4)} G
                       </p>
@@ -191,25 +221,32 @@ export function MyOffersPanel() {
                       Expires {expiresIn}
                     </Badge>
                   </div>
-                  <Button
-                    onClick={() => handleCancelOffer(offer.collection, offer.tokenId, offer.offerIndex)}
-                    variant="outline"
-                    className="w-full"
-                    size="sm"
-                    disabled={cancelingIndex === key || isPending}
-                  >
-                    {cancelingIndex === key ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Canceling...
-                      </>
-                    ) : (
-                      <>
-                        <XCircle className="w-4 h-4 mr-2" />
-                        Cancel Offer
-                      </>
-                    )}
-                  </Button>
+                  {canCancel ? (
+                    <Button
+                      onClick={() => handleCancelOffer(offer)}
+                      variant="outline"
+                      className="w-full"
+                      size="sm"
+                      disabled={cancelingIndex === key || isPending}
+                    >
+                      {cancelingIndex === key ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Canceling...
+                        </>
+                      ) : (
+                        <>
+                          <XCircle className="w-4 h-4 mr-2" />
+                          Cancel Offer
+                        </>
+                      )}
+                    </Button>
+                  ) : (
+                    <div className="flex items-center justify-center gap-2 p-2 rounded-md bg-muted/50 text-muted-foreground text-sm">
+                      <Lock className="w-4 h-4" />
+                      <span>Locked until expiry or acceptance</span>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -224,7 +261,7 @@ export function MyOffersPanel() {
               <span className="font-medium">Completed/Cancelled ({inactiveOffers.length})</span>
             </div>
             {inactiveOffers.slice(0, 5).map((offer) => {
-              const key = `${offer.collection}-${offer.tokenId}-${offer.offerIndex}`;
+              const key = `${offer.marketplace}-${offer.collection}-${offer.tokenId}-${offer.offerIndex}`;
               const priceInG = formatEther(offer.offerPrice);
 
               return (
@@ -234,13 +271,18 @@ export function MyOffersPanel() {
                 >
                   <div className="flex justify-between items-center">
                     <div className="space-y-1">
-                      <button
-                        onClick={() => navigate(`/nft/${offer.collection}/${offer.tokenId}`)}
-                        className="text-sm font-mono hover:text-primary transition-colors flex items-center gap-1"
-                      >
-                        {offer.collection.slice(0, 6)}...{offer.collection.slice(-4)} #{offer.tokenId.toString()}
-                        <ExternalLink className="w-3 h-3" />
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => navigate(`/nft/${offer.collection}/${offer.tokenId}`)}
+                          className="text-sm font-mono hover:text-primary transition-colors flex items-center gap-1"
+                        >
+                          {offer.collection.slice(0, 6)}...{offer.collection.slice(-4)} #{offer.tokenId.toString()}
+                          <ExternalLink className="w-3 h-3" />
+                        </button>
+                        <Badge variant="outline" className="text-xs opacity-60">
+                          {offer.marketplace === 'main' ? 'Main' : 'Open'}
+                        </Badge>
+                      </div>
                       <p className="text-sm text-muted-foreground">
                         {parseFloat(priceInG).toFixed(4)} G
                       </p>
