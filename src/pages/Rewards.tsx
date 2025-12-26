@@ -19,6 +19,7 @@ import { LPClaimCard } from '@/components/leaderboard/LPClaimCard';
 import { LPBalanceDisplay } from '@/components/rewards/LPBalanceDisplay';
 import { LPCollectionsGrid } from '@/components/rewards/LPCollectionsGrid';
 import { LumioDollGame } from '@/components/rewards/LumioDollGame';
+import { GoldenTicketRaffle } from '@/components/rewards/GoldenTicketRaffle';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 type RewardSection = 
@@ -187,6 +188,9 @@ function LPMarketSection({ user }: { user: any }) {
         discordUsername={user?.discord_username || null}
         walletAddress={user?.wallet_address || null}
       />
+
+      {/* Golden Ticket Raffle - only loads on Rewards page now */}
+      <GoldenTicketRaffle />
 
       {/* Lumio Doll Game */}
       <LumioDollGame walletAddress={user?.wallet_address || null} />

@@ -4,8 +4,15 @@ import { FaPalette, FaFire, FaClock, FaCrown, FaChevronRight, FaUser, FaTrophy, 
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DragCarousel, DragCarouselItem } from "@/components/ui/drag-carousel";
-import { useHomepageCollections } from "@/hooks/useHomepagePriority";
 import { useMarketplaceLeaderboard } from "@/hooks/useMarketplaceAPI";
+import type { CollectionWithStats } from "@/hooks/useAllCollectionStats";
+
+// Props interface - receives data from parent to avoid duplicate fetching
+interface FeaturedCarouselProps {
+  newCollections?: CollectionWithStats[];
+  hotCollections?: CollectionWithStats[];
+  isLoading?: boolean;
+}
 
 // Import collection type 3D icons
 import iconArt from "@/assets/collection-types/icon-art.png";
@@ -233,7 +240,11 @@ function SkeletonCard() {
       </div>
     </div>;
 }
-export function FeaturedCarousel() {
+export function FeaturedCarousel({ 
+  newCollections = [], 
+  hotCollections = [], 
+  isLoading: collectionsLoading = false 
+}: FeaturedCarouselProps) {
   // Staggered section visibility state
   const [sectionsVisible, setSectionsVisible] = useState({
     types: false,
@@ -264,13 +275,6 @@ export function FeaturedCarousel() {
 
     return () => timers.forEach(t => clearTimeout(t));
   }, []);
-
-  // Use the new priority-aware hook for homepage collections
-  const {
-    newCollections,
-    hotCollections,
-    isLoading: collectionsLoading
-  } = useHomepageCollections();
   
   // Only fetch leaderboard when that section becomes visible
   const {

@@ -5,15 +5,20 @@ import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contract
 
 const DEBUG = import.meta.env.DEV && false;
 
+interface EventListenerOptions {
+  enabled?: boolean;
+}
+
 /**
  * Hook to automatically update NFT stats when sales occur
  * This keeps the users table nfts_sold and nfts_bought counts accurate
  */
-export function useNFTStatsUpdater() {
+export function useNFTStatsUpdater(options: EventListenerOptions = {}) {
+  const { enabled = true } = options;
   const publicClient = usePublicClient();
 
   useEffect(() => {
-    if (!publicClient) return;
+    if (!publicClient || !enabled) return;
 
     // Listen to NFTSold events to update stats
     const unwatchSold = publicClient.watchContractEvent({
@@ -79,5 +84,5 @@ export function useNFTStatsUpdater() {
       unwatchSold();
       unwatchAuction();
     };
-  }, [publicClient]);
+  }, [publicClient, enabled]);
 }

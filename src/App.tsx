@@ -4,9 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { WalletProvider } from "@/components/providers/WalletProvider";
 import { EventListenerProvider } from "@/components/providers/EventListenerProvider";
-import { useGlobalCollectionStats } from "@/hooks/useGlobalCollectionStats";
 import { MaintenanceMode } from "@/components/MaintenanceMode";
-import { GoldenTicketRaffle } from "@/components/rewards/GoldenTicketRaffle";
 import Index from "./pages/Index";
 import Profile from "./pages/Profile";
 import Create from "./pages/Create";
@@ -38,11 +36,6 @@ import Guide from "./pages/Guide";
 // Set to true to enable maintenance mode
 const MAINTENANCE_MODE = false;
 
-const GlobalStatsSync = () => {
-  useGlobalCollectionStats();
-  return null;
-};
-
 const App = () => {
   // If maintenance mode is enabled, show maintenance page for all routes
   if (MAINTENANCE_MODE) {
@@ -52,12 +45,10 @@ const App = () => {
   return (
     <WalletProvider>
       <EventListenerProvider>
-        <GlobalStatsSync />
         <TooltipProvider>
           <Toaster />
           <Sonner />
           <BrowserRouter>
-            <GoldenTicketRaffle />
             <Routes>
               <Route path="/" element={<Index />} />
               {/* Profile routes with view parameter */}

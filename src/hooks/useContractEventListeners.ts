@@ -16,18 +16,23 @@ import { toast } from 'sonner';
 
 const DEBUG = import.meta.env.DEV && false;
 
+interface EventListenerOptions {
+  enabled?: boolean;
+}
+
 /**
  * Hook to listen to all contract events and automatically record activities
  * This provides real-time tracking of all blockchain events
  */
-export function useContractEventListeners() {
+export function useContractEventListeners(options: EventListenerOptions = {}) {
+  const { enabled = true } = options;
   const publicClient = usePublicClient();
   const { address: connectedAddress } = useAccount();
   const activityRecorder = useActivityRecorder();
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (!publicClient) return;
+    if (!publicClient || !enabled) return;
 
     // Listen to NFT Factory - CollectionDeployed events
     // V2 uses 'owner' field, V1 used 'deployer' field
@@ -413,7 +418,7 @@ export function useContractEventListeners() {
       unwatchAuctionEnded();
       unwatchAuctionCancelled();
     };
-  }, [publicClient, activityRecorder]);
+  }, [publicClient, activityRecorder, enabled]);
 }
 
 /**
@@ -478,12 +483,13 @@ export function useCollectionEventListener(collectionAddress: string | undefined
 /**
  * Hook to listen to staking events
  */
-export function useStakingEventListener() {
+export function useStakingEventListener(options: EventListenerOptions = {}) {
+  const { enabled = true } = options;
   const publicClient = usePublicClient();
   const activityRecorder = useActivityRecorder();
 
   useEffect(() => {
-    if (!publicClient) return;
+    if (!publicClient || !enabled) return;
 
     // Listen to NFTStaked events
     const unwatchStaked = publicClient.watchContractEvent({
@@ -531,19 +537,20 @@ export function useStakingEventListener() {
       unwatchStaked();
       unwatchUnstaked();
     };
-  }, [publicClient, activityRecorder]);
+  }, [publicClient, activityRecorder, enabled]);
 }
 
 /**
  * Hook to listen to ERC20 token factory events
  */
-export function useTokenFactoryEventListener() {
+export function useTokenFactoryEventListener(options: EventListenerOptions = {}) {
+  const { enabled = true } = options;
   const publicClient = usePublicClient();
   const { address: connectedAddress } = useAccount();
   const activityRecorder = useActivityRecorder();
 
   useEffect(() => {
-    if (!publicClient) return;
+    if (!publicClient || !enabled) return;
 
     // Listen to TokenDeployed events
     const unwatchTokenDeploy = publicClient.watchContractEvent({
@@ -600,5 +607,5 @@ export function useTokenFactoryEventListener() {
       unwatchVestingCreated();
       unwatchTokensVested();
     };
-  }, [publicClient, activityRecorder]);
+  }, [publicClient, activityRecorder, enabled]);
 }

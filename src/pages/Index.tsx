@@ -8,6 +8,7 @@ import { OnboardingDialog } from "@/components/onboarding/OnboardingDialog";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useHomepageCollections } from "@/hooks/useHomepagePriority";
+import { useGlobalCollectionStats } from "@/hooks/useGlobalCollectionStats";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // Staggered loading delays (ms) - longer gaps for visible progressive effect
@@ -21,9 +22,13 @@ const LOAD_DELAYS = {
 const Index = () => {
   const location = useLocation();
   
+  // ⚡ Global stats sync - only runs on homepage (moved from App.tsx)
+  // Has 1-hour localStorage cooldown to prevent excessive syncing
+  useGlobalCollectionStats();
+  
   // ⚡ OPTIMIZED: Single source of truth for all homepage collection data
   // This prevents duplicate useAllCollectionStats calls across components
-  const { statsCollections, isLoading: statsLoading } = useHomepageCollections();
+  const { statsCollections, newCollections, hotCollections, isLoading: statsLoading } = useHomepageCollections();
   
   // Staggered loading state - sections load progressively for smooth UX
   const [sectionsReady, setSectionsReady] = useState({
@@ -98,7 +103,11 @@ const Index = () => {
         {/* Featured Carousel - Types, New, Hot, Top Sellers - loads second */}
         <div className={`transition-opacity duration-500 ${sectionsReady.carousel ? 'opacity-100' : 'opacity-0'}`}>
           {sectionsReady.carousel ? (
-            <FeaturedCarousel />
+            <FeaturedCarousel 
+              newCollections={newCollections}
+              hotCollections={hotCollections}
+              isLoading={statsLoading}
+            />
           ) : (
             <div className="container px-3 sm:px-4 mx-auto space-y-6">
               <Skeleton className="h-24 w-full rounded-xl" />

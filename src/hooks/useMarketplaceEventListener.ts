@@ -34,9 +34,15 @@ interface IndexerState {
   transferSyncStats?: { success: number; errors: number; skipped: number };
 }
 
-export function useMarketplaceEventListener() {
+interface EventListenerOptions {
+  enabled?: boolean;
+}
+
+export function useMarketplaceEventListener(options: EventListenerOptions = {}) {
+  const { enabled = true } = options;
+  
   // Early exit if disabled
-  if (!EVENT_LISTENER_ENABLED) {
+  if (!EVENT_LISTENER_ENABLED || !enabled) {
     DEBUG && console.log('⏸️ [MARKETPLACE INDEXER] Client-side event listener is DISABLED');
     return;
   }
