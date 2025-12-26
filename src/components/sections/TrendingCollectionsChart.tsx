@@ -64,7 +64,9 @@ export default function TrendingCollectionsChart() {
           </div>
           <div className="text-center py-12">
             <p className="text-red-500 mb-2">Error loading collection data</p>
-            <p className="text-sm text-muted-foreground">{error || 'Please try again later'}</p>
+            <p className="text-sm text-muted-foreground">
+              {(error instanceof Error ? error.message : error) || "Please try again later"}
+            </p>
           </div>
         </section>
       );
