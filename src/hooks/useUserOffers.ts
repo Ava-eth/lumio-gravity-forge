@@ -41,8 +41,8 @@ export function useUserOffers(walletAddress: string | undefined) {
       
       const offerMadeEvents = await publicClient.getLogs({
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-        event: parseAbiItem('event OfferMade(address indexed collection, uint256 indexed tokenId, address indexed offerer, uint256 amount, uint256 expiryTime)'),
-        args: { offerer: walletAddress as `0x${string}` },
+        event: parseAbiItem('event OfferMade(address indexed collection, uint256 indexed tokenId, address indexed offeror, uint256 amount, uint256 expiryTime)'),
+        args: { offeror: walletAddress as `0x${string}` },
         fromBlock,
         toBlock: 'latest',
       });

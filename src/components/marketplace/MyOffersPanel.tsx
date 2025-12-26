@@ -4,7 +4,7 @@
  * Supports both Main Marketplace and Open Market offers
  * 
  * NOTE: Main Marketplace offers can be canceled anytime
- * NOTE: Open Market offers cannot be canceled - funds locked until expiry/acceptance
+ * NOTE: Open Market offers - expired funds go to pendingWithdrawals, call withdraw() to claim
  */
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -13,9 +13,12 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useUserOffers, UserOffer } from '@/hooks/useUserOffers';
 import { useMarketplace } from '@/hooks/useMarketplace';
+import { useOpenMarketplace } from '@/hooks/useOpenMarketplace';
 import { useWallet } from '@/hooks/useWallet';
+import { useReadContract } from 'wagmi';
+import { OPEN_MARKET_CONFIG } from '@/config/contracts';
 import { formatEther } from 'viem';
-import { Clock, AlertCircle, XCircle, ExternalLink, Loader2, DollarSign, CheckCircle, Store, Lock } from 'lucide-react';
+import { Clock, AlertCircle, XCircle, ExternalLink, Loader2, DollarSign, CheckCircle, Store, Lock, Wallet } from 'lucide-react';
 import { formatDistanceToNow, format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
@@ -27,7 +30,21 @@ export function MyOffersPanel() {
   const queryClient = useQueryClient();
   const { data: offers, isLoading, refetch } = useUserOffers(address);
   const { cancelOffer: cancelMainOffer, isPending: mainPending } = useMarketplace();
+  const { withdraw: withdrawOpenMarket, isPending: openPending } = useOpenMarketplace();
   const [cancelingIndex, setCancelingIndex] = useState<string | null>(null);
+  const [isWithdrawing, setIsWithdrawing] = useState(false);
+
+  // Get pending withdrawals from Open Market
+  const { data: pendingWithdrawals, refetch: refetchPending } = useReadContract({
+    address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+    abi: OPEN_MARKET_CONFIG.abi,
+    functionName: 'pendingWithdrawals',
+    args: address ? [address as `0x${string}`] : undefined,
+    query: { enabled: !!address },
+  });
+
+  const pendingAmount = pendingWithdrawals ? BigInt(pendingWithdrawals as bigint) : BigInt(0);
+  const hasPendingWithdrawals = pendingAmount > BigInt(0);
 
   const handleCancelOffer = async (offer: UserOffer) => {
     // Only Main Marketplace offers can be canceled
@@ -49,7 +66,21 @@ export function MyOffersPanel() {
     }
   };
 
-  const isPending = mainPending;
+  const handleWithdrawOpenMarket = async () => {
+    setIsWithdrawing(true);
+    try {
+      await withdrawOpenMarket();
+      // Refetch pending withdrawals after success
+      setTimeout(() => {
+        refetchPending();
+        refetch();
+      }, 2000);
+    } finally {
+      setIsWithdrawing(false);
+    }
+  };
+
+  const isPending = mainPending || openPending;
 
   if (isLoading) {
     return (
@@ -105,6 +136,41 @@ export function MyOffersPanel() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
+        {/* Open Market Pending Withdrawals - From expired offers */}
+        {hasPendingWithdrawals && (
+          <div className="p-4 rounded-lg border border-green-500/50 bg-green-500/10 space-y-3">
+            <div className="flex items-center gap-2 text-green-500">
+              <Wallet className="w-4 h-4" />
+              <span className="font-medium">Open Market Funds Available</span>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              You have funds from expired offers on external collections ready to withdraw.
+            </p>
+            <div className="flex justify-between items-center">
+              <p className="text-xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
+                {parseFloat(formatEther(pendingAmount)).toFixed(4)} G
+              </p>
+              <Button
+                onClick={handleWithdrawOpenMarket}
+                className="bg-green-600 hover:bg-green-700"
+                disabled={isWithdrawing || openPending}
+              >
+                {isWithdrawing ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Withdrawing...
+                  </>
+                ) : (
+                  <>
+                    <DollarSign className="w-4 h-4 mr-2" />
+                    Withdraw All
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        )}
+
         {/* Withdrawable Offers - Need Action */}
         {withdrawableOffers.length > 0 && (
           <div className="space-y-3">
