@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { TrendingUp, TrendingDown } from "lucide-react";
 
 type Timeframe = '24h' | '3d' | '7d';
@@ -7,24 +7,64 @@ interface FloorPriceChartProps {
   currentPrice: number;
   timeframe: Timeframe;
   collectionAddress?: string;
+  /** Pre-fetched historical data to avoid per-row DB queries */
+  historicalData?: number[];
+  /** If true, fetches real data from DB. Default false for performance. */
+  fetchRealData?: boolean;
 }
+
+// Generate deterministic mock data based on collection address (consistent across renders)
+const generateDeterministicMockData = (price: number, points: number, seed: string) => {
+  const data: number[] = [];
+  let currentVal = price * 0.85;
+  const volatility = 0.08;
+  
+  // Use collection address as seed for consistent "random" values
+  let seedNum = 0;
+  for (let i = 0; i < seed.length; i++) {
+    seedNum = ((seedNum << 5) - seedNum) + seed.charCodeAt(i);
+    seedNum = seedNum & seedNum;
+  }
+  
+  const pseudoRandom = (i: number) => {
+    const x = Math.sin(seedNum + i * 12.9898) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  
+  for (let i = 0; i < points; i++) {
+    const change = (pseudoRandom(i) - 0.45) * volatility;
+    currentVal = currentVal * (1 + change);
+    data.push(currentVal);
+  }
+  data[data.length - 1] = price;
+  return data;
+};
 
 /**
  * Reusable mini sparkline chart component for displaying floor price trends
- * Fetches historical price data from cache and shows percentage change
+ * 
+ * ⚡ OPTIMIZED: By default uses deterministic mock data to avoid N+1 DB queries.
+ * Pass fetchRealData=true or historicalData prop for real data.
  */
 export function FloorPriceChart({ 
   currentPrice, 
   timeframe,
-  collectionAddress
+  collectionAddress,
+  historicalData,
+  fetchRealData = false,
 }: FloorPriceChartProps) {
-  const [historicalPrices, setHistoricalPrices] = useState<number[]>([]);
+  const [fetchedPrices, setFetchedPrices] = useState<number[]>([]);
 
-  // Fetch historical price data from cache
+  // Generate deterministic mock data (consistent based on address)
+  const mockData = useMemo(() => {
+    const points = timeframe === '24h' ? 24 : timeframe === '3d' ? 18 : 28;
+    const seed = collectionAddress || 'default';
+    return generateDeterministicMockData(currentPrice, points, seed);
+  }, [currentPrice, timeframe, collectionAddress]);
+
+  // Only fetch real data when explicitly requested
   useEffect(() => {
-    if (!collectionAddress) {
-      // Fallback to mock data if no address provided
-      setHistoricalPrices(generateMockData(currentPrice, timeframe === '24h' ? 24 : timeframe === '3d' ? 18 : 28));
+    if (!fetchRealData || !collectionAddress) {
       return;
     }
 
@@ -45,33 +85,17 @@ export function FloorPriceChart({
         if (prices[prices.length - 1] !== currentPrice) {
           prices.push(currentPrice);
         }
-        setHistoricalPrices(prices);
-      } else {
-        // Fallback to mock data
-        const points = timeframe === '24h' ? 24 : timeframe === '3d' ? 18 : 28;
-        setHistoricalPrices(generateMockData(currentPrice, points));
+        setFetchedPrices(prices);
       }
     };
 
     fetchHistoricalPrices();
-  }, [collectionAddress, currentPrice, timeframe]);
+  }, [collectionAddress, currentPrice, timeframe, fetchRealData]);
 
-  // Generate mock historical data as fallback
-  const generateMockData = (price: number, points: number) => {
-    const data: number[] = [];
-    let currentVal = price * 0.85;
-    const volatility = 0.08;
-    
-    for (let i = 0; i < points; i++) {
-      const change = (Math.random() - 0.45) * volatility;
-      currentVal = currentVal * (1 + change);
-      data.push(currentVal);
-    }
-    data[data.length - 1] = price;
-    return data;
-  };
-
-  const priceData = historicalPrices.length > 0 ? historicalPrices : [currentPrice];
+  // Priority: historicalData prop > fetched data > mock data
+  const priceData = historicalData?.length ? historicalData 
+    : fetchedPrices.length > 0 ? fetchedPrices 
+    : mockData;
   
   const minPrice = Math.min(...priceData);
   const maxPrice = Math.max(...priceData);

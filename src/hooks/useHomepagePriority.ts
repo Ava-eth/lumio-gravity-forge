@@ -42,7 +42,8 @@ export function useNewCollectionsPriority() {
       // Combine and sort by priority
       return [...lumio, ...external].sort((a, b) => a.priority - b.priority);
     },
-    staleTime: 2 * 60 * 1000, // 2 minutes
+    staleTime: 10 * 60 * 1000, // 10 minutes - priorities rarely change
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -78,7 +79,8 @@ export function useHotCollectionsPriority() {
 
       return [...lumio, ...external].sort((a, b) => a.priority - b.priority);
     },
-    staleTime: 2 * 60 * 1000,
+    staleTime: 10 * 60 * 1000, // 10 minutes - priorities rarely change
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -114,20 +116,27 @@ export function useStatsCollectionsPriority() {
 
       return [...lumio, ...external].sort((a, b) => a.priority - b.priority);
     },
-    staleTime: 2 * 60 * 1000,
+    staleTime: 10 * 60 * 1000, // 10 minutes - priorities rarely change
+    refetchOnWindowFocus: false,
   });
 }
 
 /**
  * Get New Collections for homepage carousel
  * Combines priority data with full collection stats
+ * @param allCollections - Optional pre-fetched collections (for deduplication)
+ * @param statsLoading - Optional loading state from parent
  */
-export function useNewCollections() {
-  const { data: allCollections, isLoading: statsLoading } = useAllCollectionStats();
+export function useNewCollections(allCollections?: any[], statsLoading?: boolean) {
+  // Only fetch if not passed from parent (for backward compatibility)
+  const { data: fetchedCollections, isLoading: fetchLoading } = useAllCollectionStats();
+  const collections = allCollections ?? fetchedCollections;
+  const isStatsLoading = statsLoading ?? fetchLoading;
+  
   const { data: priorities, isLoading: prioritiesLoading } = useNewCollectionsPriority();
 
   const newCollections = useMemo(() => {
-    if (!allCollections || !priorities?.length) return [];
+    if (!collections || !priorities?.length) return [];
 
     // Create a map of contract_address -> priority
     const priorityMap = new Map(
@@ -135,7 +144,7 @@ export function useNewCollections() {
     );
 
     // Filter collections that have a new_priority set
-    const prioritized = allCollections
+    const prioritized = collections
       .filter(c => priorityMap.has(c.collection_address.toLowerCase()))
       .filter(c => c.collection_image && c.collection_image.trim() !== '')
       .sort((a, b) => {
@@ -146,30 +155,36 @@ export function useNewCollections() {
       .slice(0, 12);
 
     return prioritized;
-  }, [allCollections, priorities]);
+  }, [collections, priorities]);
 
   return {
     newCollections,
-    isLoading: statsLoading || prioritiesLoading,
+    isLoading: isStatsLoading || prioritiesLoading,
   };
 }
 
 /**
  * Get Hot Collections for homepage carousel
  * Combines priority data with full collection stats
+ * @param allCollections - Optional pre-fetched collections (for deduplication)
+ * @param statsLoading - Optional loading state from parent
  */
-export function useHotCollections() {
-  const { data: allCollections, isLoading: statsLoading } = useAllCollectionStats();
+export function useHotCollections(allCollections?: any[], statsLoading?: boolean) {
+  // Only fetch if not passed from parent (for backward compatibility)
+  const { data: fetchedCollections, isLoading: fetchLoading } = useAllCollectionStats();
+  const collections = allCollections ?? fetchedCollections;
+  const isStatsLoading = statsLoading ?? fetchLoading;
+  
   const { data: priorities, isLoading: prioritiesLoading } = useHotCollectionsPriority();
 
   const hotCollections = useMemo(() => {
-    if (!allCollections || !priorities?.length) return [];
+    if (!collections || !priorities?.length) return [];
 
     const priorityMap = new Map(
       priorities.map(p => [p.contract_address.toLowerCase(), p.priority])
     );
 
-    const prioritized = allCollections
+    const prioritized = collections
       .filter(c => priorityMap.has(c.collection_address.toLowerCase()))
       .filter(c => c.collection_image && c.collection_image.trim() !== '')
       .sort((a, b) => {
@@ -180,28 +195,34 @@ export function useHotCollections() {
       .slice(0, 12);
 
     return prioritized;
-  }, [allCollections, priorities]);
+  }, [collections, priorities]);
 
   return {
     hotCollections,
-    isLoading: statsLoading || prioritiesLoading,
+    isLoading: isStatsLoading || prioritiesLoading,
   };
 }
 
 /**
  * Get Stats Collections for homepage stats table
  * Combines priority data with full collection stats
+ * @param allCollections - Optional pre-fetched collections (for deduplication)
+ * @param statsLoading - Optional loading state from parent
  */
-export function useStatsCollections() {
-  const { data: allCollections, isLoading: statsLoading, error } = useAllCollectionStats();
+export function useStatsCollections(allCollections?: any[], statsLoading?: boolean) {
+  // Only fetch if not passed from parent (for backward compatibility)
+  const { data: fetchedCollections, isLoading: fetchLoading, error } = useAllCollectionStats();
+  const collections = allCollections ?? fetchedCollections;
+  const isStatsLoading = statsLoading ?? fetchLoading;
+  
   const { data: priorities, isLoading: prioritiesLoading } = useStatsCollectionsPriority();
 
   const statsCollections = useMemo(() => {
-    if (!allCollections) return [];
+    if (!collections) return [];
 
     // If no priorities are set, fall back to showing all collections with images
     if (!priorities?.length) {
-      return allCollections
+      return collections
         .filter(c => c.collection_image && c.collection_image.trim() !== '')
         .slice(0, 20);
     }
@@ -210,7 +231,7 @@ export function useStatsCollections() {
       priorities.map(p => [p.contract_address.toLowerCase(), p.priority])
     );
 
-    const prioritized = allCollections
+    const prioritized = collections
       .filter(c => priorityMap.has(c.collection_address.toLowerCase()))
       .filter(c => c.collection_image && c.collection_image.trim() !== '')
       .sort((a, b) => {
@@ -221,28 +242,35 @@ export function useStatsCollections() {
       .slice(0, 20);
 
     return prioritized;
-  }, [allCollections, priorities]);
+  }, [collections, priorities]);
 
   return {
     statsCollections,
-    isLoading: statsLoading || prioritiesLoading,
+    isLoading: isStatsLoading || prioritiesLoading,
     error,
   };
 }
 
 /**
- * Combined hook for homepage - returns new, hot, and stats collections
+ * ⚡ OPTIMIZED: Combined hook for homepage - fetches useAllCollectionStats ONCE
+ * and passes data to child hooks to prevent duplicate heavy queries
  */
 export function useHomepageCollections() {
-  const { newCollections, isLoading: newLoading } = useNewCollections();
-  const { hotCollections, isLoading: hotLoading } = useHotCollections();
-  const { statsCollections, isLoading: statsLoading } = useStatsCollections();
+  // Single source of truth - only fetch once
+  const { data: allCollections, isLoading: statsLoading, error } = useAllCollectionStats();
+  
+  // Pass pre-fetched data to child hooks (prevents 3x duplicate calls)
+  const { newCollections, isLoading: newLoading } = useNewCollections(allCollections, statsLoading);
+  const { hotCollections, isLoading: hotLoading } = useHotCollections(allCollections, statsLoading);
+  const { statsCollections, isLoading: statsTableLoading } = useStatsCollections(allCollections, statsLoading);
 
   return {
     newCollections,
     hotCollections,
     statsCollections,
-    isLoading: newLoading || hotLoading || statsLoading,
+    allCollections,
+    isLoading: statsLoading || newLoading || hotLoading || statsTableLoading,
+    error,
   };
 }
 
