@@ -44,7 +44,8 @@ import {
   Diamond,
   Star,
   Zap,
-  Database
+  Database,
+  Ticket
 } from 'lucide-react';
 import { AboutUsEditorNew } from '@/components/admin/AboutUsEditorNew';
 import { LiveMintSpotlightManager } from '@/components/admin/LiveMintSpotlightManager';
@@ -53,6 +54,7 @@ import { CreatorPriorityManager } from '@/components/admin/CreatorPriorityManage
 import { CollectionsPriorityManager } from '@/components/admin/CollectionsPriorityManager';
 import { HomepagePriorityManager } from '@/components/admin/HomepagePriorityManager';
 import { AdminNFTClaims } from '@/components/admin/AdminNFTClaims';
+import { AdminRaffleManager } from '@/components/admin/AdminRaffleManager';
 
 type AdminView = 
   | 'dashboard'
@@ -79,6 +81,7 @@ type AdminView =
   | 'contracts'
   | 'external-collections'
   | 'tokens'
+  | 'raffle'
   | 'about'
   | 'settings';
 
@@ -159,6 +162,7 @@ export default function Admin() {
     { id: 'public' as AdminView, label: 'Public Contracts', icon: Globe },
     { id: 'external-collections' as AdminView, label: 'External Collections', icon: Database },
     { id: 'tokens' as AdminView, label: 'ERC20 Tokens', icon: Coins },
+    { id: 'raffle' as AdminView, label: 'Golden Ticket Raffle', icon: Ticket },
     { id: 'about' as AdminView, label: 'About Us', icon: BookOpen },
     { id: 'contracts' as AdminView, label: 'Contracts', icon: Code },
     { id: 'settings' as AdminView, label: 'Settings', icon: Settings },
@@ -370,6 +374,18 @@ export default function Admin() {
         return <ContractsManager />;
       case 'tokens':
         return <ERC20TokensManager />;
+      case 'raffle':
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">Golden Ticket Raffle</h2>
+              <p className="text-muted-foreground mt-1">
+                Create and manage LP-based raffles for Golden Ticket prizes
+              </p>
+            </div>
+            <AdminRaffleManager />
+          </div>
+        );
       case 'about':
         return <AboutUsEditorNew />;
       case 'settings':

@@ -6,6 +6,7 @@ import { WalletProvider } from "@/components/providers/WalletProvider";
 import { EventListenerProvider } from "@/components/providers/EventListenerProvider";
 import { useGlobalCollectionStats } from "@/hooks/useGlobalCollectionStats";
 import { MaintenanceMode } from "@/components/MaintenanceMode";
+import { GoldenTicketRaffle } from "@/components/rewards/GoldenTicketRaffle";
 import Index from "./pages/Index";
 import Profile from "./pages/Profile";
 import Create from "./pages/Create";
@@ -56,6 +57,7 @@ const App = () => {
           <Toaster />
           <Sonner />
           <BrowserRouter>
+            <GoldenTicketRaffle />
             <Routes>
               <Route path="/" element={<Index />} />
               {/* Profile routes with view parameter */}

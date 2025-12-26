@@ -143,7 +143,7 @@ export function Navbar() {
                 className="h-9 px-3 relative group" 
                 onClick={() => navigate("/rewards")}
               >
-                <Gift className="h-4 w-4 text-lumio-primary group-hover:text-lumio-secondary transition-colors" />
+                <Gift className="h-4 w-4 text-purple-500 group-hover:text-purple-400 transition-colors" />
               </Button>
               
               {/* Top Traders Button - Always visible */}

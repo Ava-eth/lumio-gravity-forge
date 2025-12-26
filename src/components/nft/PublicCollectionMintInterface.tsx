@@ -5,11 +5,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Loader2, Lock, ExternalLink, AlertCircle, Minus, Plus, CheckCircle2, Info, Clock } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Loader2, Lock, ExternalLink, AlertCircle, Minus, Plus, CheckCircle2, Info, Clock, Zap } from "lucide-react";
 import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useWallet } from "@/hooks/useWallet";
 import { useCanWalletMint, useIncrementMintCount } from "@/hooks/useMintLimit";
 import { useSyncSingleToken } from "@/hooks/useNFTMetadata";
+import { useLPBalance, useLPPurchaseFlow, useCollectionLPConfig } from "@/hooks/useLPPurchase";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
@@ -60,11 +62,31 @@ export function PublicCollectionMintInterface({
     error
   } = useNFTCollection(collectionAddress);
 
-  // Check if user has Discord linked
+  // LP Minting hooks
+  const { data: lpConfig } = useCollectionLPConfig(collectionAddress);
+  const { data: lpBalance, refetch: refetchLPBalance } = useLPBalance(address);
+  const { 
+    status: lpPurchaseStatus, 
+    startPurchase, 
+    confirmPurchase, 
+    cancelPurchase, 
+    reset: resetLPPurchase,
+    isLoading: isLPLoading 
+  } = useLPPurchaseFlow();
+  
+  const lpMintingEnabled = lpConfig?.lpMintingEnabled ?? false;
+  const lpCost = lpConfig?.lpCost ?? 0;
+  const userLPBalance = lpBalance?.balance ?? 0;
+  const totalLPCost = lpCost * quantity;
+  const hasEnoughLP = userLPBalance >= totalLPCost;
+
+  // Check if user has Discord linked (required for LP minting)
+  const [discordId, setDiscordId] = useState<string | null>(null);
   useEffect(() => {
     const checkDiscord = async () => {
       if (!address) {
         setHasDiscordLinked(null);
+        setDiscordId(null);
         return;
       }
       
@@ -75,6 +97,7 @@ export function PublicCollectionMintInterface({
         .single();
       
       setHasDiscordLinked(!!user?.discord_id);
+      setDiscordId(user?.discord_id || null);
     };
     
     checkDiscord();
@@ -231,6 +254,20 @@ export function PublicCollectionMintInterface({
         }
       });
       
+      // Confirm LP purchase if this was an LP mint
+      if (lpPurchaseStatus.state === 'awaiting-tx' && lpPurchaseStatus.purchaseId) {
+        console.log('🎫 Confirming LP purchase with tx hash:', hash);
+        confirmPurchase(hash).then(() => {
+          refetchLPBalance();
+          toast({
+            title: "LP Mint Complete!",
+            description: `Successfully spent ${totalLPCost} LP to mint ${quantity} NFT${quantity > 1 ? 's' : ''}!`,
+          });
+        }).catch((err) => {
+          console.error('Failed to confirm LP purchase:', err);
+        });
+      }
+      
       // Reset quantity after successful mint
       setQuantity(1);
       
@@ -239,7 +276,100 @@ export function PublicCollectionMintInterface({
     }
   }, [isSuccess, hash, receipt, address, collectionAddress]);
 
+  // Handle LP mint flow
+  const handleLPMint = async () => {
+    if (!address) {
+      toast({
+        title: "Wallet not connected",
+        description: "Please connect your wallet to mint.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!discordId) {
+      toast({
+        title: "Discord Not Linked",
+        description: "You must link your Discord account to mint with LP. Go to your profile settings.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!hasEnoughLP) {
+      toast({
+        title: "Insufficient LP",
+        description: `You need ${totalLPCost} LP but only have ${userLPBalance} LP.`,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Check mint limit before proceeding
+    if (mintLimitCheck && !mintLimitCheck.can_mint) {
+      toast({
+        title: "Mint Limit Reached",
+        description: `You have already minted ${mintLimitCheck.minted} NFT${mintLimitCheck.minted !== 1 ? 's' : ''} from this collection (limit: ${mintLimitCheck.limit})`,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      // Step 1: Initiate LP purchase (deducts LP)
+      toast({
+        title: "Initiating LP Mint...",
+        description: "Deducting LP from your balance...",
+      });
+
+      await startPurchase(collectionAddress, address, totalLPCost, discordId);
+
+      // Step 2: Trigger the blockchain mint (price is 0 for LP-enabled collections)
+      toast({
+        title: "Please confirm transaction",
+        description: "Sign the mint transaction in your wallet",
+      });
+
+      mint({
+        amount: quantity,
+        collectionAddress
+      });
+
+    } catch (err: any) {
+      console.error('LP mint failed:', err);
+      toast({
+        title: "LP Mint Failed",
+        description: err.message || "Failed to initiate LP mint. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Cancel LP purchase if transaction fails
+  useEffect(() => {
+    if (error && lpPurchaseStatus.state === 'awaiting-tx' && lpPurchaseStatus.purchaseId) {
+      console.log('❌ Transaction failed, cancelling LP purchase and refunding...');
+      cancelPurchase().then(() => {
+        refetchLPBalance();
+        toast({
+          title: "LP Refunded",
+          description: "Your LP has been refunded due to the failed transaction.",
+        });
+        resetLPPurchase();
+      }).catch((err) => {
+        console.error('Failed to cancel LP purchase:', err);
+      });
+    }
+  }, [error, lpPurchaseStatus]);
+
   const handleMint = () => {
+    // If LP minting is enabled, use LP flow
+    if (lpMintingEnabled && !isOwner) {
+      handleLPMint();
+      return;
+    }
+
+    // Regular mint flow
     // Check mint limit before proceeding
     if (mintLimitCheck && !mintLimitCheck.can_mint) {
       toast({
@@ -269,6 +399,9 @@ export function PublicCollectionMintInterface({
   const mintNotStarted = mintStartDate ? isFuture(new Date(mintStartDate)) : false;
   const mintEnded = mintEndDate ? isPast(new Date(mintEndDate)) : false;
   
+  // LP-specific requirements for non-owner LP minting
+  const lpRequirementsMet = !lpMintingEnabled || isOwner || (hasDiscordLinked && hasEnoughLP);
+  
   const canMint = mintEnabled && 
     (!whitelistEnabled || isWhitelisted) && 
     quantity <= remainingSupply &&
@@ -276,7 +409,10 @@ export function PublicCollectionMintInterface({
     isConnected &&
     !mintLimitReached &&
     !mintNotStarted &&
-    !mintEnded;
+    !mintEnded &&
+    lpRequirementsMet;
+  
+  const isAnyLoading = isLoading || isLPLoading || lpPurchaseStatus.state === 'initiating' || lpPurchaseStatus.state === 'confirming';
 
   return (
     <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
@@ -340,19 +476,72 @@ export function PublicCollectionMintInterface({
           </div>
         )}
 
-        {/* Mint Fee Display */}
+        {/* LP Minting Info */}
+        {lpMintingEnabled && !isOwner && (
+          <div className="space-y-3">
+            <Alert className="bg-lumio-primary/10 border-lumio-primary/30">
+              <Zap className="h-4 w-4 text-lumio-primary" />
+              <AlertDescription className="text-sm">
+                <div className="flex items-center justify-between">
+                  <span>This collection uses <strong>LP Minting</strong></span>
+                  <Badge className="bg-lumio-primary/20 text-lumio-primary border-lumio-primary/30">
+                    {lpCost} LP / mint
+                  </Badge>
+                </div>
+              </AlertDescription>
+            </Alert>
+            
+            {isConnected && (
+              <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+                <div className="flex items-center gap-2">
+                  <Zap className="w-4 h-4 text-lumio-primary" />
+                  <span className="text-sm">Your LP Balance</span>
+                </div>
+                <div className="text-right">
+                  <span className={cn(
+                    "font-bold",
+                    hasEnoughLP ? "text-lumio-primary" : "text-destructive"
+                  )}>
+                    {userLPBalance.toLocaleString()} LP
+                  </span>
+                  {!hasEnoughLP && (
+                    <p className="text-xs text-destructive">Need {totalLPCost} LP</p>
+                  )}
+                </div>
+              </div>
+            )}
+            
+            {isConnected && !hasDiscordLinked && (
+              <Alert variant="destructive" className="bg-destructive/10">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription className="text-sm">
+                  <Link to={`/profile/${address}`} className="underline font-medium">
+                    Link your Discord
+                  </Link>
+                  {" "}to mint with LP
+                </AlertDescription>
+              </Alert>
+            )}
+          </div>
+        )}
+
+        {/* Mint Fee Display - Show for regular mints, or platform fee for LP mints */}
         <div className="flex items-center justify-between py-2 border-b border-border/30">
-          <span className="text-sm text-muted-foreground">Mint Fee</span>
+          <span className="text-sm text-muted-foreground">
+            {lpMintingEnabled && !isOwner ? "Platform Fee" : "Mint Fee"}
+          </span>
           <span className="text-sm font-medium">{(50 * quantity)} G</span>
         </div>
 
         {/* Mint Button - Large and prominent */}
         <Button
           onClick={handleMint}
-          disabled={!canMint || isLoading}
+          disabled={!canMint || isAnyLoading}
           className={cn(
             "w-full h-14 text-lg font-bold rounded-xl transition-all",
-            canMint && !isLoading
+            lpMintingEnabled && !isOwner && canMint && !isAnyLoading
+              ? "bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90 text-white shadow-lg shadow-lumio-primary/25"
+              : canMint && !isAnyLoading
               ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/25"
               : ""
           )}
@@ -370,10 +559,22 @@ export function PublicCollectionMintInterface({
             "You're Not Whitelisted"
           ) : remainingSupply <= 0 ? (
             "Collection Sold Out"
-          ) : isLoading ? (
+          ) : lpMintingEnabled && !isOwner && !hasDiscordLinked ? (
+            "Link Discord to Mint"
+          ) : lpMintingEnabled && !isOwner && !hasEnoughLP ? (
+            `Need ${totalLPCost} LP`
+          ) : isAnyLoading || lpPurchaseStatus.state === 'awaiting-tx' ? (
             <span className="flex items-center gap-2">
               <Loader2 className="w-5 h-5 animate-spin" />
-              Minting...
+              {lpPurchaseStatus.state === 'initiating' ? "Deducting LP..." :
+               lpPurchaseStatus.state === 'awaiting-tx' ? "Confirm in wallet..." :
+               lpPurchaseStatus.state === 'confirming' ? "Confirming..." :
+               "Minting..."}
+            </span>
+          ) : lpMintingEnabled && !isOwner ? (
+            <span className="flex items-center gap-2">
+              <Zap className="w-5 h-5" />
+              Mint with {totalLPCost} LP
             </span>
           ) : (
             "Mint"
@@ -418,8 +619,8 @@ export function PublicCollectionMintInterface({
           </>
         )}
 
-        {/* Discord not linked warning - subtle */}
-        {isConnected && hasDiscordLinked === false && (
+        {/* Discord not linked warning - subtle (only show for non-LP mints) */}
+        {isConnected && hasDiscordLinked === false && !lpMintingEnabled && (
           <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground/70">
             <Info className="w-3 h-3" />
             <span>
@@ -444,8 +645,20 @@ export function PublicCollectionMintInterface({
           </div>
         )}
 
-        {/* Total Cost Summary */}
-        {!isOwner && mintPriceNum > 0 && (
+        {/* Total Cost Summary - Show LP cost for LP minting, G cost for regular */}
+        {!isOwner && lpMintingEnabled ? (
+          <div className="flex items-center justify-between pt-3 border-t border-border/30">
+            <span className="text-sm text-muted-foreground">Total Cost</span>
+            <div className="text-right">
+              <div className="font-bold text-xl bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
+                {totalLPCost} LP + {50 * quantity} G
+              </div>
+              <div className="text-xs text-muted-foreground">
+                {lpCost} LP × {quantity} + {50 * quantity} G platform fee
+              </div>
+            </div>
+          </div>
+        ) : !isOwner && mintPriceNum > 0 ? (
           <div className="flex items-center justify-between pt-3 border-t border-border/30">
             <span className="text-sm text-muted-foreground">Total Cost</span>
             <div className="text-right">
@@ -457,7 +670,7 @@ export function PublicCollectionMintInterface({
               </div>
             </div>
           </div>
-        )}
+        ) : null}
 
         {/* Success Message */}
         {isSuccess && hash && (

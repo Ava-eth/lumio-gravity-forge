@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { UserContract } from "@/hooks/useUserContracts";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   ArrowLeft,
   Settings,
@@ -29,6 +30,8 @@ import {
   Upload,
   Trash2,
   Tag,
+  Zap,
+  Info,
 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -84,6 +87,11 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
   // Category state
   const [category, setCategory] = useState<string>((contract as any).category || '');
   const [isSavingCategory, setIsSavingCategory] = useState(false);
+  
+  // LP Minting state
+  const [lpMintingEnabled, setLpMintingEnabled] = useState<boolean>((contract as any).lp_minting_enabled || false);
+  const [lpCost, setLpCost] = useState<string>(String((contract as any).lp_cost || 100));
+  const [isSavingLPConfig, setIsSavingLPConfig] = useState(false);
   
   // Edit form state
   const [editForm, setEditForm] = useState({
@@ -492,6 +500,63 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
     }
   };
 
+  const saveLPConfig = async () => {
+    const lpCostNum = parseInt(lpCost) || 0;
+    
+    // Validate LP cost if enabling LP minting
+    if (lpMintingEnabled && lpCostNum < 1) {
+      toast({
+        title: "Invalid LP Cost",
+        description: "LP cost must be at least 1 when LP minting is enabled.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSavingLPConfig(true);
+    try {
+      // If enabling LP minting, also set mint price to 0 on blockchain
+      if (lpMintingEnabled && (blockchainMintPrice || contract.mint_price) > 0) {
+        await setMintPrice({
+          collectionAddress: contract.contract_address,
+          newPrice: '0',
+        });
+        // Wait for transaction to settle
+        await new Promise(resolve => setTimeout(resolve, 3000));
+      }
+
+      const { error } = await supabase
+        .from('user_contracts')
+        .update({ 
+          lp_minting_enabled: lpMintingEnabled,
+          lp_cost: lpCostNum,
+          // Also update mint price in DB when enabling LP
+          ...(lpMintingEnabled ? { mint_price: 0 } : {})
+        })
+        .eq('contract_address', contract.contract_address.toLowerCase());
+
+      if (error) throw error;
+
+      toast({
+        title: lpMintingEnabled ? "LP Minting Enabled" : "LP Minting Disabled",
+        description: lpMintingEnabled 
+          ? `Users can now mint with ${lpCostNum} LP per NFT.`
+          : "LP minting has been disabled.",
+      });
+      
+      queryClient.invalidateQueries({ queryKey: ['user-contracts'] });
+      queryClient.invalidateQueries({ queryKey: ['collection-lp-config'] });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to save LP configuration.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSavingLPConfig(false);
+    }
+  };
+
   const handleMintPriceUpdate = async () => {
     if (!newMintPrice) return;
     setIsSavingMintPrice(true);
@@ -795,6 +860,76 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
               <p className="text-xs text-muted-foreground">
                 This will require a transaction to be signed. The new price will apply to all future mints.
               </p>
+            </CardContent>
+          </Card>
+
+          {/* LP Minting Card */}
+          <Card className={lpMintingEnabled ? "border-lumio-primary/50" : ""}>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Zap className="w-5 h-5 text-lumio-primary" />
+                LP Minting
+                <Badge variant="secondary" className="text-xs">Beta</Badge>
+              </CardTitle>
+              <CardDescription>
+                Enable minting with LP (Lumio Points) instead of G tokens
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Alert className="bg-lumio-primary/5 border-lumio-primary/20">
+                <Info className="h-4 w-4 text-lumio-primary" />
+                <AlertDescription className="text-sm">
+                  When LP minting is enabled, users spend LP instead of G to mint. The on-chain mint price will be set to 0.
+                </AlertDescription>
+              </Alert>
+
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Zap className="w-5 h-5 text-muted-foreground" />
+                  <div>
+                    <Label>Enable LP Minting</Label>
+                    <p className="text-sm text-muted-foreground">
+                      {lpMintingEnabled ? "Users mint with LP" : "Users mint with G tokens"}
+                    </p>
+                  </div>
+                </div>
+                <Switch
+                  checked={lpMintingEnabled}
+                  onCheckedChange={setLpMintingEnabled}
+                  disabled={isSavingLPConfig}
+                />
+              </div>
+
+              {lpMintingEnabled && (
+                <div className="space-y-3 pt-2">
+                  <div className="flex items-center gap-4">
+                    <div className="flex-1">
+                      <Label htmlFor="lpCost">LP Cost Per Mint</Label>
+                      <Input
+                        id="lpCost"
+                        type="number"
+                        min="1"
+                        placeholder="100"
+                        value={lpCost}
+                        onChange={(e) => setLpCost(e.target.value)}
+                        className="mt-1"
+                      />
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Set how many LP users will spend to mint one NFT. Users must have linked their Discord account and have sufficient LP balance.
+                  </p>
+                </div>
+              )}
+
+              <Button 
+                onClick={saveLPConfig} 
+                disabled={isSavingLPConfig || isContractLoading}
+                className={lpMintingEnabled ? "bg-lumio-primary hover:bg-lumio-primary/90" : ""}
+              >
+                {(isSavingLPConfig || isContractLoading) && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                {lpMintingEnabled ? "Enable LP Minting" : "Save LP Settings"}
+              </Button>
             </CardContent>
           </Card>
 
