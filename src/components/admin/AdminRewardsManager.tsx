@@ -53,6 +53,7 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { useToast } from '@/hooks/use-toast';
+import { useDiscordRoles, discordColorToHex } from '@/hooks/useDiscordRoles';
 import { cn } from '@/lib/utils';
 import {
   useAdminRewardSections,
@@ -100,6 +101,75 @@ const INTERVAL_LABELS: Record<string, string> = {
   'weekly': 'Weekly',
   'monthly': 'Monthly',
 };
+
+// Discord Role Selector Component
+function DiscordRoleSelector({ 
+  value, 
+  onChange 
+}: { 
+  value: string; 
+  onChange: (roleId: string, roleName: string) => void;
+}) {
+  const { data: roles, isLoading, error } = useDiscordRoles();
+
+  if (isLoading) {
+    return (
+      <div className="space-y-2 p-4 border rounded-lg bg-muted/50">
+        <Label>Discord Role</Label>
+        <div className="flex items-center gap-2 text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          <span className="text-sm">Loading Discord roles...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-2 p-4 border rounded-lg bg-muted/50">
+        <Label>Discord Role</Label>
+        <p className="text-sm text-destructive">Failed to load Discord roles. Please try again.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2 p-4 border rounded-lg bg-muted/50">
+      <Label>Discord Role</Label>
+      <Select
+        value={value}
+        onValueChange={(roleId) => {
+          const role = roles?.find(r => r.id === roleId);
+          if (role) {
+            onChange(role.id, role.name);
+          }
+        }}
+      >
+        <SelectTrigger>
+          <SelectValue placeholder="Select a Discord role" />
+        </SelectTrigger>
+        <SelectContent>
+          {roles?.map((role) => (
+            <SelectItem key={role.id} value={role.id}>
+              <div className="flex items-center gap-2">
+                <div 
+                  className="w-3 h-3 rounded-full" 
+                  style={{ backgroundColor: discordColorToHex(role.color) }}
+                />
+                <span>{role.name}</span>
+              </div>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {value && roles?.find(r => r.id === value) && (
+        <p className="text-xs text-muted-foreground">
+          Role ID: {value}
+        </p>
+      )}
+    </div>
+  );
+}
 
 export function AdminRewardsManager() {
   const { toast } = useToast();
@@ -935,17 +1005,13 @@ function CardDialog({
 
           {/* Requirement-specific fields */}
           {formData.requirement_type === 'discord_role' && (
-            <div className="space-y-2 p-4 border rounded-lg bg-muted/50">
-              <Label>Discord Role Name</Label>
-              <Input
-                value={formData.requirement_value?.role_name || ''}
-                onChange={(e) => setFormData({ 
-                  ...formData, 
-                  requirement_value: { ...formData.requirement_value, role_name: e.target.value }
-                })}
-                placeholder="OG"
-              />
-            </div>
+            <DiscordRoleSelector
+              value={formData.requirement_value?.role_id || ''}
+              onChange={(roleId, roleName) => setFormData({ 
+                ...formData, 
+                requirement_value: { ...formData.requirement_value, role_id: roleId, role_name: roleName }
+              })}
+            />
           )}
 
           {formData.requirement_type === 'nft_holder' && (
