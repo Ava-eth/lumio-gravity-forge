@@ -13,6 +13,7 @@ import { useWallet } from '@/hooks/useWallet';
 import { useRewardSections, useClaimReward, useUserCooldowns, RewardCard, RewardSection } from '@/hooks/useRewards';
 import { useLPMint } from '@/hooks/useLPMint';
 import { useNFTOwnershipCheck } from '@/hooks/useNFTOwnership';
+import { useUserHasDiscordRole, checkUserHasRole } from '@/hooks/useDiscordRoles';
 import { LPBalanceDisplay } from '@/components/rewards/LPBalanceDisplay';
 import { GoldenTicketRaffle } from '@/components/rewards/GoldenTicketRaffle';
 import { LPCollectionsGrid } from '@/components/rewards/LPCollectionsGrid';
@@ -228,6 +229,7 @@ function RewardCardComponent({
   } = useToast();
   const claimReward = useClaimReward();
   const [timeLeft, setTimeLeft] = useState<string | null>(null);
+  const [isVerifyingRole, setIsVerifyingRole] = useState(false);
 
   // NFT ownership check for nft_holder requirements
   const nftCollectionAddress = card.requirement_type === 'nft_holder' ? card.requirement_value?.collection_address : null;
@@ -236,6 +238,13 @@ function RewardCardComponent({
     data: nftOwnership,
     isLoading: nftLoading
   } = useNFTOwnershipCheck(walletAddress, nftCollectionAddress, nftMinAmount);
+
+  // Discord role check for discord_role requirements
+  const requiredRoleId = card.requirement_type === 'discord_role' ? card.requirement_value?.role_id : null;
+  const {
+    hasRole: hasDiscordRole,
+    isLoading: roleLoading
+  } = useUserHasDiscordRole(discordId, requiredRoleId);
 
   // Calculate cooldown
   const isOnCooldown = useMemo(() => {
@@ -290,6 +299,31 @@ function RewardCardComponent({
         requirementReason: !discordId ? 'Connect Discord to claim' : null
       };
     }
+    if (card.requirement_type === 'discord_role') {
+      if (!discordId) {
+        return {
+          requirementMet: false,
+          requirementReason: 'Connect Discord to claim'
+        };
+      }
+      if (roleLoading) {
+        return {
+          requirementMet: false,
+          requirementReason: 'Checking Discord role...'
+        };
+      }
+      const roleName = card.requirement_value?.role_name || 'the required role';
+      if (!hasDiscordRole) {
+        return {
+          requirementMet: false,
+          requirementReason: `Requires ${roleName} Discord role`
+        };
+      }
+      return {
+        requirementMet: true,
+        requirementReason: null
+      };
+    }
     if (card.requirement_type === 'nft_holder') {
       if (nftLoading) {
         return {
@@ -314,7 +348,7 @@ function RewardCardComponent({
       requirementMet: true,
       requirementReason: null
     };
-  }, [card.requirement_type, card.requirement_value, discordId, nftOwnership, nftLoading, nftMinAmount]);
+  }, [card.requirement_type, card.requirement_value, discordId, nftOwnership, nftLoading, nftMinAmount, hasDiscordRole, roleLoading]);
   const handleClaim = async () => {
     if (!walletAddress) {
       toast({
@@ -324,6 +358,38 @@ function RewardCardComponent({
       });
       return;
     }
+
+    // Verify Discord role on claim (real-time check)
+    if (card.requirement_type === 'discord_role' && discordId) {
+      setIsVerifyingRole(true);
+      try {
+        const roleId = card.requirement_value?.role_id;
+        const roleName = card.requirement_value?.role_name || 'required role';
+        
+        if (roleId) {
+          const roleCheck = await checkUserHasRole(discordId, roleId);
+          if (!roleCheck.hasRole) {
+            toast({
+              title: 'Role Verification Failed',
+              description: `You don't have the ${roleName} Discord role`,
+              variant: 'destructive'
+            });
+            setIsVerifyingRole(false);
+            return;
+          }
+        }
+      } catch (error) {
+        toast({
+          title: 'Verification Error',
+          description: 'Failed to verify Discord role. Please try again.',
+          variant: 'destructive'
+        });
+        setIsVerifyingRole(false);
+        return;
+      }
+      setIsVerifyingRole(false);
+    }
+
     try {
       const result = await claimReward.mutateAsync({
         cardId: card.id,
@@ -378,7 +444,9 @@ function RewardCardComponent({
         return null;
     }
   };
-  const canClaim = !isOnCooldown && requirementMet && !claimReward.isPending && !nftLoading;
+  const canClaim = !isOnCooldown && requirementMet && !claimReward.isPending && !nftLoading && !roleLoading && !isVerifyingRole;
+  const isLoading = nftLoading || roleLoading || isVerifyingRole || claimReward.isPending;
+  
   return <Card className={cn("relative overflow-hidden transition-all hover:border-lumio-primary/30 flex flex-col", !requirementMet && "opacity-60")}>
       {card.image_url && <div className="h-24 bg-gradient-to-r from-lumio-primary/20 to-lumio-secondary/20 flex items-center justify-center">
           <img src={card.image_url} alt={card.title} className="h-16 w-16 object-contain" />
@@ -424,12 +492,18 @@ function RewardCardComponent({
             <span>Checking NFT ownership...</span>
           </div>}
 
+        {/* Discord role check when loading */}
+        {card.requirement_type === 'discord_role' && roleLoading && <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            <span>Checking Discord role...</span>
+          </div>}
+
         {/* Spacer to push button to bottom */}
         <div className="flex-1" />
 
         <Button className={cn("w-full mt-auto pt-4", canClaim && "bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90")} onClick={handleClaim} disabled={!canClaim}>
-          {claimReward.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : nftLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : isOnCooldown ? <CheckCircle2 className="w-4 h-4 mr-2" /> : !requirementMet ? <Lock className="w-4 h-4 mr-2" /> : null}
-          {nftLoading ? 'Checking...' : isOnCooldown ? 'Claimed' : card.button_text || 'Claim'}
+          {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : isOnCooldown ? <CheckCircle2 className="w-4 h-4 mr-2" /> : !requirementMet ? <Lock className="w-4 h-4 mr-2" /> : null}
+          {isVerifyingRole ? 'Verifying Role...' : claimReward.isPending ? 'Claiming...' : nftLoading ? 'Checking NFT...' : roleLoading ? 'Checking Role...' : isOnCooldown ? 'Claimed' : card.button_text || 'Claim'}
         </Button>
       </CardContent>
     </Card>;
