@@ -5,7 +5,16 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DragCarousel, DragCarouselItem } from "@/components/ui/drag-carousel";
 import { useMarketplaceLeaderboard } from "@/hooks/useMarketplaceAPI";
-import type { CollectionWithStats } from "@/hooks/useAllCollectionStats";
+
+// Define CollectionWithStats locally since useAllCollectionStats doesn't export it
+interface CollectionWithStats {
+  collection_address: string;
+  collection_name: string;
+  collection_image?: string;
+  floor_price?: number;
+  is_verified?: boolean;
+  collection_type?: 'lumio_factory' | 'external';
+}
 
 // Props interface - receives data from parent to avoid duplicate fetching
 interface FeaturedCarouselProps {

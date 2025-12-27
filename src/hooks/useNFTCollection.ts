@@ -111,8 +111,9 @@ export const useNFTCollection = (collectionAddress?: string) => {
                       data: log.data,
                       topics: log.topics,
                     });
-                    if (decoded.eventName === 'NFTMinted' && decoded.args) {
-                      tokenId = Number((decoded.args as any).tokenId);
+                    const decodedTyped = decoded as { eventName?: string; args?: { tokenId?: bigint } };
+                    if (decodedTyped.eventName === 'NFTMinted' && decodedTyped.args) {
+                      tokenId = Number(decodedTyped.args.tokenId);
                       break;
                     }
                   } catch (e) {

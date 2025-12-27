@@ -956,6 +956,81 @@ export type Database = {
         }
         Relationships: []
       }
+      lumio_doll_config: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_active: boolean
+          layer_color: string | null
+          layer_level: number
+          layer_name: string | null
+          lp_cost: number
+          reward_lp: number
+          success_rate: number
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean
+          layer_color?: string | null
+          layer_level: number
+          layer_name?: string | null
+          lp_cost: number
+          reward_lp: number
+          success_rate: number
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean
+          layer_color?: string | null
+          layer_level?: number
+          layer_name?: string | null
+          lp_cost?: number
+          reward_lp?: number
+          success_rate?: number
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      lumio_doll_games: {
+        Row: {
+          cashed_out: boolean
+          ended_at: string | null
+          final_layer: number
+          game_state: string
+          id: string
+          started_at: string | null
+          total_spent: number
+          total_won: number
+          wallet_address: string
+        }
+        Insert: {
+          cashed_out?: boolean
+          ended_at?: string | null
+          final_layer?: number
+          game_state?: string
+          id?: string
+          started_at?: string | null
+          total_spent?: number
+          total_won?: number
+          wallet_address: string
+        }
+        Update: {
+          cashed_out?: boolean
+          ended_at?: string | null
+          final_layer?: number
+          game_state?: string
+          id?: string
+          started_at?: string | null
+          total_spent?: number
+          total_won?: number
+          wallet_address?: string
+        }
+        Relationships: []
+      }
       marketplace_bids: {
         Row: {
           bid_amount: number
@@ -1758,14 +1833,84 @@ export type Database = {
         }
         Relationships: []
       }
+      reward_cards: {
+        Row: {
+          button_text: string
+          created_at: string | null
+          description: string | null
+          display_order: number
+          id: string
+          image_url: string | null
+          interval_type: string
+          interval_value: number
+          is_active: boolean
+          lp_amount: number
+          requirement_type: string
+          requirement_value: Json | null
+          section_id: string
+          title: string
+          total_claims: number
+          total_lp_distributed: number
+          updated_at: string | null
+        }
+        Insert: {
+          button_text?: string
+          created_at?: string | null
+          description?: string | null
+          display_order?: number
+          id?: string
+          image_url?: string | null
+          interval_type?: string
+          interval_value?: number
+          is_active?: boolean
+          lp_amount?: number
+          requirement_type?: string
+          requirement_value?: Json | null
+          section_id: string
+          title: string
+          total_claims?: number
+          total_lp_distributed?: number
+          updated_at?: string | null
+        }
+        Update: {
+          button_text?: string
+          created_at?: string | null
+          description?: string | null
+          display_order?: number
+          id?: string
+          image_url?: string | null
+          interval_type?: string
+          interval_value?: number
+          is_active?: boolean
+          lp_amount?: number
+          requirement_type?: string
+          requirement_value?: Json | null
+          section_id?: string
+          title?: string
+          total_claims?: number
+          total_lp_distributed?: number
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reward_cards_section_id_fkey"
+            columns: ["section_id"]
+            isOneToOne: false
+            referencedRelation: "reward_sections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reward_claims: {
         Row: {
           bootcamp_amount: number
+          card_id: number
           claim_amount: number
           completed_at: string | null
           created_at: string
           engagement_amount: number
           id: string
+          next_claim_at: string | null
           notes: string | null
           requested_at: string
           reviewed_at: string | null
@@ -1778,11 +1923,13 @@ export type Database = {
         }
         Insert: {
           bootcamp_amount?: number
+          card_id: number
           claim_amount?: number
           completed_at?: string | null
           created_at?: string
           engagement_amount?: number
           id?: string
+          next_claim_at?: string | null
           notes?: string | null
           requested_at?: string
           reviewed_at?: string | null
@@ -1795,11 +1942,13 @@ export type Database = {
         }
         Update: {
           bootcamp_amount?: number
+          card_id?: number
           claim_amount?: number
           completed_at?: string | null
           created_at?: string
           engagement_amount?: number
           id?: string
+          next_claim_at?: string | null
           notes?: string | null
           requested_at?: string
           reviewed_at?: string | null
@@ -1809,6 +1958,45 @@ export type Database = {
           transaction_hash?: string | null
           updated_at?: string
           user_wallet?: string
+        }
+        Relationships: []
+      }
+      reward_sections: {
+        Row: {
+          badge_text: string | null
+          created_at: string | null
+          description: string | null
+          display_order: number
+          icon: string
+          id: string
+          is_active: boolean
+          slug: string
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          badge_text?: string | null
+          created_at?: string | null
+          description?: string | null
+          display_order?: number
+          icon?: string
+          id?: string
+          is_active?: boolean
+          slug: string
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          badge_text?: string | null
+          created_at?: string | null
+          description?: string | null
+          display_order?: number
+          icon?: string
+          id?: string
+          is_active?: boolean
+          slug?: string
+          title?: string
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -2638,6 +2826,14 @@ export type Database = {
         Args: { user_row: Database["public"]["Tables"]["users"]["Row"] }
         Returns: boolean
       }
+      check_reward_eligibility: {
+        Args: {
+          p_card_id: string
+          p_discord_id?: string
+          p_wallet_address: string
+        }
+        Returns: Json
+      }
       claim_badge_lp: {
         Args: { p_tier_name: string; p_user_address: string }
         Returns: {
@@ -2931,6 +3127,7 @@ export type Database = {
           total_minted: number
         }[]
       }
+      get_reward_sections_with_cards: { Args: never; Returns: Json }
       get_safe_user_profile: {
         Args: { target_user_id: string; viewer_wallet?: string }
         Returns: Json
@@ -3215,6 +3412,14 @@ export type Database = {
           merge_details: string
           removed_user_ids: string[]
         }[]
+      }
+      process_reward_claim: {
+        Args: {
+          p_card_id: string
+          p_discord_id?: string
+          p_wallet_address: string
+        }
+        Returns: Json
       }
       recalculate_all_user_stats: {
         Args: never
