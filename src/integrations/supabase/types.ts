@@ -1904,7 +1904,7 @@ export type Database = {
       reward_claims: {
         Row: {
           bootcamp_amount: number
-          card_id: number
+          card_id: string
           claim_amount: number
           completed_at: string | null
           created_at: string
@@ -1923,7 +1923,7 @@ export type Database = {
         }
         Insert: {
           bootcamp_amount?: number
-          card_id: number
+          card_id: string
           claim_amount?: number
           completed_at?: string | null
           created_at?: string
@@ -1942,7 +1942,7 @@ export type Database = {
         }
         Update: {
           bootcamp_amount?: number
-          card_id?: number
+          card_id?: string
           claim_amount?: number
           completed_at?: string | null
           created_at?: string
@@ -1959,7 +1959,15 @@ export type Database = {
           updated_at?: string
           user_wallet?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "reward_claims_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: true
+            referencedRelation: "reward_cards"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       reward_sections: {
         Row: {
