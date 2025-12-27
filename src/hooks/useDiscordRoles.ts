@@ -17,7 +17,7 @@ export interface DiscordRole {
  * Fetch Discord roles for the LUMIO server
  */
 async function fetchDiscordRoles(): Promise<DiscordRole[]> {
-  const response = await fetch(`${DISCORD_API_BASE}/api/discord/roles/${LUMIO_GUILD_ID}`);
+  const response = await fetch(`${DISCORD_API_BASE}/api/guilds/${LUMIO_GUILD_ID}/roles`);
   
   if (!response.ok) {
     throw new Error('Failed to fetch Discord roles');
