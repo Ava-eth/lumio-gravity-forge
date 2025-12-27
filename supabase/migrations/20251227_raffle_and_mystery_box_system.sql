@@ -133,6 +133,10 @@ CREATE INDEX IF NOT EXISTS idx_raffle_entries_wallet ON public.raffle_entries(us
 CREATE INDEX IF NOT EXISTS idx_raffle_entries_raffle ON public.raffle_entries(raffle_id);
 CREATE INDEX IF NOT EXISTS idx_raffle_winners_wallet ON public.raffle_winners(winner_wallet);
 
+-- Drop old RPC functions if they exist (for clean migration)
+DROP FUNCTION IF EXISTS public.sync_user_raffle_tickets(UUID, TEXT);
+DROP FUNCTION IF EXISTS public.end_raffle_and_pick_winner(UUID);
+
 -- RPC: Sync user's raffle tickets from NFT ownership (frontend provides count from Gravity Explorer)
 CREATE OR REPLACE FUNCTION public.sync_user_raffle_tickets(
   p_raffle_id UUID,
