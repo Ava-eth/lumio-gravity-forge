@@ -118,9 +118,9 @@ export function useClaimEligibility(cardId: string | null, walletAddress: string
       try {
         const { data, error } = await (supabase as any)
           .rpc('check_reward_eligibility', {
-            p_card_id: cardId,
-            p_wallet_address: walletAddress,
-            p_discord_id: discordId,
+            p_card_id: cardId as string,
+            p_wallet_address: walletAddress as string,
+            p_discord_id: discordId || null,
           });
         
         if (error) throw error;
@@ -151,9 +151,9 @@ export function useClaimReward() {
     }) => {
       const { data, error } = await (supabase as any)
         .rpc('process_reward_claim', {
-          p_card_id: cardId,
-          p_wallet_address: walletAddress,
-          p_discord_id: discordId,
+          p_card_id: cardId as string,
+          p_wallet_address: walletAddress as string,
+          p_discord_id: discordId || null,
         });
       
       if (error) throw error;
