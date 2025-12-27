@@ -45,7 +45,8 @@ import {
   Star,
   Zap,
   Database,
-  Ticket
+  Ticket,
+  Package
 } from 'lucide-react';
 import { AboutUsEditorNew } from '@/components/admin/AboutUsEditorNew';
 import { LiveMintSpotlightManager } from '@/components/admin/LiveMintSpotlightManager';
@@ -55,6 +56,7 @@ import { CollectionsPriorityManager } from '@/components/admin/CollectionsPriori
 import { HomepagePriorityManager } from '@/components/admin/HomepagePriorityManager';
 import { AdminNFTClaims } from '@/components/admin/AdminNFTClaims';
 import { AdminRaffleManager } from '@/components/admin/AdminRaffleManager';
+import { AdminMysteryBoxManager } from '@/components/admin/AdminMysteryBoxManager';
 import { AdminRewardsManager } from '@/components/admin/AdminRewardsManager';
 
 type AdminView = 
@@ -83,6 +85,7 @@ type AdminView =
   | 'external-collections'
   | 'tokens'
   | 'raffle'
+  | 'mystery-boxes'
   | 'rewards'
   | 'about'
   | 'settings';
@@ -165,6 +168,7 @@ export default function Admin() {
     { id: 'external-collections' as AdminView, label: 'External Collections', icon: Database },
     { id: 'tokens' as AdminView, label: 'ERC20 Tokens', icon: Coins },
     { id: 'raffle' as AdminView, label: 'Golden Ticket Raffle', icon: Ticket },
+    { id: 'mystery-boxes' as AdminView, label: 'Mystery Boxes', icon: Package },
     { id: 'rewards' as AdminView, label: 'Rewards Manager', icon: Coins },
     { id: 'about' as AdminView, label: 'About Us', icon: BookOpen },
     { id: 'contracts' as AdminView, label: 'Contracts', icon: Code },
@@ -387,6 +391,18 @@ export default function Admin() {
               </p>
             </div>
             <AdminRaffleManager />
+          </div>
+        );
+      case 'mystery-boxes':
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">Mystery Box Management</h2>
+              <p className="text-muted-foreground mt-1">
+                Create mystery boxes, configure items, and manage drop rates
+              </p>
+            </div>
+            <AdminMysteryBoxManager />
           </div>
         );
       case 'rewards':

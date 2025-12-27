@@ -43,17 +43,27 @@ import { cn } from '@/lib/utils';
 
 interface Raffle {
   id: string;
-  name: string;
+  title: string;
   description: string;
-  lp_cost: number;
-  max_entries_per_user: number;
-  total_entries: number;
   prize_description: string;
-  prize_image?: string;
+  banner_image_url?: string;
+  prize_image_url?: string;
+  ticket_image_url?: string;
   start_date: string;
   end_date: string;
-  is_active: boolean;
-  winners_count: number;
+  ticket_collection_address: string;
+  ticket_collection_name?: string;
+  ticket_mint_price?: number;
+  total_tickets_minted?: number;
+  prize_pool?: number;
+  mint_link?: string;
+  galxe_quest_link?: string;
+  discord_link?: string;
+  twitter_link?: string;
+  status: string;
+  is_featured: boolean;
+  total_entries: number;
+  unique_participants: number;
   created_at: string;
 }
 
@@ -68,22 +78,31 @@ interface RaffleEntry {
 interface RaffleWinner {
   id: string;
   raffle_id: string;
-  user_wallet: string;
-  prize_claimed: boolean;
-  selected_at: string;
+  winner_name: string;
+  winner_wallet?: string;
+  ticket_count: number;
+  prize_share?: number;
+  won_at: string;
 }
 
 const defaultRaffleForm = {
-  name: '',
+  title: '',
   description: '',
-  lp_cost: 100,
-  max_entries_per_user: 10,
   prize_description: '',
-  prize_image: '',
+  banner_image_url: '',
+  prize_image_url: '',
+  ticket_image_url: '',
+  ticket_collection_address: '',
+  ticket_collection_name: '',
+  ticket_mint_price: 0,
+  total_tickets_minted: 0,
+  mint_link: '',
+  galxe_quest_link: '',
+  discord_link: '',
+  twitter_link: '',
   start_date: '',
   end_date: '',
-  winners_count: 1,
-  is_active: true,
+  is_featured: false,
 };
 
 export function AdminRaffleManager() {

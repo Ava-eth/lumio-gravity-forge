@@ -14,6 +14,9 @@ export interface Raffle {
   winner_announcement_date: string | null;
   ticket_collection_address: string;
   ticket_collection_name: string | null;
+  ticket_mint_price: number | null;
+  total_tickets_minted: number | null;
+  prize_pool: number | null;
   ticket_image_url: string | null;
   mint_link: string | null;
   galxe_quest_link: string | null;
@@ -23,8 +26,8 @@ export interface Raffle {
   winner_wallet: string | null;
   winner_ticket_count: number | null;
   total_entries: number;
+  unique_participants: number;
   is_featured: boolean;
-  display_order: number;
   created_at: string;
   updated_at: string;
 }
@@ -42,13 +45,12 @@ export interface RaffleEntry {
 export interface RaffleWinner {
   id: string;
   raffle_id: string;
-  winner_wallet: string;
+  winner_name: string;
+  winner_wallet: string | null;
   ticket_count: number;
-  total_entries: number;
-  prize_description: string;
+  prize_share: number | null;
+  prize_description: string | null;
   won_at: string;
-  claimed: boolean;
-  claimed_at: string | null;
   raffles?: Raffle;
 }
 
@@ -159,16 +161,25 @@ export function useRaffleWinners(limit: number = 10) {
 // USER MUTATIONS
 // =====================================================
 
-// Sync user's ticket count
+// Sync user's ticket count (frontend provides NFT count from Gravity Explorer)
 export function useSyncRaffleTickets() {
   const queryClient = useQueryClient();
   
   return useMutation({
-    mutationFn: async ({ raffleId, walletAddress }: { raffleId: string; walletAddress: string }) => {
+    mutationFn: async ({ 
+      raffleId, 
+      walletAddress, 
+      ticketCount 
+    }: { 
+      raffleId: string; 
+      walletAddress: string;
+      ticketCount: number;
+    }) => {
       const { data, error } = await (supabase as any)
         .rpc('sync_user_raffle_tickets', {
           p_raffle_id: raffleId as string,
           p_wallet_address: walletAddress as string,
+          p_ticket_count: ticketCount as number,
         });
       
       if (error) throw error;

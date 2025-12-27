@@ -31,6 +31,9 @@ CREATE TABLE public.raffles (
   -- Ticket System (NFT-based)
   ticket_collection_address TEXT NOT NULL,
   ticket_collection_name TEXT,
+  ticket_mint_price DECIMAL(20, 8), -- Price per NFT in G tokens
+  total_tickets_minted INTEGER DEFAULT 0, -- Total NFTs minted in collection
+  prize_pool DECIMAL(20, 8) GENERATED ALWAYS AS (ticket_mint_price * total_tickets_minted) STORED,
   
   -- External Links
   mint_link TEXT,
@@ -72,10 +75,11 @@ CREATE TABLE public.raffle_winners (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   
   raffle_id UUID NOT NULL REFERENCES public.raffles(id) ON DELETE CASCADE,
-  winner_wallet TEXT NOT NULL,
-  ticket_count INTEGER NOT NULL,
-  total_entries INTEGER NOT NULL,
-  prize_description TEXT NOT NULL,
+  winner_wallet TEXT,
+  winner_name TEXT NOT NULL, -- Display name (e.g., Twitter handle, Discord name)
+  ticket_count INTEGER DEFAULT 0,
+  prize_share DECIMAL(20, 8), -- Their share of the prize pool
+  prize_description TEXT,
   won_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -87,36 +91,22 @@ CREATE INDEX IF NOT EXISTS idx_raffle_entries_wallet ON public.raffle_entries(us
 CREATE INDEX IF NOT EXISTS idx_raffle_entries_raffle ON public.raffle_entries(raffle_id);
 CREATE INDEX IF NOT EXISTS idx_raffle_winners_wallet ON public.raffle_winners(winner_wallet);
 
--- RPC: Sync user's raffle tickets from NFT ownership
+-- RPC: Sync user's raffle tickets from NFT ownership (frontend provides count from Gravity Explorer)
 CREATE OR REPLACE FUNCTION public.sync_user_raffle_tickets(
   p_raffle_id UUID,
-  p_wallet_address TEXT
+  p_wallet_address TEXT,
+  p_ticket_count INTEGER
 )
 RETURNS JSON
 LANGUAGE plpgsql
 SECURITY DEFINER
 AS $$
 DECLARE
-  v_ticket_collection TEXT;
-  v_ticket_count INTEGER := 0;
   v_result JSON;
 BEGIN
-  -- Get the ticket collection address
-  SELECT ticket_collection_address INTO v_ticket_collection
-  FROM public.raffles
-  WHERE id = p_raffle_id;
-  
-  IF v_ticket_collection IS NULL THEN
-    RETURN json_build_object('success', false, 'error', 'Raffle not found');
-  END IF;
-  
-  -- Note: In production, this would call Gravity Explorer API to get NFT balance
-  -- For now, return a placeholder that frontend will handle
-  -- Frontend should call Gravity Explorer API and then call this function with the count
-  
-  -- Upsert the entry
+  -- Upsert the entry with provided ticket count
   INSERT INTO public.raffle_entries (raffle_id, user_wallet, ticket_count, updated_at)
-  VALUES (p_raffle_id, p_wallet_address, v_ticket_count, NOW())
+  VALUES (p_raffle_id, p_wallet_address, p_ticket_count, NOW())
   ON CONFLICT (raffle_id, user_wallet)
   DO UPDATE SET 
     ticket_count = EXCLUDED.ticket_count,
@@ -167,76 +157,39 @@ BEGIN
 END;
 $$;
 
--- RPC: End raffle and pick winner (weighted random based on ticket count)
-CREATE OR REPLACE FUNCTION public.end_raffle_and_pick_winner(p_raffle_id UUID)
+-- RPC: Add winner to raffle (admin-managed)
+CREATE OR REPLACE FUNCTION public.add_raffle_winner(
+  p_raffle_id UUID,
+  p_winner_name TEXT,
+  p_winner_wallet TEXT DEFAULT NULL,
+  p_prize_share DECIMAL DEFAULT NULL
+)
 RETURNS JSON
 LANGUAGE plpgsql
 SECURITY DEFINER
 AS $$
 DECLARE
-  v_winner RECORD;
-  v_total_tickets INTEGER;
-  v_random_ticket INTEGER;
-  v_cumulative INTEGER := 0;
-  v_raffle RECORD;
+  v_winner_id UUID;
+  v_ticket_count INTEGER := 0;
 BEGIN
-  -- Get raffle info
-  SELECT * INTO v_raffle FROM public.raffles WHERE id = p_raffle_id;
-  
-  IF v_raffle IS NULL THEN
-    RETURN json_build_object('success', false, 'error', 'Raffle not found');
-  END IF;
-  
-  IF v_raffle.status = 'completed' THEN
-    RETURN json_build_object('success', false, 'error', 'Raffle already completed');
-  END IF;
-  
-  -- Get total tickets
-  SELECT COALESCE(SUM(ticket_count), 0) INTO v_total_tickets
-  FROM public.raffle_entries
-  WHERE raffle_id = p_raffle_id AND ticket_count > 0;
-  
-  IF v_total_tickets = 0 THEN
-    RETURN json_build_object('success', false, 'error', 'No entries in raffle');
-  END IF;
-  
-  -- Pick random ticket number
-  v_random_ticket := floor(random() * v_total_tickets)::INTEGER;
-  
-  -- Find winner using weighted random
-  FOR v_winner IN 
-    SELECT user_wallet, ticket_count
+  -- Get ticket count if wallet provided
+  IF p_winner_wallet IS NOT NULL THEN
+    SELECT COALESCE(ticket_count, 0) INTO v_ticket_count
     FROM public.raffle_entries
-    WHERE raffle_id = p_raffle_id AND ticket_count > 0
-    ORDER BY user_wallet
-  LOOP
-    v_cumulative := v_cumulative + v_winner.ticket_count;
-    IF v_cumulative > v_random_ticket THEN
-      EXIT;
-    END IF;
-  END LOOP;
+    WHERE raffle_id = p_raffle_id AND user_wallet = p_winner_wallet;
+  END IF;
   
-  -- Update raffle with winner
-  UPDATE public.raffles
-  SET 
-    winner_wallet = v_winner.user_wallet,
-    winner_ticket_count = v_winner.ticket_count,
-    winner_announcement_date = NOW(),
-    status = 'completed'
-  WHERE id = p_raffle_id;
-  
-  -- Record in winners table
+  -- Insert winner
   INSERT INTO public.raffle_winners (
-    raffle_id, winner_wallet, ticket_count, total_entries, prize_description
+    raffle_id, winner_name, winner_wallet, ticket_count, prize_share
   ) VALUES (
-    p_raffle_id, v_winner.user_wallet, v_winner.ticket_count, v_total_tickets, v_raffle.prize_description
-  );
+    p_raffle_id, p_winner_name, p_winner_wallet, v_ticket_count, p_prize_share
+  )
+  RETURNING id INTO v_winner_id;
   
   RETURN json_build_object(
     'success', true,
-    'winner_wallet', v_winner.user_wallet,
-    'ticket_count', v_winner.ticket_count,
-    'total_entries', v_total_tickets
+    'winner_id', v_winner_id
   );
 END;
 $$;
@@ -246,23 +199,23 @@ ALTER TABLE public.raffles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.raffle_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.raffle_winners ENABLE ROW LEVEL SECURITY;
 
--- Raffles: Public read, authenticated write
+-- Raffles: Public read only (admin writes via service role)
 CREATE POLICY "Raffles are viewable by everyone"
   ON public.raffles FOR SELECT
   USING (true);
 
-CREATE POLICY "Raffles are manageable by authenticated users"
-  ON public.raffles FOR ALL
-  USING (auth.role() = 'authenticated');
-
--- Raffle Entries: Users can view all, authenticated can modify
+-- Raffle Entries: Public read, users can manage their own entries via RPC functions
 CREATE POLICY "Raffle entries are viewable by everyone"
   ON public.raffle_entries FOR SELECT
   USING (true);
 
-CREATE POLICY "Raffle entries are manageable by authenticated users"
-  ON public.raffle_entries FOR ALL
-  USING (auth.role() = 'authenticated');
+CREATE POLICY "Users can insert their own raffle entries"
+  ON public.raffle_entries FOR INSERT
+  WITH CHECK (user_wallet = current_setting('request.jwt.claims', true)::json->>'wallet_address');
+
+CREATE POLICY "Users can update their own raffle entries"
+  ON public.raffle_entries FOR UPDATE
+  USING (user_wallet = current_setting('request.jwt.claims', true)::json->>'wallet_address');
 
 -- Raffle Winners: Public read
 CREATE POLICY "Raffle winners are viewable by everyone"
@@ -366,6 +319,19 @@ INSERT INTO public.mystery_boxes (name, description, lp_cost, theme_color, prior
   ('Celestial', 'Heavenly brilliance with epic chances', 2500, '#F0F8FF', 50),
   ('Radiant', 'Blinding splendor of legendary rewards', 5000, '#FFF5EE', 60)
 ON CONFLICT (name) DO NOTHING;
+
+-- =====================================================
+-- REWARD SECTIONS FOR NAVIGATION
+-- =====================================================
+
+-- Create reward sections for Mystery Boxes and Raffle
+INSERT INTO public.reward_sections (title, slug, description, icon) VALUES
+  ('Mystery Boxes', 'mystery-boxes', 'Purchase mystery boxes with LP for random rewards', 'Package'),
+  ('Raffle', 'raffle', 'Enter raffles with ticket NFTs for amazing prizes', 'Trophy')
+ON CONFLICT (slug) DO UPDATE SET
+  title = EXCLUDED.title,
+  description = EXCLUDED.description,
+  icon = EXCLUDED.icon;
 
 -- RPC: Purchase mystery box
 CREATE OR REPLACE FUNCTION public.purchase_mystery_box(
@@ -536,23 +502,15 @@ ALTER TABLE public.mystery_boxes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.mystery_box_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_mystery_boxes ENABLE ROW LEVEL SECURITY;
 
--- Mystery Boxes: Public read, authenticated write
+-- Mystery Boxes: Public read only (admin writes via service role)
 CREATE POLICY "Mystery boxes are viewable by everyone"
   ON public.mystery_boxes FOR SELECT
   USING (true);
 
-CREATE POLICY "Mystery boxes are manageable by authenticated users"
-  ON public.mystery_boxes FOR ALL
-  USING (auth.role() = 'authenticated');
-
--- Mystery Box Items: Public read, authenticated write
+-- Mystery Box Items: Public read only (admin writes via service role)
 CREATE POLICY "Mystery box items are viewable by everyone"
   ON public.mystery_box_items FOR SELECT
   USING (true);
-
-CREATE POLICY "Mystery box items are manageable by authenticated users"
-  ON public.mystery_box_items FOR ALL
-  USING (auth.role() = 'authenticated');
 
 -- User Mystery Boxes: Users can view and manage their own purchases
 CREATE POLICY "Users can view their own mystery box purchases"
@@ -586,7 +544,7 @@ GRANT ALL ON public.user_mystery_boxes TO authenticated;
 -- Grant execute on RPC functions
 GRANT EXECUTE ON FUNCTION public.sync_user_raffle_tickets TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_raffle_stats TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.end_raffle_and_pick_winner TO authenticated;
+GRANT EXECUTE ON FUNCTION public.add_raffle_winner TO authenticated;
 GRANT EXECUTE ON FUNCTION public.purchase_mystery_box TO authenticated;
 GRANT EXECUTE ON FUNCTION public.open_mystery_box TO authenticated;
 GRANT EXECUTE ON FUNCTION public.claim_mystery_box_reward TO authenticated;

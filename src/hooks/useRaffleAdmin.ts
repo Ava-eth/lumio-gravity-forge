@@ -87,14 +87,27 @@ export function useDeleteRaffle() {
   });
 }
 
-// End raffle and pick winner
-export function useEndRaffle() {
+// Add winner to raffle (admin-managed)
+export function useAddRaffleWinner() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (raffleId: string) => {
-      const { data, error } = await supabase.rpc('end_raffle_and_pick_winner', {
+    mutationFn: async ({
+      raffleId,
+      winnerName,
+      winnerWallet,
+      prizeShare,
+    }: {
+      raffleId: string;
+      winnerName: string;
+      winnerWallet?: string;
+      prizeShare?: number;
+    }) => {
+      const { data, error } = await supabase.rpc('add_raffle_winner', {
         p_raffle_id: raffleId as any,
+        p_winner_name: winnerName,
+        p_winner_wallet: winnerWallet || null,
+        p_prize_share: prizeShare || null,
       });
 
       if (error) throw error;
@@ -103,7 +116,7 @@ export function useEndRaffle() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'raffles'] });
       queryClient.invalidateQueries({ queryKey: ['raffle'] });
-      queryClient.invalidateQueries({ queryKey: ['raffle', 'winners'] });
+      queryClient.invalidateQueries({ queryKey: ['raffle-winners'] });
     },
   });
 }
