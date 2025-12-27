@@ -1906,10 +1906,13 @@ export type Database = {
           bootcamp_amount: number
           card_id: string
           claim_amount: number
+          claimed_at: string
           completed_at: string | null
           created_at: string
+          discord_id: string | null
           engagement_amount: number
           id: string
+          lp_awarded: number
           next_claim_at: string | null
           notes: string | null
           requested_at: string
@@ -1925,10 +1928,13 @@ export type Database = {
           bootcamp_amount?: number
           card_id: string
           claim_amount?: number
+          claimed_at?: string
           completed_at?: string | null
           created_at?: string
+          discord_id?: string | null
           engagement_amount?: number
           id?: string
+          lp_awarded?: number
           next_claim_at?: string | null
           notes?: string | null
           requested_at?: string
@@ -1944,10 +1950,13 @@ export type Database = {
           bootcamp_amount?: number
           card_id?: string
           claim_amount?: number
+          claimed_at?: string
           completed_at?: string | null
           created_at?: string
+          discord_id?: string | null
           engagement_amount?: number
           id?: string
+          lp_awarded?: number
           next_claim_at?: string | null
           notes?: string | null
           requested_at?: string
