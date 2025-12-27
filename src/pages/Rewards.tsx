@@ -477,7 +477,7 @@ function RewardCardComponent({
         )}
       </CardHeader>
       
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-3">
         <div className="flex flex-wrap gap-2">
           <Badge variant="outline" className="text-xs">
             {getIntervalLabel()}
@@ -499,7 +499,7 @@ function RewardCardComponent({
 
         {/* Requirement not met */}
         {!requirementMet && requirementReason && (
-          <Alert className="py-2">
+          <Alert className="py-2 border-lumio-primary/20">
             <Lock className="h-4 w-4" />
             <AlertDescription className="text-xs">
               {requirementReason}
@@ -517,7 +517,7 @@ function RewardCardComponent({
 
         <Button
           className={cn(
-            "w-full",
+            "w-full mt-2",
             canClaim && "bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90"
           )}
           onClick={handleClaim}
