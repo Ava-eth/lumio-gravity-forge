@@ -56,6 +56,13 @@ export interface UserMysteryBoxPurchase {
   item_id: string | null;
   item_snapshot: any;
   status: 'purchased' | 'opened' | 'claimed' | 'expired';
+  mystery_boxes?: { name: string; lp_cost: number; box_image_url?: string } | null;
+}
+  opened_at: string | null;
+  claimed_at: string | null;
+  item_id: string | null;
+  item_snapshot: any;
+  status: 'purchased' | 'opened' | 'claimed' | 'expired';
   mystery_boxes?: { name: string; lp_cost: number } | null;
 }
 
