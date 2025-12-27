@@ -626,7 +626,7 @@ function SectionDialog({
   });
 
   // Reset form when dialog opens/closes or section changes
-  useState(() => {
+  useEffect(() => {
     if (section) {
       setFormData({
         slug: section.slug,
@@ -648,7 +648,7 @@ function SectionDialog({
         is_active: true,
       });
     }
-  });
+  }, [section, open]);
 
   const handleSubmit = () => {
     onSave(formData);
@@ -786,7 +786,7 @@ function CardDialog({
   });
 
   // Reset form when dialog opens/closes or card changes
-  useState(() => {
+  useEffect(() => {
     if (card) {
       setFormData({
         section_id: card.section_id,
@@ -816,7 +816,7 @@ function CardDialog({
         display_order: 0,
       });
     }
-  });
+  }, [card, sectionId, open]);
 
   const handleSubmit = () => {
     onSave(formData);
