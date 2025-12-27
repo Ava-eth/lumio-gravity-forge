@@ -42,6 +42,7 @@ import { useLPMint } from '@/hooks/useLPMint';
 import { LPBalanceDisplay } from '@/components/rewards/LPBalanceDisplay';
 import { GoldenTicketRaffle } from '@/components/rewards/GoldenTicketRaffle';
 import { LPCollectionsGrid } from '@/components/rewards/LPCollectionsGrid';
+import { LumioDollGame } from '@/components/rewards/LumioDollGame';
 import { useToast } from '@/hooks/use-toast';
 
 // Icon mapping for dynamic icons
@@ -605,9 +606,6 @@ function OverviewSection() {
 
 // Lumio Doll Section (placeholder for now)
 function LumioDollSection({ walletAddress }: { walletAddress: string | null }) {
-  // Import the actual game component
-  const { LumioDollGame } = require('@/components/rewards/LumioDollGame');
-  
   return (
     <div className="space-y-6">
       <div>
