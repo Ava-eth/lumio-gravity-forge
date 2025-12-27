@@ -8,12 +8,14 @@ import { OPEN_MARKET_CONFIG } from '@/config/contracts';
 import { gravityChain } from '@/config/wagmi';
 import { supabase } from '@/integrations/supabase/client';
 
-// Helper to fetch NFT metadata from nft_metadata table or external sources
+const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
+
+// Helper to fetch NFT metadata from multiple sources for activity recording
 async function fetchNFTMetadataForActivity(
   collectionAddress: string,
   tokenId: string | number
 ): Promise<{ name: string | null; imageUrl: string | null }> {
-  // First try nft_metadata table (works for indexed external collections)
+  // 1. First try nft_metadata table (works for Lumio Factory collections)
   const { data: metadata } = await supabase
     .from('nft_metadata')
     .select('name, image_url')
@@ -25,7 +27,23 @@ async function fetchNFTMetadataForActivity(
     return { name: metadata.name, imageUrl: metadata.image_url };
   }
 
-  // Fallback: Try to get collection name at least
+  // 2. Try indexer API (works for external collections indexed in R2)
+  try {
+    const response = await fetch(`${INDEXER_BASE_URL}/nft/${collectionAddress.toLowerCase()}/${tokenId}`);
+    if (response.ok) {
+      const data = await response.json();
+      if (data?.name || data?.image) {
+        return { 
+          name: data.name || `NFT #${tokenId}`, 
+          imageUrl: data.image || data.image_url || null 
+        };
+      }
+    }
+  } catch (e) {
+    // Indexer failed, continue to fallbacks
+  }
+
+  // 3. Fallback: Try to get collection name at least
   const { data: collection } = await supabase
     .from('external_collections')
     .select('name')
