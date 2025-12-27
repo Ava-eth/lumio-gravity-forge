@@ -56,6 +56,22 @@ CREATE TABLE public.raffles (
   CONSTRAINT valid_dates CHECK (end_date > start_date)
 );
 
+-- Add new columns if they don't exist (for existing raffles table)
+DO $$ 
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns 
+    WHERE table_schema = 'public' 
+    AND table_name = 'raffles' 
+    AND column_name = 'ticket_mint_price'
+  ) THEN
+    ALTER TABLE public.raffles 
+    ADD COLUMN ticket_mint_price DECIMAL(20, 8),
+    ADD COLUMN total_tickets_minted INTEGER DEFAULT 0,
+    ADD COLUMN prize_pool DECIMAL(20, 8) GENERATED ALWAYS AS (ticket_mint_price * total_tickets_minted) STORED;
+  END IF;
+END $$;
+
 -- Raffle Entries (tracks user participation via NFT ownership)
 CREATE TABLE public.raffle_entries (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -82,6 +98,22 @@ CREATE TABLE public.raffle_winners (
   prize_description TEXT,
   won_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Add new winner columns if they don't exist (for existing raffle_winners table)
+DO $$ 
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns 
+    WHERE table_schema = 'public' 
+    AND table_name = 'raffle_winners' 
+    AND column_name = 'winner_name'
+  ) THEN
+    ALTER TABLE public.raffle_winners 
+    ADD COLUMN winner_name TEXT,
+    ADD COLUMN prize_share DECIMAL(20, 8),
+    ALTER COLUMN winner_wallet DROP NOT NULL;
+  END IF;
+END $$;
 
 -- Indexes for Raffle System
 CREATE INDEX IF NOT EXISTS idx_raffles_status ON public.raffles(status);
@@ -278,7 +310,7 @@ CREATE TABLE public.mystery_box_items (
 );
 
 -- User Mystery Box Purchases
-CREATE TABLE public.user_mystery_boxes (
+CREATE TABLE IF NOT EXISTS public.user_mystery_boxes (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -303,6 +335,20 @@ CREATE TABLE public.user_mystery_boxes (
   -- Cooldown (minutes between purchase and opening)
   cooldown_minutes INTEGER NOT NULL DEFAULT 5
 );
+
+-- Add cooldown_minutes column if it doesn't exist (for existing tables)
+DO $$ 
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns 
+    WHERE table_schema = 'public' 
+    AND table_name = 'user_mystery_boxes' 
+    AND column_name = 'cooldown_minutes'
+  ) THEN
+    ALTER TABLE public.user_mystery_boxes 
+    ADD COLUMN cooldown_minutes INTEGER NOT NULL DEFAULT 5;
+  END IF;
+END $$;
 
 -- Indexes for Mystery Box System
 CREATE INDEX IF NOT EXISTS idx_mystery_boxes_active ON public.mystery_boxes(is_active) WHERE is_active = true;

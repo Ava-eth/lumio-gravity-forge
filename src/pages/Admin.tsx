@@ -55,7 +55,7 @@ import { CreatorPriorityManager } from '@/components/admin/CreatorPriorityManage
 import { CollectionsPriorityManager } from '@/components/admin/CollectionsPriorityManager';
 import { HomepagePriorityManager } from '@/components/admin/HomepagePriorityManager';
 import { AdminNFTClaims } from '@/components/admin/AdminNFTClaims';
-import { AdminRaffleManager } from '@/components/admin/AdminRaffleManager';
+import { AdminRaffleManagerNew } from '@/components/admin/AdminRaffleManagerNew';
 import { AdminMysteryBoxManager } from '@/components/admin/AdminMysteryBoxManager';
 import { AdminRewardsManager } from '@/components/admin/AdminRewardsManager';
 
@@ -387,10 +387,10 @@ export default function Admin() {
             <div>
               <h2 className="text-3xl font-bold">Golden Ticket Raffle</h2>
               <p className="text-muted-foreground mt-1">
-                Create and manage LP-based raffles for Golden Ticket prizes
+                NFT ticket-based raffles with prize pool calculation
               </p>
             </div>
-            <AdminRaffleManager />
+            <AdminRaffleManagerNew />
           </div>
         );
       case 'mystery-boxes':
