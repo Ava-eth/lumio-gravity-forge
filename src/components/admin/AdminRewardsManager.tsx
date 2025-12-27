@@ -556,7 +556,7 @@ export function AdminRewardsManager() {
                       {claimStats?.recentClaims?.slice(0, 10).map((claim: any) => (
                         <TableRow key={claim.id}>
                           <TableCell className="font-mono text-xs">
-                            {claim.wallet_address.slice(0, 8)}...{claim.wallet_address.slice(-6)}
+                            {(claim.user_wallet ?? "").slice(0, 8)}...{(claim.user_wallet ?? "").slice(-6)}
                           </TableCell>
                           <TableCell>{claim.reward_cards?.title || 'Unknown'}</TableCell>
                           <TableCell>
