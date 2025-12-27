@@ -335,7 +335,7 @@ function RewardCardComponent({
       }
       return {
         requirementMet: true,
-        requirementReason: null
+        requirementReason: `✓ You have the ${roleName} role`
       };
     }
     if (card.requirement_type === 'nft_holder') {
@@ -354,7 +354,7 @@ function RewardCardComponent({
       }
       return {
         requirementMet: true,
-        requirementReason: null
+        requirementReason: `✓ You own ${nftOwnership?.ownedCount || nftMinAmount} ${collectionName} NFT${(nftOwnership?.ownedCount || nftMinAmount) > 1 ? 's' : ''}`
       };
     }
     // Other requirements are checked server-side
@@ -497,10 +497,10 @@ function RewardCardComponent({
             <span>Next claim in {timeLeft}</span>
           </div>}
 
-        {/* Requirement not met */}
-        {!requirementMet && requirementReason && <Alert className="py-2 border-lumio-primary/20">
-            <Lock className="h-4 w-4" />
-            <AlertDescription className="text-xs">
+        {/* Requirement status */}
+        {requirementReason && <Alert className={cn("py-2", requirementMet ? "border-green-500/30 bg-green-500/10" : "border-lumio-primary/20")}>
+            {requirementMet ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Lock className="h-4 w-4" />}
+            <AlertDescription className={cn("text-xs", requirementMet && "text-green-400")}>
               {requirementReason}
             </AlertDescription>
           </Alert>}
