@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -12,20 +12,22 @@ import {
   ChevronRight, 
   XCircle,
   Sparkles,
-  Trophy
+  Trophy,
+  RefreshCw
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useLPMint } from '@/hooks/useLPMint';
 import { cn } from '@/lib/utils';
 import confetti from 'canvas-confetti';
+import { useLumioDollConfig, DollLayer } from '@/hooks/useLumioDoll';
 
-// Doll layer configuration
-const DOLL_LAYERS = [
-  { level: 1, lpCost: 10, successRate: 90, rewardLP: 15, color: 'from-amber-500/20 to-amber-600/20' },
-  { level: 2, lpCost: 20, successRate: 75, rewardLP: 40, color: 'from-gray-400/20 to-gray-500/20' },
-  { level: 3, lpCost: 50, successRate: 60, rewardLP: 100, color: 'from-yellow-400/20 to-yellow-500/20' },
-  { level: 4, lpCost: 100, successRate: 45, rewardLP: 250, color: 'from-purple-500/20 to-purple-600/20' },
-  { level: 5, lpCost: 200, successRate: 30, rewardLP: 1000, color: 'from-lumio-primary/20 to-lumio-secondary/20' },
+// Fallback doll layer configuration (used if DB is unavailable)
+const DEFAULT_DOLL_LAYERS = [
+  { layer_level: 1, lp_cost: 10, success_rate: 90, reward_lp: 15, layer_color: 'from-amber-500/20 to-amber-600/20', layer_name: 'Bronze' },
+  { layer_level: 2, lp_cost: 20, success_rate: 75, reward_lp: 40, layer_color: 'from-gray-400/20 to-gray-500/20', layer_name: 'Silver' },
+  { layer_level: 3, lp_cost: 50, success_rate: 60, reward_lp: 100, layer_color: 'from-yellow-400/20 to-yellow-500/20', layer_name: 'Gold' },
+  { layer_level: 4, lp_cost: 100, success_rate: 45, reward_lp: 250, layer_color: 'from-purple-500/20 to-purple-600/20', layer_name: 'Diamond' },
+  { layer_level: 5, lp_cost: 200, success_rate: 30, reward_lp: 1000, layer_color: 'from-lumio-primary/20 to-lumio-secondary/20', layer_name: 'Legendary' },
 ];
 
 interface LumioDollGameProps {
@@ -44,6 +46,22 @@ export function LumioDollGame({ walletAddress }: LumioDollGameProps) {
   const [animatingLayer, setAnimatingLayer] = useState<number | null>(null);
   
   const { lpBalance, isLoadingBalance, fetchLPBalance, checkSufficientBalance } = useLPMint();
+  const { data: dbLayers, isLoading: isLoadingConfig, refetch: refetchConfig } = useLumioDollConfig();
+
+  // Use database layers if available, otherwise fall back to defaults
+  const dollLayers = useMemo(() => {
+    if (dbLayers && dbLayers.length > 0) {
+      return dbLayers.map(layer => ({
+        layer_level: layer.layer_level,
+        lp_cost: layer.lp_cost,
+        success_rate: layer.success_rate,
+        reward_lp: layer.reward_lp,
+        layer_color: layer.layer_color || DEFAULT_DOLL_LAYERS[layer.layer_level - 1]?.layer_color || 'from-gray-500/20 to-gray-600/20',
+        layer_name: layer.layer_name || `Layer ${layer.layer_level}`,
+      }));
+    }
+    return DEFAULT_DOLL_LAYERS;
+  }, [dbLayers]);
 
   useEffect(() => {
     if (walletAddress) {
@@ -76,11 +94,11 @@ export function LumioDollGame({ walletAddress }: LumioDollGameProps) {
   const attemptLayer = useCallback(async (layerIndex: number) => {
     if (!walletAddress || isProcessing) return;
     
-    const layer = DOLL_LAYERS[layerIndex];
-    if (!checkSufficientBalance(layer.lpCost)) {
+    const layer = dollLayers[layerIndex];
+    if (!checkSufficientBalance(layer.lp_cost)) {
       toast({
         title: 'Insufficient LP',
-        description: `You need ${layer.lpCost} LP to attempt this layer`,
+        description: `You need ${layer.lp_cost} LP to attempt this layer`,
         variant: 'destructive',
       });
       return;
@@ -95,21 +113,21 @@ export function LumioDollGame({ walletAddress }: LumioDollGameProps) {
       await new Promise(resolve => setTimeout(resolve, 2000)); // Suspense delay
       
       const randomValue = Math.random() * 100;
-      const success = randomValue <= layer.successRate;
+      const success = randomValue <= layer.success_rate;
       
-      setTotalSpent(prev => prev + layer.lpCost);
+      setTotalSpent(prev => prev + layer.lp_cost);
       
       if (success) {
-        setAccumulatedReward(prev => prev + layer.rewardLP);
+        setAccumulatedReward(prev => prev + layer.reward_lp);
         setCurrentLayer(layerIndex + 1);
         setGameState('playing');
         
-        if (layerIndex === DOLL_LAYERS.length - 1) {
+        if (layerIndex === dollLayers.length - 1) {
           // Won the final layer!
           setGameState('won');
           toast({
             title: '🎉 LEGENDARY WIN!',
-            description: `You conquered all 5 layers and won ${layer.rewardLP} LP!`,
+            description: `You conquered all ${dollLayers.length} layers and won ${layer.reward_lp} LP!`,
           });
           // Big confetti celebration
           confetti({
@@ -120,7 +138,7 @@ export function LumioDollGame({ walletAddress }: LumioDollGameProps) {
         } else {
           toast({
             title: '✨ Layer Unlocked!',
-            description: `You won ${layer.rewardLP} LP! Total: ${accumulatedReward + layer.rewardLP} LP`,
+            description: `You won ${layer.reward_lp} LP! Total: ${accumulatedReward + layer.reward_lp} LP`,
           });
         }
       } else {
@@ -142,7 +160,7 @@ export function LumioDollGame({ walletAddress }: LumioDollGameProps) {
       setIsProcessing(false);
       setAnimatingLayer(null);
     }
-  }, [walletAddress, isProcessing, checkSufficientBalance, accumulatedReward, toast]);
+  }, [walletAddress, isProcessing, checkSufficientBalance, accumulatedReward, toast, dollLayers]);
 
   const startGame = useCallback(() => {
     resetGame();
@@ -227,64 +245,71 @@ export function LumioDollGame({ walletAddress }: LumioDollGameProps) {
         {/* Layer Display */}
         {(gameState === 'idle' || gameState === 'playing') && (
           <div className="space-y-3">
-            {DOLL_LAYERS.map((layer, index) => {
-              const isUnlocked = index < currentLayer;
-              const isCurrent = index === currentLayer;
-              const isLocked = index > currentLayer;
-              const isAnimating = animatingLayer === index;
+            {isLoadingConfig ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-6 h-6 animate-spin text-lumio-primary mr-2" />
+                <span>Loading game configuration...</span>
+              </div>
+            ) : (
+              dollLayers.map((layer, index) => {
+                const isUnlocked = index < currentLayer;
+                const isCurrent = index === currentLayer;
+                const isLocked = index > currentLayer;
+                const isAnimating = animatingLayer === index;
 
-              return (
-                <div
-                  key={layer.level}
-                  className={cn(
-                    "relative p-4 rounded-lg border transition-all",
-                    isUnlocked && "bg-green-500/10 border-green-500/30",
-                    isCurrent && "bg-gradient-to-r border-lumio-primary/50",
-                    isCurrent && layer.color,
-                    isLocked && "bg-muted/20 border-border/30 opacity-50",
-                    isAnimating && "animate-pulse"
-                  )}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                      <div className={cn(
-                        "w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg",
-                        isUnlocked && "bg-green-500 text-white",
-                        isCurrent && "bg-lumio-primary text-white",
-                        isLocked && "bg-muted text-muted-foreground"
-                      )}>
-                        {isUnlocked ? <CheckCircle2 className="w-6 h-6" /> : layer.level}
+                return (
+                  <div
+                    key={layer.layer_level}
+                    className={cn(
+                      "relative p-4 rounded-lg border transition-all",
+                      isUnlocked && "bg-green-500/10 border-green-500/30",
+                      isCurrent && "bg-gradient-to-r border-lumio-primary/50",
+                      isCurrent && layer.layer_color,
+                      isLocked && "bg-muted/20 border-border/30 opacity-50",
+                      isAnimating && "animate-pulse"
+                    )}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <div className={cn(
+                          "w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg",
+                          isUnlocked && "bg-green-500 text-white",
+                          isCurrent && "bg-lumio-primary text-white",
+                          isLocked && "bg-muted text-muted-foreground"
+                        )}>
+                          {isUnlocked ? <CheckCircle2 className="w-6 h-6" /> : layer.layer_level}
+                        </div>
+                        <div>
+                          <div className="font-medium">{layer.layer_name || `Layer ${layer.layer_level}`}</div>
+                          <div className="text-sm text-muted-foreground">
+                            {layer.success_rate}% success rate
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <div className="font-medium">Layer {layer.level}</div>
-                        <div className="text-sm text-muted-foreground">
-                          {layer.successRate}% success rate
+                      
+                      <div className="flex items-center gap-4">
+                        <div className="text-right">
+                          <div className="text-sm text-muted-foreground">Cost</div>
+                          <div className="font-semibold">{layer.lp_cost} LP</div>
+                        </div>
+                        <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                        <div className="text-right">
+                          <div className="text-sm text-muted-foreground">Reward</div>
+                          <div className="font-semibold text-lumio-primary">{layer.reward_lp} LP</div>
                         </div>
                       </div>
                     </div>
                     
-                    <div className="flex items-center gap-4">
-                      <div className="text-right">
-                        <div className="text-sm text-muted-foreground">Cost</div>
-                        <div className="font-semibold">{layer.lpCost} LP</div>
-                      </div>
-                      <ChevronRight className="w-5 h-5 text-muted-foreground" />
-                      <div className="text-right">
-                        <div className="text-sm text-muted-foreground">Reward</div>
-                        <div className="font-semibold text-lumio-primary">{layer.rewardLP} LP</div>
-                      </div>
-                    </div>
+                    {isCurrent && (
+                      <Progress 
+                        value={layer.success_rate} 
+                        className="mt-3 h-2" 
+                      />
+                    )}
                   </div>
-                  
-                  {isCurrent && (
-                    <Progress 
-                      value={layer.successRate} 
-                      className="mt-3 h-2" 
-                    />
-                  )}
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         )}
 
@@ -293,14 +318,14 @@ export function LumioDollGame({ walletAddress }: LumioDollGameProps) {
           <Button 
             onClick={startGame}
             className="w-full h-14 text-lg font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90"
-            disabled={!checkSufficientBalance(DOLL_LAYERS[0].lpCost)}
+            disabled={isLoadingConfig || !dollLayers[0] || !checkSufficientBalance(dollLayers[0].lp_cost)}
           >
             <Gift className="w-5 h-5 mr-2" />
-            Start Game (10 LP)
+            Start Game ({dollLayers[0]?.lp_cost || 10} LP)
           </Button>
         )}
 
-        {gameState === 'playing' && currentLayer < DOLL_LAYERS.length && (
+        {gameState === 'playing' && currentLayer < dollLayers.length && (
           <div className="flex gap-4">
             {currentLayer > 0 && (
               <Button 
@@ -319,7 +344,7 @@ export function LumioDollGame({ walletAddress }: LumioDollGameProps) {
                 "flex-1 h-14 text-lg font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90",
                 currentLayer === 0 && "w-full"
               )}
-              disabled={isProcessing || !checkSufficientBalance(DOLL_LAYERS[currentLayer].lpCost)}
+              disabled={isProcessing || !dollLayers[currentLayer] || !checkSufficientBalance(dollLayers[currentLayer].lp_cost)}
             >
               {isProcessing ? (
                 <>
@@ -329,7 +354,7 @@ export function LumioDollGame({ walletAddress }: LumioDollGameProps) {
               ) : (
                 <>
                   <Gift className="w-5 h-5 mr-2" />
-                  Unlock Layer {currentLayer + 1} ({DOLL_LAYERS[currentLayer].lpCost} LP)
+                  Unlock {dollLayers[currentLayer]?.layer_name || `Layer ${currentLayer + 1}`} ({dollLayers[currentLayer]?.lp_cost} LP)
                 </>
               )}
             </Button>

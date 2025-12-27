@@ -55,6 +55,7 @@ import { CollectionsPriorityManager } from '@/components/admin/CollectionsPriori
 import { HomepagePriorityManager } from '@/components/admin/HomepagePriorityManager';
 import { AdminNFTClaims } from '@/components/admin/AdminNFTClaims';
 import { AdminRaffleManager } from '@/components/admin/AdminRaffleManager';
+import { AdminRewardsManager } from '@/components/admin/AdminRewardsManager';
 
 type AdminView = 
   | 'dashboard'
@@ -82,6 +83,7 @@ type AdminView =
   | 'external-collections'
   | 'tokens'
   | 'raffle'
+  | 'rewards'
   | 'about'
   | 'settings';
 
@@ -163,6 +165,7 @@ export default function Admin() {
     { id: 'external-collections' as AdminView, label: 'External Collections', icon: Database },
     { id: 'tokens' as AdminView, label: 'ERC20 Tokens', icon: Coins },
     { id: 'raffle' as AdminView, label: 'Golden Ticket Raffle', icon: Ticket },
+    { id: 'rewards' as AdminView, label: 'Rewards Manager', icon: Coins },
     { id: 'about' as AdminView, label: 'About Us', icon: BookOpen },
     { id: 'contracts' as AdminView, label: 'Contracts', icon: Code },
     { id: 'settings' as AdminView, label: 'Settings', icon: Settings },
@@ -386,6 +389,8 @@ export default function Admin() {
             <AdminRaffleManager />
           </div>
         );
+      case 'rewards':
+        return <AdminRewardsManager />;
       case 'about':
         return <AboutUsEditorNew />;
       case 'settings':

@@ -190,17 +190,17 @@ export function GoldenTicketRaffle() {
     }
 
     try {
-      // Deduct LP first
+      // Initiate LP purchase (no deduction yet)
       toast({
         title: "Processing...",
-        description: "Deducting LP from your balance...",
+        description: "Initiating LP purchase...",
       });
 
       await startPurchase(
         `raffle:${selectedRaffle.id}`,
         address,
         totalCost,
-        user.discord_id
+        `Raffle Entry: ${selectedRaffle.name}`
       );
 
       // Then enter the raffle
@@ -209,18 +209,18 @@ export function GoldenTicketRaffle() {
         entries: entryQuantity,
       });
 
-      // Confirm LP purchase
+      // Confirm LP purchase (this deducts LP)
       await confirmPurchase(`raffle-entry-${Date.now()}`);
       resetLPPurchase();
 
     } catch (error: any) {
       console.error('Raffle entry failed:', error);
       // Try to cancel LP purchase if entry failed
-      if (lpPurchaseStatus.purchaseId) {
+      if (lpPurchaseStatus.transactionId) {
         try {
-          await cancelPurchase();
+          await cancelPurchase('Raffle entry failed');
         } catch (cancelErr) {
-          console.error('Failed to refund LP:', cancelErr);
+          console.error('Failed to cancel LP purchase:', cancelErr);
         }
       }
       resetLPPurchase();

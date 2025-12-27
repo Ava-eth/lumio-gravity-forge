@@ -1,100 +1,98 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Navbar } from '@/components/layout/navbar';
 import { 
   Gift, 
   ShoppingBag, 
-  ShieldCheck, 
   Crown, 
-  HandMetal, 
   Users,
   Sparkles,
+  Gamepad2,
+  Ticket,
+  Handshake,
+  LayoutDashboard,
+  Star,
+  Trophy,
+  Medal,
+  Zap,
+  Heart,
+  Shield,
+  Gem,
   Package,
-  Gamepad2
+  Coins,
+  Wallet,
+  Award,
+  Loader2,
+  Clock,
+  CheckCircle2,
+  Lock,
+  AlertCircle,
+  ExternalLink
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { useWallet } from '@/hooks/useWallet';
-import { LPClaimCard } from '@/components/leaderboard/LPClaimCard';
+import { useRewardSections, useClaimReward, useUserCooldowns, RewardCard, RewardSection } from '@/hooks/useRewards';
+import { useLPMint } from '@/hooks/useLPMint';
 import { LPBalanceDisplay } from '@/components/rewards/LPBalanceDisplay';
-import { LPCollectionsGrid } from '@/components/rewards/LPCollectionsGrid';
-import { LumioDollGame } from '@/components/rewards/LumioDollGame';
 import { GoldenTicketRaffle } from '@/components/rewards/GoldenTicketRaffle';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { LPCollectionsGrid } from '@/components/rewards/LPCollectionsGrid';
+import { useToast } from '@/hooks/use-toast';
 
-type RewardSection = 
-  | 'lp-market'
-  | 'private-testers'
-  | 'og-reward'
-  | 'welcome-reward'
-  | 'ambassador';
-
-interface RewardMenuItem {
-  id: RewardSection;
-  title: string;
-  icon: React.ReactNode;
-  description: string;
-  badge?: string;
-  requirement?: string;
-}
+// Icon mapping for dynamic icons
+const ICON_MAP: Record<string, React.ReactNode> = {
+  Gift: <Gift className="w-5 h-5" />,
+  ShoppingBag: <ShoppingBag className="w-5 h-5" />,
+  Crown: <Crown className="w-5 h-5" />,
+  Users: <Users className="w-5 h-5" />,
+  Gamepad2: <Gamepad2 className="w-5 h-5" />,
+  Ticket: <Ticket className="w-5 h-5" />,
+  Handshake: <Handshake className="w-5 h-5" />,
+  Sparkles: <Sparkles className="w-5 h-5" />,
+  LayoutDashboard: <LayoutDashboard className="w-5 h-5" />,
+  Star: <Star className="w-5 h-5" />,
+  Trophy: <Trophy className="w-5 h-5" />,
+  Medal: <Medal className="w-5 h-5" />,
+  Zap: <Zap className="w-5 h-5" />,
+  Heart: <Heart className="w-5 h-5" />,
+  Shield: <Shield className="w-5 h-5" />,
+  Gem: <Gem className="w-5 h-5" />,
+  Package: <Package className="w-5 h-5" />,
+  Coins: <Coins className="w-5 h-5" />,
+  Wallet: <Wallet className="w-5 h-5" />,
+  Award: <Award className="w-5 h-5" />,
+};
 
 export default function Rewards() {
-  const [activeSection, setActiveSection] = useState<RewardSection>('lp-market');
-  const { user, address } = useWallet();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeSlug = searchParams.get('section') || 'overview';
+  const { user, address, isConnected } = useWallet();
+  const { toast } = useToast();
+  
+  // Fetch all sections with their cards
+  const { data: sections, isLoading: sectionsLoading } = useRewardSections();
+  const { data: cooldowns } = useUserCooldowns(address);
+  const { lpBalance, isLoadingBalance, fetchLPBalance } = useLPMint();
 
-  const menuItems: RewardMenuItem[] = [
-    {
-      id: 'lp-market',
-      title: 'LP Market',
-      icon: <ShoppingBag className="w-5 h-5" />,
-      description: 'Claim bonuses, mint NFTs, and more',
-      badge: 'New',
-    },
-    {
-      id: 'private-testers',
-      title: 'Private Testers',
-      icon: <ShieldCheck className="w-5 h-5" />,
-      description: 'Exclusive rewards for early testers',
-      requirement: 'Private Tester Badge',
-    },
-    {
-      id: 'og-reward',
-      title: 'OG Rewards',
-      icon: <Crown className="w-5 h-5" />,
-      description: 'Benefits for OG badge holders',
-      requirement: 'OG Badge Collection',
-    },
-    {
-      id: 'welcome-reward',
-      title: 'Welcome Reward',
-      icon: <HandMetal className="w-5 h-5" />,
-      description: 'First-time user rewards',
-      requirement: 'Welcome Oath NFT',
-    },
-    {
-      id: 'ambassador',
-      title: 'Ambassador',
-      icon: <Users className="w-5 h-5" />,
-      description: 'Community leader benefits',
-      requirement: 'Ambassador Badge',
-    },
-  ];
-
-  const renderContent = () => {
-    switch (activeSection) {
-      case 'lp-market':
-        return <LPMarketSection user={user} />;
-      case 'private-testers':
-        return <PrivateTestersSection />;
-      case 'og-reward':
-        return <OGRewardSection />;
-      case 'welcome-reward':
-        return <WelcomeRewardSection />;
-      case 'ambassador':
-        return <AmbassadorSection />;
-      default:
-        return <LPMarketSection user={user} />;
+  // Refresh LP balance on mount
+  useEffect(() => {
+    if (address) {
+      fetchLPBalance(address);
     }
+  }, [address, fetchLPBalance]);
+
+  // Find the active section
+  const activeSection = useMemo(() => {
+    return sections?.find(s => s.slug === activeSlug) || sections?.[0];
+  }, [sections, activeSlug]);
+
+  const handleSectionChange = (slug: string) => {
+    setSearchParams({ section: slug });
   };
 
   return (
@@ -109,56 +107,106 @@ export default function Rewards() {
       )}
       
       <div className="container mx-auto px-4 py-8">
+        {/* Header */}
+        <div className="mb-8">
+          <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
+            Rewards Hub
+          </h1>
+          <p className="text-muted-foreground">
+            Claim your rewards, play games, and earn LP tokens
+          </p>
+        </div>
+
         <div className="flex flex-col lg:flex-row gap-6">
           {/* Sidebar */}
           <aside className="lg:w-64 flex-shrink-0">
             <Card className="bg-card/50 backdrop-blur border-border/50 sticky top-24">
               <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <Gift className="w-5 h-5 text-lumio-primary" />
-                  Rewards Hub
-                </CardTitle>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <Gift className="w-5 h-5 text-lumio-primary" />
+                    Total LP
+                  </CardTitle>
+                  {isLoadingBalance ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Badge className="bg-lumio-primary/20 text-lumio-primary font-bold">
+                      {lpBalance?.balance || 0}
+                    </Badge>
+                  )}
+                </div>
               </CardHeader>
               <CardContent className="space-y-1">
-                {menuItems.map((item) => (
-                  <Button
-                    key={item.id}
-                    variant={activeSection === item.id ? 'secondary' : 'ghost'}
-                    className={cn(
-                      'w-full justify-start gap-3 h-auto py-3 px-3',
-                      activeSection === item.id
-                        ? 'bg-lumio-primary/10 text-lumio-primary border border-lumio-primary/20'
-                        : 'hover:bg-muted/50'
-                    )}
-                    onClick={() => setActiveSection(item.id)}
-                  >
-                    <div className="flex items-center gap-3 flex-1">
-                      {item.icon}
-                      <div className="flex flex-col items-start">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-sm">{item.title}</span>
-                          {item.badge && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-lumio-primary/20 text-lumio-primary">
-                              {item.badge}
-                            </span>
-                          )}
+                {sectionsLoading ? (
+                  <div className="space-y-2">
+                    {[1, 2, 3, 4, 5].map((i) => (
+                      <Skeleton key={i} className="h-10 w-full" />
+                    ))}
+                  </div>
+                ) : (
+                  sections?.map((section) => (
+                    <Button
+                      key={section.id}
+                      variant={activeSlug === section.slug ? 'secondary' : 'ghost'}
+                      className={cn(
+                        'w-full justify-start gap-3 h-auto py-3 px-3',
+                        activeSlug === section.slug
+                          ? 'bg-lumio-primary/10 text-lumio-primary border border-lumio-primary/20'
+                          : 'hover:bg-muted/50'
+                      )}
+                      onClick={() => handleSectionChange(section.slug)}
+                    >
+                      <div className="flex items-center gap-3 flex-1">
+                        <span className={cn(
+                          activeSlug === section.slug ? 'text-lumio-primary' : 'text-muted-foreground'
+                        )}>
+                          {ICON_MAP[section.icon] || <Gift className="w-5 h-5" />}
+                        </span>
+                        <div className="flex flex-col items-start">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-sm">{section.title}</span>
+                            {section.badge_text && (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-lumio-primary/20 text-lumio-primary">
+                                {section.badge_text}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        {item.requirement && (
-                          <span className="text-[10px] text-muted-foreground">
-                            {item.requirement}
-                          </span>
-                        )}
                       </div>
-                    </div>
-                  </Button>
-                ))}
+                    </Button>
+                  ))
+                )}
               </CardContent>
             </Card>
           </aside>
 
           {/* Main Content */}
           <main className="flex-1">
-            {renderContent()}
+            {sectionsLoading ? (
+              <div className="space-y-4">
+                <Skeleton className="h-8 w-64" />
+                <Skeleton className="h-4 w-96" />
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
+                  {[1, 2, 3, 4, 5, 6].map((i) => (
+                    <Skeleton key={i} className="h-48" />
+                  ))}
+                </div>
+              </div>
+            ) : activeSection ? (
+              <SectionContent 
+                section={activeSection} 
+                cooldowns={cooldowns || {}}
+                walletAddress={address}
+                discordId={user?.discord_id}
+                isConnected={isConnected}
+              />
+            ) : (
+              <Card className="p-8 text-center">
+                <Gift className="w-16 h-16 mx-auto mb-4 text-muted-foreground opacity-50" />
+                <h2 className="text-xl font-semibold mb-2">No Rewards Available</h2>
+                <p className="text-muted-foreground">Check back later for new rewards!</p>
+              </Card>
+            )}
           </main>
         </div>
       </div>
@@ -166,180 +214,457 @@ export default function Rewards() {
   );
 }
 
-// LP Market Section
-function LPMarketSection({ user }: { user: any }) {
+// Section Content Component
+function SectionContent({
+  section,
+  cooldowns,
+  walletAddress,
+  discordId,
+  isConnected,
+}: {
+  section: RewardSection;
+  cooldowns: Record<string, string>;
+  walletAddress: string | null;
+  discordId: string | null;
+  isConnected: boolean;
+}) {
+  // Special handling for specific sections
+  if (section.slug === 'overview') {
+    return <OverviewSection />;
+  }
+  
+  if (section.slug === 'lumio-doll') {
+    return <LumioDollSection walletAddress={walletAddress} />;
+  }
+  
+  if (section.slug === 'raffle') {
+    return <RaffleSection />;
+  }
+  
+  if (section.slug === 'lp-mint') {
+    return <LPMintSection />;
+  }
+
+  // Default: render cards grid
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold mb-2 flex items-center gap-3">
+          {ICON_MAP[section.icon] || <Gift className="w-8 h-8" />}
+          <span className="bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
+            {section.title}
+          </span>
+        </h1>
+        {section.description && (
+          <p className="text-muted-foreground">{section.description}</p>
+        )}
+      </div>
+
+      {!isConnected ? (
+        <Alert>
+          <Wallet className="h-4 w-4" />
+          <AlertDescription>
+            Connect your wallet to claim rewards
+          </AlertDescription>
+        </Alert>
+      ) : section.cards && section.cards.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {section.cards.map((card) => (
+            <RewardCardComponent
+              key={card.id}
+              card={card}
+              cooldownUntil={cooldowns[card.id]}
+              walletAddress={walletAddress}
+              discordId={discordId}
+            />
+          ))}
+        </div>
+      ) : (
+        <Card className="p-8 text-center">
+          <Gift className="w-12 h-12 mx-auto mb-4 text-muted-foreground opacity-50" />
+          <h3 className="text-lg font-semibold mb-2">No Rewards Yet</h3>
+          <p className="text-muted-foreground">Rewards for this section will be added soon!</p>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+// Reward Card Component
+function RewardCardComponent({
+  card,
+  cooldownUntil,
+  walletAddress,
+  discordId,
+}: {
+  card: RewardCard;
+  cooldownUntil?: string;
+  walletAddress: string | null;
+  discordId: string | null;
+}) {
+  const { toast } = useToast();
+  const claimReward = useClaimReward();
+  const [timeLeft, setTimeLeft] = useState<string | null>(null);
+
+  // Calculate cooldown
+  const isOnCooldown = useMemo(() => {
+    if (!cooldownUntil) return false;
+    return new Date(cooldownUntil) > new Date();
+  }, [cooldownUntil]);
+
+  // Update countdown timer
+  useEffect(() => {
+    if (!cooldownUntil) {
+      setTimeLeft(null);
+      return;
+    }
+
+    const updateTimer = () => {
+      const now = new Date().getTime();
+      const end = new Date(cooldownUntil).getTime();
+      const diff = end - now;
+
+      if (diff <= 0) {
+        setTimeLeft(null);
+        return;
+      }
+
+      const hours = Math.floor(diff / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+      if (hours > 0) {
+        setTimeLeft(`${hours}h ${minutes}m`);
+      } else if (minutes > 0) {
+        setTimeLeft(`${minutes}m ${seconds}s`);
+      } else {
+        setTimeLeft(`${seconds}s`);
+      }
+    };
+
+    updateTimer();
+    const interval = setInterval(updateTimer, 1000);
+    return () => clearInterval(interval);
+  }, [cooldownUntil]);
+
+  // Check requirements
+  const requirementMet = useMemo(() => {
+    if (card.requirement_type === 'none') return true;
+    if (card.requirement_type === 'discord_connected') return !!discordId;
+    // Other requirements are checked server-side
+    return true;
+  }, [card.requirement_type, discordId]);
+
+  const handleClaim = async () => {
+    if (!walletAddress) {
+      toast({ title: 'Connect Wallet', description: 'Please connect your wallet first', variant: 'destructive' });
+      return;
+    }
+
+    try {
+      const result = await claimReward.mutateAsync({
+        cardId: card.id,
+        walletAddress,
+        discordId,
+      });
+
+      if (result.success) {
+        toast({
+          title: '🎉 Reward Claimed!',
+          description: result.message || `+${result.lp_awarded} LP`,
+        });
+      } else {
+        toast({
+          title: 'Claim Failed',
+          description: result.reason || 'Unable to claim reward',
+          variant: 'destructive',
+        });
+      }
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to claim reward',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const getIntervalLabel = () => {
+    if (card.interval_type === 'once') return 'One-time';
+    if (card.interval_value === 1) return card.interval_type;
+    return `Every ${card.interval_value} ${card.interval_type}`;
+  };
+
+  const getRequirementLabel = () => {
+    switch (card.requirement_type) {
+      case 'discord_role':
+        return `Role: ${card.requirement_value?.role_name || 'Discord Role'}`;
+      case 'nft_holder':
+        return 'NFT Required';
+      case 'badge_holder':
+        return `Badge: ${card.requirement_value?.tier || 'Badge'}`;
+      case 'discord_connected':
+        return 'Discord Required';
+      case 'galxe_passport':
+        return 'Galxe Verified';
+      default:
+        return null;
+    }
+  };
+
+  const canClaim = !isOnCooldown && requirementMet && !claimReward.isPending;
+
+  return (
+    <Card className={cn(
+      "relative overflow-hidden transition-all hover:border-lumio-primary/30",
+      !requirementMet && "opacity-60"
+    )}>
+      {card.image_url && (
+        <div className="h-24 bg-gradient-to-r from-lumio-primary/20 to-lumio-secondary/20 flex items-center justify-center">
+          <img src={card.image_url} alt={card.title} className="h-16 w-16 object-contain" />
+        </div>
+      )}
+      
+      <CardHeader className="pb-2">
+        <div className="flex items-start justify-between">
+          <CardTitle className="text-lg">{card.title}</CardTitle>
+          <Badge className="bg-lumio-primary/20 text-lumio-primary font-bold">
+            +{card.lp_amount} LP
+          </Badge>
+        </div>
+        {card.description && (
+          <CardDescription className="text-sm">{card.description}</CardDescription>
+        )}
+      </CardHeader>
+      
+      <CardContent className="space-y-4">
+        <div className="flex flex-wrap gap-2">
+          <Badge variant="outline" className="text-xs">
+            {getIntervalLabel()}
+          </Badge>
+          {getRequirementLabel() && (
+            <Badge variant="secondary" className="text-xs">
+              {getRequirementLabel()}
+            </Badge>
+          )}
+        </div>
+
+        {/* Cooldown indicator */}
+        {isOnCooldown && timeLeft && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Clock className="w-4 h-4" />
+            <span>Next claim in {timeLeft}</span>
+          </div>
+        )}
+
+        {/* Requirement not met */}
+        {!requirementMet && (
+          <Alert className="py-2">
+            <Lock className="h-4 w-4" />
+            <AlertDescription className="text-xs">
+              {card.requirement_type === 'discord_connected' 
+                ? 'Connect Discord to claim'
+                : 'Requirement not met'}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <Button
+          className={cn(
+            "w-full",
+            canClaim && "bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90"
+          )}
+          onClick={handleClaim}
+          disabled={!canClaim}
+        >
+          {claimReward.isPending ? (
+            <Loader2 className="w-4 h-4 animate-spin mr-2" />
+          ) : isOnCooldown ? (
+            <CheckCircle2 className="w-4 h-4 mr-2" />
+          ) : !requirementMet ? (
+            <Lock className="w-4 h-4 mr-2" />
+          ) : null}
+          {isOnCooldown ? 'Claimed' : card.button_text || 'Claim'}
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+// Overview Section
+function OverviewSection() {
+  const { user, address } = useWallet();
+  const { lpBalance, isLoadingBalance } = useLPMint();
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold mb-2 bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
-          LP Market
+          Welcome to Rewards
         </h1>
         <p className="text-muted-foreground">
-          Use your LP to claim bonuses, mint NFTs, and unlock exclusive rewards
+          Your central hub for earning LP tokens and claiming rewards
         </p>
       </div>
 
       {/* LP Balance Card */}
-      <LPBalanceDisplay walletAddress={user?.wallet_address} />
+      <LPBalanceDisplay walletAddress={address} />
 
-      {/* LP Claim Card */}
-      <LPClaimCard
-        discordId={user?.discord_id || null}
-        discordUsername={user?.discord_username || null}
-        walletAddress={user?.wallet_address || null}
-      />
+      {/* Quick Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="bg-gradient-to-br from-lumio-primary/10 to-transparent border-lumio-primary/20">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-4">
+              <div className="p-3 rounded-full bg-lumio-primary/20">
+                <Coins className="w-6 h-6 text-lumio-primary" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Current Balance</p>
+                <p className="text-2xl font-bold">{isLoadingBalance ? '...' : lpBalance?.balance || 0} LP</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
-      {/* Golden Ticket Raffle - only loads on Rewards page now */}
+        <Card className="bg-gradient-to-br from-green-500/10 to-transparent border-green-500/20">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-4">
+              <div className="p-3 rounded-full bg-green-500/20">
+                <Trophy className="w-6 h-6 text-green-500" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Total Earned</p>
+                <p className="text-2xl font-bold">{isLoadingBalance ? '...' : lpBalance?.totalEarned || 0} LP</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-purple-500/10 to-transparent border-purple-500/20">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-4">
+              <div className="p-3 rounded-full bg-purple-500/20">
+                <Sparkles className="w-6 h-6 text-purple-500" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Total Spent</p>
+                <p className="text-2xl font-bold">{isLoadingBalance ? '...' : lpBalance?.totalSpent || 0} LP</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Getting Started */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Getting Started</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-start gap-4">
+            <div className="p-2 rounded-full bg-lumio-primary/20 text-lumio-primary">
+              <span className="font-bold">1</span>
+            </div>
+            <div>
+              <h4 className="font-medium">Connect Discord</h4>
+              <p className="text-sm text-muted-foreground">Link your Discord to unlock role-based rewards</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-4">
+            <div className="p-2 rounded-full bg-lumio-primary/20 text-lumio-primary">
+              <span className="font-bold">2</span>
+            </div>
+            <div>
+              <h4 className="font-medium">Claim Daily Rewards</h4>
+              <p className="text-sm text-muted-foreground">Visit LP Market to claim your daily bonuses</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-4">
+            <div className="p-2 rounded-full bg-lumio-primary/20 text-lumio-primary">
+              <span className="font-bold">3</span>
+            </div>
+            <div>
+              <h4 className="font-medium">Play Lumio Doll</h4>
+              <p className="text-sm text-muted-foreground">Risk LP for bigger rewards in the Russian doll game</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-4">
+            <div className="p-2 rounded-full bg-lumio-primary/20 text-lumio-primary">
+              <span className="font-bold">4</span>
+            </div>
+            <div>
+              <h4 className="font-medium">Mint with LP</h4>
+              <p className="text-sm text-muted-foreground">Use your LP to mint exclusive NFTs</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// Lumio Doll Section (placeholder for now)
+function LumioDollSection({ walletAddress }: { walletAddress: string | null }) {
+  // Import the actual game component
+  const { LumioDollGame } = require('@/components/rewards/LumioDollGame');
+  
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold mb-2 flex items-center gap-3">
+          <Gamepad2 className="w-8 h-8 text-lumio-primary" />
+          <span className="bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
+            Lumio Doll
+          </span>
+        </h1>
+        <p className="text-muted-foreground">
+          Russian doll style game - unlock layers for bigger rewards, but beware of losing it all!
+        </p>
+      </div>
+
+      <LumioDollGame walletAddress={walletAddress} />
+    </div>
+  );
+}
+
+// Raffle Section
+function RaffleSection() {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold mb-2 flex items-center gap-3">
+          <Ticket className="w-8 h-8 text-lumio-primary" />
+          <span className="bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
+            Raffle
+          </span>
+        </h1>
+        <p className="text-muted-foreground">
+          Use your LP to enter raffles and win exclusive prizes
+        </p>
+      </div>
+
       <GoldenTicketRaffle />
-
-      {/* Lumio Doll Game */}
-      <LumioDollGame walletAddress={user?.wallet_address || null} />
-
-      {/* LP-Enabled Collections */}
-      <div>
-        <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-          <Sparkles className="w-5 h-5 text-lumio-primary" />
-          Mint with LP
-        </h2>
-        <LPCollectionsGrid />
-      </div>
     </div>
   );
 }
 
-// Private Testers Section
-function PrivateTestersSection() {
+// LP Mint Section
+function LPMintSection() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold mb-2">Private Testers Reward</h1>
-        <p className="text-muted-foreground">
-          Exclusive rewards for users who participated in private testing
-        </p>
-      </div>
-
-      <Alert>
-        <ShieldCheck className="h-4 w-4" />
-        <AlertDescription>
-          This section is only accessible to users with the Private Tester badge.
-        </AlertDescription>
-      </Alert>
-
-      <Card className="bg-card/50 backdrop-blur border-border/50">
-        <CardHeader>
-          <CardTitle>Coming Soon</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground">
-            Rewards for private testers will be configured by administrators.
-          </p>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-// OG Reward Section
-function OGRewardSection() {
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold mb-2 flex items-center gap-2">
-          <Crown className="w-8 h-8 text-amber-500" />
-          OG Rewards
+        <h1 className="text-3xl font-bold mb-2 flex items-center gap-3">
+          <Sparkles className="w-8 h-8 text-lumio-primary" />
+          <span className="bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
+            LP Mint
+          </span>
         </h1>
         <p className="text-muted-foreground">
-          Exclusive benefits for OG badge collection holders
+          Use your LP tokens to mint exclusive NFTs
         </p>
       </div>
 
-      <Alert>
-        <Crown className="h-4 w-4 text-amber-500" />
-        <AlertDescription>
-          This section is only accessible to users holding the OG Badge collection.
-        </AlertDescription>
-      </Alert>
-
-      <Card className="bg-card/50 backdrop-blur border-border/50">
-        <CardHeader>
-          <CardTitle>Coming Soon</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground">
-            OG rewards will be configured by administrators.
-          </p>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-// Welcome Reward Section
-function WelcomeRewardSection() {
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold mb-2 flex items-center gap-2">
-          <HandMetal className="w-8 h-8 text-purple-500" />
-          Welcome Reward
-        </h1>
-        <p className="text-muted-foreground">
-          First-time user rewards for Welcome Oath NFT holders
-        </p>
-      </div>
-
-      <Alert>
-        <HandMetal className="h-4 w-4 text-purple-500" />
-        <AlertDescription>
-          This section is only accessible to users holding the Welcome Oath NFT.
-        </AlertDescription>
-      </Alert>
-
-      <Card className="bg-card/50 backdrop-blur border-border/50">
-        <CardHeader>
-          <CardTitle>Coming Soon</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground">
-            Welcome rewards will be configured by administrators.
-          </p>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-// Ambassador Section
-function AmbassadorSection() {
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold mb-2 flex items-center gap-2">
-          <Users className="w-8 h-8 text-cyan-500" />
-          Ambassador Rewards
-        </h1>
-        <p className="text-muted-foreground">
-          Special benefits for community leaders and ambassadors
-        </p>
-      </div>
-
-      <Alert>
-        <Users className="h-4 w-4 text-cyan-500" />
-        <AlertDescription>
-          This section is only accessible to users with the Ambassador badge.
-        </AlertDescription>
-      </Alert>
-
-      <Card className="bg-card/50 backdrop-blur border-border/50">
-        <CardHeader>
-          <CardTitle>Coming Soon</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground">
-            Ambassador rewards will be configured by administrators.
-          </p>
-        </CardContent>
-      </Card>
+      <LPCollectionsGrid />
     </div>
   );
 }

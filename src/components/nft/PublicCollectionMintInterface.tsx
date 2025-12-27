@@ -255,7 +255,7 @@ export function PublicCollectionMintInterface({
       });
       
       // Confirm LP purchase if this was an LP mint
-      if (lpPurchaseStatus.state === 'awaiting-tx' && lpPurchaseStatus.purchaseId) {
+      if (lpPurchaseStatus.state === 'awaiting-tx' && lpPurchaseStatus.transactionId) {
         console.log('🎫 Confirming LP purchase with tx hash:', hash);
         confirmPurchase(hash).then(() => {
           refetchLPBalance();
@@ -316,13 +316,13 @@ export function PublicCollectionMintInterface({
     }
 
     try {
-      // Step 1: Initiate LP purchase (deducts LP)
+      // Step 1: Initiate LP purchase (no LP deducted yet, two-phase commit)
       toast({
         title: "Initiating LP Mint...",
-        description: "Deducting LP from your balance...",
+        description: "Preparing your LP purchase...",
       });
 
-      await startPurchase(collectionAddress, address, totalLPCost, discordId);
+      await startPurchase(collectionAddress, address, totalLPCost, collectionName);
 
       // Step 2: Trigger the blockchain mint (price is 0 for LP-enabled collections)
       toast({
@@ -347,13 +347,13 @@ export function PublicCollectionMintInterface({
 
   // Cancel LP purchase if transaction fails
   useEffect(() => {
-    if (error && lpPurchaseStatus.state === 'awaiting-tx' && lpPurchaseStatus.purchaseId) {
-      console.log('❌ Transaction failed, cancelling LP purchase and refunding...');
-      cancelPurchase().then(() => {
+    if (error && lpPurchaseStatus.state === 'awaiting-tx' && lpPurchaseStatus.transactionId) {
+      console.log('❌ Transaction failed, cancelling LP purchase...');
+      cancelPurchase('Transaction failed').then(() => {
         refetchLPBalance();
         toast({
-          title: "LP Refunded",
-          description: "Your LP has been refunded due to the failed transaction.",
+          title: "LP Purchase Cancelled",
+          description: "Your LP was not deducted since the transaction failed.",
         });
         resetLPPurchase();
       }).catch((err) => {

@@ -72,15 +72,15 @@ export function LPBalanceDisplay({ walletAddress, className, compact = false }: 
               <div className="flex items-center gap-2 p-3 bg-green-500/10 rounded-lg">
                 <TrendingUp className="w-4 h-4 text-green-500" />
                 <div>
-                  <div className="text-xs text-muted-foreground">Total Earned</div>
-                  <div className="font-semibold text-green-500">{lpBalance?.totalEarned || 0} LP</div>
+                  <div className="text-xs text-muted-foreground">Campaigns</div>
+                  <div className="font-semibold text-green-500">{lpBalance?.campaignsCompleted || 0} completed</div>
                 </div>
               </div>
-              <div className="flex items-center gap-2 p-3 bg-red-500/10 rounded-lg">
-                <TrendingDown className="w-4 h-4 text-red-500" />
+              <div className="flex items-center gap-2 p-3 bg-purple-500/10 rounded-lg">
+                <Wallet className="w-4 h-4 text-purple-500" />
                 <div>
-                  <div className="text-xs text-muted-foreground">Total Spent</div>
-                  <div className="font-semibold text-red-500">{lpBalance?.totalSpent || 0} LP</div>
+                  <div className="text-xs text-muted-foreground">Discord</div>
+                  <div className="font-semibold text-purple-500">{lpBalance?.displayName || 'Connected'}</div>
                 </div>
               </div>
             </div>

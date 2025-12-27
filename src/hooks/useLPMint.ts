@@ -1,278 +1,356 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
-import { supabase } from '@/integrations/supabase/client';
+import {
+  getLPBalance,
+  initiateLPPurchase,
+  confirmLPPurchase,
+  cancelLPPurchase,
+  getLPPurchaseHistory,
+  LPInitiateResponse,
+  LPConfirmResponse,
+  LPPurchaseFlow,
+} from '@/services/lpPurchaseApi';
 
-// LP API Base URL - External API
-const LP_API_BASE = 'https://api.lumio.io/lp';
+// =====================================================
+// TYPES
+// =====================================================
 
-interface LPBalance {
+export interface LPBalance {
   balance: number;
-  totalEarned: number;
-  totalSpent: number;
+  discordId: string | null;
+  displayName: string | null;
+  campaignsCompleted: number;
 }
 
-interface LPPurchaseInitiate {
-  referenceId: string;
-  lpAmount: number;
-  expiresAt: string;
+export type LPPurchaseState =
+  | 'idle'
+  | 'checking-balance'
+  | 'initiating'
+  | 'awaiting-tx'
+  | 'confirming'
+  | 'success'
+  | 'cancelled'
+  | 'error';
+
+export interface LPPurchaseStatus {
+  state: LPPurchaseState;
+  transactionId?: string;
+  currentBalance?: number;
+  amountToDebit?: number;
+  newBalanceAfterConfirm?: number;
+  txHash?: string;
+  error?: string;
 }
 
-interface UseLPMintReturn {
-  // State
-  lpBalance: LPBalance | null;
-  isLoadingBalance: boolean;
-  isPurchasing: boolean;
-  
-  // Actions
-  fetchLPBalance: (walletAddress: string) => Promise<LPBalance | null>;
-  initiateLPPurchase: (params: {
-    walletAddress: string;
-    lpAmount: number;
-    type: 'nft' | 'item';
-    itemId: string;
-  }) => Promise<LPPurchaseInitiate | null>;
-  confirmLPPurchase: (referenceId: string, txHash: string) => Promise<boolean>;
-  cancelLPPurchase: (referenceId: string) => Promise<boolean>;
-  
-  // Helpers
-  checkSufficientBalance: (required: number) => boolean;
+// =====================================================
+// HOOKS
+// =====================================================
+
+/**
+ * Hook to fetch LP balance for a wallet
+ */
+export function useLPBalance(walletAddress: string | null | undefined) {
+  return useQuery({
+    queryKey: ['lp-balance', walletAddress?.toLowerCase()],
+    queryFn: async (): Promise<LPBalance> => {
+      const response = await getLPBalance(walletAddress!);
+      return {
+        balance: response.balance,
+        discordId: response.discord_id,
+        displayName: response.display_name,
+        campaignsCompleted: response.campaigns_completed,
+      };
+    },
+    enabled: !!walletAddress,
+    staleTime: 30_000, // 30 seconds
+    refetchInterval: 60_000, // Refresh every minute
+    retry: 2,
+  });
 }
 
-export function useLPMint(): UseLPMintReturn {
+/**
+ * Hook for the complete LP minting flow
+ * Handles: balance check → initiate → await tx → confirm/cancel
+ */
+export function useLPMint() {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [status, setStatus] = useState<LPPurchaseStatus>({ state: 'idle' });
   const [lpBalance, setLPBalance] = useState<LPBalance | null>(null);
   const [isLoadingBalance, setIsLoadingBalance] = useState(false);
-  const [isPurchasing, setIsPurchasing] = useState(false);
 
-  // Fetch LP balance from external API
+  // Fetch LP balance
   const fetchLPBalance = useCallback(async (walletAddress: string): Promise<LPBalance | null> => {
     if (!walletAddress) return null;
     
     setIsLoadingBalance(true);
     try {
-      const response = await fetch(`${LP_API_BASE}/balance/${walletAddress.toLowerCase()}`);
-      
-      if (!response.ok) {
-        // If API is not available, try local cache
-        const { data: localBalance } = await supabase
-          .from('lp_balances')
-          .select('balance, total_earned, total_spent')
-          .eq('user_wallet', walletAddress.toLowerCase())
-          .single();
-        
-        if (localBalance) {
-          const balance = {
-            balance: localBalance.balance,
-            totalEarned: localBalance.total_earned,
-            totalSpent: localBalance.total_spent,
-          };
-          setLPBalance(balance);
-          return balance;
-        }
-        
-        throw new Error('Failed to fetch LP balance');
-      }
-      
-      const data = await response.json();
-      const balance = {
-        balance: data.balance || 0,
-        totalEarned: data.totalEarned || 0,
-        totalSpent: data.totalSpent || 0,
+      const response = await getLPBalance(walletAddress);
+      const balance: LPBalance = {
+        balance: response.balance,
+        discordId: response.discord_id,
+        displayName: response.display_name,
+        campaignsCompleted: response.campaigns_completed,
       };
-      
-      // Cache locally
-      await supabase
-        .from('lp_balances')
-        .upsert({
-          user_wallet: walletAddress.toLowerCase(),
-          balance: balance.balance,
-          total_earned: balance.totalEarned,
-          total_spent: balance.totalSpent,
-          last_synced_at: new Date().toISOString(),
-        }, {
-          onConflict: 'user_wallet',
-        });
-      
       setLPBalance(balance);
       return balance;
     } catch (error: any) {
       console.error('Error fetching LP balance:', error);
-      // Return cached balance if available
-      const { data: cachedBalance } = await supabase
-        .from('lp_balances')
-        .select('balance, total_earned, total_spent')
-        .eq('user_wallet', walletAddress.toLowerCase())
-        .single();
-      
-      if (cachedBalance) {
-        const balance = {
-          balance: cachedBalance.balance,
-          totalEarned: cachedBalance.total_earned,
-          totalSpent: cachedBalance.total_spent,
-        };
-        setLPBalance(balance);
-        return balance;
+      // Check if wallet not linked
+      if (error.message?.includes('not linked')) {
+        toast({
+          title: 'Discord Not Connected',
+          description: 'Please connect your Discord account in Settings to use LP features.',
+          variant: 'destructive',
+        });
       }
-      
       return null;
     } finally {
       setIsLoadingBalance(false);
     }
-  }, []);
+  }, [toast]);
+
+  // Check sufficient balance
+  const checkSufficientBalance = useCallback((required: number): boolean => {
+    return (lpBalance?.balance || 0) >= required;
+  }, [lpBalance]);
 
   // Initiate LP purchase
-  const initiateLPPurchase = useCallback(async (params: {
+  const initiatePurchase = useCallback(async (params: {
     walletAddress: string;
-    lpAmount: number;
-    type: 'nft' | 'item';
-    itemId: string;
-  }): Promise<LPPurchaseInitiate | null> => {
-    setIsPurchasing(true);
+    amount: number;
+    collectionAddress: string;
+    collectionName?: string;
+    tokenId?: string;
+  }): Promise<LPInitiateResponse | null> => {
+    setStatus({ state: 'initiating' });
+    
     try {
-      const response = await fetch(`${LP_API_BASE}/purchase/initiate`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          wallet: params.walletAddress.toLowerCase(),
-          amount: params.lpAmount,
-          type: params.type,
-          item_id: params.itemId,
-        }),
+      const itemId = params.tokenId 
+        ? `${params.collectionAddress}/${params.tokenId}`
+        : params.collectionAddress;
+      
+      const response = await initiateLPPurchase({
+        wallet_address: params.walletAddress,
+        amount: params.amount,
+        purchase_type: 'nft',
+        item_id: itemId,
+        item_name: params.collectionName || 'NFT Mint',
+        item_description: `Minting NFT from collection ${params.collectionAddress}`,
       });
       
-      if (!response.ok) {
-        throw new Error('Failed to initiate LP purchase');
-      }
+      // Store transaction ID for recovery
+      localStorage.setItem('lp_pending_tx', JSON.stringify({
+        transactionId: response.transaction_id,
+        walletAddress: params.walletAddress,
+        amount: params.amount,
+        itemId,
+        createdAt: new Date().toISOString(),
+      }));
       
-      const data = await response.json();
+      setStatus({
+        state: 'awaiting-tx',
+        transactionId: response.transaction_id,
+        currentBalance: response.current_balance,
+        amountToDebit: response.amount_to_debit,
+        newBalanceAfterConfirm: response.new_balance_after_confirm,
+      });
       
-      // Record transaction locally
-      await supabase
-        .from('lp_transactions')
-        .insert({
-          user_wallet: params.walletAddress.toLowerCase(),
-          collection_address: params.itemId.split('/')[0] || params.itemId,
-          token_id: params.itemId.split('/')[1] || null,
-          transaction_type: 'mint',
-          lp_amount: params.lpAmount,
-          status: 'pending',
-          external_reference_id: data.referenceId,
-        });
-      
-      return {
-        referenceId: data.referenceId,
-        lpAmount: params.lpAmount,
-        expiresAt: data.expiresAt,
-      };
+      return response;
     } catch (error: any) {
       console.error('Error initiating LP purchase:', error);
+      setStatus({
+        state: 'error',
+        error: error.message,
+      });
+      
       toast({
         title: 'LP Purchase Failed',
         description: error.message || 'Failed to initiate LP purchase',
         variant: 'destructive',
       });
+      
       return null;
-    } finally {
-      setIsPurchasing(false);
     }
   }, [toast]);
 
-  // Confirm LP purchase after successful on-chain tx
-  const confirmLPPurchase = useCallback(async (referenceId: string, txHash: string): Promise<boolean> => {
+  // Confirm LP purchase after successful onchain tx
+  const confirmPurchase = useCallback(async (txHash: string): Promise<LPConfirmResponse | null> => {
+    if (!status.transactionId) {
+      toast({
+        title: 'Error',
+        description: 'No pending transaction to confirm',
+        variant: 'destructive',
+      });
+      return null;
+    }
+    
+    setStatus(prev => ({ ...prev, state: 'confirming' }));
+    
     try {
-      const response = await fetch(`${LP_API_BASE}/purchase/confirm`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          reference_id: referenceId,
-          tx_hash: txHash,
-        }),
+      const response = await confirmLPPurchase({
+        transaction_id: status.transactionId,
+        onchain_tx_hash: txHash,
       });
       
-      if (!response.ok) {
-        throw new Error('Failed to confirm LP purchase');
-      }
+      // Clear localStorage
+      localStorage.removeItem('lp_pending_tx');
       
-      // Update local transaction
-      await supabase
-        .from('lp_transactions')
-        .update({
-          status: 'confirmed',
-          tx_hash: txHash,
-        })
-        .eq('external_reference_id', referenceId);
+      // Update balance
+      setLPBalance(prev => prev ? {
+        ...prev,
+        balance: response.new_balance,
+      } : null);
+      
+      // Invalidate queries
+      queryClient.invalidateQueries({ queryKey: ['lp-balance'] });
+      
+      setStatus({
+        state: 'success',
+        transactionId: response.transaction_id,
+        txHash: response.onchain_tx_hash,
+      });
       
       toast({
-        title: 'LP Purchase Confirmed',
-        description: 'Your NFT has been minted with LP!',
+        title: 'LP Purchase Confirmed! 🎉',
+        description: `${response.amount_deducted} LP deducted. New balance: ${response.new_balance} LP`,
       });
       
-      return true;
+      return response;
     } catch (error: any) {
       console.error('Error confirming LP purchase:', error);
+      setStatus(prev => ({
+        ...prev,
+        state: 'error',
+        error: error.message,
+      }));
+      
       toast({
         title: 'Confirmation Failed',
         description: error.message || 'Failed to confirm LP purchase',
         variant: 'destructive',
       });
-      return false;
+      
+      return null;
     }
-  }, [toast]);
+  }, [status.transactionId, toast, queryClient]);
 
   // Cancel LP purchase
-  const cancelLPPurchase = useCallback(async (referenceId: string): Promise<boolean> => {
+  const cancelPurchase = useCallback(async (reason?: string): Promise<boolean> => {
+    if (!status.transactionId) {
+      return false;
+    }
+    
     try {
-      const response = await fetch(`${LP_API_BASE}/purchase/cancel`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          reference_id: referenceId,
-        }),
+      await cancelLPPurchase({
+        transaction_id: status.transactionId,
+        reason,
       });
       
-      if (!response.ok) {
-        throw new Error('Failed to cancel LP purchase');
-      }
+      // Clear localStorage
+      localStorage.removeItem('lp_pending_tx');
       
-      // Update local transaction
-      await supabase
-        .from('lp_transactions')
-        .update({
-          status: 'cancelled',
-        })
-        .eq('external_reference_id', referenceId);
+      setStatus({
+        state: 'cancelled',
+      });
+      
+      toast({
+        title: 'Purchase Cancelled',
+        description: 'No LP was deducted.',
+      });
       
       return true;
     } catch (error: any) {
       console.error('Error cancelling LP purchase:', error);
       return false;
     }
+  }, [status.transactionId, toast]);
+
+  // Reset state
+  const reset = useCallback(() => {
+    setStatus({ state: 'idle' });
   }, []);
 
-  // Check if user has sufficient balance
-  const checkSufficientBalance = useCallback((required: number): boolean => {
-    return (lpBalance?.balance || 0) >= required;
-  }, [lpBalance]);
+  // Recover pending transaction on mount
+  useEffect(() => {
+    const pending = LPPurchaseFlow.recoverPendingTransaction();
+    if (pending) {
+      setStatus({
+        state: 'awaiting-tx',
+        transactionId: pending.transactionId,
+        amountToDebit: pending.amount,
+      });
+    }
+  }, []);
 
   return {
+    // State
     lpBalance,
     isLoadingBalance,
-    isPurchasing,
+    status,
+    isPurchasing: ['initiating', 'awaiting-tx', 'confirming'].includes(status.state),
+    
+    // Actions
     fetchLPBalance,
-    initiateLPPurchase,
-    confirmLPPurchase,
-    cancelLPPurchase,
+    initiatePurchase,
+    confirmPurchase,
+    cancelPurchase,
+    reset,
+    
+    // Helpers
     checkSufficientBalance,
   };
 }
 
-// Hook to fetch LP-enabled collections
+/**
+ * Hook to get purchase history
+ */
+export function useLPPurchaseHistory(walletAddress: string | null | undefined) {
+  return useQuery({
+    queryKey: ['lp-purchase-history', walletAddress?.toLowerCase()],
+    queryFn: async () => {
+      const response = await getLPPurchaseHistory(walletAddress!, { limit: 50 });
+      return response.purchases;
+    },
+    enabled: !!walletAddress,
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * Hook to check if LP minting is enabled for a collection
+ */
+export function useLPMintingConfig(collectionAddress: string | null | undefined) {
+  return useQuery({
+    queryKey: ['lp-minting-config', collectionAddress?.toLowerCase()],
+    queryFn: async () => {
+      const { supabase } = await import('@/integrations/supabase/client');
+      const { data, error } = await supabase
+        .from('user_contracts')
+        .select('lp_minting_enabled, lp_cost, contract_name')
+        .eq('contract_address', collectionAddress!.toLowerCase())
+        .single();
+      
+      if (error) {
+        console.error('Error fetching LP minting config:', error);
+        return { enabled: false, cost: 0, name: null };
+      }
+      
+      return {
+        enabled: data?.lp_minting_enabled ?? false,
+        cost: data?.lp_cost ?? 0,
+        name: data?.contract_name ?? null,
+      };
+    },
+    enabled: !!collectionAddress,
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * Hook to fetch all LP-enabled collections
+ */
 export function useLPEnabledCollections() {
   const [collections, setCollections] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -280,26 +358,20 @@ export function useLPEnabledCollections() {
   const fetchLPCollections = useCallback(async () => {
     setIsLoading(true);
     try {
+      const { supabase } = await import('@/integrations/supabase/client');
       const { data, error } = await supabase
         .from('user_contracts')
-        .select(`
-          contract_address,
-          contract_name,
-          contract_symbol,
-          display_image,
-          lp_enabled,
-          lp_price,
-          max_supply,
-          total_minted
-        `)
-        .eq('lp_enabled', true)
-        .eq('is_public', true)
+        .select('*')
+        .eq('lp_minting_enabled', true)
+        .gt('lp_cost', 0)
         .order('created_at', { ascending: false });
       
-      if (error) throw error;
+      if (error) {
+        console.error('Error fetching LP collections:', error);
+        return;
+      }
+      
       setCollections(data || []);
-    } catch (error) {
-      console.error('Error fetching LP collections:', error);
     } finally {
       setIsLoading(false);
     }
