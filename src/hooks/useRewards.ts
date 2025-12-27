@@ -182,7 +182,7 @@ export function useUserClaims(walletAddress: string | null) {
             interval_type
           )
         `)
-        .eq('wallet_address', walletAddress?.toLowerCase())
+        .eq('user_wallet', walletAddress?.toLowerCase())
         .order('claimed_at', { ascending: false })
         .limit(50);
       
@@ -200,7 +200,7 @@ export function useUserCooldowns(walletAddress: string | null) {
     queryFn: async () => {
       const { data, error } = await getTable('reward_claims')
         .select('card_id, next_claim_at')
-        .eq('wallet_address', walletAddress?.toLowerCase())
+        .eq('user_wallet', walletAddress?.toLowerCase())
         .not('next_claim_at', 'is', null)
         .gt('next_claim_at', new Date().toISOString());
       
