@@ -374,7 +374,7 @@ function RewardCardComponent({
     }
   };
   const canClaim = !isOnCooldown && requirementMet && !claimReward.isPending && !nftLoading;
-  return <Card className={cn("relative overflow-hidden transition-all hover:border-lumio-primary/30", !requirementMet && "opacity-60")}>
+  return <Card className={cn("relative overflow-hidden transition-all hover:border-lumio-primary/30 flex flex-col", !requirementMet && "opacity-60")}>
       {card.image_url && <div className="h-24 bg-gradient-to-r from-lumio-primary/20 to-lumio-secondary/20 flex items-center justify-center">
           <img src={card.image_url} alt={card.title} className="h-16 w-16 object-contain" />
         </div>}
@@ -389,7 +389,7 @@ function RewardCardComponent({
         {card.description && <CardDescription className="text-sm">{card.description}</CardDescription>}
       </CardHeader>
       
-      <CardContent className="space-y-3">
+      <CardContent className="flex flex-col flex-1 space-y-3">
         <div className="flex flex-wrap gap-2">
           <Badge variant="outline" className="text-xs">
             {getIntervalLabel()}
@@ -419,7 +419,10 @@ function RewardCardComponent({
             <span>Checking NFT ownership...</span>
           </div>}
 
-        <Button className={cn("w-full mt-2", canClaim && "bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90")} onClick={handleClaim} disabled={!canClaim}>
+        {/* Spacer to push button to bottom */}
+        <div className="flex-1" />
+
+        <Button className={cn("w-full mt-auto pt-4", canClaim && "bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90")} onClick={handleClaim} disabled={!canClaim}>
           {claimReward.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : nftLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : isOnCooldown ? <CheckCircle2 className="w-4 h-4 mr-2" /> : !requirementMet ? <Lock className="w-4 h-4 mr-2" /> : null}
           {nftLoading ? 'Checking...' : isOnCooldown ? 'Claimed' : card.button_text || 'Claim'}
         </Button>
