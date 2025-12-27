@@ -1,157 +1,150 @@
 import { useQuery } from '@tanstack/react-query';
 
 const DISCORD_API_BASE = 'https://lumio-bot-production.up.railway.app';
-const LUMIO_GUILD_ID = '1419996272906993787';
 
 export interface DiscordRole {
   id: string;
   name: string;
-  color: number;
+  color: string;
   position: number;
-  permissions: string;
+  hoist: boolean;
   managed: boolean;
-  mentionable: boolean;
+  mentionable?: boolean;
+  memberCount?: number;
 }
 
-export interface UserDiscordSummary {
-  userId: string;
-  username: string;
-  avatar: string | null;
-  profile: {
-    xp: number;
-    level: number;
-    rank: number | null;
+export interface UserRolesResponse {
+  roles: DiscordRole[];
+  totalRoles: number;
+  linked: boolean;
+  inServer: boolean;
+  discordId: string;
+  discordUsername: string;
+  discordAvatar?: string;
+}
+
+export interface RoleCheckResponse {
+  hasRole: boolean;
+  roleId?: string;
+  roleName?: string;
+  roleColor?: string;
+  discordId?: string;
+  discordUsername?: string;
+  reason?: string;
+  message?: string;
+}
+
+export interface ServerRolesResponse {
+  guildId: string;
+  guildName: string;
+  roles: DiscordRole[];
+  totalRoles: number;
+  metadata: {
+    timestamp: string;
+    includeManaged: boolean;
+    includeEveryone: boolean;
   };
-  roles: string[]; // Array of role IDs the user has
 }
 
 /**
- * Fetch Discord roles for the LUMIO server
+ * Fetch all Discord roles for the LUMIO server (for admin dropdowns)
  */
-async function fetchDiscordRoles(): Promise<DiscordRole[]> {
-  const response = await fetch(`${DISCORD_API_BASE}/api/guilds/${LUMIO_GUILD_ID}/roles`);
+async function fetchServerRoles(): Promise<DiscordRole[]> {
+  const response = await fetch(`${DISCORD_API_BASE}/api/roles/server`);
   
   if (!response.ok) {
-    throw new Error('Failed to fetch Discord roles');
+    throw new Error('Failed to fetch server roles');
   }
   
-  const data = await response.json();
-  
-  // Filter out @everyone and bot-managed roles, sort by position descending
-  return (data.roles || data || [])
-    .filter((role: DiscordRole) => role.name !== '@everyone' && !role.managed)
-    .sort((a: DiscordRole, b: DiscordRole) => b.position - a.position);
+  const data: ServerRolesResponse = await response.json();
+  return data.roles || [];
 }
 
 /**
- * Fetch user's Discord summary including their roles
+ * Fetch all roles for a user by their wallet address
  */
-async function fetchUserDiscordSummary(discordId: string): Promise<UserDiscordSummary> {
-  const response = await fetch(`${DISCORD_API_BASE}/api/users/${discordId}/summary?guild_id=${LUMIO_GUILD_ID}`);
+async function fetchUserRolesByWallet(walletAddress: string): Promise<UserRolesResponse> {
+  const response = await fetch(`${DISCORD_API_BASE}/api/roles/user-roles?wallet=${walletAddress}`);
   
   if (!response.ok) {
-    throw new Error('Failed to fetch user Discord summary');
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.message || 'Failed to fetch user roles');
   }
   
   return response.json();
 }
 
 /**
- * Check if user has a specific Discord role by ID or name
+ * Check if a wallet owner has a specific Discord role
  */
-export async function checkUserHasRole(discordId: string, roleIdOrName: string): Promise<{
-  hasRole: boolean;
-  userRoles: string[];
-  error?: string;
-}> {
+export async function checkWalletHasRole(walletAddress: string, roleId: string): Promise<RoleCheckResponse> {
   try {
-    // Fetch user summary to get their roles
-    const userSummary = await fetchUserDiscordSummary(discordId);
+    const response = await fetch(`${DISCORD_API_BASE}/api/roles/check?wallet=${walletAddress}&role_id=${roleId}`);
     
-    // If we get role IDs back, check directly
-    if (userSummary.roles && userSummary.roles.length > 0) {
-      const hasRole = userSummary.roles.includes(roleIdOrName);
-      return { hasRole, userRoles: userSummary.roles };
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}));
+      return { 
+        hasRole: false, 
+        reason: 'api_error',
+        message: error.message || 'Failed to check role'
+      };
     }
     
-    // If roles array is empty, user might not be in the server or has no roles
-    // Also try to match by role name by fetching all roles
-    const allRoles = await fetchDiscordRoles();
-    const targetRole = allRoles.find(r => r.id === roleIdOrName || r.name.toLowerCase() === roleIdOrName.toLowerCase());
-    
-    if (!targetRole) {
-      return { hasRole: false, userRoles: [], error: 'Role not found in server' };
-    }
-    
-    // Check if user has this specific role
-    const hasRole = userSummary.roles?.includes(targetRole.id) || false;
-    return { hasRole, userRoles: userSummary.roles || [] };
+    return response.json();
   } catch (error) {
     return { 
       hasRole: false, 
-      userRoles: [], 
-      error: error instanceof Error ? error.message : 'Failed to check role' 
+      reason: 'network_error',
+      message: error instanceof Error ? error.message : 'Network error' 
     };
   }
 }
 
 /**
- * Hook to fetch available Discord roles from the LUMIO server
+ * Hook to fetch available Discord roles from the LUMIO server (for admin dropdowns)
  */
 export function useDiscordRoles() {
   return useQuery({
-    queryKey: ['discord-roles', LUMIO_GUILD_ID],
-    queryFn: fetchDiscordRoles,
+    queryKey: ['discord-server-roles'],
+    queryFn: fetchServerRoles,
     staleTime: 5 * 60 * 1000, // 5 minutes
     refetchOnWindowFocus: false,
   });
 }
 
 /**
- * Hook to fetch a user's Discord summary including roles
+ * Hook to fetch a user's Discord roles by wallet address
  */
-export function useUserDiscordSummary(discordId: string | null) {
+export function useUserDiscordRoles(walletAddress: string | null) {
   return useQuery({
-    queryKey: ['discord-user-summary', discordId],
-    queryFn: () => fetchUserDiscordSummary(discordId!),
-    enabled: !!discordId,
+    queryKey: ['discord-user-roles', walletAddress],
+    queryFn: () => fetchUserRolesByWallet(walletAddress!),
+    enabled: !!walletAddress,
     staleTime: 30 * 1000, // 30 seconds - roles can change
     refetchOnWindowFocus: true,
   });
 }
 
 /**
- * Hook to check if a user has a specific Discord role
+ * Hook to check if a user has a specific Discord role by wallet
  */
-export function useUserHasDiscordRole(discordId: string | null, roleId: string | null) {
-  const { data: userSummary, isLoading, error } = useUserDiscordSummary(discordId);
-  const { data: allRoles } = useDiscordRoles();
-  
-  const hasRole = (() => {
-    if (!roleId || !userSummary) return false;
-    
-    // Check by role ID
-    if (userSummary.roles?.includes(roleId)) return true;
-    
-    // Try to find the role and check by name
-    const targetRole = allRoles?.find(r => r.id === roleId || r.name.toLowerCase() === roleId.toLowerCase());
-    if (targetRole && userSummary.roles?.includes(targetRole.id)) return true;
-    
-    return false;
-  })();
-  
-  return {
-    hasRole,
-    isLoading,
-    error,
-    userRoles: userSummary?.roles || [],
-  };
+export function useWalletHasDiscordRole(walletAddress: string | null, roleId: string | null) {
+  return useQuery({
+    queryKey: ['discord-role-check', walletAddress, roleId],
+    queryFn: () => checkWalletHasRole(walletAddress!, roleId!),
+    enabled: !!walletAddress && !!roleId,
+    staleTime: 30 * 1000, // 30 seconds
+    refetchOnWindowFocus: true,
+  });
 }
 
 /**
- * Convert Discord color integer to hex string
+ * Convert Discord color hex to proper format (already in hex from new API)
  */
-export function discordColorToHex(color: number): string {
+export function discordColorToHex(color: string | number): string {
+  if (typeof color === 'string') {
+    return color.startsWith('#') ? color : `#${color}`;
+  }
   if (!color || color === 0) return '#99AAB5'; // Default Discord grey
   return `#${color.toString(16).padStart(6, '0')}`;
 }

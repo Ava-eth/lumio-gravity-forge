@@ -13,7 +13,7 @@ import { useWallet } from '@/hooks/useWallet';
 import { useRewardSections, useClaimReward, useUserCooldowns, RewardCard, RewardSection } from '@/hooks/useRewards';
 import { useLPMint } from '@/hooks/useLPMint';
 import { useNFTOwnershipCheck } from '@/hooks/useNFTOwnership';
-import { useUserHasDiscordRole, checkUserHasRole } from '@/hooks/useDiscordRoles';
+import { useWalletHasDiscordRole, checkWalletHasRole } from '@/hooks/useDiscordRoles';
 import { LPBalanceDisplay } from '@/components/rewards/LPBalanceDisplay';
 import { GoldenTicketRaffle } from '@/components/rewards/GoldenTicketRaffle';
 import { LPCollectionsGrid } from '@/components/rewards/LPCollectionsGrid';
@@ -239,12 +239,13 @@ function RewardCardComponent({
     isLoading: nftLoading
   } = useNFTOwnershipCheck(walletAddress, nftCollectionAddress, nftMinAmount);
 
-  // Discord role check for discord_role requirements
+  // Discord role check for discord_role requirements (uses wallet address)
   const requiredRoleId = card.requirement_type === 'discord_role' ? card.requirement_value?.role_id : null;
   const {
-    hasRole: hasDiscordRole,
+    data: roleCheck,
     isLoading: roleLoading
-  } = useUserHasDiscordRole(discordId, requiredRoleId);
+  } = useWalletHasDiscordRole(walletAddress, requiredRoleId);
+  const hasDiscordRole = roleCheck?.hasRole || false;
 
   // Calculate cooldown
   const isOnCooldown = useMemo(() => {
@@ -300,10 +301,10 @@ function RewardCardComponent({
       };
     }
     if (card.requirement_type === 'discord_role') {
-      if (!discordId) {
+      if (!walletAddress) {
         return {
           requirementMet: false,
-          requirementReason: 'Connect Discord to claim'
+          requirementReason: 'Connect wallet to claim'
         };
       }
       if (roleLoading) {
@@ -313,6 +314,19 @@ function RewardCardComponent({
         };
       }
       const roleName = card.requirement_value?.role_name || 'the required role';
+      // Check for specific failure reasons from API
+      if (roleCheck?.reason === 'not_linked') {
+        return {
+          requirementMet: false,
+          requirementReason: 'Link your Discord account to claim'
+        };
+      }
+      if (roleCheck?.reason === 'not_in_server') {
+        return {
+          requirementMet: false,
+          requirementReason: 'Join the LUMIO Discord server to claim'
+        };
+      }
       if (!hasDiscordRole) {
         return {
           requirementMet: false,
@@ -348,7 +362,7 @@ function RewardCardComponent({
       requirementMet: true,
       requirementReason: null
     };
-  }, [card.requirement_type, card.requirement_value, discordId, nftOwnership, nftLoading, nftMinAmount, hasDiscordRole, roleLoading]);
+  }, [card.requirement_type, card.requirement_value, walletAddress, discordId, nftOwnership, nftLoading, nftMinAmount, hasDiscordRole, roleLoading, roleCheck]);
   const handleClaim = async () => {
     if (!walletAddress) {
       toast({
@@ -359,19 +373,24 @@ function RewardCardComponent({
       return;
     }
 
-    // Verify Discord role on claim (real-time check)
-    if (card.requirement_type === 'discord_role' && discordId) {
+    // Verify Discord role on claim (real-time check using wallet)
+    if (card.requirement_type === 'discord_role' && walletAddress) {
       setIsVerifyingRole(true);
       try {
         const roleId = card.requirement_value?.role_id;
         const roleName = card.requirement_value?.role_name || 'required role';
         
         if (roleId) {
-          const roleCheck = await checkUserHasRole(discordId, roleId);
-          if (!roleCheck.hasRole) {
+          const roleCheckResult = await checkWalletHasRole(walletAddress, roleId);
+          if (!roleCheckResult.hasRole) {
+            const reason = roleCheckResult.reason === 'not_linked' 
+              ? 'Please link your Discord account first'
+              : roleCheckResult.reason === 'not_in_server'
+              ? 'You must be a member of the LUMIO Discord server'
+              : `You don't have the ${roleName} Discord role`;
             toast({
               title: 'Role Verification Failed',
-              description: `You don't have the ${roleName} Discord role`,
+              description: reason,
               variant: 'destructive'
             });
             setIsVerifyingRole(false);
