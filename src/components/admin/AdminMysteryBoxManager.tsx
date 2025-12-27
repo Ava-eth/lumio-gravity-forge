@@ -49,11 +49,9 @@ import {
   useCreateBoxItem,
   useUpdateBoxItem,
   useDeleteBoxItem,
-  MysteryBoxItemType,
-  MysteryBoxItemRarity,
 } from '@/hooks/useMysteryBoxAdmin';
 
-const RARITY_COLORS: Record<string, string> = {
+const RARITY_COLORS = {
   common: 'text-gray-400',
   uncommon: 'text-green-500',
   rare: 'text-blue-500',
@@ -61,12 +59,12 @@ const RARITY_COLORS: Record<string, string> = {
   legendary: 'text-yellow-500',
 };
 
-const ITEM_TYPES: MysteryBoxItemType[] = [
+const ITEM_TYPES = [
   'lp_gain', 'lp_loss', 'g_token', 'merchandise', 
   'nft', 'game_skin', 'discord_role', 'mystery_box', 'nothing'
 ];
 
-const RARITIES: MysteryBoxItemRarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 
 export function AdminMysteryBoxManager() {
   const { toast } = useToast();
@@ -104,8 +102,8 @@ export function AdminMysteryBoxManager() {
   const [itemForm, setItemForm] = useState({
     name: '',
     description: '',
-    item_type: 'lp_gain' as MysteryBoxItemType,
-    rarity: 'common' as MysteryBoxItemRarity,
+    item_type: 'lp_gain',
+    rarity: 'common',
     drop_weight: 10,
     value_data: '{}',
     image_url: '',
@@ -133,8 +131,8 @@ export function AdminMysteryBoxManager() {
       setItemForm({
         name: editingItem.name,
         description: editingItem.description || '',
-        item_type: editingItem.item_type as MysteryBoxItemType,
-        rarity: editingItem.rarity as MysteryBoxItemRarity,
+        item_type: editingItem.item_type,
+        rarity: editingItem.rarity,
         drop_weight: editingItem.drop_weight,
         value_data: JSON.stringify(editingItem.value_data || {}, null, 2),
         image_url: editingItem.image_url || '',
@@ -148,7 +146,7 @@ export function AdminMysteryBoxManager() {
       if (editingBox) {
         await updateBox.mutateAsync({
           id: editingBox.id,
-          params: boxForm,
+          updates: boxForm,
         });
         toast({ title: 'Box updated successfully' });
       } else {
@@ -186,27 +184,12 @@ export function AdminMysteryBoxManager() {
       if (editingItem) {
         await updateItem.mutateAsync({
           id: editingItem.id,
-          params: { 
-            name: itemForm.name,
-            description: itemForm.description,
-            item_type: itemForm.item_type,
-            rarity: itemForm.rarity,
-            drop_weight: itemForm.drop_weight,
-            image_url: itemForm.image_url,
-            is_active: itemForm.is_active,
-            value_data: valueData,
-          },
+          updates: { ...itemForm, value_data: valueData },
         });
         toast({ title: 'Item updated successfully' });
       } else {
         await createItem.mutateAsync({
-          name: itemForm.name,
-          description: itemForm.description,
-          item_type: itemForm.item_type,
-          rarity: itemForm.rarity,
-          drop_weight: itemForm.drop_weight,
-          image_url: itemForm.image_url,
-          is_active: itemForm.is_active,
+          ...itemForm,
           box_id: selectedBox,
           value_data: valueData,
         });
@@ -251,10 +234,9 @@ export function AdminMysteryBoxManager() {
 
   const handleDeleteItem = async (id: string) => {
     if (!confirm('Delete this item from the mystery box?')) return;
-    if (!selectedBox) return;
     
     try {
-      await deleteItem.mutateAsync({ id, boxId: selectedBox });
+      await deleteItem.mutateAsync(id);
       toast({ title: 'Item deleted successfully' });
     } catch (error: any) {
       toast({
@@ -304,7 +286,7 @@ export function AdminMysteryBoxManager() {
                   >
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
-                        <Package className="w-4 h-4" style={{ color: box.theme_color ?? undefined }} />
+                        <Package className="w-4 h-4" style={{ color: box.theme_color }} />
                         <span className="font-semibold">{box.name}</span>
                       </div>
                       <div className="flex items-center gap-1">
@@ -333,7 +315,7 @@ export function AdminMysteryBoxManager() {
                     </div>
                     <div className="text-sm text-muted-foreground">
                       {box.lp_cost} LP
-                      {box.stock_limit && ` • ${box.stock_remaining ?? 0}/${box.stock_limit} left`}
+                      {box.stock_limit && ` • ${box.stock_remaining}/${box.stock_limit} left`}
                     </div>
                     {!box.is_active && (
                       <Badge variant="secondary" className="mt-2">Inactive</Badge>
@@ -598,10 +580,7 @@ export function AdminMysteryBoxManager() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Item Type *</Label>
-                <Select 
-                  value={itemForm.item_type} 
-                  onValueChange={(value: MysteryBoxItemType) => setItemForm({ ...itemForm, item_type: value })}
-                >
+                <Select value={itemForm.item_type} onValueChange={(value) => setItemForm({ ...itemForm, item_type: value })}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -615,17 +594,14 @@ export function AdminMysteryBoxManager() {
 
               <div>
                 <Label>Rarity *</Label>
-                <Select 
-                  value={itemForm.rarity} 
-                  onValueChange={(value: MysteryBoxItemRarity) => setItemForm({ ...itemForm, rarity: value })}
-                >
+                <Select value={itemForm.rarity} onValueChange={(value) => setItemForm({ ...itemForm, rarity: value })}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {RARITIES.map((rarity) => (
                       <SelectItem key={rarity} value={rarity}>
-                        <span className={cn('capitalize', RARITY_COLORS[rarity])}>
+                        <span className={cn('capitalize', RARITY_COLORS[rarity as keyof typeof RARITY_COLORS])}>
                           {rarity}
                         </span>
                       </SelectItem>
