@@ -146,7 +146,7 @@ export function AdminMysteryBoxManager() {
       if (editingBox) {
         await updateBox.mutateAsync({
           id: editingBox.id,
-          updates: boxForm,
+          params: boxForm,
         });
         toast({ title: 'Box updated successfully' });
       } else {
@@ -184,12 +184,19 @@ export function AdminMysteryBoxManager() {
       if (editingItem) {
         await updateItem.mutateAsync({
           id: editingItem.id,
-          updates: { ...itemForm, value_data: valueData },
+          params: { 
+            ...itemForm, 
+            item_type: itemForm.item_type as any,
+            rarity: itemForm.rarity as any,
+            value_data: valueData 
+          },
         });
         toast({ title: 'Item updated successfully' });
       } else {
         await createItem.mutateAsync({
           ...itemForm,
+          item_type: itemForm.item_type as any,
+          rarity: itemForm.rarity as any,
           box_id: selectedBox,
           value_data: valueData,
         });
@@ -236,7 +243,7 @@ export function AdminMysteryBoxManager() {
     if (!confirm('Delete this item from the mystery box?')) return;
     
     try {
-      await deleteItem.mutateAsync(id);
+      await deleteItem.mutateAsync({ id, boxId: selectedBox! });
       toast({ title: 'Item deleted successfully' });
     } catch (error: any) {
       toast({
