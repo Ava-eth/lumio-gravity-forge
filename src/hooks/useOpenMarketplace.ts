@@ -43,15 +43,15 @@ async function fetchNFTMetadataForActivity(
     // Indexer failed, continue to fallbacks
   }
 
-  // 3. Fallback: Try to get collection name at least
+  // 3. Fallback: Try to get collection name from external_collection_settings
   const { data: collection } = await supabase
-    .from('external_collections')
-    .select('name')
+    .from('external_collection_settings')
+    .select('collection_name')
     .eq('contract_address', collectionAddress.toLowerCase())
     .maybeSingle();
 
   return {
-    name: collection?.name ? `${collection.name} #${tokenId}` : `NFT #${tokenId}`,
+    name: collection?.collection_name ? `${collection.collection_name} #${tokenId}` : `NFT #${tokenId}`,
     imageUrl: null
   };
 }
@@ -139,11 +139,14 @@ export function useOpenMarketplace() {
           let listId: number | null = null;
           for (const log of receipt.logs) {
             try {
+              // Check if this log has topics before decoding
+              if (!('topics' in log) || !(log as any).topics) continue;
+              const logWithTopics = log as { data: `0x${string}`; topics: [`0x${string}`, ...`0x${string}`[]] };
               const decoded = decodeEventLog({
                 abi: OPEN_MARKET_CONFIG.abi,
-                data: log.data,
-                topics: log.topics,
-              }) as any;
+                data: logWithTopics.data,
+                topics: logWithTopics.topics,
+              }) as { eventName?: string; args?: { listId?: bigint } };
               if (decoded.eventName === 'ItemListed' && decoded.args?.listId !== undefined) {
                 listId = Number(decoded.args.listId);
                 break;

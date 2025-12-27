@@ -91,6 +91,7 @@ export function CommissionDashboard() {
 
       const { error } = await supabase.from('reward_claims').insert({
         user_wallet: address.toLowerCase(),
+        card_id: 0,
         claim_amount: rewards.total_pending,
         engagement_amount: rewards.engagement_rewards,
         staking_amount: rewards.staking_rewards,

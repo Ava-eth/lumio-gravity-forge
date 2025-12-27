@@ -534,7 +534,7 @@ function OverviewSection() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Total Earned</p>
-                <p className="text-2xl font-bold">{isLoadingBalance ? '...' : lpBalance?.totalEarned || 0} LP</p>
+                <p className="text-2xl font-bold">{isLoadingBalance ? '...' : 0} LP</p>
               </div>
             </div>
           </CardContent>
@@ -548,7 +548,7 @@ function OverviewSection() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Total Spent</p>
-                <p className="text-2xl font-bold">{isLoadingBalance ? '...' : lpBalance?.totalSpent || 0} LP</p>
+                <p className="text-2xl font-bold">{isLoadingBalance ? '...' : 0} LP</p>
               </div>
             </div>
           </CardContent>

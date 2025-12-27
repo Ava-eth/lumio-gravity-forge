@@ -44,9 +44,9 @@ export function LPMintButton({
     isLoadingBalance,
     isPurchasing,
     fetchLPBalance,
-    initiateLPPurchase,
-    confirmLPPurchase,
-    cancelLPPurchase,
+    initiatePurchase,
+    confirmPurchase,
+    cancelPurchase,
     checkSufficientBalance,
   } = useLPMint();
 
@@ -83,11 +83,10 @@ export function LPMintButton({
         description: `Reserving ${totalLPCost} LP for mint...`,
       });
 
-      const purchaseResult = await initiateLPPurchase({
+      const purchaseResult = await initiatePurchase({
         walletAddress,
-        lpAmount: totalLPCost,
-        type: 'nft',
-        itemId: `${collectionAddress}/${quantity}`,
+        amount: totalLPCost,
+        collectionAddress,
       });
 
       if (!purchaseResult) {
@@ -95,7 +94,7 @@ export function LPMintButton({
         return;
       }
 
-      setCurrentReferenceId(purchaseResult.referenceId);
+      setCurrentReferenceId(purchaseResult.transaction_id);
 
       // Step 2: Execute the on-chain mint (price should be 0 for LP collections)
       toast({
@@ -113,7 +112,7 @@ export function LPMintButton({
       
       // Cancel the LP purchase if mint failed
       if (currentReferenceId) {
-        await cancelLPPurchase(currentReferenceId);
+        await cancelPurchase('Mint transaction failed');
         setCurrentReferenceId(null);
       }
       
@@ -128,9 +127,9 @@ export function LPMintButton({
 
   // Effect to confirm LP purchase after successful mint
   useEffect(() => {
-    const confirmPurchase = async (txHash: string) => {
+    const handleConfirmPurchase = async (txHash: string) => {
       if (currentReferenceId) {
-        const success = await confirmLPPurchase(currentReferenceId, txHash);
+        const success = await confirmPurchase(txHash);
         if (success) {
           // Refresh LP balance
           if (walletAddress) {
@@ -145,7 +144,7 @@ export function LPMintButton({
 
     // This would need to be triggered by the parent component when mint succeeds
     // For now, we'll expose the confirm function
-  }, [currentReferenceId, confirmLPPurchase, walletAddress, fetchLPBalance, onMintSuccess]);
+  }, [currentReferenceId, confirmPurchase, walletAddress, fetchLPBalance, onMintSuccess]);
 
   if (!lpEnabled) return null;
 
@@ -227,6 +226,6 @@ export function LPMintButton({
 
 // Export a function to confirm LP purchase (for use by parent component)
 export function useConfirmLPPurchase() {
-  const { confirmLPPurchase, cancelLPPurchase } = useLPMint();
-  return { confirmLPPurchase, cancelLPPurchase };
+  const { confirmPurchase, cancelPurchase } = useLPMint();
+  return { confirmLPPurchase: confirmPurchase, cancelLPPurchase: cancelPurchase };
 }
