@@ -14,6 +14,7 @@ import { useRewardSections, useClaimReward, useUserCooldowns, RewardCard, Reward
 import { useLPMint } from '@/hooks/useLPMint';
 import { useNFTOwnershipCheck } from '@/hooks/useNFTOwnership';
 import { useWalletHasDiscordRole, checkWalletHasRole } from '@/hooks/useDiscordRoles';
+import { awardLP } from '@/services/lpPurchaseApi';
 import { LPBalanceDisplay } from '@/components/rewards/LPBalanceDisplay';
 import { GoldenTicketRaffle } from '@/components/rewards/GoldenTicketRaffle';
 import { LPCollectionsGrid } from '@/components/rewards/LPCollectionsGrid';
@@ -143,7 +144,7 @@ export default function Rewards() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
                   {[1, 2, 3, 4, 5, 6].map(i => <Skeleton key={i} className="h-48" />)}
                 </div>
-              </div> : activeSection ? <SectionContent section={activeSection} cooldowns={cooldowns || {}} walletAddress={address} discordId={user?.discord_id} isConnected={isConnected} /> : <Card className="p-8 text-center">
+              </div> : activeSection ? <SectionContent section={activeSection} cooldowns={cooldowns || {}} walletAddress={address} discordId={user?.discord_id} isConnected={isConnected} onLPAwarded={() => address && fetchLPBalance(address)} /> : <Card className="p-8 text-center">
                 <Gift className="w-16 h-16 mx-auto mb-4 text-muted-foreground opacity-50" />
                 <h2 className="text-xl font-semibold mb-2">No Rewards Available</h2>
                 <p className="text-muted-foreground">Check back later for new rewards!</p>
@@ -160,13 +161,15 @@ function SectionContent({
   cooldowns,
   walletAddress,
   discordId,
-  isConnected
+  isConnected,
+  onLPAwarded
 }: {
   section: RewardSection;
   cooldowns: Record<string, string>;
   walletAddress: string | null;
   discordId: string | null;
   isConnected: boolean;
+  onLPAwarded?: () => void;
 }) {
   // Special handling for specific sections
   if (section.slug === 'overview') {
@@ -203,7 +206,7 @@ function SectionContent({
             Connect your wallet to claim rewards
           </AlertDescription>
         </Alert> : section.cards && section.cards.length > 0 ? <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {section.cards.map(card => <RewardCardComponent key={card.id} card={card} cooldownUntil={cooldowns[card.id]} walletAddress={walletAddress} discordId={discordId} />)}
+          {section.cards.map(card => <RewardCardComponent key={card.id} card={card} cooldownUntil={cooldowns[card.id]} walletAddress={walletAddress} discordId={discordId} onLPAwarded={onLPAwarded} />)}
         </div> : <Card className="p-8 text-center">
           <Gift className="w-12 h-12 mx-auto mb-4 text-muted-foreground opacity-50" />
           <h3 className="text-lg font-semibold mb-2">No Rewards Yet</h3>
@@ -217,12 +220,14 @@ function RewardCardComponent({
   card,
   cooldownUntil,
   walletAddress,
-  discordId
+  discordId,
+  onLPAwarded
 }: {
   card: RewardCard;
   cooldownUntil?: string;
   walletAddress: string | null;
   discordId: string | null;
+  onLPAwarded?: () => void;
 }) {
   const {
     toast
@@ -410,12 +415,63 @@ function RewardCardComponent({
     }
 
     try {
+      // Step 1: Record claim in Supabase
       const result = await claimReward.mutateAsync({
         cardId: card.id,
         walletAddress,
         discordId
       });
-      if (result.success) {
+      
+      if (result.success && result.claim_id) {
+        // Step 2: Award LP via Bot API (with idempotency)
+        try {
+          const lpResult = await awardLP({
+            wallet_address: walletAddress,
+            amount: card.lp_amount,
+            reward_type: 'reward_claim',
+            reward_card_id: card.id,
+            reward_card_title: card.title,
+            claim_id: result.claim_id,
+          });
+          
+          if (lpResult.success) {
+            toast({
+              title: '🎉 Reward Claimed!',
+              description: `+${lpResult.amount_awarded} LP (Balance: ${lpResult.new_balance} LP)`
+            });
+            // Refresh LP balance display
+            onLPAwarded?.();
+          } else if (lpResult.error === 'already_processed') {
+            // Idempotent - LP was already awarded (e.g., user refreshed)
+            toast({
+              title: '🎉 Reward Claimed!',
+              description: result.message || `+${result.lp_awarded} LP`
+            });
+          } else if (lpResult.error === 'wallet_not_linked') {
+            // Claim recorded but LP not awarded - user needs to link Discord
+            toast({
+              title: 'Claim Recorded',
+              description: 'Link your Discord account to receive LP rewards.',
+              variant: 'destructive'
+            });
+          } else {
+            // LP award failed but claim was recorded
+            toast({
+              title: 'Partial Success',
+              description: 'Claim recorded but LP award failed. Please contact support.',
+              variant: 'destructive'
+            });
+          }
+        } catch (lpError) {
+          // Network error on LP award - claim is still recorded
+          console.error('LP award error:', lpError);
+          toast({
+            title: '🎉 Reward Claimed!',
+            description: `+${result.lp_awarded} LP (balance may take a moment to update)`
+          });
+        }
+      } else if (result.success) {
+        // Claim successful but no claim_id returned (shouldn't happen)
         toast({
           title: '🎉 Reward Claimed!',
           description: result.message || `+${result.lp_awarded} LP`

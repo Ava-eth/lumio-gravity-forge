@@ -9,6 +9,7 @@
  */
 
 const LP_PURCHASE_API_BASE = 'https://lumio-bot-production.up.railway.app/api/lp-purchase';
+const LP_AWARD_API_BASE = 'https://lumio-bot-production.up.railway.app/api/lp';
 
 // =====================================================
 // TYPES
@@ -21,6 +22,47 @@ export interface LPBalanceResponse {
   display_name: string;
   balance: number;
   campaigns_completed: number;
+}
+
+// LP Award Types (for Rewards Hub)
+export interface LPAwardRequest {
+  wallet_address: string;
+  amount: number;
+  reward_type: string;
+  reward_card_id: string;
+  reward_card_title?: string;
+  claim_id: string;
+}
+
+export interface LPAwardResponse {
+  success: boolean;
+  wallet_address?: string;
+  discord_id?: string;
+  display_name?: string;
+  amount_awarded?: number;
+  previous_balance?: number;
+  new_balance?: number;
+  claim_id?: string;
+  message?: string;
+  error?: string;
+  awarded_at?: string;
+}
+
+export interface LPAwardHistoryResponse {
+  success: boolean;
+  wallet_address: string;
+  awards: Array<{
+    id: number;
+    claim_id: string;
+    wallet_address: string;
+    discord_id: string;
+    amount: number;
+    reward_type: string;
+    reward_card_id: string;
+    reward_card_title: string;
+    created_at: string;
+  }>;
+  total: number;
 }
 
 export interface LPInitiateRequest {
@@ -421,4 +463,74 @@ export class LPPurchaseFlow {
   static clearPendingTransaction(): void {
     localStorage.removeItem('lp_pending_tx');
   }
+}
+
+// =====================================================
+// LP AWARD API FUNCTIONS (for Rewards Hub)
+// =====================================================
+
+/**
+ * Award LP to a user for claiming a reward
+ * POST /api/lp/award
+ * 
+ * Uses claim_id as idempotency key - safe to retry on network errors
+ */
+export async function awardLP(request: LPAwardRequest): Promise<LPAwardResponse> {
+  const response = await fetch(`${LP_AWARD_API_BASE}/award`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      wallet_address: request.wallet_address.toLowerCase(),
+      amount: request.amount,
+      reward_type: request.reward_type,
+      reward_card_id: request.reward_card_id,
+      reward_card_title: request.reward_card_title,
+      claim_id: request.claim_id,
+    }),
+  });
+  
+  const data = await response.json();
+  
+  // 409 is "already_processed" - not a fatal error, LP was already awarded
+  if (response.status === 409) {
+    return {
+      success: false,
+      error: 'already_processed',
+      message: data.message || 'This claim has already been awarded LP',
+      claim_id: data.claim_id,
+      awarded_at: data.awarded_at,
+      amount_awarded: data.amount_awarded,
+    };
+  }
+  
+  if (!response.ok) {
+    return {
+      success: false,
+      error: data.error || 'award_failed',
+      message: data.message || 'Failed to award LP',
+    };
+  }
+  
+  return data;
+}
+
+/**
+ * Get LP award history for a wallet (reward claims only)
+ * GET /api/lp/award-history/:wallet
+ */
+export async function getLPAwardHistory(
+  walletAddress: string,
+  limit: number = 50
+): Promise<LPAwardHistoryResponse> {
+  const response = await fetch(
+    `${LP_AWARD_API_BASE}/award-history/${walletAddress.toLowerCase()}?limit=${limit}`
+  );
+  
+  const data = await response.json();
+  
+  if (!response.ok || !data.success) {
+    throw new Error(data.message || data.error || 'Failed to fetch LP award history');
+  }
+  
+  return data;
 }
