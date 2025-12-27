@@ -1,34 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Navbar } from '@/components/layout/navbar';
-import { 
-  Gift, 
-  ShoppingBag, 
-  Crown, 
-  Users,
-  Sparkles,
-  Gamepad2,
-  Ticket,
-  Handshake,
-  LayoutDashboard,
-  Star,
-  Trophy,
-  Medal,
-  Zap,
-  Heart,
-  Shield,
-  Gem,
-  Package,
-  Coins,
-  Wallet,
-  Award,
-  Loader2,
-  Clock,
-  CheckCircle2,
-  Lock,
-  AlertCircle,
-  ExternalLink
-} from 'lucide-react';
+import { Gift, ShoppingBag, Crown, Users, Sparkles, Gamepad2, Ticket, Handshake, LayoutDashboard, Star, Trophy, Medal, Zap, Heart, Shield, Gem, Package, Coins, Wallet, Award, Loader2, Clock, CheckCircle2, Lock, AlertCircle, ExternalLink } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -67,19 +40,33 @@ const ICON_MAP: Record<string, React.ReactNode> = {
   Package: <Package className="w-5 h-5" />,
   Coins: <Coins className="w-5 h-5" />,
   Wallet: <Wallet className="w-5 h-5" />,
-  Award: <Award className="w-5 h-5" />,
+  Award: <Award className="w-5 h-5" />
 };
-
 export default function Rewards() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeSlug = searchParams.get('section') || 'overview';
-  const { user, address, isConnected } = useWallet();
-  const { toast } = useToast();
-  
+  const {
+    user,
+    address,
+    isConnected
+  } = useWallet();
+  const {
+    toast
+  } = useToast();
+
   // Fetch all sections with their cards
-  const { data: sections, isLoading: sectionsLoading } = useRewardSections();
-  const { data: cooldowns } = useUserCooldowns(address);
-  const { lpBalance, isLoadingBalance, fetchLPBalance } = useLPMint();
+  const {
+    data: sections,
+    isLoading: sectionsLoading
+  } = useRewardSections();
+  const {
+    data: cooldowns
+  } = useUserCooldowns(address);
+  const {
+    lpBalance,
+    isLoadingBalance,
+    fetchLPBalance
+  } = useLPMint();
 
   // Refresh LP balance on mount
   useEffect(() => {
@@ -92,21 +79,20 @@ export default function Rewards() {
   const activeSection = useMemo(() => {
     return sections?.find(s => s.slug === activeSlug) || sections?.[0];
   }, [sections, activeSlug]);
-
   const handleSectionChange = (slug: string) => {
-    setSearchParams({ section: slug });
+    setSearchParams({
+      section: slug
+    });
   };
-
-  return (
-    <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
+  return <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{
+    backgroundAttachment: 'fixed'
+  }}>
       <Navbar />
       
       {/* LP Balance Banner - Top Right */}
-      {address && (
-        <div className="fixed top-20 right-4 z-40">
+      {address && <div className="fixed top-20 right-4 z-40">
           <LPBalanceDisplay walletAddress={address} compact />
-        </div>
-      )}
+        </div>}
       
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
@@ -123,97 +109,46 @@ export default function Rewards() {
           {/* Sidebar */}
           <aside className="lg:w-64 flex-shrink-0">
             <Card className="bg-card/50 backdrop-blur border-border/50 sticky top-24">
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-2 text-lg">
-                    <Gift className="w-5 h-5 text-lumio-primary" />
-                    Total LP
-                  </CardTitle>
-                  {isLoadingBalance ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Badge className="bg-lumio-primary/20 text-lumio-primary font-bold">
-                      {lpBalance?.balance || 0}
-                    </Badge>
-                  )}
-                </div>
-              </CardHeader>
+              
               <CardContent className="space-y-1">
-                {sectionsLoading ? (
-                  <div className="space-y-2">
-                    {[1, 2, 3, 4, 5].map((i) => (
-                      <Skeleton key={i} className="h-10 w-full" />
-                    ))}
-                  </div>
-                ) : (
-                  sections?.map((section) => (
-                    <Button
-                      key={section.id}
-                      variant={activeSlug === section.slug ? 'secondary' : 'ghost'}
-                      className={cn(
-                        'w-full justify-start gap-3 h-auto py-3 px-3',
-                        activeSlug === section.slug
-                          ? 'bg-lumio-primary/10 text-lumio-primary border border-lumio-primary/20'
-                          : 'hover:bg-muted/50'
-                      )}
-                      onClick={() => handleSectionChange(section.slug)}
-                    >
+                {sectionsLoading ? <div className="space-y-2">
+                    {[1, 2, 3, 4, 5].map(i => <Skeleton key={i} className="h-10 w-full" />)}
+                  </div> : sections?.map(section => <Button key={section.id} variant={activeSlug === section.slug ? 'secondary' : 'ghost'} className={cn('w-full justify-start gap-3 h-auto py-3 px-3', activeSlug === section.slug ? 'bg-lumio-primary/10 text-lumio-primary border border-lumio-primary/20' : 'hover:bg-muted/50')} onClick={() => handleSectionChange(section.slug)}>
                       <div className="flex items-center gap-3 flex-1">
-                        <span className={cn(
-                          activeSlug === section.slug ? 'text-lumio-primary' : 'text-muted-foreground'
-                        )}>
+                        <span className={cn(activeSlug === section.slug ? 'text-lumio-primary' : 'text-muted-foreground')}>
                           {ICON_MAP[section.icon] || <Gift className="w-5 h-5" />}
                         </span>
                         <div className="flex flex-col items-start">
                           <div className="flex items-center gap-2">
                             <span className="font-medium text-sm">{section.title}</span>
-                            {section.badge_text && (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-lumio-primary/20 text-lumio-primary">
+                            {section.badge_text && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-lumio-primary/20 text-lumio-primary">
                                 {section.badge_text}
-                              </span>
-                            )}
+                              </span>}
                           </div>
                         </div>
                       </div>
-                    </Button>
-                  ))
-                )}
+                    </Button>)}
               </CardContent>
             </Card>
           </aside>
 
           {/* Main Content */}
           <main className="flex-1">
-            {sectionsLoading ? (
-              <div className="space-y-4">
+            {sectionsLoading ? <div className="space-y-4">
                 <Skeleton className="h-8 w-64" />
                 <Skeleton className="h-4 w-96" />
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
-                  {[1, 2, 3, 4, 5, 6].map((i) => (
-                    <Skeleton key={i} className="h-48" />
-                  ))}
+                  {[1, 2, 3, 4, 5, 6].map(i => <Skeleton key={i} className="h-48" />)}
                 </div>
-              </div>
-            ) : activeSection ? (
-              <SectionContent 
-                section={activeSection} 
-                cooldowns={cooldowns || {}}
-                walletAddress={address}
-                discordId={user?.discord_id}
-                isConnected={isConnected}
-              />
-            ) : (
-              <Card className="p-8 text-center">
+              </div> : activeSection ? <SectionContent section={activeSection} cooldowns={cooldowns || {}} walletAddress={address} discordId={user?.discord_id} isConnected={isConnected} /> : <Card className="p-8 text-center">
                 <Gift className="w-16 h-16 mx-auto mb-4 text-muted-foreground opacity-50" />
                 <h2 className="text-xl font-semibold mb-2">No Rewards Available</h2>
                 <p className="text-muted-foreground">Check back later for new rewards!</p>
-              </Card>
-            )}
+              </Card>}
           </main>
         </div>
       </div>
-    </div>
-  );
+    </div>;
 }
 
 // Section Content Component
@@ -222,7 +157,7 @@ function SectionContent({
   cooldowns,
   walletAddress,
   discordId,
-  isConnected,
+  isConnected
 }: {
   section: RewardSection;
   cooldowns: Record<string, string>;
@@ -234,22 +169,18 @@ function SectionContent({
   if (section.slug === 'overview') {
     return <OverviewSection />;
   }
-  
   if (section.slug === 'lumio-doll') {
     return <LumioDollSection walletAddress={walletAddress} />;
   }
-  
   if (section.slug === 'raffle') {
     return <RaffleSection />;
   }
-  
   if (section.slug === 'lp-mint') {
     return <LPMintSection />;
   }
 
   // Default: render cards grid
-  return (
-    <div className="space-y-6">
+  return <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold mb-2 flex items-center gap-3">
           {ICON_MAP[section.icon] || <Gift className="w-8 h-8" />}
@@ -257,39 +188,22 @@ function SectionContent({
             {section.title}
           </span>
         </h1>
-        {section.description && (
-          <p className="text-muted-foreground">{section.description}</p>
-        )}
+        {section.description && <p className="text-muted-foreground">{section.description}</p>}
       </div>
 
-      {!isConnected ? (
-        <Alert>
+      {!isConnected ? <Alert>
           <Wallet className="h-4 w-4" />
           <AlertDescription>
             Connect your wallet to claim rewards
           </AlertDescription>
-        </Alert>
-      ) : section.cards && section.cards.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {section.cards.map((card) => (
-            <RewardCardComponent
-              key={card.id}
-              card={card}
-              cooldownUntil={cooldowns[card.id]}
-              walletAddress={walletAddress}
-              discordId={discordId}
-            />
-          ))}
-        </div>
-      ) : (
-        <Card className="p-8 text-center">
+        </Alert> : section.cards && section.cards.length > 0 ? <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {section.cards.map(card => <RewardCardComponent key={card.id} card={card} cooldownUntil={cooldowns[card.id]} walletAddress={walletAddress} discordId={discordId} />)}
+        </div> : <Card className="p-8 text-center">
           <Gift className="w-12 h-12 mx-auto mb-4 text-muted-foreground opacity-50" />
           <h3 className="text-lg font-semibold mb-2">No Rewards Yet</h3>
           <p className="text-muted-foreground">Rewards for this section will be added soon!</p>
-        </Card>
-      )}
-    </div>
-  );
+        </Card>}
+    </div>;
 }
 
 // Reward Card Component
@@ -297,28 +211,26 @@ function RewardCardComponent({
   card,
   cooldownUntil,
   walletAddress,
-  discordId,
+  discordId
 }: {
   card: RewardCard;
   cooldownUntil?: string;
   walletAddress: string | null;
   discordId: string | null;
 }) {
-  const { toast } = useToast();
+  const {
+    toast
+  } = useToast();
   const claimReward = useClaimReward();
   const [timeLeft, setTimeLeft] = useState<string | null>(null);
 
   // NFT ownership check for nft_holder requirements
-  const nftCollectionAddress = card.requirement_type === 'nft_holder' 
-    ? card.requirement_value?.collection_address 
-    : null;
+  const nftCollectionAddress = card.requirement_type === 'nft_holder' ? card.requirement_value?.collection_address : null;
   const nftMinAmount = card.requirement_value?.min_amount || 1;
-  
-  const { data: nftOwnership, isLoading: nftLoading } = useNFTOwnershipCheck(
-    walletAddress,
-    nftCollectionAddress,
-    nftMinAmount
-  );
+  const {
+    data: nftOwnership,
+    isLoading: nftLoading
+  } = useNFTOwnershipCheck(walletAddress, nftCollectionAddress, nftMinAmount);
 
   // Calculate cooldown
   const isOnCooldown = useMemo(() => {
@@ -332,21 +244,17 @@ function RewardCardComponent({
       setTimeLeft(null);
       return;
     }
-
     const updateTimer = () => {
       const now = new Date().getTime();
       const end = new Date(cooldownUntil).getTime();
       const diff = end - now;
-
       if (diff <= 0) {
         setTimeLeft(null);
         return;
       }
-
       const hours = Math.floor(diff / (1000 * 60 * 60));
-      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-
+      const minutes = Math.floor(diff % (1000 * 60 * 60) / (1000 * 60));
+      const seconds = Math.floor(diff % (1000 * 60) / 1000);
       if (hours > 0) {
         setTimeLeft(`${hours}h ${minutes}m`);
       } else if (minutes > 0) {
@@ -355,92 +263,106 @@ function RewardCardComponent({
         setTimeLeft(`${seconds}s`);
       }
     };
-
     updateTimer();
     const interval = setInterval(updateTimer, 1000);
     return () => clearInterval(interval);
   }, [cooldownUntil]);
 
   // Check requirements
-  const { requirementMet, requirementReason } = useMemo(() => {
+  const {
+    requirementMet,
+    requirementReason
+  } = useMemo(() => {
     if (card.requirement_type === 'none') {
-      return { requirementMet: true, requirementReason: null };
+      return {
+        requirementMet: true,
+        requirementReason: null
+      };
     }
     if (card.requirement_type === 'discord_connected') {
-      return { 
-        requirementMet: !!discordId, 
-        requirementReason: !discordId ? 'Connect Discord to claim' : null 
+      return {
+        requirementMet: !!discordId,
+        requirementReason: !discordId ? 'Connect Discord to claim' : null
       };
     }
     if (card.requirement_type === 'nft_holder') {
       if (nftLoading) {
-        return { requirementMet: false, requirementReason: 'Checking NFT ownership...' };
+        return {
+          requirementMet: false,
+          requirementReason: 'Checking NFT ownership...'
+        };
       }
       const collectionName = card.requirement_value?.collection_name || 'the required';
       if (!nftOwnership?.meetsRequirement) {
-        return { 
-          requirementMet: false, 
-          requirementReason: `Requires ${nftMinAmount}+ NFT${nftMinAmount > 1 ? 's' : ''} from ${collectionName} collection` 
+        return {
+          requirementMet: false,
+          requirementReason: `Requires ${nftMinAmount}+ NFT${nftMinAmount > 1 ? 's' : ''} from ${collectionName} collection`
         };
       }
-      return { requirementMet: true, requirementReason: null };
+      return {
+        requirementMet: true,
+        requirementReason: null
+      };
     }
     // Other requirements are checked server-side
-    return { requirementMet: true, requirementReason: null };
+    return {
+      requirementMet: true,
+      requirementReason: null
+    };
   }, [card.requirement_type, card.requirement_value, discordId, nftOwnership, nftLoading, nftMinAmount]);
-
   const handleClaim = async () => {
     if (!walletAddress) {
-      toast({ title: 'Connect Wallet', description: 'Please connect your wallet first', variant: 'destructive' });
+      toast({
+        title: 'Connect Wallet',
+        description: 'Please connect your wallet first',
+        variant: 'destructive'
+      });
       return;
     }
-
     try {
       const result = await claimReward.mutateAsync({
         cardId: card.id,
         walletAddress,
-        discordId,
+        discordId
       });
-
       if (result.success) {
         toast({
           title: '🎉 Reward Claimed!',
-          description: result.message || `+${result.lp_awarded} LP`,
+          description: result.message || `+${result.lp_awarded} LP`
         });
       } else {
         toast({
           title: 'Claim Failed',
           description: result.reason || 'Unable to claim reward',
-          variant: 'destructive',
+          variant: 'destructive'
         });
       }
     } catch (error: any) {
       toast({
         title: 'Error',
         description: error.message || 'Failed to claim reward',
-        variant: 'destructive',
+        variant: 'destructive'
       });
     }
   };
-
   const getIntervalLabel = () => {
     if (card.interval_type === 'once') return 'One-time';
     if (card.interval_value === 1) return card.interval_type;
     return `Every ${card.interval_value} ${card.interval_type}`;
   };
-
   const getRequirementLabel = () => {
     switch (card.requirement_type) {
       case 'discord_role':
         return `Role: ${card.requirement_value?.role_name || 'Discord Role'}`;
-      case 'nft_holder': {
-        const collectionName = card.requirement_value?.collection_name || 'NFT';
-        const minAmount = card.requirement_value?.min_amount || 1;
-        if (nftOwnership?.meetsRequirement) {
-          return `✓ ${collectionName} (${nftOwnership.ownedCount}/${minAmount})`;
+      case 'nft_holder':
+        {
+          const collectionName = card.requirement_value?.collection_name || 'NFT';
+          const minAmount = card.requirement_value?.min_amount || 1;
+          if (nftOwnership?.meetsRequirement) {
+            return `✓ ${collectionName} (${nftOwnership.ownedCount}/${minAmount})`;
+          }
+          return `${collectionName} (${nftOwnership?.ownedCount || 0}/${minAmount})`;
         }
-        return `${collectionName} (${nftOwnership?.ownedCount || 0}/${minAmount})`;
-      }
       case 'badge_holder':
         return `Badge: ${card.requirement_value?.tier || 'Badge'}`;
       case 'discord_connected':
@@ -451,19 +373,11 @@ function RewardCardComponent({
         return null;
     }
   };
-
   const canClaim = !isOnCooldown && requirementMet && !claimReward.isPending && !nftLoading;
-
-  return (
-    <Card className={cn(
-      "relative overflow-hidden transition-all hover:border-lumio-primary/30",
-      !requirementMet && "opacity-60"
-    )}>
-      {card.image_url && (
-        <div className="h-24 bg-gradient-to-r from-lumio-primary/20 to-lumio-secondary/20 flex items-center justify-center">
+  return <Card className={cn("relative overflow-hidden transition-all hover:border-lumio-primary/30", !requirementMet && "opacity-60")}>
+      {card.image_url && <div className="h-24 bg-gradient-to-r from-lumio-primary/20 to-lumio-secondary/20 flex items-center justify-center">
           <img src={card.image_url} alt={card.title} className="h-16 w-16 object-contain" />
-        </div>
-      )}
+        </div>}
       
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between">
@@ -472,9 +386,7 @@ function RewardCardComponent({
             +{card.lp_amount} LP
           </Badge>
         </div>
-        {card.description && (
-          <CardDescription className="text-sm">{card.description}</CardDescription>
-        )}
+        {card.description && <CardDescription className="text-sm">{card.description}</CardDescription>}
       </CardHeader>
       
       <CardContent className="space-y-3">
@@ -482,70 +394,50 @@ function RewardCardComponent({
           <Badge variant="outline" className="text-xs">
             {getIntervalLabel()}
           </Badge>
-          {getRequirementLabel() && (
-            <Badge variant="secondary" className="text-xs">
+          {getRequirementLabel() && <Badge variant="secondary" className="text-xs">
               {getRequirementLabel()}
-            </Badge>
-          )}
+            </Badge>}
         </div>
 
         {/* Cooldown indicator */}
-        {isOnCooldown && timeLeft && (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        {isOnCooldown && timeLeft && <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Clock className="w-4 h-4" />
             <span>Next claim in {timeLeft}</span>
-          </div>
-        )}
+          </div>}
 
         {/* Requirement not met */}
-        {!requirementMet && requirementReason && (
-          <Alert className="py-2 border-lumio-primary/20">
+        {!requirementMet && requirementReason && <Alert className="py-2 border-lumio-primary/20">
             <Lock className="h-4 w-4" />
             <AlertDescription className="text-xs">
               {requirementReason}
             </AlertDescription>
-          </Alert>
-        )}
+          </Alert>}
 
         {/* NFT ownership info when loading */}
-        {card.requirement_type === 'nft_holder' && nftLoading && (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        {card.requirement_type === 'nft_holder' && nftLoading && <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="w-4 h-4 animate-spin" />
             <span>Checking NFT ownership...</span>
-          </div>
-        )}
+          </div>}
 
-        <Button
-          className={cn(
-            "w-full mt-2",
-            canClaim && "bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90"
-          )}
-          onClick={handleClaim}
-          disabled={!canClaim}
-        >
-          {claimReward.isPending ? (
-            <Loader2 className="w-4 h-4 animate-spin mr-2" />
-          ) : nftLoading ? (
-            <Loader2 className="w-4 h-4 animate-spin mr-2" />
-          ) : isOnCooldown ? (
-            <CheckCircle2 className="w-4 h-4 mr-2" />
-          ) : !requirementMet ? (
-            <Lock className="w-4 h-4 mr-2" />
-          ) : null}
+        <Button className={cn("w-full mt-2", canClaim && "bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90")} onClick={handleClaim} disabled={!canClaim}>
+          {claimReward.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : nftLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : isOnCooldown ? <CheckCircle2 className="w-4 h-4 mr-2" /> : !requirementMet ? <Lock className="w-4 h-4 mr-2" /> : null}
           {nftLoading ? 'Checking...' : isOnCooldown ? 'Claimed' : card.button_text || 'Claim'}
         </Button>
       </CardContent>
-    </Card>
-  );
+    </Card>;
 }
 
 // Overview Section
 function OverviewSection() {
-  const { user, address } = useWallet();
-  const { lpBalance, isLoadingBalance } = useLPMint();
-
-  return (
-    <div className="space-y-6">
+  const {
+    user,
+    address
+  } = useWallet();
+  const {
+    lpBalance,
+    isLoadingBalance
+  } = useLPMint();
+  return <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold mb-2 bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
           Welcome to Rewards
@@ -647,14 +539,16 @@ function OverviewSection() {
           </div>
         </CardContent>
       </Card>
-    </div>
-  );
+    </div>;
 }
 
 // Lumio Doll Section (placeholder for now)
-function LumioDollSection({ walletAddress }: { walletAddress: string | null }) {
-  return (
-    <div className="space-y-6">
+function LumioDollSection({
+  walletAddress
+}: {
+  walletAddress: string | null;
+}) {
+  return <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold mb-2 flex items-center gap-3">
           <Gamepad2 className="w-8 h-8 text-lumio-primary" />
@@ -668,14 +562,12 @@ function LumioDollSection({ walletAddress }: { walletAddress: string | null }) {
       </div>
 
       <LumioDollGame walletAddress={walletAddress} />
-    </div>
-  );
+    </div>;
 }
 
 // Raffle Section
 function RaffleSection() {
-  return (
-    <div className="space-y-6">
+  return <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold mb-2 flex items-center gap-3">
           <Ticket className="w-8 h-8 text-lumio-primary" />
@@ -689,14 +581,12 @@ function RaffleSection() {
       </div>
 
       <GoldenTicketRaffle />
-    </div>
-  );
+    </div>;
 }
 
 // LP Mint Section
 function LPMintSection() {
-  return (
-    <div className="space-y-6">
+  return <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold mb-2 flex items-center gap-3">
           <Sparkles className="w-8 h-8 text-lumio-primary" />
@@ -710,6 +600,5 @@ function LPMintSection() {
       </div>
 
       <LPCollectionsGrid />
-    </div>
-  );
+    </div>;
 }
