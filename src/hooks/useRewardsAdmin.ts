@@ -137,14 +137,14 @@ export function useUpdateSection() {
   });
 }
 
-// Delete (soft) a section
+// Delete a section permanently
 export function useDeleteSection() {
   const queryClient = useQueryClient();
   
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await getTable('reward_sections')
-        .update({ is_active: false })
+        .delete()
         .eq('id', id);
       
       if (error) throw error;
@@ -280,14 +280,14 @@ export function useUpdateCard() {
   });
 }
 
-// Delete (soft) a card
+// Delete a card permanently
 export function useDeleteCard() {
   const queryClient = useQueryClient();
   
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await getTable('reward_cards')
-        .update({ is_active: false })
+        .delete()
         .eq('id', id);
       
       if (error) throw error;
