@@ -17,6 +17,8 @@ import { LPBalanceDisplay } from '@/components/rewards/LPBalanceDisplay';
 import { GoldenTicketRaffle } from '@/components/rewards/GoldenTicketRaffle';
 import { LPCollectionsGrid } from '@/components/rewards/LPCollectionsGrid';
 import { LumioDollGame } from '@/components/rewards/LumioDollGame';
+import { RaffleSection } from '@/components/rewards/RaffleSection';
+import { MysteryBoxSection } from '@/components/rewards/MysteryBoxSection';
 import { useToast } from '@/hooks/use-toast';
 
 // Icon mapping for dynamic icons
@@ -172,8 +174,11 @@ function SectionContent({
   if (section.slug === 'lumio-doll') {
     return <LumioDollSection walletAddress={walletAddress} />;
   }
+  if (section.slug === 'mystery-boxes') {
+    return <MysteryBoxSection walletAddress={walletAddress} />;
+  }
   if (section.slug === 'raffle') {
-    return <RaffleSection />;
+    return <RaffleSection walletAddress={walletAddress} />;
   }
   if (section.slug === 'lp-mint') {
     return <LPMintSection />;
