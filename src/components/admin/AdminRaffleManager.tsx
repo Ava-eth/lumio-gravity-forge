@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -41,48 +41,56 @@ import {
 } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 
+// Types aligned with actual DB schema
 interface Raffle {
   id: string;
   title: string;
-  description: string;
+  description: string | null;
   prize_description: string;
-  banner_image_url?: string;
-  prize_image_url?: string;
-  ticket_image_url?: string;
+  banner_image_url: string | null;
+  prize_image_url: string | null;
+  ticket_image_url: string | null;
   start_date: string;
   end_date: string;
   ticket_collection_address: string;
-  ticket_collection_name?: string;
-  ticket_mint_price?: number;
-  total_tickets_minted?: number;
-  prize_pool?: number;
-  mint_link?: string;
-  galxe_quest_link?: string;
-  discord_link?: string;
-  twitter_link?: string;
+  ticket_collection_name: string | null;
+  ticket_mint_price: number | null;
+  total_tickets_minted: number | null;
+  prize_pool: number | null;
+  mint_link: string | null;
+  galxe_quest_link: string | null;
+  discord_link: string | null;
+  twitter_link: string | null;
   status: string;
   is_featured: boolean;
   total_entries: number;
   unique_participants: number;
+  winner_announcement_date: string | null;
+  winner_ticket_count: number | null;
+  winner_wallet: string | null;
   created_at: string;
+  updated_at: string;
 }
 
 interface RaffleEntry {
   id: string;
   raffle_id: string;
   user_wallet: string;
-  entries: number;
-  entered_at: string;
+  ticket_count: number;
+  created_at: string;
+  updated_at: string;
 }
 
 interface RaffleWinner {
   id: string;
   raffle_id: string;
   winner_name: string;
-  winner_wallet?: string;
-  ticket_count: number;
-  prize_share?: number;
+  winner_wallet: string | null;
+  ticket_count: number | null;
+  prize_share: number | null;
+  prize_description: string | null;
   won_at: string;
+  created_at: string;
 }
 
 const defaultRaffleForm = {
@@ -95,7 +103,6 @@ const defaultRaffleForm = {
   ticket_collection_address: '',
   ticket_collection_name: '',
   ticket_mint_price: 0,
-  total_tickets_minted: 0,
   mint_link: '',
   galxe_quest_link: '',
   discord_link: '',
@@ -103,6 +110,7 @@ const defaultRaffleForm = {
   start_date: '',
   end_date: '',
   is_featured: false,
+  status: 'active',
 };
 
 export function AdminRaffleManager() {
@@ -139,7 +147,7 @@ export function AdminRaffleManager() {
         .from('raffle_entries')
         .select('*')
         .eq('raffle_id', selectedRaffle.id)
-        .order('entries', { ascending: false });
+        .order('ticket_count', { ascending: false });
       
       if (error) throw error;
       return (data || []) as RaffleEntry[];
@@ -157,7 +165,7 @@ export function AdminRaffleManager() {
         .from('raffle_winners')
         .select('*')
         .eq('raffle_id', selectedRaffle.id)
-        .order('selected_at', { ascending: false });
+        .order('won_at', { ascending: false });
       
       if (error) throw error;
       return (data || []) as RaffleWinner[];
@@ -171,8 +179,25 @@ export function AdminRaffleManager() {
       const { error } = await supabase
         .from('raffles')
         .insert({
-          ...data,
+          title: data.title,
+          description: data.description || null,
+          prize_description: data.prize_description,
+          banner_image_url: data.banner_image_url || null,
+          prize_image_url: data.prize_image_url || null,
+          ticket_image_url: data.ticket_image_url || null,
+          ticket_collection_address: data.ticket_collection_address,
+          ticket_collection_name: data.ticket_collection_name || null,
+          ticket_mint_price: data.ticket_mint_price || null,
+          mint_link: data.mint_link || null,
+          galxe_quest_link: data.galxe_quest_link || null,
+          discord_link: data.discord_link || null,
+          twitter_link: data.twitter_link || null,
+          start_date: data.start_date,
+          end_date: data.end_date,
+          is_featured: data.is_featured,
+          status: data.status || 'active',
           total_entries: 0,
+          unique_participants: 0,
         });
       
       if (error) throw error;
@@ -198,10 +223,13 @@ export function AdminRaffleManager() {
 
   // Update raffle mutation
   const updateRaffleMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: Partial<Raffle> }) => {
+    mutationFn: async ({ id, data }: { id: string; data: Partial<typeof defaultRaffleForm> }) => {
       const { error } = await supabase
         .from('raffles')
-        .update(data)
+        .update({
+          ...data,
+          updated_at: new Date().toISOString(),
+        })
         .eq('id', id);
       
       if (error) throw error;
@@ -261,17 +289,17 @@ export function AdminRaffleManager() {
         throw new Error('No entries to select from');
       }
 
-      // Build weighted list of entries
+      // Build weighted list of entries based on ticket_count
       const weightedEntries: string[] = [];
       raffleEntries.forEach(entry => {
-        for (let i = 0; i < entry.entries; i++) {
+        for (let i = 0; i < entry.ticket_count; i++) {
           weightedEntries.push(entry.user_wallet);
         }
       });
 
-      // Shuffle and select unique winners
+      // Shuffle and select unique winners (default 1 winner)
       const shuffled = weightedEntries.sort(() => Math.random() - 0.5);
-      const uniqueWinners = [...new Set(shuffled)].slice(0, raffle.winners_count);
+      const uniqueWinners = [...new Set(shuffled)].slice(0, 1);
 
       // Insert winners
       const { error } = await supabase
@@ -279,16 +307,17 @@ export function AdminRaffleManager() {
         .insert(
           uniqueWinners.map(wallet => ({
             raffle_id: raffle.id,
-            user_wallet: wallet,
+            winner_wallet: wallet,
+            winner_name: `${wallet.slice(0, 6)}...${wallet.slice(-4)}`,
           }))
         );
 
       if (error) throw error;
 
-      // Mark raffle as inactive
+      // Mark raffle as ended
       await supabase
         .from('raffles')
-        .update({ is_active: false })
+        .update({ status: 'ended' })
         .eq('id', raffle.id);
     },
     onSuccess: () => {
@@ -312,16 +341,23 @@ export function AdminRaffleManager() {
   const handleOpenEdit = (raffle: Raffle) => {
     setSelectedRaffle(raffle);
     setFormData({
-      name: raffle.name,
+      title: raffle.title,
       description: raffle.description || '',
-      lp_cost: raffle.lp_cost,
-      max_entries_per_user: raffle.max_entries_per_user,
       prize_description: raffle.prize_description,
-      prize_image: raffle.prize_image || '',
+      banner_image_url: raffle.banner_image_url || '',
+      prize_image_url: raffle.prize_image_url || '',
+      ticket_image_url: raffle.ticket_image_url || '',
+      ticket_collection_address: raffle.ticket_collection_address,
+      ticket_collection_name: raffle.ticket_collection_name || '',
+      ticket_mint_price: raffle.ticket_mint_price || 0,
+      mint_link: raffle.mint_link || '',
+      galxe_quest_link: raffle.galxe_quest_link || '',
+      discord_link: raffle.discord_link || '',
+      twitter_link: raffle.twitter_link || '',
       start_date: raffle.start_date.slice(0, 16),
       end_date: raffle.end_date.slice(0, 16),
-      winners_count: raffle.winners_count,
-      is_active: raffle.is_active,
+      is_featured: raffle.is_featured,
+      status: raffle.status,
     });
     setIsEditing(true);
     setShowCreateDialog(true);
@@ -342,12 +378,12 @@ export function AdminRaffleManager() {
         ...formData,
         start_date: new Date(formData.start_date).toISOString(),
         end_date: new Date(formData.end_date).toISOString(),
-      } as any);
+      });
     }
   };
 
   const getRaffleStatus = (raffle: Raffle) => {
-    if (!raffle.is_active) return { label: 'Ended', color: 'bg-muted text-muted-foreground' };
+    if (raffle.status === 'ended') return { label: 'Ended', color: 'bg-muted text-muted-foreground' };
     if (isPast(new Date(raffle.end_date))) return { label: 'Expired', color: 'bg-amber-500/20 text-amber-500' };
     return { label: 'Active', color: 'bg-green-500/20 text-green-500' };
   };
@@ -385,10 +421,9 @@ export function AdminRaffleManager() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>LP Cost</TableHead>
+                <TableHead>Title</TableHead>
                 <TableHead>Entries</TableHead>
-                <TableHead>Winners</TableHead>
+                <TableHead>Participants</TableHead>
                 <TableHead>End Date</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
@@ -399,8 +434,7 @@ export function AdminRaffleManager() {
                 const status = getRaffleStatus(raffle);
                 return (
                   <TableRow key={raffle.id}>
-                    <TableCell className="font-medium">{raffle.name}</TableCell>
-                    <TableCell>{raffle.lp_cost} LP</TableCell>
+                    <TableCell className="font-medium">{raffle.title}</TableCell>
                     <TableCell>
                       <Button 
                         variant="ghost" 
@@ -414,19 +448,7 @@ export function AdminRaffleManager() {
                         {raffle.total_entries}
                       </Button>
                     </TableCell>
-                    <TableCell>
-                      <Button 
-                        variant="ghost" 
-                        size="sm"
-                        onClick={() => {
-                          setSelectedRaffle(raffle);
-                          setShowWinnersDialog(true);
-                        }}
-                      >
-                        <Trophy className="w-4 h-4 mr-1" />
-                        {raffle.winners_count}
-                      </Button>
-                    </TableCell>
+                    <TableCell>{raffle.unique_participants}</TableCell>
                     <TableCell>
                       {format(new Date(raffle.end_date), 'MMM d, yyyy HH:mm')}
                     </TableCell>
@@ -435,6 +457,16 @@ export function AdminRaffleManager() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            setSelectedRaffle(raffle);
+                            setShowWinnersDialog(true);
+                          }}
+                        >
+                          <Trophy className="w-4 h-4" />
+                        </Button>
                         <Button
                           variant="ghost"
                           size="icon"
@@ -470,7 +502,7 @@ export function AdminRaffleManager() {
 
       {/* Create/Edit Raffle Dialog */}
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {isEditing ? 'Edit Raffle' : 'Create New Raffle'}
@@ -484,11 +516,11 @@ export function AdminRaffleManager() {
 
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Raffle Name</Label>
+              <Label htmlFor="title">Raffle Title</Label>
               <Input
-                id="name"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                id="title"
+                value={formData.title}
+                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 placeholder="Monthly Golden Ticket"
               />
             </div>
@@ -503,29 +535,6 @@ export function AdminRaffleManager() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="lp_cost">LP Cost per Entry</Label>
-                <Input
-                  id="lp_cost"
-                  type="number"
-                  min="1"
-                  value={formData.lp_cost}
-                  onChange={(e) => setFormData({ ...formData, lp_cost: parseInt(e.target.value) || 100 })}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="max_entries">Max Entries per User</Label>
-                <Input
-                  id="max_entries"
-                  type="number"
-                  min="1"
-                  value={formData.max_entries_per_user}
-                  onChange={(e) => setFormData({ ...formData, max_entries_per_user: parseInt(e.target.value) || 10 })}
-                />
-              </div>
-            </div>
-
             <div className="space-y-2">
               <Label htmlFor="prize">Prize Description</Label>
               <Input
@@ -537,11 +546,21 @@ export function AdminRaffleManager() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="prize_image">Prize Image URL (optional)</Label>
+              <Label htmlFor="ticket_collection_address">Ticket Collection Address</Label>
               <Input
-                id="prize_image"
-                value={formData.prize_image}
-                onChange={(e) => setFormData({ ...formData, prize_image: e.target.value })}
+                id="ticket_collection_address"
+                value={formData.ticket_collection_address}
+                onChange={(e) => setFormData({ ...formData, ticket_collection_address: e.target.value })}
+                placeholder="0x..."
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="prize_image_url">Prize Image URL (optional)</Label>
+              <Input
+                id="prize_image_url"
+                value={formData.prize_image_url}
+                onChange={(e) => setFormData({ ...formData, prize_image_url: e.target.value })}
                 placeholder="https://..."
               />
             </div>
@@ -567,25 +586,13 @@ export function AdminRaffleManager() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="winners_count">Number of Winners</Label>
-                <Input
-                  id="winners_count"
-                  type="number"
-                  min="1"
-                  value={formData.winners_count}
-                  onChange={(e) => setFormData({ ...formData, winners_count: parseInt(e.target.value) || 1 })}
-                />
-              </div>
-              <div className="flex items-center gap-2 pt-6">
-                <Switch
-                  id="is_active"
-                  checked={formData.is_active}
-                  onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
-                />
-                <Label htmlFor="is_active">Active</Label>
-              </div>
+            <div className="flex items-center gap-2 pt-2">
+              <Switch
+                id="is_featured"
+                checked={formData.is_featured}
+                onCheckedChange={(checked) => setFormData({ ...formData, is_featured: checked })}
+              />
+              <Label htmlFor="is_featured">Featured Raffle</Label>
             </div>
           </div>
 
@@ -612,7 +619,7 @@ export function AdminRaffleManager() {
           <DialogHeader>
             <DialogTitle>Raffle Entries</DialogTitle>
             <DialogDescription>
-              {selectedRaffle?.name} - {selectedRaffle?.total_entries} total entries
+              {selectedRaffle?.title} - {selectedRaffle?.total_entries} total entries
             </DialogDescription>
           </DialogHeader>
 
@@ -621,7 +628,7 @@ export function AdminRaffleManager() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Wallet</TableHead>
-                  <TableHead className="text-right">Entries</TableHead>
+                  <TableHead className="text-right">Tickets</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -630,7 +637,7 @@ export function AdminRaffleManager() {
                     <TableCell className="font-mono text-xs">
                       {entry.user_wallet.slice(0, 6)}...{entry.user_wallet.slice(-4)}
                     </TableCell>
-                    <TableCell className="text-right font-bold">{entry.entries}</TableCell>
+                    <TableCell className="text-right font-bold">{entry.ticket_count}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -650,7 +657,7 @@ export function AdminRaffleManager() {
           <DialogHeader>
             <DialogTitle>Raffle Winners</DialogTitle>
             <DialogDescription>
-              {selectedRaffle?.name}
+              {selectedRaffle?.title}
             </DialogDescription>
           </DialogHeader>
 
@@ -659,25 +666,20 @@ export function AdminRaffleManager() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Winner</TableHead>
-                  <TableHead>Selected</TableHead>
-                  <TableHead>Claimed</TableHead>
+                  <TableHead>Won At</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {raffleWinners.map((winner) => (
                   <TableRow key={winner.id}>
                     <TableCell className="font-mono text-xs">
-                      {winner.user_wallet.slice(0, 6)}...{winner.user_wallet.slice(-4)}
+                      {winner.winner_wallet 
+                        ? `${winner.winner_wallet.slice(0, 6)}...${winner.winner_wallet.slice(-4)}`
+                        : winner.winner_name
+                      }
                     </TableCell>
                     <TableCell>
-                      {format(new Date(winner.selected_at), 'MMM d, yyyy')}
-                    </TableCell>
-                    <TableCell>
-                      {winner.prize_claimed ? (
-                        <CheckCircle2 className="w-4 h-4 text-green-500" />
-                      ) : (
-                        <AlertCircle className="w-4 h-4 text-amber-500" />
-                      )}
+                      {format(new Date(winner.won_at), 'MMM d, yyyy')}
                     </TableCell>
                   </TableRow>
                 ))}
