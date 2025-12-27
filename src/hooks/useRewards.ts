@@ -183,7 +183,7 @@ export function useUserClaims(walletAddress: string | null) {
           )
         `)
         .eq('user_wallet', walletAddress?.toLowerCase())
-        .order('claimed_at', { ascending: false })
+        .order('requested_at', { ascending: false })
         .limit(50);
       
       if (error) throw error;
