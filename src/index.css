@@ -120,6 +120,26 @@ All colors MUST be HSL.
     font-family: 'Quicksand', sans-serif;
   }
 
+  /* Global focus ring styling - LUMIO orange only, no white */
+  *:focus-visible {
+    @apply outline-none ring-2 ring-lumio-primary/50 ring-offset-0;
+  }
+
+  /* Override default focus rings on all interactive elements */
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  [role="button"]:focus-visible,
+  [tabindex]:focus-visible {
+    @apply outline-none ring-2 ring-lumio-primary/50 ring-offset-0;
+  }
+
+  /* Ensure no white outlines anywhere */
+  *:focus {
+    outline: none !important;
+  }
+
   /* Hide scrollbars globally while maintaining scroll functionality */
   * {
     scrollbar-width: none; /* Firefox */

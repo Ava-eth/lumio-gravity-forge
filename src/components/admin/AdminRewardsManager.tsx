@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   Plus, 
   Pencil, 
@@ -15,6 +15,7 @@ import {
   Gamepad2,
   BarChart3
 } from 'lucide-react';
+import NFTCollectionSelector from './NFTCollectionSelector';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -948,23 +949,32 @@ function CardDialog({
           )}
 
           {formData.requirement_type === 'nft_holder' && (
-            <div className="space-y-2 p-4 border rounded-lg bg-muted/50">
-              <Label>NFT Collection Address</Label>
-              <Input
-                value={formData.requirement_value?.collection_address || ''}
-                onChange={(e) => setFormData({ 
-                  ...formData, 
-                  requirement_value: { ...formData.requirement_value, collection_address: e.target.value.toLowerCase() }
-                })}
-                placeholder="0x..."
-              />
-              <Label className="mt-2">Minimum Amount (optional)</Label>
-              <Input
-                type="number"
-                value={formData.requirement_value?.min_amount || 1}
-                onChange={(e) => setFormData({ 
-                  ...formData, 
-                  requirement_value: { ...formData.requirement_value, min_amount: parseInt(e.target.value) || 1 }
+            <div className="p-4 border rounded-lg bg-muted/50">
+              <NFTCollectionSelector
+                value={formData.requirement_value?.collection_address || null}
+                onChange={(collection) => {
+                  if (collection) {
+                    setFormData({
+                      ...formData,
+                      requirement_value: {
+                        ...formData.requirement_value,
+                        collection_address: collection.address,
+                        collection_name: collection.name,
+                        collection_symbol: collection.symbol,
+                      },
+                    });
+                  } else {
+                    const { collection_address, collection_name, collection_symbol, ...rest } = formData.requirement_value || {};
+                    setFormData({
+                      ...formData,
+                      requirement_value: rest,
+                    });
+                  }
+                }}
+                minAmount={formData.requirement_value?.min_amount || 1}
+                onMinAmountChange={(amount) => setFormData({
+                  ...formData,
+                  requirement_value: { ...formData.requirement_value, min_amount: amount }
                 })}
               />
             </div>

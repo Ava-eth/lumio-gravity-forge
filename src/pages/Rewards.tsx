@@ -39,6 +39,7 @@ import { cn } from '@/lib/utils';
 import { useWallet } from '@/hooks/useWallet';
 import { useRewardSections, useClaimReward, useUserCooldowns, RewardCard, RewardSection } from '@/hooks/useRewards';
 import { useLPMint } from '@/hooks/useLPMint';
+import { useNFTOwnershipCheck } from '@/hooks/useNFTOwnership';
 import { LPBalanceDisplay } from '@/components/rewards/LPBalanceDisplay';
 import { GoldenTicketRaffle } from '@/components/rewards/GoldenTicketRaffle';
 import { LPCollectionsGrid } from '@/components/rewards/LPCollectionsGrid';
@@ -307,6 +308,18 @@ function RewardCardComponent({
   const claimReward = useClaimReward();
   const [timeLeft, setTimeLeft] = useState<string | null>(null);
 
+  // NFT ownership check for nft_holder requirements
+  const nftCollectionAddress = card.requirement_type === 'nft_holder' 
+    ? card.requirement_value?.collection_address 
+    : null;
+  const nftMinAmount = card.requirement_value?.min_amount || 1;
+  
+  const { data: nftOwnership, isLoading: nftLoading } = useNFTOwnershipCheck(
+    walletAddress,
+    nftCollectionAddress,
+    nftMinAmount
+  );
+
   // Calculate cooldown
   const isOnCooldown = useMemo(() => {
     if (!cooldownUntil) return false;
@@ -349,12 +362,32 @@ function RewardCardComponent({
   }, [cooldownUntil]);
 
   // Check requirements
-  const requirementMet = useMemo(() => {
-    if (card.requirement_type === 'none') return true;
-    if (card.requirement_type === 'discord_connected') return !!discordId;
+  const { requirementMet, requirementReason } = useMemo(() => {
+    if (card.requirement_type === 'none') {
+      return { requirementMet: true, requirementReason: null };
+    }
+    if (card.requirement_type === 'discord_connected') {
+      return { 
+        requirementMet: !!discordId, 
+        requirementReason: !discordId ? 'Connect Discord to claim' : null 
+      };
+    }
+    if (card.requirement_type === 'nft_holder') {
+      if (nftLoading) {
+        return { requirementMet: false, requirementReason: 'Checking NFT ownership...' };
+      }
+      const collectionName = card.requirement_value?.collection_name || 'the required';
+      if (!nftOwnership?.meetsRequirement) {
+        return { 
+          requirementMet: false, 
+          requirementReason: `Requires ${nftMinAmount}+ NFT${nftMinAmount > 1 ? 's' : ''} from ${collectionName} collection` 
+        };
+      }
+      return { requirementMet: true, requirementReason: null };
+    }
     // Other requirements are checked server-side
-    return true;
-  }, [card.requirement_type, discordId]);
+    return { requirementMet: true, requirementReason: null };
+  }, [card.requirement_type, card.requirement_value, discordId, nftOwnership, nftLoading, nftMinAmount]);
 
   const handleClaim = async () => {
     if (!walletAddress) {
@@ -400,8 +433,14 @@ function RewardCardComponent({
     switch (card.requirement_type) {
       case 'discord_role':
         return `Role: ${card.requirement_value?.role_name || 'Discord Role'}`;
-      case 'nft_holder':
-        return 'NFT Required';
+      case 'nft_holder': {
+        const collectionName = card.requirement_value?.collection_name || 'NFT';
+        const minAmount = card.requirement_value?.min_amount || 1;
+        if (nftOwnership?.meetsRequirement) {
+          return `✓ ${collectionName} (${nftOwnership.ownedCount}/${minAmount})`;
+        }
+        return `${collectionName} (${nftOwnership?.ownedCount || 0}/${minAmount})`;
+      }
       case 'badge_holder':
         return `Badge: ${card.requirement_value?.tier || 'Badge'}`;
       case 'discord_connected':
@@ -413,7 +452,7 @@ function RewardCardComponent({
     }
   };
 
-  const canClaim = !isOnCooldown && requirementMet && !claimReward.isPending;
+  const canClaim = !isOnCooldown && requirementMet && !claimReward.isPending && !nftLoading;
 
   return (
     <Card className={cn(
@@ -459,15 +498,21 @@ function RewardCardComponent({
         )}
 
         {/* Requirement not met */}
-        {!requirementMet && (
+        {!requirementMet && requirementReason && (
           <Alert className="py-2">
             <Lock className="h-4 w-4" />
             <AlertDescription className="text-xs">
-              {card.requirement_type === 'discord_connected' 
-                ? 'Connect Discord to claim'
-                : 'Requirement not met'}
+              {requirementReason}
             </AlertDescription>
           </Alert>
+        )}
+
+        {/* NFT ownership info when loading */}
+        {card.requirement_type === 'nft_holder' && nftLoading && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            <span>Checking NFT ownership...</span>
+          </div>
         )}
 
         <Button
@@ -480,12 +525,14 @@ function RewardCardComponent({
         >
           {claimReward.isPending ? (
             <Loader2 className="w-4 h-4 animate-spin mr-2" />
+          ) : nftLoading ? (
+            <Loader2 className="w-4 h-4 animate-spin mr-2" />
           ) : isOnCooldown ? (
             <CheckCircle2 className="w-4 h-4 mr-2" />
           ) : !requirementMet ? (
             <Lock className="w-4 h-4 mr-2" />
           ) : null}
-          {isOnCooldown ? 'Claimed' : card.button_text || 'Claim'}
+          {nftLoading ? 'Checking...' : isOnCooldown ? 'Claimed' : card.button_text || 'Claim'}
         </Button>
       </CardContent>
     </Card>
