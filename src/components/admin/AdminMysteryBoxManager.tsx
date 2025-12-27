@@ -96,7 +96,6 @@ export function AdminMysteryBoxManager() {
     stock_limit: null as number | null,
     stock_remaining: null as number | null,
     priority: 0,
-    default_cooldown_minutes: 5, // Add cooldown setting
   });
 
   // Item form state
@@ -123,7 +122,6 @@ export function AdminMysteryBoxManager() {
         stock_limit: editingBox.stock_limit,
         stock_remaining: editingBox.stock_remaining,
         priority: editingBox.priority,
-        default_cooldown_minutes: editingBox.default_cooldown_minutes || 5,
       });
     }
   }, [editingBox, boxDialogOpen]);
@@ -517,18 +515,17 @@ export function AdminMysteryBoxManager() {
             </div>
 
             <div>
-              <Label>Cooldown Time (minutes)</Label>
+              <Label>Priority (display order)</Label>
               <Input
                 type="number"
-                min="1"
-                value={boxForm.default_cooldown_minutes}
+                value={boxForm.priority}
                 onChange={(e) => setBoxForm({ 
                   ...boxForm, 
-                  default_cooldown_minutes: parseInt(e.target.value) || 5 
+                  priority: parseInt(e.target.value) || 0 
                 })}
               />
               <p className="text-xs text-muted-foreground mt-1">
-                Time users must wait after purchase before opening the box
+                Higher priority boxes appear first
               </p>
             </div>
 

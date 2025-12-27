@@ -70,6 +70,16 @@ BEGIN
     ADD COLUMN total_tickets_minted INTEGER DEFAULT 0,
     ADD COLUMN prize_pool DECIMAL(20, 8) GENERATED ALWAYS AS (ticket_mint_price * total_tickets_minted) STORED;
   END IF;
+  
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns 
+    WHERE table_schema = 'public' 
+    AND table_name = 'raffles' 
+    AND column_name = 'unique_participants'
+  ) THEN
+    ALTER TABLE public.raffles 
+    ADD COLUMN unique_participants INTEGER DEFAULT 0;
+  END IF;
 END $$;
 
 -- Raffle Entries (tracks user participation via NFT ownership)
@@ -408,8 +418,8 @@ BEGIN
   -- Note: LP balance check should be done in frontend before calling this
   
   -- Create purchase record
-  INSERT INTO public.user_mystery_boxes (user_wallet, box_id, lp_cost, status)
-  VALUES (p_wallet_address, p_box_id, p_lp_cost, 'purchased')
+  INSERT INTO public.user_mystery_boxes (user_wallet, box_id, lp_cost, status, cooldown_minutes)
+  VALUES (p_wallet_address, p_box_id, p_lp_cost, 'purchased', 5)
   RETURNING id INTO v_purchase_id;
   
   -- Update stock if limited
