@@ -29,8 +29,8 @@ async function fetchViaProxy(endpoint: string): Promise<Response> {
       return response;
     }
     
-    // If proxy fails (500, 502, etc), try direct API as fallback
-    console.warn('[GravityExplorer] Proxy failed, trying direct API...', response.status);
+    // If proxy fails (401, 500, 502, etc), try direct API as fallback
+    console.warn('[GravityExplorer] Proxy failed (likely JWT issue or server error), trying direct API...', response.status);
     return fetch(`https://explorer.gravity.xyz/api/v2${endpoint}`, {
       method: 'GET',
       headers: {
