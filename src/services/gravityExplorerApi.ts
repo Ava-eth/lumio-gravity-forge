@@ -5,7 +5,7 @@
  * API Documentation: https://explorer.gravity.xyz/api-docs
  */
 
-const GRAVITY_EXPLORER_API = "https://explorer.gravity.xyz/api";
+const GRAVITY_EXPLORER_API = "https://explorer.gravity.xyz/api/v2";
 
 // ============ Types ============
 
