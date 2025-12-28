@@ -105,8 +105,9 @@ async function fetchNFTFromGravityExplorer(collectionAddress: string, tokenId: s
     const nft = await GravityExplorerAPI.getNFTInstance(collectionAddress, tokenId);
     
     if (!nft) {
-      DEBUG && console.warn(`⚠️ Gravity Explorer: No data for ${collectionAddress}/${tokenId}`);
-      return null;
+      DEBUG && console.warn(`⚠️ Gravity Explorer: No data for ${collectionAddress}/${tokenId}, trying blockchain fallback...`);
+      // Try blockchain + IPFS fallback
+      return await fetchFromBlockchainAndIPFS(collectionAddress, tokenId, cacheKey);
     }
     
     const normalized = GravityExplorerAPI.normalizeGravityNFT(nft);
@@ -126,7 +127,58 @@ async function fetchNFTFromGravityExplorer(collectionAddress: string, tokenId: s
     
     return result;
   } catch (error) {
-    DEBUG && console.warn(`⚠️ Gravity Explorer error for ${collectionAddress}/${tokenId}:`, error);
+    DEBUG && console.warn(`⚠️ Gravity Explorer error for ${collectionAddress}/${tokenId}, trying blockchain fallback:`, error);
+    // Try blockchain + IPFS fallback
+    return await fetchFromBlockchainAndIPFS(collectionAddress, tokenId, cacheKey);
+  }
+}
+
+/**
+ * Fallback: Fetch metadata from blockchain tokenURI + IPFS
+ */
+async function fetchFromBlockchainAndIPFS(collectionAddress: string, tokenId: string, cacheKey: string) {
+  try {
+    DEBUG && console.log(`⛓️ Blockchain fallback for ${collectionAddress}/${tokenId}`);
+    
+    // Get tokenURI from contract
+    const tokenURI = await publicClient.readContract({
+      address: collectionAddress as `0x${string}`,
+      abi: parseAbi(['function tokenURI(uint256) view returns (string)']),
+      functionName: 'tokenURI',
+      args: [BigInt(tokenId)],
+    });
+
+    if (!tokenURI) {
+      DEBUG && console.warn(`⚠️ No tokenURI for ${collectionAddress}/${tokenId}`);
+      return null;
+    }
+
+    // Resolve IPFS URL and fetch metadata
+    const metadataUrl = resolveUrl(tokenURI);
+    const response = await fetch(metadataUrl);
+    
+    if (!response.ok) {
+      DEBUG && console.warn(`⚠️ Failed to fetch metadata from ${metadataUrl}`);
+      return null;
+    }
+
+    const metadata = await response.json();
+    
+    const result = {
+      name: metadata.name || `NFT #${tokenId}`,
+      description: metadata.description || '',
+      image_url: resolveUrl(metadata.image || ''),
+      attributes: metadata.attributes || [],
+      owner_address: '',
+    };
+
+    // Cache for future use
+    cacheMetadata(cacheKey, result);
+
+    DEBUG && console.log(`✅ Blockchain fallback success: ${result.name}`);
+    return result;
+  } catch (error) {
+    DEBUG && console.warn(`⚠️ Blockchain fallback failed for ${collectionAddress}/${tokenId}:`, error);
     return null;
   }
 }
