@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { TrendingUp, TrendingDown } from "lucide-react";
+import { cache, CacheNamespace, CacheHelpers } from "@/lib/cache";
 
 type Timeframe = '24h' | '3d' | '7d';
 
@@ -11,6 +12,8 @@ interface FloorPriceChartProps {
   historicalData?: number[];
   /** If true, fetches real data from DB. Default false for performance. */
   fetchRealData?: boolean;
+  /** Volume change percentage - shown instead of chart to minimize DB calls */
+  volumeChange?: number;
 }
 
 // Generate deterministic mock data based on collection address (consistent across renders)
@@ -43,8 +46,8 @@ const generateDeterministicMockData = (price: number, points: number, seed: stri
 /**
  * Reusable mini sparkline chart component for displaying floor price trends
  * 
- * ⚡ OPTIMIZED: By default uses deterministic mock data to avoid N+1 DB queries.
- * Pass fetchRealData=true or historicalData prop for real data.
+ * ⚡ ULTRA-OPTIMIZED: Uses aggressive caching (30min TTL) to minimize Supabase calls.
+ * Shows volume change indicator when historical data unavailable.
  */
 export function FloorPriceChart({ 
   currentPrice, 
@@ -52,8 +55,10 @@ export function FloorPriceChart({
   collectionAddress,
   historicalData,
   fetchRealData = false,
+  volumeChange,
 }: FloorPriceChartProps) {
   const [fetchedPrices, setFetchedPrices] = useState<number[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
 
   // Generate deterministic mock data (consistent based on address)
   const mockData = useMemo(() => {
@@ -62,40 +67,90 @@ export function FloorPriceChart({
     return generateDeterministicMockData(currentPrice, points, seed);
   }, [currentPrice, timeframe, collectionAddress]);
 
-  // Only fetch real data when explicitly requested
+  // Fetch with aggressive caching (30 minutes - historical data rarely changes)
   useEffect(() => {
     if (!fetchRealData || !collectionAddress) {
       return;
     }
 
-    const fetchHistoricalPrices = async () => {
-      const { supabase } = await import('@/integrations/supabase/client');
-      
-      const hoursBack = timeframe === '24h' ? 24 : timeframe === '3d' ? 72 : 168;
-      const { data } = await supabase
-        .from('collection_floor_price_cache')
-        .select('floor_price, timestamp')
-        .eq('collection_address', collectionAddress.toLowerCase())
-        .gte('timestamp', new Date(Date.now() - hoursBack * 60 * 60 * 1000).toISOString())
-        .order('timestamp', { ascending: true });
+    const fetchWithCache = async () => {
+      setIsLoading(true);
+      try {
+        const hoursBack = timeframe === '24h' ? 24 : timeframe === '3d' ? 72 : 168;
+        const cacheKey = `floor-history-${collectionAddress}-${timeframe}`;
+        
+        // Try cache first (30 minute TTL to minimize DB calls)
+        const prices = await CacheHelpers.getOrFetch<number[]>(
+          CacheNamespace.COLLECTION_STATS,
+          cacheKey,
+          async () => {
+            const { supabase } = await import('@/integrations/supabase/client');
+            const { data } = await supabase
+              .from('collection_floor_price_cache')
+              .select('floor_price')
+              .eq('collection_address', collectionAddress.toLowerCase())
+              .gte('timestamp', new Date(Date.now() - hoursBack * 60 * 60 * 1000).toISOString())
+              .order('timestamp', { ascending: true });
 
-      if (data && data.length > 0) {
-        const prices = data.map(d => Number(d.floor_price));
-        // Ensure current price is the last point
-        if (prices[prices.length - 1] !== currentPrice) {
-          prices.push(currentPrice);
+            if (data && data.length > 0) {
+              const priceArray = data.map(d => Number(d.floor_price));
+              // Ensure current price is included
+              if (priceArray[priceArray.length - 1] !== currentPrice) {
+                priceArray.push(currentPrice);
+              }
+              return priceArray;
+            }
+            return [];
+          }
+        );
+        
+        if (prices.length > 0) {
+          setFetchedPrices(prices);
         }
-        setFetchedPrices(prices);
+      } catch (error) {
+        console.warn('[FloorPriceChart] Failed to fetch historical data:', error);
+      } finally {
+        setIsLoading(false);
       }
     };
 
-    fetchHistoricalPrices();
+    fetchWithCache();
   }, [collectionAddress, currentPrice, timeframe, fetchRealData]);
 
-  // Priority: historicalData prop > fetched data > mock data
+  // Priority: historicalData prop > cached/fetched data > show volume indicator
   const priceData = historicalData?.length ? historicalData 
     : fetchedPrices.length > 0 ? fetchedPrices 
-    : mockData;
+    : null; // Don't use mock data - show volume indicator instead
+  
+  // If no historical data available, show volume change indicator
+  if (!priceData && volumeChange !== undefined) {
+    return (
+      <div className="flex items-center justify-end gap-1 text-xs">
+        {volumeChange > 0 ? (
+          <>
+            <TrendingUp className="w-3 h-3 text-green-500" />
+            <span className="text-green-500 font-semibold">+{volumeChange.toFixed(1)}%</span>
+          </>
+        ) : volumeChange < 0 ? (
+          <>
+            <TrendingDown className="w-3 h-3 text-red-500" />
+            <span className="text-red-500 font-semibold">{volumeChange.toFixed(1)}%</span>
+          </>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        )}
+      </div>
+    );
+  }
+  
+  // If still loading, show indicator
+  if (isLoading || !priceData) {
+    return (
+      <div className="flex items-center justify-end">
+        <div className="w-16 h-8 bg-primary/10 animate-pulse rounded" />
+      </div>
+    );
+  }
   
   const minPrice = Math.min(...priceData);
   const maxPrice = Math.max(...priceData);

@@ -87,13 +87,13 @@ const ERC721_ABI = parseAbi([
 
 /**
  * Fetch NFT metadata from Gravity Explorer API (PRIMARY SOURCE - FREE, FAST, WORKS FOR ALL COLLECTIONS)
- * Uses localStorage cache to avoid repeated API calls
+ * Uses professional cache system with 1-hour TTL
  */
 async function fetchNFTFromGravityExplorer(collectionAddress: string, tokenId: string) {
   const cacheKey = `${collectionAddress.toLowerCase()}-${tokenId}`;
   
   // Check cache first
-  const cached = getCachedMetadata(cacheKey);
+  const cached = cache.get<any>(CacheNamespace.NFT_METADATA, cacheKey);
   if (cached) {
     DEBUG && console.log(`⚡ Cache hit for ${cacheKey}`);
     return cached;
@@ -121,8 +121,8 @@ async function fetchNFTFromGravityExplorer(collectionAddress: string, tokenId: s
       owner_address: normalized.owner || '',
     };
     
-    // Cache for future use
-    cacheMetadata(cacheKey, result);
+    // Cache for future use (1 hour TTL - metadata is immutable)
+    cache.set(CacheNamespace.NFT_METADATA, cacheKey, result);
     
     return result;
   } catch (error) {

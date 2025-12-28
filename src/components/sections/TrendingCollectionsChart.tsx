@@ -165,6 +165,11 @@ export default function TrendingCollectionsChart({
                         currentPrice={col.floor_price}
                         timeframe={timeframe as '24h' | '3d' | '7d'}
                         collectionAddress={col.collection_address}
+                        volumeChange={
+                          timeframe === '24h' ? col.volume_change_24h :
+                          timeframe === '7d' ? col.volume_change_7d :
+                          col.volume_change_24h
+                        }
                       />
                     ) : (
                       <div className="text-xs text-muted-foreground">No data</div>
