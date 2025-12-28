@@ -1,30 +1,51 @@
 /**
  * Gravity Explorer API Service
  * Uses the official Blockscout v2 API at https://explorer.gravity.xyz/api/v2
- * Calls API directly - CORS is properly configured on Gravity Explorer
+ * Proxied through edge function to avoid CORS issues
  *
  * API Documentation: https://explorer.gravity.xyz/api-docs
  */
 
-const GRAVITY_EXPLORER_API_BASE = 'https://explorer.gravity.xyz/api/v2';
+// Supabase configuration for edge function proxy
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://fzlvqqxvnrafoktmvpaw.supabase.co';
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ6bHZxcXh2bnJhZm9rdG12cGF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzE4Njk4ODgsImV4cCI6MjA0NzQ0NTg4OH0.BYyyv0H71PHjSQxpLU7j8BEHZlI8FoJP4GmlVkybhk4';
 
-// Helper to call Gravity Explorer API directly
-async function fetchFromAPI(endpoint: string): Promise<Response> {
-  const url = `${GRAVITY_EXPLORER_API_BASE}${endpoint}`;
+// Helper to call through edge function proxy (avoids CORS)
+// Falls back to direct API if proxy fails (may have CORS issues but better than nothing)
+async function fetchViaProxy(endpoint: string): Promise<Response> {
+  const proxyUrl = `${SUPABASE_URL}/functions/v1/gravity-explorer-proxy?endpoint=${encodeURIComponent(endpoint)}`;
   
   try {
-    const response = await fetch(url, {
+    const response = await fetch(proxyUrl, {
       method: 'GET',
       headers: {
-        'Accept': 'application/json',
-        'User-Agent': 'Lumio-NFT-Marketplace/1.0',
+        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json',
       },
     });
     
-    return response;
+    // If proxy works, return response
+    if (response.ok || response.status === 404) {
+      return response;
+    }
+    
+    // If proxy fails (401, 500, 502, etc), try direct API as fallback
+    console.warn('[GravityExplorer] Proxy failed (likely JWT issue or server error), trying direct API...', response.status);
+    return fetch(`https://explorer.gravity.xyz/api/v2${endpoint}`, {
+      method: 'GET',
+      headers: {
+        'Accept': 'application/json',
+      },
+    });
   } catch (error) {
-    console.error('[GravityExplorer] API request failed:', error);
-    throw error;
+    // Network error with proxy, try direct API
+    console.warn('[GravityExplorer] Proxy error, trying direct API...', error);
+    return fetch(`https://explorer.gravity.xyz/api/v2${endpoint}`, {
+      method: 'GET',
+      headers: {
+        'Accept': 'application/json',
+      },
+    });
   }
 }
 
@@ -138,7 +159,7 @@ export async function getWalletNFTs(
     }
 
     const endpoint = `/addresses/${walletAddress}/nft${params.toString() ? "?" + params.toString() : ""}`;
-    const response = await fetchFromAPI(endpoint);
+    const response = await fetchViaProxy(endpoint);
 
     if (!response.ok) {
       console.error(`[GravityExplorer] Failed to fetch wallet NFTs: ${response.status}`);
@@ -161,7 +182,7 @@ export async function getWalletNFTs(
  */
 export async function getTokenInfo(tokenAddress: string): Promise<GravityTokenInfo | null> {
   try {
-    const response = await fetchFromAPI(`/tokens/${tokenAddress}`);
+    const response = await fetchViaProxy(`/tokens/${tokenAddress}`);
     if (!response.ok) return null;
     return await response.json();
   } catch (error) {
@@ -190,7 +211,7 @@ export async function getCollectionNFTs(
     }
 
     const endpoint = `/tokens/${collectionAddress}/instances${params.toString() ? "?" + params.toString() : ""}`;
-    const response = await fetchFromAPI(endpoint);
+    const response = await fetchViaProxy(endpoint);
 
     if (!response.ok) {
       console.error(`[GravityExplorer] Failed to fetch collection NFTs: ${response.status}`);
@@ -212,7 +233,7 @@ export async function getCollectionNFTs(
  */
 export async function getNFTInstance(collectionAddress: string, tokenId: string): Promise<GravityNFTInstance | null> {
   try {
-    const response = await fetchFromAPI(`/tokens/${collectionAddress}/instances/${tokenId}`);
+    const response = await fetchViaProxy(`/tokens/${collectionAddress}/instances/${tokenId}`);
     if (!response.ok) return null;
     return await response.json();
   } catch (error) {
@@ -226,7 +247,7 @@ export async function getNFTInstance(collectionAddress: string, tokenId: string)
  */
 export async function getNFTTransfers(collectionAddress: string, tokenId: string): Promise<GravityTransfer[]> {
   try {
-    const response = await fetchFromAPI(`/tokens/${collectionAddress}/instances/${tokenId}/transfers`);
+    const response = await fetchViaProxy(`/tokens/${collectionAddress}/instances/${tokenId}/transfers`);
     if (!response.ok) return [];
     const data: GravityPaginatedResponse<GravityTransfer> = await response.json();
     return data.items;
@@ -256,7 +277,7 @@ export async function getTokenHolders(
     }
 
     const endpoint = `/tokens/${tokenAddress}/holders${params.toString() ? "?" + params.toString() : ""}`;
-    const response = await fetchFromAPI(endpoint);
+    const response = await fetchViaProxy(endpoint);
 
     if (!response.ok) break;
 
@@ -275,7 +296,7 @@ export async function getTokenHolders(
  */
 export async function getAddressInfo(address: string): Promise<GravityAddressInfo | null> {
   try {
-    const response = await fetchFromAPI(`/addresses/${address}`);
+    const response = await fetchViaProxy(`/addresses/${address}`);
     if (!response.ok) return null;
     return await response.json();
   } catch (error) {
@@ -295,7 +316,7 @@ export async function searchTokens(
     const params = new URLSearchParams({ q: query });
     if (type) params.set("type", type);
 
-    const response = await fetchFromAPI(`/tokens?${params.toString()}`);
+    const response = await fetchViaProxy(`/tokens?${params.toString()}`);
     if (!response.ok) return [];
 
     const data: GravityPaginatedResponse<GravityTokenInfo> = await response.json();
@@ -327,7 +348,7 @@ export async function getNFTCollections(options?: {
     }
 
     const endpoint = `/tokens?${params.toString()}`;
-    const response = await fetchFromAPI(endpoint);
+    const response = await fetchViaProxy(endpoint);
 
     if (!response.ok) break;
 
@@ -346,7 +367,7 @@ export async function getNFTCollections(options?: {
  */
 export async function getTransaction(txHash: string) {
   try {
-    const response = await fetchFromAPI(`/transactions/${txHash}`);
+    const response = await fetchViaProxy(`/transactions/${txHash}`);
     if (!response.ok) return null;
     return await response.json();
   } catch (error) {
@@ -360,7 +381,7 @@ export async function getTransaction(txHash: string) {
  */
 export async function getContractInfo(address: string) {
   try {
-    const response = await fetchFromAPI(`/smart-contracts/${address}`);
+    const response = await fetchViaProxy(`/smart-contracts/${address}`);
     if (!response.ok) return null;
     return await response.json();
   } catch (error) {

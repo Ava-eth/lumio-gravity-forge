@@ -1,20 +1,6 @@
-/**
- * ⚠️ DEPRECATED - This edge function is no longer used
- * 
- * Reason: We now call Gravity Explorer API directly from the frontend using GravityExplorerAPI service
- * Location: src/services/gravityExplorerApi.ts
- * 
- * Benefits of direct calls:
- * - Reduced latency (no proxy hop)
- * - Better error handling in frontend
- * - Simplified architecture
- * - No additional edge function costs
- * 
- * This file is kept for reference only and can be safely deleted.
- * Last used: December 2025
- */
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
+const GRAVITY_EXPLORER_API = "https://explorer.gravity.xyz/api/v2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -28,20 +14,59 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  // Return deprecation notice
-  return new Response(
-    JSON.stringify({ 
-      error: "This endpoint is deprecated",
-      message: "Gravity Explorer API is now called directly from the frontend. See src/services/gravityExplorerApi.ts",
-      deprecated_since: "December 2025",
-      replacement: "Use GravityExplorerAPI service methods directly"
-    }),
-    { 
-      status: 410, // Gone
-      headers: { 
-        ...corsHeaders, 
-        "Content-Type": "application/json"
-      } 
+  // No auth required - this is a public proxy for a public API
+  // Just validate the request has the endpoint parameter
+  
+  try {
+    const url = new URL(req.url);
+    const endpoint = url.searchParams.get("endpoint");
+    
+    if (!endpoint) {
+      return new Response(
+        JSON.stringify({ error: "Missing 'endpoint' query parameter" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
-  );
+
+    // Build the target URL
+    const targetUrl = `${GRAVITY_EXPLORER_API}${endpoint}`;
+    console.log(`Proxying request to: ${targetUrl}`);
+
+    // Fetch from Gravity Explorer API
+    const response = await fetch(targetUrl, {
+      method: "GET",
+      headers: {
+        "Accept": "application/json",
+        "User-Agent": "Lumio-NFT-Marketplace/1.0",
+      },
+    });
+
+    if (!response.ok) {
+      console.error(`Gravity Explorer API error: ${response.status} ${response.statusText}`);
+      return new Response(
+        JSON.stringify({ error: `API returned ${response.status}`, status: response.status }),
+        { status: response.status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const data = await response.json();
+    
+    return new Response(
+      JSON.stringify(data),
+      { 
+        status: 200, 
+        headers: { 
+          ...corsHeaders, 
+          "Content-Type": "application/json",
+          "Cache-Control": "public, max-age=60", // Cache for 1 minute
+        } 
+      }
+    );
+  } catch (error) {
+    console.error("Proxy error:", error);
+    return new Response(
+      JSON.stringify({ error: error.message || "Internal server error" }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
 });
