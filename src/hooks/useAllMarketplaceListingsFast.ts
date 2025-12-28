@@ -99,15 +99,16 @@ async function fetchNFTFromGravityExplorer(collectionAddress: string, tokenId: s
     return cached;
   }
   
+  // PRIORITY 1: Try Gravity Explorer API (fastest, most comprehensive)
   try {
-    DEBUG && console.log(`🌍 Fetching from Gravity Explorer: ${collectionAddress}/${tokenId}`);
+    DEBUG && console.log(`🌍 [1/3] Fetching from Gravity Explorer: ${collectionAddress}/${tokenId}`);
     
     const nft = await GravityExplorerAPI.getNFTInstance(collectionAddress, tokenId);
     
     if (!nft) {
-      DEBUG && console.warn(`⚠️ Gravity Explorer: No data for ${collectionAddress}/${tokenId}, trying blockchain fallback...`);
-      // Try blockchain + IPFS fallback
-      return await fetchFromBlockchainAndIPFS(collectionAddress, tokenId, cacheKey);
+      DEBUG && console.warn(`⚠️ Gravity Explorer: No data for ${collectionAddress}/${tokenId}, trying Lumio Indexer...`);
+      // Try Lumio Indexer fallback
+      return await fetchFromLumioIndexer(collectionAddress, tokenId, cacheKey);
     }
     
     const normalized = GravityExplorerAPI.normalizeGravityNFT(nft);
@@ -127,18 +128,60 @@ async function fetchNFTFromGravityExplorer(collectionAddress: string, tokenId: s
     
     return result;
   } catch (error) {
-    DEBUG && console.warn(`⚠️ Gravity Explorer error for ${collectionAddress}/${tokenId}, trying blockchain fallback:`, error);
-    // Try blockchain + IPFS fallback
+    DEBUG && console.warn(`⚠️ Gravity Explorer error for ${collectionAddress}/${tokenId}, trying Lumio Indexer:`, error);
+    // Try Lumio Indexer fallback
+    return await fetchFromLumioIndexer(collectionAddress, tokenId, cacheKey);
+  }
+}
+
+/**
+ * PRIORITY 2: Fallback to Lumio Indexer API
+ */
+async function fetchFromLumioIndexer(collectionAddress: string, tokenId: string, cacheKey: string) {
+  try {
+    DEBUG && console.log(`🔍 [2/3] Lumio Indexer fallback for ${collectionAddress}/${tokenId}`);
+    
+    const url = `${INDEXER_BASE_URL}/nft/${collectionAddress}/${tokenId}`;
+    const response = await fetch(url);
+    
+    if (!response.ok) {
+      DEBUG && console.warn(`⚠️ Lumio Indexer failed, trying blockchain...`);
+      return await fetchFromBlockchainAndIPFS(collectionAddress, tokenId, cacheKey);
+    }
+    
+    const data = await response.json();
+    const nft = data.success ? data.data : data;
+    
+    if (!nft) {
+      DEBUG && console.warn(`⚠️ Lumio Indexer returned no data, trying blockchain...`);
+      return await fetchFromBlockchainAndIPFS(collectionAddress, tokenId, cacheKey);
+    }
+    
+    const result = {
+      name: nft.name || `NFT #${tokenId}`,
+      description: nft.description || '',
+      image_url: nft.image_url || nft.image || '',
+      attributes: nft.attributes || [],
+      owner_address: nft.owner_address || '',
+    };
+    
+    // Cache for future use
+    cacheMetadata(cacheKey, result);
+    
+    DEBUG && console.log(`✅ Lumio Indexer success: ${result.name}`);
+    return result;
+  } catch (error) {
+    DEBUG && console.warn(`⚠️ Lumio Indexer error, trying blockchain:`, error);
     return await fetchFromBlockchainAndIPFS(collectionAddress, tokenId, cacheKey);
   }
 }
 
 /**
- * Fallback: Fetch metadata from blockchain tokenURI + IPFS
+ * PRIORITY 3: Final fallback - Fetch metadata from blockchain tokenURI + IPFS
  */
 async function fetchFromBlockchainAndIPFS(collectionAddress: string, tokenId: string, cacheKey: string) {
   try {
-    DEBUG && console.log(`⛓️ Blockchain fallback for ${collectionAddress}/${tokenId}`);
+    DEBUG && console.log(`⛓️ [3/3] Blockchain fallback for ${collectionAddress}/${tokenId}`);
     
     // Get tokenURI from contract
     const tokenURI = await publicClient.readContract({
