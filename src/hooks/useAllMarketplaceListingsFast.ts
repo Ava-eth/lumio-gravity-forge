@@ -1,12 +1,10 @@
 /**
- * OPTIMIZED: Fast marketplace listings fetching using database
+ * OPTIMIZED: Fast marketplace listings fetching using database + Gravity API
  * 
- * This hook replaces useAllMarketplaceListings which looped through ALL collections
- * and tokens making thousands of RPC calls.
- * 
- * Performance improvement: 20-40x faster
- * - Before: Loop through 10 collections × 100 tokens = 2000+ RPC calls (10-20 seconds)
- * - After: 1 database query + Gravity API for metadata = ~300-800ms
+ * Performance optimizations:
+ * - Uses localStorage cache for NFT metadata (5 minute TTL)
+ * - Parallel fetching from Gravity Explorer API
+ * - Fallback to blockchain for missing items
  */
 
 import { useQuery } from '@tanstack/react-query';
@@ -20,6 +18,63 @@ const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
 const DEBUG = import.meta.env.DEV && false;
 
+// Metadata cache settings
+const METADATA_CACHE_KEY = 'lumio-nft-metadata-cache';
+const METADATA_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+interface MetadataCacheEntry {
+  data: any;
+  timestamp: number;
+}
+
+interface MetadataCache {
+  [key: string]: MetadataCacheEntry;
+}
+
+// Load metadata cache from localStorage
+function getMetadataCache(): MetadataCache {
+  try {
+    const cached = localStorage.getItem(METADATA_CACHE_KEY);
+    return cached ? JSON.parse(cached) : {};
+  } catch {
+    return {};
+  }
+}
+
+// Save metadata cache to localStorage
+function saveMetadataCache(cache: MetadataCache) {
+  try {
+    // Clean up expired entries
+    const now = Date.now();
+    const cleanedCache: MetadataCache = {};
+    Object.entries(cache).forEach(([key, entry]) => {
+      if (now - entry.timestamp < METADATA_CACHE_TTL_MS) {
+        cleanedCache[key] = entry;
+      }
+    });
+    localStorage.setItem(METADATA_CACHE_KEY, JSON.stringify(cleanedCache));
+  } catch {
+    // localStorage might be full, ignore
+  }
+}
+
+// Get cached metadata or null
+function getCachedMetadata(key: string): any | null {
+  const cache = getMetadataCache();
+  const entry = cache[key];
+  if (entry && Date.now() - entry.timestamp < METADATA_CACHE_TTL_MS) {
+    return entry.data;
+  }
+  return null;
+}
+
+// Cache metadata
+function cacheMetadata(key: string, data: any) {
+  const cache = getMetadataCache();
+  cache[key] = { data, timestamp: Date.now() };
+  saveMetadataCache(cache);
+}
+
 // Create a viem public client for blockchain calls
 const publicClient = createPublicClient({
   chain: gravityChain,
@@ -32,8 +87,18 @@ const ERC721_ABI = parseAbi([
 
 /**
  * Fetch NFT metadata from Gravity Explorer API (PRIMARY SOURCE - FREE, FAST, ACCURATE)
+ * Uses localStorage cache to avoid repeated API calls
  */
 async function fetchNFTFromGravityExplorer(collectionAddress: string, tokenId: string) {
+  const cacheKey = `${collectionAddress.toLowerCase()}-${tokenId}`;
+  
+  // Check cache first
+  const cached = getCachedMetadata(cacheKey);
+  if (cached) {
+    DEBUG && console.log(`⚡ Cache hit for ${cacheKey}`);
+    return cached;
+  }
+  
   try {
     DEBUG && console.log(`🌍 Fetching from Gravity Explorer: ${collectionAddress}/${tokenId}`);
     
@@ -48,13 +113,18 @@ async function fetchNFTFromGravityExplorer(collectionAddress: string, tokenId: s
     
     DEBUG && console.log(`✅ Gravity Explorer: Got metadata for ${collectionAddress}/${tokenId}:`, normalized.name);
     
-    return {
+    const result = {
       name: normalized.name || `NFT #${tokenId}`,
       description: normalized.description || '',
       image_url: normalized.image || '',
       attributes: normalized.attributes || [],
       owner_address: normalized.owner || '',
     };
+    
+    // Cache for future use
+    cacheMetadata(cacheKey, result);
+    
+    return result;
   } catch (error) {
     DEBUG && console.warn(`⚠️ Gravity Explorer error for ${collectionAddress}/${tokenId}:`, error);
     return null;

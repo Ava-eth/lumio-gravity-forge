@@ -1,6 +1,6 @@
 /**
  * UPDATED: Now uses marketplace_items table instead of nft_metadata.
- * NFT metadata is fetched from Gravity Explorer API.
+ * NFT metadata is fetched from Gravity Explorer API with localStorage caching.
  */
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -17,6 +17,58 @@ import { toast } from 'sonner';
 import { GravityExplorerAPI } from '@/services/gravityExplorerApi';
 
 const DEBUG = import.meta.env.DEV && false;
+
+// Metadata cache settings (shared with useAllMarketplaceListingsFast)
+const METADATA_CACHE_KEY = 'lumio-nft-metadata-cache';
+const METADATA_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+interface MetadataCacheEntry {
+  data: any;
+  timestamp: number;
+}
+
+interface MetadataCache {
+  [key: string]: MetadataCacheEntry;
+}
+
+function getMetadataCache(): MetadataCache {
+  try {
+    const cached = localStorage.getItem(METADATA_CACHE_KEY);
+    return cached ? JSON.parse(cached) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveMetadataCache(cache: MetadataCache) {
+  try {
+    const now = Date.now();
+    const cleanedCache: MetadataCache = {};
+    Object.entries(cache).forEach(([key, entry]) => {
+      if (now - entry.timestamp < METADATA_CACHE_TTL_MS) {
+        cleanedCache[key] = entry;
+      }
+    });
+    localStorage.setItem(METADATA_CACHE_KEY, JSON.stringify(cleanedCache));
+  } catch {
+    // localStorage might be full, ignore
+  }
+}
+
+function getCachedMetadata(key: string): any | null {
+  const cache = getMetadataCache();
+  const entry = cache[key];
+  if (entry && Date.now() - entry.timestamp < METADATA_CACHE_TTL_MS) {
+    return entry.data;
+  }
+  return null;
+}
+
+function cacheMetadata(key: string, data: any) {
+  const cache = getMetadataCache();
+  cache[key] = { data, timestamp: Date.now() };
+  saveMetadataCache(cache);
+}
 
 export interface AllMarketplaceListing {
   collection: string;
@@ -127,19 +179,44 @@ export const useAllMarketplaceListingsOptimized = () => {
       const activeAuctions: AllMarketplaceAuction[] = [];
       let successCount = 0;
       let errorCount = 0;
+      let cacheHits = 0;
 
-      // Helper function to fetch metadata from Gravity Explorer API
+      // Helper function to fetch metadata from Gravity Explorer API with caching
       const fetchMetadataFromGravity = async (collectionAddress: string, tokenId: string) => {
+        const cacheKey = `${collectionAddress.toLowerCase()}-${tokenId}`;
+        
+        // Check cache first
+        const cached = getCachedMetadata(cacheKey);
+        if (cached) {
+          cacheHits++;
+          return {
+            name: cached.name || `NFT #${tokenId}`,
+            description: cached.description || '',
+            image: cached.image_url || cached.image || '',
+            attributes: cached.attributes || [],
+          };
+        }
+        
         try {
           const nft = await GravityExplorerAPI.getNFTInstance(collectionAddress, tokenId);
           if (!nft) return null;
           const normalized = GravityExplorerAPI.normalizeGravityNFT(nft);
-          return {
+          const result = {
             name: normalized.name || `NFT #${tokenId}`,
             description: normalized.description || '',
             image: normalized.image || '',
             attributes: normalized.attributes || [],
           };
+          
+          // Cache for future use
+          cacheMetadata(cacheKey, {
+            name: result.name,
+            description: result.description,
+            image_url: result.image,
+            attributes: result.attributes,
+          });
+          
+          return result;
         } catch (e) {
           DEBUG && console.warn(`Failed to fetch metadata from Gravity for ${collectionAddress}/${tokenId}`);
           return null;
