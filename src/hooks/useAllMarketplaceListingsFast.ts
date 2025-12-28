@@ -92,8 +92,8 @@ const ERC721_ABI = parseAbi([
 async function fetchNFTFromGravityExplorer(collectionAddress: string, tokenId: string) {
   const cacheKey = `${collectionAddress.toLowerCase()}-${tokenId}`;
   
-  // Check cache first
-  const cached = cache.get<any>(CacheNamespace.NFT_METADATA, cacheKey);
+  // Check localStorage cache first
+  const cached = getCachedMetadata(cacheKey);
   if (cached) {
     DEBUG && console.log(`⚡ Cache hit for ${cacheKey}`);
     return cached;
@@ -121,8 +121,8 @@ async function fetchNFTFromGravityExplorer(collectionAddress: string, tokenId: s
       owner_address: normalized.owner || '',
     };
     
-    // Cache for future use (1 hour TTL - metadata is immutable)
-    cache.set(CacheNamespace.NFT_METADATA, cacheKey, result);
+    // Cache for future use
+    cacheMetadata(cacheKey, result);
     
     return result;
   } catch (error) {
@@ -638,10 +638,9 @@ export const useAllAuctionsFast = (limit = 50) => {
       const activeAuctions = auctions.filter(a => !a.has_ended || a.needs_claiming);
 
       const withMetadata = activeAuctions.filter(a => a.nft_image_url).length;
-      const fromDatabase = metadata?.length || 0;
-      const fromBlockchain = metadataMap.size - fromDatabase;
+      const fromBlockchain = metadataMap.size;
       const expiredFiltered = auctions.length - activeAuctions.length;
-      DEBUG && console.log(`✅ Fast query: ${marketplaceItems.length} auctions → ${activeAuctions.length} active (${expiredFiltered} expired filtered out), ${withMetadata} with metadata (${fromDatabase} from DB, ${fromBlockchain} from blockchain)`);
+      DEBUG && console.log(`✅ Fast query: ${marketplaceItems.length} auctions → ${activeAuctions.length} active (${expiredFiltered} expired filtered out), ${withMetadata} with metadata (${fromBlockchain} from API/blockchain)`);
 
       return activeAuctions;
     },

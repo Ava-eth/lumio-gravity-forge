@@ -19,7 +19,7 @@ import { LPBalanceDisplay } from '@/components/rewards/LPBalanceDisplay';
 import { GoldenTicketRaffle } from '@/components/rewards/GoldenTicketRaffle';
 import { LPCollectionsGrid } from '@/components/rewards/LPCollectionsGrid';
 import { LumioDollGame } from '@/components/rewards/LumioDollGame';
-import { RaffleSection } from '@/components/rewards/RaffleSection';
+import { RaffleSection as RaffleSectionComponent } from '@/components/rewards/RaffleSection';
 import { MysteryBoxSection } from '@/components/rewards/MysteryBoxSection';
 import { useToast } from '@/hooks/use-toast';
 
@@ -182,7 +182,7 @@ function SectionContent({
     return <MysteryBoxSection walletAddress={walletAddress} />;
   }
   if (section.slug === 'raffle') {
-    return <RaffleSection walletAddress={walletAddress} />;
+    return <RaffleSectionComponent walletAddress={walletAddress} />;
   }
   if (section.slug === 'lp-mint') {
     return <LPMintSection />;
