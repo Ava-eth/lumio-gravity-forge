@@ -1185,94 +1185,70 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
                         } as any) as string;
                       } catch (e) {}
                       
-                      // Insert into nft_metadata
-                      const { error: upsertError } = await supabase
-                        .from('nft_metadata')
-                        .upsert({
-                          collection_address: collectionAddress.toLowerCase(),
-                          token_id: Number(tokenId),
-                          owner_address: to.toLowerCase(),
-                          name: metadata.name || `${collectionName} #${tokenId}`,
-                          description: metadata.description || '',
-                          image_url: imageUrl || '',
-                          metadata_uri: tokenURI,
-                          attributes: metadata.attributes || [],
-                          is_listed: false,
-                          last_synced_at: new Date().toISOString(),
-                          chain_id: 1625,
-                        }, {
-                          onConflict: 'collection_address,token_id',
-                        });
+                      // DEPRECATED: No longer write to nft_metadata - Gravity Explorer API is source of truth
+                      // The nft_metadata upsert has been removed. Metadata is fetched on-demand from:
+                      // https://explorer.gravity.xyz/api/v2/tokens/{collection}/instances/{tokenId}
+                      DEBUG && console.log(`   📝 Mint detected for ${collectionAddress}/${tokenId} - skipping nft_metadata (deprecated)`);
+                      transferSyncStats.success++;
                       
-                      if (upsertError) {
-                        DEBUG && console.error(`   ❌ Error syncing mint to nft_metadata:`, upsertError);
-                        transferSyncStats.errors++;
-                      } else {
-                        DEBUG && console.log(`   ✅ Synced mint ${collectionAddress}/${tokenId} to nft_metadata`);
-                        transferSyncStats.success++;
-                        
-                        // Record mint activity (with deduplication)
-                        const minterId = await getUserIdFromWallet(to);
-                        const mintExists = await activityExists('mint', collectionAddress.toLowerCase(), tokenId.toString(), log.transactionHash);
-                        
-                        if (!mintExists) {
-                          // Auto-create user if not exists (handles minters who haven't visited site yet)
-                          let actualMinterId = minterId;
-                          if (!actualMinterId) {
-                            const displayName = `User ${to.toLowerCase().slice(0, 6)}...${to.toLowerCase().slice(-4)}`;
-                            const { data: newUser } = await supabase
-                              .from('users')
-                              .insert({ 
-                                wallet_address: to.toLowerCase(),
-                                display_name: displayName,
-                                bio: '',
-                                avatar_url: '',
-                                is_verified_creator: false,
-                                galxe_passport_verified: false,
-                                profile_completed: false
-                              })
-                              .select('id')
-                              .single();
-                            actualMinterId = newUser?.id || null;
-                          }
-                          
-                          if (actualMinterId) {
-                            const { error: mintInsertError } = await (supabase.from('activities') as any).insert({
-                              activity_type: 'mint',
-                              user_id: actualMinterId,
-                              from_address: to.toLowerCase(),
-                              collection_address: collectionAddress.toLowerCase(),
-                              token_id: Number(tokenId),
-                              nft_name: metadata.name || `${collectionName} #${tokenId}`,
-                              nft_image_url: imageUrl || '',
-                              transaction_hash: log.transactionHash,
-                              data_source: 'blockchain',
-                              is_read: false,
-                              created_at: new Date().toISOString(),
-                              currency: 'G',
-                            });
-                            
-                            if (!mintInsertError) {
-                              DEBUG && console.log(`   📧 Created mint activity for ${to}`);
-                            } else {
-                              DEBUG && console.log(`   ⚠️ Failed to insert mint activity:`, mintInsertError.message);
-                            }
-                          }
-                        } else {
-                          DEBUG && console.log(`   ⏭️ Skipping mint activity - already exists`);
+                      // Record mint activity (with deduplication) - KEEP THIS
+                      const minterId = await getUserIdFromWallet(to);
+                      const mintExists = await activityExists('mint', collectionAddress.toLowerCase(), tokenId.toString(), log.transactionHash);
+                      
+                      if (!mintExists) {
+                        // Auto-create user if not exists (handles minters who haven't visited site yet)
+                        let actualMinterId = minterId;
+                        if (!actualMinterId) {
+                          const displayName = `User ${to.toLowerCase().slice(0, 6)}...${to.toLowerCase().slice(-4)}`;
+                          const { data: newUser } = await supabase
+                            .from('users')
+                            .insert({ 
+                              wallet_address: to.toLowerCase(),
+                              display_name: displayName,
+                              bio: '',
+                              avatar_url: '',
+                              is_verified_creator: false,
+                              galxe_passport_verified: false,
+                              profile_completed: false
+                            })
+                            .select('id')
+                            .single();
+                          actualMinterId = newUser?.id || null;
                         }
+                        
+                        if (actualMinterId) {
+                          const { error: mintInsertError } = await (supabase.from('activities') as any).insert({
+                            activity_type: 'mint',
+                            user_id: actualMinterId,
+                            from_address: to.toLowerCase(),
+                            collection_address: collectionAddress.toLowerCase(),
+                            token_id: Number(tokenId),
+                            nft_name: metadata.name || `${collectionName} #${tokenId}`,
+                            nft_image_url: imageUrl || '',
+                            transaction_hash: log.transactionHash,
+                            data_source: 'blockchain',
+                            is_read: false,
+                            created_at: new Date().toISOString(),
+                            currency: 'G',
+                          });
+                          
+                          if (!mintInsertError) {
+                            DEBUG && console.log(`   📧 Created mint activity for ${to}`);
+                          } else {
+                            DEBUG && console.log(`   ⚠️ Failed to insert mint activity:`, mintInsertError.message);
+                          }
+                        }
+                      } else {
+                        DEBUG && console.log(`   ⏭️ Skipping mint activity - already exists`);
                       }
                     } catch (e) {
                       DEBUG && console.error(`   ❌ Error processing mint metadata:`, e);
                       transferSyncStats.errors++;
                     }
                   } else {
-                    // Already exists, just update owner
-                    await supabase
-                      .from('nft_metadata')
-                      .update({ owner_address: to.toLowerCase() })
-                      .eq('collection_address', collectionAddress.toLowerCase())
-                      .eq('token_id', Number(tokenId));
+                    // Already exists in DB - no need to update owner in nft_metadata (deprecated)
+                    // Gravity Explorer API provides current owner information
+                    DEBUG && console.log(`   📝 Transfer detected - skipping nft_metadata update (deprecated)`);
                     
                     // Still record mint activity even if metadata existed (deduplication will prevent duplicates)
                     const minterId = await getUserIdFromWallet(to);

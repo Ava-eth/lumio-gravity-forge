@@ -6,7 +6,7 @@
  * 
  * Performance improvement: 20-40x faster
  * - Before: Loop through 10 collections × 100 tokens = 2000+ RPC calls (10-20 seconds)
- * - After: 1 database query with joins = ~300-800ms
+ * - After: 1 database query + Gravity API for metadata = ~300-800ms
  */
 
 import { useQuery } from '@tanstack/react-query';
@@ -14,6 +14,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { createPublicClient, http, parseAbi } from 'viem';
 import { gravityChain } from '@/config/wagmi';
 import { resolveUrl } from '@/lib/ipfs-resolver';
+import { GravityExplorerAPI } from '@/services/gravityExplorerApi';
 
 const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
@@ -30,8 +31,39 @@ const ERC721_ABI = parseAbi([
 ]);
 
 /**
- * Save NFT metadata to database for caching
- * This avoids re-fetching from blockchain on subsequent loads
+ * Fetch NFT metadata from Gravity Explorer API (PRIMARY SOURCE - FREE, FAST, ACCURATE)
+ */
+async function fetchNFTFromGravityExplorer(collectionAddress: string, tokenId: string) {
+  try {
+    DEBUG && console.log(`🌍 Fetching from Gravity Explorer: ${collectionAddress}/${tokenId}`);
+    
+    const nft = await GravityExplorerAPI.getNFTInstance(collectionAddress, tokenId);
+    
+    if (!nft) {
+      DEBUG && console.warn(`⚠️ Gravity Explorer: No data for ${collectionAddress}/${tokenId}`);
+      return null;
+    }
+    
+    const normalized = GravityExplorerAPI.normalizeGravityNFT(nft);
+    
+    DEBUG && console.log(`✅ Gravity Explorer: Got metadata for ${collectionAddress}/${tokenId}:`, normalized.name);
+    
+    return {
+      name: normalized.name || `NFT #${tokenId}`,
+      description: normalized.description || '',
+      image_url: normalized.image || '',
+      attributes: normalized.attributes || [],
+      owner_address: normalized.owner || '',
+    };
+  } catch (error) {
+    DEBUG && console.warn(`⚠️ Gravity Explorer error for ${collectionAddress}/${tokenId}:`, error);
+    return null;
+  }
+}
+
+/**
+ * Save NFT metadata to database for caching (DEPRECATED - Gravity API is now primary source)
+ * Keeping for backward compatibility but not actively used
  */
 async function saveMetadataToDatabase(
   collectionAddress: string,
@@ -217,202 +249,108 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
         throw externalError;
       }
 
-      // Step 1b: Get LUMIO FACTORY marketplace items from enhanced view
-      // The view already joins nft_metadata, so we get all data in one query
+      // Step 1b: Get LUMIO FACTORY marketplace items directly from marketplace_items table
       const { data: lumioItemsRaw, error: lumioError } = await supabase
-        .from('nft_enriched_view' as any)
-        .select('lumio_marketplace_id, collection_address, token_id, lumio_marketplace_price, lumio_listing_type, lumio_seller_address, lumio_is_active, name, description, image_url, attributes, created_at, updated_at')
-        .eq('lumio_is_active', true)
-        .not('lumio_marketplace_id', 'is', null)
-        .order('lumio_marketplace_price', { ascending: true })
+        .from('marketplace_items')
+        .select('id, contract_address, token_id, price, listing_type, seller_wallet_address, is_active, transaction_hash, created_at, updated_at')
+        .eq('is_active', true)
+        .eq('listing_type', 'fixed_price')
+        .order('price', { ascending: true })
         .limit(limit);
 
-      // Convert to marketplace_items format
-      const lumioItems = (lumioItemsRaw as any[] || []).map((item: any) => ({
-        id: item.lumio_marketplace_id,
-        contract_address: item.collection_address, // Use collection_address from view
-        token_id: item.token_id,
-        price: item.lumio_marketplace_price,
-        listing_type: item.lumio_listing_type || 'fixed_price',
-        seller_wallet_address: item.lumio_seller_address, // Use lumio_seller_address from view
-        is_active: item.lumio_is_active,
-        transaction_hash: null,
-        created_at: item.created_at,
-        updated_at: item.updated_at,
-        // NFT metadata already in the view
-        nft_metadata: {
-          name: item.name,
-          description: item.description,
-          image_url: item.image_url,
-          attributes: item.attributes,
-        },
-      }));
-
       if (lumioError) {
-        DEBUG && console.warn('⚠️ Error fetching Lumio factory listings, continuing without:', lumioError);
+        DEBUG && console.warn('⚠️ Error fetching Lumio factory listings:', lumioError);
       }
 
-      DEBUG && console.log(`📦 Fetched ${externalItems?.length || 0} external listings + ${lumioItems?.length || 0} Lumio factory listings`);
-
-      // Normalize Lumio factory items to match external items structure
-      const normalizedLumioItems = (lumioItems || []).map(item => ({
-        collection_address: item.contract_address, // FIXED: Use the correct field from mapping above
+      // Convert Lumio items to common format
+      const lumioItems = (lumioItemsRaw || []).map((item: any) => ({
+        id: item.id,
+        collection_address: item.contract_address,
         token_id: item.token_id?.toString() || '',
         price: item.price?.toString() || '0',
         listing_type: 'fixed' as const,
         listing_status: 'active' as const,
-        seller_address: item.seller_wallet_address, // FIXED: Use the correct field from mapping above
+        seller_address: item.seller_wallet_address,
         buyer_address: null,
         marketplace_name: 'lumio',
         is_active: item.is_active,
+        list_id: null,
         transaction_hash: item.transaction_hash,
         block_number: null,
         created_at: item.created_at,
         updated_at: item.updated_at,
-        // Include metadata from enhanced view (nft_metadata table)
-        _nft_metadata: item.nft_metadata ? {
-          name: item.nft_metadata.name,
-          description: item.nft_metadata.description,
-          image_url: item.nft_metadata.image_url,
-          attributes: item.nft_metadata.attributes,
-        } : null,
       }));
 
+      DEBUG && console.log(`📦 Fetched ${externalItems?.length || 0} external listings + ${lumioItems?.length || 0} Lumio factory listings`);
+
       // Combine both sources
-      const marketplaceItems = [...(externalItems || []), ...normalizedLumioItems];
+      const marketplaceItems = [...(externalItems || []), ...lumioItems];
 
       if (marketplaceItems.length === 0) {
         DEBUG && console.log('✅ Fast query: 0 active listings');
         return [];
       }
 
-      // Step 2: Get NFT metadata for specific listed items only
-      // Build list of (collection, tokenId) pairs we need
-      const itemsToFetch = marketplaceItems
-        .filter((item: any) => !item._nft_metadata) // Skip items that already have metadata from view
-        .map((item: any) => ({
-          collection: item.collection_address.toLowerCase(),
-          tokenId: item.token_id?.toString() || '0',
-        }));
+      // Step 2: Fetch metadata from Gravity Explorer API (PRIMARY SOURCE)
+      DEBUG && console.log(`🌍 Fetching metadata from Gravity Explorer for ${marketplaceItems.length} items...`);
       
-      DEBUG && console.log(`🔍 Fetching metadata for ${itemsToFetch.length} specific items`);
-
-      // Query metadata for specific token IDs in batches (avoid hitting 1000 row default limit)
-      let metadata: any[] = [];
-      if (itemsToFetch.length > 0) {
-        // Group by collection for efficient querying
-        const byCollection = new Map<string, string[]>();
-        itemsToFetch.forEach(({ collection, tokenId }) => {
-          if (!byCollection.has(collection)) {
-            byCollection.set(collection, []);
+      const metadataMap = new Map<string, any>();
+      
+      // Fetch metadata in parallel from Gravity Explorer API
+      const metadataPromises = marketplaceItems.map(async (item: any) => {
+        const collectionAddress = item.collection_address?.toLowerCase();
+        const tokenId = item.token_id?.toString() || '0';
+        const key = `${collectionAddress}-${tokenId}`;
+        
+        try {
+          const metadata = await fetchNFTFromGravityExplorer(collectionAddress, tokenId);
+          if (metadata) {
+            return { key, metadata };
           }
-          byCollection.get(collection)!.push(tokenId);
-        });
-
-        // Query each collection's specific tokens
-        const metadataPromises = Array.from(byCollection.entries()).map(async ([collection, tokenIds]) => {
-          // Convert string tokenIds to numbers for the query
-          const numericTokenIds = tokenIds.map(t => parseInt(t, 10)).filter(n => !isNaN(n));
-          
-          const { data, error } = await supabase
-            .from('nft_metadata')
-            .select('collection_address, token_id, name, description, image_url, attributes')
-            .eq('collection_address', collection)
-            .in('token_id', numericTokenIds);
-          
-          if (error) {
-            DEBUG && console.warn(`⚠️ Error fetching metadata for ${collection}:`, error.message);
-            return [];
-          }
-          return data || [];
-        });
-
-        const results = await Promise.all(metadataPromises);
-        metadata = results.flat();
-      }
-
-      DEBUG && console.log(`📦 Fetched ${metadata.length} metadata records for ${itemsToFetch.length} marketplace items`);
-
-      // Create lookup map for fast metadata retrieval
-      // CRITICAL: token_id in nft_metadata is BIGINT, in external_marketplace_items is TEXT
-      // So we normalize both to string for comparison
-      const metadataMap = new Map(
-        (metadata || []).map(m => {
-          const key = `${m.collection_address.toLowerCase()}-${m.token_id.toString()}`;
-          return [key, m];
-        })
-      );
-
-      // Add pre-loaded metadata from Lumio factory items
-      marketplaceItems.forEach((item: any) => {
-        if (item._nft_metadata) {
-          const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
-          metadataMap.set(key, {
-            collection_address: item.collection_address.toLowerCase(),
-            token_id: parseInt(item.token_id, 10),
-            name: item._nft_metadata.name,
-            description: item._nft_metadata.description,
-            image_url: item._nft_metadata.image_url,
-            attributes: item._nft_metadata.attributes,
-          } as any);
+        } catch (error) {
+          DEBUG && console.warn(`⚠️ Failed to fetch ${key}:`, error);
+        }
+        return { key, metadata: null };
+      });
+      
+      const metadataResults = await Promise.all(metadataPromises);
+      metadataResults.forEach(({ key, metadata }) => {
+        if (metadata) {
+          metadataMap.set(key, metadata);
         }
       });
+      
+      DEBUG && console.log(`✅ Gravity Explorer: Got metadata for ${metadataMap.size}/${marketplaceItems.length} items`);
 
-      DEBUG && console.log(`🗺️ Created metadata map with ${metadataMap.size} entries`);
-
-      // Step 3: Fetch missing metadata from blockchain
-      const missingItems = marketplaceItems.filter(item => {
-        const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
+      // Step 3: Fallback to blockchain for any missing metadata
+      const missingItems = marketplaceItems.filter((item: any) => {
+        const key = `${item.collection_address?.toLowerCase()}-${item.token_id}`;
         return !metadataMap.has(key);
       });
-
+      
       if (missingItems.length > 0) {
         DEBUG && console.log(`🔗 Fetching ${missingItems.length} missing NFTs from blockchain...`);
         
         const blockchainPromises = missingItems.map(item =>
-          fetchNFTFromBlockchain(item.collection_address, item.token_id)
+          fetchNFTFromBlockchain(item.collection_address, item.token_id?.toString() || '0')
             .then(data => ({ item, data }))
         );
         
         const blockchainResults = await Promise.all(blockchainPromises);
         
-        let blockchainFetched = 0;
-        const metadataToCache: Array<{ collectionAddress: string; tokenId: string; metadata: any }> = [];
-        
         blockchainResults.forEach(({ item, data }) => {
           if (data) {
-            const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
-            metadataMap.set(key, {
-              collection_address: item.collection_address.toLowerCase(),
-              token_id: parseInt(item.token_id, 10),
-              ...data,
-            } as any);
-            blockchainFetched++;
-            
-            // Queue for database caching
-            metadataToCache.push({
-              collectionAddress: item.collection_address,
-              tokenId: item.token_id,
-              metadata: data,
-            });
+            const key = `${item.collection_address?.toLowerCase()}-${item.token_id}`;
+            metadataMap.set(key, data);
           }
         });
         
-        DEBUG && console.log(`✅ Fetched ${blockchainFetched}/${missingItems.length} from blockchain`);
-        
-        // Save fetched metadata to database in background (don't await)
-        if (metadataToCache.length > 0) {
-          Promise.all(
-            metadataToCache.map(({ collectionAddress, tokenId, metadata }) =>
-              saveMetadataToDatabase(collectionAddress, tokenId, metadata)
-            )
-          ).catch(err => DEBUG && console.warn('⚠️ Background metadata caching failed:', err));
-        }
+        DEBUG && console.log(`✅ Blockchain fallback: Now have ${metadataMap.size} total`);
       }
 
       // Step 4: Combine data - always include listings even without metadata
       const listings: MarketplaceListingFast[] = marketplaceItems.map((item: any) => {
-        const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
+        const key = `${item.collection_address?.toLowerCase()}-${item.token_id}`;
         const nft = metadataMap.get(key);
         
         // Generate fallback name/image for display
@@ -422,7 +360,7 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
         return {
           id: item.id,
           collection_address: item.collection_address,
-          token_id: item.token_id,
+          token_id: item.token_id?.toString() || '',
           price: item.price?.toString() || '0',
           listing_type: item.listing_type || 'fixed',
           listing_status: item.listing_status || 'active',
@@ -435,7 +373,7 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
           block_number: item.block_number,
           created_at: item.created_at,
           updated_at: item.updated_at,
-          // NFT metadata from lookup with fallbacks
+          // NFT metadata from Gravity API with fallbacks
           nft_name: nft?.name || fallbackName,
           nft_description: nft?.description || null,
           nft_image_url: nft?.image_url || fallbackImage,
@@ -445,14 +383,12 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
       });
 
       const withMetadata = listings.filter(l => l.nft_image_url).length;
-      const fromDatabase = metadata?.length || 0;
-      const fromBlockchain = metadataMap.size - fromDatabase;
-      DEBUG && console.log(`✅ Fast query: ${marketplaceItems.length} listings total, ${withMetadata} with images (${fromDatabase} from DB, ${fromBlockchain} from blockchain)`);
+      DEBUG && console.log(`✅ Fast query: ${marketplaceItems.length} listings total, ${withMetadata} with images from Gravity API`);
 
       return listings;
     },
-    staleTime: 3500000,
-    refetchInterval: 3600000, // 1 hour
+    staleTime: 30000, // 30 seconds - Gravity API is fast
+    gcTime: 5 * 60 * 1000, // 5 minutes
   });
 };
 
@@ -479,59 +415,32 @@ export const useAllAuctionsFast = (limit = 50) => {
         throw externalError;
       }
 
-      // Step 1b: Get LUMIO FACTORY auction items from enhanced view
+      // Step 1b: Get LUMIO FACTORY auction items from marketplace_items table
       const { data: lumioItemsRaw, error: lumioError } = await supabase
-        .from('nft_enriched_view' as any)
-        .select('lumio_marketplace_id, collection_address, token_id, lumio_marketplace_price, lumio_listing_type, lumio_seller_address, lumio_is_active, lumio_auction_end_time, lumio_highest_bid, lumio_highest_bidder, name, description, image_url, attributes, created_at, updated_at')
-        .eq('lumio_is_active', true)
-        .eq('lumio_listing_type', 'auction')
-        .not('lumio_marketplace_id', 'is', null)
+        .from('marketplace_items')
+        .select('id, contract_address, token_id, price, listing_type, seller_wallet_address, is_active, transaction_hash, created_at, updated_at, auction_end_time, highest_bid, highest_bidder_wallet')
+        .eq('is_active', true)
+        .eq('listing_type', 'auction')
         .order('created_at', { ascending: false })
         .limit(limit);
 
       if (lumioError) {
-        DEBUG && console.warn('⚠️ Error fetching Lumio factory auctions, continuing without:', lumioError);
+        DEBUG && console.warn('⚠️ Error fetching Lumio factory auctions:', lumioError);
       }
 
-      // Convert to marketplace_items format with auction fields
-      const lumioItems = (lumioItemsRaw as any[] || []).map((item: any) => ({
-        id: item.lumio_marketplace_id,
-        contract_address: item.collection_address, // Use collection_address from view
-        token_id: item.token_id,
-        price: item.lumio_marketplace_price,
-        listing_type: item.lumio_listing_type,
-        seller_wallet_address: item.lumio_seller_address, // Use lumio_seller_address from view
-        is_active: item.lumio_is_active,
-        transaction_hash: null,
-        created_at: item.created_at,
-        updated_at: item.updated_at,
-        // Auction-specific fields from view
-        start_price: item.lumio_marketplace_price, // Use price as start_price
-        auction_end_time: item.lumio_auction_end_time || null,
-        highest_bid: item.lumio_highest_bid || null,
-        highest_bidder_wallet: item.lumio_highest_bidder || null,
-        // NFT metadata from view
-        nfts: {
-          name: item.name,
-          description: item.description,
-          image_url: item.image_url,
-          attributes: item.attributes,
-        },
-      }));
-
-      DEBUG && console.log(`📦 Fetched ${externalItems?.length || 0} external auctions + ${lumioItems?.length || 0} Lumio factory auctions`);
-
-      // Normalize Lumio factory items to match external items structure
-      const normalizedLumioItems = (lumioItems || []).map(item => ({
+      // Convert Lumio items to common format
+      const lumioItems = (lumioItemsRaw || []).map((item: any) => ({
+        id: item.id,
         collection_address: item.contract_address,
         token_id: item.token_id?.toString() || '',
-        price: item.start_price?.toString() || item.price?.toString() || '0',
+        price: item.price?.toString() || '0',
         listing_type: 'auction' as const,
         listing_status: 'active' as const,
         seller_address: item.seller_wallet_address,
         buyer_address: null,
         marketplace_name: 'lumio',
         is_active: item.is_active,
+        list_id: null,
         transaction_hash: item.transaction_hash,
         block_number: null,
         created_at: item.created_at,
@@ -540,79 +449,75 @@ export const useAllAuctionsFast = (limit = 50) => {
         auction_end_time: item.auction_end_time,
         highest_bid: item.highest_bid?.toString() || '0',
         highest_bidder: item.highest_bidder_wallet,
-        // Include metadata from joined nfts table
-        _nft_metadata: item.nfts ? {
-          name: item.nfts.name,
-          description: item.nfts.description,
-          image_url: item.nfts.image_url,
-          attributes: item.nfts.attributes,
-        } : null,
       }));
 
+      DEBUG && console.log(`📦 Fetched ${externalItems?.length || 0} external auctions + ${lumioItems?.length || 0} Lumio factory auctions`);
+
       // Combine both sources
-      const marketplaceItems = [...(externalItems || []), ...normalizedLumioItems];
+      const marketplaceItems = [...(externalItems || []), ...lumioItems];
 
       if (marketplaceItems.length === 0) {
         DEBUG && console.log('✅ Fast query: 0 active auctions');
         return [];
       }
 
-      // Step 2: Get NFT metadata
-      const uniqueCollections = [...new Set(marketplaceItems.map(i => i.collection_address.toLowerCase()))];
+      // Step 2: Fetch metadata from Gravity Explorer API
+      DEBUG && console.log(`🌍 Fetching auction metadata from Gravity Explorer for ${marketplaceItems.length} items...`);
       
-      const { data: metadata, error: metadataError } = await supabase
-        .from('nft_metadata')
-        .select('collection_address, token_id, name, description, image_url, attributes, owner_address')
-        .in('collection_address', uniqueCollections);
-
-      if (metadataError) {
-        DEBUG && console.warn('⚠️ Error fetching NFT metadata, continuing without:', metadataError);
-      }
-
-      const metadataMap = new Map(
-        (metadata || []).map(m => {
-          const key = `${m.collection_address.toLowerCase()}-${m.token_id.toString()}`;
-          return [key, m];
-        })
-      );
-
-      // Step 3: Fetch missing metadata from blockchain
-      const missingItems = marketplaceItems.filter(item => {
-        const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
-        return !metadataMap.has(key);
+      const metadataMap = new Map<string, any>();
+      
+      const metadataPromises = marketplaceItems.map(async (item: any) => {
+        const collectionAddress = item.collection_address?.toLowerCase();
+        const tokenId = item.token_id?.toString() || '0';
+        const key = `${collectionAddress}-${tokenId}`;
+        
+        try {
+          const metadata = await fetchNFTFromGravityExplorer(collectionAddress, tokenId);
+          if (metadata) {
+            return { key, metadata };
+          }
+        } catch (error) {
+          DEBUG && console.warn(`⚠️ Failed to fetch ${key}:`, error);
+        }
+        return { key, metadata: null };
+      });
+      
+      const metadataResults = await Promise.all(metadataPromises);
+      metadataResults.forEach(({ key, metadata }) => {
+        if (metadata) {
+          metadataMap.set(key, metadata);
+        }
       });
 
+      // Step 3: Fallback to blockchain for missing metadata
+      const missingItems = marketplaceItems.filter((item: any) => {
+        const key = `${item.collection_address?.toLowerCase()}-${item.token_id}`;
+        return !metadataMap.has(key);
+      });
+      
       if (missingItems.length > 0) {
         DEBUG && console.log(`🔗 Fetching ${missingItems.length} missing auction NFTs from blockchain...`);
         
         const blockchainResults = await Promise.all(
           missingItems.map(item =>
-            fetchNFTFromBlockchain(item.collection_address, item.token_id)
+            fetchNFTFromBlockchain(item.collection_address, item.token_id?.toString() || '0')
               .then(data => ({ item, data }))
           )
         );
         
-        let blockchainFetched = 0;
         blockchainResults.forEach(({ item, data }) => {
           if (data) {
-            const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
-            metadataMap.set(key, {
-              collection_address: item.collection_address.toLowerCase(),
-              token_id: parseInt(item.token_id, 10),
-              ...data,
-            } as any);
-            blockchainFetched++;
+            const key = `${item.collection_address?.toLowerCase()}-${item.token_id}`;
+            metadataMap.set(key, data);
           }
         });
-        
-        DEBUG && console.log(`✅ Fetched ${blockchainFetched}/${missingItems.length} auction metadata from blockchain`);
       }
 
       // Step 4: Combine data and filter expired auctions
       const now = Math.floor(Date.now() / 1000);
       
       const auctions: MarketplaceAuctionFast[] = marketplaceItems.map((item: any) => {
-        const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
+        const key = `${item.collection_address?.toLowerCase()}-${item.token_id}`;
         const nft = metadataMap.get(key);
         
         // Parse auction end time
@@ -694,29 +599,36 @@ export const useCollectionMarketplaceItemsFast = (collectionAddress: string | un
       if (marketplaceError) throw marketplaceError;
       if (!marketplaceItems || marketplaceItems.length === 0) return [];
 
-      const { data: metadata } = await supabase
-        .from('nft_metadata')
-        .select('collection_address, token_id, name, description, image_url, attributes, owner_address')
-        .eq('collection_address', collectionAddress.toLowerCase());
-
-      const metadataMap = new Map(
-        (metadata || []).map(m => {
-          const key = `${m.collection_address.toLowerCase()}-${m.token_id.toString()}`;
-          return [key, m];
-        })
-      );
+      // Fetch metadata from Gravity Explorer API
+      const metadataMap = new Map<string, any>();
+      
+      const metadataPromises = marketplaceItems.map(async (item: any) => {
+        const key = `${item.collection_address?.toLowerCase()}-${item.token_id}`;
+        try {
+          const metadata = await fetchNFTFromGravityExplorer(item.collection_address, item.token_id?.toString() || '0');
+          if (metadata) return { key, metadata };
+        } catch (error) {
+          DEBUG && console.warn(`⚠️ Failed to fetch ${key}:`, error);
+        }
+        return { key, metadata: null };
+      });
+      
+      const results = await Promise.all(metadataPromises);
+      results.forEach(({ key, metadata }) => {
+        if (metadata) metadataMap.set(key, metadata);
+      });
 
       return marketplaceItems.map((item: any) => {
-        const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
+        const key = `${item.collection_address?.toLowerCase()}-${item.token_id}`;
         const nft = metadataMap.get(key);
         return {
           ...item,
           price: item.price?.toString() || '0',
-          nft_name: nft?.name || null,
+          nft_name: nft?.name || `NFT #${item.token_id}`,
           nft_description: nft?.description || null,
           nft_image_url: nft?.image_url || null,
           nft_attributes: nft?.attributes || null,
-          owner_address: nft?.owner_address || '',
+          owner_address: nft?.owner_address || item.seller_address || '',
         };
       });
     },
@@ -751,29 +663,36 @@ export const useAllMarketplaceListingsPaginated = (page = 1, limit = 20) => {
         };
       }
 
-      const { data: metadata } = await supabase
-        .from('nft_metadata')
-        .select('collection_address, token_id, name, description, image_url, attributes, owner_address')
-        .in('collection_address', [...new Set(marketplaceItems.map(i => i.collection_address.toLowerCase()))]);
-
-      const metadataMap = new Map(
-        (metadata || []).map(m => {
-          const key = `${m.collection_address.toLowerCase()}-${m.token_id.toString()}`;
-          return [key, m];
-        })
-      );
+      // Fetch metadata from Gravity Explorer API
+      const metadataMap = new Map<string, any>();
+      
+      const metadataPromises = marketplaceItems.map(async (item: any) => {
+        const key = `${item.collection_address?.toLowerCase()}-${item.token_id}`;
+        try {
+          const metadata = await fetchNFTFromGravityExplorer(item.collection_address, item.token_id?.toString() || '0');
+          if (metadata) return { key, metadata };
+        } catch (error) {
+          DEBUG && console.warn(`⚠️ Failed to fetch ${key}:`, error);
+        }
+        return { key, metadata: null };
+      });
+      
+      const results = await Promise.all(metadataPromises);
+      results.forEach(({ key, metadata }) => {
+        if (metadata) metadataMap.set(key, metadata);
+      });
 
       const listings = marketplaceItems.map((item: any) => {
-        const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
+        const key = `${item.collection_address?.toLowerCase()}-${item.token_id}`;
         const nft = metadataMap.get(key);
         return {
           ...item,
           price: item.price?.toString() || '0',
-          nft_name: nft?.name || null,
+          nft_name: nft?.name || `NFT #${item.token_id}`,
           nft_description: nft?.description || null,
           nft_image_url: nft?.image_url || null,
           nft_attributes: nft?.attributes || null,
-          owner_address: nft?.owner_address || '',
+          owner_address: nft?.owner_address || item.seller_address || '',
         };
       });
 

@@ -118,18 +118,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
             DEBUG && console.log(`✅ Delisted ${collection}/${tokenId} - updated marketplace_items`);
           }
 
-          // Update nft_metadata to clear listing status
-          await supabase
-            .from('nft_metadata')
-            .update({ 
-              is_listed: false,
-              price: null,
-              seller_address: null,
-              marketplace_contract: null,
-              updated_at: new Date().toISOString(),
-            })
-            .eq('collection_address', collection.toLowerCase())
-            .eq('token_id', Number(tokenId));
+          // DEPRECATED: nft_metadata update removed - Gravity Explorer API is source of truth
+          // The is_listed status is now tracked only in marketplace_items table
 
           // Activity recording is handled by useMarketplaceEventListener to prevent duplicates
 
@@ -266,16 +256,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
               .eq('token_id', Number(tokenId))
               .eq('is_active', true);
             
-            // Also update nft_metadata for consistency
-            await supabase
-              .from('nft_metadata')
-              .update({
-                price: bidInG,
-                updated_at: new Date().toISOString(),
-              })
-              .eq('collection_address', collection.toLowerCase())
-              .eq('token_id', Number(tokenId))
-              .eq('is_listed', true);
+            // DEPRECATED: nft_metadata update removed - Gravity Explorer API is source of truth
+            // Price tracking is now only in marketplace_items table
               
             toast.info(`New bid placed: ${bidInG.toFixed(4)} G`);
           } catch (error) {
@@ -320,15 +302,7 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
                 .eq('contract_address', collection.toLowerCase())
                 .eq('token_id', Number(tokenId));
               
-              // Mark NFT as not listed
-              await supabase
-                .from('nft_metadata')
-                .update({
-                  is_listed: false,
-                  updated_at: new Date().toISOString(),
-                })
-                .eq('collection_address', collection.toLowerCase())
-                .eq('token_id', Number(tokenId));
+              // DEPRECATED: nft_metadata update removed - Gravity Explorer API is source of truth
               
               toast.success('Auction ended - NFT sold!');
             } catch (error) {
@@ -347,14 +321,7 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
                 .eq('contract_address', collection.toLowerCase())
                 .eq('token_id', Number(tokenId));
               
-              await supabase
-                .from('nft_metadata')
-                .update({
-                  is_listed: false,
-                  updated_at: new Date().toISOString(),
-                })
-                .eq('collection_address', collection.toLowerCase())
-                .eq('token_id', Number(tokenId));
+              // DEPRECATED: nft_metadata update removed
             } catch (error) {
               console.error('Error updating auction end in database:', error);
             }
@@ -385,15 +352,7 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
               .eq('contract_address', collection.toLowerCase())
               .eq('token_id', Number(tokenId));
             
-            // Mark NFT as not listed
-            await supabase
-              .from('nft_metadata')
-              .update({
-                is_listed: false,
-                updated_at: new Date().toISOString(),
-              })
-              .eq('collection_address', collection.toLowerCase())
-              .eq('token_id', Number(tokenId));
+            // DEPRECATED: nft_metadata update removed - Gravity Explorer API is source of truth
             
             toast.info('Auction cancelled');
           } catch (error) {

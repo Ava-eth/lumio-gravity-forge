@@ -1,3 +1,7 @@
+/**
+ * UPDATED: Now uses marketplace_items table instead of nft_metadata.
+ * NFT metadata is fetched from Gravity Explorer API.
+ */
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { usePublicClient } from 'wagmi';
@@ -10,6 +14,7 @@ import {
 } from '@/config/contracts';
 import { useWallet } from '@/hooks/useWallet';
 import { toast } from 'sonner';
+import { GravityExplorerAPI } from '@/services/gravityExplorerApi';
 
 const DEBUG = import.meta.env.DEV && false;
 
@@ -51,42 +56,62 @@ export const useAllMarketplaceListingsOptimized = () => {
   const { address: currentUserAddress } = useWallet();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Fetch all active marketplace listings and auctions from blockchain with auto-refresh
+  // Fetch all active marketplace listings and auctions from marketplace_items + Gravity API
   const { data, isLoading, refetch, error } = useQuery({
     queryKey: ['all-marketplace-listings-optimized'], // Removed currentUserAddress - marketplace data is public
     queryFn: async () => {
-      // Get all NFTs owned by BOTH V1 and V2 marketplace contracts
-      let v1MarketplaceNFTs: any[] = [];
-      let v2MarketplaceNFTs: any[] = [];
+      // Query active marketplace_items instead of nft_metadata
+      // This is the correct approach - marketplace_items has listing data
+      let v1Listings: any[] = [];
+      let v2Listings: any[] = [];
+      let v2Auctions: any[] = [];
       
       try {
-        // Query NFTs in V2 marketplace escrow
-        const { data: v2Data, error: v2Error } = await supabase
-          .from('nft_metadata')
+        // Query V2 fixed price listings
+        const { data: v2FixedData, error: v2FixedError } = await supabase
+          .from('marketplace_items')
           .select('*')
-          .eq('owner_address', MARKETPLACE_CONTRACT_ADDRESS.toLowerCase())
-          .order('token_id', { ascending: true });
+          .eq('marketplace_contract', MARKETPLACE_CONTRACT_ADDRESS.toLowerCase())
+          .eq('listing_type', 'fixed')
+          .eq('is_active', true)
+          .order('created_at', { ascending: false });
         
-        if (v2Error) {
-          DEBUG && console.error('Supabase V2 marketplace query error:', v2Error);
+        if (v2FixedError) {
+          DEBUG && console.error('Supabase V2 listings query error:', v2FixedError);
         } else {
-          v2MarketplaceNFTs = v2Data || [];
+          v2Listings = v2FixedData || [];
         }
 
-        // Query NFTs in V1 marketplace escrow (legacy listings)
-        const { data: v1Data, error: v1Error } = await supabase
-          .from('nft_metadata')
+        // Query V2 auctions
+        const { data: v2AuctionData, error: v2AuctionError } = await supabase
+          .from('marketplace_items')
           .select('*')
-          .eq('owner_address', MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase())
-          .order('token_id', { ascending: true });
+          .eq('marketplace_contract', MARKETPLACE_CONTRACT_ADDRESS.toLowerCase())
+          .eq('listing_type', 'auction')
+          .eq('is_active', true)
+          .order('created_at', { ascending: false });
+        
+        if (v2AuctionError) {
+          DEBUG && console.error('Supabase V2 auctions query error:', v2AuctionError);
+        } else {
+          v2Auctions = v2AuctionData || [];
+        }
+
+        // Query V1 listings (legacy)
+        const { data: v1Data, error: v1Error } = await supabase
+          .from('marketplace_items')
+          .select('*')
+          .eq('marketplace_contract', MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase())
+          .eq('is_active', true)
+          .order('created_at', { ascending: false });
         
         if (v1Error) {
           DEBUG && console.error('Supabase V1 marketplace query error:', v1Error);
         } else {
-          v1MarketplaceNFTs = v1Data || [];
+          v1Listings = v1Data || [];
         }
 
-        DEBUG && console.log(`📦 Marketplace NFTs: V1=${v1MarketplaceNFTs.length}, V2=${v2MarketplaceNFTs.length}`);
+        DEBUG && console.log(`📦 Marketplace items: V1=${v1Listings.length}, V2 Fixed=${v2Listings.length}, V2 Auctions=${v2Auctions.length}`);
         
       } catch (e) {
         console.error('Supabase connection error:', e);
@@ -103,127 +128,104 @@ export const useAllMarketplaceListingsOptimized = () => {
       let successCount = 0;
       let errorCount = 0;
 
-      // Process V2 marketplace NFTs
-      for (const nft of v2MarketplaceNFTs) {
+      // Helper function to fetch metadata from Gravity Explorer API
+      const fetchMetadataFromGravity = async (collectionAddress: string, tokenId: string) => {
         try {
-          // Check for listing
-          let listingData;
-          try {
-            listingData = await publicClient.readContract({
-              address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-              abi: MARKETPLACE_ABI,
-              functionName: 'listings',
-              args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
-            } as any) as readonly [string, bigint, string, bigint, boolean, boolean, string];
-          } catch (e) {
-            console.debug(`Failed to read listing for ${nft.collection_address}/${nft.token_id}:`, e);
-            errorCount++;
-            continue;
-          }
+          const nft = await GravityExplorerAPI.getNFTInstance(collectionAddress, tokenId);
+          if (!nft) return null;
+          const normalized = GravityExplorerAPI.normalizeGravityNFT(nft);
+          return {
+            name: normalized.name || `NFT #${tokenId}`,
+            description: normalized.description || '',
+            image: normalized.image || '',
+            attributes: normalized.attributes || [],
+          };
+        } catch (e) {
+          DEBUG && console.warn(`Failed to fetch metadata from Gravity for ${collectionAddress}/${tokenId}`);
+          return null;
+        }
+      };
 
-          const [, , seller, price, active, isPrivate, allowedBuyer] = listingData;
-
-          if (active) {
-            activeListings.push({
-              collection: nft.collection_address,
-              tokenId: BigInt(nft.token_id),
-              seller,
-              price,
-              isPrivate,
-              allowedBuyer,
-              marketplace: 'v2', // Mark as V2 listing
-              metadata: {
-                name: nft.name || `Token #${nft.token_id}`,
-                description: nft.description || '',
-                image: nft.image_url || '',
-                attributes: Array.isArray(nft.attributes) ? nft.attributes : [],
-              },
-            });
-            successCount++;
-          }
-
-          // Check for auction (V2 struct: collection, tokenId, seller, startingPrice, highestBid, highestBidder, endTime, active)
-          let auctionData;
-          try {
-            auctionData = await publicClient.readContract({
-              address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-              abi: MARKETPLACE_ABI,
-              functionName: 'auctions',
-              args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
-            } as any) as readonly [string, bigint, string, bigint, bigint, string, bigint, boolean];
-          } catch (e) {
-            console.debug(`Failed to read auction for ${nft.collection_address}/${nft.token_id}:`, e);
-            errorCount++;
-            continue;
-          }
-
-          const [, , auctionSeller, startingPrice, highestBid, highestBidder, endTime, auctionActive] = auctionData;
-
-          if (auctionActive) {
-            activeAuctions.push({
-              collection: nft.collection_address,
-              tokenId: BigInt(nft.token_id),
-              seller: auctionSeller,
-              startingPrice,
-              highestBid,
-              highestBidder,
-              endTime,
-              metadata: {
-                name: nft.name || `Token #${nft.token_id}`,
-                description: nft.description || '',
-                image: nft.image_url || '',
-                attributes: Array.isArray(nft.attributes) ? nft.attributes : [],
-              },
-            });
-            successCount++;
-          }
+      // Process V2 fixed price listings from marketplace_items
+      for (const listing of v2Listings) {
+        try {
+          // Fetch metadata from Gravity API
+          const metadata = await fetchMetadataFromGravity(listing.contract_address, listing.token_id.toString());
+          
+          activeListings.push({
+            collection: listing.contract_address,
+            tokenId: BigInt(listing.token_id),
+            seller: listing.seller_wallet_address,
+            price: BigInt(Math.floor(Number(listing.price) * 1e18)),
+            isPrivate: listing.is_private || false,
+            allowedBuyer: listing.allowed_buyer || '0x0000000000000000000000000000000000000000',
+            marketplace: 'v2',
+            metadata: metadata || {
+              name: `NFT #${listing.token_id}`,
+              description: '',
+              image: '',
+              attributes: [],
+            },
+          });
+          successCount++;
         } catch (err) {
-          console.error(`Error checking V2 listing/auction for ${nft.collection_address}/${nft.token_id}:`, err);
+          console.error(`Error processing V2 listing for ${listing.contract_address}/${listing.token_id}:`, err);
           errorCount++;
         }
       }
 
-      // Process V1 marketplace NFTs (legacy listings)
-      for (const nft of v1MarketplaceNFTs) {
+      // Process V2 auctions from marketplace_items
+      for (const auction of v2Auctions) {
         try {
-          // Check for listing on V1 marketplace
-          let listingData;
-          try {
-            listingData = await publicClient.readContract({
-              address: MARKETPLACE_V1_CONTRACT_ADDRESS as `0x${string}`,
-              abi: MARKETPLACE_V1_ABI,
-              functionName: 'listings',
-              args: [nft.collection_address as `0x${string}`, BigInt(nft.token_id)],
-            } as any) as readonly [string, bigint, string, bigint, boolean, boolean, string];
-          } catch (e) {
-            console.debug(`Failed to read V1 listing for ${nft.collection_address}/${nft.token_id}:`, e);
-            errorCount++;
-            continue;
-          }
-
-          const [, , seller, price, active, isPrivate, allowedBuyer] = listingData;
-
-          if (active) {
-            activeListings.push({
-              collection: nft.collection_address,
-              tokenId: BigInt(nft.token_id),
-              seller,
-              price,
-              isPrivate,
-              allowedBuyer,
-              marketplace: 'v1', // Mark as V1 listing
-              metadata: {
-                name: nft.name || `Token #${nft.token_id}`,
-                description: nft.description || '',
-                image: nft.image_url || '',
-                attributes: Array.isArray(nft.attributes) ? nft.attributes : [],
-              },
-            });
-            successCount++;
-          }
-          // Note: V1 marketplace doesn't have auctions
+          // Fetch metadata from Gravity API
+          const metadata = await fetchMetadataFromGravity(auction.contract_address, auction.token_id.toString());
+          
+          activeAuctions.push({
+            collection: auction.contract_address,
+            tokenId: BigInt(auction.token_id),
+            seller: auction.seller_wallet_address,
+            startingPrice: BigInt(Math.floor(Number(auction.price) * 1e18)),
+            highestBid: BigInt(Math.floor(Number(auction.highest_bid || 0) * 1e18)),
+            highestBidder: auction.highest_bidder_wallet || '0x0000000000000000000000000000000000000000',
+            endTime: BigInt(new Date(auction.auction_end_time).getTime() / 1000),
+            metadata: metadata || {
+              name: `NFT #${auction.token_id}`,
+              description: '',
+              image: '',
+              attributes: [],
+            },
+          });
+          successCount++;
         } catch (err) {
-          console.error(`Error checking V1 listing for ${nft.collection_address}/${nft.token_id}:`, err);
+          console.error(`Error processing V2 auction for ${auction.contract_address}/${auction.token_id}:`, err);
+          errorCount++;
+        }
+      }
+
+      // Process V1 marketplace listings (legacy)
+      for (const listing of v1Listings) {
+        try {
+          // Fetch metadata from Gravity API
+          const metadata = await fetchMetadataFromGravity(listing.contract_address, listing.token_id.toString());
+          
+          activeListings.push({
+            collection: listing.contract_address,
+            tokenId: BigInt(listing.token_id),
+            seller: listing.seller_wallet_address,
+            price: BigInt(Math.floor(Number(listing.price) * 1e18)),
+            isPrivate: listing.is_private || false,
+            allowedBuyer: listing.allowed_buyer || '0x0000000000000000000000000000000000000000',
+            marketplace: 'v1',
+            metadata: metadata || {
+              name: `NFT #${listing.token_id}`,
+              description: '',
+              image: '',
+              attributes: [],
+            },
+          });
+          successCount++;
+        } catch (err) {
+          console.error(`Error processing V1 listing for ${listing.contract_address}/${listing.token_id}:`, err);
           errorCount++;
         }
       }
@@ -245,6 +247,10 @@ export const useAllMarketplaceListingsOptimized = () => {
   }
 
   // Refresh marketplace state
+  /**
+   * Refresh marketplace listings - now just invalidates React Query cache.
+   * DEPRECATED: nft_metadata sync removed - Gravity Explorer API is source of truth.
+   */
   const refresh = async () => {
     if (!publicClient) {
       toast.error('Not connected to network');
@@ -252,93 +258,16 @@ export const useAllMarketplaceListingsOptimized = () => {
     }
 
     setIsRefreshing(true);
-    toast.info('Syncing all marketplace listings...');
+    toast.info('Refreshing marketplace listings...');
 
     try {
-      const { data: contracts } = await supabase
-        .from('user_contracts')
-        .select('contract_address, contract_name, base_uri');
-
-      if (!contracts) {
-        toast.warning('No contracts found');
-        setIsRefreshing(false);
-        return;
-      }
-
-      let syncedCount = 0;
-
-      // Sync marketplace ownership for all contracts
-      for (const contract of contracts) {
-        try {
-          // Check marketplace balance
-          const balance = await publicClient.readContract({
-            address: contract.contract_address as `0x${string}`,
-            abi: [
-              {
-                inputs: [{ name: 'owner', type: 'address' }],
-                name: 'balanceOf',
-                outputs: [{ name: '', type: 'uint256' }],
-                stateMutability: 'view',
-                type: 'function',
-              },
-              {
-                inputs: [{ name: 'tokenId', type: 'uint256' }],
-                name: 'ownerOf',
-                outputs: [{ name: '', type: 'address' }],
-                stateMutability: 'view',
-                type: 'function',
-              },
-            ],
-            functionName: 'balanceOf',
-            args: [MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`],
-          } as any) as bigint;
-
-          if (balance > 0n) {
-            // Scan for marketplace-owned tokens and update database
-            for (let tokenId = 0; tokenId < 100; tokenId++) {
-              try {
-                const owner = await publicClient.readContract({
-                  address: contract.contract_address as `0x${string}`,
-                  abi: [
-                    {
-                      inputs: [{ name: 'tokenId', type: 'uint256' }],
-                      name: 'ownerOf',
-                      outputs: [{ name: '', type: 'address' }],
-                      stateMutability: 'view',
-                      type: 'function',
-                    },
-                  ],
-                  functionName: 'ownerOf',
-                  args: [BigInt(tokenId)],
-                } as any) as string;
-
-                if (owner.toLowerCase() === MARKETPLACE_CONTRACT_ADDRESS.toLowerCase()) {
-                  await supabase
-                    .from('nft_metadata')
-                    .update({ 
-                      owner_address: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(),
-                      last_synced_at: new Date().toISOString(),
-                    })
-                    .eq('collection_address', contract.contract_address.toLowerCase())
-                    .eq('token_id', tokenId);
-
-                  syncedCount++;
-                }
-              } catch (e) {
-                // Token doesn't exist
-              }
-            }
-          }
-        } catch (err) {
-          console.error(`Error syncing ${contract.contract_address}:`, err);
-        }
-      }
-
-      toast.success(`Synced ${syncedCount} marketplace NFTs`);
+      // Just refetch - no more nft_metadata updates needed
+      // Gravity Explorer API provides current metadata
       await refetch();
+      toast.success('Marketplace listings refreshed');
     } catch (error) {
       console.error('Error refreshing marketplace:', error);
-      toast.error('Failed to sync marketplace');
+      toast.error('Failed to refresh marketplace');
     } finally {
       setIsRefreshing(false);
     }

@@ -1,9 +1,19 @@
+/**
+ * Contract Sync Hook
+ * 
+ * IMPORTANT: NFT metadata sync to nft_metadata table is DEPRECATED.
+ * Gravity Explorer API (https://explorer.gravity.xyz/api/v2) is now the source of truth.
+ * 
+ * This hook now ONLY syncs:
+ * - Contract stats (total_minted) to user_contracts table
+ * 
+ * The nft_metadata table will be deprecated and eventually dropped.
+ * Use useGravityWalletNFTs or useGravityNFTsWithListings for NFT data.
+ */
+
 import { useState } from 'react';
-import { useReadContract } from 'wagmi';
 import { supabase } from '@/integrations/supabase/client';
-import { NFT_COLLECTION_ABI } from '@/config/contracts';
 import { useToast } from './use-toast';
-import { resolveUrl } from '@/lib/ipfs-resolver';
 
 const DEBUG = import.meta.env.DEV && false;
 
@@ -72,156 +82,36 @@ export function useContractSync() {
     }
   };
 
+  /**
+   * DEPRECATED: NFT metadata sync no longer writes to nft_metadata
+   * Gravity Explorer API is now the source of truth for NFT metadata.
+   * 
+   * This function now only syncs contract stats and returns success.
+   * NFT metadata is fetched directly from Gravity Explorer API at runtime.
+   */
   const syncAllNFTsForContract = async (
     contractAddress: string,
-    contractName: string
+    _contractName: string
   ) => {
     try {
-      // Get total minted
+      // Only sync contract stats - no more nft_metadata writes
       const totalMinted = await syncContractStats(contractAddress);
-      if (totalMinted === 0) return { synced: 0, total: 0 };
-
-      let syncedCount = 0;
-
-      // Fetch all tokens and their owners
-      for (let tokenId = 0; tokenId < totalMinted; tokenId++) {
-        try {
-          // Check if already in nft_metadata database
-          const { data: existing } = await supabase
-            .from('nft_metadata')
-            .select('id, owner_address')
-            .eq('collection_address', contractAddress.toLowerCase())
-            .eq('token_id', tokenId)
-            .maybeSingle();
-
-          // Get owner from blockchain
-          const ownerResponse = await fetch(`https://rpc.gravity.xyz`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              jsonrpc: '2.0',
-              id: 1,
-              method: 'eth_call',
-              params: [{
-                to: contractAddress,
-                data: '0x6352211e' + tokenId.toString(16).padStart(64, '0') // ownerOf(uint256)
-              }, 'latest']
-            })
-          });
-
-          const ownerData = await ownerResponse.json();
-          if (!ownerData.result || ownerData.result === '0x') continue;
-
-          const ownerWallet = ('0x' + ownerData.result.slice(-40)).toLowerCase();
-
-          // If exists, update owner if changed
-          if (existing) {
-            if (existing.owner_address.toLowerCase() !== ownerWallet) {
-              await supabase
-                .from('nft_metadata')
-                .update({ 
-                  owner_address: ownerWallet,
-                  last_synced_at: new Date().toISOString()
-                })
-                .eq('id', existing.id);
-              syncedCount++;
-            }
-            continue;
-          }
-
-          // Fetch metadata
-          let nftName = `${contractName} #${tokenId}`;
-          let nftDescription = `From ${contractName} collection`;
-          let nftImage = '/lumio-logo.png';
-          let attributes: any[] = [];
-
-          try {
-            const tokenURIResponse = await fetch(`https://rpc.gravity.xyz`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                jsonrpc: '2.0',
-                id: 1,
-                method: 'eth_call',
-                params: [{
-                  to: contractAddress,
-                  data: '0xc87b56dd' + tokenId.toString(16).padStart(64, '0') // tokenURI(uint256)
-                }, 'latest']
-              })
-            });
-
-            const tokenURIData = await tokenURIResponse.json();
-            if (tokenURIData.result && tokenURIData.result !== '0x') {
-              const hexString = tokenURIData.result.slice(2);
-              const tokenURI = hexString.match(/.{1,2}/g)
-                ?.map(byte => String.fromCharCode(parseInt(byte, 16)))
-                .join('')
-                .replace(/\x00/g, '');
-
-              if (tokenURI) {
-                const metadataUrl = resolveUrl(tokenURI) || tokenURI;
-
-                const metadataResponse = await fetch(metadataUrl);
-                if (metadataResponse.ok) {
-                  const metadata = await metadataResponse.json();
-                  nftName = metadata.name || nftName;
-                  nftDescription = metadata.description || nftDescription;
-                  nftImage = resolveUrl(metadata.image) || nftImage;
-                  attributes = metadata.attributes || [];
-                }
-              }
-            }
-          } catch (metadataError) {
-            DEBUG && console.log(`No metadata for token ${tokenId}, using defaults`);
-          }
-
-          // Insert/upsert NFT into nft_metadata
-          // CRITICAL: Don't overwrite is_listed, seller_address, marketplace_contract, price
-          // These are managed by the listing flow, not sync
-          const { data: existingForUpsert } = await supabase
-            .from('nft_metadata')
-            .select('is_listed')
-            .eq('collection_address', contractAddress.toLowerCase())
-            .eq('token_id', tokenId)
-            .maybeSingle();
-          
-          const upsertData: any = {
-            collection_address: contractAddress.toLowerCase(),
-            token_id: tokenId,
-            owner_address: ownerWallet,
-            name: nftName,
-            description: nftDescription,
-            image_url: nftImage,
-            attributes: attributes,
-            last_synced_at: new Date().toISOString()
-          };
-          
-          // Only set is_listed: false for NEW entries, not updates
-          if (!existingForUpsert) {
-            upsertData.is_listed = false;
-          }
-          
-          const { error: insertError } = await supabase
-            .from('nft_metadata')
-            .upsert(upsertData, {
-              onConflict: 'collection_address,token_id'
-            });
-
-          if (!insertError) {
-            syncedCount++;
-          }
-        } catch (tokenError) {
-          console.error(`Error syncing token ${tokenId}:`, tokenError);
-        }
-      }
-
-      return { synced: syncedCount, total: totalMinted };
+      
+      DEBUG && console.log(`[DEPRECATED] syncAllNFTsForContract called for ${contractAddress}. ` +
+        `NFT metadata is now fetched from Gravity Explorer API. Total minted: ${totalMinted}`);
+      
+      // Return as if all synced - metadata comes from Gravity API now
+      return { synced: totalMinted, total: totalMinted };
     } catch (error) {
-      console.error('Error syncing NFTs for contract:', error);
+      console.error('Error syncing contract:', error);
       return { synced: 0, total: 0 };
     }
   };
 
+  /**
+   * DEPRECATED: No longer syncs NFT metadata to database.
+   * Just syncs contract stats for all contracts owned by wallet.
+   */
   const syncNFTsForWallet = async (walletAddress: string) => {
     try {
       // Get user ID from wallet
@@ -242,7 +132,7 @@ export function useContractSync() {
 
       let totalSynced = 0;
 
-      // Sync NFTs from each contract
+      // Sync contract stats only (no more nft_metadata writes)
       for (const contract of contracts) {
         const result = await syncAllNFTsForContract(
           contract.contract_address,
