@@ -19,14 +19,6 @@ const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
 const DEBUG = import.meta.env.DEV && false;
 
-// ========== API TESTING MODE ==========
-// Change this to test different APIs:
-// 1 = Lumio Indexer API
-// 2 = Gravity Explorer API (no /v2)
-// 3 = Gravity Explorer API v2
-const TEST_API_MODE = 1;
-// ======================================
-
 // Create a viem public client for blockchain calls
 const publicClient = createPublicClient({
   chain: gravityChain,
@@ -38,7 +30,8 @@ const ERC721_ABI = parseAbi([
 ]);
 
 /**
- * Fetch NFT metadata - TEST MODE for API comparison
+ * Fetch NFT metadata from Gravity Explorer API v2 (same as NFT detail page)
+ * 3-tier fallback: Gravity v2 → Lumio Indexer → Blockchain+IPFS
  */
 async function fetchNFTFromGravityExplorer(collectionAddress: string, tokenId: string) {
   const cacheKey = `${collectionAddress.toLowerCase()}-${tokenId}`;
@@ -46,97 +39,50 @@ async function fetchNFTFromGravityExplorer(collectionAddress: string, tokenId: s
   // Check professional cache first (1-hour TTL with LRU eviction)
   const cached = cache.get(CacheNamespace.NFT_METADATA, cacheKey);
   if (cached) {
-    console.log(`⚡ [API ${TEST_API_MODE}] Cache hit for ${cacheKey}`);
+    DEBUG && console.log(`⚡ Cache hit for ${cacheKey}`);
     return cached;
   }
   
-  console.log(`🧪 Testing API ${TEST_API_MODE} for ${collectionAddress}/${tokenId}`);
-  
   try {
-    let result;
+    // PRIORITY 1: Gravity Explorer API v2 (same as NFT detail page)
+    DEBUG && console.log(`📡 [1/3] Fetching from Gravity Explorer v2: ${collectionAddress}/${tokenId}`);
+    const nft = await GravityExplorerAPI.getNFTInstance(collectionAddress, tokenId);
     
-    if (TEST_API_MODE === 1) {
-      // API 1: Lumio Indexer
-      console.log(`📡 [API 1] Using Lumio Indexer: ${INDEXER_BASE_URL}`);
-      const url = `${INDEXER_BASE_URL}/nft/${collectionAddress}/${tokenId}`;
-      const response = await fetch(url);
-      
-      if (!response.ok) {
-        throw new Error(`Lumio Indexer failed: ${response.status}`);
-      }
-      
-      const data = await response.json();
-      const nft = data.success ? data.data : data;
-      
-      result = {
-        name: nft.name || `NFT #${tokenId}`,
-        description: nft.description || '',
-        image_url: nft.image_url || nft.image || '',
-        attributes: nft.attributes || [],
-        owner_address: nft.owner_address || '',
-      };
-      
-    } else if (TEST_API_MODE === 2) {
-      // API 2: Gravity Explorer API (no /v2)
-      console.log(`📡 [API 2] Using Gravity Explorer (no /v2)`);
-      const url = `https://explorer.gravity.xyz/api/tokens/${collectionAddress}/instances/${tokenId}`;
-      const response = await fetch(url);
-      
-      if (!response.ok) {
-        throw new Error(`Gravity API (no v2) failed: ${response.status}`);
-      }
-      
-      const nft = await response.json();
-      
-      result = {
-        name: nft.metadata?.name || `NFT #${tokenId}`,
-        description: nft.metadata?.description || '',
-        image_url: nft.image_url || nft.metadata?.image || '',
-        attributes: nft.metadata?.attributes || [],
-        owner_address: nft.owner?.hash || '',
-      };
-      
-    } else if (TEST_API_MODE === 3) {
-      // API 3: Gravity Explorer API v2
-      console.log(`📡 [API 3] Using Gravity Explorer API v2`);
-      const nft = await GravityExplorerAPI.getNFTInstance(collectionAddress, tokenId);
-      
-      if (!nft) {
-        throw new Error('Gravity API v2 returned null');
-      }
-      
+    if (nft) {
       const normalized = GravityExplorerAPI.normalizeGravityNFT(nft);
       
-      result = {
+      const result = {
         name: normalized.name || `NFT #${tokenId}`,
         description: normalized.description || '',
         image_url: normalized.image || '',
         attributes: normalized.attributes || [],
         owner_address: normalized.owner || '',
       };
+      
+      // Cache with professional cache system (1-hour TTL)
+      cache.set(CacheNamespace.NFT_METADATA, cacheKey, result);
+      
+      DEBUG && console.log(`✅ Gravity v2 success: ${result.name}`);
+      return result;
     }
     
-    if (!result) {
-      throw new Error(`API ${TEST_API_MODE} returned no result`);
-    }
-    
-    // Cache with professional cache system (1-hour TTL)
-    cache.set(CacheNamespace.NFT_METADATA, cacheKey, result);
-    
-    console.log(`✅ [API ${TEST_API_MODE}] Success: ${result.name}`);
-    return result;
+    DEBUG && console.warn(`⚠️ Gravity v2 returned null for ${collectionAddress}/${tokenId}`);
     
   } catch (error) {
-    console.error(`❌ [API ${TEST_API_MODE}] Failed for ${collectionAddress}/${tokenId}:`, error);
-    // Return minimal data instead of null to avoid breaking UI
-    return {
-      name: `NFT #${tokenId}`,
-      description: '',
-      image_url: '',
-      attributes: [],
-      owner_address: '',
-    };
+    DEBUG && console.warn(`⚠️ Gravity v2 failed for ${collectionAddress}/${tokenId}:`, error);
   }
+  
+  // PRIORITY 2: Fallback to Lumio Indexer
+  try {
+    const lumioResult = await fetchFromLumioIndexer(collectionAddress, tokenId, cacheKey);
+    if (lumioResult) return lumioResult;
+  } catch (error) {
+    DEBUG && console.warn(`⚠️ Lumio Indexer fallback failed for ${collectionAddress}/${tokenId}:`, error);
+  }
+  
+  // PRIORITY 3: Return null to let blockchain fallback handle it
+  // DON'T return empty strings that will overwrite existing data
+  return null;
 }
 
 /**
@@ -518,42 +464,46 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
         DEBUG && console.log(`✅ Blockchain fallback: Now have ${metadataMap.size} total`);
       }
 
-      // Step 4: Combine data - always include listings even without metadata
-      const listings: MarketplaceListingFast[] = marketplaceItems.map((item: any) => {
-        const key = `${item.collection_address?.toLowerCase()}-${item.token_id}`;
-        const nft = metadataMap.get(key);
-        
-        // Generate fallback name/image for display
-        const fallbackName = `NFT #${item.token_id}`;
-        const fallbackImage = ''; // Empty string will trigger placeholder in UI
+      // Step 4: Combine data - ONLY include listings that have valid metadata
+      // Don't include listings without images to avoid white cards
+      const listings: MarketplaceListingFast[] = marketplaceItems
+        .map((item: any) => {
+          const key = `${item.collection_address?.toLowerCase()}-${item.token_id}`;
+          const nft = metadataMap.get(key);
+          
+          // Skip items without metadata - better to hide than show white cards
+          if (!nft || !nft.image_url) {
+            DEBUG && console.log(`⏭️ Skipping ${key} - no image metadata available`);
+            return null;
+          }
 
-        return {
-          id: item.id,
-          collection_address: item.collection_address,
-          token_id: item.token_id?.toString() || '',
-          price: item.price?.toString() || '0',
-          listing_type: item.listing_type || 'fixed',
-          listing_status: item.listing_status || 'active',
-          seller_address: item.seller_address,
-          buyer_address: item.buyer_address,
-          marketplace_name: item.marketplace_name || 'openmarket',
-          is_active: item.is_active,
-          list_id: item.list_id,
-          transaction_hash: item.transaction_hash,
-          block_number: item.block_number,
-          created_at: item.created_at,
-          updated_at: item.updated_at,
-          // NFT metadata from Gravity API with fallbacks
-          nft_name: nft?.name || fallbackName,
-          nft_description: nft?.description || null,
-          nft_image_url: nft?.image_url || fallbackImage,
-          nft_attributes: nft?.attributes || null,
-          owner_address: item.seller_address,
-        };
-      });
+          return {
+            id: item.id,
+            collection_address: item.collection_address,
+            token_id: item.token_id?.toString() || '',
+            price: item.price?.toString() || '0',
+            listing_type: item.listing_type || 'fixed',
+            listing_status: item.listing_status || 'active',
+            seller_address: item.seller_address,
+            buyer_address: item.buyer_address,
+            marketplace_name: item.marketplace_name || 'openmarket',
+            is_active: item.is_active,
+            list_id: item.list_id,
+            transaction_hash: item.transaction_hash,
+            block_number: item.block_number,
+            created_at: item.created_at,
+            updated_at: item.updated_at,
+            // NFT metadata from Gravity API
+            nft_name: nft.name || `NFT #${item.token_id}`,
+            nft_description: nft.description || null,
+            nft_image_url: nft.image_url, // Guaranteed to exist due to check above
+            nft_attributes: nft.attributes || null,
+            owner_address: item.seller_address,
+          };
+        })
+        .filter(Boolean) as MarketplaceListingFast[]; // Remove null entries
 
-      const withMetadata = listings.filter(l => l.nft_image_url).length;
-      DEBUG && console.log(`✅ Fast query: ${marketplaceItems.length} listings total, ${withMetadata} with images from Gravity API`);
+      DEBUG && console.log(`✅ Fast query: ${listings.length} listings with valid metadata (${marketplaceItems.length} total in DB)`);
 
       return listings;
     },

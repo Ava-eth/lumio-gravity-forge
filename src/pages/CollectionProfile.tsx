@@ -283,11 +283,12 @@ const CollectionProfile = () => {
 
   // Filter and sort NFTs
   const filteredNFTs = useMemo(() => {
-    let nfts = collectionNFTs.filter((nft) => {
-      if (filterMode === "listed") return nft.hasActiveListing;
-      if (filterMode === "unlisted") return !nft.hasActiveListing;
-      return true;
-    });
+    let nfts = collectionNFTs
+      .filter((nft) => {
+        if (filterMode === "listed") return nft.hasActiveListing;
+        if (filterMode === "unlisted") return !nft.hasActiveListing;
+        return true;
+      });
 
     // Search filter
     if (searchQuery) {
@@ -799,9 +800,10 @@ const CollectionProfile = () => {
                               collection: nft.collection_address,
                               tokenId: BigInt(nft.token_id),
                               seller: nft.externalListing?.seller_address || nft.seller || nft.owner_address,
+                              // listingPrice is already in G (ether units) - convert back to wei for contract
                               price: nft.listingPrice 
                                 ? BigInt(Math.floor(parseFloat(nft.listingPrice) * 1e18))
-                                : (nft.price || BigInt(0)),
+                                : (nft.price || BigInt(0)), // nft.price from blockchain is already in wei
                               active: nft.hasActiveListing,
                               isPrivate: nft.isPrivate || false,
                               allowedBuyer: nft.allowedBuyer || "",

@@ -9,6 +9,7 @@ import {
 } from '@/config/contracts';
 import { useState, useEffect } from 'react';
 import { resolveUrl } from '@/lib/ipfs-resolver';
+import { GravityExplorerAPI } from '@/services/gravityExplorerApi';
 
 const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
@@ -248,14 +249,65 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
 
       DEBUG && console.log(`🔍 Fetching NFTs for collection: ${collectionAddress}`);
 
-      // For EXTERNAL collections (not Lumio Factory), always prefer Indexer API
-      // The Indexer API has all NFTs while Supabase may only have listed ones
+      // For EXTERNAL collections (not Lumio Factory), try Gravity API v2 first, then Lumio Indexer
       if (!isLumioCollection) {
-        DEBUG && console.log(`🌐 External collection detected - using Indexer API as primary source`);
+        DEBUG && console.log(`🌐 External collection detected - trying Gravity API v2 first`);
         
+        // PRIORITY 1: Try Gravity Explorer API v2 (same as NFT detail page)
+        try {
+          DEBUG && console.log(`📡 [1/2] Fetching from Gravity Explorer API v2...`);
+          const gravityNFTs = await GravityExplorerAPI.getCollectionNFTs(collectionAddress, { maxItems: 100 });
+          
+          if (gravityNFTs && gravityNFTs.length > 0) {
+            DEBUG && console.log(`📦 Got ${gravityNFTs.length} NFTs from collection endpoint`);
+            
+            // Fetch individual metadata for each NFT to get complete data
+            // The collection endpoint may have incomplete/cached metadata
+            const nftsWithMetadata = await Promise.all(
+              gravityNFTs.slice(0, 50).map(async (nft) => { // Limit to first 50 for performance
+                try {
+                  const tokenId = nft.id;
+                  const fullNFT = await GravityExplorerAPI.getNFTInstance(collectionAddress, tokenId);
+                  if (fullNFT) {
+                    return GravityExplorerAPI.normalizeGravityNFT(fullNFT);
+                  }
+                  // Fallback to collection data if individual fetch fails
+                  return GravityExplorerAPI.normalizeGravityNFT(nft);
+                } catch (error) {
+                  DEBUG && console.warn(`Failed to fetch individual NFT ${nft.id}:`, error);
+                  return GravityExplorerAPI.normalizeGravityNFT(nft);
+                }
+              })
+            );
+
+            const allNFTs = nftsWithMetadata
+              .filter(nft => nft.image) // Only include NFTs with images
+              .map((nft) => ({
+                collection_address: collectionAddress.toLowerCase(),
+                token_id: parseInt(nft.id),
+                name: nft.name,
+                description: nft.description,
+                image_url: nft.image,
+                owner_address: nft.owner || '',
+                attributes: nft.attributes,
+                isListed: false,
+                isAuction: false,
+              }));
+
+            DEBUG && console.log(`✅ Gravity API v2: Loaded ${allNFTs.length} NFTs with complete metadata`);
+            
+            if (allNFTs.length > 0) {
+              return allNFTs;
+            }
+          }
+        } catch (error) {
+          DEBUG && console.warn('⚠️ Gravity API v2 failed, trying Lumio Indexer...', error);
+        }
+        
+        // PRIORITY 2: Fallback to Lumio Indexer API
         try {
           const url = `${INDEXER_BASE_URL}/collection/${collectionAddress}/nfts?page=1&limit=100`;
-          DEBUG && console.log(`🌐 Fetching from Indexer API (paginated):`, url);
+          DEBUG && console.log(`📡 [2/2] Fetching from Lumio Indexer API:`, url);
           
           const response = await fetch(url, {
             cache: 'no-cache',
@@ -288,9 +340,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
                 isAuction: false,
               }));
 
-              DEBUG && console.log(`✅ Loaded ${allNFTs.length} NFTs from Indexer (page ${pagination?.page || 1}/${pagination?.total_pages || '?'}, total: ${pagination?.total || 'unknown'})`);
-              
-              setProgressiveNFTs(allNFTs);
+              DEBUG && console.log(`✅ Loaded ${allNFTs.length} NFTs from Lumio Indexer (page ${pagination?.page || 1}/${pagination?.total_pages || '?'}, total: ${pagination?.total || 'unknown'})`);
 
               // Fetch remaining pages in background after initial render settles
               if (pagination && pagination.has_more && pagination.total_pages > 1) {
@@ -403,15 +453,16 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
       const listedCount = enrichedNFTs.filter(nft => nft.isListed || nft.isAuction).length;
       DEBUG && console.log(`✅ Enriched ${enrichedNFTs.length} NFTs with ${listedCount} active listings (from database)`);
       
-      setProgressiveNFTs(enrichedNFTs);
       return enrichedNFTs;
     },
-    enabled: !!collectionAddress, // publicClient not required for Indexer API path
-    // External collections: allow frequent refresh since metadata can be updated on the indexer
-    // Lumio collections: use Supabase as source of truth
-    staleTime: isLumioCollection ? Infinity : 60 * 1000, // 1 minute for external, infinite for Lumio
-    refetchOnMount: isLumioCollection ? false : 'always', // Always refresh external on mount
-    refetchOnWindowFocus: !isLumioCollection, // Refresh external on window focus
+    enabled: !!collectionAddress,
+    // Prevent aggressive refetching that causes images to blink/disappear
+    staleTime: 3600000, // 1 hour for both Lumio and external collections
+    gcTime: 3600000, // Keep in cache for 1 hour
+    refetchOnMount: false, // Don't refetch on mount - use cached data
+    refetchOnWindowFocus: false, // Don't refetch on window focus
+    refetchOnReconnect: false, // Don't refetch on reconnect
+    placeholderData: (previousData) => previousData, // Keep previous data while refetching
   });
 
   // Background function to fetch remaining pages in parallel batches
@@ -531,14 +582,12 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
     DEBUG && console.log(`✅ Finished loading all NFTs`);
   };
 
-  // Return progressive NFTs consistently once loaded
+  // Return React Query data directly - don't use separate progressiveNFTs state
+  // React Query's placeholderData handles keeping previous data during refetch
   return {
-    data: progressiveNFTs.length > 0 ? progressiveNFTs : (query.data || []),
-    isLoading: query.isLoading && progressiveNFTs.length === 0,
+    data: query.data || [],
+    isLoading: query.isLoading,
     isLoadingMore,
-    refetch: () => {
-      setProgressiveNFTs([]);
-      return query.refetch();
-    },
+    refetch: query.refetch,
   };
 };

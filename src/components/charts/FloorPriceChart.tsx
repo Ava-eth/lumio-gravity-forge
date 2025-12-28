@@ -123,22 +123,29 @@ export function FloorPriceChart({
     : null; // Don't use mock data - show volume indicator instead
   
   // If no historical data available, show volume change indicator
-  if (!priceData && volumeChange !== undefined) {
+  if (!priceData) {
+    // Always show something - even if volumeChange is undefined/null/0
+    if (volumeChange !== undefined && volumeChange !== null && volumeChange !== 0) {
+      return (
+        <div className="flex items-center justify-end gap-1 text-xs">
+          {volumeChange > 0 ? (
+            <>
+              <TrendingUp className="w-3 h-3 text-green-500" />
+              <span className="text-green-500 font-semibold">+{volumeChange.toFixed(1)}%</span>
+            </>
+          ) : (
+            <>
+              <TrendingDown className="w-3 h-3 text-red-500" />
+              <span className="text-red-500 font-semibold">{volumeChange.toFixed(1)}%</span>
+            </>
+          )}
+        </div>
+      );
+    }
+    // Show dash if no data at all
     return (
-      <div className="flex items-center justify-end gap-1 text-xs">
-        {volumeChange > 0 ? (
-          <>
-            <TrendingUp className="w-3 h-3 text-green-500" />
-            <span className="text-green-500 font-semibold">+{volumeChange.toFixed(1)}%</span>
-          </>
-        ) : volumeChange < 0 ? (
-          <>
-            <TrendingDown className="w-3 h-3 text-red-500" />
-            <span className="text-red-500 font-semibold">{volumeChange.toFixed(1)}%</span>
-          </>
-        ) : (
-          <span className="text-muted-foreground">—</span>
-        )}
+      <div className="flex items-center justify-end text-xs text-muted-foreground">
+        —
       </div>
     );
   }

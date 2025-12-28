@@ -174,7 +174,7 @@ export default function NFTProfile() {
         tokenId: BigInt(externalMarketplaceListing.token_id),
         seller: externalMarketplaceListing.seller_address,
         payToken: '0x0000000000000000000000000000000000000000', // ETH
-        pricePerUnit: parseEther(String(externalMarketplaceListing.price)), // Convert decimal back to wei
+        pricePerUnit: parseEther(String(externalMarketplaceListing.price)), // DB stores in G, convert to wei
         quantity: 1n,
         isActive: externalMarketplaceListing.is_active,
       }

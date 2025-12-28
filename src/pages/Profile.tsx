@@ -252,7 +252,7 @@ export default function Profile() {
   // gravityNFTs already contains: metadata from Gravity + listing status from marketplace_items
   const walletNFTs = useMemo(() => {
     return gravityNFTs
-      .filter(nft => !nft.isListed) // Only show unlisted NFTs in the Owned tab
+      .filter(nft => !nft.isListed && nft.image) // Only show unlisted NFTs with images
       .map(nft => ({
         id: `${nft.collectionAddress}-${nft.tokenId}`,
         name: nft.name,

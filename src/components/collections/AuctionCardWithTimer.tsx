@@ -8,6 +8,7 @@ import { useAuctionTimer } from "@/hooks/useAuctionTimer";
 import { useReadContract } from "wagmi";
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
 import { useWallet } from "@/hooks/useWallet";
+import { useNavigate } from "react-router-dom";
 
 interface AuctionCardWithTimerProps {
   auction: any;
@@ -37,6 +38,7 @@ export function AuctionCardWithTimer({
   compact = false
 }: AuctionCardWithTimerProps) {
   const { address } = useWallet();
+  const navigate = useNavigate();
   const timeLeft = useAuctionTimer(auction.endTime);
   const isEnded = timeLeft === "Ended";
   const isOwner = address && auction.seller && address.toLowerCase() === auction.seller.toLowerCase();
@@ -69,65 +71,69 @@ export function AuctionCardWithTimer({
   const royaltyPercentage = bidValue > 0 ? ((royaltyAmount / bidValue) * 100).toFixed(2) : "0";
 
   return (
-    <div className="group overflow-hidden border-border bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-lumio-primary/20 rounded-lg">
-      <div className={`relative ${compact ? 'h-32' : 'aspect-square'} overflow-hidden cursor-pointer`}>
+    <div className="group overflow-hidden border-border bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-lumio-primary/20 rounded-lg cursor-pointer"
+      onClick={() => navigate(`/nft/${collectionAddress}/${tokenIdBig.toString()}`)}>
+      <div className={`relative ${compact ? 'h-32' : 'aspect-square'} overflow-hidden`}>
         <img
           src={auction.metadata?.image || "/placeholder.svg"}
           alt={auction.metadata?.name || `NFT #${tokenIdBig.toString()}`}
           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
         />
         
-        {/* Hover overlay with details */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-          <div className={`absolute inset-0 ${compact ? 'p-3' : 'p-6'} flex flex-col justify-end`}>
-            <h3 className={`font-semibold ${compact ? 'text-sm mb-1' : 'text-xl mb-2'} text-white truncate`}>
-              {auction.metadata?.name || `NFT #${tokenIdBig.toString()}`}
-            </h3>
-            {!compact && (
-              <p className="text-white/80 text-base mb-4 truncate">
-                {auction.metadata?.description || "No description"}
-              </p>
-            )}
-            
-            <div className={`flex items-center justify-between ${compact ? 'mb-2' : 'mb-4'}`}>
-              <div className="flex items-center gap-3">
-                <div className={`${compact ? 'px-2 py-1' : 'px-3 py-2'} bg-white/10 backdrop-blur-sm rounded-full`}>
-                  <Clock className={`${compact ? 'w-3 h-3' : 'w-4 h-4'} text-white inline mr-1`} />
-                  <span className={`text-white ${compact ? 'text-xs' : 'text-sm'}`}>{timeLeft}</span>
+        {/* Professional Hover Overlay */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-all duration-300">
+          <div className={`absolute inset-0 ${compact ? 'p-2.5' : 'p-4'} flex flex-col justify-between`}>
+            {/* Top section - Title */}
+            <div>
+              <h3 className={`font-bold ${compact ? 'text-xs' : 'text-base'} text-white truncate drop-shadow-lg`}>
+                {auction.metadata?.name || `NFT #${tokenIdBig.toString()}`}
+              </h3>
+            </div>
+
+            {/* Bottom section - Compact Timer, Price, and Bid Button */}
+            <div className="space-y-2">
+              {/* Timer Badge */}
+              <div className="flex items-center gap-2">
+                <div className={`${compact ? 'h-6 px-2' : 'h-7 px-2.5'} flex items-center gap-1 bg-white/15 backdrop-blur-md rounded-full border border-white/20 drop-shadow-lg`}>
+                  <Clock className={`${compact ? 'w-2.5 h-2.5' : 'w-3 h-3'} text-white`} />
+                  <span className={`text-white ${compact ? 'text-[10px]' : 'text-xs'} font-medium`}>{timeLeft}</span>
                 </div>
               </div>
               
-              <div className="text-right">
-                <p className={`${compact ? 'text-xs' : 'text-sm'} text-white/60 mb-1`}>
+              {/* Compact Price Display */}
+              <div className="bg-black/40 backdrop-blur-md rounded-lg px-2.5 py-1.5 border border-white/10">
+                <p className={`${compact ? 'text-[10px]' : 'text-xs'} text-white/70 uppercase tracking-wider mb-0.5`}>
                   {highestBidBig > 0n ? "Current Bid" : "Starting Bid"}
                 </p>
-                <p className={`font-bold ${compact ? 'text-sm' : 'text-lg'} text-white`}>
+                <p className={`font-bold ${compact ? 'text-sm' : 'text-base'} text-white`}>
                   {highestBidBig > 0n 
-                    ? formatEther(highestBidBig) 
-                    : formatEther(startingPriceBig)
-                  } G
+                    ? parseFloat(formatEther(highestBidBig)).toFixed(4)
+                    : parseFloat(formatEther(startingPriceBig)).toFixed(4)
+                  } <span className="text-xs text-white/90">G</span>
                 </p>
               </div>
-            </div>
 
-            <Dialog open={bidDialogOpen && (auction.auctionId ? selectedAuction?.auctionId === auction.auctionId : selectedAuction?.tokenId === auction.tokenId)} onOpenChange={(open) => {
-              setBidDialogOpen(open);
-              if (!open) {
-                setSelectedAuction(null);
-                setBidAmount("");
-              }
-            }}>
-              <DialogTrigger asChild>
-                <Button 
-                  className={`w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90 ${compact ? 'py-2 text-xs' : 'py-6'}`} 
-                  size={compact ? "sm" : "lg"}
-                  onClick={() => onBidClick(auction)}
-                  disabled={isEnded || isOwner}
-                >
-                  <Gavel className={`${compact ? 'w-3 h-3 mr-1' : 'w-5 h-5 mr-2'}`} />
-                  {isOwner ? "Your Auction" : isEnded ? "Ended" : "Bid"}
-                </Button>
-              </DialogTrigger>
+              {/* Bid Button */}
+              <Dialog open={bidDialogOpen && (auction.auctionId ? selectedAuction?.auctionId === auction.auctionId : selectedAuction?.tokenId === auction.tokenId)} onOpenChange={(open) => {
+                setBidDialogOpen(open);
+                if (!open) {
+                  setSelectedAuction(null);
+                  setBidAmount("");
+                }
+              }}>
+                <DialogTrigger asChild>
+                  <Button 
+                    className={`w-full ${compact ? 'h-7 text-xs' : 'h-9 text-sm'} bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:from-lumio-primary/90 hover:to-lumio-secondary/90 text-white font-semibold rounded-lg shadow-lg shadow-lumio-primary/30 hover:shadow-lumio-primary/50 transition-all`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onBidClick(auction);
+                    }}
+                    disabled={isEnded || isOwner}
+                  >
+                    <Gavel className={`${compact ? 'w-2.5 h-2.5 mr-1' : 'w-3.5 h-3.5 mr-1.5'}`} />
+                    {isOwner ? "Your Auction" : isEnded ? "Ended" : "Place Bid"}
+                  </Button>
+                </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>Place Bid</DialogTitle>
@@ -198,7 +204,8 @@ export function AuctionCardWithTimer({
                   </Button>
                 </div>
               </DialogContent>
-            </Dialog>
+              </Dialog>
+            </div>
           </div>
         </div>
       </div>

@@ -124,8 +124,12 @@ export function useGravityNFTsWithListings(walletAddress: string | undefined) {
       return nftsWithListings;
     },
     enabled: !!walletAddress,
-    staleTime: 30_000, // 30 seconds
-    gcTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: Infinity, // Never auto-refetch - keep data stable
+    gcTime: Infinity, // Keep in cache permanently
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    placeholderData: (previousData) => previousData,
   });
 }
 
