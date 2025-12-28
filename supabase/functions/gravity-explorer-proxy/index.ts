@@ -14,6 +14,9 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  // No auth required - this is a public proxy for a public API
+  // Just validate the request has the endpoint parameter
+  
   try {
     const url = new URL(req.url);
     const endpoint = url.searchParams.get("endpoint");
