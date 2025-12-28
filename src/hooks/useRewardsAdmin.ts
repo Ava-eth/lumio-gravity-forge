@@ -425,3 +425,102 @@ export function useClaimStats() {
     },
   });
 }
+
+// =====================================================
+// CLAIM RESET (For Testing)
+// =====================================================
+
+// Reset all claims for a specific card (delete claim records and reset stats)
+export function useResetCardClaims() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async (cardId: string) => {
+      // Delete all claims for this card
+      const { error: claimsError } = await getTable('reward_claims')
+        .delete()
+        .eq('card_id', cardId);
+      
+      if (claimsError) throw claimsError;
+      
+      // Reset the card's claim statistics
+      const { error: cardError } = await getTable('reward_cards')
+        .update({
+          total_claims: 0,
+          total_lp_distributed: 0,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', cardId);
+      
+      if (cardError) throw cardError;
+      
+      return { success: true };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-section-cards'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-all-cards'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-claim-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['reward-sections'] });
+      queryClient.invalidateQueries({ queryKey: ['user-claims'] });
+      queryClient.invalidateQueries({ queryKey: ['user-cooldowns'] });
+    },
+  });
+}
+
+// Reset claims for a specific wallet on a specific card
+export function useResetWalletCardClaim() {
+  const queryClient = useQueryClient();
+  
+  return useMutation({
+    mutationFn: async ({ cardId, walletAddress }: { cardId: string; walletAddress: string }) => {
+      // Get the claim to know how much LP to subtract
+      const { data: claim, error: fetchError } = await getTable('reward_claims')
+        .select('lp_awarded')
+        .eq('card_id', cardId)
+        .eq('wallet_address', walletAddress.toLowerCase())
+        .order('claimed_at', { ascending: false })
+        .limit(1)
+        .single();
+      
+      if (fetchError && fetchError.code !== 'PGRST116') throw fetchError; // PGRST116 = no rows
+      
+      if (!claim) {
+        return { success: true, message: 'No claim found' };
+      }
+      
+      // Delete the claim
+      const { error: deleteError } = await getTable('reward_claims')
+        .delete()
+        .eq('card_id', cardId)
+        .eq('wallet_address', walletAddress.toLowerCase());
+      
+      if (deleteError) throw deleteError;
+      
+      // Decrement card stats
+      const { data: card } = await getTable('reward_cards')
+        .select('total_claims, total_lp_distributed')
+        .eq('id', cardId)
+        .single();
+      
+      if (card) {
+        await getTable('reward_cards')
+          .update({
+            total_claims: Math.max(0, (card.total_claims || 0) - 1),
+            total_lp_distributed: Math.max(0, (card.total_lp_distributed || 0) - (claim.lp_awarded || 0)),
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', cardId);
+      }
+      
+      return { success: true };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-section-cards'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-all-cards'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-claim-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['reward-sections'] });
+      queryClient.invalidateQueries({ queryKey: ['user-claims'] });
+      queryClient.invalidateQueries({ queryKey: ['user-cooldowns'] });
+    },
+  });
+}
