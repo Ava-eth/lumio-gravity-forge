@@ -1,11 +1,27 @@
 /**
  * Gravity Explorer API Service
  * Uses the official Blockscout v2 API at https://explorer.gravity.xyz/api/v2
+ * Proxied through edge function to avoid CORS issues
  *
  * API Documentation: https://explorer.gravity.xyz/api-docs
  */
 
-const GRAVITY_EXPLORER_API = "https://explorer.gravity.xyz/api/v2";
+// Supabase configuration for edge function proxy
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://fzlvqqxvnrafoktmvpaw.supabase.co';
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ6bHZxcXh2bnJhZm9rdG12cGF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzE4Njk4ODgsImV4cCI6MjA0NzQ0NTg4OH0.BYyyv0H71PHjSQxpLU7j8BEHZlI8FoJP4GmlVkybhk4';
+
+// Helper to call through edge function proxy (avoids CORS)
+async function fetchViaProxy(endpoint: string): Promise<Response> {
+  const proxyUrl = `${SUPABASE_URL}/functions/v1/gravity-explorer-proxy?endpoint=${encodeURIComponent(endpoint)}`;
+  
+  return fetch(proxyUrl, {
+    method: 'GET',
+    headers: {
+      'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+      'Content-Type': 'application/json',
+    },
+  });
+}
 
 // ============ Types ============
 
@@ -116,8 +132,8 @@ export async function getWalletNFTs(
       });
     }
 
-    const url = `${GRAVITY_EXPLORER_API}/addresses/${walletAddress}/nft${params.toString() ? "?" + params.toString() : ""}`;
-    const response = await fetch(url);
+    const endpoint = `/addresses/${walletAddress}/nft${params.toString() ? "?" + params.toString() : ""}`;
+    const response = await fetchViaProxy(endpoint);
 
     if (!response.ok) {
       console.error(`[GravityExplorer] Failed to fetch wallet NFTs: ${response.status}`);
@@ -140,7 +156,7 @@ export async function getWalletNFTs(
  */
 export async function getTokenInfo(tokenAddress: string): Promise<GravityTokenInfo | null> {
   try {
-    const response = await fetch(`${GRAVITY_EXPLORER_API}/tokens/${tokenAddress}`);
+    const response = await fetchViaProxy(`/tokens/${tokenAddress}`);
     if (!response.ok) return null;
     return await response.json();
   } catch (error) {
@@ -168,8 +184,8 @@ export async function getCollectionNFTs(
       });
     }
 
-    const url = `${GRAVITY_EXPLORER_API}/tokens/${collectionAddress}/instances${params.toString() ? "?" + params.toString() : ""}`;
-    const response = await fetch(url);
+    const endpoint = `/tokens/${collectionAddress}/instances${params.toString() ? "?" + params.toString() : ""}`;
+    const response = await fetchViaProxy(endpoint);
 
     if (!response.ok) {
       console.error(`[GravityExplorer] Failed to fetch collection NFTs: ${response.status}`);
@@ -191,7 +207,7 @@ export async function getCollectionNFTs(
  */
 export async function getNFTInstance(collectionAddress: string, tokenId: string): Promise<GravityNFTInstance | null> {
   try {
-    const response = await fetch(`${GRAVITY_EXPLORER_API}/tokens/${collectionAddress}/instances/${tokenId}`);
+    const response = await fetchViaProxy(`/tokens/${collectionAddress}/instances/${tokenId}`);
     if (!response.ok) return null;
     return await response.json();
   } catch (error) {
@@ -205,7 +221,7 @@ export async function getNFTInstance(collectionAddress: string, tokenId: string)
  */
 export async function getNFTTransfers(collectionAddress: string, tokenId: string): Promise<GravityTransfer[]> {
   try {
-    const response = await fetch(`${GRAVITY_EXPLORER_API}/tokens/${collectionAddress}/instances/${tokenId}/transfers`);
+    const response = await fetchViaProxy(`/tokens/${collectionAddress}/instances/${tokenId}/transfers`);
     if (!response.ok) return [];
     const data: GravityPaginatedResponse<GravityTransfer> = await response.json();
     return data.items;
@@ -234,8 +250,8 @@ export async function getTokenHolders(
       });
     }
 
-    const url = `${GRAVITY_EXPLORER_API}/tokens/${tokenAddress}/holders${params.toString() ? "?" + params.toString() : ""}`;
-    const response = await fetch(url);
+    const endpoint = `/tokens/${tokenAddress}/holders${params.toString() ? "?" + params.toString() : ""}`;
+    const response = await fetchViaProxy(endpoint);
 
     if (!response.ok) break;
 
@@ -254,7 +270,7 @@ export async function getTokenHolders(
  */
 export async function getAddressInfo(address: string): Promise<GravityAddressInfo | null> {
   try {
-    const response = await fetch(`${GRAVITY_EXPLORER_API}/addresses/${address}`);
+    const response = await fetchViaProxy(`/addresses/${address}`);
     if (!response.ok) return null;
     return await response.json();
   } catch (error) {
@@ -274,7 +290,7 @@ export async function searchTokens(
     const params = new URLSearchParams({ q: query });
     if (type) params.set("type", type);
 
-    const response = await fetch(`${GRAVITY_EXPLORER_API}/tokens?${params.toString()}`);
+    const response = await fetchViaProxy(`/tokens?${params.toString()}`);
     if (!response.ok) return [];
 
     const data: GravityPaginatedResponse<GravityTokenInfo> = await response.json();
@@ -305,8 +321,8 @@ export async function getNFTCollections(options?: {
       });
     }
 
-    const url = `${GRAVITY_EXPLORER_API}/tokens?${params.toString()}`;
-    const response = await fetch(url);
+    const endpoint = `/tokens?${params.toString()}`;
+    const response = await fetchViaProxy(endpoint);
 
     if (!response.ok) break;
 
@@ -325,7 +341,7 @@ export async function getNFTCollections(options?: {
  */
 export async function getTransaction(txHash: string) {
   try {
-    const response = await fetch(`${GRAVITY_EXPLORER_API}/transactions/${txHash}`);
+    const response = await fetchViaProxy(`/transactions/${txHash}`);
     if (!response.ok) return null;
     return await response.json();
   } catch (error) {
@@ -339,7 +355,7 @@ export async function getTransaction(txHash: string) {
  */
 export async function getContractInfo(address: string) {
   try {
-    const response = await fetch(`${GRAVITY_EXPLORER_API}/smart-contracts/${address}`);
+    const response = await fetchViaProxy(`/smart-contracts/${address}`);
     if (!response.ok) return null;
     return await response.json();
   } catch (error) {
