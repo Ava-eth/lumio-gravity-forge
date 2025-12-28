@@ -1,11 +1,12 @@
 /**
  * Gravity Explorer API Service
- * Uses the official Blockscout v2 API at https://explorer.gravity.xyz/api/v2
+ * Uses Etherscan-compatible API at https://explorer.gravity.xyz/api
+ * This works for ALL collections including factory-created ones
  * 
  * API Documentation: https://explorer.gravity.xyz/api-docs
  */
 
-const GRAVITY_EXPLORER_API = 'https://explorer.gravity.xyz/api/v2';
+const GRAVITY_EXPLORER_API = 'https://explorer.gravity.xyz/api';
 
 // ============ Types ============
 
@@ -137,12 +138,54 @@ export async function getWalletNFTs(
 
 /**
  * Get token/collection info by address
+ * Uses Etherscan API
  */
 export async function getTokenInfo(tokenAddress: string): Promise<GravityTokenInfo | null> {
   try {
-    const response = await fetch(`${GRAVITY_EXPLORER_API}/tokens/${tokenAddress}`);
+    const params = new URLSearchParams({
+      module: 'token',
+      action: 'getToken',
+      contractaddress: tokenAddress,
+    });
+    
+    const response = await fetch(`${GRAVITY_EXPLORER_API}?${params.toString()}`);
     if (!response.ok) return null;
-    return await response.json();
+    
+    const data = await response.json();
+    if (data.status !== '1' || !data.result) return null;
+    
+    // Get holder count from separate endpoint
+    const holdersParams = new URLSearchParams({
+      module: 'token',
+      action: 'getTokenHolders',
+      contractaddress: tokenAddress,
+    });
+    
+    const holdersResponse = await fetch(`${GRAVITY_EXPLORER_API}?${holdersParams.toString()}`);
+    let holdersCount = '0';
+    
+    if (holdersResponse.ok) {
+      const holdersData = await holdersResponse.json();
+      if (holdersData.status === '1' && holdersData.result) {
+        holdersCount = holdersData.result.length.toString();
+      }
+    }
+    
+    // Convert Etherscan format to expected format
+    return {
+      address_hash: tokenAddress.toLowerCase(),
+      circulating_market_cap: null,
+      decimals: null,
+      exchange_rate: null,
+      holders_count: holdersCount,
+      icon_url: null,
+      name: data.result.name,
+      reputation: '',
+      symbol: data.result.symbol,
+      total_supply: data.result.totalSupply,
+      type: data.result.type as 'ERC-721' | 'ERC-1155' | 'ERC-20',
+      volume_24h: null,
+    };
   } catch (error) {
     console.error('[GravityExplorer] Failed to fetch token info:', error);
     return null;
@@ -188,17 +231,84 @@ export async function getCollectionNFTs(
 
 /**
  * Get a specific NFT instance by collection and token ID
+ * Uses Etherscan API to get transfer data for owner info
  */
 export async function getNFTInstance(
   collectionAddress: string,
   tokenId: string
 ): Promise<GravityNFTInstance | null> {
   try {
-    const response = await fetch(
-      `${GRAVITY_EXPLORER_API}/tokens/${collectionAddress}/instances/${tokenId}`
-    );
+    // Use Etherscan API to get transfers
+    const params = new URLSearchParams({
+      module: 'account',
+      action: 'tokennfttx',
+      contractaddress: collectionAddress,
+      sort: 'asc',
+    });
+    
+    const response = await fetch(`${GRAVITY_EXPLORER_API}?${params.toString()}`);
     if (!response.ok) return null;
-    return await response.json();
+    
+    const data = await response.json();
+    if (data.status !== '1' || !data.result) return null;
+    
+    // Filter to this specific token and get latest transfer
+    const tokenTransfers = data.result
+      .filter((t: any) => t.tokenID === tokenId)
+      .sort((a: any, b: any) => parseInt(b.blockNumber) - parseInt(a.blockNumber));
+    
+    if (tokenTransfers.length === 0) return null;
+    
+    const latest = tokenTransfers[0];
+    
+    // Return in expected format (simplified since we don't have full metadata from this API)
+    return {
+      id: tokenId,
+      animation_url: '',
+      external_app_url: null,
+      image_url: '',
+      is_unique: null,
+      media_type: null,
+      media_url: '',
+      metadata: {
+        name: `${latest.tokenName} #${tokenId}`,
+        description: '',
+        image: '',
+        attributes: [],
+      },
+      owner: {
+        hash: latest.to.toLowerCase(),
+        ens_domain_name: null,
+        name: null,
+        is_contract: false,
+        is_verified: false,
+        is_scam: false,
+        implementations: [],
+        metadata: null,
+        private_tags: [],
+        public_tags: [],
+        proxy_type: null,
+        reputation: '',
+        watchlist_names: [],
+      },
+      thumbnails: null,
+      token: {
+        address_hash: collectionAddress.toLowerCase(),
+        circulating_market_cap: null,
+        decimals: null,
+        exchange_rate: null,
+        holders_count: '0',
+        icon_url: null,
+        name: latest.tokenName,
+        reputation: '',
+        symbol: latest.tokenSymbol,
+        total_supply: '0',
+        type: 'ERC-721' as const,
+        volume_24h: null,
+      },
+      token_type: 'ERC-721',
+      value: undefined,
+    };
   } catch (error) {
     console.error('[GravityExplorer] Failed to fetch NFT instance:', error);
     return null;

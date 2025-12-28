@@ -1,9 +1,9 @@
 /**
- * OPTIMIZED: Fast marketplace listings fetching using database + Gravity API
+ * OPTIMIZED: Fast marketplace listings fetching using database + Gravity Explorer API
  * 
  * Performance optimizations:
  * - Uses localStorage cache for NFT metadata (5 minute TTL)
- * - Parallel fetching from Gravity Explorer API
+ * - Parallel fetching from Gravity Explorer API (now using Etherscan-compatible endpoint)
  * - Fallback to blockchain for missing items
  */
 
@@ -86,7 +86,7 @@ const ERC721_ABI = parseAbi([
 ]);
 
 /**
- * Fetch NFT metadata from Gravity Explorer API (PRIMARY SOURCE - FREE, FAST, ACCURATE)
+ * Fetch NFT metadata from Gravity Explorer API (PRIMARY SOURCE - FREE, FAST, WORKS FOR ALL COLLECTIONS)
  * Uses localStorage cache to avoid repeated API calls
  */
 async function fetchNFTFromGravityExplorer(collectionAddress: string, tokenId: string) {

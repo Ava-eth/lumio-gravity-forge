@@ -3,6 +3,7 @@ import { createPublicClient, http } from "viem";
 import { MARKETPLACE_ABI, MARKETPLACE_CONTRACT_ADDRESS, NFT_COLLECTION_ABI, OPEN_MARKET_CONFIG } from "@/config/contracts";
 import { supabase } from "@/integrations/supabase/client";
 import { gravityChain } from "@/config/wagmi";
+import { GravityExplorerAPI } from "@/services/gravityExplorerApi";
 
 const DEBUG = import.meta.env.DEV && false;
 
@@ -89,20 +90,25 @@ async function fetchCollectionStats(): Promise<BlockchainCollectionStats[]> {
     usersData?.map(u => [u.id, u.is_verified_creator]) || []
   );
 
-  // Batch query 2: Get first NFT image for each collection
-  const { data: nftImages } = await supabase
-    .from("nft_metadata")
-    .select("collection_address, image_url")
-    .in("collection_address", collectionAddresses);
+  // Batch query 2: Get collection info from Gravity Explorer (includes holder counts)
+  DEBUG && console.log('📊 Fetching collection info from Gravity Explorer API...');
+  const collectionInfoMap = new Map<string, { image: string; holdersCount: number }>();
   
-  // Create map of collection -> first image
-  const nftImageMap = new Map<string, string>();
-  nftImages?.forEach(nft => {
-    const addr = nft.collection_address.toLowerCase();
-    if (!nftImageMap.has(addr) && nft.image_url) {
-      nftImageMap.set(addr, nft.image_url);
-    }
-  });
+  await Promise.all(
+    collectionAddresses.map(async (addr) => {
+      try {
+        const tokenInfo = await GravityExplorerAPI.getTokenInfo(addr);
+        if (tokenInfo) {
+          collectionInfoMap.set(addr, {
+            image: tokenInfo.icon_url || '',
+            holdersCount: parseInt(tokenInfo.holders_count) || 0,
+          });
+        }
+      } catch (error) {
+        DEBUG && console.warn(`Failed to fetch info for ${addr}:`, error);
+      }
+    })
+  );
 
   // Batch query 3: Get all active marketplace listings
   const { data: allListings } = await supabase
@@ -139,25 +145,6 @@ async function fetchCollectionStats(): Promise<BlockchainCollectionStats[]> {
       salesMap.set(addr, []);
     }
     salesMap.get(addr)!.push(sale);
-  });
-
-  // Batch query 5: Get owner counts for all collections
-  const { data: ownersData } = await supabase
-    .from("nft_metadata")
-    .select("collection_address, owner_address")
-    .in("collection_address", collectionAddresses)
-    .not("owner_address", "is", null);
-  
-  // Count unique owners per collection
-  const ownersMap = new Map<string, Set<string>>();
-  ownersData?.forEach(nft => {
-    const addr = nft.collection_address.toLowerCase();
-    if (!ownersMap.has(addr)) {
-      ownersMap.set(addr, new Set());
-    }
-    if (nft.owner_address) {
-      ownersMap.get(addr)!.add(nft.owner_address.toLowerCase());
-    }
   });
 
   DEBUG && console.log(`📊 Batch queries complete. Processing ${contracts.length} collections...`);
@@ -204,12 +191,13 @@ async function fetchCollectionStats(): Promise<BlockchainCollectionStats[]> {
       const shouldShowBadge = creatorVerified && onchainVerified;
 
       // Get data from pre-fetched maps (no DB queries here!)
-      const firstNFTImage = nftImageMap.get(addrLower);
+      const collectionInfo = collectionInfoMap.get(collectionAddress);
+      const firstNFTImage = collectionInfo?.image || '';
       const prices = listingsMap.get(addrLower) || [];
       const floorPrice = prices.length > 0 ? Math.min(...prices) : 0;
       const listedCount = prices.length;
       const sales = salesMap.get(addrLower) || [];
-      const totalHolders = ownersMap.get(addrLower)?.size || 0;
+      const totalHolders = collectionInfo?.holdersCount || 0;
 
       // Calculate time-based metrics from pre-fetched sales data
       const now = Date.now();
