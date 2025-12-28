@@ -162,15 +162,11 @@ function MysteryBoxCard({
       <CardContent className="space-y-4">
         {/* Box Image */}
         <div className="aspect-square rounded-lg overflow-hidden bg-gradient-to-br from-lumio-primary/20 to-transparent flex items-center justify-center">
-          {box.image_url ? (
-            <img
-              src={box.image_url}
-              alt={box.name}
-              className="w-full h-full object-contain"
-            />
-          ) : (
-            <Package className="w-16 h-16 text-lumio-primary/50" />
-          )}
+          <img
+            src={box.box_image_url}
+            alt={box.name}
+            className="w-full h-full object-contain"
+          />
         </div>
 
         <div className="space-y-2">
@@ -271,7 +267,11 @@ function UserMysteryBoxCard({
               className="w-full h-full object-contain"
             />
           ) : (
-            <Package className="w-16 h-16 text-lumio-primary/50" />
+            <img
+              src={purchase.mystery_boxes?.box_image_url}
+              alt="Mystery box"
+              className="w-full h-full object-contain"
+            />
           )}
         </div>
 
@@ -394,18 +394,18 @@ function BoxOpeningDialog({
             <div className="aspect-square rounded-lg overflow-hidden bg-gradient-to-br from-lumio-primary/20 to-transparent flex items-center justify-center relative">
               {purchase.item_snapshot ? (
                 <div className="text-center space-y-4">
-                  {purchase.item_snapshot.item_image_url ? (
-                    <img
-                      src={purchase.item_snapshot.item_image_url}
-                      alt={purchase.item_snapshot.item_name}
-                      className="w-full h-full object-contain animate-in zoom-in duration-500"
-                    />
-                  ) : (
-                    <Package className="w-24 h-24 text-lumio-primary animate-in zoom-in duration-500" />
-                  )}
+                  <img
+                    src={purchase.item_snapshot.item_image_url}
+                    alt={purchase.item_snapshot.item_name}
+                    className="w-full h-full object-contain animate-in zoom-in duration-500"
+                  />
                 </div>
               ) : (
-                <Package className="w-24 h-24 text-lumio-primary/50" />
+                <img
+                  src={purchase.mystery_boxes?.box_image_url}
+                  alt="Mystery box"
+                  className="w-full h-full object-contain"
+                />
               )}
             </div>
 

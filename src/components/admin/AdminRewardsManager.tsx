@@ -13,9 +13,7 @@ import {
   Eye,
   EyeOff,
   Gamepad2,
-  BarChart3,
-  RotateCcw,
-  AlertTriangle
+  BarChart3
 } from 'lucide-react';
 import NFTCollectionSelector from './NFTCollectionSelector';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -69,7 +67,6 @@ import {
   useAdminLumioDollConfig,
   useUpdateLumioDollLayer,
   useClaimStats,
-  useResetCardClaims,
   CreateSectionParams,
   UpdateSectionParams,
   CreateCardParams,
@@ -844,9 +841,6 @@ function CardDialog({
   onSave: (data: CreateCardParams | UpdateCardParams) => void;
   isLoading: boolean;
 }) {
-  const { toast } = useToast();
-  const resetClaims = useResetCardClaims();
-  const [isResetting, setIsResetting] = useState(false);
   const [formData, setFormData] = useState<CreateCardParams>({
     section_id: '',
     title: '',
@@ -1084,57 +1078,6 @@ function CardDialog({
               />
             </div>
           </div>
-
-          {/* Reset Claims Section (only for existing cards) */}
-          {card && (
-            <div className="p-4 border border-destructive/30 rounded-lg bg-destructive/5 space-y-3">
-              <div className="flex items-center gap-2 text-destructive">
-                <AlertTriangle className="w-4 h-4" />
-                <Label className="text-destructive font-medium">Testing Tools</Label>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Reset all claims for this card to test the claiming flow again. This will delete all claim records and reset statistics.
-              </p>
-              <div className="flex items-center gap-4">
-                <div className="text-sm text-muted-foreground">
-                  Total Claims: <span className="font-medium text-foreground">{card.total_claims || 0}</span>
-                  {' • '}
-                  LP Distributed: <span className="font-medium text-foreground">{card.total_lp_distributed || 0}</span>
-                </div>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={async () => {
-                    if (!confirm(`Reset ALL claims for "${card.title}"? This cannot be undone.`)) return;
-                    setIsResetting(true);
-                    try {
-                      await resetClaims.mutateAsync(card.id);
-                      toast({
-                        title: 'Claims Reset',
-                        description: `All claims for "${card.title}" have been reset.`,
-                      });
-                    } catch (error: any) {
-                      toast({
-                        title: 'Reset Failed',
-                        description: error.message || 'Failed to reset claims',
-                        variant: 'destructive',
-                      });
-                    } finally {
-                      setIsResetting(false);
-                    }
-                  }}
-                  disabled={isResetting || (card.total_claims || 0) === 0}
-                >
-                  {isResetting ? (
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  ) : (
-                    <RotateCcw className="w-4 h-4 mr-2" />
-                  )}
-                  Reset All Claims
-                </Button>
-              </div>
-            </div>
-          )}
         </div>
 
         <DialogFooter>

@@ -41,7 +41,6 @@ export function RaffleSection({ walletAddress }: RaffleSectionProps) {
       const result = await syncTickets.mutateAsync({
         raffleId: raffle.id,
         walletAddress,
-        ticketCount: 0, // Will be determined by RPC function
       });
 
       if (result.success) {
@@ -355,7 +354,7 @@ export function RaffleSection({ walletAddress }: RaffleSectionProps) {
                   </div>
                   <div className="text-right">
                     <div className="text-sm font-semibold">
-                      {winner.ticket_count} tickets
+                      {winner.ticket_count} / {winner.total_entries} tickets
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {new Date(winner.won_at).toLocaleDateString()}

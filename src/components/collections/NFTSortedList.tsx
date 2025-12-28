@@ -65,109 +65,54 @@ export function NFTSortedList() {
 
   // Combine top NFTs and marketplace listings (separate auctions from listings)
   const { allListings, allAuctions } = useMemo(() => {
-    // Filter out NFTs from useTopNFTs that don't have images
-    const displayNFTs = nfts?.length 
-      ? nfts
-          .filter((nft) => {
-            const hasImage = nft.nft_image_url && nft.nft_image_url.trim() !== '';
-            if (!hasImage) {
-              console.warn('[NFTSortedList] Filtering out NFT without valid image:', {
-                id: nft.nft_id,
-                name: nft.nft_name,
-                image_url: nft.nft_image_url,
-                collection: nft.collection_address,
-                token_id: nft.token_id
-              });
-            }
-            return hasImage;
-          })
-          .map((nft, index) => ({ 
-            ...nft, 
-            sortOrder: index,
-            listingTime: null as number | null,
-          })) 
-      : [];
+    const displayNFTs = nfts?.length ? nfts.map((nft, index) => ({ 
+      ...nft, 
+      sortOrder: index,
+      listingTime: null as number | null,
+    })) : [];
     
     // ⚡ OPTIMIZED: Use fast database listings only (no blockchain fallback)
-    // Filter out listings without images to prevent white cards
-    const listingsFastAsNFTs = listingsFast
-      .filter((listing) => {
-        const hasImage = listing.nft_image_url && listing.nft_image_url.trim() !== '';
-        if (!hasImage) {
-          console.warn('[NFTSortedList] Filtering out listing without valid image:', {
-            collection: listing.collection_address,
-            token_id: listing.token_id,
-            image_url: listing.nft_image_url,
-            seller: listing.seller_address
-          });
-        }
-        return hasImage;
-      })
-      .map((listing) => ({
-        nft_id: `listing-fast-${listing.collection_address}-${listing.token_id}`,
-        nft_name: listing.nft_name || `NFT #${listing.token_id}`,
-        nft_image_url: listing.nft_image_url, // Guaranteed to exist due to filter
-        creator_display_name: `${listing.seller_address.slice(0, 6)}...${listing.seller_address.slice(-4)}`,
-        creator_wallet: listing.seller_address,
-        price: listing.price,
-        is_listed: true,
-        metric_value: 0,
-        collection_address: listing.collection_address,
-        token_id: listing.token_id,
-        seller: listing.seller_address,
-        isMarketplaceListing: true,
-        marketplace: listing.marketplace_name || 'openmarket',
-        listId: listing.list_id,
-        listingTime: new Date(listing.created_at).getTime(),
-      }));
+    const listingsFastAsNFTs = listingsFast.map((listing) => ({
+      nft_id: `listing-fast-${listing.collection_address}-${listing.token_id}`,
+      nft_name: listing.nft_name || `NFT #${listing.token_id}`,
+      nft_image_url: listing.nft_image_url || "",
+      creator_display_name: `${listing.seller_address.slice(0, 6)}...${listing.seller_address.slice(-4)}`,
+      creator_wallet: listing.seller_address,
+      price: listing.price,
+      is_listed: true,
+      metric_value: 0,
+      collection_address: listing.collection_address,
+      token_id: listing.token_id,
+      seller: listing.seller_address,
+      isMarketplaceListing: true,
+      marketplace: listing.marketplace_name || 'openmarket',
+      listId: listing.list_id,
+      listingTime: new Date(listing.created_at).getTime(),
+    }));
     
     // ⚡ OPTIMIZED: Use fast database auctions only (no blockchain fallback)
-    // Filter out auctions without images to prevent white cards
-    const auctionsFastFormatted = auctionsFast
-      .filter((auction) => auction.nft_image_url) // Only include auctions with images
-      .map((auction) => {
-        // Parse price - database stores as string in G, convert to wei for consistent handling
-        const priceInWei = BigInt(Math.floor(parseFloat(auction.price || '0') * 1e18));
-        return {
-          collection: auction.collection_address,
-          tokenId: BigInt(auction.token_id),
-          seller: auction.seller_address,
-          minBid: priceInWei, // Starting bid in wei
-          highestBid: priceInWei, // Current highest bid in wei
-          highestBidder: auction.buyer_address || '0x0000000000000000000000000000000000000000',
-          endTime: BigInt(Math.floor(new Date(auction.created_at).getTime() / 1000) + 86400), // 24h default
-          metadata: {
-            name: auction.nft_name || `NFT #${auction.token_id}`,
-            image: auction.nft_image_url, // Guaranteed to exist due to filter
-            description: auction.nft_description || "",
-            attributes: auction.nft_attributes || [],
-          },
-          marketplace: auction.marketplace_name || 'openmarket',
-          auctionId: auction.list_id || 0,
-        };
-      });
+    const auctionsFastFormatted = auctionsFast.map((auction) => ({
+      collection: auction.collection_address,
+      tokenId: BigInt(auction.token_id),
+      seller: auction.seller_address,
+      minBid: BigInt(auction.price || '0'),
+      highestBid: BigInt(auction.price || '0'),
+      highestBidder: auction.buyer_address || '0x0000000000000000000000000000000000000000',
+      endTime: BigInt(Math.floor(new Date(auction.created_at).getTime() / 1000) + 86400), // 24h default
+      metadata: {
+        name: auction.nft_name || `NFT #${auction.token_id}`,
+        image: auction.nft_image_url || "",
+        description: auction.nft_description || "",
+        attributes: auction.nft_attributes || [],
+      },
+      marketplace: auction.marketplace_name || 'openmarket',
+      auctionId: auction.list_id || 0,
+    }));
     
-    // Deduplicate: combine listings and displayNFTs, prioritizing marketplace listings
-    // Use Map to track unique collection_address + token_id combinations
-    const uniqueNFTsMap = new Map<string, any>();
-    
-    // First add marketplace listings (higher priority - these have live price data)
-    listingsFastAsNFTs.forEach((nft) => {
-      const key = `${nft.collection_address.toLowerCase()}-${nft.token_id}`;
-      uniqueNFTsMap.set(key, nft);
-    });
-    
-    // Then add displayNFTs only if not already present
-    displayNFTs.forEach((nft) => {
-      const key = `${nft.collection_address?.toLowerCase()}-${nft.token_id}`;
-      if (!uniqueNFTsMap.has(key)) {
-        uniqueNFTsMap.set(key, nft);
-      }
-    });
-    
-    const combinedListings = Array.from(uniqueNFTsMap.values());
-    
-    console.log(`[NFTSortedList] Deduplication: ${listingsFastAsNFTs.length} listings + ${displayNFTs.length} display NFTs = ${combinedListings.length} unique NFTs`);
+    // Use fast DB listings, fallback to displayNFTs only if nothing available
+    const combinedListings = listingsFast.length > 0 
+      ? listingsFastAsNFTs 
+      : displayNFTs;
     
     return {
       allListings: combinedListings,
@@ -255,24 +200,11 @@ export function NFTSortedList() {
 
   const hasAuctions = allAuctions.length > 0;
 
-  // Pagination calculations - filter out any items without images AFTER sorting
-  const listingsWithImages = sortedListings.filter((nft: any) => {
-    const hasValidImage = nft.nft_image_url && nft.nft_image_url.trim() !== '';
-    if (!hasValidImage) {
-      console.warn('[NFTSortedList] Post-sort filter: NFT has no valid image', {
-        id: nft.nft_id,
-        name: nft.nft_name,
-        image: nft.nft_image_url,
-        collection: nft.collection_address,
-        token_id: nft.token_id
-      });
-    }
-    return hasValidImage;
-  });
-  const totalPages = Math.ceil(listingsWithImages.length / ITEMS_PER_PAGE);
+  // Pagination calculations
+  const totalPages = Math.ceil(sortedListings.length / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const endIndex = startIndex + ITEMS_PER_PAGE;
-  const paginatedListings = listingsWithImages.slice(startIndex, endIndex);
+  const paginatedListings = sortedListings.slice(startIndex, endIndex);
   
   // Bid handlers
   const handleBidClick = (auction: any) => {
@@ -307,26 +239,14 @@ export function NFTSortedList() {
   const handleNextPage = () => {
     if (currentPage < totalPages) {
       setCurrentPage((prev) => prev + 1);
-      // Scroll to the Explore NFTs section, not the page top
-      const exploreSection = document.querySelector('[data-explore-nfts]');
-      if (exploreSection) {
-        exploreSection.scrollIntoView({ behavior: "smooth", block: "start" });
-      } else {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
   const handlePrevPage = () => {
     if (currentPage > 1) {
       setCurrentPage((prev) => prev - 1);
-      // Scroll to the Explore NFTs section, not the page top
-      const exploreSection = document.querySelector('[data-explore-nfts]');
-      if (exploreSection) {
-        exploreSection.scrollIntoView({ behavior: "smooth", block: "start" });
-      } else {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
@@ -362,7 +282,7 @@ export function NFTSortedList() {
 
   return (
     // Removed container and px-4 to align with parent grid
-    <div className="space-y-6 w-full" data-explore-nfts>
+    <div className="space-y-6 w-full">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <h2 className="text-xl sm:text-2xl font-bold text-foreground drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Explore NFTs</h2>
         <div className="flex items-center gap-2 sm:gap-4">
@@ -421,37 +341,29 @@ export function NFTSortedList() {
                   : "space-y-3 sm:space-y-4"
               }
             >
-              {paginatedListings.map((nft: any) => {
-                // Extra safety check - skip if no image
-                if (!nft.nft_image_url) {
-                  console.warn('[NFTSortedList] Skipping NFT without image:', nft);
-                  return null;
-                }
-                
-                return (
-                  <div key={nft.nft_id} className={viewMode === "list" ? "w-full" : ""}>
-                    <NFTCard
-                      id={nft.nft_id}
-                      name={nft.nft_name}
-                      image={nft.nft_image_url}
-                      creator={nft.creator_display_name || nft.creator_wallet}
-                      price={nft.price}
-                      isListed={nft.is_listed}
-                      variant={viewMode === "list" ? "horizontal" : "default"}
-                      showMetric={!nft.isMarketplaceListing}
-                      metricValue={nft.metric_value}
-                      metricType={sortBy}
-                      collectionAddress={nft.collection_address}
-                      tokenId={nft.token_id}
-                      seller={nft.seller}
-                      isMarketplaceListing={nft.isMarketplaceListing}
-                      marketplace={nft.marketplace}
-                      listId={nft.listId}
-                      currency={nft.isMarketplaceListing ? "G" : undefined}
-                    />
-                  </div>
-                );
-              })}
+              {paginatedListings.map((nft: any) => (
+                <div key={nft.nft_id} className={viewMode === "list" ? "w-full" : ""}>
+                  <NFTCard
+                    id={nft.nft_id}
+                    name={nft.nft_name}
+                    image={nft.nft_image_url}
+                    creator={nft.creator_display_name || nft.creator_wallet}
+                    price={nft.price}
+                    isListed={nft.is_listed}
+                    variant={viewMode === "list" ? "horizontal" : "default"}
+                    showMetric={!nft.isMarketplaceListing}
+                    metricValue={nft.metric_value}
+                    metricType={sortBy}
+                    collectionAddress={nft.collection_address}
+                    tokenId={nft.token_id}
+                    seller={nft.seller}
+                    isMarketplaceListing={nft.isMarketplaceListing}
+                    marketplace={nft.marketplace}
+                    listId={nft.listId}
+                    currency={nft.isMarketplaceListing ? "G" : undefined}
+                  />
+                </div>
+              ))}
             </div>
           )}
 

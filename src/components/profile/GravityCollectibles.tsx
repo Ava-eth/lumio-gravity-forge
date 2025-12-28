@@ -8,7 +8,7 @@ import { useUserMarketplaceListings } from "@/hooks/useUserMarketplaceListings";
 import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
 import { WalletNFTsSection } from "@/components/marketplace/WalletNFTsSection";
 import { CollectionVerificationStatus } from "@/components/marketplace/CollectionVerificationStatus";
-import { useGravityWalletNFTs } from "@/hooks/useGravityExplorer";
+import { useIndexerNFTs } from "@/hooks/useIndexerNFTs";
 import { formatEther } from "viem";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -26,8 +26,7 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
   const { listings: userListings, loading: listingsLoading } = useUserMarketplaceListings(walletAddress);
   const { cancelListing, isPending } = useOpenMarketplace();
   const { contracts, isLoading: contractsLoading } = useUserContracts();
-  // ⚡ Use Gravity Explorer API directly (faster, no database needed!)
-  const { data: gravityNFTs = [], isLoading: gravityLoading, refetch: refetchGravity } = useGravityWalletNFTs(walletAddress);
+  const { data: indexerData, isLoading: indexerLoading, refetch: refetchIndexer } = useIndexerNFTs(walletAddress);
   const [delistingId, setDelistingId] = useState<number | null>(null);
 
   const handleDelist = async (listId: number, e: React.MouseEvent) => {
@@ -43,10 +42,10 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
       setDelistingId(listId);
       await cancelListing(BigInt(listId));
       
-      // Refetch both listings and gravity NFTs after successful delist
+      // Refetch both listings and indexer NFTs after successful delist
       queryClient.invalidateQueries({ queryKey: ['user-marketplace-listings', walletAddress?.toLowerCase()] });
-      queryClient.invalidateQueries({ queryKey: ['gravity-explorer', 'wallet-nfts', walletAddress?.toLowerCase()] });
-      refetchGravity();
+      queryClient.invalidateQueries({ queryKey: ['indexerNFTs', walletAddress] });
+      refetchIndexer();
     } catch (error) {
       console.error('Failed to delist:', error);
     } finally {
@@ -54,15 +53,17 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
     }
   };
 
-  // Filter out NFTs that are currently listed on the Open Marketplace AND ensure images exist
-  const unlistedNFTs = gravityNFTs.filter((nft) => {
-    const isListed = userListings.some(
+  const indexerNFTs = indexerData?.nfts || [];
+  const pagination = indexerData?.pagination;
+
+  // Filter out NFTs that are currently listed on the Open Marketplace
+  const unlistedNFTs = indexerNFTs.filter((nft) => {
+    return !userListings.some(
       (listing) =>
-        listing.collection?.toLowerCase() === nft.collectionAddress?.toLowerCase() &&
-        listing.tokenId?.toString() === nft.tokenId &&
+        listing.collection?.toLowerCase() === nft.collection_address?.toLowerCase() &&
+        listing.tokenId?.toString() === nft.token_id &&
         listing.active
     );
-    return !isListed && nft.image; // Only show NFTs with valid images
   });
 
   return (
@@ -95,28 +96,28 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
           </TabsTrigger>
         </TabsList>
 
-        {/* Gravity NFTs Tab - Using Gravity Explorer API */}
+        {/* Gravity NFTs Tab - Using Indexer API */}
         <TabsContent value="gravity" className="mt-6">
           <div className="space-y-4">
             <div className="flex justify-between items-center">
               <div>
                 <h3 className="text-lg font-semibold">Gravity Chain Collectibles</h3>
                 <p className="text-sm text-muted-foreground">
-                  NFTs from Gravity Explorer API
+                  NFTs indexed from Gravity blockchain (Blocks 50M - 109M)
                 </p>
               </div>
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => refetchGravity()}
-                disabled={gravityLoading}
+                onClick={() => refetchIndexer()}
+                disabled={indexerLoading}
               >
-                <RefreshCw className={`w-4 h-4 mr-2 ${gravityLoading ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-4 h-4 mr-2 ${indexerLoading ? 'animate-spin' : ''}`} />
                 Refresh
               </Button>
             </div>
 
-            {gravityLoading ? (
+            {indexerLoading ? (
               <div className="text-center py-16">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
                 <p className="text-muted-foreground">Loading Gravity NFTs...</p>
@@ -126,16 +127,16 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
                 <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
                   {unlistedNFTs.map((nft) => (
                     <Card 
-                      key={`${nft.collectionAddress}-${nft.tokenId}`} 
+                      key={nft.id} 
                       className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer"
-                      onClick={() => navigate(`/nft/${nft.collectionAddress}/${nft.tokenId}`)}
+                      onClick={() => navigate(`/nft/${nft.collection_address}/${nft.token_id}`)}
                     >
                       <CardContent className="p-0">
                         <div className="aspect-square relative bg-muted">
-                          {nft.image ? (
+                          {nft.image_url ? (
                             <img
-                              src={nft.image}
-                              alt={nft.name || `${nft.collectionName} #${nft.tokenId}`}
+                              src={nft.image_url}
+                              alt={nft.name || `${nft.collection_name} #${nft.token_id}`}
                               className="w-full h-full object-cover"
                               onError={(e) => {
                                 (e.target as HTMLImageElement).src = '/lumio-logo.png';
@@ -147,15 +148,15 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
                             </div>
                           )}
                           <Badge className="absolute top-2 right-2" variant="secondary">
-                            #{nft.tokenId}
+                            #{nft.token_id}
                           </Badge>
                         </div>
                         <div className="p-4 space-y-2">
                           <h4 className="font-semibold text-sm truncate">
-                            {nft.name || `${nft.collectionName} #${nft.tokenId}`}
+                            {nft.name || `${nft.collection_name} #${nft.token_id}`}
                           </h4>
                           <p className="text-xs text-muted-foreground truncate">
-                            {nft.collectionName}
+                            {nft.collection_name}
                           </p>
                           {nft.description && (
                             <p className="text-xs text-muted-foreground line-clamp-2">
@@ -164,14 +165,34 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
                           )}
                           <div className="flex items-center gap-2 pt-2">
                             <Badge variant="outline" className="text-xs">
-                              {nft.tokenType || 'ERC721'}
+                              {nft.contract_type}
                             </Badge>
+                            {nft.token_uri && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 px-2"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  window.open(nft.token_uri, '_blank');
+                                }}
+                              >
+                                <ExternalLink className="w-3 h-3" />
+                              </Button>
+                            )}
                           </div>
                         </div>
                       </CardContent>
                     </Card>
                   ))}
                 </div>
+                {pagination && pagination.total_pages > 1 && (
+                  <div className="flex justify-center items-center gap-2 pt-4">
+                    <p className="text-sm text-muted-foreground">
+                      Page {pagination.page} of {pagination.total_pages} ({pagination.total} total)
+                    </p>
+                  </div>
+                )}
               </>
             ) : (
               <div className="text-center py-16">

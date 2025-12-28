@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { TrendingUp, ChevronRight, ChevronDown, Verified } from "lucide-react";
 import { useStatsCollections } from "@/hooks/useHomepagePriority";
-import { useCollectionPriceChanges } from "@/hooks/useCollectionPriceChanges";
 import { FloorPriceChart } from "@/components/charts/FloorPriceChart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -30,9 +29,6 @@ export default function TrendingCollectionsChart({
 }: TrendingCollectionsChartProps) {
   const navigate = useNavigate();
   const [timeframe, setTimeframe] = useState<Timeframe>('24h');
-  
-  // Fetch price changes for all collections
-  const { data: priceChangesMap } = useCollectionPriceChanges();
   
   // Use passed data if available, otherwise fall back to hook (for standalone use)
   const { statsCollections: hookStatsCollections, isLoading: hookIsLoading } = useStatsCollections(
@@ -169,13 +165,6 @@ export default function TrendingCollectionsChart({
                         currentPrice={col.floor_price}
                         timeframe={timeframe as '24h' | '3d' | '7d'}
                         collectionAddress={col.collection_address}
-                        volumeChange={
-                          priceChangesMap ? (
-                            timeframe === '1h' ? priceChangesMap.get(col.collection_address.toLowerCase())?.price_change_1h :
-                            timeframe === '24h' ? priceChangesMap.get(col.collection_address.toLowerCase())?.price_change_24h :
-                            priceChangesMap.get(col.collection_address.toLowerCase())?.price_change_7d
-                          ) : undefined
-                        }
                       />
                     ) : (
                       <div className="text-xs text-muted-foreground">No data</div>
@@ -260,13 +249,6 @@ export default function TrendingCollectionsChart({
                     currentPrice={col.floor_price}
                     timeframe={timeframe as '24h' | '3d' | '7d'}
                     collectionAddress={col.collection_address}
-                    volumeChange={
-                      priceChangesMap ? (
-                        timeframe === '1h' ? priceChangesMap.get(col.collection_address.toLowerCase())?.price_change_1h :
-                        timeframe === '24h' ? priceChangesMap.get(col.collection_address.toLowerCase())?.price_change_24h :
-                        priceChangesMap.get(col.collection_address.toLowerCase())?.price_change_7d
-                      ) : undefined
-                    }
                   />
                 ) : (
                   <div className="text-xs text-muted-foreground">No data</div>

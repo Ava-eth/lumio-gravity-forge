@@ -37,7 +37,7 @@ import { RoyaltySplitConfig } from "@/components/marketplace/RoyaltySplitConfig"
 import { CollectionVerificationStatus } from "@/components/marketplace/CollectionVerificationStatus";
 import { useExternalNFTMarketplaceListing } from "@/hooks/useExternalMarketplaceItems";
 import { extractRarityData } from "@/lib/rarity-utils";
-import { useGravityNFTInstance } from "@/hooks/useGravityExplorer";
+import { useIndexerNFT } from "@/hooks/useIndexerNFT";
 
 const DEBUG = import.meta.env.DEV && false;
 
@@ -174,7 +174,7 @@ export default function NFTProfile() {
         tokenId: BigInt(externalMarketplaceListing.token_id),
         seller: externalMarketplaceListing.seller_address,
         payToken: '0x0000000000000000000000000000000000000000', // ETH
-        pricePerUnit: parseEther(String(externalMarketplaceListing.price)), // DB stores in G, convert to wei
+        pricePerUnit: parseEther(String(externalMarketplaceListing.price)), // Convert decimal back to wei
         quantity: 1n,
         isActive: externalMarketplaceListing.is_active,
       }
@@ -300,10 +300,12 @@ export default function NFTProfile() {
   });
   const [approvalStep, setApprovalStep] = useState<'idle' | 'approving' | 'approved' | 'listing'>('idle');
 
-  // ⚡ FAST: Use Gravity Explorer API for all collections (no RPC calls!)
-  const { data: gravityNFT, isLoading: isLoadingGravity } = useGravityNFTInstance(
-    collectionAddress,
-    tokenId
+  // ⚡ FAST: Try Indexer API first for external collections (no RPC calls!)
+  // IMPORTANT: Wait for isLumioCollection check to complete before calling indexer
+  // to prevent race condition where indexer is called for Lumio collections
+  const { data: indexerNFT, isLoading: isLoadingIndexer } = useIndexerNFT(
+    !isCheckingCollection && !isLumioCollection ? collectionAddress : undefined,
+    !isCheckingCollection && !isLumioCollection ? tokenId : undefined
   );
 
   // Get listing/auction data
@@ -331,23 +333,23 @@ export default function NFTProfile() {
   // Fetch last sale price
   const { data: lastSale } = useNFTLastSale(collectionAddress || "", tokenId || "");
 
-  // Fetch NFT metadata - Priority: Gravity Explorer API > Blockchain RPC > Database
+  // Fetch NFT metadata - Priority: Indexer API > Database > Blockchain RPC
   useEffect(() => {
     if (!collectionAddress || !tokenId || !publicClient) return;
     
     // Wait for collection type check to complete before deciding data source
     if (isCheckingCollection) return;
 
-    // ⚡ FAST PATH: Use Gravity Explorer API data if available
-    if (gravityNFT) {
+    // ⚡ FAST PATH: Use Indexer API data if available (external collections only)
+    if (indexerNFT && !isLumioCollection) {
       setMetadata({
-        name: gravityNFT.name || `Token #${tokenId}`,
-        description: gravityNFT.description || '',
-        image: gravityNFT.image || '',
-        attributes: gravityNFT.attributes || [],
+        name: indexerNFT.name || `Token #${tokenId}`,
+        description: indexerNFT.description || '',
+        image: indexerNFT.image_url || '',
+        attributes: indexerNFT.attributes || [],
       });
       
-      setOwner(gravityNFT.owner || '');
+      setOwner(indexerNFT.owner_address || '');
       return; // Skip blockchain fetching entirely
     }
 
@@ -474,7 +476,7 @@ export default function NFTProfile() {
     };
 
     fetchNFTData();
-  }, [collectionAddress, tokenId, publicClient, toast, gravityNFT, isLumioCollection, isCheckingCollection]);
+  }, [collectionAddress, tokenId, publicClient, toast, indexerNFT, isLumioCollection, isCheckingCollection]);
 
 
   const handleBuy = async () => {

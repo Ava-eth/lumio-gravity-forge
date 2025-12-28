@@ -73,10 +73,9 @@ export function useMysteryBoxPurchase(purchaseId: string | null, walletAddress: 
       return data as UserMysteryBoxPurchase;
     },
     enabled: !!purchaseId && !!walletAddress,
-    refetchInterval: (query) => {
+    refetchInterval: (data) => {
       // Refetch while waiting to open
-      const data = query.state.data;
-      if (data?.status === 'purchased' && data?.can_open_at) {
+      if (data?.status === 'purchased') {
         const canOpen = new Date(data.can_open_at);
         const now = new Date();
         if (canOpen > now) {
