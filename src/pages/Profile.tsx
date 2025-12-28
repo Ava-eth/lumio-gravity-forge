@@ -674,8 +674,8 @@ export default function Profile() {
 
   // Update loading state when any data source is loading
   useEffect(() => {
-    setLoading(isLoadingProfile || isLoadingNFTs || isLoadingEnrichedFast);
-  }, [isLoadingProfile, isLoadingNFTs, isLoadingEnrichedFast]);
+    setLoading(isLoadingProfile || isLoadingGravity || isLoadingMarketplace);
+  }, [isLoadingProfile, isLoadingGravity, isLoadingMarketplace]);
   const {
     data: activities = [],
     isLoading: isLoadingActivity,
@@ -1568,8 +1568,7 @@ export default function Profile() {
                             onUpdate={async () => {
                               // Refresh wallet NFTs and listings after listing/delisting
                               await Promise.all([
-                                refetchEnrichedFast(), // Refetch from database
-                                refetchIndexer(),
+                                refetchGravityNFTs(),
                                 refreshListings(),
                               ]);
                             }}

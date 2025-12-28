@@ -163,34 +163,14 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
                           )}
                           <div className="flex items-center gap-2 pt-2">
                             <Badge variant="outline" className="text-xs">
-                              {nft.contract_type}
+                              {nft.tokenType || 'ERC721'}
                             </Badge>
-                            {nft.token_uri && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-6 px-2"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  window.open(nft.token_uri, '_blank');
-                                }}
-                              >
-                                <ExternalLink className="w-3 h-3" />
-                              </Button>
-                            )}
                           </div>
                         </div>
                       </CardContent>
                     </Card>
                   ))}
                 </div>
-                {pagination && pagination.total_pages > 1 && (
-                  <div className="flex justify-center items-center gap-2 pt-4">
-                    <p className="text-sm text-muted-foreground">
-                      Page {pagination.page} of {pagination.total_pages} ({pagination.total} total)
-                    </p>
-                  </div>
-                )}
               </>
             ) : (
               <div className="text-center py-16">
