@@ -10,16 +10,43 @@
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://fzlvqqxvnrafoktmvpaw.supabase.co';
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ6bHZxcXh2bnJhZm9rdG12cGF3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzE4Njk4ODgsImV4cCI6MjA0NzQ0NTg4OH0.BYyyv0H71PHjSQxpLU7j8BEHZlI8FoJP4GmlVkybhk4';
 
-// Helper to call Gravity Explorer API directly (proxy has persistent JWT issues)
-// Direct API calls work fine for public endpoints
+// Helper to call through edge function proxy (avoids CORS)
+// Falls back to direct API if proxy fails (may have CORS issues but better than nothing)
 async function fetchViaProxy(endpoint: string): Promise<Response> {
-  // Skip proxy entirely due to Supabase JWT enforcement - use direct API
-  return fetch(`https://explorer.gravity.xyz/api/v2${endpoint}`, {
-    method: 'GET',
-    headers: {
-      'Accept': 'application/json',
-    },
-  });
+  const proxyUrl = `${SUPABASE_URL}/functions/v1/gravity-explorer-proxy?endpoint=${encodeURIComponent(endpoint)}`;
+  
+  try {
+    const response = await fetch(proxyUrl, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json',
+      },
+    });
+    
+    // If proxy works, return response
+    if (response.ok || response.status === 404) {
+      return response;
+    }
+    
+    // If proxy fails (401, 500, 502, etc), try direct API as fallback
+    console.warn('[GravityExplorer] Proxy failed (likely JWT issue or server error), trying direct API...', response.status);
+    return fetch(`https://explorer.gravity.xyz/api/v2${endpoint}`, {
+      method: 'GET',
+      headers: {
+        'Accept': 'application/json',
+      },
+    });
+  } catch (error) {
+    // Network error with proxy, try direct API
+    console.warn('[GravityExplorer] Proxy error, trying direct API...', error);
+    return fetch(`https://explorer.gravity.xyz/api/v2${endpoint}`, {
+      method: 'GET',
+      headers: {
+        'Accept': 'application/json',
+      },
+    });
+  }
 }
 
 // ============ Types ============

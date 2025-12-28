@@ -19,6 +19,14 @@ const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
 const DEBUG = import.meta.env.DEV && false;
 
+// ========== API TESTING MODE ==========
+// Change this to test different APIs:
+// 1 = Lumio Indexer API
+// 2 = Gravity Explorer API (no /v2)
+// 3 = Gravity Explorer API v2
+const TEST_API_MODE = 1;
+// ======================================
+
 // Create a viem public client for blockchain calls
 const publicClient = createPublicClient({
   chain: gravityChain,
@@ -30,8 +38,7 @@ const ERC721_ABI = parseAbi([
 ]);
 
 /**
- * Fetch NFT metadata from Gravity Explorer API (PRIMARY SOURCE - FREE, FAST, WORKS FOR ALL COLLECTIONS)
- * Uses professional cache system with 1-hour TTL
+ * Fetch NFT metadata - TEST MODE for API comparison
  */
 async function fetchNFTFromGravityExplorer(collectionAddress: string, tokenId: string) {
   const cacheKey = `${collectionAddress.toLowerCase()}-${tokenId}`;
@@ -39,42 +46,96 @@ async function fetchNFTFromGravityExplorer(collectionAddress: string, tokenId: s
   // Check professional cache first (1-hour TTL with LRU eviction)
   const cached = cache.get(CacheNamespace.NFT_METADATA, cacheKey);
   if (cached) {
-    DEBUG && console.log(`⚡ Cache hit for ${cacheKey}`);
+    console.log(`⚡ [API ${TEST_API_MODE}] Cache hit for ${cacheKey}`);
     return cached;
   }
   
-  // PRIORITY 1: Try Gravity Explorer API (fastest, most comprehensive)
+  console.log(`🧪 Testing API ${TEST_API_MODE} for ${collectionAddress}/${tokenId}`);
+  
   try {
-    DEBUG && console.log(`🌍 [1/3] Fetching from Gravity Explorer: ${collectionAddress}/${tokenId}`);
+    let result;
     
-    const nft = await GravityExplorerAPI.getNFTInstance(collectionAddress, tokenId);
-    
-    if (!nft) {
-      DEBUG && console.warn(`⚠️ Gravity Explorer: No data for ${collectionAddress}/${tokenId}, trying Lumio Indexer...`);
-      // Try Lumio Indexer fallback
-      return await fetchFromLumioIndexer(collectionAddress, tokenId, cacheKey);
+    if (TEST_API_MODE === 1) {
+      // API 1: Lumio Indexer
+      console.log(`📡 [API 1] Using Lumio Indexer: ${INDEXER_BASE_URL}`);
+      const url = `${INDEXER_BASE_URL}/nft/${collectionAddress}/${tokenId}`;
+      const response = await fetch(url);
+      
+      if (!response.ok) {
+        throw new Error(`Lumio Indexer failed: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      const nft = data.success ? data.data : data;
+      
+      result = {
+        name: nft.name || `NFT #${tokenId}`,
+        description: nft.description || '',
+        image_url: nft.image_url || nft.image || '',
+        attributes: nft.attributes || [],
+        owner_address: nft.owner_address || '',
+      };
+      
+    } else if (TEST_API_MODE === 2) {
+      // API 2: Gravity Explorer API (no /v2)
+      console.log(`📡 [API 2] Using Gravity Explorer (no /v2)`);
+      const url = `https://explorer.gravity.xyz/api/tokens/${collectionAddress}/instances/${tokenId}`;
+      const response = await fetch(url);
+      
+      if (!response.ok) {
+        throw new Error(`Gravity API (no v2) failed: ${response.status}`);
+      }
+      
+      const nft = await response.json();
+      
+      result = {
+        name: nft.metadata?.name || `NFT #${tokenId}`,
+        description: nft.metadata?.description || '',
+        image_url: nft.image_url || nft.metadata?.image || '',
+        attributes: nft.metadata?.attributes || [],
+        owner_address: nft.owner?.hash || '',
+      };
+      
+    } else if (TEST_API_MODE === 3) {
+      // API 3: Gravity Explorer API v2
+      console.log(`📡 [API 3] Using Gravity Explorer API v2`);
+      const nft = await GravityExplorerAPI.getNFTInstance(collectionAddress, tokenId);
+      
+      if (!nft) {
+        throw new Error('Gravity API v2 returned null');
+      }
+      
+      const normalized = GravityExplorerAPI.normalizeGravityNFT(nft);
+      
+      result = {
+        name: normalized.name || `NFT #${tokenId}`,
+        description: normalized.description || '',
+        image_url: normalized.image || '',
+        attributes: normalized.attributes || [],
+        owner_address: normalized.owner || '',
+      };
     }
     
-    const normalized = GravityExplorerAPI.normalizeGravityNFT(nft);
-    
-    DEBUG && console.log(`✅ Gravity Explorer: Got metadata for ${collectionAddress}/${tokenId}:`, normalized.name);
-    
-    const result = {
-      name: normalized.name || `NFT #${tokenId}`,
-      description: normalized.description || '',
-      image_url: normalized.image || '',
-      attributes: normalized.attributes || [],
-      owner_address: normalized.owner || '',
-    };
+    if (!result) {
+      throw new Error(`API ${TEST_API_MODE} returned no result`);
+    }
     
     // Cache with professional cache system (1-hour TTL)
     cache.set(CacheNamespace.NFT_METADATA, cacheKey, result);
     
+    console.log(`✅ [API ${TEST_API_MODE}] Success: ${result.name}`);
     return result;
+    
   } catch (error) {
-    DEBUG && console.warn(`⚠️ Gravity Explorer error for ${collectionAddress}/${tokenId}, trying Lumio Indexer:`, error);
-    // Try Lumio Indexer fallback
-    return await fetchFromLumioIndexer(collectionAddress, tokenId, cacheKey);
+    console.error(`❌ [API ${TEST_API_MODE}] Failed for ${collectionAddress}/${tokenId}:`, error);
+    // Return minimal data instead of null to avoid breaking UI
+    return {
+      name: `NFT #${tokenId}`,
+      description: '',
+      image_url: '',
+      attributes: [],
+      owner_address: '',
+    };
   }
 }
 
