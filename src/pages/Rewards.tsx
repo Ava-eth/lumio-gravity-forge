@@ -21,6 +21,7 @@ import { LPCollectionsGrid } from '@/components/rewards/LPCollectionsGrid';
 import { LumioDollGame } from '@/components/rewards/LumioDollGame';
 import { RaffleSection as RaffleSectionComponent } from '@/components/rewards/RaffleSection';
 import { MysteryBoxSection } from '@/components/rewards/MysteryBoxSection';
+import { RewardSpotlight } from '@/components/rewards/RewardSpotlight';
 import { useToast } from '@/hooks/use-toast';
 
 // Icon mapping for dynamic icons
@@ -83,11 +84,47 @@ export default function Rewards() {
   const activeSection = useMemo(() => {
     return sections?.find(s => s.slug === activeSlug) || sections?.[0];
   }, [sections, activeSlug]);
+
+  // Find spotlight reward (latest/featured) - first active card across all sections
+  const spotlightReward = useMemo(() => {
+    if (!sections) return null;
+    for (const section of sections) {
+      if (section.cards && section.cards.length > 0) {
+        // Return the first card marked as featured OR the first card in the first section
+        const featured = section.cards.find(c => c.is_featured);
+        if (featured) return featured;
+      }
+    }
+    // Fallback to first card of first section with cards
+    for (const section of sections) {
+      if (section.cards && section.cards.length > 0) {
+        return section.cards[0];
+      }
+    }
+    return null;
+  }, [sections]);
+
   const handleSectionChange = (slug: string) => {
     setSearchParams({
       section: slug
     });
   };
+
+  const handleSpotlightClaim = () => {
+    // Scroll to the section containing the spotlight reward
+    if (spotlightReward) {
+      const section = sections?.find(s => s.cards?.some(c => c.id === spotlightReward.id));
+      if (section) {
+        handleSectionChange(section.slug);
+        // Scroll to the specific card after a brief delay for render
+        setTimeout(() => {
+          const cardElement = document.getElementById(`reward-card-${spotlightReward.id}`);
+          cardElement?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 100);
+      }
+    }
+  };
+
   return <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{
     backgroundAttachment: 'fixed'
   }}>
@@ -99,33 +136,55 @@ export default function Rewards() {
         </div>}
       
       <div className="container mx-auto px-4 py-8">
+        {/* Spotlight Header */}
+        {spotlightReward && activeSlug === 'overview' && (
+          <RewardSpotlight
+            reward={spotlightReward}
+            onClaim={handleSpotlightClaim}
+            canClaim={isConnected}
+          />
+        )}
+
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
+          <h1 className="text-4xl md:text-5xl font-black mb-3 bg-gradient-to-r from-lumio-primary via-lumio-secondary to-lumio-primary bg-clip-text text-transparent">
             Rewards Hub
           </h1>
-          <p className="text-muted-foreground">
+          <p className="text-base md:text-lg text-muted-foreground">
             Claim your rewards, play games, and earn LP tokens
           </p>
         </div>
 
         <div className="flex flex-col lg:flex-row gap-6">
           {/* Sidebar */}
-          <aside className="lg:w-64 flex-shrink-0">
-            <Card className="bg-card/50 backdrop-blur border-border/50 sticky top-24">
+          <aside className="lg:w-72 flex-shrink-0">
+            <Card className="bg-card/80 backdrop-blur-xl border-2 border-border/50 sticky top-24 rounded-3xl overflow-hidden shadow-xl">
               
-              <CardContent className="space-y-1">
-                {sectionsLoading ? <div className="space-y-2">
-                    {[1, 2, 3, 4, 5].map(i => <Skeleton key={i} className="h-10 w-full" />)}
-                  </div> : sections?.map(section => <Button key={section.id} variant={activeSlug === section.slug ? 'secondary' : 'ghost'} className={cn('w-full justify-start gap-3 h-auto py-3 px-3', activeSlug === section.slug ? 'bg-lumio-primary/10 text-lumio-primary border border-lumio-primary/20' : 'hover:bg-muted/50')} onClick={() => handleSectionChange(section.slug)}>
+              <CardContent className="space-y-2 p-4">
+                {sectionsLoading ? <div className="space-y-3">
+                    {[1, 2, 3, 4, 5].map(i => <Skeleton key={i} className="h-14 w-full rounded-2xl" />)}
+                  </div> : sections?.map(section => <Button 
+                    key={section.id} 
+                    variant={activeSlug === section.slug ? 'secondary' : 'ghost'} 
+                    className={cn(
+                      'w-full justify-start gap-3 h-auto py-4 px-4 rounded-2xl transition-all duration-300',
+                      activeSlug === section.slug 
+                        ? 'bg-gradient-to-r from-lumio-primary/20 to-lumio-secondary/20 text-lumio-primary border-2 border-lumio-primary/40 shadow-lg shadow-lumio-primary/20 font-bold' 
+                        : 'hover:bg-muted/50 hover:scale-[1.02] border-2 border-transparent'
+                    )} 
+                    onClick={() => handleSectionChange(section.slug)}
+                  >
                       <div className="flex items-center gap-3 flex-1">
-                        <span className={cn(activeSlug === section.slug ? 'text-lumio-primary' : 'text-muted-foreground')}>
+                        <span className={cn(
+                          "transition-colors duration-300",
+                          activeSlug === section.slug ? 'text-lumio-primary' : 'text-muted-foreground'
+                        )}>
                           {ICON_MAP[section.icon] || <Gift className="w-5 h-5" />}
                         </span>
-                        <div className="flex flex-col items-start">
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium text-sm">{section.title}</span>
-                            {section.badge_text && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-lumio-primary/20 text-lumio-primary">
+                        <div className="flex flex-col items-start flex-1">
+                          <div className="flex items-center gap-2 w-full">
+                            <span className="font-semibold text-sm">{section.title}</span>
+                            {section.badge_text && <span className="text-[10px] px-2 py-0.5 rounded-full bg-lumio-primary/30 text-lumio-primary font-bold border border-lumio-primary/50">
                                 {section.badge_text}
                               </span>}
                           </div>
@@ -137,17 +196,21 @@ export default function Rewards() {
           </aside>
 
           {/* Main Content */}
-          <main className="flex-1">
-            {sectionsLoading ? <div className="space-y-4">
-                <Skeleton className="h-8 w-64" />
-                <Skeleton className="h-4 w-96" />
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
-                  {[1, 2, 3, 4, 5, 6].map(i => <Skeleton key={i} className="h-48" />)}
+          <main className="flex-1 min-w-0">
+            {sectionsLoading ? <div className="space-y-6">
+                <Skeleton className="h-10 w-64 rounded-2xl" />
+                <Skeleton className="h-6 w-96 rounded-2xl" />
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 mt-8">
+                  {[1, 2, 3, 4, 5, 6].map(i => <Skeleton key={i} className="h-64 rounded-3xl" />)}
                 </div>
-              </div> : activeSection ? <SectionContent section={activeSection} cooldowns={cooldowns || {}} walletAddress={address} discordId={user?.discord_id} isConnected={isConnected} onLPAwarded={() => address && fetchLPBalance(address)} /> : <Card className="p-8 text-center">
-                <Gift className="w-16 h-16 mx-auto mb-4 text-muted-foreground opacity-50" />
-                <h2 className="text-xl font-semibold mb-2">No Rewards Available</h2>
-                <p className="text-muted-foreground">Check back later for new rewards!</p>
+              </div> : activeSection ? <SectionContent section={activeSection} cooldowns={cooldowns || {}} walletAddress={address} discordId={user?.discord_id} isConnected={isConnected} onLPAwarded={() => address && fetchLPBalance(address)} /> : <Card className="p-12 text-center rounded-3xl border-2 border-dashed border-border/50">
+                <div className="max-w-md mx-auto space-y-4">
+                  <div className="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-lumio-primary/10 to-lumio-secondary/10 flex items-center justify-center">
+                    <Gift className="w-10 h-10 text-muted-foreground opacity-50" />
+                  </div>
+                  <h2 className="text-2xl font-black">No Rewards Available</h2>
+                  <p className="text-muted-foreground">Check back later for new rewards and exciting opportunities!</p>
+                </div>
               </Card>}
           </main>
         </div>
@@ -189,28 +252,34 @@ function SectionContent({
   }
 
   // Default: render cards grid
-  return <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold mb-2 flex items-center gap-3">
-          {ICON_MAP[section.icon] || <Gift className="w-8 h-8" />}
-          <span className="bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
+  return <div className="space-y-8">
+      <div className="space-y-3">
+        <h1 className="text-4xl md:text-5xl font-black mb-3 flex items-center gap-4">
+          <div className="p-3 rounded-2xl bg-gradient-to-br from-lumio-primary/20 to-lumio-secondary/20 border-2 border-lumio-primary/30">
+            {ICON_MAP[section.icon] || <Gift className="w-8 h-8 text-lumio-primary" />}
+          </div>
+          <span className="bg-gradient-to-r from-lumio-primary via-lumio-secondary to-lumio-primary bg-clip-text text-transparent">
             {section.title}
           </span>
         </h1>
-        {section.description && <p className="text-muted-foreground">{section.description}</p>}
+        {section.description && <p className="text-base md:text-lg text-muted-foreground pl-20">{section.description}</p>}
       </div>
 
-      {!isConnected ? <Alert>
-          <Wallet className="h-4 w-4" />
-          <AlertDescription>
-            Connect your wallet to claim rewards
+      {!isConnected ? <Alert className="rounded-2xl border-2 border-lumio-primary/30 bg-lumio-primary/5">
+          <Wallet className="h-5 w-5 text-lumio-primary" />
+          <AlertDescription className="text-base font-medium">
+            Connect your wallet to claim rewards and start earning LP tokens
           </AlertDescription>
-        </Alert> : section.cards && section.cards.length > 0 ? <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        </Alert> : section.cards && section.cards.length > 0 ? <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {section.cards.map(card => <RewardCardComponent key={card.id} card={card} cooldownUntil={cooldowns[card.id]} walletAddress={walletAddress} discordId={discordId} onLPAwarded={onLPAwarded} />)}
-        </div> : <Card className="p-8 text-center">
-          <Gift className="w-12 h-12 mx-auto mb-4 text-muted-foreground opacity-50" />
-          <h3 className="text-lg font-semibold mb-2">No Rewards Yet</h3>
-          <p className="text-muted-foreground">Rewards for this section will be added soon!</p>
+        </div> : <Card className="p-12 text-center rounded-3xl border-2 border-dashed border-border/50">
+          <div className="max-w-md mx-auto space-y-4">
+            <div className="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-lumio-primary/10 to-lumio-secondary/10 flex items-center justify-center">
+              <Gift className="w-10 h-10 text-muted-foreground opacity-50" />
+            </div>
+            <h3 className="text-2xl font-black">No Rewards Yet</h3>
+            <p className="text-muted-foreground">Rewards for this section will be added soon! Stay tuned for exciting opportunities.</p>
+          </div>
         </Card>}
     </div>;
 }
@@ -235,6 +304,8 @@ function RewardCardComponent({
   const claimReward = useClaimReward();
   const [timeLeft, setTimeLeft] = useState<string | null>(null);
   const [isVerifyingRole, setIsVerifyingRole] = useState(false);
+  const [showEligibilityCheck, setShowEligibilityCheck] = useState(false);
+  const [eligibilityChecked, setEligibilityChecked] = useState(false);
 
   // NFT ownership check for nft_holder requirements
   const nftCollectionAddress = card.requirement_type === 'nft_holder' ? card.requirement_value?.collection_address : null;
@@ -368,6 +439,11 @@ function RewardCardComponent({
       requirementReason: null
     };
   }, [card.requirement_type, card.requirement_value, walletAddress, discordId, nftOwnership, nftLoading, nftMinAmount, hasDiscordRole, roleLoading, roleCheck]);
+
+  const handleCheckEligibility = () => {
+    setEligibilityChecked(true);
+    setShowEligibilityCheck(true);
+  };
   const handleClaim = async () => {
     if (!walletAddress) {
       toast({
@@ -521,66 +597,191 @@ function RewardCardComponent({
   };
   const canClaim = !isOnCooldown && requirementMet && !claimReward.isPending && !nftLoading && !roleLoading && !isVerifyingRole;
   const isLoading = nftLoading || roleLoading || isVerifyingRole || claimReward.isPending;
+
+  // Requirements list with status indicators
+  const requirements = useMemo(() => {
+    const reqs: Array<{ label: string; met: boolean; loading: boolean }> = [];
+    
+    if (card.requirement_type === 'discord_connected') {
+      reqs.push({ label: 'Discord Connected', met: !!discordId, loading: false });
+    } else if (card.requirement_type === 'discord_role') {
+      const roleName = card.requirement_value?.role_name || 'Discord Role';
+      reqs.push({ label: roleName, met: hasDiscordRole, loading: roleLoading });
+    } else if (card.requirement_type === 'nft_holder') {
+      const collectionName = card.requirement_value?.collection_name || 'NFT Collection';
+      const minAmount = card.requirement_value?.min_amount || 1;
+      reqs.push({ 
+        label: `${collectionName} (${minAmount}+ NFTs)`, 
+        met: nftOwnership?.meetsRequirement || false, 
+        loading: nftLoading 
+      });
+    } else if (card.requirement_type === 'none') {
+      reqs.push({ label: 'No Requirements', met: true, loading: false });
+    }
+
+    return reqs;
+  }, [card, discordId, hasDiscordRole, roleLoading, nftOwnership, nftLoading]);
   
-  return <Card className={cn("relative overflow-hidden transition-all hover:border-lumio-primary/30 flex flex-col", !requirementMet && "opacity-60")}>
-      {card.image_url && <div className="h-24 bg-gradient-to-r from-lumio-primary/20 to-lumio-secondary/20 flex items-center justify-center">
-          <img src={card.image_url} alt={card.title} className="h-16 w-16 object-contain" />
-        </div>}
+  return <Card 
+    id={`reward-card-${card.id}`}
+    className={cn(
+      "group relative overflow-hidden transition-all duration-500 flex flex-col",
+      "rounded-3xl border-2",
+      requirementMet 
+        ? "border-lumio-primary/30 hover:border-lumio-primary hover:shadow-2xl hover:shadow-lumio-primary/20" 
+        : "border-border/50 opacity-75",
+      "animate-card-breathe hover:scale-[1.02]"
+    )}
+  >
+    {/* Gradient overlay */}
+    <div className={cn(
+      "absolute inset-0 opacity-0 group-hover:opacity-10 transition-opacity duration-500",
+      "bg-gradient-to-br from-lumio-primary via-transparent to-lumio-secondary pointer-events-none"
+    )} />
+
+    {/* Image header with gradient */}
+    {card.image_url && <div className="relative h-32 bg-gradient-to-br from-lumio-primary/10 via-lumio-secondary/5 to-transparent flex items-center justify-center overflow-hidden">
+        <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-10" />
+        <img 
+          src={card.image_url} 
+          alt={card.title} 
+          className="relative h-20 w-20 object-contain drop-shadow-xl group-hover:scale-110 transition-transform duration-500" 
+        />
+      </div>}
       
-      <CardHeader className="pb-2">
-        <div className="flex items-start justify-between">
-          <CardTitle className="text-lg">{card.title}</CardTitle>
-          <Badge className="bg-lumio-primary/20 text-lumio-primary font-bold">
+      <CardHeader className="pb-3 relative z-10">
+        <div className="flex items-start justify-between gap-3">
+          <CardTitle className="text-xl font-black group-hover:text-lumio-primary transition-colors duration-300">
+            {card.title}
+          </CardTitle>
+          <Badge className="shrink-0 bg-gradient-to-r from-lumio-primary/20 to-lumio-secondary/20 text-lumio-primary font-black text-base px-3 py-1 border border-lumio-primary/30 rounded-2xl">
             +{card.lp_amount} LP
           </Badge>
         </div>
-        {card.description && <CardDescription className="text-sm">{card.description}</CardDescription>}
+        {card.description && <CardDescription className="text-sm mt-2">{card.description}</CardDescription>}
       </CardHeader>
       
-      <CardContent className="flex flex-col flex-1 space-y-3">
+      <CardContent className="flex flex-col flex-1 space-y-3 relative z-10">
         <div className="flex flex-wrap gap-2">
-          <Badge variant="outline" className="text-xs">
+          <Badge variant="outline" className="text-xs rounded-full px-3 py-1 border-lumio-primary/20">
             {getIntervalLabel()}
           </Badge>
-          {getRequirementLabel() && <Badge variant="secondary" className="text-xs">
-              {getRequirementLabel()}
-            </Badge>}
         </div>
 
         {/* Cooldown indicator */}
-        {isOnCooldown && timeLeft && <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Clock className="w-4 h-4" />
-            <span>Next claim in {timeLeft}</span>
+        {isOnCooldown && timeLeft && <div className="flex items-center gap-2 p-3 rounded-2xl bg-muted/50 border border-border/50">
+            <Clock className="w-4 h-4 text-lumio-primary" />
+            <span className="text-sm font-medium">Next claim in {timeLeft}</span>
           </div>}
 
-        {/* Requirement status */}
-        {requirementReason && <Alert className={cn("py-2", requirementMet ? "border-green-500/30 bg-green-500/10" : "border-lumio-primary/20")}>
-            {requirementMet ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Lock className="h-4 w-4" />}
-            <AlertDescription className={cn("text-xs", requirementMet && "text-green-400")}>
-              {requirementReason}
-            </AlertDescription>
-          </Alert>}
+        {/* Requirements with dots (if not showing full check) */}
+        {!showEligibilityCheck && requirements.length > 0 && card.requirement_type !== 'none' && (
+          <div className="space-y-2 p-3 rounded-2xl bg-card/50 border border-border/50">
+            <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
+              Requirements
+            </div>
+            {requirements.map((req, idx) => (
+              <div key={idx} className="flex items-center gap-2">
+                {req.loading ? (
+                  <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
+                ) : (
+                  <div className={cn(
+                    "w-3 h-3 rounded-full border-2",
+                    req.met 
+                      ? "bg-green-500 border-green-400 animate-pulse-subtle" 
+                      : "bg-red-500/20 border-red-400"
+                  )} />
+                )}
+                <span className={cn(
+                  "text-xs font-medium",
+                  req.met ? "text-green-400" : "text-muted-foreground"
+                )}>
+                  {req.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
 
-        {/* NFT ownership info when loading */}
-        {card.requirement_type === 'nft_holder' && nftLoading && <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            <span>Checking NFT ownership...</span>
-          </div>}
-
-        {/* Discord role check when loading */}
-        {card.requirement_type === 'discord_role' && roleLoading && <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            <span>Checking Discord role...</span>
-          </div>}
-
-        {/* Spacer to push button to bottom */}
+        {/* Spacer to push buttons to bottom */}
         <div className="flex-1" />
 
-        <Button className={cn("w-full mt-auto pt-4", canClaim && "bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90")} onClick={handleClaim} disabled={!canClaim}>
-          {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : isOnCooldown ? <CheckCircle2 className="w-4 h-4 mr-2" /> : !requirementMet ? <Lock className="w-4 h-4 mr-2" /> : null}
-          {isVerifyingRole ? 'Verifying Role...' : claimReward.isPending ? 'Claiming...' : nftLoading ? 'Checking NFT...' : roleLoading ? 'Checking Role...' : isOnCooldown ? 'Claimed' : card.button_text || 'Claim'}
-        </Button>
+        {/* Action Buttons */}
+        <div className="space-y-2 pt-2">
+          {!walletAddress ? (
+            <Button 
+              className="w-full rounded-2xl font-bold" 
+              variant="outline"
+              disabled
+            >
+              <Lock className="w-4 h-4 mr-2" />
+              Connect Wallet
+            </Button>
+          ) : (
+            <>
+              {/* Check Eligibility Button (if not checked yet) */}
+              {!eligibilityChecked && card.requirement_type !== 'none' && (
+                <Button
+                  className="w-full rounded-2xl font-bold border-2 border-lumio-primary/30 hover:border-lumio-primary"
+                  variant="outline"
+                  onClick={handleCheckEligibility}
+                  disabled={isLoading}
+                >
+                  {isLoading ? (
+                    <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Checking...</>
+                  ) : (
+                    <><AlertCircle className="w-4 h-4 mr-2" /> Check Eligibility</>
+                  )}
+                </Button>
+              )}
+
+              {/* Claim Button */}
+              {(eligibilityChecked || card.requirement_type === 'none') && (
+                <Button 
+                  className={cn(
+                    "w-full rounded-2xl font-bold transition-all duration-300",
+                    canClaim 
+                      ? "bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:scale-[1.02] hover:shadow-xl hover:shadow-lumio-primary/50" 
+                      : "opacity-60"
+                  )} 
+                  onClick={handleClaim} 
+                  disabled={!canClaim}
+                >
+                  {isLoading ? (
+                    <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Processing...</>
+                  ) : isOnCooldown ? (
+                    <><CheckCircle2 className="w-4 h-4 mr-2" /> Claimed</>
+                  ) : !requirementMet ? (
+                    <><Lock className="w-4 h-4 mr-2" /> Not Eligible</>
+                  ) : (
+                    <><Gift className="w-4 h-4 mr-2" /> {card.button_text || 'Claim Reward'}</>
+                  )}
+                </Button>
+              )}
+            </>
+          )}
+        </div>
       </CardContent>
+
+      <style>{`
+        @keyframes card-breathe {
+          0%, 100% { transform: translateY(0px); }
+          50% { transform: translateY(-2px); }
+        }
+
+        .animate-card-breathe {
+          animation: card-breathe 4s ease-in-out infinite;
+        }
+
+        @keyframes pulse-subtle {
+          0%, 100% { opacity: 1; transform: scale(1); }
+          50% { opacity: 0.8; transform: scale(0.95); }
+        }
+
+        .animate-pulse-subtle {
+          animation: pulse-subtle 2s ease-in-out infinite;
+        }
+      `}</style>
     </Card>;
 }
 
@@ -594,13 +795,13 @@ function OverviewSection() {
     lpBalance,
     isLoadingBalance
   } = useLPMint();
-  return <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold mb-2 bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
+  return <div className="space-y-8">
+      <div className="space-y-3">
+        <h1 className="text-4xl md:text-5xl font-black mb-3 bg-gradient-to-r from-lumio-primary via-lumio-secondary to-lumio-primary bg-clip-text text-transparent">
           Welcome to Rewards
         </h1>
-        <p className="text-muted-foreground">
-          Your central hub for earning LP tokens and claiming rewards
+        <p className="text-base md:text-lg text-muted-foreground">
+          Your central hub for earning LP tokens and claiming exciting rewards
         </p>
       </div>
 
@@ -608,44 +809,47 @@ function OverviewSection() {
       <LPBalanceDisplay walletAddress={address} />
 
       {/* Quick Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="bg-gradient-to-br from-lumio-primary/10 to-transparent border-lumio-primary/20">
-          <CardContent className="p-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card className="relative overflow-hidden rounded-3xl border-2 border-lumio-primary/30 bg-gradient-to-br from-lumio-primary/10 via-card to-card shadow-xl hover:shadow-2xl hover:shadow-lumio-primary/20 transition-all duration-300 hover:scale-[1.02]">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-lumio-primary/10 rounded-full blur-3xl" />
+          <CardContent className="p-6 relative z-10">
             <div className="flex items-center gap-4">
-              <div className="p-3 rounded-full bg-lumio-primary/20">
-                <Coins className="w-6 h-6 text-lumio-primary" />
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-lumio-primary/30 to-lumio-primary/10 border-2 border-lumio-primary/30">
+                <Coins className="w-7 h-7 text-lumio-primary" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Current Balance</p>
-                <p className="text-2xl font-bold">{isLoadingBalance ? '...' : lpBalance?.balance || 0} LP</p>
+                <p className="text-sm font-medium text-muted-foreground">Current Balance</p>
+                <p className="text-3xl font-black text-lumio-primary">{isLoadingBalance ? '...' : lpBalance?.balance || 0} LP</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-gradient-to-br from-green-500/10 to-transparent border-green-500/20">
-          <CardContent className="p-6">
+        <Card className="relative overflow-hidden rounded-3xl border-2 border-green-500/30 bg-gradient-to-br from-green-500/10 via-card to-card shadow-xl hover:shadow-2xl hover:shadow-green-500/20 transition-all duration-300 hover:scale-[1.02]">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-green-500/10 rounded-full blur-3xl" />
+          <CardContent className="p-6 relative z-10">
             <div className="flex items-center gap-4">
-              <div className="p-3 rounded-full bg-green-500/20">
-                <Trophy className="w-6 h-6 text-green-500" />
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-green-500/30 to-green-500/10 border-2 border-green-500/30">
+                <Trophy className="w-7 h-7 text-green-500" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Total Earned</p>
-                <p className="text-2xl font-bold">{isLoadingBalance ? '...' : 0} LP</p>
+                <p className="text-sm font-medium text-muted-foreground">Total Earned</p>
+                <p className="text-3xl font-black text-green-500">{isLoadingBalance ? '...' : 0} LP</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-gradient-to-br from-purple-500/10 to-transparent border-purple-500/20">
-          <CardContent className="p-6">
+        <Card className="relative overflow-hidden rounded-3xl border-2 border-purple-500/30 bg-gradient-to-br from-purple-500/10 via-card to-card shadow-xl hover:shadow-2xl hover:shadow-purple-500/20 transition-all duration-300 hover:scale-[1.02]">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 rounded-full blur-3xl" />
+          <CardContent className="p-6 relative z-10">
             <div className="flex items-center gap-4">
-              <div className="p-3 rounded-full bg-purple-500/20">
-                <Sparkles className="w-6 h-6 text-purple-500" />
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-purple-500/30 to-purple-500/10 border-2 border-purple-500/30">
+                <Sparkles className="w-7 h-7 text-purple-500" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Total Spent</p>
-                <p className="text-2xl font-bold">{isLoadingBalance ? '...' : 0} LP</p>
+                <p className="text-sm font-medium text-muted-foreground">Total Spent</p>
+                <p className="text-3xl font-black text-purple-500">{isLoadingBalance ? '...' : 0} LP</p>
               </div>
             </div>
           </CardContent>
@@ -653,45 +857,48 @@ function OverviewSection() {
       </div>
 
       {/* Getting Started */}
-      <Card>
+      <Card className="rounded-3xl border-2 border-border/50 bg-card/80 backdrop-blur-xl shadow-xl">
         <CardHeader>
-          <CardTitle>Getting Started</CardTitle>
+          <CardTitle className="text-2xl font-black flex items-center gap-3">
+            <Sparkles className="w-6 h-6 text-lumio-primary" />
+            Getting Started
+          </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-start gap-4">
-            <div className="p-2 rounded-full bg-lumio-primary/20 text-lumio-primary">
-              <span className="font-bold">1</span>
+        <CardContent className="space-y-6">
+          <div className="flex items-start gap-4 group hover:translate-x-2 transition-transform duration-300">
+            <div className="shrink-0 w-12 h-12 rounded-2xl bg-gradient-to-br from-lumio-primary/30 to-lumio-primary/10 border-2 border-lumio-primary/30 flex items-center justify-center">
+              <span className="font-black text-lg text-lumio-primary">1</span>
             </div>
             <div>
-              <h4 className="font-medium">Connect Discord</h4>
-              <p className="text-sm text-muted-foreground">Link your Discord to unlock role-based rewards</p>
+              <h4 className="font-bold text-lg mb-1">Connect Discord</h4>
+              <p className="text-sm text-muted-foreground">Link your Discord to unlock role-based rewards and exclusive benefits</p>
             </div>
           </div>
-          <div className="flex items-start gap-4">
-            <div className="p-2 rounded-full bg-lumio-primary/20 text-lumio-primary">
-              <span className="font-bold">2</span>
+          <div className="flex items-start gap-4 group hover:translate-x-2 transition-transform duration-300">
+            <div className="shrink-0 w-12 h-12 rounded-2xl bg-gradient-to-br from-lumio-primary/30 to-lumio-primary/10 border-2 border-lumio-primary/30 flex items-center justify-center">
+              <span className="font-black text-lg text-lumio-primary">2</span>
             </div>
             <div>
-              <h4 className="font-medium">Claim Daily Rewards</h4>
-              <p className="text-sm text-muted-foreground">Visit LP Market to claim your daily bonuses</p>
+              <h4 className="font-bold text-lg mb-1">Claim Daily Rewards</h4>
+              <p className="text-sm text-muted-foreground">Visit LP Market to claim your daily bonuses and stack up rewards</p>
             </div>
           </div>
-          <div className="flex items-start gap-4">
-            <div className="p-2 rounded-full bg-lumio-primary/20 text-lumio-primary">
-              <span className="font-bold">3</span>
+          <div className="flex items-start gap-4 group hover:translate-x-2 transition-transform duration-300">
+            <div className="shrink-0 w-12 h-12 rounded-2xl bg-gradient-to-br from-lumio-primary/30 to-lumio-primary/10 border-2 border-lumio-primary/30 flex items-center justify-center">
+              <span className="font-black text-lg text-lumio-primary">3</span>
             </div>
             <div>
-              <h4 className="font-medium">Play Lumio Doll</h4>
-              <p className="text-sm text-muted-foreground">Risk LP for bigger rewards in the Russian doll game</p>
+              <h4 className="font-bold text-lg mb-1">Play Lumio Doll</h4>
+              <p className="text-sm text-muted-foreground">Risk LP for bigger rewards in the Russian doll game - fortune favors the bold!</p>
             </div>
           </div>
-          <div className="flex items-start gap-4">
-            <div className="p-2 rounded-full bg-lumio-primary/20 text-lumio-primary">
-              <span className="font-bold">4</span>
+          <div className="flex items-start gap-4 group hover:translate-x-2 transition-transform duration-300">
+            <div className="shrink-0 w-12 h-12 rounded-2xl bg-gradient-to-br from-lumio-primary/30 to-lumio-primary/10 border-2 border-lumio-primary/30 flex items-center justify-center">
+              <span className="font-black text-lg text-lumio-primary">4</span>
             </div>
             <div>
-              <h4 className="font-medium">Mint with LP</h4>
-              <p className="text-sm text-muted-foreground">Use your LP to mint exclusive NFTs</p>
+              <h4 className="font-bold text-lg mb-1">Mint with LP</h4>
+              <p className="text-sm text-muted-foreground">Use your LP tokens to mint exclusive NFTs and expand your collection</p>
             </div>
           </div>
         </CardContent>

@@ -847,7 +847,7 @@ function CardDialog({
   const { toast } = useToast();
   const resetClaims = useResetCardClaims();
   const [isResetting, setIsResetting] = useState(false);
-  const [formData, setFormData] = useState<CreateCardParams>({
+  const [formData, setFormData] = useState<CreateCardParams & { is_featured?: boolean; gradient_from?: string; gradient_to?: string }>({
     section_id: '',
     title: '',
     description: '',
@@ -859,6 +859,9 @@ function CardDialog({
     requirement_value: {},
     button_text: 'Claim',
     display_order: 0,
+    is_featured: false,
+    gradient_from: '#F97316',
+    gradient_to: '#DC2626',
   });
 
   // Reset form when dialog opens/closes or card changes
@@ -876,6 +879,9 @@ function CardDialog({
         requirement_value: card.requirement_value || {},
         button_text: card.button_text,
         display_order: card.display_order,
+        is_featured: (card as any).is_featured || false,
+        gradient_from: (card as any).gradient_from || '#F97316',
+        gradient_to: (card as any).gradient_to || '#DC2626',
       });
     } else {
       setFormData({
@@ -890,6 +896,9 @@ function CardDialog({
         requirement_value: {},
         button_text: 'Claim',
         display_order: 0,
+        is_featured: false,
+        gradient_from: '#F97316',
+        gradient_to: '#DC2626',
       });
     }
   }, [card, sectionId, open]);
@@ -1083,6 +1092,79 @@ function CardDialog({
                 onChange={(e) => setFormData({ ...formData, display_order: parseInt(e.target.value) || 0 })}
               />
             </div>
+          </div>
+
+          {/* Spotlight Settings */}
+          <div className="p-4 border-2 border-lumio-primary/30 rounded-2xl bg-gradient-to-br from-lumio-primary/5 to-lumio-secondary/5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="space-y-1">
+                <Label className="text-base font-bold flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-lumio-primary" />
+                  Spotlight Feature
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  Featured cards appear in the spotlight header on the rewards overview page
+                </p>
+              </div>
+              <Switch
+                checked={formData.is_featured}
+                onCheckedChange={(checked) => setFormData({ ...formData, is_featured: checked })}
+              />
+            </div>
+            
+            {formData.is_featured && (
+              <div className="space-y-3 pt-2 border-t border-border/50">
+                <div className="flex items-center gap-2 text-sm text-lumio-primary">
+                  <Star className="w-4 h-4" />
+                  <span className="font-medium">Customize spotlight gradient colors</span>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-xs">Gradient From</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        type="color"
+                        value={formData.gradient_from}
+                        onChange={(e) => setFormData({ ...formData, gradient_from: e.target.value })}
+                        className="w-16 h-10 p-1 cursor-pointer"
+                      />
+                      <Input
+                        value={formData.gradient_from}
+                        onChange={(e) => setFormData({ ...formData, gradient_from: e.target.value })}
+                        placeholder="#F97316"
+                        className="flex-1"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-xs">Gradient To</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        type="color"
+                        value={formData.gradient_to}
+                        onChange={(e) => setFormData({ ...formData, gradient_to: e.target.value })}
+                        className="w-16 h-10 p-1 cursor-pointer"
+                      />
+                      <Input
+                        value={formData.gradient_to}
+                        onChange={(e) => setFormData({ ...formData, gradient_to: e.target.value })}
+                        placeholder="#DC2626"
+                        className="flex-1"
+                      />
+                    </div>
+                  </div>
+                </div>
+                {/* Gradient Preview */}
+                <div className="h-16 rounded-xl overflow-hidden border border-border/50">
+                  <div 
+                    className="w-full h-full" 
+                    style={{
+                      background: `linear-gradient(135deg, ${formData.gradient_from}, ${formData.gradient_to})`
+                    }}
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Reset Claims Section (only for existing cards) */}
