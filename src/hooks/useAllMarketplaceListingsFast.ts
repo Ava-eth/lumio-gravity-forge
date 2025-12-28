@@ -2,9 +2,9 @@
  * OPTIMIZED: Fast marketplace listings fetching using database + Gravity Explorer API
  * 
  * Performance optimizations:
- * - Uses localStorage cache for NFT metadata (5 minute TTL)
- * - Parallel fetching from Gravity Explorer API (now using Etherscan-compatible endpoint)
- * - Fallback to blockchain for missing items
+ * - Uses professional cache system with LRU eviction (1-hour TTL)
+ * - Parallel fetching from Gravity Explorer API
+ * - 3-tier fallback: Gravity API → Lumio Indexer → Blockchain+IPFS
  */
 
 import { useQuery } from '@tanstack/react-query';
@@ -13,67 +13,11 @@ import { createPublicClient, http, parseAbi } from 'viem';
 import { gravityChain } from '@/config/wagmi';
 import { resolveUrl } from '@/lib/ipfs-resolver';
 import { GravityExplorerAPI } from '@/services/gravityExplorerApi';
+import { cache, CacheNamespace, CacheHelpers } from '@/lib/cache';
 
 const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
 const DEBUG = import.meta.env.DEV && false;
-
-// Metadata cache settings
-const METADATA_CACHE_KEY = 'lumio-nft-metadata-cache';
-const METADATA_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
-
-interface MetadataCacheEntry {
-  data: any;
-  timestamp: number;
-}
-
-interface MetadataCache {
-  [key: string]: MetadataCacheEntry;
-}
-
-// Load metadata cache from localStorage
-function getMetadataCache(): MetadataCache {
-  try {
-    const cached = localStorage.getItem(METADATA_CACHE_KEY);
-    return cached ? JSON.parse(cached) : {};
-  } catch {
-    return {};
-  }
-}
-
-// Save metadata cache to localStorage
-function saveMetadataCache(cache: MetadataCache) {
-  try {
-    // Clean up expired entries
-    const now = Date.now();
-    const cleanedCache: MetadataCache = {};
-    Object.entries(cache).forEach(([key, entry]) => {
-      if (now - entry.timestamp < METADATA_CACHE_TTL_MS) {
-        cleanedCache[key] = entry;
-      }
-    });
-    localStorage.setItem(METADATA_CACHE_KEY, JSON.stringify(cleanedCache));
-  } catch {
-    // localStorage might be full, ignore
-  }
-}
-
-// Get cached metadata or null
-function getCachedMetadata(key: string): any | null {
-  const cache = getMetadataCache();
-  const entry = cache[key];
-  if (entry && Date.now() - entry.timestamp < METADATA_CACHE_TTL_MS) {
-    return entry.data;
-  }
-  return null;
-}
-
-// Cache metadata
-function cacheMetadata(key: string, data: any) {
-  const cache = getMetadataCache();
-  cache[key] = { data, timestamp: Date.now() };
-  saveMetadataCache(cache);
-}
 
 // Create a viem public client for blockchain calls
 const publicClient = createPublicClient({
@@ -92,8 +36,8 @@ const ERC721_ABI = parseAbi([
 async function fetchNFTFromGravityExplorer(collectionAddress: string, tokenId: string) {
   const cacheKey = `${collectionAddress.toLowerCase()}-${tokenId}`;
   
-  // Check localStorage cache first
-  const cached = getCachedMetadata(cacheKey);
+  // Check professional cache first (1-hour TTL with LRU eviction)
+  const cached = cache.get(CacheNamespace.NFT_METADATA, cacheKey);
   if (cached) {
     DEBUG && console.log(`⚡ Cache hit for ${cacheKey}`);
     return cached;
@@ -123,8 +67,8 @@ async function fetchNFTFromGravityExplorer(collectionAddress: string, tokenId: s
       owner_address: normalized.owner || '',
     };
     
-    // Cache for future use
-    cacheMetadata(cacheKey, result);
+    // Cache with professional cache system (1-hour TTL)
+    cache.set(CacheNamespace.NFT_METADATA, cacheKey, result);
     
     return result;
   } catch (error) {
@@ -165,8 +109,8 @@ async function fetchFromLumioIndexer(collectionAddress: string, tokenId: string,
       owner_address: nft.owner_address || '',
     };
     
-    // Cache for future use
-    cacheMetadata(cacheKey, result);
+    // Cache with professional cache system (1-hour TTL)
+    cache.set(CacheNamespace.NFT_METADATA, cacheKey, result);
     
     DEBUG && console.log(`✅ Lumio Indexer success: ${result.name}`);
     return result;
@@ -215,8 +159,8 @@ async function fetchFromBlockchainAndIPFS(collectionAddress: string, tokenId: st
       owner_address: '',
     };
 
-    // Cache for future use
-    cacheMetadata(cacheKey, result);
+    // Cache with professional cache system (1-hour TTL)
+    cache.set(CacheNamespace.NFT_METADATA, cacheKey, result);
 
     DEBUG && console.log(`✅ Blockchain fallback success: ${result.name}`);
     return result;
