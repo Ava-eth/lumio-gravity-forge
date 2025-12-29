@@ -23,3 +23,9 @@ verify_jwt = false
 
 [functions.upload-folder-to-ipfs]
 verify_jwt = false
+
+[functions.index-nft-mints]
+verify_jwt = false
+
+[functions.backfill-nft-data]
+verify_jwt = false

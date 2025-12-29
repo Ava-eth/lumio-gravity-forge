@@ -437,25 +437,53 @@ export function useCollectionEventListener(collectionAddress: string | undefined
       address: collectionAddress as `0x${string}`,
       abi: NFT_COLLECTION_ABI,
       eventName: 'NFTMinted',
-      onLogs: (logs) => {
-        logs.forEach((log: any) => {
+      onLogs: async (logs) => {
+        for (const log of logs) {
           const { minter, tokenId, mintPrice } = log.args;
           
-          // Pass the actual minter address from the blockchain event
-          activityRecorder.recordMint({
-            minter_address: minter, // Use actual minter from event, not connected wallet
-            collection_address: collectionAddress,
-            token_id: Number(tokenId),
-            transaction_hash: log.transactionHash,
-          });
-
-          toast.success(`NFT #${tokenId} minted successfully!`);
-        });
-      },
-    });
-
-    // Listen to Transfer events (for secondary transfers)
-    const unwatchTransfer = publicClient.watchEvent({
+          try {
+            // 1. Insert/update nft_metadata table (primary NFT data source)
+            const { error: metadataError } = await supabase
+              .from('nft_metadata')
+              .upsert({
+                collection_address: collectionAddress.toLowerCase(),
+                token_id: Number(tokenId),
+                owner_address: minter.toLowerCase(),
+                name: `NFT #${tokenId}`,
+                description: `Minted NFT from collection`,
+                is_listed: false,
+                last_synced_at: new Date().toISOString(),
+              }, {
+                onConflict: 'collection_address,token_id',
+              });
+            
+            if (metadataError) {
+              console.error('Failed to create nft_metadata record:', metadataError);
+            } else {
+              console.log(`✅ Created nft_metadata record for NFT #${tokenId}`);
+            }
+            
+            // 2. Record activity (for activity feed)
+            activityRecorder.recordMint({
+              minter_address: minter,
+              collection_address: collectionAddress,
+              token_id: Number(tokenId),
+              transaction_hash: log.transactionHash,
+            });
+            
+            // 3. Invalidate queries to refresh UI
+            queryClient.invalidateQueries({
+              queryKey: ['user-nfts-enriched-fast', minter.toLowerCase()],
+            });
+            queryClient.invalidateQueries({
+              queryKey: ['wallet-nfts-hybrid', minter.toLowerCase()],
+            });
+            
+            toast.success(`NFT #${tokenId} minted successfully!`);
+          } catch (error) {
+            console.error(`Failed to process mint for NFT #${tokenId}:`, error);
+          }
+        }
       address: collectionAddress as `0x${string}`,
       event: parseAbiItem('event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)'),
       onLogs: (logs) => {
