@@ -56,7 +56,7 @@ export interface UserMysteryBoxPurchase {
   item_id: string | null;
   item_snapshot: any;
   status: 'purchased' | 'opened' | 'claimed' | 'expired';
-  mystery_boxes?: { name: string; lp_cost: number } | null;
+  mystery_boxes?: { name: string; lp_cost: number; box_image_url?: string } | null;
 }
 
 // Helper to get typed table

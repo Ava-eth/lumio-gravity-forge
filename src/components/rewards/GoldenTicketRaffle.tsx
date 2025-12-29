@@ -33,27 +33,41 @@ import { format, differenceInDays, differenceInHours, differenceInMinutes } from
 import { useToast } from '@/hooks/use-toast';
 import { Link } from 'react-router-dom';
 
+// Use database schema - raffles table
 interface RaffleConfig {
   id: string;
-  name: string;
-  description: string;
-  lp_cost: number;
-  max_entries_per_user: number;
-  total_entries: number;
+  title: string;
+  description: string | null;
   prize_description: string;
-  prize_image?: string;
+  prize_image_url: string | null;
   start_date: string;
   end_date: string;
-  is_active: boolean;
-  winners_count: number;
+  status: string;
+  is_featured: boolean;
+  total_entries: number;
+  unique_participants: number;
+  ticket_collection_address: string;
+  ticket_collection_name: string | null;
+  // Map old fields for compatibility
+  name?: string;
+  lp_cost?: number;
+  max_entries_per_user?: number;
+  is_active?: boolean;
+  winners_count?: number;
+  prize_image?: string;
 }
 
+// Use database schema - raffle_entries table
 interface UserRaffleEntry {
   id: string;
   raffle_id: string;
   user_wallet: string;
-  entries: number;
-  entered_at: string;
+  ticket_count: number;
+  created_at: string;
+  updated_at: string;
+  // Map old fields for compatibility
+  entries?: number;
+  entered_at?: string;
 }
 
 export function GoldenTicketRaffle() {
@@ -78,19 +92,29 @@ export function GoldenTicketRaffle() {
 
   // Fetch active raffles
   const { data: raffles, isLoading: isLoadingRaffles } = useQuery({
-    queryKey: ['active-raffles'],
+    queryKey: ['golden-ticket-raffles'],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('raffles')
         .select('*')
-        .eq('is_active', true)
+        .eq('is_featured', true)
+        .in('status', ['active', 'upcoming'])
         .gte('end_date', new Date().toISOString())
         .order('end_date', { ascending: true });
       
       if (error) throw error;
-      return (data || []) as RaffleConfig[];
+      // Map db fields to component interface
+      return (data || []).map(r => ({
+        ...r,
+        name: r.title,
+        lp_cost: r.ticket_mint_price || 100,
+        max_entries_per_user: 10,
+        is_active: r.status === 'active',
+        winners_count: 1,
+        prize_image: r.prize_image_url,
+      })) as RaffleConfig[];
     },
-    refetchInterval: 60000, // Refresh every minute
+    refetchInterval: 60000,
   });
 
   // Fetch user's entries for selected raffle
@@ -104,10 +128,16 @@ export function GoldenTicketRaffle() {
         .select('*')
         .eq('raffle_id', selectedRaffle.id)
         .eq('user_wallet', address.toLowerCase())
-        .single();
+        .maybeSingle();
       
-      if (error && error.code !== 'PGRST116') throw error;
-      return data as UserRaffleEntry | null;
+      if (error) throw error;
+      if (!data) return null;
+      // Map db fields to component interface
+      return {
+        ...data,
+        entries: data.ticket_count,
+        entered_at: data.created_at,
+      } as UserRaffleEntry;
     },
     enabled: !!selectedRaffle && !!address,
   });
@@ -129,7 +159,7 @@ export function GoldenTicketRaffle() {
         // Update existing entry
         const { error } = await supabase
           .from('raffle_entries')
-          .update({ entries: newTotalEntries })
+          .update({ ticket_count: newTotalEntries })
           .eq('id', userEntry.id);
         
         if (error) throw error;
@@ -140,7 +170,7 @@ export function GoldenTicketRaffle() {
           .insert({
             raffle_id: raffleId,
             user_wallet: address.toLowerCase(),
-            entries: entries,
+            ticket_count: entries,
           });
         
         if (error) throw error;
