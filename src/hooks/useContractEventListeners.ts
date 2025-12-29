@@ -484,6 +484,11 @@ export function useCollectionEventListener(collectionAddress: string | undefined
             console.error(`Failed to process mint for NFT #${tokenId}:`, error);
           }
         }
+      },
+    });
+
+    // Listen to Transfer events (for tracking ownership changes)
+    const unwatchTransfer = publicClient.watchContractEvent({
       address: collectionAddress as `0x${string}`,
       event: parseAbiItem('event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)'),
       onLogs: (logs) => {
