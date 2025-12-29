@@ -295,21 +295,26 @@ function RewardCardComponent({
   const claimReward = useClaimReward();
   const [timeLeft, setTimeLeft] = useState<string | null>(null);
   const [isVerifyingRole, setIsVerifyingRole] = useState(false);
+  const [hasCheckedEligibility, setHasCheckedEligibility] = useState(false);
+  const [eligibilityResult, setEligibilityResult] = useState<{
+    eligible: boolean;
+    reason?: string;
+  } | null>(null);
 
-  // NFT ownership check for nft_holder requirements
+  // NFT ownership check for nft_holder requirements (only after eligibility check clicked)
   const nftCollectionAddress = card.requirement_type === 'nft_holder' ? card.requirement_value?.collection_address : null;
   const nftMinAmount = card.requirement_value?.min_amount || 1;
   const {
     data: nftOwnership,
     isLoading: nftLoading
-  } = useNFTOwnershipCheck(walletAddress, nftCollectionAddress, nftMinAmount);
+  } = useNFTOwnershipCheck(hasCheckedEligibility ? walletAddress : null, nftCollectionAddress, nftMinAmount);
 
-  // Discord role check for discord_role requirements (uses wallet address)
+  // Discord role check for discord_role requirements (only after eligibility check clicked)
   const requiredRoleId = card.requirement_type === 'discord_role' ? card.requirement_value?.role_id : null;
   const {
     data: roleCheck,
     isLoading: roleLoading
-  } = useWalletHasDiscordRole(walletAddress, requiredRoleId);
+  } = useWalletHasDiscordRole(hasCheckedEligibility ? walletAddress : null, requiredRoleId);
   const hasDiscordRole = roleCheck?.hasRole || false;
 
   // Calculate cooldown
@@ -348,86 +353,65 @@ function RewardCardComponent({
     return () => clearInterval(interval);
   }, [cooldownUntil]);
 
-  // Check requirements
-  const {
-    requirementMet,
-    requirementReason
-  } = useMemo(() => {
+  // Update eligibility result when checks complete
+  useEffect(() => {
+    if (!hasCheckedEligibility) return;
+    
     if (card.requirement_type === 'none') {
-      return {
-        requirementMet: true,
-        requirementReason: null
-      };
+      setEligibilityResult({ eligible: true });
+      return;
     }
+    
     if (card.requirement_type === 'discord_connected') {
-      return {
-        requirementMet: !!discordId,
-        requirementReason: !discordId ? 'Connect Discord to claim' : null
-      };
+      setEligibilityResult({ 
+        eligible: !!discordId,
+        reason: !discordId ? 'Discord not connected' : undefined
+      });
+      return;
     }
+    
     if (card.requirement_type === 'discord_role') {
-      if (!walletAddress) {
-        return {
-          requirementMet: false,
-          requirementReason: 'Connect wallet to claim'
-        };
-      }
-      if (roleLoading) {
-        return {
-          requirementMet: false,
-          requirementReason: 'Checking Discord role...'
-        };
-      }
+      if (roleLoading) return;
+      
       const roleName = card.requirement_value?.role_name || 'the required role';
-      // Check for specific failure reasons from API
       if (roleCheck?.reason === 'not_linked') {
-        return {
-          requirementMet: false,
-          requirementReason: 'Link your Discord account to claim'
-        };
+        setEligibilityResult({ eligible: false, reason: 'Discord not linked' });
+      } else if (roleCheck?.reason === 'not_in_server') {
+        setEligibilityResult({ eligible: false, reason: 'Not in Discord server' });
+      } else if (!roleCheck?.hasRole) {
+        setEligibilityResult({ eligible: false, reason: `Missing ${roleName} role` });
+      } else {
+        setEligibilityResult({ eligible: true });
       }
-      if (roleCheck?.reason === 'not_in_server') {
-        return {
-          requirementMet: false,
-          requirementReason: 'Join the LUMIO Discord server to claim'
-        };
-      }
-      if (!hasDiscordRole) {
-        return {
-          requirementMet: false,
-          requirementReason: `Requires ${roleName} Discord role`
-        };
-      }
-      return {
-        requirementMet: true,
-        requirementReason: `✓ You have the ${roleName} role`
-      };
+      return;
     }
+    
     if (card.requirement_type === 'nft_holder') {
-      if (nftLoading) {
-        return {
-          requirementMet: false,
-          requirementReason: 'Checking NFT ownership...'
-        };
-      }
-      const collectionName = card.requirement_value?.collection_name || 'the required';
+      if (nftLoading) return;
+      
       if (!nftOwnership?.meetsRequirement) {
-        return {
-          requirementMet: false,
-          requirementReason: `Requires ${nftMinAmount}+ NFT${nftMinAmount > 1 ? 's' : ''} from ${collectionName} collection`
-        };
+        setEligibilityResult({ eligible: false, reason: 'Insufficient NFTs' });
+      } else {
+        setEligibilityResult({ eligible: true });
       }
-      return {
-        requirementMet: true,
-        requirementReason: `✓ You own ${nftOwnership?.ownedCount || nftMinAmount} ${collectionName} NFT${(nftOwnership?.ownedCount || nftMinAmount) > 1 ? 's' : ''}`
-      };
+      return;
     }
-    // Other requirements are checked server-side
-    return {
-      requirementMet: true,
-      requirementReason: null
-    };
-  }, [card.requirement_type, card.requirement_value, walletAddress, discordId, nftOwnership, nftLoading, nftMinAmount, hasDiscordRole, roleLoading, roleCheck]);
+    
+    // Other requirements default to eligible (checked server-side)
+    setEligibilityResult({ eligible: true });
+  }, [hasCheckedEligibility, card.requirement_type, card.requirement_value, discordId, nftOwnership, nftLoading, roleCheck, roleLoading]);
+
+  const handleCheckEligibility = () => {
+    if (!walletAddress) {
+      toast({
+        title: 'Connect Wallet',
+        description: 'Please connect your wallet first',
+        variant: 'destructive'
+      });
+      return;
+    }
+    setHasCheckedEligibility(true);
+  };
   const handleClaim = async () => {
     if (!walletAddress) {
       toast({
@@ -571,8 +555,9 @@ function RewardCardComponent({
         return null;
     }
   };
-  const canClaim = !isOnCooldown && requirementMet && !claimReward.isPending && !nftLoading && !roleLoading && !isVerifyingRole;
-  const isLoading = nftLoading || roleLoading || isVerifyingRole || claimReward.isPending;
+  const requirementMet = eligibilityResult?.eligible ?? false;
+  const canClaim = hasCheckedEligibility && !isOnCooldown && requirementMet && !claimReward.isPending && !nftLoading && !roleLoading && !isVerifyingRole;
+  const isLoading = (hasCheckedEligibility && (nftLoading || roleLoading)) || isVerifyingRole || claimReward.isPending;
   return <Card className={cn("group relative overflow-hidden transition-all duration-300 flex flex-col rounded-2xl border-2", "hover:scale-105 hover:shadow-2xl hover:shadow-lumio-primary/30 hover:border-lumio-primary/60 hover:-translate-y-2", "bg-gradient-to-br from-card via-card to-card/80 backdrop-blur-sm", requirementMet ? "border-border/50" : "border-border/30 opacity-70 hover:opacity-85", "cursor-pointer")}>
       {/* Animated background gradient on hover */}
       <div className="absolute inset-0 bg-gradient-to-br from-lumio-primary/0 to-lumio-secondary/0 group-hover:from-lumio-primary/10 group-hover:to-lumio-secondary/10 transition-all duration-500 pointer-events-none" />
@@ -617,38 +602,55 @@ function RewardCardComponent({
             <span>Next claim in {timeLeft}</span>
           </div>}
 
-        {/* Requirement status */}
-        {requirementReason && <Alert className={cn("py-2 rounded-2xl", requirementMet ? "border-green-500/30 bg-green-500/10" : "border-lumio-primary/20")}>
-            {requirementMet ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Lock className="h-4 w-4" />}
-            <AlertDescription className={cn("text-xs", requirementMet && "text-green-400")}>
-              {requirementReason}
+        {/* Eligibility result after checking */}
+        {hasCheckedEligibility && eligibilityResult && !isLoading && (
+          <Alert className={cn("py-2 rounded-2xl", eligibilityResult.eligible ? "border-green-500/30 bg-green-500/10" : "border-destructive/30 bg-destructive/10")}>
+            {eligibilityResult.eligible ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <AlertCircle className="h-4 w-4 text-destructive" />}
+            <AlertDescription className={cn("text-xs", eligibilityResult.eligible ? "text-green-400" : "text-destructive")}>
+              {eligibilityResult.eligible ? 'You are eligible to claim!' : eligibilityResult.reason || 'Not eligible'}
             </AlertDescription>
-          </Alert>}
-
-        {/* NFT ownership info when loading */}
-        {card.requirement_type === 'nft_holder' && nftLoading && <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            <span>Checking NFT ownership...</span>
-          </div>}
-
-        {/* Discord role check when loading */}
-        {card.requirement_type === 'discord_role' && roleLoading && <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            <span>Checking Discord role...</span>
-          </div>}
+          </Alert>
+        )}
 
         {/* Spacer to push button to bottom */}
         <div className="flex-1" />
 
-        <Button className={cn("relative w-full mt-auto rounded-xl font-bold text-base py-6 overflow-hidden group/btn", canClaim ? ["bg-gradient-to-r from-lumio-primary via-lumio-secondary to-lumio-primary bg-[length:200%_100%]", "hover:bg-right-center transition-all duration-500", "shadow-lg shadow-lumio-primary/30 hover:shadow-xl hover:shadow-lumio-primary/50", "hover:scale-[1.02] active:scale-[0.98]"] : ["bg-muted/50 text-muted-foreground", "cursor-not-allowed"])} onClick={handleClaim} disabled={!canClaim}>
-          {/* Animated shine effect */}
-          {canClaim && <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover/btn:translate-x-full transition-transform duration-1000" />}
-          
-          <span className="relative flex items-center justify-center gap-2">
-            {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : isOnCooldown ? <CheckCircle2 className="w-5 h-5" /> : !requirementMet ? <Lock className="w-5 h-5" /> : <Sparkles className="w-5 h-5" />}
-            {isVerifyingRole ? 'Verifying Role...' : claimReward.isPending ? 'Claiming...' : nftLoading ? 'Checking NFT...' : roleLoading ? 'Checking Role...' : isOnCooldown ? 'Already Claimed' : card.button_text || 'Claim Reward'}
-          </span>
-        </Button>
+        {/* Check Eligibility or Claim Button */}
+        {!hasCheckedEligibility ? (
+          <Button 
+            className={cn(
+              "relative w-full mt-auto rounded-xl font-bold text-base py-6 overflow-hidden group/btn",
+              isOnCooldown ? [
+                "bg-muted/50 text-muted-foreground cursor-not-allowed"
+              ] : [
+                "bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 bg-[length:200%_100%]",
+                "hover:bg-right-center transition-all duration-500",
+                "shadow-lg shadow-blue-500/30 hover:shadow-xl hover:shadow-blue-500/50",
+                "hover:scale-[1.02] active:scale-[0.98]"
+              ]
+            )}
+            onClick={handleCheckEligibility}
+            disabled={isOnCooldown}
+          >
+            {!isOnCooldown && (
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover/btn:translate-x-full transition-transform duration-1000" />
+            )}
+            <span className="relative flex items-center justify-center gap-2">
+              {isOnCooldown ? <CheckCircle2 className="w-5 h-5" /> : <Shield className="w-5 h-5" />}
+              {isOnCooldown ? 'Already Claimed' : 'Check Eligibility'}
+            </span>
+          </Button>
+        ) : (
+          <Button className={cn("relative w-full mt-auto rounded-xl font-bold text-base py-6 overflow-hidden group/btn", canClaim ? ["bg-gradient-to-r from-lumio-primary via-lumio-secondary to-lumio-primary bg-[length:200%_100%]", "hover:bg-right-center transition-all duration-500", "shadow-lg shadow-lumio-primary/30 hover:shadow-xl hover:shadow-lumio-primary/50", "hover:scale-[1.02] active:scale-[0.98]"] : ["bg-muted/50 text-muted-foreground", "cursor-not-allowed"])} onClick={handleClaim} disabled={!canClaim}>
+            {/* Animated shine effect */}
+            {canClaim && <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover/btn:translate-x-full transition-transform duration-1000" />}
+            
+            <span className="relative flex items-center justify-center gap-2">
+              {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : isOnCooldown ? <CheckCircle2 className="w-5 h-5" /> : !requirementMet ? <Lock className="w-5 h-5" /> : <Sparkles className="w-5 h-5" />}
+              {isVerifyingRole ? 'Verifying...' : claimReward.isPending ? 'Claiming...' : isLoading ? 'Checking...' : isOnCooldown ? 'Already Claimed' : !requirementMet ? 'Not Eligible' : card.button_text || 'Claim Reward'}
+            </span>
+          </Button>
+        )}
       </CardContent>
     </Card>;
 }
