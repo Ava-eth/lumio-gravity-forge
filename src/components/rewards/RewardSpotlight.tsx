@@ -5,33 +5,50 @@ import { cn } from '@/lib/utils';
 
 interface RewardSpotlightProps {
   reward: {
+    id?: string;
     title: string;
     description: string;
     reward_amount: number;
     icon?: string;
     gradient_from?: string;
     gradient_to?: string;
+    banner_image_url?: string;
     is_featured?: boolean;
-    eligibility_requirements?: any;
+    requirement_type?: string;
+    requirement_value?: any;
   };
   onClaim?: () => void;
+  isLoading?: boolean;
 }
 
-export function RewardSpotlight({ reward, onClaim }: RewardSpotlightProps) {
+export function RewardSpotlight({ reward, onClaim, isLoading }: RewardSpotlightProps) {
   const gradientFrom = reward.gradient_from || '#F97316';
   const gradientTo = reward.gradient_to || '#FB923C';
+  const hasBanner = !!reward.banner_image_url;
 
   return (
     <div className="group relative overflow-hidden rounded-3xl border-2 border-lumio-primary/30 shadow-2xl shadow-lumio-primary/20 hover:shadow-lumio-primary/40 transition-all duration-500 hover:scale-[1.02]">
-      {/* Multi-layer animated background */}
-      <div className="absolute inset-0 bg-gradient-to-br from-lumio-primary/20 via-background to-lumio-secondary/20" />
-      <div 
-        className="absolute inset-0 opacity-30 animate-pulse"
-        style={{
-          background: `linear-gradient(135deg, ${gradientFrom}, ${gradientTo})`,
-        }}
-      />
-      <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-transparent" />
+      {/* Banner image or animated background */}
+      {hasBanner ? (
+        <>
+          <div 
+            className="absolute inset-0 bg-cover bg-center"
+            style={{ backgroundImage: `url(${reward.banner_image_url})` }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-background/40" />
+        </>
+      ) : (
+        <>
+          <div className="absolute inset-0 bg-gradient-to-br from-lumio-primary/20 via-background to-lumio-secondary/20" />
+          <div 
+            className="absolute inset-0 opacity-30 animate-pulse"
+            style={{
+              background: `linear-gradient(135deg, ${gradientFrom}, ${gradientTo})`,
+            }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-transparent" />
+        </>
+      )}
       
       {/* Floating particles */}
       <div className="absolute inset-0 overflow-hidden">
@@ -92,6 +109,7 @@ export function RewardSpotlight({ reward, onClaim }: RewardSpotlightProps) {
           <Button
             onClick={onClaim}
             size="lg"
+            disabled={isLoading}
             className={cn(
               "group/btn relative overflow-hidden rounded-2xl px-10 py-7 text-xl font-bold",
               "bg-gradient-to-r from-lumio-primary via-orange-500 to-lumio-secondary bg-[length:200%_100%]",
@@ -99,7 +117,8 @@ export function RewardSpotlight({ reward, onClaim }: RewardSpotlightProps) {
               "shadow-2xl shadow-lumio-primary/40",
               "transition-all duration-500",
               "hover:scale-110 hover:shadow-2xl hover:shadow-lumio-primary/60",
-              "active:scale-105"
+              "active:scale-105",
+              "disabled:opacity-50 disabled:cursor-not-allowed disabled:scale-100"
             )}
             style={{
               background: `linear-gradient(135deg, ${gradientFrom}, ${gradientFrom}, ${gradientTo})`,
@@ -107,7 +126,7 @@ export function RewardSpotlight({ reward, onClaim }: RewardSpotlightProps) {
             }}
           >
             <Sparkles className="w-5 h-5 mr-2" />
-            Claim Reward
+            {isLoading ? 'Processing...' : 'Claim Reward'}
           </Button>
         </div>
       </div>

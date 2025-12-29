@@ -856,6 +856,7 @@ function CardDialog({
     is_featured: false,
     gradient_from: '#F97316',
     gradient_to: '#FB923C',
+    banner_image_url: '',
   });
 
   // Reset form when dialog opens/closes or card changes
@@ -876,6 +877,7 @@ function CardDialog({
         is_featured: (card as any).is_featured || false,
         gradient_from: (card as any).gradient_from || '#F97316',
         gradient_to: (card as any).gradient_to || '#FB923C',
+        banner_image_url: (card as any).banner_image_url || '',
       });
     } else {
       setFormData({
@@ -893,6 +895,7 @@ function CardDialog({
         is_featured: false,
         gradient_from: '#F97316',
         gradient_to: '#FB923C',
+        banner_image_url: '',
       });
     }
   }, [card, sectionId, open]);
@@ -1102,37 +1105,51 @@ function CardDialog({
             </div>
             
             {formData.is_featured && (
-              <div className="grid grid-cols-2 gap-4 pt-2">
+              <div className="space-y-4 pt-2">
                 <div className="space-y-2">
-                  <Label>Gradient From</Label>
-                  <div className="flex gap-2">
-                    <Input
-                      type="color"
-                      value={formData.gradient_from}
-                      onChange={(e) => setFormData({ ...formData, gradient_from: e.target.value })}
-                      className="w-16 h-10 p-1"
-                    />
-                    <Input
-                      value={formData.gradient_from}
-                      onChange={(e) => setFormData({ ...formData, gradient_from: e.target.value })}
-                      placeholder="#F97316"
-                    />
-                  </div>
+                  <Label>Banner Image URL (Optional)</Label>
+                  <Input
+                    value={formData.banner_image_url || ''}
+                    onChange={(e) => setFormData({ ...formData, banner_image_url: e.target.value })}
+                    placeholder="https://example.com/banner.jpg or ipfs://..."
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    If provided, banner replaces gradient background in spotlight
+                  </p>
                 </div>
-                <div className="space-y-2">
-                  <Label>Gradient To</Label>
-                  <div className="flex gap-2">
-                    <Input
-                      type="color"
-                      value={formData.gradient_to}
-                      onChange={(e) => setFormData({ ...formData, gradient_to: e.target.value })}
-                      className="w-16 h-10 p-1"
-                    />
-                    <Input
-                      value={formData.gradient_to}
-                      onChange={(e) => setFormData({ ...formData, gradient_to: e.target.value })}
-                      placeholder="#FB923C"
-                    />
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Gradient From</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        type="color"
+                        value={formData.gradient_from}
+                        onChange={(e) => setFormData({ ...formData, gradient_from: e.target.value })}
+                        className="w-16 h-10 p-1"
+                      />
+                      <Input
+                        value={formData.gradient_from}
+                        onChange={(e) => setFormData({ ...formData, gradient_from: e.target.value })}
+                        placeholder="#F97316"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Gradient To</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        type="color"
+                        value={formData.gradient_to}
+                        onChange={(e) => setFormData({ ...formData, gradient_to: e.target.value })}
+                        className="w-16 h-10 p-1"
+                      />
+                      <Input
+                        value={formData.gradient_to}
+                        onChange={(e) => setFormData({ ...formData, gradient_to: e.target.value })}
+                        placeholder="#FB923C"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>

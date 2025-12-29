@@ -34,7 +34,8 @@ BEGIN
             'total_claims', c.total_claims,
             'is_featured', c.is_featured,
             'gradient_from', c.gradient_from,
-            'gradient_to', c.gradient_to
+            'gradient_to', c.gradient_to,
+            'banner_image_url', c.banner_image_url
           ) ORDER BY c.display_order
         ), '[]'::jsonb)
         FROM reward_cards c
@@ -65,10 +66,13 @@ BEGIN
     'title', c.title,
     'description', c.description,
     'image_url', c.image_url,
+    'banner_image_url', c.banner_image_url,
     'reward_amount', c.lp_amount,
     'gradient_from', COALESCE(c.gradient_from, '#F97316'),
     'gradient_to', COALESCE(c.gradient_to, '#FB923C'),
-    'is_featured', c.is_featured
+    'is_featured', c.is_featured,
+    'requirement_type', c.requirement_type,
+    'requirement_value', c.requirement_value
   )
   INTO v_result
   FROM reward_cards c

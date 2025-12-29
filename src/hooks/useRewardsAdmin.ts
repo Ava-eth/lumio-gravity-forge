@@ -40,6 +40,7 @@ export interface CreateCardParams {
   is_featured?: boolean;
   gradient_from?: string;
   gradient_to?: string;
+  banner_image_url?: string;
 }
 
 export interface UpdateCardParams {
@@ -57,6 +58,7 @@ export interface UpdateCardParams {
   is_featured?: boolean;
   gradient_from?: string;
   gradient_to?: string;
+  banner_image_url?: string;
 }
 
 export interface LumioDollLayer {

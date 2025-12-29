@@ -92,17 +92,61 @@ export default function Rewards() {
       const featured = section.cards?.find(card => (card as any).is_featured);
       if (featured) {
         return {
+          id: featured.id,
           title: featured.title,
           description: featured.description,
           reward_amount: featured.lp_amount,
           gradient_from: (featured as any).gradient_from,
           gradient_to: (featured as any).gradient_to,
+          banner_image_url: (featured as any).banner_image_url,
           is_featured: (featured as any).is_featured,
+          requirement_type: featured.requirement_type,
+          requirement_value: featured.requirement_value,
         };
       }
     }
     return null;
   }, [sections]);
+  
+  const claimReward = useClaimReward();
+  
+  const handleSpotlightClaim = async () => {
+    if (!featuredReward?.id || !address) {
+      toast({
+        title: "Connection Required",
+        description: "Please connect your wallet to claim rewards.",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    try {
+      const result = await claimReward.mutateAsync({
+        cardId: featuredReward.id,
+        walletAddress: address,
+        discordId: user?.discord_id,
+      });
+      
+      if (result.success) {
+        toast({
+          title: "Reward Claimed!",
+          description: `You received ${result.lp_awarded} LP tokens!`,
+        });
+      } else {
+        toast({
+          title: "Claim Failed",
+          description: result.reason || "Unable to claim reward",
+          variant: "destructive",
+        });
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to claim reward",
+        variant: "destructive",
+      });
+    }
+  };
   
   const handleSectionChange = (slug: string) => {
     setSearchParams({
@@ -135,13 +179,8 @@ export default function Rewards() {
           <div className="mb-8">
             <RewardSpotlight 
               reward={featuredReward}
-              onClaim={() => {
-                // Handle claim logic
-                toast({
-                  title: "Feature coming soon",
-                  description: "Direct claim from spotlight will be available soon!",
-                });
-              }}
+              onClaim={handleSpotlightClaim}
+              isLoading={claimReward.isPending}
             />
           </div>
         )}
