@@ -244,7 +244,7 @@ function SectionContent({
     return <LumioDollSection walletAddress={walletAddress} />;
   }
   if (section.slug === 'mystery-boxes') {
-    return <MysteryBoxSection walletAddress={walletAddress} />;
+    return;
   }
   if (section.slug === 'raffle') {
     return <RaffleSectionComponent walletAddress={walletAddress} />;
