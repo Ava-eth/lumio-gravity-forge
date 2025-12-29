@@ -577,7 +577,7 @@ function RewardCardComponent({
           <CardTitle className="text-xl font-bold text-foreground group-hover:text-lumio-primary transition-colors">
             {card.title}
           </CardTitle>
-          <Badge className="bg-gradient-to-r from-lumio-primary to-lumio-secondary text-white font-bold px-3 py-1 rounded-full shadow-lg">
+          <Badge className="bg-gradient-to-r from-lumio-primary to-lumio-secondary text-white font-bold px-3 py-1 rounded-lg shadow-lg">
             +{card.lp_amount} LP
           </Badge>
         </div>
@@ -604,8 +604,8 @@ function RewardCardComponent({
 
         {/* Eligibility result after checking */}
         {hasCheckedEligibility && eligibilityResult && !isLoading && (
-          <Alert className={cn("py-2 rounded-2xl", eligibilityResult.eligible ? "border-green-500/30 bg-green-500/10" : "border-destructive/30 bg-destructive/10")}>
-            {eligibilityResult.eligible ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <AlertCircle className="h-4 w-4 text-destructive" />}
+          <Alert className={cn("py-2 rounded-2xl flex items-center gap-2", eligibilityResult.eligible ? "border-green-500/30 bg-green-500/10" : "border-destructive/30 bg-destructive/10")}>
+            {eligibilityResult.eligible ? <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" /> : <AlertCircle className="h-4 w-4 text-destructive shrink-0" />}
             <AlertDescription className={cn("text-xs", eligibilityResult.eligible ? "text-green-400" : "text-destructive")}>
               {eligibilityResult.eligible ? 'You are eligible to claim!' : eligibilityResult.reason || 'Not eligible'}
             </AlertDescription>
