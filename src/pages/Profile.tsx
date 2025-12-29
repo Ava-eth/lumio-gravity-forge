@@ -265,8 +265,12 @@ export default function Profile() {
     const seenKeys = new Set<string>();
     const merged: any[] = [];
 
-    // Add Lumio NFTs first (higher priority)
+    // Add Lumio NFTs first (higher priority) - filter out empty images
     for (const nft of lumioNFTs) {
+      // Skip NFTs with empty/null images
+      const imageUrl = (nft as any).image_url;
+      if (!imageUrl || imageUrl.trim() === '') continue;
+      
       const key = `${(nft as any).contract_address?.toLowerCase() || nft.collection_address?.toLowerCase()}-${nft.token_id}`;
       if (!seenKeys.has(key)) {
         seenKeys.add(key);
@@ -277,8 +281,11 @@ export default function Profile() {
       }
     }
 
-    // Add Gravity NFTs that aren't already in Lumio and aren't listed
+    // Add Gravity NFTs that aren't already in Lumio and aren't listed - filter out empty images
     for (const nft of indexerNFTs) {
+      // Skip NFTs with empty/null images
+      if (!nft.image_url || nft.image_url.trim() === '') continue;
+      
       const key = `${nft.collection_address?.toLowerCase()}-${nft.token_id}`;
       if (!seenKeys.has(key)) {
         // Check if this NFT is listed

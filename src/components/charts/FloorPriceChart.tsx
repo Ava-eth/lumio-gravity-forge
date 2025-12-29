@@ -62,7 +62,7 @@ export function FloorPriceChart({
     return generateDeterministicMockData(currentPrice, points, seed);
   }, [currentPrice, timeframe, collectionAddress]);
 
-  // Only fetch real data when explicitly requested
+  // Fetch real data from marketplace_items history (price changes over time)
   useEffect(() => {
     if (!fetchRealData || !collectionAddress) {
       return;
@@ -72,20 +72,46 @@ export function FloorPriceChart({
       const { supabase } = await import('@/integrations/supabase/client');
       
       const hoursBack = timeframe === '24h' ? 24 : timeframe === '3d' ? 72 : 168;
-      const { data } = await supabase
-        .from('collection_floor_price_cache')
-        .select('floor_price, timestamp')
+      const cutoffTime = new Date(Date.now() - hoursBack * 60 * 60 * 1000).toISOString();
+      
+      // Get historical floor prices from marketplace_items table
+      // Group by time buckets and get minimum price per bucket
+      const { data: activities } = await supabase
+        .from('activities')
+        .select('price, created_at')
         .eq('collection_address', collectionAddress.toLowerCase())
-        .gte('timestamp', new Date(Date.now() - hoursBack * 60 * 60 * 1000).toISOString())
-        .order('timestamp', { ascending: true });
+        .eq('activity_type', 'list')
+        .gte('created_at', cutoffTime)
+        .not('price', 'is', null)
+        .order('created_at', { ascending: true });
 
-      if (data && data.length > 0) {
-        const prices = data.map(d => Number(d.floor_price));
-        // Ensure current price is the last point
-        if (prices[prices.length - 1] !== currentPrice) {
-          prices.push(currentPrice);
+      if (activities && activities.length > 0) {
+        // Create time buckets and get floor price for each bucket
+        const bucketsCount = timeframe === '24h' ? 24 : timeframe === '3d' ? 18 : 28;
+        const bucketSize = (hoursBack * 60 * 60 * 1000) / bucketsCount;
+        const buckets: number[] = [];
+        
+        for (let i = 0; i < bucketsCount; i++) {
+          const bucketStart = Date.now() - hoursBack * 60 * 60 * 1000 + (i * bucketSize);
+          const bucketEnd = bucketStart + bucketSize;
+          
+          const pricesInBucket = activities
+            .filter(a => {
+              const t = new Date(a.created_at).getTime();
+              return t >= bucketStart && t < bucketEnd;
+            })
+            .map(a => Number(a.price));
+          
+          if (pricesInBucket.length > 0) {
+            buckets.push(Math.min(...pricesInBucket));
+          }
         }
-        setFetchedPrices(prices);
+        
+        if (buckets.length > 0) {
+          // Add current price as the last point
+          buckets.push(currentPrice);
+          setFetchedPrices(buckets);
+        }
       }
     };
 

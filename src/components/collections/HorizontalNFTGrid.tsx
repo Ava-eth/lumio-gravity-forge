@@ -12,6 +12,9 @@ interface HorizontalNFTGridProps {
 export function HorizontalNFTGrid({ title, metricType = 'recent' }: HorizontalNFTGridProps) {
   const { data: nfts, isLoading } = useTopNFTs(metricType, 20); // Increased to 20 for better carousel
 
+  // Filter out NFTs with empty/null images
+  const validNFTs = nfts?.filter(nft => nft.nft_image_url && nft.nft_image_url.trim() !== '') || [];
+
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -25,8 +28,8 @@ export function HorizontalNFTGrid({ title, metricType = 'recent' }: HorizontalNF
     );
   }
 
-  // Hide section completely if no NFTs
-  if (!nfts?.length) {
+  // Hide section completely if no valid NFTs
+  if (!validNFTs.length) {
     return null;
   }
 
@@ -41,7 +44,7 @@ export function HorizontalNFTGrid({ title, metricType = 'recent' }: HorizontalNF
         className="w-full"
       >
         <CarouselContent className="-ml-4">
-          {nfts.map((nft) => (
+          {validNFTs.map((nft) => (
             <CarouselItem 
               key={nft.nft_id} 
               className="pl-4 md:basis-1/2 lg:basis-1/3 xl:basis-1/4"

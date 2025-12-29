@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { useTopNFTs } from "@/hooks/useTopNFTs";
 import { useAllMarketplaceListingsFast, useAllAuctionsFast } from "@/hooks/useAllMarketplaceListingsFast";
 import { useMarketplace } from "@/hooks/useMarketplace";
@@ -52,6 +52,9 @@ export function NFTSortedList() {
   const [selectedAuction, setSelectedAuction] = useState<any>(null);
   const [bidAmount, setBidAmount] = useState("");
   
+  // Ref for scrolling to section top on page change
+  const listingsRef = useRef<HTMLDivElement>(null);
+  
   const { data: nfts, isLoading: topNFTsLoading } = useTopNFTs(sortBy, 50);
   
   // ⚡ OPTIMIZED: Use fast database queries only (removed blockchain fallback hooks)
@@ -72,10 +75,14 @@ export function NFTSortedList() {
     })) : [];
     
     // ⚡ OPTIMIZED: Use fast database listings only (no blockchain fallback)
-    const listingsFastAsNFTs = listingsFast.map((listing) => ({
+    // Filter out listings with empty/null images to prevent white cards
+    const validListingsFast = listingsFast.filter(
+      (listing) => listing.nft_image_url && listing.nft_image_url.trim() !== ''
+    );
+    const listingsFastAsNFTs = validListingsFast.map((listing) => ({
       nft_id: `listing-fast-${listing.collection_address}-${listing.token_id}`,
       nft_name: listing.nft_name || `NFT #${listing.token_id}`,
-      nft_image_url: listing.nft_image_url || "",
+      nft_image_url: listing.nft_image_url,
       creator_display_name: `${listing.seller_address.slice(0, 6)}...${listing.seller_address.slice(-4)}`,
       creator_wallet: listing.seller_address,
       price: listing.price,
@@ -91,7 +98,11 @@ export function NFTSortedList() {
     }));
     
     // ⚡ OPTIMIZED: Use fast database auctions only (no blockchain fallback)
-    const auctionsFastFormatted = auctionsFast.map((auction) => ({
+    // Filter out auctions with empty/null images to prevent white cards
+    const validAuctionsFast = auctionsFast.filter(
+      (auction) => auction.nft_image_url && auction.nft_image_url.trim() !== ''
+    );
+    const auctionsFastFormatted = validAuctionsFast.map((auction) => ({
       collection: auction.collection_address,
       tokenId: BigInt(auction.token_id),
       seller: auction.seller_address,
@@ -101,7 +112,7 @@ export function NFTSortedList() {
       endTime: BigInt(Math.floor(new Date(auction.created_at).getTime() / 1000) + 86400), // 24h default
       metadata: {
         name: auction.nft_name || `NFT #${auction.token_id}`,
-        image: auction.nft_image_url || "",
+        image: auction.nft_image_url,
         description: auction.nft_description || "",
         attributes: auction.nft_attributes || [],
       },
@@ -200,11 +211,41 @@ export function NFTSortedList() {
 
   const hasAuctions = allAuctions.length > 0;
 
+  // Final filter: Remove duplicates (same owner + collection + token), empty/null images before pagination
+  const filteredListings = useMemo(() => {
+    // Use Set to track unique NFT identifiers and prevent duplicates
+    // Key format: owner-collection-tokenId to catch same owner having duplicate entries
+    const seen = new Set<string>();
+    
+    return sortedListings.filter((nft: any) => {
+      // Filter out empty/null images
+      if (!nft.nft_image_url || nft.nft_image_url.trim() === '') {
+        return false;
+      }
+      
+      // Create unique key from owner + collection address + token ID
+      // This prevents same owner from having duplicate entries for the same NFT
+      const owner = (nft.seller || nft.owner_address || '').toLowerCase();
+      const collection = (nft.collection_address || '').toLowerCase();
+      const tokenId = nft.token_id;
+      const uniqueKey = `${owner}-${collection}-${tokenId}`;
+      
+      // Skip if we've already seen this exact owner+collection+token combination
+      if (seen.has(uniqueKey)) {
+        return false;
+      }
+      
+      // Add to seen set and include in results
+      seen.add(uniqueKey);
+      return true;
+    });
+  }, [sortedListings]);
+
   // Pagination calculations
-  const totalPages = Math.ceil(sortedListings.length / ITEMS_PER_PAGE);
+  const totalPages = Math.ceil(filteredListings.length / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const endIndex = startIndex + ITEMS_PER_PAGE;
-  const paginatedListings = sortedListings.slice(startIndex, endIndex);
+  const paginatedListings = filteredListings.slice(startIndex, endIndex);
   
   // Bid handlers
   const handleBidClick = (auction: any) => {
@@ -239,14 +280,16 @@ export function NFTSortedList() {
   const handleNextPage = () => {
     if (currentPage < totalPages) {
       setCurrentPage((prev) => prev + 1);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      // Scroll to listings section top, not full page top
+      listingsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   };
 
   const handlePrevPage = () => {
     if (currentPage > 1) {
       setCurrentPage((prev) => prev - 1);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      // Scroll to listings section top, not full page top
+      listingsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   };
 
@@ -335,6 +378,7 @@ export function NFTSortedList() {
           {/* Paginated Listings */}
           {paginatedListings.length > 0 && (
             <div
+              ref={listingsRef}
               className={
                 viewMode === "grid"
                   ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-5 lg:gap-6"

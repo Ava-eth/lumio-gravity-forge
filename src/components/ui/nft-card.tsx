@@ -132,12 +132,13 @@ export function NFTCard({
         <div className="flex cursor-pointer" onClick={handleCardClick}>
           <div className="relative w-32 h-32 flex-shrink-0 overflow-hidden">
             <img
-              src={image || '/placeholder.svg'}
+              src={image && image.trim() !== '' ? image : '/placeholder.svg'}
               alt={displayTitle}
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
               onError={(e) => {
                 const target = e.target as HTMLImageElement;
-                if (target.src !== '/placeholder.svg') {
+                const placeholderUrl = window.location.origin + '/placeholder.svg';
+                if (target.src !== placeholderUrl && target.src !== '/placeholder.svg') {
                   target.src = '/placeholder.svg';
                 }
               }}
@@ -197,7 +198,7 @@ export function NFTCard({
     >
       <div className="relative aspect-square overflow-hidden cursor-pointer" onClick={handleCardClick}>
         <img
-          src={image || '/placeholder.svg'}
+          src={image && image.trim() !== '' ? image : '/placeholder.svg'}
           alt={displayTitle}
           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
           onError={(e) => {

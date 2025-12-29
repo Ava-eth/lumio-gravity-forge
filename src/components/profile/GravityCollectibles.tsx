@@ -57,7 +57,11 @@ export function GravityCollectibles({ walletAddress, isOwnProfile }: GravityColl
   const pagination = indexerData?.pagination;
 
   // Filter out NFTs that are currently listed on the Open Marketplace
+  // Filter out listed NFTs and NFTs with empty/null images
   const unlistedNFTs = indexerNFTs.filter((nft) => {
+    // Skip NFTs with empty/null images
+    if (!nft.image_url || nft.image_url.trim() === '') return false;
+    
     return !userListings.some(
       (listing) =>
         listing.collection?.toLowerCase() === nft.collection_address?.toLowerCase() &&

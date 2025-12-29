@@ -19,8 +19,9 @@ import { LPBalanceDisplay } from '@/components/rewards/LPBalanceDisplay';
 import { GoldenTicketRaffle } from '@/components/rewards/GoldenTicketRaffle';
 import { LPCollectionsGrid } from '@/components/rewards/LPCollectionsGrid';
 import { LumioDollGame } from '@/components/rewards/LumioDollGame';
-import { RaffleSection } from '@/components/rewards/RaffleSection';
+import { RaffleSection as RaffleSectionComponent } from '@/components/rewards/RaffleSection';
 import { MysteryBoxSection } from '@/components/rewards/MysteryBoxSection';
+import { RewardSpotlight } from '@/components/rewards/RewardSpotlight';
 import { useToast } from '@/hooks/use-toast';
 
 // Icon mapping for dynamic icons
@@ -83,6 +84,27 @@ export default function Rewards() {
   const activeSection = useMemo(() => {
     return sections?.find(s => s.slug === activeSlug) || sections?.[0];
   }, [sections, activeSlug]);
+  
+  // Find featured reward for spotlight
+  const featuredReward = useMemo(() => {
+    if (!sections) return null;
+    for (const section of sections) {
+      const featured = section.cards?.find(card => (card as any).is_featured);
+      if (featured) {
+        return {
+          title: featured.title,
+          description: featured.description,
+          reward_amount: featured.lp_amount,
+          icon: featured.icon,
+          gradient_from: (featured as any).gradient_from,
+          gradient_to: (featured as any).gradient_to,
+          is_featured: (featured as any).is_featured,
+        };
+      }
+    }
+    return null;
+  }, [sections]);
+  
   const handleSectionChange = (slug: string) => {
     setSearchParams({
       section: slug
@@ -108,6 +130,22 @@ export default function Rewards() {
             Claim your rewards, play games, and earn LP tokens
           </p>
         </div>
+
+        {/* Featured Reward Spotlight */}
+        {featuredReward && (
+          <div className="mb-8">
+            <RewardSpotlight 
+              reward={featuredReward}
+              onClaim={() => {
+                // Handle claim logic
+                toast({
+                  title: "Feature coming soon",
+                  description: "Direct claim from spotlight will be available soon!",
+                });
+              }}
+            />
+          </div>
+        )}
 
         <div className="flex flex-col lg:flex-row gap-6">
           {/* Sidebar */}
@@ -182,7 +220,7 @@ function SectionContent({
     return <MysteryBoxSection walletAddress={walletAddress} />;
   }
   if (section.slug === 'raffle') {
-    return <RaffleSection walletAddress={walletAddress} />;
+    return <RaffleSectionComponent walletAddress={walletAddress} />;
   }
   if (section.slug === 'lp-mint') {
     return <LPMintSection />;
@@ -522,15 +560,20 @@ function RewardCardComponent({
   const canClaim = !isOnCooldown && requirementMet && !claimReward.isPending && !nftLoading && !roleLoading && !isVerifyingRole;
   const isLoading = nftLoading || roleLoading || isVerifyingRole || claimReward.isPending;
   
-  return <Card className={cn("relative overflow-hidden transition-all hover:border-lumio-primary/30 flex flex-col", !requirementMet && "opacity-60")}>
-      {card.image_url && <div className="h-24 bg-gradient-to-r from-lumio-primary/20 to-lumio-secondary/20 flex items-center justify-center">
+  return <Card className={cn(
+    "relative overflow-hidden transition-all flex flex-col rounded-3xl",
+    "hover:scale-[1.02] hover:shadow-xl hover:border-lumio-primary/40",
+    "animate-card-breathe",
+    !requirementMet && "opacity-60"
+  )}>
+      {card.image_url && <div className="h-24 bg-gradient-to-r from-lumio-primary/20 to-lumio-secondary/20 flex items-center justify-center rounded-t-3xl">
           <img src={card.image_url} alt={card.title} className="h-16 w-16 object-contain" />
         </div>}
       
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between">
           <CardTitle className="text-lg">{card.title}</CardTitle>
-          <Badge className="bg-lumio-primary/20 text-lumio-primary font-bold">
+          <Badge className="bg-lumio-primary/20 text-lumio-primary font-bold rounded-2xl">
             +{card.lp_amount} LP
           </Badge>
         </div>
@@ -539,10 +582,10 @@ function RewardCardComponent({
       
       <CardContent className="flex flex-col flex-1 space-y-3">
         <div className="flex flex-wrap gap-2">
-          <Badge variant="outline" className="text-xs">
+          <Badge variant="outline" className="text-xs rounded-2xl">
             {getIntervalLabel()}
           </Badge>
-          {getRequirementLabel() && <Badge variant="secondary" className="text-xs">
+          {getRequirementLabel() && <Badge variant="secondary" className="text-xs rounded-2xl">
               {getRequirementLabel()}
             </Badge>}
         </div>
@@ -554,7 +597,7 @@ function RewardCardComponent({
           </div>}
 
         {/* Requirement status */}
-        {requirementReason && <Alert className={cn("py-2", requirementMet ? "border-green-500/30 bg-green-500/10" : "border-lumio-primary/20")}>
+        {requirementReason && <Alert className={cn("py-2 rounded-2xl", requirementMet ? "border-green-500/30 bg-green-500/10" : "border-lumio-primary/20")}>
             {requirementMet ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Lock className="h-4 w-4" />}
             <AlertDescription className={cn("text-xs", requirementMet && "text-green-400")}>
               {requirementReason}
@@ -576,7 +619,10 @@ function RewardCardComponent({
         {/* Spacer to push button to bottom */}
         <div className="flex-1" />
 
-        <Button className={cn("w-full mt-auto pt-4", canClaim && "bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90")} onClick={handleClaim} disabled={!canClaim}>
+        <Button className={cn(
+          "w-full mt-auto pt-4 rounded-2xl",
+          canClaim && "bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90"
+        )} onClick={handleClaim} disabled={!canClaim}>
           {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : isOnCooldown ? <CheckCircle2 className="w-4 h-4 mr-2" /> : !requirementMet ? <Lock className="w-4 h-4 mr-2" /> : null}
           {isVerifyingRole ? 'Verifying Role...' : claimReward.isPending ? 'Claiming...' : nftLoading ? 'Checking NFT...' : roleLoading ? 'Checking Role...' : isOnCooldown ? 'Claimed' : card.button_text || 'Claim'}
         </Button>

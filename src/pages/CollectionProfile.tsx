@@ -283,7 +283,11 @@ const CollectionProfile = () => {
 
   // Filter and sort NFTs
   const filteredNFTs = useMemo(() => {
+    // First filter: Remove NFTs with empty/null images to prevent white cards
     let nfts = collectionNFTs.filter((nft) => {
+      // Skip NFTs with empty/null images
+      if (!nft.image_url || nft.image_url.trim() === '') return false;
+      
       if (filterMode === "listed") return nft.hasActiveListing;
       if (filterMode === "unlisted") return !nft.hasActiveListing;
       return true;

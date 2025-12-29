@@ -39,7 +39,7 @@ import { useExternalNFTMarketplaceListing } from "@/hooks/useExternalMarketplace
 import { extractRarityData } from "@/lib/rarity-utils";
 import { useIndexerNFT } from "@/hooks/useIndexerNFT";
 
-const DEBUG = import.meta.env.DEV && false;
+const DEBUG = import.meta.env.DEV && true; // Enable debugging temporarily
 
 const NFT_COLLECTION_ABI = [
   {
@@ -342,10 +342,20 @@ export default function NFTProfile() {
 
     // ⚡ FAST PATH: Use Indexer API data if available (external collections only)
     if (indexerNFT && !isLumioCollection) {
+      // Validate image URL - resolveUrl returns null if invalid
+      const imageUrl = indexerNFT.image_url;
+      const validImage = imageUrl && typeof imageUrl === 'string' && imageUrl.trim() !== '';
+      
+      DEBUG && console.log('📸 Indexer NFT image_url:', {
+        raw: indexerNFT.image_url,
+        isValid: validImage,
+        willUse: validImage ? imageUrl : '/placeholder.svg'
+      });
+      
       setMetadata({
         name: indexerNFT.name || `Token #${tokenId}`,
         description: indexerNFT.description || '',
-        image: indexerNFT.image_url || '',
+        image: validImage ? imageUrl : '/placeholder.svg',
         attributes: indexerNFT.attributes || [],
       });
       
@@ -452,7 +462,7 @@ export default function NFTProfile() {
           setMetadata({
             name: typedDbMetadata.name || `Token #${tokenId}`,
             description: typedDbMetadata.description || '',
-            image: typedDbMetadata.image_url || '',
+            image: typedDbMetadata.image_url && typedDbMetadata.image_url.trim() !== '' ? typedDbMetadata.image_url : '/placeholder.svg',
             attributes: Array.isArray(parsedAttributes) ? parsedAttributes : [],
           });
 
@@ -724,11 +734,14 @@ export default function NFTProfile() {
               <CardContent className="p-0">
                 <div className="relative aspect-square bg-gradient-to-br from-primary/20 to-primary/5">
                   <img
-                    src={metadata.image}
+                    src={metadata.image || '/placeholder.svg'}
                     alt={metadata.name}
                     className="w-full h-full object-cover"
                     onError={(e) => {
-                      (e.target as HTMLImageElement).style.display = "none";
+                      const target = e.target as HTMLImageElement;
+                      if (target.src !== window.location.origin + '/placeholder.svg' && target.src !== '/placeholder.svg') {
+                        target.src = '/placeholder.svg';
+                      }
                     }}
                   />
                 </div>
