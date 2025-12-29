@@ -615,14 +615,6 @@ function RewardCardComponent({
             <span>Next claim in {timeLeft}</span>
           </div>}
 
-        {/* Eligibility result after checking */}
-        {hasCheckedEligibility && eligibilityResult && !isLoading && <Alert className={cn("py-2 rounded-2xl flex items-center gap-2", eligibilityResult.eligible ? "border-green-500/30 bg-green-500/10" : "border-destructive/30 bg-destructive/10")}>
-            {eligibilityResult.eligible ? <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" /> : <AlertCircle className="h-4 w-4 text-destructive shrink-0" />}
-            <AlertDescription className={cn("text-xs", eligibilityResult.eligible ? "text-green-400" : "text-destructive")}>
-              {eligibilityResult.eligible ? 'You are eligible to claim!' : eligibilityResult.reason || 'Not eligible'}
-            </AlertDescription>
-          </Alert>}
-
         {/* Spacer to push button to bottom */}
         <div className="flex-1" />
 
