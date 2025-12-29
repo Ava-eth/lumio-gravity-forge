@@ -97,10 +97,15 @@ export function Navbar() {
                 Collections
                 <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
               </Button>
-              {/* Gradient Create Text for tablets/desktop when connected and verified */}
-              {isConnected && user?.is_verified_creator && <button onClick={() => navigate(`/profile/${user?.wallet_address}`)} className="hidden md:inline bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent font-semibold hover:opacity-none transition-opacity cursor-pointer">
-                  +Create
-                </button>}
+              
+              {/* Rewards Gift Box - Always visible */}
+              <button 
+                onClick={() => navigate("/rewards")} 
+                className="hidden md:flex items-center justify-center w-10 h-10 rounded-lg hover:scale-110 transition-transform duration-300 cursor-pointer"
+                title="Rewards"
+              >
+                <span className="text-4xl">🎁</span>
+              </button>
             </div>
           </div>
 
