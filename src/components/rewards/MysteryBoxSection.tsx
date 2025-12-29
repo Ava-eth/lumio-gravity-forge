@@ -162,11 +162,15 @@ function MysteryBoxCard({
       <CardContent className="space-y-4">
         {/* Box Image */}
         <div className="aspect-square rounded-lg overflow-hidden bg-gradient-to-br from-lumio-primary/20 to-transparent flex items-center justify-center">
-          <img
-            src={box.box_image_url}
-            alt={box.name}
-            className="w-full h-full object-contain"
-          />
+          {box.image_url ? (
+            <img
+              src={box.image_url}
+              alt={box.name}
+              className="w-full h-full object-contain"
+            />
+          ) : (
+            <Package className="w-16 h-16 text-lumio-primary/50" />
+          )}
         </div>
 
         <div className="space-y-2">
@@ -266,12 +270,14 @@ function UserMysteryBoxCard({
               alt="Revealed item"
               className="w-full h-full object-contain"
             />
-          ) : (
+          ) : (purchase.mystery_boxes as any)?.box_image_url ? (
             <img
-              src={purchase.mystery_boxes?.box_image_url}
+              src={(purchase.mystery_boxes as any).box_image_url}
               alt="Mystery box"
               className="w-full h-full object-contain"
             />
+          ) : (
+            <Package className="w-16 h-16 text-lumio-primary/50" />
           )}
         </div>
 
@@ -400,12 +406,14 @@ function BoxOpeningDialog({
                     className="w-full h-full object-contain animate-in zoom-in duration-500"
                   />
                 </div>
-              ) : (
+              ) : (purchase.mystery_boxes as any)?.box_image_url ? (
                 <img
-                  src={purchase.mystery_boxes?.box_image_url}
+                  src={(purchase.mystery_boxes as any).box_image_url}
                   alt="Mystery box"
                   className="w-full h-full object-contain"
                 />
+              ) : (
+                <Package className="w-16 h-16 text-lumio-primary/50" />
               )}
             </div>
 

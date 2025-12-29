@@ -38,9 +38,12 @@ export function RaffleSection({ walletAddress }: RaffleSectionProps) {
     }
 
     try {
+      // First, get the user's ticket count from the blockchain/NFT count
+      // For now, we'll just refresh without explicit count - the RPC will fetch it
       const result = await syncTickets.mutateAsync({
         raffleId: raffle.id,
         walletAddress,
+        ticketCount: userEntry?.ticket_count || 0,
       });
 
       if (result.success) {
@@ -354,7 +357,7 @@ export function RaffleSection({ walletAddress }: RaffleSectionProps) {
                   </div>
                   <div className="text-right">
                     <div className="text-sm font-semibold">
-                      {winner.ticket_count} / {winner.total_entries} tickets
+                      {winner.ticket_count ?? 0} tickets
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {new Date(winner.won_at).toLocaleDateString()}

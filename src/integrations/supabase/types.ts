@@ -1984,15 +1984,19 @@ export type Database = {
       }
       reward_cards: {
         Row: {
+          banner_image_url: string | null
           button_text: string
           created_at: string | null
           description: string | null
           display_order: number
+          gradient_from: string | null
+          gradient_to: string | null
           id: string
           image_url: string | null
           interval_type: string
           interval_value: number
           is_active: boolean
+          is_featured: boolean
           lp_amount: number
           requirement_type: string
           requirement_value: Json | null
@@ -2003,15 +2007,19 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          banner_image_url?: string | null
           button_text?: string
           created_at?: string | null
           description?: string | null
           display_order?: number
+          gradient_from?: string | null
+          gradient_to?: string | null
           id?: string
           image_url?: string | null
           interval_type?: string
           interval_value?: number
           is_active?: boolean
+          is_featured?: boolean
           lp_amount?: number
           requirement_type?: string
           requirement_value?: Json | null
@@ -2022,15 +2030,19 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          banner_image_url?: string | null
           button_text?: string
           created_at?: string | null
           description?: string | null
           display_order?: number
+          gradient_from?: string | null
+          gradient_to?: string | null
           id?: string
           image_url?: string | null
           interval_type?: string
           interval_value?: number
           is_active?: boolean
+          is_featured?: boolean
           lp_amount?: number
           requirement_type?: string
           requirement_value?: Json | null
@@ -3222,6 +3234,7 @@ export type Database = {
           total_volume: number
         }[]
       }
+      get_featured_reward: { Args: never; Returns: Json }
       get_followed_creators_content: {
         Args: { user_wallet: string }
         Returns: {
@@ -3712,6 +3725,7 @@ export type Database = {
           wallet_address: string
         }[]
       }
+      trigger_nft_mint_indexer: { Args: never; Returns: Json }
       update_nft_commission: {
         Args: {
           p_collection_address: string

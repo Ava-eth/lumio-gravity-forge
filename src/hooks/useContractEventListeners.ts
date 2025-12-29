@@ -428,6 +428,7 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
 export function useCollectionEventListener(collectionAddress: string | undefined) {
   const publicClient = usePublicClient();
   const activityRecorder = useActivityRecorder();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (!publicClient || !collectionAddress) return;
@@ -490,8 +491,9 @@ export function useCollectionEventListener(collectionAddress: string | undefined
     // Listen to Transfer events (for tracking ownership changes)
     const unwatchTransfer = publicClient.watchContractEvent({
       address: collectionAddress as `0x${string}`,
-      event: parseAbiItem('event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)'),
-      onLogs: (logs) => {
+      abi: NFT_COLLECTION_ABI,
+      eventName: 'Transfer',
+      onLogs: (logs: any) => {
         logs.forEach((log: any) => {
           const { from, to, tokenId } = log.args;
           
