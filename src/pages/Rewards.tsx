@@ -84,7 +84,7 @@ export default function Rewards() {
   const activeSection = useMemo(() => {
     return sections?.find(s => s.slug === activeSlug) || sections?.[0];
   }, [sections, activeSlug]);
-  
+
   // Find featured reward for spotlight
   const featuredReward = useMemo(() => {
     if (!sections) return null;
@@ -101,53 +101,48 @@ export default function Rewards() {
           banner_image_url: (featured as any).banner_image_url,
           is_featured: (featured as any).is_featured,
           requirement_type: featured.requirement_type,
-          requirement_value: featured.requirement_value,
+          requirement_value: featured.requirement_value
         };
       }
     }
     return null;
   }, [sections]);
-  
   const claimReward = useClaimReward();
-  
   const handleSpotlightClaim = async () => {
     if (!featuredReward?.id || !address) {
       toast({
         title: "Connection Required",
         description: "Please connect your wallet to claim rewards.",
-        variant: "destructive",
+        variant: "destructive"
       });
       return;
     }
-    
     try {
       const result = await claimReward.mutateAsync({
         cardId: featuredReward.id,
         walletAddress: address,
-        discordId: user?.discord_id,
+        discordId: user?.discord_id
       });
-      
       if (result.success) {
         toast({
           title: "Reward Claimed!",
-          description: `You received ${result.lp_awarded} LP tokens!`,
+          description: `You received ${result.lp_awarded} LP tokens!`
         });
       } else {
         toast({
           title: "Claim Failed",
           description: result.reason || "Unable to claim reward",
-          variant: "destructive",
+          variant: "destructive"
         });
       }
     } catch (error: any) {
       toast({
         title: "Error",
         description: error.message || "Failed to claim reward",
-        variant: "destructive",
+        variant: "destructive"
       });
     }
   };
-  
   const handleSectionChange = (slug: string) => {
     setSearchParams({
       section: slug
@@ -175,15 +170,9 @@ export default function Rewards() {
         </div>
 
         {/* Featured Reward Spotlight */}
-        {featuredReward && (
-          <div className="mb-8">
-            <RewardSpotlight 
-              reward={featuredReward}
-              onClaim={handleSpotlightClaim}
-              isLoading={claimReward.isPending}
-            />
-          </div>
-        )}
+        {featuredReward && <div className="mb-8">
+            <RewardSpotlight reward={featuredReward} onClaim={handleSpotlightClaim} isLoading={claimReward.isPending} />
+          </div>}
 
         <div className="flex flex-col lg:flex-row gap-6">
           {/* Sidebar */}
@@ -267,13 +256,8 @@ function SectionContent({
   // Default: render cards grid
   return <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold mb-2 flex items-center gap-3">
-          {ICON_MAP[section.icon] || <Gift className="w-8 h-8" />}
-          <span className="bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
-            {section.title}
-          </span>
-        </h1>
-        {section.description && <p className="text-muted-foreground">{section.description}</p>}
+        
+        {section.description}
       </div>
 
       {!isConnected ? <Alert>
@@ -460,15 +444,10 @@ function RewardCardComponent({
       try {
         const roleId = card.requirement_value?.role_id;
         const roleName = card.requirement_value?.role_name || 'required role';
-        
         if (roleId) {
           const roleCheckResult = await checkWalletHasRole(walletAddress, roleId);
           if (!roleCheckResult.hasRole) {
-            const reason = roleCheckResult.reason === 'not_linked' 
-              ? 'Please link your Discord account first'
-              : roleCheckResult.reason === 'not_in_server'
-              ? 'You must be a member of the LUMIO Discord server'
-              : `You don't have the ${roleName} Discord role`;
+            const reason = roleCheckResult.reason === 'not_linked' ? 'Please link your Discord account first' : roleCheckResult.reason === 'not_in_server' ? 'You must be a member of the LUMIO Discord server' : `You don't have the ${roleName} Discord role`;
             toast({
               title: 'Role Verification Failed',
               description: reason,
@@ -489,7 +468,6 @@ function RewardCardComponent({
       }
       setIsVerifyingRole(false);
     }
-
     try {
       // Step 1: Record claim in Supabase
       const result = await claimReward.mutateAsync({
@@ -497,7 +475,6 @@ function RewardCardComponent({
         walletAddress,
         discordId
       });
-      
       if (result.success && result.claim_id) {
         // Step 2: Award LP via Bot API (with idempotency)
         try {
@@ -507,9 +484,8 @@ function RewardCardComponent({
             reward_type: 'reward_claim',
             reward_card_id: card.id,
             reward_card_title: card.title,
-            claim_id: result.claim_id,
+            claim_id: result.claim_id
           });
-          
           if (lpResult.success) {
             toast({
               title: '🎉 Reward Claimed!',
@@ -597,14 +573,7 @@ function RewardCardComponent({
   };
   const canClaim = !isOnCooldown && requirementMet && !claimReward.isPending && !nftLoading && !roleLoading && !isVerifyingRole;
   const isLoading = nftLoading || roleLoading || isVerifyingRole || claimReward.isPending;
-  
-  return <Card className={cn(
-    "group relative overflow-hidden transition-all duration-300 flex flex-col rounded-2xl border-2",
-    "hover:scale-105 hover:shadow-2xl hover:shadow-lumio-primary/30 hover:border-lumio-primary/60 hover:-translate-y-2",
-    "bg-gradient-to-br from-card via-card to-card/80 backdrop-blur-sm",
-    requirementMet ? "border-border/50" : "border-border/30 opacity-70 hover:opacity-85",
-    "cursor-pointer"
-  )}>
+  return <Card className={cn("group relative overflow-hidden transition-all duration-300 flex flex-col rounded-2xl border-2", "hover:scale-105 hover:shadow-2xl hover:shadow-lumio-primary/30 hover:border-lumio-primary/60 hover:-translate-y-2", "bg-gradient-to-br from-card via-card to-card/80 backdrop-blur-sm", requirementMet ? "border-border/50" : "border-border/30 opacity-70 hover:opacity-85", "cursor-pointer")}>
       {/* Animated background gradient on hover */}
       <div className="absolute inset-0 bg-gradient-to-br from-lumio-primary/0 to-lumio-secondary/0 group-hover:from-lumio-primary/10 group-hover:to-lumio-secondary/10 transition-all duration-500 pointer-events-none" />
       
@@ -671,22 +640,9 @@ function RewardCardComponent({
         {/* Spacer to push button to bottom */}
         <div className="flex-1" />
 
-        <Button className={cn(
-          "relative w-full mt-auto rounded-xl font-bold text-base py-6 overflow-hidden group/btn",
-          canClaim ? [
-            "bg-gradient-to-r from-lumio-primary via-lumio-secondary to-lumio-primary bg-[length:200%_100%]",
-            "hover:bg-right-center transition-all duration-500",
-            "shadow-lg shadow-lumio-primary/30 hover:shadow-xl hover:shadow-lumio-primary/50",
-            "hover:scale-[1.02] active:scale-[0.98]"
-          ] : [
-            "bg-muted/50 text-muted-foreground",
-            "cursor-not-allowed"
-          ]
-        )} onClick={handleClaim} disabled={!canClaim}>
+        <Button className={cn("relative w-full mt-auto rounded-xl font-bold text-base py-6 overflow-hidden group/btn", canClaim ? ["bg-gradient-to-r from-lumio-primary via-lumio-secondary to-lumio-primary bg-[length:200%_100%]", "hover:bg-right-center transition-all duration-500", "shadow-lg shadow-lumio-primary/30 hover:shadow-xl hover:shadow-lumio-primary/50", "hover:scale-[1.02] active:scale-[0.98]"] : ["bg-muted/50 text-muted-foreground", "cursor-not-allowed"])} onClick={handleClaim} disabled={!canClaim}>
           {/* Animated shine effect */}
-          {canClaim && (
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover/btn:translate-x-full transition-transform duration-1000" />
-          )}
+          {canClaim && <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover/btn:translate-x-full transition-transform duration-1000" />}
           
           <span className="relative flex items-center justify-center gap-2">
             {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : isOnCooldown ? <CheckCircle2 className="w-5 h-5" /> : !requirementMet ? <Lock className="w-5 h-5" /> : <Sparkles className="w-5 h-5" />}
