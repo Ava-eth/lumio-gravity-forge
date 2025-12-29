@@ -2133,7 +2133,7 @@ export type Database = {
           {
             foreignKeyName: "reward_claims_card_id_fkey"
             columns: ["card_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "reward_cards"
             referencedColumns: ["id"]
           },
