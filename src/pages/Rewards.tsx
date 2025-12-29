@@ -95,7 +95,6 @@ export default function Rewards() {
           title: featured.title,
           description: featured.description,
           reward_amount: featured.lp_amount,
-          icon: featured.icon,
           gradient_from: (featured as any).gradient_from,
           gradient_to: (featured as any).gradient_to,
           is_featured: (featured as any).is_featured,
@@ -561,26 +560,40 @@ function RewardCardComponent({
   const isLoading = nftLoading || roleLoading || isVerifyingRole || claimReward.isPending;
   
   return <Card className={cn(
-    "relative overflow-hidden transition-all flex flex-col rounded-3xl",
-    "hover:scale-[1.02] hover:shadow-xl hover:border-lumio-primary/40",
-    "animate-card-breathe",
-    !requirementMet && "opacity-60"
+    "group relative overflow-hidden transition-all duration-300 flex flex-col rounded-2xl border-2",
+    "hover:scale-105 hover:shadow-2xl hover:shadow-lumio-primary/30 hover:border-lumio-primary/60 hover:-translate-y-2",
+    "bg-gradient-to-br from-card via-card to-card/80 backdrop-blur-sm",
+    requirementMet ? "border-border/50" : "border-border/30 opacity-70 hover:opacity-85",
+    "cursor-pointer"
   )}>
-      {card.image_url && <div className="h-24 bg-gradient-to-r from-lumio-primary/20 to-lumio-secondary/20 flex items-center justify-center rounded-t-3xl">
-          <img src={card.image_url} alt={card.title} className="h-16 w-16 object-contain" />
+      {/* Animated background gradient on hover */}
+      <div className="absolute inset-0 bg-gradient-to-br from-lumio-primary/0 to-lumio-secondary/0 group-hover:from-lumio-primary/10 group-hover:to-lumio-secondary/10 transition-all duration-500 pointer-events-none" />
+      
+      {/* Shine effect on hover */}
+      <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
+      </div>
+      
+      {card.image_url && <div className="relative h-32 bg-gradient-to-br from-lumio-primary/20 via-lumio-primary/10 to-lumio-secondary/20 flex items-center justify-center overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-t from-card/50 to-transparent" />
+          <img src={card.image_url} alt={card.title} className="relative z-10 h-20 w-20 object-contain group-hover:scale-110 transition-transform duration-300" />
         </div>}
       
-      <CardHeader className="pb-2">
-        <div className="flex items-start justify-between">
-          <CardTitle className="text-lg">{card.title}</CardTitle>
-          <Badge className="bg-lumio-primary/20 text-lumio-primary font-bold rounded-2xl">
+      <CardHeader className="relative pb-3 pt-4">
+        <div className="flex items-start justify-between gap-3 mb-2">
+          <CardTitle className="text-xl font-bold text-foreground group-hover:text-lumio-primary transition-colors">
+            {card.title}
+          </CardTitle>
+          <Badge className="bg-gradient-to-r from-lumio-primary to-lumio-secondary text-white font-bold px-3 py-1 rounded-full shadow-lg">
             +{card.lp_amount} LP
           </Badge>
         </div>
-        {card.description && <CardDescription className="text-sm">{card.description}</CardDescription>}
+        {card.description && <CardDescription className="text-sm leading-relaxed text-muted-foreground/90">
+          {card.description}
+        </CardDescription>}
       </CardHeader>
       
-      <CardContent className="flex flex-col flex-1 space-y-3">
+      <CardContent className="relative flex flex-col flex-1 space-y-4 pb-5">
         <div className="flex flex-wrap gap-2">
           <Badge variant="outline" className="text-xs rounded-2xl">
             {getIntervalLabel()}
@@ -620,11 +633,26 @@ function RewardCardComponent({
         <div className="flex-1" />
 
         <Button className={cn(
-          "w-full mt-auto pt-4 rounded-2xl",
-          canClaim && "bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90"
+          "relative w-full mt-auto rounded-xl font-bold text-base py-6 overflow-hidden group/btn",
+          canClaim ? [
+            "bg-gradient-to-r from-lumio-primary via-lumio-secondary to-lumio-primary bg-[length:200%_100%]",
+            "hover:bg-right-center transition-all duration-500",
+            "shadow-lg shadow-lumio-primary/30 hover:shadow-xl hover:shadow-lumio-primary/50",
+            "hover:scale-[1.02] active:scale-[0.98]"
+          ] : [
+            "bg-muted/50 text-muted-foreground",
+            "cursor-not-allowed"
+          ]
         )} onClick={handleClaim} disabled={!canClaim}>
-          {isLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : isOnCooldown ? <CheckCircle2 className="w-4 h-4 mr-2" /> : !requirementMet ? <Lock className="w-4 h-4 mr-2" /> : null}
-          {isVerifyingRole ? 'Verifying Role...' : claimReward.isPending ? 'Claiming...' : nftLoading ? 'Checking NFT...' : roleLoading ? 'Checking Role...' : isOnCooldown ? 'Claimed' : card.button_text || 'Claim'}
+          {/* Animated shine effect */}
+          {canClaim && (
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover/btn:translate-x-full transition-transform duration-1000" />
+          )}
+          
+          <span className="relative flex items-center justify-center gap-2">
+            {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : isOnCooldown ? <CheckCircle2 className="w-5 h-5" /> : !requirementMet ? <Lock className="w-5 h-5" /> : <Sparkles className="w-5 h-5" />}
+            {isVerifyingRole ? 'Verifying Role...' : claimReward.isPending ? 'Claiming...' : nftLoading ? 'Checking NFT...' : roleLoading ? 'Checking Role...' : isOnCooldown ? 'Already Claimed' : card.button_text || 'Claim Reward'}
+          </span>
         </Button>
       </CardContent>
     </Card>;

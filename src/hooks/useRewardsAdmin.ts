@@ -37,6 +37,9 @@ export interface CreateCardParams {
   requirement_value?: Record<string, any>;
   button_text?: string;
   display_order?: number;
+  is_featured?: boolean;
+  gradient_from?: string;
+  gradient_to?: string;
 }
 
 export interface UpdateCardParams {
@@ -51,6 +54,9 @@ export interface UpdateCardParams {
   button_text?: string;
   display_order?: number;
   is_active?: boolean;
+  is_featured?: boolean;
+  gradient_from?: string;
+  gradient_to?: string;
 }
 
 export interface LumioDollLayer {

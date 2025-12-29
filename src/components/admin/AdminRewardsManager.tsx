@@ -853,6 +853,9 @@ function CardDialog({
     requirement_value: {},
     button_text: 'Claim',
     display_order: 0,
+    is_featured: false,
+    gradient_from: '#F97316',
+    gradient_to: '#FB923C',
   });
 
   // Reset form when dialog opens/closes or card changes
@@ -870,6 +873,9 @@ function CardDialog({
         requirement_value: card.requirement_value || {},
         button_text: card.button_text,
         display_order: card.display_order,
+        is_featured: (card as any).is_featured || false,
+        gradient_from: (card as any).gradient_from || '#F97316',
+        gradient_to: (card as any).gradient_to || '#FB923C',
       });
     } else {
       setFormData({
@@ -884,6 +890,9 @@ function CardDialog({
         requirement_value: {},
         button_text: 'Claim',
         display_order: 0,
+        is_featured: false,
+        gradient_from: '#F97316',
+        gradient_to: '#FB923C',
       });
     }
   }, [card, sectionId, open]);
@@ -1077,6 +1086,57 @@ function CardDialog({
                 onChange={(e) => setFormData({ ...formData, display_order: parseInt(e.target.value) || 0 })}
               />
             </div>
+          </div>
+
+          {/* Featured Spotlight Section */}
+          <div className="p-4 border-2 border-lumio-primary/20 rounded-lg bg-lumio-primary/5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <Label className="text-base font-semibold">Featured Spotlight</Label>
+                <p className="text-sm text-muted-foreground">Display this reward in the homepage spotlight</p>
+              </div>
+              <Switch
+                checked={formData.is_featured || false}
+                onCheckedChange={(checked) => setFormData({ ...formData, is_featured: checked })}
+              />
+            </div>
+            
+            {formData.is_featured && (
+              <div className="grid grid-cols-2 gap-4 pt-2">
+                <div className="space-y-2">
+                  <Label>Gradient From</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      type="color"
+                      value={formData.gradient_from}
+                      onChange={(e) => setFormData({ ...formData, gradient_from: e.target.value })}
+                      className="w-16 h-10 p-1"
+                    />
+                    <Input
+                      value={formData.gradient_from}
+                      onChange={(e) => setFormData({ ...formData, gradient_from: e.target.value })}
+                      placeholder="#F97316"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Gradient To</Label>
+                  <div className="flex gap-2">
+                    <Input
+                      type="color"
+                      value={formData.gradient_to}
+                      onChange={(e) => setFormData({ ...formData, gradient_to: e.target.value })}
+                      className="w-16 h-10 p-1"
+                    />
+                    <Input
+                      value={formData.gradient_to}
+                      onChange={(e) => setFormData({ ...formData, gradient_to: e.target.value })}
+                      placeholder="#FB923C"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

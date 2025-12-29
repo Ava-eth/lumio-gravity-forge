@@ -22,14 +22,16 @@ export function RewardSpotlight({ reward, onClaim }: RewardSpotlightProps) {
   const gradientTo = reward.gradient_to || '#FB923C';
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/10 via-background to-background backdrop-blur-sm animate-fade-in">
-      {/* Animated gradient background */}
+    <div className="group relative overflow-hidden rounded-3xl border-2 border-lumio-primary/30 shadow-2xl shadow-lumio-primary/20 hover:shadow-lumio-primary/40 transition-all duration-500 hover:scale-[1.02]">
+      {/* Multi-layer animated background */}
+      <div className="absolute inset-0 bg-gradient-to-br from-lumio-primary/20 via-background to-lumio-secondary/20" />
       <div 
-        className="absolute inset-0 opacity-20 animate-pulse"
+        className="absolute inset-0 opacity-30 animate-pulse"
         style={{
           background: `linear-gradient(135deg, ${gradientFrom}, ${gradientTo})`,
         }}
       />
+      <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-transparent" />
       
       {/* Floating particles */}
       <div className="absolute inset-0 overflow-hidden">
@@ -47,29 +49,31 @@ export function RewardSpotlight({ reward, onClaim }: RewardSpotlightProps) {
       </div>
 
       {/* Content */}
-      <div className="relative z-10 p-8">
-        <div className="flex items-start justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <div className="p-4 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 border border-primary/30 animate-wiggle">
-              <Trophy className="w-8 h-8 text-primary" />
+      <div className="relative z-10 p-10">
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6 mb-6">
+          <div className="flex items-start gap-4">
+            <div className="relative p-5 rounded-3xl bg-gradient-to-br from-lumio-primary/30 to-lumio-secondary/30 border-2 border-lumio-primary/50 shadow-xl group-hover:scale-110 group-hover:rotate-12 transition-all duration-500">
+              <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-lumio-primary to-lumio-secondary opacity-0 group-hover:opacity-20 blur-xl transition-opacity duration-500" />
+              <Trophy className="w-10 h-10 text-lumio-primary relative z-10" />
             </div>
             <div>
               <Badge 
-                variant="outline" 
-                className="mb-2 border-primary/30 bg-primary/10 text-primary"
+                className="mb-3 px-4 py-1.5 bg-gradient-to-r from-lumio-primary/20 to-lumio-secondary/20 border-2 border-lumio-primary/40 text-lumio-primary font-semibold text-sm rounded-full shadow-lg"
               >
-                <Sparkles className="w-3 h-3 mr-1" />
+                <Sparkles className="w-4 h-4 mr-1.5" />
                 Featured Reward
               </Badge>
-              <h2 className="text-3xl font-bold text-foreground">{reward.title}</h2>
+              <h2 className="text-4xl font-extrabold text-foreground leading-tight mb-1">{reward.title}</h2>
             </div>
           </div>
           
-          <div className="text-right animate-pulse-scale">
-            <div className="text-4xl font-bold bg-gradient-to-r from-primary to-orange-400 bg-clip-text text-transparent">
-              {reward.reward_amount}
+          <div className="text-right md:text-right animate-pulse-scale">
+            <div className="inline-flex flex-col items-end p-6 rounded-2xl bg-gradient-to-br from-lumio-primary/20 to-lumio-secondary/20 border-2 border-lumio-primary/40 shadow-xl">
+              <div className="text-5xl font-black bg-gradient-to-r from-lumio-primary via-orange-400 to-lumio-secondary bg-clip-text text-transparent">
+                {reward.reward_amount}
+              </div>
+              <div className="text-base font-semibold text-muted-foreground mt-1">LP Tokens</div>
             </div>
-            <div className="text-sm text-muted-foreground">LP Tokens</div>
           </div>
         </div>
 
@@ -89,15 +93,17 @@ export function RewardSpotlight({ reward, onClaim }: RewardSpotlightProps) {
             onClick={onClaim}
             size="lg"
             className={cn(
-              "rounded-2xl px-8 py-6 text-lg font-semibold",
-              "bg-gradient-to-r from-primary to-orange-500",
-              "hover:from-primary/90 hover:to-orange-500/90",
-              "shadow-lg shadow-primary/25",
-              "transition-all duration-300",
-              "hover:scale-105 hover:shadow-xl hover:shadow-primary/40"
+              "group/btn relative overflow-hidden rounded-2xl px-10 py-7 text-xl font-bold",
+              "bg-gradient-to-r from-lumio-primary via-orange-500 to-lumio-secondary bg-[length:200%_100%]",
+              "hover:bg-right-center",
+              "shadow-2xl shadow-lumio-primary/40",
+              "transition-all duration-500",
+              "hover:scale-110 hover:shadow-2xl hover:shadow-lumio-primary/60",
+              "active:scale-105"
             )}
             style={{
-              background: `linear-gradient(135deg, ${gradientFrom}, ${gradientTo})`,
+              background: `linear-gradient(135deg, ${gradientFrom}, ${gradientFrom}, ${gradientTo})`,
+              backgroundSize: '200% 100%',
             }}
           >
             <Sparkles className="w-5 h-5 mr-2" />
