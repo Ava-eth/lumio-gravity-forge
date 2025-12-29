@@ -21,6 +21,7 @@ import { NetworkSwitcher } from "@/components/ui/network-switcher";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import logo from "@/assets/logo.png";
 import creatorBadgeIcon from "@/assets/creator-badge-icon.png";
+import rewardBox from "@/assets/reward-box.png";
 export function Navbar() {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -99,12 +100,13 @@ export function Navbar() {
               </Button>
               
               {/* Rewards Gift Box - Always visible */}
-              <button 
-                onClick={() => navigate("/rewards")} 
-                className="hidden md:flex items-center justify-center w-10 h-10 rounded-lg hover:scale-110 transition-transform duration-300 cursor-pointer"
+              <button
+                onClick={() => navigate("/rewards")}
+                className="hidden md:flex items-center justify-center rounded-lg hover:scale-110 transition-transform duration-300 cursor-pointer p-0"
                 title="Rewards"
+                style={{ background: 'none', border: 'none' }}
               >
-                <span className="text-4xl">🎁</span>
+                <img src={rewardBox} alt="Rewards" className="h-7 w-7 object-contain" style={{ display: 'block' }} />
               </button>
             </div>
           </div>
