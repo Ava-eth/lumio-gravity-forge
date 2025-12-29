@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Navbar } from '@/components/layout/navbar';
-import { Gift, ShoppingBag, Crown, Users, Sparkles, Gamepad2, Ticket, Handshake, LayoutDashboard, Star, Trophy, Medal, Zap, Heart, Shield, Gem, Package, Coins, Wallet, Award, Loader2, Clock, CheckCircle2, Lock, AlertCircle, ExternalLink } from 'lucide-react';
+import { Gift, ShoppingBag, Crown, Users, Sparkles, Gamepad2, Ticket, Handshake, LayoutDashboard, Star, Trophy, Medal, Zap, Heart, Shield, Gem, Package, Coins, Wallet, Award, Loader2, Clock, CheckCircle2, Lock, AlertCircle, ExternalLink, Archive } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -33,7 +33,7 @@ const ICON_MAP: Record<string, React.ReactNode> = {
   Gamepad2: <Gamepad2 className="w-5 h-5" />,
   Ticket: <Ticket className="w-5 h-5" />,
   Handshake: <Handshake className="w-5 h-5" />,
-  Sparkles: <Sparkles className="w-5 h-5" />,
+  Sparkles: <Archive className="w-5 h-5" />,
   LayoutDashboard: <LayoutDashboard className="w-5 h-5" />,
   Star: <Star className="w-5 h-5" />,
   Trophy: <Trophy className="w-5 h-5" />,
@@ -800,7 +800,7 @@ function LPMintSection() {
   return <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold mb-2 flex items-center gap-3">
-          <Sparkles className="w-8 h-8 text-lumio-primary" />
+          <Archive className="w-8 h-8 text-lumio-primary" />
           <span className="bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
             LP Mint
           </span>
