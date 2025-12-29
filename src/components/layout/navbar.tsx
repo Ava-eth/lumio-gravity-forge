@@ -21,7 +21,6 @@ import { NetworkSwitcher } from "@/components/ui/network-switcher";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import logo from "@/assets/logo.png";
 import creatorBadgeIcon from "@/assets/creator-badge-icon.png";
-import rewardBox from "@/assets/reward-box.png";
 export function Navbar() {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -98,16 +97,10 @@ export function Navbar() {
                 Collections
                 <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
               </Button>
-              
-              {/* Rewards Gift Box - Always visible */}
-              <button
-                onClick={() => navigate("/rewards")}
-                className="hidden md:flex items-center justify-center rounded-lg hover:scale-110 transition-transform duration-300 cursor-pointer p-0"
-                title="Rewards"
-                style={{ background: 'none', border: 'none' }}
-              >
-                <img src={rewardBox} alt="Rewards" className="h-7 w-7 object-contain" style={{ display: 'block' }} />
-              </button>
+              {/* Gradient Create Text for tablets/desktop when connected and verified */}
+              {isConnected && user?.is_verified_creator && <button onClick={() => navigate(`/profile/${user?.wallet_address}`)} className="hidden md:inline bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent font-semibold hover:opacity-none transition-opacity cursor-pointer">
+                  +Create
+                </button>}
             </div>
           </div>
 
