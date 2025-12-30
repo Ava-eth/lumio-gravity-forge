@@ -78,7 +78,7 @@ export const useMarketplace = () => {
         note: '⚠️ THIS IS THE EXACT PRICE BEING STORED IN THE LISTINGS MAPPING'
       })
       
-      await writeContractAsync({
+      const txHash = await writeContractAsync({
         abi: MARKETPLACE_ABI,
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
         functionName: 'listNFT',
@@ -89,6 +89,14 @@ export const useMarketplace = () => {
       
       // Sync ownership to database after successful listing
       const { supabase } = await import('@/integrations/supabase/client')
+      
+      // Get NFT metadata for activity recording
+      const { data: metadata } = await supabase
+        .from('nft_metadata')
+        .select('name, image_url')
+        .eq('collection_address', collectionAddress.toLowerCase())
+        .eq('token_id', Number(tokenId))
+        .maybeSingle()
       
       // CRITICAL: Set seller_address to current owner (YOU) before changing owner_address to contract
       // This ensures the trigger can track who the actual seller is
@@ -106,11 +114,40 @@ export const useMarketplace = () => {
         .eq('collection_address', collectionAddress.toLowerCase())
         .eq('token_id', Number(tokenId))
       
+      // Get user_id for notification
+      const { data: userData } = await supabase
+        .from('users')
+        .select('id')
+        .eq('wallet_address', address?.toLowerCase())
+        .maybeSingle()
+      
+      // Record list activity for notifications
+      await supabase.from('activities').insert({
+        user_id: userData?.id,
+        activity_type: 'list',
+        from_address: address?.toLowerCase(),
+        seller_address: address?.toLowerCase(),
+        collection_address: collectionAddress.toLowerCase(),
+        token_id: Number(tokenId),
+        nft_name: metadata?.name,
+        nft_image_url: metadata?.image_url,
+        price: Number(price) / 1e18,
+        currency: 'G',
+        transaction_hash: txHash,
+        title: '📝 Listed for Sale',
+        message: metadata?.name ? `${metadata.name} is now listed` : 'Your NFT is now listed',
+        data_source: 'blockchain',
+      })
+      
       // Invalidate all caches to trigger refresh
       if (address) {
-        // Invalidate React Query cache
+        // Invalidate React Query cache for wallet NFTs
         queryClient.invalidateQueries({ 
           queryKey: ['wallet-nfts-metadata', address.toLowerCase()] 
+        })
+        // Invalidate marketplace listings cache so new listing appears
+        queryClient.invalidateQueries({ 
+          queryKey: ['all-marketplace-listings-optimized'] 
         })
         // Invalidate IndexedDB cache
         await nftCache.invalidateWallet(address)

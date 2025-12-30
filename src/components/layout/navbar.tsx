@@ -98,10 +98,10 @@ export function Navbar() {
                 Collections
                 <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
               </Button>
-              {/* Replace +Create with reward image linking to /rewards (visible when connected) */}
-              {isConnected && <button onClick={() => navigate('/rewards')} className="hidden md:inline flex items-center justify-center p-0 rounded-md hover:scale-105 transition-transform duration-200" title="Rewards">
+              {/* Reward box button - hidden for now until feature is ready */}
+              {/* {isConnected && <button onClick={() => navigate('/rewards')} className="hidden md:inline flex items-center justify-center p-0 rounded-md hover:scale-105 transition-transform duration-200" title="Rewards">
                   <img src={rewardBox} alt="Rewards" className="h-6 w-6 object-contain" />
-                </button>}
+                </button>} */}
             </div>
           </div>
 
