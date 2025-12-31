@@ -41,6 +41,7 @@ import {
   UserMinus,
   RefreshCw,
   ExternalLink,
+  Share2,
 } from "lucide-react";
 import { useIndexerNFTs } from "@/hooks/useIndexerNFTs";
 import { useNavigate } from "react-router-dom";
@@ -958,41 +959,57 @@ export default function Profile() {
                   )}
                 </div>
 
-                {/* Social links */}
-                {(profileUser?.website_url || profileUser?.twitter_url || profileUser?.instagram_url) && (
-                  <div className="flex items-center justify-center sm:justify-start gap-3 mt-3">
-                    {profileUser.website_url && (
-                      <a
-                        href={profileUser.website_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-muted-foreground hover:text-foreground transition-colors"
-                      >
-                        <Globe className="w-5 h-5" />
-                      </a>
-                    )}
-                    {profileUser.twitter_url && (
-                      <a
-                        href={profileUser.twitter_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-muted-foreground hover:text-foreground transition-colors"
-                      >
-                        <Twitter className="w-5 h-5" />
-                      </a>
-                    )}
-                    {profileUser.instagram_url && (
-                      <a
-                        href={profileUser.instagram_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-muted-foreground hover:text-foreground transition-colors"
-                      >
-                        <Instagram className="w-5 h-5" />
-                      </a>
-                    )}
-                  </div>
-                )}
+                {/* Social links and share */}
+                <div className="flex items-center justify-center sm:justify-start gap-3 mt-3">
+                  {profileUser?.website_url && (
+                    <a
+                      href={profileUser.website_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      <Globe className="w-5 h-5" />
+                    </a>
+                  )}
+                  {profileUser?.twitter_url && (
+                    <a
+                      href={profileUser.twitter_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      <Twitter className="w-5 h-5" />
+                    </a>
+                  )}
+                  {profileUser?.instagram_url && (
+                    <a
+                      href={profileUser.instagram_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      <Instagram className="w-5 h-5" />
+                    </a>
+                  )}
+                  <button
+                    onClick={async () => {
+                      const { shareWithPreview } = await import('@/lib/og-share');
+                      await shareWithPreview(
+                        {
+                          type: 'profile',
+                          walletAddress: targetAddress!,
+                          title: profileUser?.display_name || 'Profile',
+                          description: profileUser?.bio || 'Check out this profile on Lumio Marketplace',
+                        },
+                        toast
+                      );
+                    }}
+                    className="text-muted-foreground hover:text-foreground transition-colors"
+                    title="Share profile"
+                  >
+                    <Share2 className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
