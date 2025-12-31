@@ -24,9 +24,42 @@ const KNOWN_GATEWAY_PATTERNS = [
   /https?:\/\/[^/]+\/ipfs\/(.+)/, // Generic IPFS gateway pattern
 ];
 
+// Domains that have CORS issues and need proxying through image CDN
+const CORS_BLOCKED_DOMAINS = [
+  'ipfs.fuglys.art',
+];
+
+// Use a CORS proxy or image CDN for blocked domains
+// wsrv.nl is a free image CDN that handles CORS: https://wsrv.nl/docs/
+const IMAGE_PROXY_URL = 'https://wsrv.nl/?url=';
+
 export interface ResolverOptions {
   preferredGateway?: string;
   skipFallback?: boolean;
+}
+
+/**
+ * Check if a URL is from a CORS-blocked domain
+ */
+export function isCorsBlockedUrl(url: string): boolean {
+  if (!url) return false;
+  try {
+    const urlObj = new URL(url);
+    return CORS_BLOCKED_DOMAINS.some(domain => urlObj.hostname === domain);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Proxy a URL through an image CDN to bypass CORS
+ */
+export function proxyImageUrl(url: string): string {
+  if (!url) return url;
+  if (isCorsBlockedUrl(url)) {
+    return `${IMAGE_PROXY_URL}${encodeURIComponent(url)}`;
+  }
+  return url;
 }
 
 /**
@@ -82,6 +115,11 @@ export function resolveUrl(
 
   // Handle data URIs - passthrough
   if (url.startsWith('data:')) return url;
+
+  // Check for CORS-blocked domains first and proxy them
+  if (isCorsBlockedUrl(url)) {
+    return proxyImageUrl(url);
+  }
 
   // Handle regular HTTP/HTTPS URLs that aren't IPFS gateways
   if ((url.startsWith('http://') || url.startsWith('https://')) && !isIpfsUrl(url)) {

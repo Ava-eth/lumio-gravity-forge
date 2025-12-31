@@ -11,6 +11,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { resolveUrl } from '@/lib/ipfs-resolver';
 
 const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
@@ -60,10 +61,8 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
     queryFn: async () => {
       DEBUG && console.log('⚡ Fast query: Fetching marketplace listings from database');
 
-      // Step 1a: Get EXTERNAL marketplace items (Galxe, etc.) WITH inline metadata
-      // Note: We fetch ALL external items first, then join with metadata in-memory
-      // because token_id types don't match (TEXT vs BIGINT)
-      const { data: externalItemsRaw, error: externalError } = await supabase
+      // Step 1a: Get EXTERNAL marketplace items (Galxe, etc.)
+      const { data: externalItems, error: externalError } = await supabase
         .from('external_marketplace_items')
         .select('id, collection_address, token_id, price, listing_type, listing_status, seller_address, buyer_address, marketplace_name, is_active, list_id, transaction_hash, block_number, created_at, updated_at')
         .eq('is_active', true)
@@ -75,62 +74,6 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
         DEBUG && console.error('❌ Error fetching external marketplace listings:', externalError);
         throw externalError;
       }
-
-      // Immediately fetch metadata for these external items (before combining with Lumio items)
-      let externalMetadata: any[] = [];
-      if (externalItemsRaw && externalItemsRaw.length > 0) {
-        const externalByCollection = new Map<string, string[]>();
-        externalItemsRaw.forEach(item => {
-          const collection = item.collection_address.toLowerCase();
-          if (!externalByCollection.has(collection)) {
-            externalByCollection.set(collection, []);
-          }
-          externalByCollection.get(collection)!.push(item.token_id);
-        });
-
-        const externalMetadataPromises = Array.from(externalByCollection.entries()).map(async ([collection, tokenIds]) => {
-          const numericTokenIds = tokenIds.map(t => parseInt(t, 10)).filter(n => !isNaN(n));
-          
-          const { data, error } = await supabase
-            .from('nft_metadata')
-            .select('collection_address, token_id, name, description, image_url, attributes')
-            .eq('collection_address', collection)
-            .in('token_id', numericTokenIds);
-          
-          if (error) {
-            DEBUG && console.warn(`⚠️ Error fetching external metadata for ${collection}:`, error.message);
-            return [];
-          }
-          return data || [];
-        });
-
-        const results = await Promise.all(externalMetadataPromises);
-        externalMetadata = results.flat();
-        DEBUG && console.log(`📦 Fetched ${externalMetadata.length} metadata records for ${externalItemsRaw.length} external items`);
-      }
-
-      // Create metadata lookup for external items
-      const externalMetadataMap = new Map(
-        externalMetadata.map(m => {
-          const key = `${m.collection_address.toLowerCase()}-${m.token_id.toString()}`;
-          return [key, m];
-        })
-      );
-
-      // Attach metadata to external items
-      const externalItems = (externalItemsRaw || []).map(item => ({
-        ...item,
-        _nft_metadata: (() => {
-          const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
-          const meta = externalMetadataMap.get(key);
-          return meta ? {
-            name: meta.name,
-            description: meta.description,
-            image_url: meta.image_url,
-            attributes: meta.attributes,
-          } : null;
-        })(),
-      }));
 
       // Step 1b: Get LUMIO FACTORY marketplace items from enhanced view
       // The view already joins nft_metadata, so we get all data in one query
@@ -185,39 +128,80 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
         created_at: item.created_at,
         updated_at: item.updated_at,
         // Include metadata from enhanced view (nft_metadata table)
-        _nft_metadata: item.nft_metadata,
+        _nft_metadata: item.nft_metadata ? {
+          name: item.nft_metadata.name,
+          description: item.nft_metadata.description,
+          image_url: item.nft_metadata.image_url,
+          attributes: item.nft_metadata.attributes,
+        } : null,
       }));
 
-      // Normalize external items to match internal structure
-      const normalizedExternalItems = (externalItems || []).map(item => ({
-        collection_address: item.collection_address,
-        token_id: item.token_id?.toString() || '',
-        price: item.price?.toString() || '0',
-        listing_type: 'fixed' as const,
-        listing_status: item.listing_status as 'active' | 'sold' | 'cancelled',
-        seller_address: item.seller_address,
-        buyer_address: item.buyer_address,
-        marketplace_name: item.marketplace_name || 'openmarket',
-        is_active: item.is_active,
-        list_id: item.list_id,
-        transaction_hash: item.transaction_hash,
-        block_number: item.block_number,
-        created_at: item.created_at,
-        updated_at: item.updated_at,
-        _nft_metadata: item._nft_metadata,
-      }));
-
-      // Combine both sources - both now have inline metadata
-      const marketplaceItems = [...normalizedExternalItems, ...normalizedLumioItems];
+      // Combine both sources
+      const marketplaceItems = [...(externalItems || []), ...normalizedLumioItems];
 
       if (marketplaceItems.length === 0) {
         DEBUG && console.log('✅ Fast query: 0 active listings');
         return [];
       }
 
-      // Step 2: Create metadata map from pre-loaded data (no additional queries needed!)
-      const metadataMap = new Map();
+      // Step 2: Get NFT metadata for specific listed items only
+      // Build list of (collection, tokenId) pairs we need
+      const itemsToFetch = marketplaceItems
+        .filter((item: any) => !item._nft_metadata) // Skip items that already have metadata from view
+        .map((item: any) => ({
+          collection: item.collection_address.toLowerCase(),
+          tokenId: item.token_id?.toString() || '0',
+        }));
       
+      DEBUG && console.log(`🔍 Fetching metadata for ${itemsToFetch.length} specific items`);
+
+      // Query metadata for specific token IDs in batches (avoid hitting 1000 row default limit)
+      let metadata: any[] = [];
+      if (itemsToFetch.length > 0) {
+        // Group by collection for efficient querying
+        const byCollection = new Map<string, string[]>();
+        itemsToFetch.forEach(({ collection, tokenId }) => {
+          if (!byCollection.has(collection)) {
+            byCollection.set(collection, []);
+          }
+          byCollection.get(collection)!.push(tokenId);
+        });
+
+        // Query each collection's specific tokens
+        const metadataPromises = Array.from(byCollection.entries()).map(async ([collection, tokenIds]) => {
+          // Convert string tokenIds to numbers for the query
+          const numericTokenIds = tokenIds.map(t => parseInt(t, 10)).filter(n => !isNaN(n));
+          
+          const { data, error } = await supabase
+            .from('nft_metadata')
+            .select('collection_address, token_id, name, description, image_url, attributes')
+            .eq('collection_address', collection)
+            .in('token_id', numericTokenIds);
+          
+          if (error) {
+            DEBUG && console.warn(`⚠️ Error fetching metadata for ${collection}:`, error.message);
+            return [];
+          }
+          return data || [];
+        });
+
+        const results = await Promise.all(metadataPromises);
+        metadata = results.flat();
+      }
+
+      DEBUG && console.log(`📦 Fetched ${metadata.length} metadata records for ${itemsToFetch.length} marketplace items`);
+
+      // Create lookup map for fast metadata retrieval
+      // CRITICAL: token_id in nft_metadata is BIGINT, in external_marketplace_items is TEXT
+      // So we normalize both to string for comparison
+      const metadataMap = new Map(
+        (metadata || []).map(m => {
+          const key = `${m.collection_address.toLowerCase()}-${m.token_id.toString()}`;
+          return [key, m];
+        })
+      );
+
+      // Add pre-loaded metadata from Lumio factory items
       marketplaceItems.forEach((item: any) => {
         if (item._nft_metadata) {
           const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
@@ -232,12 +216,15 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
         }
       });
 
-      DEBUG && console.log(`🗺️ Created metadata map with ${metadataMap.size} entries (all from inline queries)`);
+      DEBUG && console.log(`🗺️ Created metadata map with ${metadataMap.size} entries`);
 
-      // Step 3: Combine data - all metadata already loaded inline!
+      // Step 3: Combine data - metadata comes from DB/API only (no blockchain fallback)
       const listings: MarketplaceListingFast[] = marketplaceItems.map((item: any) => {
         const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
         const nft = metadataMap.get(key);
+
+        // Resolve image URL to handle CORS-blocked domains (like ipfs.fuglys.art)
+        const resolvedImageUrl = resolveUrl(nft?.image_url);
 
         return {
           id: item.id,
@@ -258,14 +245,16 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
           // NFT metadata from DB/API only - no fallbacks
           nft_name: nft?.name || `NFT #${item.token_id}`,
           nft_description: nft?.description || null,
-          nft_image_url: nft?.image_url || null,
+          nft_image_url: resolvedImageUrl,
           nft_attributes: nft?.attributes || null,
           owner_address: item.seller_address,
         };
       });
 
       const withMetadata = listings.filter(l => l.nft_image_url).length;
-      DEBUG && console.log(`✅ Fast query: ${marketplaceItems.length} listings total, ${withMetadata} with images (${metadataMap.size} with metadata loaded inline)`);
+      const fromDatabase = metadata?.length || 0;
+      const fromBlockchain = metadataMap.size - fromDatabase;
+      DEBUG && console.log(`✅ Fast query: ${marketplaceItems.length} listings total, ${withMetadata} with images (${fromDatabase} from DB, ${fromBlockchain} from blockchain)`);
 
       return listings;
     },
@@ -283,8 +272,8 @@ export const useAllAuctionsFast = (limit = 50) => {
     queryFn: async () => {
       DEBUG && console.log('⚡ Fast query: Fetching marketplace auctions from database');
 
-      // Step 1a: Get EXTERNAL marketplace auction items WITH inline metadata
-      const { data: externalItemsRaw, error: externalError } = await supabase
+      // Step 1a: Get EXTERNAL marketplace auction items
+      const { data: externalItems, error: externalError } = await supabase
         .from('external_marketplace_items')
         .select('id, collection_address, token_id, price, listing_type, listing_status, seller_address, buyer_address, marketplace_name, is_active, list_id, transaction_hash, block_number, created_at, updated_at')
         .eq('is_active', true)
@@ -296,62 +285,6 @@ export const useAllAuctionsFast = (limit = 50) => {
         DEBUG && console.error('❌ Error fetching external marketplace auctions:', externalError);
         throw externalError;
       }
-
-      // Immediately fetch metadata for external auctions
-      let externalAuctionMetadata: any[] = [];
-      if (externalItemsRaw && externalItemsRaw.length > 0) {
-        const externalByCollection = new Map<string, string[]>();
-        externalItemsRaw.forEach(item => {
-          const collection = item.collection_address.toLowerCase();
-          if (!externalByCollection.has(collection)) {
-            externalByCollection.set(collection, []);
-          }
-          externalByCollection.get(collection)!.push(item.token_id);
-        });
-
-        const externalMetadataPromises = Array.from(externalByCollection.entries()).map(async ([collection, tokenIds]) => {
-          const numericTokenIds = tokenIds.map(t => parseInt(t, 10)).filter(n => !isNaN(n));
-          
-          const { data, error } = await supabase
-            .from('nft_metadata')
-            .select('collection_address, token_id, name, description, image_url, attributes')
-            .eq('collection_address', collection)
-            .in('token_id', numericTokenIds);
-          
-          if (error) {
-            DEBUG && console.warn(`⚠️ Error fetching external auction metadata for ${collection}:`, error.message);
-            return [];
-          }
-          return data || [];
-        });
-
-        const results = await Promise.all(externalMetadataPromises);
-        externalAuctionMetadata = results.flat();
-        DEBUG && console.log(`📦 Fetched ${externalAuctionMetadata.length} metadata records for ${externalItemsRaw.length} external auctions`);
-      }
-
-      // Create metadata lookup for external auctions
-      const externalAuctionMetadataMap = new Map(
-        externalAuctionMetadata.map(m => {
-          const key = `${m.collection_address.toLowerCase()}-${m.token_id.toString()}`;
-          return [key, m];
-        })
-      );
-
-      // Attach metadata to external auction items
-      const externalItems = (externalItemsRaw || []).map(item => ({
-        ...item,
-        _nft_metadata: (() => {
-          const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
-          const meta = externalAuctionMetadataMap.get(key);
-          return meta ? {
-            name: meta.name,
-            description: meta.description,
-            image_url: meta.image_url,
-            attributes: meta.attributes,
-          } : null;
-        })(),
-      }));
 
       // Step 1b: Get LUMIO FACTORY auction items from enhanced view
       const { data: lumioItemsRaw, error: lumioError } = await supabase
@@ -423,55 +356,32 @@ export const useAllAuctionsFast = (limit = 50) => {
         } : null,
       }));
 
-      // Normalize external auctions to match internal structure
-      const normalizedExternalItems = (externalItems || []).map(item => ({
-        collection_address: item.collection_address,
-        token_id: item.token_id?.toString() || '',
-        price: item.price?.toString() || '0',
-        listing_type: 'auction' as const,
-        listing_status: item.listing_status as 'active' | 'sold' | 'cancelled',
-        seller_address: item.seller_address,
-        buyer_address: item.buyer_address,
-        marketplace_name: item.marketplace_name || 'openmarket',
-        is_active: item.is_active,
-        list_id: item.list_id,
-        transaction_hash: item.transaction_hash,
-        block_number: item.block_number,
-        created_at: item.created_at,
-        updated_at: item.updated_at,
-        // Note: External auctions don't have auction-specific fields in the table
-        auction_end_time: null,
-        highest_bid: '0',
-        highest_bidder: null,
-        _nft_metadata: item._nft_metadata,
-      }));
-
-      // Combine both sources - both now have inline metadata
-      const marketplaceItems = [...normalizedExternalItems, ...normalizedLumioItems];
+      // Combine both sources
+      const marketplaceItems = [...(externalItems || []), ...normalizedLumioItems];
 
       if (marketplaceItems.length === 0) {
         DEBUG && console.log('✅ Fast query: 0 active auctions');
         return [];
       }
 
-      // Step 2: Create metadata map from pre-loaded data (no additional queries!)
-      const metadataMap = new Map();
+      // Step 2: Get NFT metadata
+      const uniqueCollections = [...new Set(marketplaceItems.map(i => i.collection_address.toLowerCase()))];
       
-      marketplaceItems.forEach((item: any) => {
-        if (item._nft_metadata) {
-          const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
-          metadataMap.set(key, {
-            collection_address: item.collection_address.toLowerCase(),
-            token_id: parseInt(item.token_id, 10),
-            name: item._nft_metadata.name,
-            description: item._nft_metadata.description,
-            image_url: item._nft_metadata.image_url,
-            attributes: item._nft_metadata.attributes,
-          } as any);
-        }
-      });
+      const { data: metadata, error: metadataError } = await supabase
+        .from('nft_metadata')
+        .select('collection_address, token_id, name, description, image_url, attributes, owner_address')
+        .in('collection_address', uniqueCollections);
 
-      DEBUG && console.log(`🗺️ Created auction metadata map with ${metadataMap.size} entries (all from inline queries)`);
+      if (metadataError) {
+        DEBUG && console.warn('⚠️ Error fetching NFT metadata, continuing without:', metadataError);
+      }
+
+      const metadataMap = new Map(
+        (metadata || []).map(m => {
+          const key = `${m.collection_address.toLowerCase()}-${m.token_id.toString()}`;
+          return [key, m];
+        })
+      );
 
       // Step 3: Combine data and filter expired auctions
       const now = Math.floor(Date.now() / 1000);
@@ -479,6 +389,9 @@ export const useAllAuctionsFast = (limit = 50) => {
       const auctions: MarketplaceAuctionFast[] = marketplaceItems.map((item: any) => {
         const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
         const nft = metadataMap.get(key);
+        
+        // Resolve image URL to handle CORS-blocked domains (like ipfs.fuglys.art)
+        const resolvedImageUrl = resolveUrl(nft?.image_url);
         
         // Parse auction end time
         const endTimeStr = item.auction_end_time;
@@ -511,7 +424,7 @@ export const useAllAuctionsFast = (limit = 50) => {
           updated_at: item.updated_at,
           nft_name: nft?.name || null,
           nft_description: nft?.description || null,
-          nft_image_url: nft?.image_url || null,
+          nft_image_url: resolvedImageUrl,
           nft_attributes: nft?.attributes || null,
           owner_address: nft?.owner_address || '',
           // Auction-specific fields
@@ -528,8 +441,10 @@ export const useAllAuctionsFast = (limit = 50) => {
       const activeAuctions = auctions.filter(a => !a.has_ended || a.needs_claiming);
 
       const withMetadata = activeAuctions.filter(a => a.nft_image_url).length;
+      const fromDatabase = metadata?.length || 0;
+      const fromBlockchain = metadataMap.size - fromDatabase;
       const expiredFiltered = auctions.length - activeAuctions.length;
-      DEBUG && console.log(`✅ Fast query: ${marketplaceItems.length} auctions → ${activeAuctions.length} active (${expiredFiltered} expired filtered out), ${withMetadata} with metadata (${metadataMap.size} loaded inline)`);
+      DEBUG && console.log(`✅ Fast query: ${marketplaceItems.length} auctions → ${activeAuctions.length} active (${expiredFiltered} expired filtered out), ${withMetadata} with metadata (${fromDatabase} from DB, ${fromBlockchain} from blockchain)`);
 
       return activeAuctions;
     },
