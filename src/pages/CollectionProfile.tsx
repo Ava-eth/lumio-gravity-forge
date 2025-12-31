@@ -207,13 +207,16 @@ const CollectionProfile = () => {
   };
 
   const handleShare = async () => {
-    const url = window.location.href;
-    if (navigator.share) {
-      await navigator.share({ title: collection?.collection_name, url });
-    } else {
-      await navigator.clipboard.writeText(url);
-      toast.success("Link copied to clipboard");
-    }
+    const { shareWithPreview } = await import('@/lib/og-share');
+    await shareWithPreview(
+      {
+        type: 'collection',
+        collectionAddress: collectionAddress!,
+        title: collection?.collection_name || 'Collection',
+        description: `Explore this collection on Lumio Marketplace`,
+      },
+      (opts) => toast.success(opts.description)
+    );
   };
 
   useEffect(() => {

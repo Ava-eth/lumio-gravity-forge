@@ -29,3 +29,6 @@ verify_jwt = false
 
 [functions.backfill-nft-data]
 verify_jwt = false
+
+[functions.og-meta]
+verify_jwt = false

@@ -507,21 +507,18 @@ export default function NFTProfile() {
   };
 
   const handleShare = async () => {
-    const url = window.location.href;
-    try {
-      await navigator.share({
-        title: metadata?.name || "NFT",
-        text: metadata?.description || "Check out this NFT on Lumio",
-        url,
-      });
-    } catch (error) {
-      // Fallback to clipboard
-      navigator.clipboard.writeText(url);
-      toast({
-        title: "Link copied!",
-        description: "NFT link copied to clipboard",
-      });
-    }
+    // Use the new share utility for rich previews
+    const { shareWithPreview } = await import('@/lib/og-share');
+    await shareWithPreview(
+      {
+        type: 'nft',
+        collectionAddress: collectionAddress!,
+        tokenId: tokenId!,
+        title: metadata?.name || 'NFT',
+        description: metadata?.description || 'Check out this NFT on Lumio Marketplace',
+      },
+      toast
+    );
   };
 
   const handleListNFT = async () => {
