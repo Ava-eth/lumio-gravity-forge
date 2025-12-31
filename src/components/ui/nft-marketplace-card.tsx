@@ -9,6 +9,7 @@ import type { Listing } from "@/hooks/useMarketplaceListings";
 import { useNFTStats } from "@/hooks/useNFTStats";
 import { useNFTLastSale } from "@/hooks/useNFTLastSale";
 import { BuyNFTDialog } from "@/components/marketplace/BuyNFTDialog";
+import { resolveUrl } from "@/lib/ipfs-resolver";
 
 interface NFTMarketplaceCardProps {
   listing: Listing;
@@ -43,7 +44,11 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
   const { data: lastSale } = useNFTLastSale(collectionAddress, listing.tokenId.toString());
   
   // Use collection image as fallback if NFT image is not available
-  const displayImage = metadata?.image || collectionImage;
+  // Also resolve IPFS URLs to HTTP gateway URLs and validate
+  const rawImage = metadata?.image || collectionImage;
+  const displayImage = rawImage && rawImage.trim() !== '' 
+    ? resolveUrl(rawImage) || rawImage 
+    : null;
   
   // Determine if this is an external listing
   const isExternalListing = !!externalListing;

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { usePublicClient } from 'wagmi';
+import { usePublicClient, PublicClient } from 'wagmi';
 import { supabase } from '@/integrations/supabase/client';
 import { 
   MARKETPLACE_CONTRACT_ADDRESS, 
@@ -10,8 +10,80 @@ import {
 } from '@/config/contracts';
 import { useWallet } from '@/hooks/useWallet';
 import { toast } from 'sonner';
+import { resolveUrl } from '@/lib/ipfs-resolver';
 
 const DEBUG = import.meta.env.DEV && false;
+
+// ERC721 ABI for tokenURI fallback
+const ERC721_ABI = [
+  {
+    inputs: [{ name: 'tokenId', type: 'uint256' }],
+    name: 'tokenURI',
+    outputs: [{ name: '', type: 'string' }],
+    stateMutability: 'view',
+    type: 'function',
+  },
+] as const;
+
+/**
+ * Fetch NFT metadata from blockchain (tokenURI) when database has empty image
+ */
+async function fetchMetadataFromBlockchain(
+  publicClient: PublicClient,
+  collectionAddress: string,
+  tokenId: string
+): Promise<{ name?: string; description?: string; image?: string; attributes?: any[] } | null> {
+  try {
+    DEBUG && console.log(`🔗 Fetching tokenURI for ${collectionAddress}/${tokenId} from blockchain...`);
+    
+    // Get tokenURI from blockchain
+    const tokenURI = await publicClient.readContract({
+      address: collectionAddress as `0x${string}`,
+      abi: ERC721_ABI,
+      functionName: 'tokenURI',
+      args: [BigInt(tokenId)],
+    }) as string;
+    
+    if (!tokenURI) {
+      DEBUG && console.warn(`⚠️ No tokenURI returned for ${collectionAddress}/${tokenId}`);
+      return null;
+    }
+    
+    DEBUG && console.log(`📍 TokenURI: ${tokenURI}`);
+    
+    // Fetch metadata JSON from URI
+    const metadataUrl = resolveUrl(tokenURI) || tokenURI;
+    
+    const response = await fetch(metadataUrl, {
+      signal: AbortSignal.timeout(10000), // 10 second timeout
+    });
+    
+    if (!response.ok) {
+      DEBUG && console.warn(`⚠️ Metadata fetch failed: ${response.status} for ${metadataUrl}`);
+      return null;
+    }
+    
+    const metadata = await response.json();
+    
+    // Convert IPFS image URLs
+    const imageUrl = resolveUrl(metadata.image) || '';
+    
+    DEBUG && console.log(`✅ Fetched metadata from blockchain for ${collectionAddress}/${tokenId}:`, {
+      name: metadata.name,
+      hasImage: !!imageUrl,
+    });
+    
+    return {
+      name: metadata.name,
+      description: metadata.description,
+      image: imageUrl,
+      attributes: metadata.attributes,
+    };
+  } catch (error) {
+    DEBUG && console.warn(`⚠️ Error fetching from blockchain for ${collectionAddress}/${tokenId}:`, error);
+    return null;
+  }
+}
 
 export interface AllMarketplaceListing {
   collection: string;
@@ -124,6 +196,24 @@ export const useAllMarketplaceListingsOptimized = () => {
           const [, , seller, price, active, isPrivate, allowedBuyer] = listingData;
 
           if (active) {
+            // Get image from database, fallback to blockchain if empty
+            let imageUrl = resolveUrl(nft.image_url) || '';
+            let name = nft.name || `Token #${nft.token_id}`;
+            let description = nft.description || '';
+            let attributes = Array.isArray(nft.attributes) ? nft.attributes : [];
+            
+            // If image is empty, try fetching from blockchain
+            if (!imageUrl) {
+              DEBUG && console.log(`🔄 Empty image for ${nft.collection_address}/${nft.token_id}, fetching from blockchain...`);
+              const blockchainMetadata = await fetchMetadataFromBlockchain(publicClient, nft.collection_address, nft.token_id);
+              if (blockchainMetadata) {
+                imageUrl = blockchainMetadata.image || '';
+                name = blockchainMetadata.name || name;
+                description = blockchainMetadata.description || description;
+                attributes = blockchainMetadata.attributes || attributes;
+              }
+            }
+            
             activeListings.push({
               collection: nft.collection_address,
               tokenId: BigInt(nft.token_id),
@@ -133,10 +223,10 @@ export const useAllMarketplaceListingsOptimized = () => {
               allowedBuyer,
               marketplace: 'v2', // Mark as V2 listing
               metadata: {
-                name: nft.name || `Token #${nft.token_id}`,
-                description: nft.description || '',
-                image: nft.image_url || '',
-                attributes: Array.isArray(nft.attributes) ? nft.attributes : [],
+                name,
+                description,
+                image: imageUrl,
+                attributes,
               },
             });
             successCount++;
@@ -160,6 +250,24 @@ export const useAllMarketplaceListingsOptimized = () => {
           const [, , auctionSeller, startingPrice, highestBid, highestBidder, endTime, auctionActive] = auctionData;
 
           if (auctionActive) {
+            // Get image from database, fallback to blockchain if empty
+            let auctionImageUrl = resolveUrl(nft.image_url) || '';
+            let auctionName = nft.name || `Token #${nft.token_id}`;
+            let auctionDescription = nft.description || '';
+            let auctionAttributes = Array.isArray(nft.attributes) ? nft.attributes : [];
+            
+            // If image is empty, try fetching from blockchain
+            if (!auctionImageUrl) {
+              DEBUG && console.log(`🔄 Empty auction image for ${nft.collection_address}/${nft.token_id}, fetching from blockchain...`);
+              const blockchainMetadata = await fetchMetadataFromBlockchain(publicClient, nft.collection_address, nft.token_id);
+              if (blockchainMetadata) {
+                auctionImageUrl = blockchainMetadata.image || '';
+                auctionName = blockchainMetadata.name || auctionName;
+                auctionDescription = blockchainMetadata.description || auctionDescription;
+                auctionAttributes = blockchainMetadata.attributes || auctionAttributes;
+              }
+            }
+            
             activeAuctions.push({
               collection: nft.collection_address,
               tokenId: BigInt(nft.token_id),
@@ -169,10 +277,10 @@ export const useAllMarketplaceListingsOptimized = () => {
               highestBidder,
               endTime,
               metadata: {
-                name: nft.name || `Token #${nft.token_id}`,
-                description: nft.description || '',
-                image: nft.image_url || '',
-                attributes: Array.isArray(nft.attributes) ? nft.attributes : [],
+                name: auctionName,
+                description: auctionDescription,
+                image: auctionImageUrl,
+                attributes: auctionAttributes,
               },
             });
             successCount++;
@@ -204,6 +312,24 @@ export const useAllMarketplaceListingsOptimized = () => {
           const [, , seller, price, active, isPrivate, allowedBuyer] = listingData;
 
           if (active) {
+            // Get image from database, fallback to blockchain if empty
+            let v1ImageUrl = resolveUrl(nft.image_url) || '';
+            let v1Name = nft.name || `Token #${nft.token_id}`;
+            let v1Description = nft.description || '';
+            let v1Attributes = Array.isArray(nft.attributes) ? nft.attributes : [];
+            
+            // If image is empty, try fetching from blockchain
+            if (!v1ImageUrl) {
+              DEBUG && console.log(`🔄 Empty V1 image for ${nft.collection_address}/${nft.token_id}, fetching from blockchain...`);
+              const blockchainMetadata = await fetchMetadataFromBlockchain(publicClient, nft.collection_address, nft.token_id);
+              if (blockchainMetadata) {
+                v1ImageUrl = blockchainMetadata.image || '';
+                v1Name = blockchainMetadata.name || v1Name;
+                v1Description = blockchainMetadata.description || v1Description;
+                v1Attributes = blockchainMetadata.attributes || v1Attributes;
+              }
+            }
+            
             activeListings.push({
               collection: nft.collection_address,
               tokenId: BigInt(nft.token_id),
@@ -213,10 +339,10 @@ export const useAllMarketplaceListingsOptimized = () => {
               allowedBuyer,
               marketplace: 'v1', // Mark as V1 listing
               metadata: {
-                name: nft.name || `Token #${nft.token_id}`,
-                description: nft.description || '',
-                image: nft.image_url || '',
-                attributes: Array.isArray(nft.attributes) ? nft.attributes : [],
+                name: v1Name,
+                description: v1Description,
+                image: v1ImageUrl,
+                attributes: v1Attributes,
               },
             });
             successCount++;

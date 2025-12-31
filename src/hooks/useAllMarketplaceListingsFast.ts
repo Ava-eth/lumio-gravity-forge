@@ -361,13 +361,16 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
       DEBUG && console.log(`🗺️ Created metadata map with ${metadataMap.size} entries`);
 
       // Step 3: Fetch missing metadata from blockchain
+      // Include items that are missing from map OR have empty image_url
       const missingItems = marketplaceItems.filter(item => {
         const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
-        return !metadataMap.has(key);
+        const existing = metadataMap.get(key);
+        // Fetch if no metadata exists OR if metadata exists but image_url is empty
+        return !existing || !existing.image_url || existing.image_url.trim() === '';
       });
 
       if (missingItems.length > 0) {
-        DEBUG && console.log(`🔗 Fetching ${missingItems.length} missing NFTs from blockchain...`);
+        DEBUG && console.log(`🔗 Fetching ${missingItems.length} NFTs with missing/empty images from blockchain...`);
         
         const blockchainPromises = missingItems.map(item =>
           fetchNFTFromBlockchain(item.collection_address, item.token_id)
@@ -577,13 +580,16 @@ export const useAllAuctionsFast = (limit = 50) => {
       );
 
       // Step 3: Fetch missing metadata from blockchain
+      // Include items that are missing from map OR have empty image_url
       const missingItems = marketplaceItems.filter(item => {
         const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
-        return !metadataMap.has(key);
+        const existing = metadataMap.get(key);
+        // Fetch if no metadata exists OR if metadata exists but image_url is empty
+        return !existing || !existing.image_url || existing.image_url.trim() === '';
       });
 
       if (missingItems.length > 0) {
-        DEBUG && console.log(`🔗 Fetching ${missingItems.length} missing auction NFTs from blockchain...`);
+        DEBUG && console.log(`🔗 Fetching ${missingItems.length} auction NFTs with missing/empty images from blockchain...`);
         
         const blockchainResults = await Promise.all(
           missingItems.map(item =>

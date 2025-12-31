@@ -74,12 +74,9 @@ export function NFTSortedList() {
       listingTime: null as number | null,
     })) : [];
     
-    // ⚡ OPTIMIZED: Use fast database listings only (no blockchain fallback)
-    // Filter out listings with empty/null images to prevent white cards
-    const validListingsFast = listingsFast.filter(
-      (listing) => listing.nft_image_url && listing.nft_image_url.trim() !== ''
-    );
-    const listingsFastAsNFTs = validListingsFast.map((listing) => ({
+    // ⚡ OPTIMIZED: Use fast database listings with blockchain fallback for empty images
+    // No early filtering - blockchain fallback in useAllMarketplaceListingsFast handles missing images
+    const listingsFastAsNFTs = listingsFast.map((listing) => ({
       nft_id: `listing-fast-${listing.collection_address}-${listing.token_id}`,
       nft_name: listing.nft_name || `NFT #${listing.token_id}`,
       nft_image_url: listing.nft_image_url,
@@ -97,12 +94,9 @@ export function NFTSortedList() {
       listingTime: new Date(listing.created_at).getTime(),
     }));
     
-    // ⚡ OPTIMIZED: Use fast database auctions only (no blockchain fallback)
-    // Filter out auctions with empty/null images to prevent white cards
-    const validAuctionsFast = auctionsFast.filter(
-      (auction) => auction.nft_image_url && auction.nft_image_url.trim() !== ''
-    );
-    const auctionsFastFormatted = validAuctionsFast.map((auction) => ({
+    // ⚡ OPTIMIZED: Use fast database auctions with blockchain fallback for empty images
+    // No early filtering - blockchain fallback in useAllAuctionsFast handles missing images
+    const auctionsFastFormatted = auctionsFast.map((auction) => ({
       collection: auction.collection_address,
       tokenId: BigInt(auction.token_id),
       seller: auction.seller_address,
