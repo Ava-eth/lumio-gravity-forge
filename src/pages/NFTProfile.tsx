@@ -349,13 +349,13 @@ export default function NFTProfile() {
       DEBUG && console.log('📸 Indexer NFT image_url:', {
         raw: indexerNFT.image_url,
         isValid: validImage,
-        willUse: validImage ? imageUrl : '/placeholder.svg'
+        willUse: validImage ? imageUrl : ''
       });
       
       setMetadata({
         name: indexerNFT.name || `Token #${tokenId}`,
         description: indexerNFT.description || '',
-        image: validImage ? imageUrl : '/placeholder.svg',
+        image: validImage ? imageUrl : '',
         attributes: indexerNFT.attributes || [],
       });
       
@@ -462,7 +462,7 @@ export default function NFTProfile() {
           setMetadata({
             name: typedDbMetadata.name || `Token #${tokenId}`,
             description: typedDbMetadata.description || '',
-            image: typedDbMetadata.image_url && typedDbMetadata.image_url.trim() !== '' ? typedDbMetadata.image_url : '/placeholder.svg',
+            image: typedDbMetadata.image_url && typedDbMetadata.image_url.trim() !== '' ? typedDbMetadata.image_url : '',
             attributes: Array.isArray(parsedAttributes) ? parsedAttributes : [],
           });
 
@@ -730,17 +730,13 @@ export default function NFTProfile() {
             <Card className="overflow-hidden bg-lumio-surface border-border">
               <CardContent className="p-0">
                 <div className="relative aspect-square bg-gradient-to-br from-primary/20 to-primary/5">
-                  <img
-                    src={metadata.image || '/placeholder.svg'}
-                    alt={metadata.name}
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      const target = e.target as HTMLImageElement;
-                      if (target.src !== window.location.origin + '/placeholder.svg' && target.src !== '/placeholder.svg') {
-                        target.src = '/placeholder.svg';
-                      }
-                    }}
-                  />
+                  {metadata.image && (
+                    <img
+                      src={metadata.image}
+                      alt={metadata.name}
+                      className="w-full h-full object-cover"
+                    />
+                  )}
                 </div>
               </CardContent>
             </Card>

@@ -63,15 +63,14 @@ const MintedNFTs = () => {
               <div className="grid grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                 {nfts.map((nft) => (
                   <Card key={nft.id} className="group overflow-hidden hover:shadow-lg transition-shadow">
-                    <div className="relative aspect-square bg-muted">
-                      <img
-                        src={nft.image_url}
-                        alt={nft.name}
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          e.currentTarget.src = '/placeholder.svg';
-                        }}
-                      />
+                    <div className="relative aspect-square bg-lumio-surface">
+                      {nft.image_url && (
+                        <img
+                          src={nft.image_url}
+                          alt={nft.name}
+                          className="w-full h-full object-cover"
+                        />
+                      )}
                       {nft.is_minted && (
                         <div className="absolute top-2 right-2">
                           <Badge className="bg-green-500">Minted</Badge>

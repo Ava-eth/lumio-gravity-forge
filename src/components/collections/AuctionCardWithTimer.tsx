@@ -70,12 +70,14 @@ export function AuctionCardWithTimer({
 
   return (
     <div className="group overflow-hidden border-border bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-lumio-primary/20 rounded-lg">
-      <div className={`relative ${compact ? 'h-32' : 'aspect-square'} overflow-hidden cursor-pointer`}>
-        <img
-          src={auction.metadata?.image || "/placeholder.svg"}
-          alt={auction.metadata?.name || `NFT #${tokenIdBig.toString()}`}
-          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-        />
+      <div className={`relative ${compact ? 'h-32' : 'aspect-square'} overflow-hidden cursor-pointer bg-lumio-surface`}>
+        {auction.metadata?.image && (
+          <img
+            src={auction.metadata.image}
+            alt={auction.metadata?.name || `NFT #${tokenIdBig.toString()}`}
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+          />
+        )}
         
         {/* Hover overlay with details */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">

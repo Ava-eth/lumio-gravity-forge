@@ -31,11 +31,7 @@ export function OwnerAuctionCard({
           <img 
             src={auction.metadata.image} 
             alt={auction.metadata.name || `NFT #${auction.tokenId}`}
-            className="w-24 h-24 object-cover rounded"
-            onError={(e) => {
-              e.currentTarget.src = '/placeholder.svg';
-              e.currentTarget.onerror = null;
-            }}
+            className="w-24 h-24 object-cover rounded bg-lumio-surface"
           />
         ) : (
           <div className="w-24 h-24 bg-muted rounded flex items-center justify-center">

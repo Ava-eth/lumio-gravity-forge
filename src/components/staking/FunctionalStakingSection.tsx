@@ -306,12 +306,14 @@ export function FunctionalStakingSection({ className }: FunctionalStakingSection
                                           className="group hover:shadow-lg transition-all duration-300 hover:scale-105 cursor-pointer overflow-hidden"
                                           onClick={() => handleStakeClick(nft)}
                                         >
-                                          <div className="aspect-square overflow-hidden">
-                                            <img
-                                              src={nft.image_url || "/placeholder.svg"}
-                                              alt={nft.name || `NFT #${nft.token_id}`}
-                                              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                                            />
+                                          <div className="aspect-square overflow-hidden bg-lumio-surface">
+                                            {nft.image_url && (
+                                              <img
+                                                src={nft.image_url}
+                                                alt={nft.name || `NFT #${nft.token_id}`}
+                                                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                                              />
+                                            )}
                                           </div>
                                           <div className="p-4 space-y-3">
                                             <h4 className="font-semibold truncate">{nft.name || `NFT #${nft.token_id}`}</h4>
@@ -372,7 +374,7 @@ export function FunctionalStakingSection({ className }: FunctionalStakingSection
             collectionAddress: selectedNFT.contract_address,
             tokenId: Number(selectedNFT.token_id),
             name: selectedNFT.name || `NFT #${selectedNFT.token_id}`,
-            image: selectedNFT.image_url || "/placeholder.svg",
+            image: selectedNFT.image_url || "",
           }}
         />
       )}

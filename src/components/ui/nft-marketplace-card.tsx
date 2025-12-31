@@ -100,26 +100,14 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
 
   return (
     <Card className="group overflow-hidden border-border bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-lumio-primary/20">
-      <div className="relative aspect-square overflow-hidden cursor-pointer" onClick={handleCardClick}>
-        {displayImage ? (
+      <div className="relative aspect-square overflow-hidden cursor-pointer bg-lumio-surface" onClick={handleCardClick}>
+        {displayImage && (
           <img 
             src={displayImage} 
             alt={metadata?.name || `NFT #${listing.tokenId}`} 
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-            onError={(e) => {
-              console.error('Failed to load marketplace NFT image:', displayImage);
-              e.currentTarget.style.display = 'none';
-              const fallback = e.currentTarget.nextElementSibling as HTMLElement;
-              if (fallback) fallback.style.display = 'flex';
-            }}
           />
-        ) : null}
-        <div 
-          className="absolute inset-0 bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center"
-          style={{ display: displayImage ? 'none' : 'flex' }}
-        >
-          <div className="text-3xl font-bold text-muted-foreground/60">NFT</div>
-        </div>
+        )}
 
         {/* Hover overlay with details */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
