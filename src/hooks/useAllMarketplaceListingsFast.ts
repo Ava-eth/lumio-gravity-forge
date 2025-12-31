@@ -11,153 +11,10 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { createPublicClient, http, parseAbi } from 'viem';
-import { gravityChain } from '@/config/wagmi';
-import { resolveUrl } from '@/lib/ipfs-resolver';
 
 const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
 const DEBUG = import.meta.env.DEV && false;
-
-// Create a viem public client for blockchain calls
-const publicClient = createPublicClient({
-  chain: gravityChain,
-  transport: http('https://rpc.gravity.xyz'),
-});
-
-const ERC721_ABI = parseAbi([
-  'function tokenURI(uint256 tokenId) view returns (string)',
-]);
-
-/**
- * Save NFT metadata to database for caching
- * This avoids re-fetching from blockchain on subsequent loads
- */
-async function saveMetadataToDatabase(
-  collectionAddress: string,
-  tokenId: string,
-  metadata: {
-    name: string;
-    description: string;
-    image_url: string;
-    attributes?: any[];
-    owner_address?: string;
-  }
-) {
-  try {
-    const { error } = await supabase
-      .from('nft_metadata')
-      .upsert({
-        collection_address: collectionAddress.toLowerCase(),
-        token_id: parseInt(tokenId, 10),
-        name: metadata.name,
-        description: metadata.description || '',
-        image_url: metadata.image_url,
-        attributes: metadata.attributes || [],
-        owner_address: metadata.owner_address || '0x0000000000000000000000000000000000000000',
-        updated_at: new Date().toISOString(),
-      }, {
-        onConflict: 'collection_address,token_id',
-      });
-    
-    if (error) {
-      DEBUG && console.warn(`⚠️ Failed to cache metadata for ${collectionAddress}/${tokenId}:`, error.message);
-    } else {
-      DEBUG && console.log(`💾 Cached metadata for ${collectionAddress}/${tokenId}`);
-    }
-  } catch (err) {
-    DEBUG && console.warn(`⚠️ Error saving metadata:`, err);
-  }
-}
-
-/**
- * Fetch NFT metadata from blockchain (tokenURI) and metadata JSON
- */
-async function fetchNFTFromBlockchain(collectionAddress: string, tokenId: string) {
-  try {
-    DEBUG && console.log(`🔗 Fetching tokenURI for ${collectionAddress}/${tokenId} from blockchain...`);
-    
-    // Step 1: Get tokenURI from blockchain
-    const tokenURI = await publicClient.readContract({
-      address: collectionAddress as `0x${string}`,
-      abi: ERC721_ABI,
-      functionName: 'tokenURI',
-      args: [BigInt(tokenId)],
-    } as any) as string;
-    
-    if (!tokenURI) {
-      DEBUG && console.warn(`⚠️ No tokenURI returned for ${collectionAddress}/${tokenId}`);
-      return null;
-    }
-    
-    DEBUG && console.log(`📍 TokenURI: ${tokenURI}`);
-    
-    // Step 2: Fetch metadata JSON from URI
-    const metadataUrl = resolveUrl(tokenURI) || tokenURI;
-    
-    const response = await fetch(metadataUrl, {
-      signal: AbortSignal.timeout(10000), // 10 second timeout
-    });
-    
-    if (!response.ok) {
-      DEBUG && console.warn(`⚠️ Metadata fetch failed: ${response.status} for ${metadataUrl}`);
-      return null;
-    }
-    
-    const metadata = await response.json();
-    
-    // Convert IPFS image URLs
-    let imageUrl = resolveUrl(metadata.image) || '';
-    
-    DEBUG && console.log(`✅ Fetched metadata for ${collectionAddress}/${tokenId}:`, {
-      name: metadata.name,
-      hasImage: !!imageUrl,
-    });
-    
-    return {
-      name: metadata.name || `NFT #${tokenId}`,
-      description: metadata.description || '',
-      image_url: imageUrl,
-      attributes: metadata.attributes || [],
-      owner_address: metadata.owner || '',
-    };
-  } catch (error) {
-    DEBUG && console.warn(`⚠️ Error fetching from blockchain:`, error);
-    return null;
-  }
-}
-
-/**
- * Fetch NFT metadata from Indexer API as fallback (deprecated - Indexer doesn't have metadata)
- */
-async function fetchNFTFromIndexer(collectionAddress: string, tokenId: string) {
-  try {
-    const url = `${INDEXER_BASE_URL}/nft/${collectionAddress}/${tokenId}`;
-    const response = await fetch(url);
-    
-    if (!response.ok) {
-      DEBUG && console.warn(`⚠️ Indexer API returned ${response.status} for ${collectionAddress}/${tokenId}`);
-      return null;
-    }
-    
-    const result = await response.json();
-    
-    if (result.success && result.data) {
-      return {
-        name: result.data.name,
-        description: result.data.description,
-        image_url: result.data.image_url,
-        attributes: result.data.attributes,
-        owner_address: result.data.owner_address,
-      };
-    }
-    
-    return null;
-  } catch (error) {
-    DEBUG && console.warn(`⚠️ Error fetching from Indexer API:`, error);
-    return null;
-  }
-}
 
 export interface MarketplaceListingFast {
   // Marketplace item fields
@@ -360,67 +217,10 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
 
       DEBUG && console.log(`🗺️ Created metadata map with ${metadataMap.size} entries`);
 
-      // Step 3: Fetch missing metadata from blockchain
-      // Include items that are missing from map OR have empty image_url
-      const missingItems = marketplaceItems.filter(item => {
-        const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
-        const existing = metadataMap.get(key);
-        // Fetch if no metadata exists OR if metadata exists but image_url is empty
-        return !existing || !existing.image_url || existing.image_url.trim() === '';
-      });
-
-      if (missingItems.length > 0) {
-        DEBUG && console.log(`🔗 Fetching ${missingItems.length} NFTs with missing/empty images from blockchain...`);
-        
-        const blockchainPromises = missingItems.map(item =>
-          fetchNFTFromBlockchain(item.collection_address, item.token_id)
-            .then(data => ({ item, data }))
-        );
-        
-        const blockchainResults = await Promise.all(blockchainPromises);
-        
-        let blockchainFetched = 0;
-        const metadataToCache: Array<{ collectionAddress: string; tokenId: string; metadata: any }> = [];
-        
-        blockchainResults.forEach(({ item, data }) => {
-          if (data) {
-            const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
-            metadataMap.set(key, {
-              collection_address: item.collection_address.toLowerCase(),
-              token_id: parseInt(item.token_id, 10),
-              ...data,
-            } as any);
-            blockchainFetched++;
-            
-            // Queue for database caching
-            metadataToCache.push({
-              collectionAddress: item.collection_address,
-              tokenId: item.token_id,
-              metadata: data,
-            });
-          }
-        });
-        
-        DEBUG && console.log(`✅ Fetched ${blockchainFetched}/${missingItems.length} from blockchain`);
-        
-        // Save fetched metadata to database in background (don't await)
-        if (metadataToCache.length > 0) {
-          Promise.all(
-            metadataToCache.map(({ collectionAddress, tokenId, metadata }) =>
-              saveMetadataToDatabase(collectionAddress, tokenId, metadata)
-            )
-          ).catch(err => DEBUG && console.warn('⚠️ Background metadata caching failed:', err));
-        }
-      }
-
-      // Step 4: Combine data - always include listings even without metadata
+      // Step 3: Combine data - metadata comes from DB/API only (no blockchain fallback)
       const listings: MarketplaceListingFast[] = marketplaceItems.map((item: any) => {
         const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
         const nft = metadataMap.get(key);
-        
-        // Generate fallback name/image for display
-        const fallbackName = `NFT #${item.token_id}`;
-        const fallbackImage = ''; // Empty string will trigger placeholder in UI
 
         return {
           id: item.id,
@@ -438,10 +238,10 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
           block_number: item.block_number,
           created_at: item.created_at,
           updated_at: item.updated_at,
-          // NFT metadata from lookup with fallbacks
-          nft_name: nft?.name || fallbackName,
+          // NFT metadata from DB/API only - no fallbacks
+          nft_name: nft?.name || `NFT #${item.token_id}`,
           nft_description: nft?.description || null,
-          nft_image_url: nft?.image_url || fallbackImage,
+          nft_image_url: nft?.image_url || null,
           nft_attributes: nft?.attributes || null,
           owner_address: item.seller_address,
         };
@@ -579,42 +379,7 @@ export const useAllAuctionsFast = (limit = 50) => {
         })
       );
 
-      // Step 3: Fetch missing metadata from blockchain
-      // Include items that are missing from map OR have empty image_url
-      const missingItems = marketplaceItems.filter(item => {
-        const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
-        const existing = metadataMap.get(key);
-        // Fetch if no metadata exists OR if metadata exists but image_url is empty
-        return !existing || !existing.image_url || existing.image_url.trim() === '';
-      });
-
-      if (missingItems.length > 0) {
-        DEBUG && console.log(`🔗 Fetching ${missingItems.length} auction NFTs with missing/empty images from blockchain...`);
-        
-        const blockchainResults = await Promise.all(
-          missingItems.map(item =>
-            fetchNFTFromBlockchain(item.collection_address, item.token_id)
-              .then(data => ({ item, data }))
-          )
-        );
-        
-        let blockchainFetched = 0;
-        blockchainResults.forEach(({ item, data }) => {
-          if (data) {
-            const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
-            metadataMap.set(key, {
-              collection_address: item.collection_address.toLowerCase(),
-              token_id: parseInt(item.token_id, 10),
-              ...data,
-            } as any);
-            blockchainFetched++;
-          }
-        });
-        
-        DEBUG && console.log(`✅ Fetched ${blockchainFetched}/${missingItems.length} auction metadata from blockchain`);
-      }
-
-      // Step 4: Combine data and filter expired auctions
+      // Step 3: Combine data and filter expired auctions
       const now = Math.floor(Date.now() / 1000);
       
       const auctions: MarketplaceAuctionFast[] = marketplaceItems.map((item: any) => {

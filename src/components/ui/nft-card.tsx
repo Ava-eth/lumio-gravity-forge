@@ -130,14 +130,18 @@ export function NFTCard({
         className={`group overflow-hidden border-border bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-lumio-primary/20 ${className}`}
       >
         <div className="flex cursor-pointer" onClick={handleCardClick}>
-          <div className="relative w-32 h-32 flex-shrink-0 overflow-hidden bg-lumio-surface">
-            {image && image.trim() !== '' && (
-              <img
-                src={image}
-                alt={displayTitle}
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-              />
-            )}
+          <div className="relative w-32 h-32 flex-shrink-0 overflow-hidden">
+            <img
+              src={image || '/placeholder.svg'}
+              alt={displayTitle}
+              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              onError={(e) => {
+                const target = e.target as HTMLImageElement;
+                if (target.src !== '/placeholder.svg') {
+                  target.src = '/placeholder.svg';
+                }
+              }}
+            />
             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300 flex items-center justify-center">
               <Eye className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
             </div>
@@ -191,14 +195,18 @@ export function NFTCard({
     <Card
       className={`group overflow-hidden border-border bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-lumio-primary/20 ${className}`}
     >
-      <div className="relative aspect-square overflow-hidden cursor-pointer bg-lumio-surface" onClick={handleCardClick}>
-        {image && image.trim() !== '' && (
-          <img
-            src={image}
-            alt={displayTitle}
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-          />
-        )}
+      <div className="relative aspect-square overflow-hidden cursor-pointer" onClick={handleCardClick}>
+        <img
+          src={image || '/placeholder.svg'}
+          alt={displayTitle}
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+          onError={(e) => {
+            const target = e.target as HTMLImageElement;
+            if (target.src !== '/placeholder.svg') {
+              target.src = '/placeholder.svg';
+            }
+          }}
+        />
 
         {/* Hover overlay with details */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">

@@ -9,7 +9,6 @@ import type { Listing } from "@/hooks/useMarketplaceListings";
 import { useNFTStats } from "@/hooks/useNFTStats";
 import { useNFTLastSale } from "@/hooks/useNFTLastSale";
 import { BuyNFTDialog } from "@/components/marketplace/BuyNFTDialog";
-import { resolveUrl } from "@/lib/ipfs-resolver";
 
 interface NFTMarketplaceCardProps {
   listing: Listing;
@@ -44,11 +43,7 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
   const { data: lastSale } = useNFTLastSale(collectionAddress, listing.tokenId.toString());
   
   // Use collection image as fallback if NFT image is not available
-  // Also resolve IPFS URLs to HTTP gateway URLs and validate
-  const rawImage = metadata?.image || collectionImage;
-  const displayImage = rawImage && rawImage.trim() !== '' 
-    ? resolveUrl(rawImage) || rawImage 
-    : null;
+  const displayImage = metadata?.image || collectionImage;
   
   // Determine if this is an external listing
   const isExternalListing = !!externalListing;
@@ -100,14 +95,26 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
 
   return (
     <Card className="group overflow-hidden border-border bg-lumio-surface hover:bg-lumio-surface-hover transition-all duration-300 hover:shadow-lg hover:shadow-lumio-primary/20">
-      <div className="relative aspect-square overflow-hidden cursor-pointer bg-lumio-surface" onClick={handleCardClick}>
-        {displayImage && (
+      <div className="relative aspect-square overflow-hidden cursor-pointer" onClick={handleCardClick}>
+        {displayImage ? (
           <img 
             src={displayImage} 
             alt={metadata?.name || `NFT #${listing.tokenId}`} 
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+            onError={(e) => {
+              console.error('Failed to load marketplace NFT image:', displayImage);
+              e.currentTarget.style.display = 'none';
+              const fallback = e.currentTarget.nextElementSibling as HTMLElement;
+              if (fallback) fallback.style.display = 'flex';
+            }}
           />
-        )}
+        ) : null}
+        <div 
+          className="absolute inset-0 bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center"
+          style={{ display: displayImage ? 'none' : 'flex' }}
+        >
+          <div className="text-3xl font-bold text-muted-foreground/60">NFT</div>
+        </div>
 
         {/* Hover overlay with details */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
