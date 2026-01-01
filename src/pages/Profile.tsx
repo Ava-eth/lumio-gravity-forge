@@ -68,6 +68,7 @@ import { nftCache } from "@/lib/indexeddb-cache";
 import { useNFTPortfolioValue } from "@/hooks/useNFTPortfolioValue";
 import { MyOffersPanel } from "@/components/marketplace/MyOffersPanel";
 import { useUserOffers } from "@/hooks/useUserOffers";
+import { useSyncExternalNFTs } from "@/hooks/useSyncExternalNFTs";
 
 const DEBUG = import.meta.env.DEV && false;
 
@@ -196,6 +197,21 @@ export default function Profile() {
 
   // Portfolio value calculation (OpenSea-style display)
   const { totalValue: portfolioValue, nftCount: portfolioNftCount, isLoading: isLoadingPortfolio } = useNFTPortfolioValue(targetAddress);
+
+  // External NFT sync (keeps nft_metadata up to date with blockchain)
+  const { syncNFTs: syncExternalNFTs, isSyncing: isSyncingExternal, shouldAutoSync, lastSync } = useSyncExternalNFTs(targetAddress);
+
+  // Auto-sync external NFTs when viewing profile (if stale > 1 hour)
+  useEffect(() => {
+    if (shouldAutoSync && targetAddress) {
+      DEBUG && console.log("🔄 Auto-syncing external NFTs for", targetAddress);
+      syncExternalNFTs().then(result => {
+        if (result.success) {
+          DEBUG && console.log(`✅ Synced ${result.synced} external NFTs`);
+        }
+      });
+    }
+  }, [shouldAutoSync, targetAddress, syncExternalNFTs]);
 
   // Log sync status
   useEffect(() => {
@@ -1008,6 +1024,14 @@ export default function Profile() {
                     title="Share profile"
                   >
                     <Share2 className="w-5 h-5" />
+                  </button>
+                  <button
+                    onClick={() => syncExternalNFTs()}
+                    disabled={isSyncingExternal}
+                    className="text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+                    title={lastSync ? `Sync NFTs (last: ${new Date(lastSync).toLocaleTimeString()})` : "Sync external NFTs"}
+                  >
+                    <RefreshCw className={`w-5 h-5 ${isSyncingExternal ? 'animate-spin' : ''}`} />
                   </button>
                 </div>
               </div>
