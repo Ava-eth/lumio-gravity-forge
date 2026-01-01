@@ -308,24 +308,25 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
     enabled: !!nftsData && nftsData.length > 0,
     staleTime: PORTFOLIO_CACHE_TTL, // 5 minutes - matches localStorage TTL
     gcTime: 10 * 60 * 1000, // Keep in memory for 10 minutes
-    // Initialize with cached value for instant display
-    initialData: walletAddress ? (() => {
-      const cached = getCachedPortfolioValue(walletAddress);
-      return cached ? {
-        totalValue: cached.totalValue,
-        nftCount: cached.nftCount,
-        collectionsWithValue: cached.collectionsWithValue,
-      } : undefined;
-    })() : undefined,
   });
 
-  // Return cached value immediately if available, even while loading
-  const cachedValue = walletAddress ? getCachedPortfolioValue(walletAddress) : null;
+  // Get cached value for instant display while data loads
+  // Only use cache if we don't have fresh data yet
+  const hasFreshData = portfolioData.data && portfolioData.data.totalValue > 0;
+  const cachedValue = !hasFreshData && walletAddress ? getCachedPortfolioValue(walletAddress) : null;
+  
+  // Prefer fresh data, fall back to cache, then 0
+  const finalValue = portfolioData.data?.totalValue ?? cachedValue?.totalValue ?? 0;
+  const finalNftCount = portfolioData.data?.nftCount ?? cachedValue?.nftCount ?? nftsData?.length ?? 0;
+  const finalCollectionsWithValue = portfolioData.data?.collectionsWithValue ?? cachedValue?.collectionsWithValue ?? 0;
+  
+  // Only show loading if we have no data at all (neither fresh nor cached)
+  const isActuallyLoading = !hasFreshData && !cachedValue && (isLoadingNFTs || isLoadingOnChainStats || isLoadingDbPrices || portfolioData.isLoading);
   
   return {
-    totalValue: portfolioData.data?.totalValue ?? cachedValue?.totalValue ?? 0,
-    nftCount: portfolioData.data?.nftCount ?? cachedValue?.nftCount ?? nftsData?.length ?? 0,
-    collectionsWithValue: portfolioData.data?.collectionsWithValue ?? cachedValue?.collectionsWithValue ?? 0,
-    isLoading: !cachedValue && (isLoadingNFTs || isLoadingOnChainStats || isLoadingDbPrices || portfolioData.isLoading),
+    totalValue: finalValue,
+    nftCount: finalNftCount,
+    collectionsWithValue: finalCollectionsWithValue,
+    isLoading: isActuallyLoading,
   };
 }

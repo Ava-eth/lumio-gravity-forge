@@ -604,14 +604,8 @@ const CollectionProfile = () => {
                     <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Total Volume</p>
                     <div className="flex items-center gap-1.5">
                       <span className="text-lg font-bold text-foreground">
-                        {totalVolume > 0 ? totalVolume.toFixed(2) : "—"}
+                        {totalVolume > 0 ? formatGAmount(totalVolume) : "—"}
                       </span>
-                      <span className="text-xs text-muted-foreground">G</span>
-                      {totalVolume > 0 && (
-                        <span className="text-xs text-muted-foreground">
-                          {formatGWithUSD(totalVolume, gTokenUsdPrice).usd}
-                        </span>
-                      )}
                     </div>
                   </div>
 
