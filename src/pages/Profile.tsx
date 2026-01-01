@@ -1432,10 +1432,11 @@ export default function Profile() {
         return <VerificationPanel profileAddress={targetAddress} />;
       default:
         return (
-          <div className="space-y-6 sm:space-y-8 w-full max-w-7xl mx-auto">
-            {/* Profile header */}
+          <div className="space-y-4 sm:space-y-6 w-full max-w-7xl mx-auto">
+            {/* Profile header - OpenSea/Magic Eden style */}
             <div className="relative">
-              <div className="h-32 sm:h-48 md:h-64 w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-lg mb-6 relative overflow-hidden">
+              {/* Banner */}
+              <div className="h-28 sm:h-40 md:h-52 w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-xl overflow-hidden">
                 {profileUser?.banner_url ? (
                   <img
                     src={profileUser.banner_url}
@@ -1443,148 +1444,146 @@ export default function Profile() {
                     className="w-full h-full object-cover object-center"
                   />
                 ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-lumio-primary/20 to-lumio-secondary/20" />
+                  <div className="w-full h-full bg-gradient-to-br from-purple-600/30 via-lumio-primary/20 to-pink-500/30" />
                 )}
               </div>
 
-              <div className="flex flex-col sm:flex-row items-start sm:items-end gap-3 sm:gap-4 md:gap-6 -mt-12 sm:-mt-16 relative z-10 px-2 sm:px-4 md:px-0">
-                <div className="w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 bg-lumio-surface border-4 border-background rounded-full overflow-hidden shrink-0">
-                  {profileUser?.avatar_url ? (
-                    <img src={profileUser.avatar_url} alt="Profile avatar" className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-lumio-primary/10 to-lumio-secondary/10 text-2xl sm:text-3xl font-bold">
-                      {profileUser?.display_name?.[0] || "U"}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex-1 w-full min-w-0">
-                  <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 sm:gap-4">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 mb-1 sm:mb-2">
-                        <h1 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold truncate">
-                          {profileUser?.display_name || `${String(targetAddress || "").substring(0, 8)}...`}
-                        </h1>
-                        {profileUser?.is_verified_creator && (
-                          <img
-                            src="https://imgur.com/XnJjBmi.png"
-                            alt="Verified Creator"
-                            className="h-4 w-4 sm:h-5 sm:w-5 md:h-6 md:w-6 shrink-0"
-                          />
-                        )}
+              {/* Profile info row - Avatar left, Stats right */}
+              <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 -mt-10 sm:-mt-14 relative z-10 px-3 sm:px-4">
+                {/* Left side - Avatar + Info */}
+                <div className="flex items-end gap-3 sm:gap-4">
+                  {/* Avatar */}
+                  <div className="w-20 h-20 sm:w-28 sm:h-28 bg-background border-4 border-background rounded-xl overflow-hidden shrink-0 shadow-xl">
+                    {profileUser?.avatar_url ? (
+                      <img src={profileUser.avatar_url} alt="Profile avatar" className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-lumio-primary/20 to-lumio-secondary/20 text-2xl sm:text-4xl font-bold text-lumio-primary">
+                        {profileUser?.display_name?.[0] || "U"}
                       </div>
-
-                      {/* .G Domain Badge */}
-                      {gDomainName && (
-                        <div className="mb-2">
-                          <Badge
-                            variant="secondary"
-                            className="bg-purple-500/20 text-purple-300 border-purple-500/30 text-xs"
-                          >
-                            {gDomainName}
-                          </Badge>
-                        </div>
-                      )}
-
-                      {profileUser?.wallet_address && (
-                        <p className="text-muted-foreground mb-1 sm:mb-2 font-mono text-xs sm:text-sm truncate">
-                          {profileUser.wallet_address.substring(0, 6)}...
-                          {profileUser.wallet_address.substring(profileUser.wallet_address.length - 4)}
-                        </p>
-                      )}
-                      {profileUser?.bio && (
-                        <p className="text-sm sm:text-base text-foreground max-w-2xl mb-2 sm:mb-3 line-clamp-3">
-                          {profileUser.bio}
-                        </p>
-                      )}
-
-                      {/* Social Links */}
-                      {(profileUser?.website_url || profileUser?.twitter_url || profileUser?.instagram_url) && (
-                        <div className="flex items-center gap-2 sm:gap-3 mt-2 sm:mt-3">
-                          {profileUser?.website_url && (
-                            <a
-                              href={profileUser.website_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-muted-foreground hover:text-primary transition-colors"
-                              title="Website"
-                            >
-                              <Globe className="h-4 w-4 sm:h-5 sm:w-5" />
-                            </a>
-                          )}
-                          {profileUser?.twitter_url && (
-                            <a
-                              href={profileUser.twitter_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-muted-foreground hover:text-primary transition-colors"
-                              title="Twitter"
-                            >
-                              <Twitter className="h-4 w-4 sm:h-5 sm:w-5" />
-                            </a>
-                          )}
-                          {profileUser?.instagram_url && (
-                            <a
-                              href={profileUser.instagram_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-muted-foreground hover:text-primary transition-colors"
-                              title="Instagram"
-                            >
-                              <Instagram className="h-4 w-4 sm:h-5 sm:w-5" />
-                            </a>
-                          )}
-                        </div>
+                    )}
+                  </div>
+                  
+                  {/* Name + Wallet (shown below avatar on mobile) */}
+                  <div className="hidden md:block pb-1">
+                    <div className="flex items-center gap-2">
+                      <h1 className="text-xl lg:text-2xl font-bold truncate max-w-[300px]">
+                        {profileUser?.display_name || `${String(targetAddress || "").substring(0, 8)}...`}
+                      </h1>
+                      {profileUser?.is_verified_creator && (
+                        <img src="https://imgur.com/XnJjBmi.png" alt="Verified" className="h-5 w-5 shrink-0" />
                       )}
                     </div>
                   </div>
                 </div>
-              </div>
-            </div>
 
-            {/* Stats - Inline style like CollectionProfile */}
-            <div className="flex flex-wrap items-center gap-4 md:gap-8 mt-3 px-2 sm:px-0">
-              <div>
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">NFT Value</p>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-lg font-bold text-lumio-primary">
-                    {isLoadingPortfolio ? "..." : portfolioValue.toLocaleString()}
-                  </span>
-                  <span className="text-xs text-muted-foreground">G</span>
-                  {!isLoadingPortfolio && portfolioValue > 0 && (
-                    <span className="text-xs text-muted-foreground">
-                      {formatGWithUSD(portfolioValue, gTokenUsdPrice).usd}
-                    </span>
+                {/* Right side - Stats (OpenSea style) */}
+                <div className="flex items-center gap-6 md:gap-8 mt-2 md:mt-16 bg-background/80 backdrop-blur-sm rounded-lg px-4 py-3 border border-border/30">
+                  <div className="text-center">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider">USD Value</p>
+                    <p className="text-lg sm:text-xl font-bold text-white">
+                      {isLoadingPortfolio ? "..." : formatGWithUSD(portfolioValue, gTokenUsdPrice).usd.replace('≈ ', '$')}
+                    </p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider">NFTs</p>
+                    <p className="text-lg sm:text-xl font-bold text-white">
+                      {walletNFTs.length || userStats?.totalNFTs || nfts.length}
+                    </p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Collections</p>
+                    <p className="text-lg sm:text-xl font-bold text-white">
+                      {profileContracts.length}
+                    </p>
+                  </div>
+                  <FollowersModal userAddress={targetAddress || ""}>
+                    <div className="text-center cursor-pointer hover:opacity-80 transition-opacity">
+                      <p className="text-xs text-muted-foreground uppercase tracking-wider">Followers</p>
+                      <p className="text-lg sm:text-xl font-bold text-white">
+                        {userStats?.followers || 0}
+                      </p>
+                    </div>
+                  </FollowersModal>
+                </div>
+              </div>
+
+              {/* Mobile name + info (below avatar row) */}
+              <div className="md:hidden px-3 mt-3">
+                <div className="flex items-center gap-2 mb-1">
+                  <h1 className="text-lg font-bold truncate">
+                    {profileUser?.display_name || `${String(targetAddress || "").substring(0, 8)}...`}
+                  </h1>
+                  {profileUser?.is_verified_creator && (
+                    <img src="https://imgur.com/XnJjBmi.png" alt="Verified" className="h-4 w-4 shrink-0" />
                   )}
                 </div>
               </div>
 
-              <div>
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">NFTs</p>
-                <span className="text-lg font-bold text-lumio-primary">
-                  {walletNFTs.length || userStats?.totalNFTs || nfts.length}
-                </span>
+              {/* Badges row - OpenSea style tags */}
+              <div className="flex flex-wrap items-center gap-2 px-3 sm:px-4 mt-3">
+                {/* Wallet address as badge */}
+                {profileUser?.wallet_address && (
+                  <Badge variant="secondary" className="bg-zinc-800/80 text-zinc-300 border-zinc-700 font-mono text-xs px-2.5 py-1">
+                    {profileUser.wallet_address.substring(0, 6)}...{profileUser.wallet_address.substring(profileUser.wallet_address.length - 4)}
+                  </Badge>
+                )}
+                
+                {/* .G Domain Badge */}
+                {gDomainName && (
+                  <Badge className="bg-purple-500/20 text-purple-300 border-purple-500/30 text-xs px-2.5 py-1">
+                    {gDomainName}
+                  </Badge>
+                )}
+                
+                {/* Joined date badge */}
+                {profileUser?.created_at && (
+                  <Badge variant="secondary" className="bg-zinc-800/80 text-zinc-400 border-zinc-700 text-xs px-2.5 py-1">
+                    Joined {new Date(profileUser.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
+                  </Badge>
+                )}
+                
+                {/* Verified creator badge */}
+                {profileUser?.is_verified_creator && (
+                  <Badge className="bg-lumio-primary/20 text-lumio-primary border-lumio-primary/30 text-xs px-2.5 py-1">
+                    Verified Creator
+                  </Badge>
+                )}
               </div>
 
-              <div>
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Collections</p>
-                <span className="text-lg font-bold text-lumio-primary">
-                  {profileContracts.length}
-                </span>
-              </div>
+              {/* Bio */}
+              {profileUser?.bio && (
+                <p className="text-sm text-muted-foreground max-w-2xl px-3 sm:px-4 mt-2 line-clamp-2">
+                  {profileUser.bio}
+                </p>
+              )}
 
-              <FollowersModal userAddress={targetAddress || ""}>
-                <div className="cursor-pointer hover:opacity-80 transition-opacity">
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Followers</p>
-                  <span className="text-lg font-bold text-lumio-primary">
-                    {userStats?.followers || 0}
-                  </span>
+              {/* Social Links */}
+              {(profileUser?.website_url || profileUser?.twitter_url || profileUser?.instagram_url) && (
+                <div className="flex items-center gap-3 px-3 sm:px-4 mt-3">
+                  {profileUser?.website_url && (
+                    <a href={profileUser.website_url} target="_blank" rel="noopener noreferrer" 
+                       className="text-muted-foreground hover:text-lumio-primary transition-colors" title="Website">
+                      <Globe className="h-4 w-4" />
+                    </a>
+                  )}
+                  {profileUser?.twitter_url && (
+                    <a href={profileUser.twitter_url} target="_blank" rel="noopener noreferrer"
+                       className="text-muted-foreground hover:text-lumio-primary transition-colors" title="Twitter">
+                      <Twitter className="h-4 w-4" />
+                    </a>
+                  )}
+                  {profileUser?.instagram_url && (
+                    <a href={profileUser.instagram_url} target="_blank" rel="noopener noreferrer"
+                       className="text-muted-foreground hover:text-lumio-primary transition-colors" title="Instagram">
+                      <Instagram className="h-4 w-4" />
+                    </a>
+                  )}
                 </div>
-              </FollowersModal>
+              )}
             </div>
 
             {/* Tabs */}
-            <Tabs defaultValue="nfts" className="w-full px-2 sm:px-0">
+            <Tabs defaultValue="nfts" className="w-full px-2 sm:px-0 mt-4">
               <div className="sticky top-0 z-40 bg-background/95 backdrop-blur-md -mx-2 px-2 sm:mx-0 sm:px-0 py-2 border-b border-border/30">
                 <TabsList className={`grid w-full ${isOwnProfile ? "grid-cols-4" : "grid-cols-3"} h-auto`}>
                   <TabsTrigger value="nfts" className="text-xs sm:text-sm py-2 sm:py-2.5">

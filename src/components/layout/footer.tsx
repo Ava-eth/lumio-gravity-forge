@@ -1,53 +1,63 @@
 import { Twitter } from "lucide-react";
 import { FaDiscord } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { ContactForm } from "@/components/contact/ContactForm";
 import logo from "@/assets/logo.png";
+import gravityLogo from "@/assets/gravity-logo.png";
+import { useGTokenPrice } from "@/hooks/useGTokenPrice";
+
 export function Footer() {
-  return <footer className="bg-[url('')] bg-cover bg-center backdrop-blur-lg border-t border-b border-blue-220 border-border rounded-3xl">
-      <div className="container mx-auto px-4 py-[10px]">
-        {/* Main Content */}
-        <div className="flex flex-col md:flex-row justify-between items-center gap-6">
+  const { usdPrice, isLoading } = useGTokenPrice();
+  
+  return (
+    <footer className="sticky bottom-0 z-50 bg-zinc-900/95 backdrop-blur-lg border-t border-border/50">
+      <div className="container mx-auto px-3 sm:px-4 py-2 sm:py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
           {/* Logo */}
-          <div className="flex items-center gap-2">
-            <img src={logo} alt="LUMIO" className="h-8 w-auto drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]" />
+          <div className="flex items-center gap-2 shrink-0">
+            <img src={logo} alt="LUMIO" className="h-6 sm:h-7 w-auto" />
           </div>
 
-          {/* Links */}
-          <div className="flex flex-wrap justify-center gap-6 text-sm items-center">
+          {/* Links - Hidden on very small screens */}
+          <div className="hidden sm:flex flex-wrap justify-center gap-4 lg:gap-6 text-xs sm:text-sm items-center">
             <ContactForm />
-            <a href="/about" className="text-white hover:text-lumio-primary transition-colors drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] font-medium">Help Center</a>
-            <a href="/bootcamp" className="text-white hover:text-lumio-primary transition-colors drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] font-medium">Bootcamp</a>
-            <a href="/lumio-bot" className="text-white hover:text-lumio-primary transition-colors drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] font-medium">Lumio BOT</a>
-            
-            {/* <a href="/terms" className="text-muted-foreground hover:text-lumio-primary transition-colors">
-              Terms of Service
-             </a>
-             <a href="/privacy" className="text-muted-foreground hover:text-lumio-primary transition-colors">
-              Privacy Policy
-             </a> */}
+            <a href="/about" className="text-zinc-400 hover:text-lumio-primary transition-colors font-medium">
+              Help
+            </a>
+            <a href="/bootcamp" className="text-zinc-400 hover:text-lumio-primary transition-colors font-medium">
+              Bootcamp
+            </a>
+            <a href="/lumio-bot" className="text-zinc-400 hover:text-lumio-primary transition-colors font-medium">
+              Bot
+            </a>
           </div>
 
-          {/* Social Media */}
-          <div className="flex items-center gap-2">
-            <a href="https://x.com/LumioMarket" target="_blank" rel="noopener noreferrer">
-              <Button variant="ghost" size="sm" className="p-2 hover:bg-white/10">
-                <Twitter className="w-4 h-4 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]" />
-              </Button>
-            </a>
-            <a href="https://discord.gg/nWv5h3gUky" target="_blank" rel="noopener noreferrer">
-              <Button variant="ghost" size="sm" className="p-2 hover:bg-white/10">
-                <FaDiscord className="w-4 h-4 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]" />
-              </Button>
-            </a>
-            {/* <a href="https://github.com/your-username" target="_blank" rel="noopener noreferrer">
-              <Button variant="ghost" size="sm" className="p-2 hover:bg-white/10">
-                <Github className="w-4 h-4" />
-              </Button>
-             </a> */}
+          {/* Right side - G Price + Socials */}
+          <div className="flex items-center gap-3 sm:gap-4">
+            {/* G Token Price - Magic Eden style */}
+            <div className="flex items-center gap-1.5 bg-zinc-800/80 rounded-lg px-2.5 py-1.5 border border-zinc-700/50">
+              <img src={gravityLogo} alt="G" className="h-4 w-4 rounded-full" />
+              <span className="text-xs sm:text-sm font-semibold text-white">
+                {isLoading ? "..." : `$${usdPrice?.toFixed(4) || "0.0045"}`}
+              </span>
+            </div>
+
+            {/* Social Media */}
+            <div className="flex items-center gap-1">
+              <a href="https://x.com/LumioMarket" target="_blank" rel="noopener noreferrer">
+                <Button variant="ghost" size="sm" className="p-1.5 sm:p-2 hover:bg-white/10 h-auto">
+                  <Twitter className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-zinc-400" />
+                </Button>
+              </a>
+              <a href="https://discord.gg/nWv5h3gUky" target="_blank" rel="noopener noreferrer">
+                <Button variant="ghost" size="sm" className="p-1.5 sm:p-2 hover:bg-white/10 h-auto">
+                  <FaDiscord className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-zinc-400" />
+                </Button>
+              </a>
+            </div>
           </div>
         </div>
       </div>
-    </footer>;
+    </footer>
+  );
 }
