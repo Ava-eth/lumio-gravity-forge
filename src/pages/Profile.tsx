@@ -1054,14 +1054,14 @@ export default function Profile() {
                     {formatGWithUSD(portfolioValue, gTokenUsdPrice).usd}
                   </div>
                 )}
-                <div className="text-sm sm:text-base text-muted-foreground mt-1">NFT Value</div>
+                <div className="text-sm sm:text-base text-muted-foreground mt-1">Items value</div>
               </CardContent>
             </Card>
 
             <Card className="hover:shadow-lg transition-shadow bg-transparent backdrop-blur-sm border-border/30">
               <CardContent className="p-4 sm:p-6 text-center">
                 <div className="text-xl sm:text-2xl md:text-3xl font-bold text-lumio-primary">{walletNFTs.length}</div>
-                <div className="text-sm sm:text-base text-muted-foreground mt-1">NFTs</div>
+                <div className="text-sm sm:text-base text-muted-foreground mt-1">Items</div>
               </CardContent>
             </Card>
 
@@ -1322,17 +1322,7 @@ export default function Profile() {
             {/* All NFTs Tab */}
             <TabsContent value="nfts" className="mt-6 sm:mt-8">
               <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                <div>
-                  <h3 className="text-xl sm:text-2xl font-bold mb-2">All NFTs</h3>
-                  <p className="text-muted-foreground text-sm">
-                    Lumio Factory + Gravity Chain NFTs
-                    {lumioNFTs.length > 0 && indexerNFTs.length > 0 && (
-                      <span className="ml-1">
-                        ({lumioNFTs.length} Lumio, {indexerNFTs.filter(n => !lumioNFTs.some(l => ((l as any).contract_address?.toLowerCase() || l.collection_address?.toLowerCase()) === n.collection_address?.toLowerCase() && l.token_id?.toString() === n.token_id?.toString())).length} Gravity)
-                      </span>
-                    )}
-                  </p>
-                </div>
+                <div />
                 <Button
                   variant="outline"
                   size="sm"
@@ -1479,13 +1469,13 @@ export default function Profile() {
                 {/* Right side - Stats (OpenSea style) */}
                 <div className="flex items-center gap-6 md:gap-8 mt-2 md:mt-16 bg-background/80 backdrop-blur-sm rounded-lg px-4 py-3 border border-border/30">
                   <div className="text-center">
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider">USD Value</p>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Items value</p>
                     <p className="text-lg sm:text-xl font-bold text-white">
                       {isLoadingPortfolio ? "..." : formatGWithUSD(portfolioValue, gTokenUsdPrice).usd.replace('≈ ', '$')}
                     </p>
                   </div>
                   <div className="text-center">
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider">NFTs</p>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider">Items</p>
                     <p className="text-lg sm:text-xl font-bold text-white">
                       {walletNFTs.length || userStats?.totalNFTs || nfts.length}
                     </p>
@@ -1587,8 +1577,8 @@ export default function Profile() {
               <div className="sticky top-0 z-40 bg-background/95 backdrop-blur-md -mx-2 px-2 sm:mx-0 sm:px-0 py-2 border-b border-border/30">
                 <TabsList className={`grid w-full ${isOwnProfile ? "grid-cols-4" : "grid-cols-3"} h-auto`}>
                   <TabsTrigger value="nfts" className="text-xs sm:text-sm py-2 sm:py-2.5">
-                    <span className="hidden sm:inline">NFTs </span>
-                    <span className="sm:hidden">NFTs</span>
+                    <span className="hidden sm:inline">Items </span>
+                    <span className="sm:hidden">Items</span>
                     <span className="ml-1">({walletNFTs.length})</span>
                   </TabsTrigger>
                   <TabsTrigger value="collections" className="text-xs sm:text-sm py-2 sm:py-2.5">
@@ -1615,10 +1605,6 @@ export default function Profile() {
               <TabsContent value="nfts" className="mt-4 sm:mt-6">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-4">
                   <div className="flex flex-col gap-1">
-                    <h3 className="text-base sm:text-lg font-semibold">Wallet NFTs</h3>
-                    <p className="text-xs text-muted-foreground">
-                      Lumio Factory + Gravity Chain NFTs
-                    </p>
                     {isSyncingNFTs && syncProgress && (
                       <p className="text-xs text-muted-foreground">
                         Syncing {syncProgress.collectionName || 'collection'} ({syncProgress.current}/{syncProgress.total})
@@ -1665,16 +1651,7 @@ export default function Profile() {
                     </p>
                   </div>
                 ) : walletNFTs.length > 0 ? (
-                  <div className="space-y-3 sm:space-y-4">
-                    <p className="text-xs sm:text-sm text-muted-foreground">
-                      Showing {walletNFTs.length} NFT{walletNFTs.length !== 1 ? "s" : ""} from wallet
-                      {lumioNFTs.length > 0 && indexerNFTs.length > 0 && (
-                        <span className="ml-1">
-                          ({lumioNFTs.length} Lumio, {indexerNFTs.filter(n => !lumioNFTs.some(l => ((l as any).contract_address?.toLowerCase() || l.collection_address?.toLowerCase()) === n.collection_address?.toLowerCase() && l.token_id?.toString() === n.token_id?.toString())).length} Gravity)
-                        </span>
-                      )}
-                    </p>
-                    <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 md:gap-4">
+                  <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 md:gap-4">
                       {walletNFTs.map((walletNft: any) => (
                         <div key={`${walletNft.contract_address}-${walletNft.token_id}`} className="aspect-square relative">
                           <ProfileNFTCard
@@ -1714,7 +1691,6 @@ export default function Profile() {
                         </div>
                       ))}
                     </div>
-                  </div>
                 ) : (
                   <div className="text-center py-12 sm:py-16">
                     <p className="text-sm sm:text-base text-muted-foreground">No NFTs found in wallet</p>
