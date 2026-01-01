@@ -1542,78 +1542,75 @@ export default function Profile() {
               </div>
             </div>
 
-            {/* Stats - OpenSea style */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 md:gap-4 px-2 sm:px-0">
-              <Card className="bg-transparent backdrop-blur-sm border-border/30">
-                <CardContent className="p-3 sm:p-4 text-center">
-                  <div className="text-base sm:text-lg md:text-xl font-bold text-lumio-primary">
-                    {isLoadingPortfolio ? "..." : `${portfolioValue.toLocaleString()} G`}
-                  </div>
+            {/* Stats - Inline style like CollectionProfile */}
+            <div className="flex flex-wrap items-center gap-4 md:gap-8 mt-3 px-2 sm:px-0">
+              <div>
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">NFT Value</p>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-lg font-bold text-lumio-primary">
+                    {isLoadingPortfolio ? "..." : portfolioValue.toLocaleString()}
+                  </span>
+                  <span className="text-xs text-muted-foreground">G</span>
                   {!isLoadingPortfolio && portfolioValue > 0 && (
-                    <div className="text-xs text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       {formatGWithUSD(portfolioValue, gTokenUsdPrice).usd}
-                    </div>
+                    </span>
                   )}
-                  <div className="text-xs sm:text-sm text-muted-foreground">NFT Value</div>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
 
-              <Card className="bg-transparent backdrop-blur-sm border-border/30">
-                <CardContent className="p-3 sm:p-4 text-center">
-                  <div className="text-base sm:text-lg md:text-xl font-bold text-lumio-primary">
-                    {walletNFTs.length || userStats?.totalNFTs || nfts.length}
-                  </div>
-                  <div className="text-xs sm:text-sm text-muted-foreground">NFTs</div>
-                </CardContent>
-              </Card>
+              <div>
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">NFTs</p>
+                <span className="text-lg font-bold text-lumio-primary">
+                  {walletNFTs.length || userStats?.totalNFTs || nfts.length}
+                </span>
+              </div>
 
-              <Card className="bg-transparent backdrop-blur-sm border-border/30">
-                <CardContent className="p-3 sm:p-4 text-center">
-                  <div className="text-base sm:text-lg md:text-xl font-bold text-lumio-primary">
-                    {profileContracts.length}
-                  </div>
-                  <div className="text-xs sm:text-sm text-muted-foreground">Collections</div>
-                </CardContent>
-              </Card>
+              <div>
+                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Collections</p>
+                <span className="text-lg font-bold text-lumio-primary">
+                  {profileContracts.length}
+                </span>
+              </div>
 
               <FollowersModal userAddress={targetAddress || ""}>
-                <Card className="cursor-pointer hover:shadow-md transition-shadow bg-transparent backdrop-blur-sm border-border/30">
-                  <CardContent className="p-3 sm:p-4 text-center">
-                    <div className="text-base sm:text-lg md:text-xl font-bold text-lumio-primary">
-                      {userStats?.followers || 0}
-                    </div>
-                    <div className="text-xs sm:text-sm text-muted-foreground">Followers</div>
-                  </CardContent>
-                </Card>
+                <div className="cursor-pointer hover:opacity-80 transition-opacity">
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Followers</p>
+                  <span className="text-lg font-bold text-lumio-primary">
+                    {userStats?.followers || 0}
+                  </span>
+                </div>
               </FollowersModal>
             </div>
 
             {/* Tabs */}
             <Tabs defaultValue="nfts" className="w-full px-2 sm:px-0">
-              <TabsList className={`grid w-full ${isOwnProfile ? "grid-cols-4" : "grid-cols-3"} h-auto`}>
-                <TabsTrigger value="nfts" className="text-xs sm:text-sm py-2 sm:py-2.5">
-                  <span className="hidden sm:inline">NFTs </span>
-                  <span className="sm:hidden">NFTs</span>
-                  <span className="ml-1">({walletNFTs.length})</span>
-                </TabsTrigger>
-                <TabsTrigger value="collections" className="text-xs sm:text-sm py-2 sm:py-2.5">
-                  <span className="hidden sm:inline">Coll. </span>
-                  <span className="sm:hidden">Coll.</span>
-                  <span className="ml-1">({profileContracts.length})</span>
-                </TabsTrigger>
-                <TabsTrigger value="listed" className="text-xs sm:text-sm py-2 sm:py-2.5">
-                  <span className="hidden sm:inline">Listed </span>
-                  <span className="sm:hidden">Listed</span>
-                  <span className="ml-1">({localUserListings?.length || 0})</span>
-                </TabsTrigger>
-                {isOwnProfile && (
-                  <TabsTrigger value="offers" className="text-xs sm:text-sm py-2 sm:py-2.5">
-                    <span className="hidden sm:inline">Offers </span>
-                    <span className="sm:hidden">Offers</span>
-                    <span className="ml-1">({activeOffersCount})</span>
+              <div className="sticky top-0 z-40 bg-background/95 backdrop-blur-md -mx-2 px-2 sm:mx-0 sm:px-0 py-2 border-b border-border/30">
+                <TabsList className={`grid w-full ${isOwnProfile ? "grid-cols-4" : "grid-cols-3"} h-auto`}>
+                  <TabsTrigger value="nfts" className="text-xs sm:text-sm py-2 sm:py-2.5">
+                    <span className="hidden sm:inline">NFTs </span>
+                    <span className="sm:hidden">NFTs</span>
+                    <span className="ml-1">({walletNFTs.length})</span>
                   </TabsTrigger>
-                )}
-              </TabsList>
+                  <TabsTrigger value="collections" className="text-xs sm:text-sm py-2 sm:py-2.5">
+                    <span className="hidden sm:inline">Coll. </span>
+                    <span className="sm:hidden">Coll.</span>
+                    <span className="ml-1">({profileContracts.length})</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="listed" className="text-xs sm:text-sm py-2 sm:py-2.5">
+                    <span className="hidden sm:inline">Listed </span>
+                    <span className="sm:hidden">Listed</span>
+                    <span className="ml-1">({localUserListings?.length || 0})</span>
+                  </TabsTrigger>
+                  {isOwnProfile && (
+                    <TabsTrigger value="offers" className="text-xs sm:text-sm py-2 sm:py-2.5">
+                      <span className="hidden sm:inline">Offers </span>
+                      <span className="sm:hidden">Offers</span>
+                      <span className="ml-1">({activeOffersCount})</span>
+                    </TabsTrigger>
+                  )}
+                </TabsList>
+              </div>
 
               {/* NFTs Tab */}
               <TabsContent value="nfts" className="mt-4 sm:mt-6">
@@ -1947,7 +1944,7 @@ export default function Profile() {
                   </div>
                 ) : localUserListings.filter((listing) => listing?.collection && listing?.tokenId !== undefined)
                     .length > 0 ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
+                  <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 md:gap-4">
                     {localUserListings
                       .filter((listing) => listing?.collection && listing?.tokenId !== undefined)
                       .map((listing: any, idx: number) => {
@@ -1974,75 +1971,35 @@ export default function Profile() {
                           created_at: listing.createdAt || new Date().toISOString(),
                         };
                         return (
-                          <div
-                            key={key}
-                            className="bg-lumio-surface border border-border rounded-lg overflow-hidden hover:shadow-lg transition-shadow"
-                          >
-                            <div className="p-4">
-                              <ProfileNFTCard
-                                nft={nftForCard}
-                                showActions={isOwner}
-                                canSell={isOwner}
-                                onUpdate={() => {}}
-                              />
-                              <div className="flex items-center justify-between mt-3">
-                                <div className="text-sm text-muted-foreground">Price</div>
-                                <div className="font-semibold">{priceG} G</div>
+                          <div key={key} className="aspect-square relative group">
+                            <ProfileNFTCard
+                              nft={nftForCard}
+                              showActions={isOwner}
+                              canSell={isOwner}
+                              onUpdate={() => {}}
+                            />
+                            {/* Price overlay */}
+                            <div className="absolute bottom-0 left-0 right-0 bg-black/70 px-2 py-1 text-xs">
+                              <div className="flex items-center justify-between">
+                                <span className="text-muted-foreground">Price</span>
+                                <span className="font-semibold text-lumio-primary">{priceG} G</span>
                               </div>
-
-                              {/* Show delist button if own profile OR isOwner */}
-                              {(isOwnProfile || isOwner) && (
-                                <div className="flex gap-2 mt-3">
-                                  <Button
-                                    variant="destructive"
-                                    size="sm"
-                                    onClick={() => handleDelist(listing.collection, listing.tokenId)}
-                                    disabled={delistingSet[key]}
-                                    className="w-full"
-                                  >
-                                    {delistingSet[key] ? "Delisting..." : "Delist NFT"}
-                                  </Button>
-                                </div>
-                              )}
-
-                              {!listing.metadata && (
-                                <div className="flex items-center justify-between mt-2">
-                                  <p className="text-xs text-muted-foreground italic">
-                                    Metadata unavailable — attempting DB & on-chain fallback
-                                  </p>
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={async () => {
-                                      const m = await fetchMetadataForListing(listing.collection, listing.tokenId);
-                                      if (m) {
-                                        setLocalUserListings((prev) => {
-                                          const copy = [...prev];
-                                          if (copy[idx])
-                                            copy[idx] = {
-                                              ...copy[idx],
-                                              metadata: m,
-                                            };
-                                          return copy;
-                                        });
-                                        toast({
-                                          title: "Metadata refreshed",
-                                          description: "Listing metadata updated",
-                                        });
-                                      } else {
-                                        toast({
-                                          title: "No metadata found",
-                                          description: "DB and on-chain tokenURI returned nothing",
-                                          variant: "destructive",
-                                        });
-                                      }
-                                    }}
-                                  >
-                                    Refresh
-                                  </Button>
-                                </div>
-                              )}
                             </div>
+
+                            {/* Delist button on hover for owner */}
+                            {(isOwnProfile || isOwner) && (
+                              <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <Button
+                                  variant="destructive"
+                                  size="sm"
+                                  onClick={() => handleDelist(listing.collection, listing.tokenId)}
+                                  disabled={delistingSet[key]}
+                                  className="text-xs"
+                                >
+                                  {delistingSet[key] ? "Delisting..." : "Delist"}
+                                </Button>
+                              </div>
+                            )}
                           </div>
                         );
                       })}
