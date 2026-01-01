@@ -35,3 +35,6 @@ verify_jwt = false
 
 [functions.sync-external-nfts]
 verify_jwt = false
+
+[functions.get-g-price]
+verify_jwt = false

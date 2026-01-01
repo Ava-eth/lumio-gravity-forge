@@ -28,6 +28,7 @@ import { formatEther, parseEther } from "viem";
 import { useNFTLike } from "@/hooks/useNFTLike";
 import { useNFTView } from "@/hooks/useNFTView";
 import { useNFTLastSale } from "@/hooks/useNFTLastSale";
+import { useGTokenPrice, formatGWithUSD } from "@/hooks/useGTokenPrice";
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI, OPEN_MARKET_CONFIG } from "@/config/contracts";
 import { gravityChain } from "@/config/wagmi";
 import { MakeOfferDialog } from "@/components/marketplace/MakeOfferDialog";
@@ -332,6 +333,9 @@ export default function NFTProfile() {
 
   // Fetch last sale price
   const { data: lastSale } = useNFTLastSale(collectionAddress || "", tokenId || "");
+
+  // G token USD price for conversions
+  const { usdPrice: gTokenUsdPrice } = useGTokenPrice();
 
   // Fetch NFT metadata - Priority: Indexer API > Database > Blockchain RPC
   useEffect(() => {
@@ -796,19 +800,33 @@ export default function NFTProfile() {
             <div className="grid grid-cols-4 gap-4 p-4 bg-card rounded-lg border border-border">
               <div className="text-center">
                 <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Top Offer</p>
-                <p className="font-semibold text-foreground">
-                  {topOfferPrice !== null && topOfferPrice > 0
-                    ? `${topOfferPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })} G`
-                    : '—'}
-                </p>
+                {topOfferPrice !== null && topOfferPrice > 0 ? (
+                  <>
+                    <p className="font-semibold text-foreground">
+                      {topOfferPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })} G
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatGWithUSD(topOfferPrice, gTokenUsdPrice).usd}
+                    </p>
+                  </>
+                ) : (
+                  <p className="font-semibold text-foreground">—</p>
+                )}
               </div>
               <div className="text-center">
                 <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Floor</p>
-                <p className="font-semibold text-foreground">
-                  {floorPrice !== null && floorPrice > 0 
-                    ? `${floorPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })} G`
-                    : '—'}
-                </p>
+                {floorPrice !== null && floorPrice > 0 ? (
+                  <>
+                    <p className="font-semibold text-foreground">
+                      {floorPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })} G
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatGWithUSD(floorPrice, gTokenUsdPrice).usd}
+                    </p>
+                  </>
+                ) : (
+                  <p className="font-semibold text-foreground">—</p>
+                )}
               </div>
               <div className="text-center">
                 <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Rarity</p>
@@ -827,11 +845,20 @@ export default function NFTProfile() {
               </div>
               <div className="text-center">
                 <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Last Sale</p>
-                <p className="font-semibold text-foreground">
-                  {lastSale 
-                    ? `${lastSale.price.toLocaleString()} ${lastSale.currency}`
-                    : '—'}
-                </p>
+                {lastSale ? (
+                  <>
+                    <p className="font-semibold text-foreground">
+                      {lastSale.price.toLocaleString()} {lastSale.currency}
+                    </p>
+                    {lastSale.currency === 'G' && (
+                      <p className="text-xs text-muted-foreground">
+                        {formatGWithUSD(lastSale.price, gTokenUsdPrice).usd}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="font-semibold text-foreground">—</p>
+                )}
               </div>
             </div>
 
@@ -841,6 +868,9 @@ export default function NFTProfile() {
                 <p className="text-sm text-muted-foreground mb-1">{isAuction ? "Minimum Bid" : "Current Price"}</p>
                 <p className="text-4xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
                   {price} G
+                </p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {formatGWithUSD(price, gTokenUsdPrice).usd}
                 </p>
               </div>
             )}

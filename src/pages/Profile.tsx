@@ -69,6 +69,7 @@ import { useNFTPortfolioValue } from "@/hooks/useNFTPortfolioValue";
 import { MyOffersPanel } from "@/components/marketplace/MyOffersPanel";
 import { useUserOffers } from "@/hooks/useUserOffers";
 import { useSyncExternalNFTs } from "@/hooks/useSyncExternalNFTs";
+import { useGTokenPrice, formatGWithUSD } from "@/hooks/useGTokenPrice";
 
 const DEBUG = import.meta.env.DEV && false;
 
@@ -197,6 +198,9 @@ export default function Profile() {
 
   // Portfolio value calculation (OpenSea-style display)
   const { totalValue: portfolioValue, nftCount: portfolioNftCount, isLoading: isLoadingPortfolio } = useNFTPortfolioValue(targetAddress);
+
+  // G token USD price for conversions
+  const { usdPrice: gTokenUsdPrice } = useGTokenPrice();
 
   // External NFT sync (keeps nft_metadata up to date with blockchain)
   const { syncNFTs: syncExternalNFTs, isSyncing: isSyncingExternal, shouldAutoSync, lastSync } = useSyncExternalNFTs(targetAddress);
@@ -1045,6 +1049,11 @@ export default function Profile() {
                 <div className="text-xl sm:text-2xl md:text-3xl font-bold text-lumio-primary">
                   {isLoadingPortfolio ? "..." : `${portfolioValue.toLocaleString()} G`}
                 </div>
+                {!isLoadingPortfolio && portfolioValue > 0 && (
+                  <div className="text-sm text-muted-foreground">
+                    {formatGWithUSD(portfolioValue, gTokenUsdPrice).usd}
+                  </div>
+                )}
                 <div className="text-sm sm:text-base text-muted-foreground mt-1">NFT Value</div>
               </CardContent>
             </Card>
@@ -1540,6 +1549,11 @@ export default function Profile() {
                   <div className="text-base sm:text-lg md:text-xl font-bold text-lumio-primary">
                     {isLoadingPortfolio ? "..." : `${portfolioValue.toLocaleString()} G`}
                   </div>
+                  {!isLoadingPortfolio && portfolioValue > 0 && (
+                    <div className="text-xs text-muted-foreground">
+                      {formatGWithUSD(portfolioValue, gTokenUsdPrice).usd}
+                    </div>
+                  )}
                   <div className="text-xs sm:text-sm text-muted-foreground">NFT Value</div>
                 </CardContent>
               </Card>

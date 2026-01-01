@@ -44,6 +44,7 @@ import { toast } from "sonner";
 import { ActivityFeed } from "@/components/ui/activity-feed";
 import verifiedBadge from "@/assets/verified.png";
 import { useIsLumioCollection } from "@/hooks/useIsLumioCollection";
+import { useGTokenPrice, formatGWithUSD } from "@/hooks/useGTokenPrice";
 
 // Debug mode - set to false in production for performance
 const DEBUG = import.meta.env.DEV && false;
@@ -52,6 +53,9 @@ const CollectionProfile = () => {
   const { collectionAddress } = useParams<{ collectionAddress: string }>();
   const navigate = useNavigate();
   const { address } = useWallet();
+  
+  // G token USD price for conversions
+  const { usdPrice: gTokenUsdPrice } = useGTokenPrice();
   
   // Check if this is a Lumio Factory collection
   const { isLumioCollection } = useIsLumioCollection(collectionAddress);
@@ -553,6 +557,11 @@ const CollectionProfile = () => {
                         {calculatedFloorPrice > 0 ? `${calculatedFloorPrice.toFixed(3)}` : "—"}
                       </span>
                       <span className="text-xs text-muted-foreground">G</span>
+                      {calculatedFloorPrice > 0 && (
+                        <span className="text-xs text-muted-foreground">
+                          {formatGWithUSD(calculatedFloorPrice, gTokenUsdPrice).usd}
+                        </span>
+                      )}
                       {floorListing && (
                         <>
                           {floorListingSource === 'external' && 'list_id' in floorListing && floorListing.list_id && (
@@ -603,6 +612,11 @@ const CollectionProfile = () => {
                         {totalVolume > 0 ? totalVolume.toFixed(2) : "—"}
                       </span>
                       <span className="text-xs text-muted-foreground">G</span>
+                      {totalVolume > 0 && (
+                        <span className="text-xs text-muted-foreground">
+                          {formatGWithUSD(totalVolume, gTokenUsdPrice).usd}
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -865,6 +879,9 @@ const CollectionProfile = () => {
                       {activity.price && (
                         <div className="text-right">
                           <p className="font-medium text-foreground">{activity.price} G</p>
+                          <p className="text-xs text-muted-foreground">
+                            {formatGWithUSD(activity.price, gTokenUsdPrice).usd}
+                          </p>
                         </div>
                       )}
                       <p className="text-xs text-muted-foreground">
@@ -887,6 +904,11 @@ const CollectionProfile = () => {
                   <p className="text-3xl font-bold text-foreground">
                     {calculatedFloorPrice > 0 ? `${calculatedFloorPrice.toFixed(3)} G` : "—"}
                   </p>
+                  {calculatedFloorPrice > 0 && (
+                    <p className="text-sm text-muted-foreground mt-1">
+                      {formatGWithUSD(calculatedFloorPrice, gTokenUsdPrice).usd}
+                    </p>
+                  )}
                 </div>
                 <div className="bg-card rounded-lg border border-border p-6">
                   <div className="flex items-center gap-2 text-muted-foreground text-sm mb-2">
@@ -905,6 +927,11 @@ const CollectionProfile = () => {
                   <p className="text-3xl font-bold text-foreground">
                     {totalVolume > 0 ? `${totalVolume.toFixed(2)} G` : "—"}
                   </p>
+                  {totalVolume > 0 && (
+                    <p className="text-sm text-muted-foreground mt-1">
+                      {formatGWithUSD(totalVolume, gTokenUsdPrice).usd}
+                    </p>
+                  )}
                 </div>
               </div>
             </TabsContent>

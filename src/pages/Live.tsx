@@ -19,6 +19,7 @@ import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useWallet } from "@/hooks/useWallet";
 import { cn } from "@/lib/utils";
 import gravityLogo from '@/assets/gravity-logo.png';
+import { useGTokenPrice, formatGWithUSD } from "@/hooks/useGTokenPrice";
 
 // Helper to determine mint status
 function getMintStatus(contract: { mint_start_date?: string | null; mint_end_date?: string | null; total_minted: number; max_supply: number }) {
@@ -226,12 +227,14 @@ function EligibilityHeader({
   collectionAddress, 
   totalMinted, 
   maxSupply,
-  mintPrice
+  mintPrice,
+  gTokenUsdPrice
 }: { 
   collectionAddress: string; 
   totalMinted: number;
   maxSupply: number;
   mintPrice: number;
+  gTokenUsdPrice: number;
 }) {
   const { address } = useWallet();
   const { whitelistEnabled, isWhitelisted, mintEnabled } = useNFTCollection(collectionAddress);
@@ -318,7 +321,7 @@ function EligibilityHeader({
               <>
                 {mintPrice} G
                 <span className="text-sm font-normal text-muted-foreground ml-2">
-                  + 50 G fee
+                  {formatGWithUSD(mintPrice, gTokenUsdPrice).usd}
                 </span>
               </>
             ) : (
@@ -337,6 +340,9 @@ const Live = () => {
   const { publicContracts, allPublicContracts, loading } = usePublicLiveContracts();
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [isImageExpanded, setIsImageExpanded] = useState(false);
+  
+  // G token USD price for conversions
+  const { usdPrice: gTokenUsdPrice } = useGTokenPrice();
   
   const handleBack = () => {
     navigate("/live");
@@ -536,6 +542,7 @@ const Live = () => {
                   totalMinted={selectedContract.total_minted}
                   maxSupply={selectedContract.max_supply}
                   mintPrice={selectedContract.mint_price}
+                  gTokenUsdPrice={gTokenUsdPrice}
                 />
 
                 {/* Mint Interface */}
@@ -727,7 +734,12 @@ const Live = () => {
                           <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Price</div>
                           <div className="font-bold text-sm">
                             {contract.mint_price > 0 ? (
-                              <span className="text-primary">{contract.mint_price} G</span>
+                              <>
+                                <span className="text-primary">{contract.mint_price} G</span>
+                                <div className="text-[10px] text-muted-foreground">
+                                  {formatGWithUSD(contract.mint_price, gTokenUsdPrice).usd}
+                                </div>
+                              </>
                             ) : (
                               <span className="text-green-400">FREE</span>
                             )}
