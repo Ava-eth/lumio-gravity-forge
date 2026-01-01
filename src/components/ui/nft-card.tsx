@@ -1,4 +1,4 @@
-import { Heart, Eye, ShoppingCart, Tag } from "lucide-react";
+import { Heart, Eye, ShoppingCart, Tag, Loader2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { useNFTStats } from "@/hooks/useNFTStats";
 import { useNFTLike } from "@/hooks/useNFTLike";
 import { useMarketplaceListing } from "@/hooks/useMarketplaceListings";
 import { useNFTLastSale } from "@/hooks/useNFTLastSale";
+import { useState } from "react";
 
 interface NFTCardProps {
   id?: string;
@@ -65,6 +66,10 @@ export function NFTCard({
   const displayTitle = name || title || "Untitled";
   const displayPrice = typeof price === "number" ? price.toString() : price;
   const navigate = useNavigate();
+  
+  // Image loading state
+  const [imageLoading, setImageLoading] = useState(true);
+  const [imageError, setImageError] = useState(false);
 
   const { buyNFT, isPending } = useMarketplace();
   const openMarketplace = useOpenMarketplace();
@@ -132,16 +137,23 @@ export function NFTCard({
         <div className="flex cursor-pointer" onClick={handleCardClick}>
           <div className="relative w-32 h-32 flex-shrink-0 overflow-hidden">
             <img
-              src={image || '/placeholder.svg'}
+              src={imageError ? '/placeholder.svg' : (image || '/placeholder.svg')}
               alt={displayTitle}
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              onLoad={() => setImageLoading(false)}
               onError={(e) => {
                 const target = e.target as HTMLImageElement;
                 if (target.src !== '/placeholder.svg') {
-                  target.src = '/placeholder.svg';
+                  setImageLoading(false);
+                  setImageError(true);
                 }
               }}
             />
+            {imageLoading && !imageError && (
+              <div className="absolute inset-0 bg-lumio-surface flex items-center justify-center">
+                <Loader2 className="w-8 h-8 text-lumio-primary animate-spin" />
+              </div>
+            )}
             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300 flex items-center justify-center">
               <Eye className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
             </div>
@@ -197,16 +209,25 @@ export function NFTCard({
     >
       <div className="relative aspect-square overflow-hidden cursor-pointer" onClick={handleCardClick}>
         <img
-          src={image || '/placeholder.svg'}
+          src={imageError ? '/placeholder.svg' : (image || '/placeholder.svg')}
           alt={displayTitle}
           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+          onLoad={() => setImageLoading(false)}
           onError={(e) => {
             const target = e.target as HTMLImageElement;
             if (target.src !== '/placeholder.svg') {
-              target.src = '/placeholder.svg';
+              setImageLoading(false);
+              setImageError(true);
             }
           }}
         />
+
+        {/* Loading spinner overlay */}
+        {imageLoading && !imageError && (
+          <div className="absolute inset-0 bg-lumio-surface flex items-center justify-center z-10">
+            <Loader2 className="w-12 h-12 text-lumio-primary animate-spin" />
+          </div>
+        )}
 
         {/* Hover overlay with details */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">

@@ -26,7 +26,6 @@ import AuthCallback from "./pages/AuthCallback";
 import LumioBot from "./pages/LumioBot";
 import CollectionProfile from "./pages/CollectionProfile";
 import { BootcampPage } from "./pages/Bootcamp";
-import OpenMarketTest from "./pages/OpenMarketTest";
 import Staking from "./pages/Staking";
 import MarketplaceListenerDebug from "./pages/MarketplaceListenerDebug";
 import TopTraders from "./pages/TopTraders";
@@ -90,7 +89,6 @@ const App = () => {
               <Route path="/games" element={<Games />} />
               <Route path="/auth/callback" element={<AuthCallback />} />
               <Route path="/lumio-bot" element={<LumioBot />} />
-              <Route path="/omp-test" element={<OpenMarketTest />} />
               <Route path="/marketplace-debug" element={<MarketplaceListenerDebug />} />
               <Route path="/top-traders" element={<TopTraders />} />
               <Route path="/rewards" element={<Rewards />} />

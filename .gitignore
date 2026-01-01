@@ -26,3 +26,28 @@ dist-ssr
 # Backup and cleanup folders
 .cleanup-backup/
 *.bak
+
+# Build artifacts (Hardhat)
+artifacts/
+cache/
+typechain-types/
+*.output.json
+
+# Diagnostic scripts folder (keep but don't index in IDE)
+scripts/diagnostics/
+
+# Archived documentation
+docs/archive/
+
+# Reports and output files
+*-report.json
+okx-*.json
+slither-report.txt
+commented-code-report.json
+
+# Environment files
+.env.local
+.env.*.local
+
+# OS files
+Thumbs.db
