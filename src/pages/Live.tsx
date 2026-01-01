@@ -19,7 +19,7 @@ import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useWallet } from "@/hooks/useWallet";
 import { cn } from "@/lib/utils";
 import gravityLogo from '@/assets/gravity-logo.png';
-import { useGTokenPrice, formatGWithUSD } from "@/hooks/useGTokenPrice";
+import { useGTokenPrice, formatGWithUSD, formatGAmount } from "@/hooks/useGTokenPrice";
 
 // Helper to determine mint status
 function getMintStatus(contract: { mint_start_date?: string | null; mint_end_date?: string | null; total_minted: number; max_supply: number }) {
@@ -735,7 +735,7 @@ const Live = () => {
                           <div className="font-bold text-sm">
                             {contract.mint_price > 0 ? (
                               <>
-                                <span className="text-primary">{contract.mint_price} G</span>
+                                <span className="text-primary">{formatGAmount(contract.mint_price)}</span>
                                 <div className="text-[10px] text-muted-foreground">
                                   {formatGWithUSD(contract.mint_price, gTokenUsdPrice).usd}
                                 </div>

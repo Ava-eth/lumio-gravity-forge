@@ -44,7 +44,7 @@ import { toast } from "sonner";
 import { ActivityFeed } from "@/components/ui/activity-feed";
 import verifiedBadge from "@/assets/verified.png";
 import { useIsLumioCollection } from "@/hooks/useIsLumioCollection";
-import { useGTokenPrice, formatGWithUSD } from "@/hooks/useGTokenPrice";
+import { useGTokenPrice, formatGWithUSD, formatGAmount } from "@/hooks/useGTokenPrice";
 
 // Debug mode - set to false in production for performance
 const DEBUG = import.meta.env.DEV && false;
@@ -878,7 +878,7 @@ const CollectionProfile = () => {
                       </div>
                       {activity.price && (
                         <div className="text-right">
-                          <p className="font-medium text-foreground">{activity.price} G</p>
+                          <p className="font-medium text-foreground">{formatGAmount(activity.price)}</p>
                           <p className="text-xs text-muted-foreground">
                             {formatGWithUSD(activity.price, gTokenUsdPrice).usd}
                           </p>
@@ -902,7 +902,7 @@ const CollectionProfile = () => {
                     Floor Price
                   </div>
                   <p className="text-3xl font-bold text-foreground">
-                    {calculatedFloorPrice > 0 ? `${calculatedFloorPrice.toFixed(3)} G` : "—"}
+                    {calculatedFloorPrice > 0 ? formatGAmount(calculatedFloorPrice) : "—"}
                   </p>
                   {calculatedFloorPrice > 0 && (
                     <p className="text-sm text-muted-foreground mt-1">
@@ -925,7 +925,7 @@ const CollectionProfile = () => {
                     Total Volume
                   </div>
                   <p className="text-3xl font-bold text-foreground">
-                    {totalVolume > 0 ? `${totalVolume.toFixed(2)} G` : "—"}
+                    {totalVolume > 0 ? formatGAmount(totalVolume) : "—"}
                   </p>
                   {totalVolume > 0 && (
                     <p className="text-sm text-muted-foreground mt-1">

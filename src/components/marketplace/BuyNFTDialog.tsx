@@ -17,6 +17,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, ShoppingCart, Wallet } from "lucide-react";
 import { OPEN_MARKET_CONFIG } from "@/config/contracts";
+import { formatGAmount } from "@/hooks/useGTokenPrice";
 
 interface BuyNFTDialogProps {
   listId: string;
@@ -112,7 +113,7 @@ export function BuyNFTDialog({
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Price per unit:</span>
               <span className="font-mono">
-                {price} {isNative ? "G" : "USDC"}
+                {isNative ? formatGAmount(price) : `${price} USDC`}
               </span>
             </div>
             {parseInt(quantity) > 1 && (
@@ -124,7 +125,7 @@ export function BuyNFTDialog({
             <div className="flex justify-between text-base font-semibold border-t pt-2">
               <span>Total:</span>
               <span className="font-mono">
-                {totalPrice.toFixed(4)} {isNative ? "G" : "USDC"}
+                {isNative ? formatGAmount(totalPrice) : `${totalPrice.toFixed(4)} USDC`}
               </span>
             </div>
           </div>

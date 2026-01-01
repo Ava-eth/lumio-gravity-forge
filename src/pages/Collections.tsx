@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { Star, Trophy, Flame, ChevronUp, ChevronDown, X, LayoutGrid, List } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { formatGAmount } from "@/hooks/useGTokenPrice";
 
 // Unique category names
 const CATEGORIES = [
@@ -477,7 +478,7 @@ const Collections = () => {
                             {/* Floor Price */}
                             <div className="font-medium">
                               {collection.floor_price && collection.floor_price > 0
-                                ? `${collection.floor_price.toFixed(4)} G`
+                                ? formatGAmount(collection.floor_price)
                                 : "—"}
                             </div>
 
@@ -508,7 +509,7 @@ const Collections = () => {
                                   default:
                                     volume = collection.total_volume || 0;
                                 }
-                                return volume > 0 ? `${volume.toFixed(2)} G` : "—";
+                                return volume > 0 ? formatGAmount(volume) : "—";
                               })()}
                             </div>
 
@@ -613,7 +614,7 @@ const Collections = () => {
                               <span className="text-muted-foreground">Floor</span>
                               <span className="font-medium">
                                 {collection.floor_price && collection.floor_price > 0
-                                  ? `${collection.floor_price.toFixed(4)} G`
+                                  ? formatGAmount(collection.floor_price)
                                   : "—"}
                               </span>
                             </div>

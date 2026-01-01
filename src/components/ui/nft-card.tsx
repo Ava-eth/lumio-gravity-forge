@@ -11,6 +11,7 @@ import { useNFTStats } from "@/hooks/useNFTStats";
 import { useNFTLike } from "@/hooks/useNFTLike";
 import { useMarketplaceListing } from "@/hooks/useMarketplaceListings";
 import { useNFTLastSale } from "@/hooks/useNFTLastSale";
+import { formatGAmount } from "@/hooks/useGTokenPrice";
 import { useState } from "react";
 
 interface NFTCardProps {
@@ -185,13 +186,13 @@ export function NFTCard({
               <div className="text-right">
                 <p className="text-xs text-muted-foreground">Current Price</p>
                 <p className="font-bold text-lg bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
-                  {displayPrice} {currency}
+                  {formatGAmount(displayPrice)}
                 </p>
                 {lastSale && (
                   <div className="flex items-center justify-end gap-1 mt-1">
                     <Tag className="w-3 h-3 text-muted-foreground" />
                     <span className="text-xs text-muted-foreground">
-                      Last: {lastSale.price.toLocaleString()} {lastSale.currency}
+                      Last: {formatGAmount(lastSale.price)}
                     </span>
                   </div>
                 )}
@@ -256,13 +257,13 @@ export function NFTCard({
               <div className="text-right">
                 <p className="text-xs text-white/60 mb-0.5">Price</p>
                 <p className="font-bold text-base text-white">
-                  {displayPrice} {currency}
+                  {formatGAmount(displayPrice)}
                 </p>
                 {lastSale && (
                   <div className="flex items-center justify-end gap-1 mt-0.5">
                     <Tag className="w-3 h-3 text-white/60" />
                     <span className="text-xs text-white/60">
-                      Last: {lastSale.price.toLocaleString()} {lastSale.currency}
+                      Last: {formatGAmount(lastSale.price)}
                     </span>
                   </div>
                 )}

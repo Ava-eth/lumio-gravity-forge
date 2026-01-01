@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { LPClaimCard } from '@/components/leaderboard/LPClaimCard';
+import { formatGAmount } from '@/hooks/useGTokenPrice';
 const truncateAddress = (address: string) => `${address.slice(0, 6)}...${address.slice(-4)}`;
 const formatNumber = (num: number) => new Intl.NumberFormat('en-US').format(num);
 const metricConfig: Record<LeaderboardMetric, {
@@ -179,7 +180,7 @@ function MyStatsCard({ metric, leaderboardData }: { metric: LeaderboardMetric; l
   const lpStyle = getLPLevelStyle(myData.lp_data?.level);
   const formatValue = () => {
     if (metric === 'overall') return `${formatNumber(myData.lp_data?.total_lp || 0)} LP`;
-    if (metric === 'earned' || metric === 'spent') return `${formatNumber(myData.metric_value)} G`;
+    if (metric === 'earned' || metric === 'spent') return formatGAmount(myData.metric_value);
     return formatNumber(myData.metric_value);
   };
   
@@ -243,7 +244,7 @@ function StatsOverview() {
   if (!stats) return null;
   const statCards = [{
     label: 'Total Volume',
-    value: `${formatNumber(stats.total_volume)} G`,
+    value: formatGAmount(stats.total_volume),
     icon: null,
     highlight: true,
     largeLabel: true
@@ -320,7 +321,7 @@ function LeaderboardTable({
       return `${formatNumber(user.lp_data?.total_lp || 0)} LP`;
     }
     if (metric === 'earned' || metric === 'spent') {
-      return `${formatNumber(user.metric_value)} G`;
+      return formatGAmount(user.metric_value);
     }
     return formatNumber(user.metric_value);
   };
@@ -370,7 +371,7 @@ function LeaderboardTable({
                   </Badge>
                 </TableCell>
                 <TableCell className="text-right hidden md:table-cell text-muted-foreground">
-                  {formatNumber(user.total_earned)} G
+                  {formatGAmount(user.total_earned)}
                 </TableCell>
                 <TableCell className="text-right hidden md:table-cell text-muted-foreground">
                   {formatNumber(user.total_sales)}

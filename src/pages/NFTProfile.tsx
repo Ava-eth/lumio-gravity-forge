@@ -28,7 +28,7 @@ import { formatEther, parseEther } from "viem";
 import { useNFTLike } from "@/hooks/useNFTLike";
 import { useNFTView } from "@/hooks/useNFTView";
 import { useNFTLastSale } from "@/hooks/useNFTLastSale";
-import { useGTokenPrice, formatGWithUSD } from "@/hooks/useGTokenPrice";
+import { useGTokenPrice, formatGWithUSD, formatGAmount } from "@/hooks/useGTokenPrice";
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI, OPEN_MARKET_CONFIG } from "@/config/contracts";
 import { gravityChain } from "@/config/wagmi";
 import { MakeOfferDialog } from "@/components/marketplace/MakeOfferDialog";
@@ -803,7 +803,7 @@ export default function NFTProfile() {
                 {topOfferPrice !== null && topOfferPrice > 0 ? (
                   <>
                     <p className="font-semibold text-foreground">
-                      {topOfferPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })} G
+                      {formatGAmount(topOfferPrice)}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {formatGWithUSD(topOfferPrice, gTokenUsdPrice).usd}
@@ -818,7 +818,7 @@ export default function NFTProfile() {
                 {floorPrice !== null && floorPrice > 0 ? (
                   <>
                     <p className="font-semibold text-foreground">
-                      {floorPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })} G
+                      {formatGAmount(floorPrice)}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {formatGWithUSD(floorPrice, gTokenUsdPrice).usd}
@@ -867,7 +867,7 @@ export default function NFTProfile() {
               <div className="p-4 bg-card rounded-lg border border-border">
                 <p className="text-sm text-muted-foreground mb-1">{isAuction ? "Minimum Bid" : "Current Price"}</p>
                 <p className="text-4xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
-                  {price} G
+                  {formatGAmount(price)}
                 </p>
                 <p className="text-sm text-muted-foreground mt-1">
                   {formatGWithUSD(price, gTokenUsdPrice).usd}
@@ -965,7 +965,7 @@ export default function NFTProfile() {
                 <>
                   <Button onClick={handleBuy} disabled={isPending} size="lg" className="w-full bg-primary hover:bg-primary/90">
                     <ShoppingCart className="w-5 h-5 mr-2" />
-                    {isPending ? "Buying..." : `Buy for ${price} G`}
+                    {isPending ? "Buying..." : `Buy for ${formatGAmount(price)}`}
                   </Button>
                   <Button 
                     variant="outline" 

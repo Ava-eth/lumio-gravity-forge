@@ -10,6 +10,7 @@ import { useRewardCalculator } from "@/hooks/useRewardCalculator";
 import { StakeNFTDialog } from "./StakeNFTDialog";
 import { StakedNFTsPanel } from "./StakedNFTsPanel";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
+import { formatGAmount } from "@/hooks/useGTokenPrice";
 interface FunctionalStakingSectionProps {
   className?: string;
 }
@@ -173,7 +174,7 @@ export function FunctionalStakingSection({ className }: FunctionalStakingSection
                                 </div>
                                 <div>
                                   <p className="text-sm text-muted-foreground">Monthly Rate</p>
-                                  <p className="text-2xl font-bold">{(userStakeCount * 0.2).toFixed(2)} G</p>
+                                  <p className="text-2xl font-bold">{formatGAmount(userStakeCount * 0.2)}</p>
                                 </div>
                               </div>
                             </div>
@@ -186,7 +187,7 @@ export function FunctionalStakingSection({ className }: FunctionalStakingSection
                                 <div>
                                   <p className="text-sm text-muted-foreground">Staking Rewards</p>
                                   <p className="text-2xl font-bold">
-                                    {loadingRewards ? "..." : rewards.staking_rewards.toFixed(4)} G
+                                    {loadingRewards ? "..." : formatGAmount(rewards.staking_rewards)}
                                   </p>
                                 </div>
                               </div>

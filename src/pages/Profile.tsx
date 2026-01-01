@@ -69,7 +69,7 @@ import { useNFTPortfolioValue } from "@/hooks/useNFTPortfolioValue";
 import { MyOffersPanel } from "@/components/marketplace/MyOffersPanel";
 import { useUserOffers } from "@/hooks/useUserOffers";
 import { useSyncExternalNFTs } from "@/hooks/useSyncExternalNFTs";
-import { useGTokenPrice, formatGWithUSD } from "@/hooks/useGTokenPrice";
+import { useGTokenPrice, formatGWithUSD, formatGAmount } from "@/hooks/useGTokenPrice";
 
 const DEBUG = import.meta.env.DEV && false;
 
@@ -1047,7 +1047,7 @@ export default function Profile() {
             <Card className="hover:shadow-lg transition-shadow bg-transparent backdrop-blur-sm border-border/30">
               <CardContent className="p-4 sm:p-6 text-center">
                 <div className="text-xl sm:text-2xl md:text-3xl font-bold text-lumio-primary">
-                  {isLoadingPortfolio ? "..." : `${portfolioValue.toLocaleString()} G`}
+                  {isLoadingPortfolio ? "..." : formatGAmount(portfolioValue)}
                 </div>
                 {!isLoadingPortfolio && portfolioValue > 0 && (
                   <div className="text-sm text-muted-foreground">
@@ -1875,7 +1875,7 @@ export default function Profile() {
                               </div>
                               <div>
                                 <p className="text-muted-foreground text-xs">Mint Price</p>
-                                <p className="font-semibold">{contract.mint_price} G</p>
+                                <p className="font-semibold">{formatGAmount(contract.mint_price)}</p>
                               </div>
                               <div>
                                 <p className="text-muted-foreground text-xs">Status</p>
@@ -1981,7 +1981,7 @@ export default function Profile() {
                             <div className="absolute bottom-0 left-0 right-0 bg-black/70 px-2 py-1 text-xs">
                               <div className="flex items-center justify-between">
                                 <span className="text-muted-foreground">Price</span>
-                                <span className="font-semibold text-lumio-primary">{priceG} G</span>
+                                <span className="font-semibold text-lumio-primary">{formatGAmount(priceG)}</span>
                               </div>
                             </div>
 
