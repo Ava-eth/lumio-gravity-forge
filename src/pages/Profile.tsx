@@ -1050,11 +1050,11 @@ export default function Profile() {
                   {isLoadingPortfolio ? "..." : formatGAmount(portfolioValue)}
                 </div>
                 {!isLoadingPortfolio && portfolioValue > 0 && (
-                  <div className="text-sm text-muted-foreground">
+                  <div className="text-xs text-muted-foreground">
                     {formatGWithUSD(portfolioValue, gTokenUsdPrice).usd}
                   </div>
                 )}
-                <div className="text-sm sm:text-base text-muted-foreground mt-1">Items value</div>
+                <div className="text-xs text-muted-foreground mt-1">Items value</div>
               </CardContent>
             </Card>
 
@@ -1471,8 +1471,13 @@ export default function Profile() {
                   <div className="text-center">
                     <p className="text-xs text-muted-foreground uppercase tracking-wider">Items value</p>
                     <p className="text-lg sm:text-xl font-bold text-white">
-                      {isLoadingPortfolio ? "..." : formatGWithUSD(portfolioValue, gTokenUsdPrice).usd.replace('≈ ', '$')}
+                      {isLoadingPortfolio ? "..." : formatGAmount(portfolioValue)}
                     </p>
+                    {!isLoadingPortfolio && portfolioValue > 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        {formatGWithUSD(portfolioValue, gTokenUsdPrice).usd}
+                      </p>
+                    )}
                   </div>
                   <div className="text-center">
                     <p className="text-xs text-muted-foreground uppercase tracking-wider">Items</p>

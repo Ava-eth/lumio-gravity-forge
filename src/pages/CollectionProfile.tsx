@@ -557,11 +557,6 @@ const CollectionProfile = () => {
                         {calculatedFloorPrice > 0 ? `${calculatedFloorPrice.toFixed(3)}` : "—"}
                       </span>
                       <span className="text-xs text-muted-foreground">G</span>
-                      {calculatedFloorPrice > 0 && (
-                        <span className="text-xs text-muted-foreground">
-                          {formatGWithUSD(calculatedFloorPrice, gTokenUsdPrice).usd}
-                        </span>
-                      )}
                       {floorListing && (
                         <>
                           {floorListingSource === 'external' && 'list_id' in floorListing && floorListing.list_id && (
@@ -904,11 +899,6 @@ const CollectionProfile = () => {
                   <p className="text-3xl font-bold text-foreground">
                     {calculatedFloorPrice > 0 ? formatGAmount(calculatedFloorPrice) : "—"}
                   </p>
-                  {calculatedFloorPrice > 0 && (
-                    <p className="text-sm text-muted-foreground mt-1">
-                      {formatGWithUSD(calculatedFloorPrice, gTokenUsdPrice).usd}
-                    </p>
-                  )}
                 </div>
                 <div className="bg-card rounded-lg border border-border p-6">
                   <div className="flex items-center gap-2 text-muted-foreground text-sm mb-2">
@@ -927,11 +917,6 @@ const CollectionProfile = () => {
                   <p className="text-3xl font-bold text-foreground">
                     {totalVolume > 0 ? formatGAmount(totalVolume) : "—"}
                   </p>
-                  {totalVolume > 0 && (
-                    <p className="text-sm text-muted-foreground mt-1">
-                      {formatGWithUSD(totalVolume, gTokenUsdPrice).usd}
-                    </p>
-                  )}
                 </div>
               </div>
             </TabsContent>

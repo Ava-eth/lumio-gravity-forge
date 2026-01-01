@@ -6,11 +6,62 @@ import { formatEther } from 'viem';
 
 const DEBUG = import.meta.env.DEV && false;
 
+// Cache TTL: 5 minutes for portfolio value
+const PORTFOLIO_CACHE_TTL = 5 * 60 * 1000;
+
 interface PortfolioValueResult {
   totalValue: number;
   nftCount: number;
   collectionsWithValue: number;
   isLoading: boolean;
+}
+
+interface CachedPortfolioValue {
+  totalValue: number;
+  nftCount: number;
+  collectionsWithValue: number;
+  cachedAt: number;
+}
+
+/**
+ * Get cached portfolio value from localStorage
+ */
+function getCachedPortfolioValue(walletAddress: string): CachedPortfolioValue | null {
+  try {
+    const key = `portfolio-value-${walletAddress.toLowerCase()}`;
+    const cached = localStorage.getItem(key);
+    if (!cached) return null;
+    
+    const data: CachedPortfolioValue = JSON.parse(cached);
+    const now = Date.now();
+    
+    // Check if cache is still valid (5 minute TTL)
+    if (now - data.cachedAt > PORTFOLIO_CACHE_TTL) {
+      localStorage.removeItem(key);
+      return null;
+    }
+    
+    DEBUG && console.log('📊 Using cached portfolio value:', data.totalValue, 'G (cached', Math.round((now - data.cachedAt) / 1000), 's ago)');
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Set cached portfolio value in localStorage
+ */
+function setCachedPortfolioValue(walletAddress: string, value: CachedPortfolioValue): void {
+  try {
+    const key = `portfolio-value-${walletAddress.toLowerCase()}`;
+    localStorage.setItem(key, JSON.stringify({
+      ...value,
+      cachedAt: Date.now(),
+    }));
+    DEBUG && console.log('📊 Cached portfolio value:', value.totalValue, 'G');
+  } catch {
+    // localStorage might be full or disabled
+  }
 }
 
 /**
@@ -241,20 +292,40 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
       DEBUG && console.log('📊 TOTAL PORTFOLIO VALUE:', totalValue.toFixed(2), 'G');
       DEBUG && console.log('📊 ═══════════════════════════════════');
 
-      return {
+      const result = {
         totalValue,
         nftCount: nftsData.length,
         collectionsWithValue,
       };
+      
+      // Cache the result in localStorage for instant loading on next visit
+      if (walletAddress) {
+        setCachedPortfolioValue(walletAddress, result);
+      }
+
+      return result;
     },
     enabled: !!nftsData && nftsData.length > 0,
-    staleTime: 30000,
+    staleTime: PORTFOLIO_CACHE_TTL, // 5 minutes - matches localStorage TTL
+    gcTime: 10 * 60 * 1000, // Keep in memory for 10 minutes
+    // Initialize with cached value for instant display
+    initialData: walletAddress ? (() => {
+      const cached = getCachedPortfolioValue(walletAddress);
+      return cached ? {
+        totalValue: cached.totalValue,
+        nftCount: cached.nftCount,
+        collectionsWithValue: cached.collectionsWithValue,
+      } : undefined;
+    })() : undefined,
   });
 
+  // Return cached value immediately if available, even while loading
+  const cachedValue = walletAddress ? getCachedPortfolioValue(walletAddress) : null;
+  
   return {
-    totalValue: portfolioData.data?.totalValue || 0,
-    nftCount: portfolioData.data?.nftCount || nftsData?.length || 0,
-    collectionsWithValue: portfolioData.data?.collectionsWithValue || 0,
-    isLoading: isLoadingNFTs || isLoadingOnChainStats || isLoadingDbPrices || portfolioData.isLoading,
+    totalValue: portfolioData.data?.totalValue ?? cachedValue?.totalValue ?? 0,
+    nftCount: portfolioData.data?.nftCount ?? cachedValue?.nftCount ?? nftsData?.length ?? 0,
+    collectionsWithValue: portfolioData.data?.collectionsWithValue ?? cachedValue?.collectionsWithValue ?? 0,
+    isLoading: !cachedValue && (isLoadingNFTs || isLoadingOnChainStats || isLoadingDbPrices || portfolioData.isLoading),
   };
 }
