@@ -2783,6 +2783,8 @@ export type Database = {
           avatar_url: string | null
           banner_url: string | null
           bio: string | null
+          cached_followers_count: number | null
+          cached_portfolio_value: number | null
           collections_deployed: number | null
           created_at: string
           creator_profile_priority: number | null
@@ -2800,6 +2802,7 @@ export type Database = {
           nfts_sold: number | null
           privacy_settings: Json | null
           profile_completed: boolean | null
+          stats_last_updated_at: string | null
           twitter_url: string | null
           updated_at: string
           verification_date: string | null
@@ -2810,6 +2813,8 @@ export type Database = {
           avatar_url?: string | null
           banner_url?: string | null
           bio?: string | null
+          cached_followers_count?: number | null
+          cached_portfolio_value?: number | null
           collections_deployed?: number | null
           created_at?: string
           creator_profile_priority?: number | null
@@ -2827,6 +2832,7 @@ export type Database = {
           nfts_sold?: number | null
           privacy_settings?: Json | null
           profile_completed?: boolean | null
+          stats_last_updated_at?: string | null
           twitter_url?: string | null
           updated_at?: string
           verification_date?: string | null
@@ -2837,6 +2843,8 @@ export type Database = {
           avatar_url?: string | null
           banner_url?: string | null
           bio?: string | null
+          cached_followers_count?: number | null
+          cached_portfolio_value?: number | null
           collections_deployed?: number | null
           created_at?: string
           creator_profile_priority?: number | null
@@ -2854,6 +2862,7 @@ export type Database = {
           nfts_sold?: number | null
           privacy_settings?: Json | null
           profile_completed?: boolean | null
+          stats_last_updated_at?: string | null
           twitter_url?: string | null
           updated_at?: string
           verification_date?: string | null
@@ -3001,7 +3010,6 @@ export type Database = {
         }
         Returns: Json
       }
-      cache_floor_prices: { Args: never; Returns: undefined }
       calculate_external_collection_floor_price: {
         Args: { p_collection_address: string }
         Returns: number
@@ -3677,6 +3685,7 @@ export type Database = {
         Args: { wallet_address: string }
         Returns: undefined
       }
+      refresh_user_stats: { Args: { user_wallet: string }; Returns: Json }
       refresh_user_tracking_analytics: { Args: never; Returns: undefined }
       snapshot_floor_prices: { Args: never; Returns: undefined }
       sync_collection_total_minted: { Args: never; Returns: undefined }
@@ -3708,6 +3717,10 @@ export type Database = {
           p_owner_wallet: string
           p_token_id: number
         }
+        Returns: undefined
+      }
+      update_user_stats_cache: {
+        Args: { user_wallet_address: string }
         Returns: undefined
       }
       users_are_connected: {

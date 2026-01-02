@@ -26,32 +26,8 @@ interface CachedPriceData {
  * - 24h price change when available
  */
 export function useGTokenPrice() {
-  // First, get the cached price from Supabase as fallback
-  const { data: cachedPrice } = useQuery({
-    queryKey: ['g-token-price-cached'],
-    queryFn: async (): Promise<number> => {
-      try {
-        const { data, error } = await supabase
-          .from('app_settings')
-          .select('value')
-          .eq('key', 'g_token_price')
-          .single();
-
-        if (error || !data?.value) {
-          return null;
-        }
-
-        const parsed: CachedPriceData = JSON.parse(data.value);
-        return parsed.usd_price || null;
-      } catch {
-        return null;
-      }
-    },
-    staleTime: 60 * 60 * 1000, // 1 hour
-    refetchOnWindowFocus: false,
-  });
-
-  const fallbackPrice = cachedPrice ?? null;
+  // Fallback price if edge function fails
+  const fallbackPrice = 0.85; // Default fallback price
 
   // Main price query via edge function
   const { data, isLoading, error } = useQuery<PriceResponse>({

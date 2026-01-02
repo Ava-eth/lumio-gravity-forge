@@ -62,28 +62,8 @@ function setCachedUserStats(walletAddress: string, stats: UserStats): void {
 }
 
 export function useUserStats(walletAddress: string) {
-  // Get cached stats from users table first (instant load)
-  const cachedDbQuery = useQuery({
-    queryKey: ['user-cached-db-stats', walletAddress?.toLowerCase()],
-    queryFn: async () => {
-      if (!walletAddress) return null;
-      
-      const { data, error } = await supabase
-        .from('users')
-        .select('cached_followers_count, stats_last_updated_at')
-        .eq('wallet_address', walletAddress.toLowerCase())
-        .maybeSingle();
-      
-      if (error || !data) return null;
-      
-      return {
-        followers: data.cached_followers_count ?? 0,
-        cachedAt: data.stats_last_updated_at,
-      };
-    },
-    enabled: !!walletAddress,
-    staleTime: 60000, // 1 minute
-  });
+  // Use localStorage cache for instant display (DB caching columns don't exist)
+  const cachedDbQuery = { data: null, isFetched: false };
 
   const query = useQuery({
     queryKey: ['user-stats', walletAddress],
