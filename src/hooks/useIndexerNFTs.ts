@@ -41,7 +41,13 @@ interface CollectionNFTsResponse {
   lastUpdated: string;
 }
 
-export function useIndexerNFTs(walletAddress: string | undefined, page = 1, limit = 50) {
+export function useIndexerNFTs(
+  walletAddress: string | undefined, 
+  options?: { page?: number; limit?: number; enabled?: boolean }
+) {
+  const page = options?.page || 1;
+  const limit = options?.limit || 50;
+  
   return useQuery({
     queryKey: ['indexer-nfts', walletAddress?.toLowerCase(), page, limit],
     queryFn: async () => {
@@ -76,7 +82,7 @@ export function useIndexerNFTs(walletAddress: string | undefined, page = 1, limi
         },
       };
     },
-    enabled: !!walletAddress,
+    enabled: options?.enabled !== false && !!walletAddress,
     staleTime: 3500000,
     refetchInterval: 3600000, // 1 hour
   });

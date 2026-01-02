@@ -27,7 +27,10 @@ export interface MarketplaceAuction {
   metadata?: any;
 }
 
-export const useUserMarketplaceListings = (walletAddress?: string) => {
+export const useUserMarketplaceListings = (
+  walletAddress?: string,
+  options?: { enabled?: boolean }
+) => {
   // Use database-first approach - query marketplace_items directly + batch metadata fetch
   const { data: queryData, isLoading, refetch } = useQuery({
     queryKey: ['user-marketplace-listings', walletAddress?.toLowerCase()],
@@ -189,7 +192,7 @@ export const useUserMarketplaceListings = (walletAddress?: string) => {
 
       return { listings: foundListings, auctions: foundAuctions };
     },
-    enabled: !!walletAddress,
+    enabled: options?.enabled !== false && !!walletAddress,
     staleTime: 5 * 60 * 1000, // 5 minutes
     gcTime: 10 * 60 * 1000, // 10 minutes
   });

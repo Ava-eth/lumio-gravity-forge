@@ -45,7 +45,10 @@ export interface EnrichedNFTFast {
   effective_price: string | null;
 }
 
-export const useUserNFTsEnrichedFast = (walletAddress: string | undefined) => {
+export const useUserNFTsEnrichedFast = (
+  walletAddress: string | undefined, 
+  options?: { enabled?: boolean }
+) => {
   return useQuery({
     queryKey: ['user-nfts-enriched-fast', walletAddress?.toLowerCase()],
     queryFn: async () => {
@@ -88,7 +91,7 @@ export const useUserNFTsEnrichedFast = (walletAddress: string | undefined) => {
 
       return enrichedNFTs;
     },
-    enabled: !!walletAddress,
+    enabled: options?.enabled !== false && !!walletAddress,
     staleTime: 3500000,
     refetchInterval: 3600000, // 1 hour
   });

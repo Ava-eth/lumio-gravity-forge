@@ -63,12 +63,6 @@ export function ProfileSidebar({
     icon: User,
     description: 'Profile overview'
   }, 
-  {
-    id: 'collectibles',
-    title: 'Gravity Collectibles',
-    icon: Package,
-    description: 'My NFTs and listings from Open Marketplace'
-  },
   ...(isOwnProfile ? [
     // Only show contracts if user has contracts
     // ...(contractsCount > 0 ? [{

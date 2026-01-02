@@ -57,7 +57,7 @@ import { useMarketplace } from "@/hooks/useMarketplace";
 import { useNFTCollectionFactory } from "@/hooks/useNFTCollectionFactory";
 import VerificationPanel from "@/components/profile/VerificationPanel";
 import { AuctionInterface } from "@/components/profile/AuctionInterface";
-import { GravityCollectibles } from "@/components/profile/GravityCollectibles";
+// GravityCollectibles removed - functionality integrated elsewhere
 import { SyncMetadataButton } from "@/components/contract/SyncMetadataButton";
 import { usePublicClient } from "wagmi";
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
@@ -95,7 +95,6 @@ export default function Profile() {
   const dedicatedRouteViews: Record<string, string> = {
     '/settings': 'settings',
     '/contracts': 'contracts',
-    '/collectibles': 'collectibles',
     '/erc20': 'erc20',
     '/verification': 'verification',
     '/auction': 'auction',
@@ -119,6 +118,7 @@ export default function Profile() {
   };
   
   const [activeView, setActiveView] = useState(getViewFromUrl);
+  const [activeTab, setActiveTab] = useState("nfts"); // Track active tab for lazy loading
   
   // Update activeView when URL changes
   useEffect(() => {
@@ -202,20 +202,10 @@ export default function Profile() {
   // G token USD price for conversions
   const { usdPrice: gTokenUsdPrice } = useGTokenPrice();
 
-  // External NFT sync (keeps nft_metadata up to date with blockchain)
-  const { syncNFTs: syncExternalNFTs, isSyncing: isSyncingExternal, shouldAutoSync, lastSync } = useSyncExternalNFTs(targetAddress);
+  // External NFT sync - MANUAL ONLY (no auto-sync to reduce RPC calls)
+  const { syncNFTs: syncExternalNFTs, isSyncing: isSyncingExternal, lastSync } = useSyncExternalNFTs(targetAddress);
 
-  // Auto-sync external NFTs when viewing profile (if stale > 1 hour)
-  useEffect(() => {
-    if (shouldAutoSync && targetAddress) {
-      DEBUG && console.log("🔄 Auto-syncing external NFTs for", targetAddress);
-      syncExternalNFTs().then(result => {
-        if (result.success) {
-          DEBUG && console.log(`✅ Synced ${result.synced} external NFTs`);
-        }
-      });
-    }
-  }, [shouldAutoSync, targetAddress, syncExternalNFTs]);
+  // Auto-sync disabled - use manual sync button only
 
   // Log sync status
   useEffect(() => {
@@ -253,21 +243,23 @@ export default function Profile() {
 
   // ⚡ OPTIMIZED: Database-first approach (no blockchain fallback)
   // Uses nft_enriched_view for instant loading (~500ms vs 10-30s)
+  // LAZY LOAD: Only fetch when "nfts" tab is active
   const {
     data: enrichedNFTsFast = [],
     isLoading: isLoadingEnrichedFast,
     refetch: refetchEnrichedFast,
-  } = useUserNFTsEnrichedFast(targetAddress);
+  } = useUserNFTsEnrichedFast(targetAddress, { enabled: activeTab === 'nfts' });
 
   // Manual sync hook for blockchain → database sync
   const { syncNFTs, isSyncing: isSyncingNFTs, progress: syncProgress } = useSyncUserNFTs(targetAddress);
 
+  // LAZY LOAD: Only fetch listings when "listed" or "offers" tab is active
   const {
     listings: userListings,
     auctions: userAuctions,
     loading: isLoadingMarketplace,
     refetch: refreshListings,
-  } = useUserMarketplaceListings(targetAddress);
+  } = useUserMarketplaceListings(targetAddress, { enabled: activeTab === 'listed' || activeTab === 'offers' });
 
   // Get deployed collections from blockchain
   const { deployedCollections } = useNFTCollectionFactory();
@@ -276,9 +268,10 @@ export default function Profile() {
   // All Lumio Factory NFTs are in nft_metadata table, synced via event listeners
   const lumioNFTs = enrichedNFTsFast;
 
-  // Gravity Indexer NFTs (for viewing any profile's Gravity collectibles)
+  // Gravity Indexer NFTs (merged with Lumio NFTs in Overview tab)
+  // LAZY LOAD: Only fetch when "nfts" tab is active
   const navigate = useNavigate();
-  const { data: indexerData, isLoading: indexerLoading, refetch: refetchIndexer } = useIndexerNFTs(targetAddress);
+  const { data: indexerData, isLoading: indexerLoading, refetch: refetchIndexer } = useIndexerNFTs(targetAddress, { enabled: activeTab === 'nfts' });
   const indexerNFTs = indexerData?.nfts || [];
 
   // Merge Lumio NFTs with Gravity NFTs, filtering out listed ones and deduping
@@ -893,8 +886,6 @@ export default function Profile() {
     // Show sidebar views for own profile
     if (isOwnProfile) {
       switch (activeView) {
-        case "collectibles":
-          return <GravityCollectibles walletAddress={targetAddress} isOwnProfile={isOwnProfile} />;
         case "contracts":
           return <DeployedContracts walletAddress={targetAddress} />;
         case "erc20":
@@ -1073,7 +1064,7 @@ export default function Profile() {
             </div>
 
             {/* Tabs */}
-            <Tabs defaultValue="nfts" className="w-full px-2 sm:px-0 mt-4">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full px-2 sm:px-0 mt-4">
               <div className="sticky top-0 z-40 bg-background/95 backdrop-blur-md -mx-2 px-2 sm:mx-0 sm:px-0 py-2 border-b border-border/30">
                 <TabsList className={`grid w-full ${isOwnProfile ? "grid-cols-4" : "grid-cols-3"} h-auto`}>
                   <TabsTrigger value="nfts" className="text-xs sm:text-sm py-2 sm:py-2.5">
@@ -1532,19 +1523,17 @@ export default function Profile() {
                   <h2 className="text-base sm:text-lg font-semibold truncate">
                     {activeView === "overview"
                       ? "Profile"
-                      : activeView === "collectibles"
-                        ? "Gravity Collectibles"
-                        : activeView === "settings"
-                          ? "Settings"
-                          : activeView === "contracts"
-                            ? "Contracts"
-                            : activeView === "erc20"
-                              ? "ERC20 Tokens"
-                              : activeView === "verification"
-                                ? "Verification"
-                                : activeView === "auction"
-                                  ? "Auctions"
-                                  : "Profile"}
+                      : activeView === "settings"
+                        ? "Settings"
+                        : activeView === "contracts"
+                          ? "Contracts"
+                          : activeView === "erc20"
+                            ? "ERC20 Tokens"
+                            : activeView === "verification"
+                              ? "Verification"
+                              : activeView === "auction"
+                                ? "Auctions"
+                                : "Profile"}
                   </h2>
                 </div>
               </div>
