@@ -57,7 +57,6 @@ import { useMarketplace } from "@/hooks/useMarketplace";
 import { useNFTCollectionFactory } from "@/hooks/useNFTCollectionFactory";
 import VerificationPanel from "@/components/profile/VerificationPanel";
 import { AuctionInterface } from "@/components/profile/AuctionInterface";
-// GravityCollectibles removed - functionality integrated elsewhere
 import { SyncMetadataButton } from "@/components/contract/SyncMetadataButton";
 import { usePublicClient } from "wagmi";
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
