@@ -510,28 +510,8 @@ Deno.serve(async (req) => {
       ...lumioV2SoldLogs.map(l => (l.args as any).collection?.toLowerCase()),
     ].filter(Boolean));
 
-    for (const collection of affectedCollections) {
-      try {
-        const { data: floorPrice } = await supabaseClient
-          .rpc('calculate_external_collection_floor_price', { 
-            p_collection_address: collection 
-          });
-
-        if (floorPrice !== null) {
-          await supabaseClient
-            .from('collection_floor_price_cache')
-            .upsert({
-              collection_address: collection,
-              floor_price: floorPrice || 0,
-              updated_at: new Date().toISOString(),
-            }, {
-              onConflict: 'collection_address',
-            });
-        }
-      } catch (error) {
-        console.error(`Error updating floor price for ${collection}:`, error);
-      }
-    }
+    // Floor price cache removed - prices come directly from marketplace_items
+    // and external_marketplace_items tables
 
     const totalStats = {
       listed: stats.openMarket.listed + stats.lumioV1.listed + stats.lumioV2.listed,

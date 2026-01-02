@@ -154,12 +154,14 @@ Deno.serve(async (req) => {
         .eq('contract_address', collectionAddress)
         .maybeSingle()
       
-      // Get floor price and item count
-      const { data: floorData } = await supabase
-        .from('collection_floor_price_cache')
-        .select('floor_price')
+      // Get floor price from active marketplace listings
+      const { data: floorListings } = await supabase
+        .from('external_marketplace_items')
+        .select('price')
         .eq('collection_address', collectionAddress)
-        .order('timestamp', { ascending: false })
+        .eq('is_active', true)
+        .gt('price', 0)
+        .order('price', { ascending: true })
         .limit(1)
         .maybeSingle()
       
@@ -169,7 +171,7 @@ Deno.serve(async (req) => {
         .eq('collection_address', collectionAddress)
       
       const collectionName = collectionData?.collection_name || formatAddress(collectionAddress)
-      const floorText = floorData?.floor_price ? `Floor: ${floorData.floor_price} G` : ''
+      const floorText = floorListings?.price ? `Floor: ${floorListings.price} G` : ''
       const itemsText = itemCount ? `${itemCount} items` : ''
       const statsText = [floorText, itemsText].filter(Boolean).join(' • ')
       

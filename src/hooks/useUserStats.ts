@@ -62,6 +62,29 @@ function setCachedUserStats(walletAddress: string, stats: UserStats): void {
 }
 
 export function useUserStats(walletAddress: string) {
+  // Get cached stats from users table first (instant load)
+  const cachedDbQuery = useQuery({
+    queryKey: ['user-cached-db-stats', walletAddress?.toLowerCase()],
+    queryFn: async () => {
+      if (!walletAddress) return null;
+      
+      const { data, error } = await supabase
+        .from('users')
+        .select('cached_followers_count, stats_last_updated_at')
+        .eq('wallet_address', walletAddress.toLowerCase())
+        .maybeSingle();
+      
+      if (error || !data) return null;
+      
+      return {
+        followers: data.cached_followers_count ?? 0,
+        cachedAt: data.stats_last_updated_at,
+      };
+    },
+    enabled: !!walletAddress,
+    staleTime: 60000, // 1 minute
+  });
+
   const query = useQuery({
     queryKey: ['user-stats', walletAddress],
     queryFn: async (): Promise<UserStats> => {
@@ -127,14 +150,23 @@ export function useUserStats(walletAddress: string) {
   // Get cached value for instant display
   const cachedStats = walletAddress ? getCachedUserStats(walletAddress) : null;
   
-  // Use fresh data if available, otherwise use cache
-  const finalData = query.isFetched && query.data ? query.data : (cachedStats ?? { totalSales: 0, totalNFTs: 0, followers: 0, totalVolume: 0 });
+  // Get DB cached value (updated hourly via cron)
+  const dbCachedFollowers = cachedDbQuery.data?.followers ?? 0;
+  
+  // Use fresh data if available, otherwise use DB cache, then localStorage cache
+  const freshData = query.isFetched && query.data;
+  const finalData = freshData 
+    ? query.data 
+    : (dbCachedFollowers > 0 
+        ? { ...cachedStats, followers: dbCachedFollowers } 
+        : cachedStats) 
+      ?? { totalSales: 0, totalNFTs: 0, followers: 0, totalVolume: 0 };
   
   // Override query.data to return cached value while loading
   const queryWithCache = {
     ...query,
     data: finalData,
-    isLoading: query.isFetching && !cachedStats,
+    isLoading: query.isFetching && !cachedStats && !cachedDbQuery.data,
   };
 
   // Set up real-time subscription for followers and activities updates

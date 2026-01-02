@@ -445,30 +445,6 @@ export type Database = {
         }
         Relationships: []
       }
-      collection_floor_price_cache: {
-        Row: {
-          collection_address: string
-          created_at: string
-          floor_price: number
-          id: string
-          timestamp: string
-        }
-        Insert: {
-          collection_address: string
-          created_at?: string
-          floor_price: number
-          id?: string
-          timestamp?: string
-        }
-        Update: {
-          collection_address?: string
-          created_at?: string
-          floor_price?: number
-          id?: string
-          timestamp?: string
-        }
-        Relationships: []
-      }
       collection_follows: {
         Row: {
           collection_address: string

@@ -109,18 +109,6 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
         return Math.min(...prices);
       }
       
-      // Fallback to floor price cache
-      const { data: cacheData } = await supabase
-        .from('collection_floor_price_cache')
-        .select('floor_price')
-        .eq('collection_address', nft.contract_address.toLowerCase())
-        .order('timestamp', { ascending: false })
-        .limit(1);
-      
-      if (cacheData && cacheData.length > 0 && cacheData[0].floor_price) {
-        return Number(cacheData[0].floor_price);
-      }
-      
       return null;
     },
     enabled: !!nft?.contract_address,

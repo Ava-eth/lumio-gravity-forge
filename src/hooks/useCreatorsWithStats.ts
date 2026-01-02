@@ -48,28 +48,8 @@ export function useCreatorsWithStats() {
           let trend: "up" | "down" | "neutral" = "neutral";
           
           if (collections && collections.length > 0) {
-            // Get historical floor prices from cache for trend analysis
-            const { data: floorData } = await supabase
-              .from("collection_floor_price_cache")
-              .select("floor_price, timestamp")
-              .in("collection_address", collections.map(c => c.contract_address.toLowerCase()))
-              .order("timestamp", { ascending: true })
-              .limit(10); // Last 10 data points
-
-            if (floorData && floorData.length > 0) {
-              floorPrices = floorData.map(d => Number(d.floor_price));
-              
-              // Determine trend from first to last
-              if (floorPrices.length >= 2) {
-                const firstPrice = floorPrices[0];
-                const lastPrice = floorPrices[floorPrices.length - 1];
-                const change = ((lastPrice - firstPrice) / firstPrice) * 100;
-                
-                if (change > 5) trend = "up";
-                else if (change < -5) trend = "down";
-                else trend = "neutral";
-              }
-            }
+            // Note: Trend analysis removed as collection_floor_price_cache table is deprecated
+            // Could be reimplemented using historical marketplace_items data if needed
             
             // Get current floor prices from database (cached marketplace data) - FAST!
             const currentFloorPrices = await Promise.all(

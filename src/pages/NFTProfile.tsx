@@ -231,18 +231,6 @@ export default function NFTProfile() {
         return floor;
       }
       
-      // Fallback to floor price cache
-      const { data: cacheData } = await supabase
-        .from('collection_floor_price_cache')
-        .select('floor_price')
-        .eq('collection_address', collectionAddress.toLowerCase())
-        .order('timestamp', { ascending: false })
-        .limit(1);
-      
-      if (cacheData && cacheData.length > 0 && cacheData[0].floor_price) {
-        return Number(cacheData[0].floor_price);
-      }
-      
       return null;
     },
     enabled: !!collectionAddress,

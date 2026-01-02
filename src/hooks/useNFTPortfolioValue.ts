@@ -66,11 +66,36 @@ function setCachedPortfolioValue(walletAddress: string, value: CachedPortfolioVa
 
 /**
  * Calculate total NFT portfolio value based on floor prices
- * Uses a hybrid approach: on-chain stats helper + database floor price cache
- * Uses the same data source as the profile (nft_enriched_view) for consistency
+ * Priority 1: Cached value from users table (updated hourly)
+ * Priority 2: Real-time calculation (for fresh data or cache miss)
+ * Priority 3: localStorage cache (for instant display while loading)
  */
 export function useNFTPortfolioValue(walletAddress: string | undefined): PortfolioValueResult {
-  // Step 1: Get all NFTs owned by the wallet - use same source as profile
+  // Step 1: Get cached stats from users table (fastest - single row query)
+  const { data: cachedDbStats } = useQuery({
+    queryKey: ['user-cached-stats', walletAddress?.toLowerCase()],
+    queryFn: async () => {
+      if (!walletAddress) return null;
+      
+      const { data, error } = await supabase
+        .from('users')
+        .select('cached_portfolio_value, cached_followers_count, stats_last_updated_at')
+        .eq('wallet_address', walletAddress.toLowerCase())
+        .maybeSingle();
+      
+      if (error || !data) return null;
+      
+      DEBUG && console.log('📊 DB cached portfolio:', data.cached_portfolio_value, 'G (updated', data.stats_last_updated_at, ')');
+      return {
+        totalValue: Number(data.cached_portfolio_value) || 0,
+        cachedAt: data.stats_last_updated_at,
+      };
+    },
+    enabled: !!walletAddress,
+    staleTime: 60000, // 1 minute - DB cache is updated hourly
+  });
+
+  // Step 2: Get all NFTs owned by the wallet - use same source as profile
   const { data: nftsData, isLoading: isLoadingNFTs } = useQuery({
     queryKey: ['portfolio-nfts', walletAddress?.toLowerCase()],
     queryFn: async () => {
@@ -117,16 +142,6 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
     queryKey: ['portfolio-db-floor-prices', uniqueCollections.join(',')],
     queryFn: async () => {
       if (uniqueCollections.length === 0) return [];
-      
-      // Try cache first
-      const { data: cacheData, error: cacheError } = await supabase
-        .from('collection_floor_price_cache')
-        .select('collection_address, floor_price')
-        .in('collection_address', uniqueCollections);
-      
-      if (cacheError) {
-        DEBUG && console.error('Error fetching DB floor price cache:', cacheError);
-      }
       
       // Get floor prices from Lumio marketplace listings
       const { data: lumioListings, error: lumioError } = await supabase
@@ -310,19 +325,32 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
     gcTime: 10 * 60 * 1000, // Keep in memory for 10 minutes
   });
 
-  // Always try to get cached value for instant display
-  const cachedValue = walletAddress ? getCachedPortfolioValue(walletAddress) : null;
+  // Always try to get cached value from localStorage for instant display
+  const localCachedValue = walletAddress ? getCachedPortfolioValue(walletAddress) : null;
   
   // Determine if we have fresh data from the query
   const hasFreshData = portfolioData.isFetched && portfolioData.data !== undefined;
   
-  // Use fresh data if available, otherwise use cache
-  const finalValue = hasFreshData ? (portfolioData.data?.totalValue ?? 0) : (cachedValue?.totalValue ?? 0);
-  const finalNftCount = hasFreshData ? (portfolioData.data?.nftCount ?? nftsData?.length ?? 0) : (cachedValue?.nftCount ?? 0);
-  const finalCollectionsWithValue = hasFreshData ? (portfolioData.data?.collectionsWithValue ?? 0) : (cachedValue?.collectionsWithValue ?? 0);
+  // Priority: DB cache > Fresh calculation > localStorage cache > 0
+  const dbCacheValue = cachedDbStats?.totalValue ?? 0;
+  const freshValue = hasFreshData ? (portfolioData.data?.totalValue ?? 0) : 0;
+  const localCacheValue = localCachedValue?.totalValue ?? 0;
   
-  // Only show loading if we're fetching AND have no cached data to show
-  const isActuallyLoading = portfolioData.isFetching && !cachedValue;
+  // Use the best available value
+  let finalValue = 0;
+  if (hasFreshData && freshValue > 0) {
+    finalValue = freshValue; // Fresh data is best
+  } else if (dbCacheValue > 0) {
+    finalValue = dbCacheValue; // DB cache is second best (updated hourly)
+  } else if (localCacheValue > 0) {
+    finalValue = localCacheValue; // localStorage is fallback
+  }
+  
+  const finalNftCount = hasFreshData ? (portfolioData.data?.nftCount ?? nftsData?.length ?? 0) : (localCachedValue?.nftCount ?? 0);
+  const finalCollectionsWithValue = hasFreshData ? (portfolioData.data?.collectionsWithValue ?? 0) : (localCachedValue?.collectionsWithValue ?? 0);
+  
+  // Only show loading if we're fetching AND have no cached data at all (neither DB nor local)
+  const isActuallyLoading = portfolioData.isFetching && !localCachedValue && !cachedDbStats;
   
   return {
     totalValue: finalValue,
