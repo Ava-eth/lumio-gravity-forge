@@ -1,9 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
-// Hardcoded fallback price - prevents NaN/0 if API fails
-const FALLBACK_PRICE = 0.85;
-
 interface PriceResponse {
   success: boolean;
   price: number;
@@ -12,16 +9,51 @@ interface PriceResponse {
   source: 'cache' | 'api' | 'stale-cache' | 'fallback' | 'error-fallback';
 }
 
+interface CachedPriceData {
+  usd_price: number;
+  change_24h: number | null;
+  updated_at: string;
+}
+
 /**
  * Hook to fetch G token (Gravity) price in USD
  * Uses backend edge function with caching to minimize API calls
+ * Falls back to last cached price from Supabase if API fails
  * 
  * Features:
- * - Cached on backend (5 min refresh)
- * - Fallback price if API fails
+ * - Cached on backend (5 min refresh in app_settings)
+ * - Supabase fallback with last known price
  * - 24h price change when available
  */
 export function useGTokenPrice() {
+  // First, get the cached price from Supabase as fallback
+  const { data: cachedPrice } = useQuery({
+    queryKey: ['g-token-price-cached'],
+    queryFn: async (): Promise<number> => {
+      try {
+        const { data, error } = await supabase
+          .from('app_settings')
+          .select('value')
+          .eq('key', 'g_token_price')
+          .single();
+
+        if (error || !data?.value) {
+          return null;
+        }
+
+        const parsed: CachedPriceData = JSON.parse(data.value);
+        return parsed.usd_price || null;
+      } catch {
+        return null;
+      }
+    },
+    staleTime: 60 * 60 * 1000, // 1 hour
+    refetchOnWindowFocus: false,
+  });
+
+  const fallbackPrice = cachedPrice ?? null;
+
+  // Main price query via edge function
   const { data, isLoading, error } = useQuery<PriceResponse>({
     queryKey: ['g-token-price'],
     queryFn: async () => {
@@ -31,8 +63,8 @@ export function useGTokenPrice() {
         if (error) {
           console.warn('G price fetch error:', error);
           return {
-            success: true,
-            price: FALLBACK_PRICE,
+            success: false,
+            price: fallbackPrice ?? 0,
             change24h: null,
             updatedAt: new Date().toISOString(),
             source: 'fallback' as const,
@@ -43,8 +75,8 @@ export function useGTokenPrice() {
       } catch (err) {
         console.warn('G price fetch failed:', err);
         return {
-          success: true,
-          price: FALLBACK_PRICE,
+          success: false,
+          price: fallbackPrice ?? 0,
           change24h: null,
           updatedAt: new Date().toISOString(),
           source: 'fallback' as const,
@@ -55,10 +87,18 @@ export function useGTokenPrice() {
     refetchInterval: 60000, // Refetch every minute
     retry: 1,
     refetchOnWindowFocus: false,
+    // Use cached price from Supabase as placeholder while loading (only if we have one)
+    placeholderData: fallbackPrice ? {
+      success: true,
+      price: fallbackPrice,
+      change24h: null,
+      updatedAt: new Date().toISOString(),
+      source: 'fallback' as const,
+    } : undefined,
   });
 
   return {
-    usdPrice: data?.price ?? FALLBACK_PRICE,
+    usdPrice: data?.price ?? fallbackPrice ?? 0,
     change24h: data?.change24h ?? null,
     updatedAt: data?.updatedAt ?? null,
     source: data?.source ?? 'fallback',

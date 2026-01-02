@@ -6,8 +6,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const COINGECKO_API = 'https://api.coingecko.com/api/v3';
 const G_TOKEN_ID = 'g-token';
-const CACHE_DURATION_MS = 5 * 60 * 1000; // 5 minutes
-const FALLBACK_PRICE = 0.85; // Hardcoded fallback if everything fails
+const CACHE_DURATION_MS = 60 * 60 * 1000; // 1 hour - reduces API calls and egress costs
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -166,14 +165,14 @@ Deno.serve(async (req) => {
       );
     }
 
-    // No cache, API failed - use hardcoded fallback
+    // No cache available, API failed - return 0 (frontend will handle display)
     return new Response(
       JSON.stringify({
-        success: true,
-        price: FALLBACK_PRICE,
+        success: false,
+        price: 0,
         change24h: null,
         updatedAt: new Date().toISOString(),
-        source: 'fallback',
+        source: 'no-data',
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -182,14 +181,14 @@ Deno.serve(async (req) => {
   } catch (err: any) {
     console.error('Price fetch error:', err);
 
-    // Even on error, return fallback price so UI doesn't break
+    // On error, return 0 - frontend will handle gracefully
     return new Response(
       JSON.stringify({
-        success: true,
-        price: FALLBACK_PRICE,
+        success: false,
+        price: 0,
         change24h: null,
         updatedAt: new Date().toISOString(),
-        source: 'error-fallback',
+        source: 'error',
         error: err.message,
       }),
       {
