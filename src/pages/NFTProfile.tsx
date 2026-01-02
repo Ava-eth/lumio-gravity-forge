@@ -157,9 +157,6 @@ export default function NFTProfile() {
     staleTime: 60000,
   });
   
-  // ONLY for debugging - slow blockchain query as fallback (can be removed later)
-  // const { listings: openMarketListings } = useOpenMarketListings();
-  
   // Use database listing (instant) - marketplace listener keeps this updated
   // Use blockchain listId as fallback if database doesn't have it
   const resolvedListId = externalMarketplaceListing?.list_id && externalMarketplaceListing.list_id > 0

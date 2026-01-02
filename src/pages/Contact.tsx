@@ -90,9 +90,6 @@ const Contact = () => {
         {/* Hero Section */}
         <div className="text-left mb-12">
           <h1 className="text-4xl md:text-5xl font-bold mb-4">Lumio Support</h1>
-          {/* <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Have questions? We're here to help. Send us a message and we'll respond as soon as possible.
-           </p> */}
         </div>
 
         <div className="min-h-screen w-full px-4 sm:px-6 lg:px-8 py-12 flex flex-col items-center justify-center">

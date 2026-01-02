@@ -261,12 +261,6 @@ export default function VerificationPanel({ profileAddress }: VerificationPanelP
       }
 
       if (verified) {
-        // confetti({
-        //   particleCount: 100,
-        //   spread: 70,
-        //   origin: { y: 0.6 }
-        // });
-
         toast({
           title: "🎉 Congratulations!",
           description: "You are now a verified creator!",

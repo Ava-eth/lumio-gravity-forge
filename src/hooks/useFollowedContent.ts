@@ -28,10 +28,6 @@ export function useFollowedContent() {
       // This feature may need to be redesigned to use user_contracts instead
       // For now, return empty array as nft_metadata doesn't track creators
       
-      // TODO: Redesign to fetch from user_contracts and join with nft_metadata
-      // const followingIds = following.map(f => f.following_id);
-      
-      // TODO: Redesign to fetch from user_contracts and join with nft_metadata
       return [];
     },
     enabled: following.length > 0,

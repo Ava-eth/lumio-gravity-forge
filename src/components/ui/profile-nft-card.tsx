@@ -63,10 +63,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
   // Fetch last sale price
   const { data: lastSale } = useNFTLastSale(nft?.contract_address || "", nft?.token_id?.toString() || "0");
 
-  // Floor price from database only (no RPC calls - DB is synced from marketplace events)
-  
-  // Fetch floor price from database (active listings + cache)
-  // Checks BOTH marketplace_items (Lumio) and external_marketplace_items (Open Market)
+  // Fetch floor price from database (active listings)
   const { data: dbFloorPrice } = useQuery({
     queryKey: ['card-floor-price-db', nft?.contract_address?.toLowerCase()],
     queryFn: async () => {
@@ -113,7 +110,6 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
     staleTime: 60000,
   });
   
-  // Use database floor price only (synced from marketplace events - no RPC needed)
   const floorPrice = dbFloorPrice;
 
   // Early return if nft is not provided
