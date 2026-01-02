@@ -40,12 +40,14 @@ export const useNFTCollectionFactory = () => {
     address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
     abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
     functionName: 'deploymentFee',
+    query: { enabled: !!address },
   });
 
   const { data: collectionFeeData } = useReadContract({
     address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
     abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
     functionName: 'collectionFee',
+    query: { enabled: !!address },
   });
 
   // Calculate total fee from contract or use default
@@ -61,6 +63,7 @@ export const useNFTCollectionFactory = () => {
     abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
     functionName: 'getDeployedCollections',
     args: undefined,
+    query: { enabled: !!address },
   });
 
   // Extract deployed contract address from transaction receipt

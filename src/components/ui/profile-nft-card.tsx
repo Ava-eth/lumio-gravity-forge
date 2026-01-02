@@ -12,7 +12,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useWallet } from "@/hooks/useWallet";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { useNFTLastSale } from "@/hooks/useNFTLastSale";
-import { useFloorPrice } from "@/hooks/useCollectionStatsHelper";
 import { parseEther, formatEther } from "viem";
 import { useWriteContract, useWaitForTransactionReceipt, useReadContract } from "wagmi";
 import { useQuery } from "@tanstack/react-query";
@@ -64,8 +63,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
   // Fetch last sale price
   const { data: lastSale } = useNFTLastSale(nft?.contract_address || "", nft?.token_id?.toString() || "0");
 
-  // Fetch collection floor price - hybrid approach
-  const { data: onChainFloorPrice } = useFloorPrice(nft?.contract_address || "");
+  // Floor price from database only (no RPC calls - DB is synced from marketplace events)
   
   // Fetch floor price from database (active listings + cache)
   // Checks BOTH marketplace_items (Lumio) and external_marketplace_items (Open Market)
@@ -115,17 +113,8 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
     staleTime: 60000,
   });
   
-  // Use on-chain price ALWAYS if the query succeeded (even if 0 means no listings)
-  // Only fallback to DB if on-chain query failed/is undefined
-  const onChainFloorFormatted = onChainFloorPrice !== undefined 
-    ? Number(formatEther(onChainFloorPrice)) 
-    : null;
-  
-  // On-chain is authoritative - if it returns 0, that means no active listings
-  // Only use DB if on-chain query hasn't returned yet
-  const floorPrice = onChainFloorFormatted !== null 
-    ? (onChainFloorFormatted > 0 ? onChainFloorFormatted : null)
-    : dbFloorPrice;
+  // Use database floor price only (synced from marketplace events - no RPC needed)
+  const floorPrice = dbFloorPrice;
 
   // Early return if nft is not provided
   if (!nft) {

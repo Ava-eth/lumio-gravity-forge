@@ -8,9 +8,11 @@ export const useWalletBalance = () => {
   const [loading, setLoading] = useState(false);
 
   // Get native G Token balance (G is the native currency on Gravity Chain)
+  // Only fetch when wallet is connected
   const { data: nativeBalance, isLoading: nativeLoading } = useBalance({
     address: address,
     chainId: GRAVITY_CHAIN_CONFIG.chainId,
+    query: { enabled: !!address && isConnected },
   });
 
   useEffect(() => {
