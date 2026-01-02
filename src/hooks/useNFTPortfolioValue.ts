@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useReadContract } from 'wagmi';
 import { STATS_HELPER_ADDRESS, STATS_HELPER_ABI } from '@/config/stats-helper';
 import { formatEther } from 'viem';
+import { useEffect, useRef } from 'react';
 
 const DEBUG = import.meta.env.DEV && false;
 
@@ -66,11 +67,18 @@ function setCachedPortfolioValue(walletAddress: string, value: CachedPortfolioVa
 
 /**
  * Calculate total NFT portfolio value based on floor prices
- * Priority 1: Cached value from users table (updated hourly)
+ * Priority 1: Cached value from users table (refreshed on-demand)
  * Priority 2: Real-time calculation (for fresh data or cache miss)
  * Priority 3: localStorage cache (for instant display while loading)
+ * 
+ * On-demand refresh: Triggers background refresh when profile is viewed
+ * - Shows cached data immediately
+ * - Refreshes in background (user can reload for fresh data)
  */
 export function useNFTPortfolioValue(walletAddress: string | undefined): PortfolioValueResult {
+  // Track if we've already triggered refresh for this wallet
+  const refreshTriggeredRef = useRef<string | null>(null);
+  
   // Step 1: Get cached stats from users table (fastest - single row query)
   const { data: cachedDbStats } = useQuery({
     queryKey: ['user-cached-stats', walletAddress?.toLowerCase()],
@@ -92,8 +100,32 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
       };
     },
     enabled: !!walletAddress,
-    staleTime: 60000, // 1 minute - DB cache is updated hourly
+    staleTime: 60000, // 1 minute
   });
+
+  // Step 1b: Trigger background refresh when viewing profile (on-demand)
+  // This runs once per wallet address visit - user reloads for fresh data
+  useEffect(() => {
+    if (!walletAddress) return;
+    
+    const normalizedWallet = walletAddress.toLowerCase();
+    
+    // Only trigger once per wallet per session
+    if (refreshTriggeredRef.current === normalizedWallet) return;
+    refreshTriggeredRef.current = normalizedWallet;
+    
+    // Fire and forget - don't await, let it run in background
+    DEBUG && console.log('🔄 Triggering background stats refresh for', normalizedWallet);
+    
+    supabase.rpc('refresh_user_stats', { user_wallet: normalizedWallet })
+      .then(({ error }) => {
+        if (error) {
+          DEBUG && console.warn('⚠️ Background stats refresh failed:', error.message);
+        } else {
+          DEBUG && console.log('✅ Background stats refresh complete for', normalizedWallet);
+        }
+      });
+  }, [walletAddress]);
 
   // Step 2: Get all NFTs owned by the wallet - use same source as profile
   const { data: nftsData, isLoading: isLoadingNFTs } = useQuery({

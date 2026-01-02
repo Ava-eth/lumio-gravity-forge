@@ -1,47 +1,11 @@
 -- INSTRUCTIONS: Copy and paste this into Supabase SQL Editor
--- This fixes the cron job to process all 2k+ users properly
+-- This removes the cron job - stats now refresh on-demand when user views profile
 
--- Step 1: Drop old cron job (processes only 100 users/hour)
+-- Step 1: Remove the cron job (no longer needed)
 SELECT cron.unschedule('update-user-stats-cache');
 
--- Step 2: Updated function to process more users per run
-CREATE OR REPLACE FUNCTION update_all_user_stats_cache()
-RETURNS void
-LANGUAGE plpgsql
-SECURITY DEFINER
-AS $$
-DECLARE
-  v_user RECORD;
-  v_updated_count INTEGER := 0;
-BEGIN
-  -- Update stats for ALL users, prioritizing those who haven't been updated recently
-  -- Process 500 users per run (every 30 minutes = 1000/hour, full refresh in ~2 hours)
-  FOR v_user IN
-    SELECT wallet_address
-    FROM users
-    WHERE wallet_address IS NOT NULL
-    ORDER BY 
-      -- Prioritize users never updated
-      CASE WHEN stats_last_updated_at IS NULL THEN 0 ELSE 1 END,
-      -- Then by oldest update first
-      stats_last_updated_at ASC NULLS FIRST
-    LIMIT 500 -- Process 500 users per run
-  LOOP
-    PERFORM update_user_stats_cache(v_user.wallet_address);
-    v_updated_count := v_updated_count + 1;
-  END LOOP;
-  
-  RAISE NOTICE 'Updated stats cache for % users', v_updated_count;
-END;
-$$;
+-- Step 2: Drop the batch update function (no longer needed)
+DROP FUNCTION IF EXISTS update_all_user_stats_cache();
 
--- Step 3: Schedule cron job to run every 30 minutes (instead of hourly)
--- This processes 1000 users/hour, completing all 2k users in ~2 hours
-SELECT cron.schedule(
-  'update-user-stats-cache',
-  '*/30 * * * *', -- Every 30 minutes
-  $$SELECT update_all_user_stats_cache()$$
-);
-
--- Step 4: Run it immediately to start processing
-SELECT update_all_user_stats_cache();
+-- Done! Stats are now refreshed on-demand via refresh_user_stats() 
+-- when a user visits a profile page.
