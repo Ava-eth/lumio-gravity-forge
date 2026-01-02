@@ -959,36 +959,39 @@ export default function Profile() {
                 </div>
 
                 {/* Right side - Stats (OpenSea style) */}
-                <div className="flex items-center gap-6 md:gap-8 mt-2 md:mt-16 bg-background/80 backdrop-blur-sm rounded-lg px-4 py-3 border border-border/30">
-                  <div className="text-center">
+                <div className="flex items-start gap-6 md:gap-8 mt-2 md:mt-16 bg-background/80 backdrop-blur-sm rounded-lg px-4 py-3 border border-border/30">
+                  <div className="text-center min-h-[52px]">
                     <p className="text-xs text-muted-foreground uppercase tracking-wider">Items value</p>
                     <p className="text-lg sm:text-xl font-bold text-white">
                       {isLoadingPortfolio ? "..." : formatGAmount(portfolioValue)}
                     </p>
-                    {!isLoadingPortfolio && portfolioValue > 0 && (
-                      <p className="text-xs text-muted-foreground">
-                        {formatGWithUSD(portfolioValue, gTokenUsdPrice).usd}
-                      </p>
-                    )}
+                    <p className="text-xs text-muted-foreground">
+                      {!isLoadingPortfolio && portfolioValue > 0 
+                        ? formatGWithUSD(portfolioValue, gTokenUsdPrice).usd 
+                        : "\u00A0"}
+                    </p>
                   </div>
-                  <div className="text-center">
+                  <div className="text-center min-h-[52px]">
                     <p className="text-xs text-muted-foreground uppercase tracking-wider">Items</p>
                     <p className="text-lg sm:text-xl font-bold text-white">
                       {walletNFTs.length || userStats?.totalNFTs || nfts.length}
                     </p>
+                    <p className="text-xs text-muted-foreground">&nbsp;</p>
                   </div>
-                  <div className="text-center">
+                  <div className="text-center min-h-[52px]">
                     <p className="text-xs text-muted-foreground uppercase tracking-wider">Collections</p>
                     <p className="text-lg sm:text-xl font-bold text-white">
                       {profileContracts.length}
                     </p>
+                    <p className="text-xs text-muted-foreground">&nbsp;</p>
                   </div>
                   <FollowersModal userAddress={targetAddress || ""}>
-                    <div className="text-center cursor-pointer hover:opacity-80 transition-opacity">
+                    <div className="text-center cursor-pointer hover:opacity-80 transition-opacity min-h-[52px]">
                       <p className="text-xs text-muted-foreground uppercase tracking-wider">Followers</p>
                       <p className="text-lg sm:text-xl font-bold text-white">
                         {userStats?.followers || 0}
                       </p>
+                      <p className="text-xs text-muted-foreground">&nbsp;</p>
                     </div>
                   </FollowersModal>
                 </div>
