@@ -41,7 +41,7 @@ export function FollowersModal({ userAddress, children }: FollowersModalProps) {
       const { data: user } = await supabase
         .from('users')
         .select('id')
-        .eq('wallet_address', userAddress)
+        .ilike('wallet_address', userAddress)
         .single();
 
       if (!user) return [];
@@ -75,7 +75,7 @@ export function FollowersModal({ userAddress, children }: FollowersModalProps) {
       const { data: user } = await supabase
         .from('users')
         .select('id')
-        .eq('wallet_address', userAddress)
+        .ilike('wallet_address', userAddress)
         .single();
 
       if (!user) return [];

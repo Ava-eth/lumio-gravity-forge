@@ -71,7 +71,7 @@ export function useUserStats(walletAddress: string) {
       const { data, error } = await supabase
         .from('users')
         .select('cached_followers_count, stats_last_updated_at')
-        .eq('wallet_address', walletAddress.toLowerCase())
+        .ilike('wallet_address', walletAddress)
         .maybeSingle();
       
       if (error || !data) return null;
@@ -96,7 +96,7 @@ export function useUserStats(walletAddress: string) {
       const { data: user } = await supabase
         .from('users')
         .select('id')
-        .eq('wallet_address', walletAddress)
+        .eq('wallet_address', walletAddress.toLowerCase())
         .single();
 
       if (!user) {
