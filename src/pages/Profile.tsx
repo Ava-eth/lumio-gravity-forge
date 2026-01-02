@@ -890,559 +890,55 @@ export default function Profile() {
 
   // renderContent
   const renderContent = () => {
-    // For public profiles (not own), only show overview
-    if (!isOwnProfile) {
-      return (
-        <div className="space-y-6 sm:space-y-8 w-full max-w-7xl mx-auto">
-          {/* Profile header with banner and avatar */}
-          <div className="relative">
-            <div className="h-48 sm:h-64 md:h-80 w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-xl mb-6 relative overflow-hidden shadow-lg">
-              {profileUser?.banner_url ? (
-                <img
-                  src={profileUser.banner_url}
-                  alt="Profile banner"
-                  className="w-full h-full object-cover object-center"
-                />
-              ) : (
-                <div className="w-full h-full bg-gradient-to-br from-primary/30 via-secondary/20 to-accent/30" />
-              )}
-            </div>
+    // Show sidebar views for own profile
+    if (isOwnProfile) {
+      switch (activeView) {
+        case "collectibles":
+          return <GravityCollectibles walletAddress={targetAddress} isOwnProfile={isOwnProfile} />;
+        case "contracts":
+          return <DeployedContracts walletAddress={targetAddress} />;
+        case "erc20":
+          return <UserERC20Manager />;
+        case "settings":
+          return <ProfileSettings profileUser={profileUser} onUpdateProfile={handleUpdateProfile} />;
+        case "create":
+          return <UnifiedNFTCreationInterface />;
+        case "auction":
+          return <AuctionInterface />;
+        case "verification":
+          return <VerificationPanel profileAddress={targetAddress} />;
+        default:
+          break; // Fall through to main profile view
+      }
+    }
 
-            <div className="flex flex-col sm:flex-row items-center sm:items-end gap-4 sm:gap-6 -mt-20 sm:-mt-24 relative z-10 px-4">
-              <div className="w-32 h-32 sm:w-36 sm:h-36 md:w-40 md:h-40 bg-transparent border-4 border-border/40 rounded-full overflow-hidden shrink-0 shadow-xl backdrop-blur-sm">
+    // Main profile view for all users (new OpenSea style)
+    return (
+      <div className="space-y-4 sm:space-y-6 w-full max-w-7xl mx-auto">
+        {/* Profile header - OpenSea/Magic Eden style */}
+        <div className="relative">
+          {/* Banner */}
+          <div className="h-28 sm:h-40 md:h-52 w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-xl overflow-hidden">
+            {profileUser?.banner_url ? (
+              <img
+                src={profileUser.banner_url}
+                alt="Profile banner"
+                className="w-full h-full object-cover object-center"
+              />
+            ) : (
+              <div className="w-full h-full bg-gradient-to-br from-purple-600/30 via-lumio-primary/20 to-pink-500/30" />
+            )}
+          </div>
+
+          {/* Profile info row - Avatar left, Stats right */}
+          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 -mt-10 sm:-mt-14 relative z-10 px-3 sm:px-4">
+            {/* Left side - Avatar + Info */}
+            <div className="flex items-end gap-3 sm:gap-4">
+              {/* Avatar */}
+              <div className="w-20 h-20 sm:w-28 sm:h-28 bg-background border-4 border-background rounded-xl overflow-hidden shrink-0 shadow-xl">
                 {profileUser?.avatar_url ? (
                   <img src={profileUser.avatar_url} alt="Profile avatar" className="w-full h-full object-cover" />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/20 to-secondary/20 text-4xl sm:text-5xl font-bold">
-                    {profileUser?.display_name?.[0] || "U"}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex-1 w-full min-w-0 text-center sm:text-left mb-4 sm:mb-0">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-center sm:justify-between gap-3 sm:gap-4">
-                  <div className="min-w-0">
-                    <div className="flex items-center justify-center sm:justify-start gap-2 mb-2">
-                      <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold truncate">
-                        {profileUser?.display_name || `${String(targetAddress || "").substring(0, 8)}...`}
-                      </h1>
-                      {profileUser?.is_verified_creator && (
-                        <img
-                          src="https://imgur.com/XnJjBmi.png"
-                          alt="Verified Creator"
-                          className="h-6 w-6 sm:h-7 sm:w-7 shrink-0"
-                        />
-                      )}
-                    </div>
-                    <p className="text-sm sm:text-base text-muted-foreground font-mono mb-1">
-                      {gDomainName ||
-                        `${String(targetAddress || "").substring(0, 8)}...${String(targetAddress || "").substring(String(targetAddress || "").length - 6)}`}
-                    </p>
-                    {profileUser?.bio && (
-                      <p className="text-sm sm:text-base text-muted-foreground mt-2 max-w-2xl mx-auto sm:mx-0">
-                        {profileUser.bio}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Follow button - only show for verified creators when viewing others' profiles */}
-                  {!isOwnProfile && profileUser?.is_verified_creator && currentAddress && (
-                    <div className="flex justify-center sm:justify-end">
-                      <Button
-                        onClick={() => {
-                          if (targetAddress) {
-                            if (isFollowing(targetAddress)) {
-                              unfollowCreator.mutate(targetAddress);
-                            } else {
-                              followCreator.mutate(targetAddress);
-                            }
-                          }
-                        }}
-                        disabled={isFollowingMutation || isUnfollowing}
-                        variant={isFollowing(targetAddress || "") ? "outline" : "default"}
-                        size="lg"
-                        className="min-w-[120px]"
-                      >
-                        {isFollowing(targetAddress || "") ? (
-                          <>
-                            <UserMinus className="w-4 h-4 mr-2" />
-                            Unfollow
-                          </>
-                        ) : (
-                          <>
-                            <UserPlus className="w-4 h-4 mr-2" />
-                            Follow
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  )}
-                </div>
-
-                {/* Social links and share */}
-                <div className="flex items-center justify-center sm:justify-start gap-3 mt-3">
-                  {profileUser?.website_url && (
-                    <a
-                      href={profileUser.website_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      <Globe className="w-5 h-5" />
-                    </a>
-                  )}
-                  {profileUser?.twitter_url && (
-                    <a
-                      href={profileUser.twitter_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      <Twitter className="w-5 h-5" />
-                    </a>
-                  )}
-                  {profileUser?.instagram_url && (
-                    <a
-                      href={profileUser.instagram_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      <Instagram className="w-5 h-5" />
-                    </a>
-                  )}
-                  <button
-                    onClick={async () => {
-                      const { shareWithPreview } = await import('@/lib/og-share');
-                      await shareWithPreview(
-                        {
-                          type: 'profile',
-                          walletAddress: targetAddress!,
-                          title: profileUser?.display_name || 'Profile',
-                          description: profileUser?.bio || 'Check out this profile on Lumio Marketplace',
-                        },
-                        toast
-                      );
-                    }}
-                    className="text-muted-foreground hover:text-foreground transition-colors"
-                    title="Share profile"
-                  >
-                    <Share2 className="w-5 h-5" />
-                  </button>
-                  <button
-                    onClick={() => syncExternalNFTs()}
-                    disabled={isSyncingExternal}
-                    className="text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
-                    title={lastSync ? `Sync NFTs (last: ${new Date(lastSync).toLocaleTimeString()})` : "Sync external NFTs"}
-                  >
-                    <RefreshCw className={`w-5 h-5 ${isSyncingExternal ? 'animate-spin' : ''}`} />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Stats cards - OpenSea style */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 md:gap-6 max-w-4xl mx-auto">
-            <Card className="hover:shadow-lg transition-shadow bg-transparent backdrop-blur-sm border-border/30">
-              <CardContent className="p-4 sm:p-6 text-center">
-                <div className="text-xl sm:text-2xl md:text-3xl font-bold text-lumio-primary">
-                  {isLoadingPortfolio ? "..." : formatGAmount(portfolioValue)}
-                </div>
-                {!isLoadingPortfolio && portfolioValue > 0 && (
-                  <div className="text-xs text-muted-foreground">
-                    {formatGWithUSD(portfolioValue, gTokenUsdPrice).usd}
-                  </div>
-                )}
-                <div className="text-xs text-muted-foreground mt-1">Items value</div>
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-lg transition-shadow bg-transparent backdrop-blur-sm border-border/30">
-              <CardContent className="p-4 sm:p-6 text-center">
-                <div className="text-xl sm:text-2xl md:text-3xl font-bold text-lumio-primary">{walletNFTs.length}</div>
-                <div className="text-sm sm:text-base text-muted-foreground mt-1">Items</div>
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-lg transition-shadow bg-transparent backdrop-blur-sm border-border/30">
-              <CardContent className="p-4 sm:p-6 text-center">
-                <div className="text-xl sm:text-2xl md:text-3xl font-bold text-lumio-primary">
-                  {profileContracts.length}
-                </div>
-                <div className="text-sm sm:text-base text-muted-foreground mt-1">Collections</div>
-              </CardContent>
-            </Card>
-
-            <Card className="hover:shadow-lg transition-shadow bg-transparent backdrop-blur-sm border-border/30">
-              <CardContent className="p-4 sm:p-6 text-center">
-                <div className="text-xl sm:text-2xl md:text-3xl font-bold text-lumio-primary">
-                  {userStats?.followers || 0}
-                </div>
-                <div className="text-sm sm:text-base text-muted-foreground mt-1">Followers</div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Tabs for NFTs and Collections */}
-          <Tabs defaultValue={isOwnProfile ? "listed" : "nfts"} className="w-full">
-            <TabsList
-              className={`grid w-full ${isOwnProfile ? "grid-cols-4" : "grid-cols-3"} max-w-4xl mx-auto h-auto`}
-            >
-              <TabsTrigger value="listed" className="text-sm sm:text-base py-2.5 sm:py-3">
-                Listed ({localUserListings?.length || 0})
-              </TabsTrigger>
-              <TabsTrigger value="nfts" className="text-sm sm:text-base py-2.5 sm:py-3">
-                NFTs ({walletNFTs.length})
-              </TabsTrigger>
-              <TabsTrigger value="collections" className="text-sm sm:text-base py-2.5 sm:py-3">
-                Collections ({profileContracts.length})
-              </TabsTrigger>
-              {isOwnProfile && (
-                <TabsTrigger value="offers" className="text-sm sm:text-base py-2.5 sm:py-3">
-                  Offers ({activeOffersCount})
-                </TabsTrigger>
-              )}
-            </TabsList>
-
-            {/* Listed NFTs Tab - visible for all users */}
-            <TabsContent value="listed" className="mt-6 sm:mt-8">
-              <div className="mb-6">
-                <h3 className="text-xl sm:text-2xl font-bold mb-2">{isOwnProfile ? "Available for Purchase" : "Listed NFTs"}</h3>
-                <p className="text-muted-foreground">{isOwnProfile ? "NFTs currently listed on the marketplace" : "NFTs this user has listed for sale"}</p>
-              </div>
-              {localUserListings && localUserListings.filter((listing) => listing?.collection && listing?.tokenId !== undefined).length > 0 ? (
-                <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
-                  {localUserListings
-                    .filter((listing) => listing?.collection && listing?.tokenId !== undefined)
-                      .map((listing: any, idx: number) => {
-                        const meta = (listing.metadata ?? {}) as any;
-                        const priceG = listing.price ? (Number(listing.price) / 1e18).toFixed(4) : "0.0000";
-                        const nftForCard = {
-                          id: `${listing.collection}-${String(listing.tokenId)}`,
-                          name: meta.name || `NFT #${String(listing.tokenId)}`,
-                          description: meta.description || null,
-                          image_url: meta.image || meta.image_url || null,
-                          token_id: typeof listing.tokenId === "bigint" ? Number(listing.tokenId) : Number(listing.tokenId),
-                          contract_address: listing.collection,
-                          owner_id: profileUser?.id || "",
-                          creator_id: profileUser?.id || "",
-                          attributes: meta.attributes || null,
-                          price: priceG,
-                          is_listed: true,
-                          created_at: new Date().toISOString(),
-                        };
-                        return (
-                          <ProfileNFTCard
-                            key={`listing-${listing.collection}-${String(listing.tokenId)}-${idx}`}
-                            nft={nftForCard}
-                            showActions={false}
-                            onUpdate={async () => {
-                              await refetchNFTs();
-                              await refreshListings();
-                            }}
-                          />
-                        );
-                      })}
-                  </div>
-                ) : (
-                  <div className="text-center py-16 sm:py-20">
-                    <Package className="w-16 h-16 sm:w-20 sm:h-20 text-muted-foreground mx-auto mb-4 opacity-50" />
-                    <p className="text-lg sm:text-xl font-medium mb-2">No listings yet</p>
-                    <p className="text-sm sm:text-base text-muted-foreground">{isOwnProfile ? "You haven't listed any NFTs for sale" : "This user hasn't listed any NFTs for sale"}</p>
-                  </div>
-                )}
-            </TabsContent>
-
-            {/* Collections tab */}
-            <TabsContent value="collections" className="mt-6 sm:mt-8">
-              <div className="mb-6 flex items-start justify-between">
-                <div>
-                  <h3 className="text-xl sm:text-2xl font-bold mb-2">Collections</h3>
-                  <p className="text-muted-foreground">Explore collections created by this artist</p>
-                </div>
-                {isOwnProfile && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={async () => {
-                      if (!deployedCollections || deployedCollections.length === 0) {
-                        toast({
-                          title: "No Contracts Found",
-                          description: "No deployed collections found on the blockchain"
-                        });
-                        return;
-                      }
-                      if (!currentUser?.id || !address) {
-                        toast({
-                          title: "User Not Found",
-                          description: "Please connect your wallet and try again",
-                          variant: "destructive"
-                        });
-                        return;
-                      }
-                      try {
-                        let syncedCount = 0;
-                        const { ethers } = await import('ethers');
-                        const provider = new ethers.JsonRpcProvider('https://rpc.gravity.xyz');
-                        const OWNABLE_ABI = ['function owner() view returns (address)'];
-                        const ERC721_ABI = [
-                          'function name() view returns (string)',
-                          'function symbol() view returns (string)'
-                        ];
-
-                        for (const contractAddress of deployedCollections) {
-                          try {
-                            const { data: existing } = await supabase
-                              .from('user_contracts')
-                              .select('id')
-                              .eq('contract_address', contractAddress.toLowerCase())
-                              .maybeSingle();
-                              
-                            if (existing) continue;
-                            
-                            // Verify ownership on-chain before assigning
-                            const ownableContract = new ethers.Contract(contractAddress, OWNABLE_ABI, provider);
-                            const owner = await ownableContract.owner();
-                            
-                            if (owner.toLowerCase() !== address.toLowerCase()) {
-                              DEBUG && console.log(`Skipping ${contractAddress} - owned by ${owner}`);
-                              continue;
-                            }
-                            
-                            // Get real name and symbol from blockchain
-                            const nftContract = new ethers.Contract(contractAddress, ERC721_ABI, provider);
-                            const [name, symbol, maxSupply, mintPrice] = await Promise.all([
-                              nftContract.name().catch(() => 'Unknown Collection'),
-                              nftContract.symbol().catch(() => 'UNK'),
-                              nftContract.maxSupply().catch(() => 10000),
-                              nftContract.mintPrice().catch(() => 0)
-                            ]);
-                            
-                            const { error: insertError } = await supabase
-                              .from('user_contracts')
-                              .insert({
-                                user_id: currentUser.id,
-                                contract_address: contractAddress.toLowerCase(),
-                                contract_name: name,
-                                contract_symbol: symbol,
-                                max_supply: Number(maxSupply),
-                                mint_price: Number(ethers.formatEther(mintPrice)),
-                                royalty_fee: 500
-                              });
-                            if (!insertError) {
-                              syncedCount++;
-                            }
-                          } catch (err) {
-                            DEBUG && console.warn(`Failed to check ${contractAddress}:`, err);
-                          }
-                        }
-                        
-                        if (syncedCount > 0) {
-                          toast({
-                            title: "✅ Collections Synced",
-                            description: `Added ${syncedCount} collection(s) from blockchain`
-                          });
-                          queryClient.invalidateQueries({ queryKey: ['user-contracts'] });
-                          window.location.reload();
-                        } else {
-                          toast({
-                            title: "All Synced",
-                            description: "All your blockchain collections are already in your profile"
-                          });
-                        }
-                      } catch (error: any) {
-                        DEBUG && console.error('Sync error:', error);
-                        toast({
-                          title: "Sync Failed",
-                          description: error.message || "Failed to sync collections from blockchain",
-                          variant: "destructive"
-                        });
-                      }
-                    }}
-                  >
-                    <RefreshCw className="w-4 h-4 mr-2" />
-                    Refresh
-                  </Button>
-                )}
-              </div>
-              {displayedContracts.length > 0 ? (
-                <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-                  {displayedContracts.map((contract: any) => {
-                    const nftCount = nftCounts[contract.contract_address.toLowerCase()] || 0;
-                    return (
-                      <Card
-                        key={contract.contract_id}
-                        className="overflow-hidden bg-transparent backdrop-blur-sm border-border/30 hover:shadow-xl transition-all duration-300 group"
-                      >
-                        <div className="aspect-video bg-gradient-to-br from-primary/20 via-secondary/10 to-accent/20 relative flex items-center justify-center overflow-hidden">
-                          <div className="text-center text-foreground p-6 z-10">
-                            <h3 className="text-2xl font-bold mb-2">{contract.name}</h3>
-                            <p className="text-sm text-muted-foreground">{nftCount} NFTs</p>
-                          </div>
-                          <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                        </div>
-                        <CardContent className="p-5">
-                          <div className="space-y-3">
-                            <div>
-                              <p className="text-xs text-muted-foreground mb-1">Contract Address</p>
-                              <p className="font-mono text-xs break-all">{contract.contract_address}</p>
-                            </div>
-                            {contract.description && (
-                              <p className="text-sm text-muted-foreground line-clamp-2">{contract.description}</p>
-                            )}
-                            <Button
-                              variant="outline"
-                              className="w-full group-hover:bg-primary group-hover:text-primary-foreground transition-colors"
-                              onClick={() => (window.location.href = `/collection/${contract.contract_address}`)}
-                            >
-                              View Collection
-                            </Button>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="text-center py-16 sm:py-20">
-                  <Folder className="w-16 h-16 sm:w-20 sm:h-20 text-muted-foreground mx-auto mb-4 opacity-50" />
-                  <p className="text-lg sm:text-xl font-medium mb-2">No collections yet</p>
-                  <p className="text-sm sm:text-base text-muted-foreground">
-                    This creator hasn't deployed any collections
-                  </p>
-                </div>
-              )}
-            </TabsContent>
-
-            {/* All NFTs Tab */}
-            <TabsContent value="nfts" className="mt-6 sm:mt-8">
-              <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                <div />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    refetchEnrichedFast();
-                    refetchIndexer();
-                  }}
-                  disabled={isLoadingEnrichedFast || indexerLoading}
-                >
-                  <RefreshCw className={`w-4 h-4 mr-2 ${(isLoadingEnrichedFast || indexerLoading) ? 'animate-spin' : ''}`} />
-                  Refresh
-                </Button>
-              </div>
-              {(isLoadingEnrichedFast && indexerLoading) ? (
-                <div className="text-center py-16 sm:py-20">
-                  <div className="animate-spin rounded-full h-10 w-10 sm:h-12 sm:w-12 border-b-2 border-primary mx-auto mb-4"></div>
-                  <p className="text-base sm:text-lg text-muted-foreground">Loading NFTs from blockchain and indexer...</p>
-                </div>
-              ) : walletNFTs.length > 0 ? (
-                <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
-                  {walletNFTs.map((nft: any) => {
-                    const priceInG = "price" in nft && nft.price ? (Number(nft.price) / 1e18).toFixed(4) : null;
-                    return (
-                      <div key={`${nft.contract_address}-${nft.token_id}`} className="relative">
-                        <ProfileNFTCard
-                          nft={{
-                            id: `${nft.contract_address}-${nft.token_id}`,
-                            name: nft.name || `NFT #${nft.token_id}`,
-                            description: nft.description,
-                            image_url: nft.image_url,
-                            token_id: nft.token_id,
-                            contract_address: nft.contract_address,
-                            owner_id: profileUser?.id || "",
-                            creator_id: profileUser?.id || "",
-                            attributes: nft.attributes,
-                            price: priceInG,
-                            is_listed: nft.is_listed || false,
-                            created_at: new Date().toISOString(),
-                          }}
-                          showActions={false}
-                          canSell={false}
-                          onUpdate={async () => {}}
-                        />
-                        {nft.source === 'gravity' && (
-                          <Badge 
-                            variant="secondary" 
-                            className="absolute top-1 left-1 text-[10px] px-1 py-0 bg-blue-500/80 text-white z-10"
-                          >
-                            Gravity
-                          </Badge>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="text-center py-16 sm:py-20">
-                  <ImageIcon className="w-16 h-16 sm:w-20 sm:h-20 text-muted-foreground mx-auto mb-4 opacity-50" />
-                  <p className="text-lg sm:text-xl font-medium mb-2">No NFTs found</p>
-                  <p className="text-sm sm:text-base text-muted-foreground">
-                    {isOwnProfile ? "You don't own any NFTs yet" : "This user doesn't own any NFTs yet"}
-                  </p>
-                </div>
-              )}
-            </TabsContent>
-
-            {/* Offers Tab (only for own profile) */}
-            {isOwnProfile && (
-              <TabsContent value="offers" className="mt-6 sm:mt-8">
-                <div className="mb-6">
-                  <h3 className="text-xl sm:text-2xl font-bold mb-2">My Offers</h3>
-                  <p className="text-muted-foreground">Track offers you've made on NFTs. Cancel expired offers to get your G refunded.</p>
-                </div>
-                <MyOffersPanel />
-              </TabsContent>
-            )}
-          </Tabs>
-        </div>
-      );
-    }
-
-    // For own profile, show full sidebar functionality
-    switch (activeView) {
-      case "collectibles":
-        return <GravityCollectibles walletAddress={targetAddress} isOwnProfile={isOwnProfile} />;
-      case "contracts":
-        return <DeployedContracts walletAddress={targetAddress} />;
-      case "erc20":
-        return <UserERC20Manager />;
-      case "settings":
-        return <ProfileSettings profileUser={profileUser} onUpdateProfile={handleUpdateProfile} />;
-      case "create":
-        return <UnifiedNFTCreationInterface />;
-      case "auction":
-        return <AuctionInterface />;
-      case "verification":
-        return <VerificationPanel profileAddress={targetAddress} />;
-      default:
-        return (
-          <div className="space-y-4 sm:space-y-6 w-full max-w-7xl mx-auto">
-            {/* Profile header - OpenSea/Magic Eden style */}
-            <div className="relative">
-              {/* Banner */}
-              <div className="h-28 sm:h-40 md:h-52 w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-xl overflow-hidden">
-                {profileUser?.banner_url ? (
-                  <img
-                    src={profileUser.banner_url}
-                    alt="Profile banner"
-                    className="w-full h-full object-cover object-center"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-purple-600/30 via-lumio-primary/20 to-pink-500/30" />
-                )}
-              </div>
-
-              {/* Profile info row - Avatar left, Stats right */}
-              <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 -mt-10 sm:-mt-14 relative z-10 px-3 sm:px-4">
-                {/* Left side - Avatar + Info */}
-                <div className="flex items-end gap-3 sm:gap-4">
-                  {/* Avatar */}
-                  <div className="w-20 h-20 sm:w-28 sm:h-28 bg-background border-4 border-background rounded-xl overflow-hidden shrink-0 shadow-xl">
-                    {profileUser?.avatar_url ? (
-                      <img src={profileUser.avatar_url} alt="Profile avatar" className="w-full h-full object-cover" />
-                    ) : (
                       <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-lumio-primary/20 to-lumio-secondary/20 text-2xl sm:text-4xl font-bold text-lumio-primary">
                         {profileUser?.display_name?.[0] || "U"}
                       </div>
@@ -2001,8 +1497,8 @@ export default function Profile() {
             </Tabs>
           </div>
         );
-    }
   };
+
   return (
     <div
       className="min-h-screen w-full bg-background bg-gradient-hero"
