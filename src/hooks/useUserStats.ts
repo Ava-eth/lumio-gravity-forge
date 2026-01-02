@@ -62,8 +62,28 @@ function setCachedUserStats(walletAddress: string, stats: UserStats): void {
 }
 
 export function useUserStats(walletAddress: string) {
-  // Use localStorage cache for instant display (DB caching columns don't exist)
-  const cachedDbQuery = { data: null, isFetched: false };
+  // Get cached followers count from users table (instant)
+  const { data: cachedDbData, isFetched: isCachedFetched } = useQuery({
+    queryKey: ['user-cached-followers', walletAddress?.toLowerCase()],
+    queryFn: async () => {
+      if (!walletAddress) return null;
+      
+      const { data, error } = await supabase
+        .from('users')
+        .select('cached_followers_count, stats_last_updated_at')
+        .eq('wallet_address', walletAddress.toLowerCase())
+        .maybeSingle();
+      
+      if (error || !data) return null;
+      
+      return {
+        followers: Number(data.cached_followers_count) || 0,
+        cachedAt: data.stats_last_updated_at,
+      };
+    },
+    enabled: !!walletAddress,
+    staleTime: 60000,
+  });
 
   const query = useQuery({
     queryKey: ['user-stats', walletAddress],
@@ -130,8 +150,8 @@ export function useUserStats(walletAddress: string) {
   // Get cached value for instant display
   const cachedStats = walletAddress ? getCachedUserStats(walletAddress) : null;
   
-  // Get DB cached value (updated hourly via cron)
-  const dbCachedFollowers = cachedDbQuery.data?.followers ?? 0;
+  // Get DB cached value (updated on-demand when profile viewed)
+  const dbCachedFollowers = cachedDbData?.followers ?? 0;
   
   // Use fresh data if available, otherwise use DB cache, then localStorage cache
   const freshData = query.isFetched && query.data;
@@ -146,7 +166,7 @@ export function useUserStats(walletAddress: string) {
   const queryWithCache = {
     ...query,
     data: finalData,
-    isLoading: query.isFetching && !cachedStats && !cachedDbQuery.data,
+    isLoading: query.isFetching && !cachedStats && !cachedDbData,
   };
 
   // Set up real-time subscription for followers and activities updates

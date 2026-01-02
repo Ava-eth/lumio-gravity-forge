@@ -79,8 +79,52 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
   // Track if we've already triggered refresh for this wallet
   const refreshTriggeredRef = useRef<string | null>(null);
   
-  // Step 1: Use localStorage cache for instant display (DB caching removed - columns don't exist)
-  const cachedDbStats = null;
+  // Step 1: Get cached stats from users table (fastest - single row query)
+  const { data: cachedDbStats } = useQuery({
+    queryKey: ['user-cached-stats', walletAddress?.toLowerCase()],
+    queryFn: async () => {
+      if (!walletAddress) return null;
+      
+      const { data, error } = await supabase
+        .from('users')
+        .select('cached_portfolio_value, cached_followers_count, stats_last_updated_at')
+        .eq('wallet_address', walletAddress.toLowerCase())
+        .maybeSingle();
+      
+      if (error || !data) return null;
+      
+      DEBUG && console.log('📊 DB cached portfolio:', data.cached_portfolio_value, 'G (updated', data.stats_last_updated_at, ')');
+      return {
+        totalValue: Number(data.cached_portfolio_value) || 0,
+        cachedAt: data.stats_last_updated_at,
+      };
+    },
+    enabled: !!walletAddress,
+    staleTime: 60000, // 1 minute
+  });
+
+  // Step 1b: Trigger background refresh when viewing profile (on-demand)
+  useEffect(() => {
+    if (!walletAddress) return;
+    
+    const normalizedWallet = walletAddress.toLowerCase();
+    
+    // Only trigger once per wallet per session
+    if (refreshTriggeredRef.current === normalizedWallet) return;
+    refreshTriggeredRef.current = normalizedWallet;
+    
+    // Fire and forget - don't await, let it run in background
+    DEBUG && console.log('🔄 Triggering background stats refresh for', normalizedWallet);
+    
+    supabase.rpc('refresh_user_stats', { user_wallet: normalizedWallet })
+      .then(({ error }) => {
+        if (error) {
+          DEBUG && console.warn('⚠️ Background stats refresh failed:', error.message);
+        } else {
+          DEBUG && console.log('✅ Background stats refresh complete for', normalizedWallet);
+        }
+      });
+  }, [walletAddress]);
 
   // Step 2: Get all NFTs owned by the wallet - use same source as profile
   const { data: nftsData, isLoading: isLoadingNFTs } = useQuery({
