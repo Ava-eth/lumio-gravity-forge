@@ -9,6 +9,58 @@ export interface UserStats {
   totalVolume: number;
 }
 
+// Cache TTL: 5 minutes
+const STATS_CACHE_TTL = 5 * 60 * 1000;
+
+interface CachedUserStats extends UserStats {
+  cachedAt: number;
+}
+
+/**
+ * Get cached user stats from localStorage
+ */
+function getCachedUserStats(walletAddress: string): UserStats | null {
+  try {
+    const key = `user-stats-${walletAddress.toLowerCase()}`;
+    const cached = localStorage.getItem(key);
+    if (!cached) return null;
+    
+    const data: CachedUserStats = JSON.parse(cached);
+    const now = Date.now();
+    
+    // Check if cache is still valid
+    if (now - data.cachedAt > STATS_CACHE_TTL) {
+      localStorage.removeItem(key);
+      return null;
+    }
+    
+    return {
+      totalSales: data.totalSales,
+      totalNFTs: data.totalNFTs,
+      followers: data.followers,
+      totalVolume: data.totalVolume,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Set cached user stats in localStorage
+ */
+function setCachedUserStats(walletAddress: string, stats: UserStats): void {
+  try {
+    const key = `user-stats-${walletAddress.toLowerCase()}`;
+    const data: CachedUserStats = {
+      ...stats,
+      cachedAt: Date.now(),
+    };
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch {
+    // localStorage might be full or disabled
+  }
+}
+
 export function useUserStats(walletAddress: string) {
   const query = useQuery({
     queryKey: ['user-stats', walletAddress],
@@ -55,17 +107,35 @@ export function useUserStats(walletAddress: string) {
         .select('*', { count: 'exact', head: true })
         .eq('following_id', user.id);
 
-      return {
+      const stats = {
         totalSales: salesCount || 0,
         totalNFTs: nftCount || 0,
         followers: followersCount || 0,
         totalVolume: totalVolume
       };
+      
+      // Cache the result
+      setCachedUserStats(walletAddress, stats);
+      
+      return stats;
     },
     enabled: !!walletAddress,
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: STATS_CACHE_TTL, // 5 minutes - matches cache TTL
     gcTime: 10 * 60 * 1000, // 10 minutes
   });
+
+  // Get cached value for instant display
+  const cachedStats = walletAddress ? getCachedUserStats(walletAddress) : null;
+  
+  // Use fresh data if available, otherwise use cache
+  const finalData = query.isFetched && query.data ? query.data : (cachedStats ?? { totalSales: 0, totalNFTs: 0, followers: 0, totalVolume: 0 });
+  
+  // Override query.data to return cached value while loading
+  const queryWithCache = {
+    ...query,
+    data: finalData,
+    isLoading: query.isFetching && !cachedStats,
+  };
 
   // Set up real-time subscription for followers and activities updates
   useEffect(() => {
@@ -114,5 +184,5 @@ export function useUserStats(walletAddress: string) {
     };
   }, [walletAddress, query]);
 
-  return query;
+  return queryWithCache;
 }

@@ -310,18 +310,19 @@ export function useNFTPortfolioValue(walletAddress: string | undefined): Portfol
     gcTime: 10 * 60 * 1000, // Keep in memory for 10 minutes
   });
 
-  // Get cached value for instant display while data loads
-  // Only use cache if we don't have fresh data yet
-  const hasFreshData = portfolioData.data && portfolioData.data.totalValue > 0;
-  const cachedValue = !hasFreshData && walletAddress ? getCachedPortfolioValue(walletAddress) : null;
+  // Always try to get cached value for instant display
+  const cachedValue = walletAddress ? getCachedPortfolioValue(walletAddress) : null;
   
-  // Prefer fresh data, fall back to cache, then 0
-  const finalValue = portfolioData.data?.totalValue ?? cachedValue?.totalValue ?? 0;
-  const finalNftCount = portfolioData.data?.nftCount ?? cachedValue?.nftCount ?? nftsData?.length ?? 0;
-  const finalCollectionsWithValue = portfolioData.data?.collectionsWithValue ?? cachedValue?.collectionsWithValue ?? 0;
+  // Determine if we have fresh data from the query
+  const hasFreshData = portfolioData.isFetched && portfolioData.data !== undefined;
   
-  // Only show loading if we have no data at all (neither fresh nor cached)
-  const isActuallyLoading = !hasFreshData && !cachedValue && (isLoadingNFTs || isLoadingOnChainStats || isLoadingDbPrices || portfolioData.isLoading);
+  // Use fresh data if available, otherwise use cache
+  const finalValue = hasFreshData ? (portfolioData.data?.totalValue ?? 0) : (cachedValue?.totalValue ?? 0);
+  const finalNftCount = hasFreshData ? (portfolioData.data?.nftCount ?? nftsData?.length ?? 0) : (cachedValue?.nftCount ?? 0);
+  const finalCollectionsWithValue = hasFreshData ? (portfolioData.data?.collectionsWithValue ?? 0) : (cachedValue?.collectionsWithValue ?? 0);
+  
+  // Only show loading if we're fetching AND have no cached data to show
+  const isActuallyLoading = portfolioData.isFetching && !cachedValue;
   
   return {
     totalValue: finalValue,
