@@ -19,7 +19,7 @@ BEGIN
     'last_updated', stats_last_updated_at
   ) INTO v_result
   FROM users
-  WHERE wallet_address = LOWER(user_wallet);
+  WHERE LOWER(wallet_address) = LOWER(user_wallet);
   
   RETURN v_result;
 END;

@@ -1087,13 +1087,11 @@ export default function Profile() {
           {/* Tabs for NFTs and Collections */}
           <Tabs defaultValue={isOwnProfile ? "listed" : "nfts"} className="w-full">
             <TabsList
-              className={`grid w-full ${isOwnProfile ? "grid-cols-4" : "grid-cols-2"} max-w-4xl mx-auto h-auto`}
+              className={`grid w-full ${isOwnProfile ? "grid-cols-4" : "grid-cols-3"} max-w-4xl mx-auto h-auto`}
             >
-              {isOwnProfile && (
-                <TabsTrigger value="listed" className="text-sm sm:text-base py-2.5 sm:py-3">
-                  Listed ({localUserListings?.length || 0})
-                </TabsTrigger>
-              )}
+              <TabsTrigger value="listed" className="text-sm sm:text-base py-2.5 sm:py-3">
+                Listed ({localUserListings?.length || 0})
+              </TabsTrigger>
               <TabsTrigger value="nfts" className="text-sm sm:text-base py-2.5 sm:py-3">
                 NFTs ({walletNFTs.length})
               </TabsTrigger>
@@ -1107,17 +1105,16 @@ export default function Profile() {
               )}
             </TabsList>
 
-            {/* Listed NFTs Tab (only for own profile) */}
-            {isOwnProfile && (
-              <TabsContent value="listed" className="mt-6 sm:mt-8">
-                <div className="mb-6">
-                  <h3 className="text-xl sm:text-2xl font-bold mb-2">Available for Purchase</h3>
-                  <p className="text-muted-foreground">NFTs currently listed on the marketplace</p>
-                </div>
-                {localUserListings && localUserListings.filter((listing) => listing?.collection && listing?.tokenId !== undefined).length > 0 ? (
-                  <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
-                    {localUserListings
-                      .filter((listing) => listing?.collection && listing?.tokenId !== undefined)
+            {/* Listed NFTs Tab - visible for all users */}
+            <TabsContent value="listed" className="mt-6 sm:mt-8">
+              <div className="mb-6">
+                <h3 className="text-xl sm:text-2xl font-bold mb-2">{isOwnProfile ? "Available for Purchase" : "Listed NFTs"}</h3>
+                <p className="text-muted-foreground">{isOwnProfile ? "NFTs currently listed on the marketplace" : "NFTs this user has listed for sale"}</p>
+              </div>
+              {localUserListings && localUserListings.filter((listing) => listing?.collection && listing?.tokenId !== undefined).length > 0 ? (
+                <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+                  {localUserListings
+                    .filter((listing) => listing?.collection && listing?.tokenId !== undefined)
                       .map((listing: any, idx: number) => {
                         const meta = (listing.metadata ?? {}) as any;
                         const priceG = listing.price ? (Number(listing.price) / 1e18).toFixed(4) : "0.0000";
@@ -1152,11 +1149,10 @@ export default function Profile() {
                   <div className="text-center py-16 sm:py-20">
                     <Package className="w-16 h-16 sm:w-20 sm:h-20 text-muted-foreground mx-auto mb-4 opacity-50" />
                     <p className="text-lg sm:text-xl font-medium mb-2">No listings yet</p>
-                    <p className="text-sm sm:text-base text-muted-foreground">You haven't listed any NFTs for sale</p>
+                    <p className="text-sm sm:text-base text-muted-foreground">{isOwnProfile ? "You haven't listed any NFTs for sale" : "This user hasn't listed any NFTs for sale"}</p>
                   </div>
                 )}
-              </TabsContent>
-            )}
+            </TabsContent>
 
             {/* Collections tab */}
             <TabsContent value="collections" className="mt-6 sm:mt-8">

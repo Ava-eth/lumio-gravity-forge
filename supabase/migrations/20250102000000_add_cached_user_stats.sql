@@ -22,12 +22,16 @@ DECLARE
   v_nft_collection_stats RECORD;
   v_floor_price NUMERIC;
 BEGIN
+  -- Normalize wallet address to lowercase
+  user_wallet_address := LOWER(user_wallet_address);
+  
   -- Get user ID
   SELECT id INTO v_user_id
   FROM users
-  WHERE wallet_address = LOWER(user_wallet_address);
+  WHERE LOWER(wallet_address) = user_wallet_address;
   
   IF v_user_id IS NULL THEN
+    RAISE NOTICE 'User not found: %', user_wallet_address;
     RETURN;
   END IF;
   
@@ -35,23 +39,23 @@ BEGIN
   -- Get unique collection addresses owned by user
   FOR v_nft_collection_stats IN
     SELECT 
-      collection_address,
+      LOWER(collection_address) as collection_address,
       COUNT(*) as nft_count
     FROM nft_enriched_view
-    WHERE owner_address = LOWER(user_wallet_address)
-    GROUP BY collection_address
+    WHERE LOWER(owner_address) = user_wallet_address
+    GROUP BY LOWER(collection_address)
   LOOP
     -- Get floor price from active marketplace listings
     -- Check BOTH marketplace_items (Lumio) AND external_marketplace_items (Open Market)
     SELECT MIN(price) INTO v_floor_price
     FROM (
       SELECT price FROM marketplace_items 
-      WHERE contract_address = v_nft_collection_stats.collection_address
+      WHERE LOWER(contract_address) = v_nft_collection_stats.collection_address
         AND is_active = true
         AND price > 0
       UNION ALL
       SELECT price FROM external_marketplace_items
-      WHERE collection_address = v_nft_collection_stats.collection_address
+      WHERE LOWER(collection_address) = v_nft_collection_stats.collection_address
         AND is_active = true
         AND price > 0
     ) combined_listings;
@@ -95,7 +99,7 @@ BEGIN
     FROM users
     WHERE (
       -- Users with NFTs
-      EXISTS (SELECT 1 FROM nft_enriched_view WHERE owner_address = LOWER(users.wallet_address))
+      EXISTS (SELECT 1 FROM nft_enriched_view WHERE LOWER(owner_address) = LOWER(users.wallet_address))
       OR
       -- Users with followers
       EXISTS (SELECT 1 FROM user_follows WHERE following_id = users.id)
