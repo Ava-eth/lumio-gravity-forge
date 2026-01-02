@@ -8,11 +8,12 @@ const supabase = createClient(
 async function refreshAllUserStats() {
   console.log('🔄 Refreshing cache for all users...\n');
   
-  // Get all users
+  // Get all users (use range to bypass 1000 row limit)
   const { data: users, error: usersError } = await supabase
     .from('users')
     .select('wallet_address')
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .range(0, 9999); // Fetch up to 10k users
 
   if (usersError) {
     console.log('❌ Error fetching users:', usersError.message);
