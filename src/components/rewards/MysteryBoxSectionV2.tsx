@@ -360,6 +360,18 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
                   key={purchase.id}
                   purchase={purchase}
                   onOpen={() => handleOpenBox(purchase)}
+                  onClaim={() => {
+                    setSelectedPurchase(purchase);
+                    // Load saved rewards from items_won if available
+                    const savedRewards = purchase.items_won || [];
+                    if (savedRewards.length > 0) {
+                      setRevealedRewards(savedRewards);
+                      setOpeningPhase('revealing');
+                    } else {
+                      // No rewards saved, just show claim dialog
+                      setOpeningPhase('revealing');
+                    }
+                  }}
                 />
               ))}
             </div>
@@ -482,24 +494,32 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
 function UserBoxCard({
   purchase,
   onOpen,
+  onClaim,
 }: {
   purchase: UserMysteryBoxPurchaseExtended;
   onOpen: () => void;
+  onClaim: () => void;
 }) {
   const cooldown = useBoxCooldown(purchase.can_open_at);
   const canOpen = purchase.status === 'purchased' && !cooldown?.data;
+  const isOpened = purchase.status === 'opened';
+  const isClaimed = purchase.status === 'claimed';
 
   return (
     <motion.div
       className={cn(
-        "relative p-4 rounded-xl border-2 transition-all cursor-pointer",
-        canOpen 
-          ? "border-green-500/50 bg-green-500/5 hover:bg-green-500/10" 
-          : "border-border hover:border-lumio-primary/30"
+        "relative p-4 rounded-xl border-2 transition-all",
+        canOpen
+          ? "border-green-500/50 bg-green-500/5 hover:bg-green-500/10 cursor-pointer"
+          : isOpened
+            ? "border-lumio-primary/60 bg-lumio-primary/5 cursor-pointer hover:bg-lumio-primary/10"
+            : isClaimed
+              ? "border-border bg-muted/30 cursor-default opacity-60"
+              : "border-border hover:border-lumio-primary/30 cursor-default"
       )}
-      whileHover={{ scale: 1.02 }}
-      whileTap={{ scale: 0.98 }}
-      onClick={canOpen || purchase.status === 'opened' ? onOpen : undefined}
+      whileHover={canOpen || isOpened ? { scale: 1.02 } : undefined}
+      whileTap={canOpen || isOpened ? { scale: 0.98 } : undefined}
+      onClick={canOpen ? onOpen : isOpened ? onClaim : undefined}
     >
       {/* Ready indicator */}
       {canOpen && (
@@ -514,9 +534,9 @@ function UserBoxCard({
         {/* Box Image */}
         <div className="w-16 h-16 rounded-lg bg-muted/50 flex items-center justify-center overflow-hidden">
           {(purchase.mystery_boxes as any)?.box_image_url ? (
-            <img 
-              src={(purchase.mystery_boxes as any).box_image_url} 
-              alt="" 
+            <img
+              src={(purchase.mystery_boxes as any).box_image_url}
+              alt=""
               className="w-full h-full object-contain"
             />
           ) : (
@@ -534,11 +554,14 @@ function UserBoxCard({
                 {cooldown.data.minutes}m {cooldown.data.seconds}s
               </span>
             )}
-            {purchase.status === 'purchased' && !cooldown?.data && (
+            {canOpen && (
               <span className="text-green-500">Ready to open!</span>
             )}
-            {purchase.status === 'opened' && (
+            {isOpened && (
               <span className="text-lumio-primary">Claim your rewards</span>
+            )}
+            {isClaimed && (
+              <span className="text-muted-foreground">Already claimed</span>
             )}
           </div>
         </div>
