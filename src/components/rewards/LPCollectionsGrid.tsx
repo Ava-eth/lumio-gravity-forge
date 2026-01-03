@@ -39,7 +39,7 @@ export function LPCollectionsGrid() {
             <div className="absolute top-3 right-3">
               <Badge className="bg-lumio-primary/90 text-white">
                 <Coins className="w-3 h-3 mr-1" />
-                {collection.lp_price} LP
+                {collection.lp_cost} LP
               </Badge>
             </div>
           </div>

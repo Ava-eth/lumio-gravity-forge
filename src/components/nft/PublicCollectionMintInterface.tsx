@@ -10,6 +10,7 @@ import { Loader2, Lock, ExternalLink, AlertCircle, Minus, Plus, CheckCircle2, In
 import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useWallet } from "@/hooks/useWallet";
 import { useCanWalletMint, useIncrementMintCount } from "@/hooks/useMintLimit";
+import { useActivity } from "@/hooks/useActivity";
 import { useSyncSingleToken } from "@/hooks/useNFTMetadata";
 import { useLPBalance, useLPPurchaseFlow, useCollectionLPConfig } from "@/hooks/useLPPurchase";
 import { useToast } from "@/hooks/use-toast";
@@ -44,6 +45,7 @@ export function PublicCollectionMintInterface({
   const [hasDiscordLinked, setHasDiscordLinked] = useState<boolean | null>(null);
   const { address, isConnected } = useWallet();
   const { toast } = useToast();
+  const { recordActivity } = useActivity();
   
   // Special handling for LUMIO OG Badge collection
   const isOGBadge = collectionAddress.toLowerCase() === '0xe869068f5ebf5796a98a22007f1a0786e015734c';
@@ -106,10 +108,11 @@ export function PublicCollectionMintInterface({
         return;
       }
       
+      // IMPORTANT: Use ilike for case-insensitive match since DB stores lowercase
       const { data: user } = await supabase
         .from('users')
         .select('discord_id')
-        .eq('wallet_address', address)
+        .ilike('wallet_address', address)
         .single();
       
       setHasDiscordLinked(!!user?.discord_id);
@@ -280,6 +283,32 @@ export function PublicCollectionMintInterface({
             description: `Successfully spent ${totalLPCost} LP to mint ${quantity} NFT${quantity > 1 ? 's' : ''}!`,
           });
           
+          // Get minter's user_id for activity recording
+          const { data: minterData } = await supabase
+            .from('users')
+            .select('id')
+            .ilike('wallet_address', address!)
+            .single();
+          
+          // Record activity for minter (they minted with LP)
+          if (minterData) {
+            try {
+              recordActivity({
+                user_id: minterData.id,
+                activity_type: 'mint',
+                collection_address: collectionAddress,
+                transaction_hash: hash,
+                price: totalLPCost,
+                currency: 'LP',
+                nft_name: `${collectionName} (LP Mint)`,
+                from_address: address,
+              });
+              console.log('📢 Recorded LP mint activity for minter');
+            } catch (err) {
+              console.error('Failed to record minter activity:', err);
+            }
+          }
+          
           // Award LP to collection owner
           if (collectionOwner && collectionOwner !== address?.toLowerCase()) {
             try {
@@ -295,6 +324,34 @@ export function PublicCollectionMintInterface({
               
               if (awardResult.success) {
                 console.log(`✅ LP awarded to collection owner: ${awardResult.amount_awarded} LP`);
+                
+                // Record activity for collection owner (they received LP from mint)
+                const { data: ownerData } = await supabase
+                  .from('users')
+                  .select('id')
+                  .ilike('wallet_address', collectionOwner)
+                  .single();
+                
+                if (ownerData) {
+                  try {
+                    recordActivity({
+                      user_id: ownerData.id,
+                      activity_type: 'sale', // 'sale' type for owner receiving LP
+                      collection_address: collectionAddress,
+                      transaction_hash: hash,
+                      price: totalLPCost,
+                      currency: 'LP',
+                      nft_name: `${collectionName} LP Mint Revenue`,
+                      from_address: address,
+                      to_address: collectionOwner,
+                      buyer_address: address,
+                      seller_address: collectionOwner,
+                    });
+                    console.log('📢 Recorded LP mint revenue activity for owner');
+                  } catch (err) {
+                    console.error('Failed to record owner activity:', err);
+                  }
+                }
               } else {
                 console.warn(`⚠️ Failed to award LP to owner: ${awardResult.error}`);
               }
