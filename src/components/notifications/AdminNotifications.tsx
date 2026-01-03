@@ -86,18 +86,24 @@ export function AdminNotifications() {
     }
   };
 
+  // Only show bell when there are unread messages (or drawer is open)
+  const showBell = unreadCount > 0 || isOpen;
+
   return (
     <>
-      {/* Notification Bell Button - Fixed position, above chat bubble */}
-      <motion.div
-        className="fixed bottom-24 right-6 z-[9998]"
-        initial={{ opacity: 0, scale: 0.5 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 0.5 }}
-      >
-        <motion.div
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
+      {/* Notification Bell Button - Only visible when there are unread messages */}
+      <AnimatePresence>
+        {showBell && (
+          <motion.div
+            className="fixed bottom-24 right-6 z-[9998]"
+            initial={{ opacity: 0, scale: 0.5, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.5, y: 20 }}
+            transition={{ type: "spring", stiffness: 300, damping: 25 }}
+          >
+            <motion.div
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
         >
           <Button
             onClick={() => setIsOpen(!isOpen)}
@@ -139,6 +145,8 @@ export function AdminNotifications() {
           </Button>
         </motion.div>
       </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Notification Drawer */}
       <AnimatePresence>
