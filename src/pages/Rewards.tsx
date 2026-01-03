@@ -16,7 +16,6 @@ import { useNFTOwnershipCheck } from '@/hooks/useNFTOwnership';
 import { useWalletHasDiscordRole, checkWalletHasRole } from '@/hooks/useDiscordRoles';
 import { awardLP } from '@/services/lpPurchaseApi';
 import { LPBalanceDisplay } from '@/components/rewards/LPBalanceDisplay';
-import { GoldenTicketRaffle } from '@/components/rewards/GoldenTicketRaffle';
 import { LPCollectionsGrid } from '@/components/rewards/LPCollectionsGrid';
 import { LumioDollGame } from '@/components/rewards/LumioDollGame';
 import { RaffleSectionV2 } from '@/components/rewards/RaffleSectionV2';
@@ -773,25 +772,6 @@ function LumioDollSection({
       </div>
 
       <LumioDollGame walletAddress={walletAddress} />
-    </div>;
-}
-
-// Raffle Section
-function RaffleSection() {
-  return <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold mb-2 flex items-center gap-3">
-          <Ticket className="w-8 h-8 text-lumio-primary" />
-          <span className="bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
-            Raffle
-          </span>
-        </h1>
-        <p className="text-muted-foreground">
-          Use your LP to enter raffles and win exclusive prizes
-        </p>
-      </div>
-
-      <GoldenTicketRaffle />
     </div>;
 }
 

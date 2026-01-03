@@ -3,7 +3,7 @@
 -- Allow admin operations via permissive policies
 -- =====================================================
 
--- Drop existing policies on raffles
+-- Drop ALL existing policies on raffles
 DROP POLICY IF EXISTS "Anyone can read raffles" ON public.raffles;
 DROP POLICY IF EXISTS "Admin can insert raffles" ON public.raffles;
 DROP POLICY IF EXISTS "Admin can update raffles" ON public.raffles;
@@ -11,6 +11,16 @@ DROP POLICY IF EXISTS "Admin can delete raffles" ON public.raffles;
 DROP POLICY IF EXISTS "Anyone can insert raffles" ON public.raffles;
 DROP POLICY IF EXISTS "Anyone can update raffles" ON public.raffles;
 DROP POLICY IF EXISTS "Anyone can delete raffles" ON public.raffles;
+DROP POLICY IF EXISTS "Raffles are viewable by everyone" ON public.raffles;
+DROP POLICY IF EXISTS "Raffles can be created" ON public.raffles;
+DROP POLICY IF EXISTS "Raffles can be updated" ON public.raffles;
+DROP POLICY IF EXISTS "Raffles can be deleted" ON public.raffles;
+DROP POLICY IF EXISTS "Anyone can view raffles" ON public.raffles;
+DROP POLICY IF EXISTS "Allow raffle creation" ON public.raffles;
+DROP POLICY IF EXISTS "Allow raffle updates" ON public.raffles;
+DROP POLICY IF EXISTS "Allow raffle deletion" ON public.raffles;
+DROP POLICY IF EXISTS "Anyone can view active raffles" ON public.raffles;
+DROP POLICY IF EXISTS "Admin can manage raffles" ON public.raffles;
 
 -- Recreate with permissive policies (admin check done in app layer)
 CREATE POLICY "Raffles are viewable by everyone" ON public.raffles
