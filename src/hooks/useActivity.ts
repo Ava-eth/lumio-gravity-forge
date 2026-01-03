@@ -62,7 +62,7 @@ export function useActivity() {
       // CRITICAL: Filter by user_id AND ensure user_id is not null to prevent cross-user notifications
       const { data, error } = await supabase
         .from('activities')
-        .select('id, user_id, nft_id, collection_id, activity_type, from_address, to_address, price, currency, transaction_hash, created_at, nft_name, nft_image_url, collection_address, token_id, buyer_address, seller_address')
+        .select('id, user_id, nft_id, collection_id, activity_type, from_address, to_address, price, currency, transaction_hash, created_at, nft_name, nft_image_url, collection_address, token_id, buyer_address, seller_address, is_read')
         .eq('user_id', userData.id)
         .not('user_id', 'is', null)  // Extra safeguard against null user_id activities
         .order('created_at', { ascending: false })
@@ -146,17 +146,31 @@ export function useActivity() {
           event: 'INSERT',
           schema: 'public',
           table: 'activities',
-          filter: `user_id=eq.${userData.id}`  // Server-side filter
+          // NOTE: Server-side filter doesn't work reliably with permissive RLS
+          // We MUST check client-side
+          filter: `user_id=eq.${userData.id}`
         }, (payload) => {
-          // CRITICAL FIX: Double-check user_id client-side
-          // Supabase Realtime applies RLS first, then filter. If RLS is permissive,
-          // events for other users might slip through. This is our safety net.
+          // CRITICAL: Must check client-side because permissive RLS means ALL users
+          // receive ALL activity inserts, regardless of the filter parameter
           const newActivity = payload.new as any;
+          const activityUserId = newActivity?.user_id;
           
-          if (newActivity.user_id !== currentUserId) {
+          // Debug log to track cross-user notifications
+          console.log('🔔 [Realtime] Activity received:', {
+            activityId: newActivity?.id,
+            activityUserId,
+            currentUserId,
+            activityType: newActivity?.activity_type,
+            match: activityUserId === currentUserId
+          });
+          
+          // STRICT CHECK: Only process if user_id matches exactly
+          if (!activityUserId || !currentUserId || activityUserId !== currentUserId) {
+            console.log('🔔 [Realtime] IGNORED - Not our activity');
             return; // Don't invalidate queries for activities that aren't ours
           }
           
+          console.log('🔔 [Realtime] PROCESSING - This is our activity');
           queryClient.invalidateQueries({ queryKey: ['user-activity', address] });
           queryClient.invalidateQueries({ queryKey: ['unread-activity-count', address] });
         })
