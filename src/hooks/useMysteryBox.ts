@@ -46,7 +46,7 @@ export function useMysteryBoxes() {
       const { data, error } = await getTable('mystery_boxes')
         .select('*')
         .eq('is_active', true)
-        .order('display_order');
+        .order('priority');
       
       if (error) throw error;
       return data as MysteryBoxWithConfig[];
