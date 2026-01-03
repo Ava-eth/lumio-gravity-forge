@@ -53,6 +53,7 @@
     "embla-carousel-autoplay": "^8.6.0",
     "embla-carousel-react": "^8.6.0",
     "ethers": "^6.15.0",
+    "framer-motion": "^12.23.26",
     "hardhat": "^3.0.6",
     "input-otp": "^1.4.2",
     "ipfs-http-client": "^60.0.1",

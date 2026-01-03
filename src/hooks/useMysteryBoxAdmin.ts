@@ -9,21 +9,24 @@ export interface MysteryBox {
   lp_cost: number;
   theme_color: string | null;
   image_url: string | null;
+  box_image_url: string | null;
   stock_limit: number | null;
   stock_remaining: number | null;
   priority: number;
+  display_order: number;
+  min_items: number;
+  max_items: number;
   is_active: boolean;
   created_at: string;
   updated_at: string;
 }
 
 export type MysteryBoxItemType =
+  | 'lp_boost'
   | 'lp_gain'
-  | 'lp_loss'
   | 'g_token'
   | 'merchandise'
   | 'nft'
-  | 'game_skin'
   | 'discord_role'
   | 'mystery_box'
   | 'nothing';

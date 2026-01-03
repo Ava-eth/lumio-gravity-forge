@@ -60,9 +60,45 @@ const RARITY_COLORS = {
 };
 
 const ITEM_TYPES = [
-  'lp_gain', 'lp_loss', 'g_token', 'merchandise', 
-  'nft', 'game_skin', 'discord_role', 'mystery_box', 'nothing'
+  'lp_boost', 'lp_gain', 'g_token', 'nft', 
+  'mystery_box', 'merchandise', 'discord_role', 'nothing'
 ];
+
+// Value data templates for each item type
+const VALUE_DATA_TEMPLATES: Record<string, { template: object; description: string }> = {
+  lp_boost: {
+    template: { multiplier: 2, duration_days: 7 },
+    description: 'multiplier: 2/3/4, duration_days: 7-21',
+  },
+  lp_gain: {
+    template: { amount: 200 },
+    description: 'amount: 200, 300, 500, 1000 LP',
+  },
+  g_token: {
+    template: { amount: 5 },
+    description: 'amount: 2, 5, 10, 15, 20 G tokens',
+  },
+  nft: {
+    template: { collection_address: '0x...', token_ids: ['1', '2', '3'] },
+    description: 'collection_address + token_ids array',
+  },
+  mystery_box: {
+    template: { box_id: 'uuid-of-box' },
+    description: 'box_id: UUID of another mystery box',
+  },
+  merchandise: {
+    template: { item_name: 'T-Shirt', redemption_code: '' },
+    description: 'Physical item - admin fulfillment',
+  },
+  discord_role: {
+    template: { role_id: '123456789', role_name: 'VIP' },
+    description: 'Discord role ID to grant',
+  },
+  nothing: {
+    template: {},
+    description: 'Empty reward - better luck next time!',
+  },
+};
 
 const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 
@@ -89,13 +125,17 @@ export function AdminMysteryBoxManager() {
   const [boxForm, setBoxForm] = useState({
     name: '',
     description: '',
-    lp_cost: 100,
+    lp_cost: 300,
     theme_color: '#E0B0FF',
     image_url: '',
+    box_image_url: '',
     is_active: true,
     stock_limit: null as number | null,
     stock_remaining: null as number | null,
     priority: 0,
+    display_order: 0,
+    min_items: 1,
+    max_items: 1,
   });
 
   // Item form state
@@ -118,10 +158,14 @@ export function AdminMysteryBoxManager() {
         lp_cost: editingBox.lp_cost,
         theme_color: editingBox.theme_color || '#E0B0FF',
         image_url: editingBox.image_url || '',
+        box_image_url: (editingBox as any).box_image_url || '',
         is_active: editingBox.is_active,
         stock_limit: editingBox.stock_limit,
         stock_remaining: editingBox.stock_remaining,
         priority: editingBox.priority,
+        display_order: (editingBox as any).display_order || 0,
+        min_items: (editingBox as any).min_items || 1,
+        max_items: (editingBox as any).max_items || 1,
       });
     }
   }, [editingBox, boxDialogOpen]);
@@ -158,13 +202,17 @@ export function AdminMysteryBoxManager() {
       setBoxForm({
         name: '',
         description: '',
-        lp_cost: 100,
+        lp_cost: 300,
         theme_color: '#E0B0FF',
         image_url: '',
+        box_image_url: '',
         is_active: true,
         stock_limit: null,
         stock_remaining: null,
         priority: 0,
+        display_order: 0,
+        min_items: 1,
+        max_items: 1,
       });
     } catch (error: any) {
       toast({
@@ -536,6 +584,48 @@ export function AdminMysteryBoxManager() {
               </p>
             </div>
 
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Min Items Per Open</Label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={3}
+                  value={boxForm.min_items}
+                  onChange={(e) => setBoxForm({ 
+                    ...boxForm, 
+                    min_items: Math.max(1, parseInt(e.target.value) || 1)
+                  })}
+                />
+              </div>
+
+              <div>
+                <Label>Max Items Per Open</Label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={3}
+                  value={boxForm.max_items}
+                  onChange={(e) => setBoxForm({ 
+                    ...boxForm, 
+                    max_items: Math.max(boxForm.min_items, parseInt(e.target.value) || 1)
+                  })}
+                />
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground -mt-2">
+              Cheap boxes: 1 item, Expensive boxes: 1-2 items
+            </p>
+
+            <div>
+              <Label>Box Image URL</Label>
+              <Input
+                value={boxForm.box_image_url}
+                onChange={(e) => setBoxForm({ ...boxForm, box_image_url: e.target.value })}
+                placeholder="https://... (image shown to users)"
+              />
+            </div>
+
             <div className="flex items-center gap-2">
               <Switch
                 checked={boxForm.is_active}
@@ -587,7 +677,18 @@ export function AdminMysteryBoxManager() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Item Type *</Label>
-                <Select value={itemForm.item_type} onValueChange={(value) => setItemForm({ ...itemForm, item_type: value })}>
+                <Select 
+                  value={itemForm.item_type} 
+                  onValueChange={(value) => {
+                    // Auto-fill template when type changes
+                    const template = VALUE_DATA_TEMPLATES[value];
+                    setItemForm({ 
+                      ...itemForm, 
+                      item_type: value,
+                      value_data: template ? JSON.stringify(template.template, null, 2) : '{}'
+                    });
+                  }}
+                >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -597,6 +698,11 @@ export function AdminMysteryBoxManager() {
                     ))}
                   </SelectContent>
                 </Select>
+                {VALUE_DATA_TEMPLATES[itemForm.item_type] && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {VALUE_DATA_TEMPLATES[itemForm.item_type].description}
+                  </p>
+                )}
               </div>
 
               <div>

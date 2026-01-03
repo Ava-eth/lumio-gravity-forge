@@ -20,7 +20,7 @@ import { GoldenTicketRaffle } from '@/components/rewards/GoldenTicketRaffle';
 import { LPCollectionsGrid } from '@/components/rewards/LPCollectionsGrid';
 import { LumioDollGame } from '@/components/rewards/LumioDollGame';
 import { RaffleSection as RaffleSectionComponent } from '@/components/rewards/RaffleSection';
-import { MysteryBoxSection } from '@/components/rewards/MysteryBoxSection';
+import { MysteryBoxSectionV2 } from '@/components/rewards/MysteryBoxSectionV2';
 import { RewardSpotlight } from '@/components/rewards/RewardSpotlight';
 import { useToast } from '@/hooks/use-toast';
 
@@ -244,7 +244,7 @@ function SectionContent({
     return <LumioDollSection walletAddress={walletAddress} />;
   }
   if (section.slug === 'mystery-boxes') {
-    return;
+    return <MysteryBoxSectionV2 walletAddress={walletAddress} />;
   }
   if (section.slug === 'raffle') {
     return <RaffleSectionComponent walletAddress={walletAddress} />;

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Package, Loader2, Sparkles, Clock, CheckCircle2 } from 'lucide-react';
+import { Package, Loader2, Sparkles, Clock, CheckCircle2, Zap, Gift } from 'lucide-react';
 import Confetti from 'react-confetti';
 import { useWindowSize } from 'react-use';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -15,8 +15,12 @@ import {
   useOpenMysteryBox,
   useClaimMysteryBoxReward,
   useBoxCooldown,
+  useActiveLPBoost,
+  MysteryBoxWithConfig,
+  UserMysteryBoxPurchaseExtended,
+  WonItem,
 } from '@/hooks/useMysteryBox';
-import { UserMysteryBoxPurchase } from '@/hooks/useMysteryBoxAdmin';
+import { useLPBalance } from '@/hooks/useLPPurchase';
 
 interface MysteryBoxSectionProps {
   walletAddress: string | null;
@@ -26,10 +30,41 @@ export function MysteryBoxSection({ walletAddress }: MysteryBoxSectionProps) {
   const { toast } = useToast();
   const { data: boxes, isLoading: boxesLoading } = useMysteryBoxes();
   const { data: userBoxes, isLoading: userBoxesLoading } = useUserMysteryBoxes(walletAddress);
-  const [selectedBox, setSelectedBox] = useState<UserMysteryBoxPurchase | null>(null);
+  const { data: lpBalance } = useLPBalance(walletAddress);
+  const { data: activeBoost } = useActiveLPBoost(walletAddress);
+  const [selectedBox, setSelectedBox] = useState<UserMysteryBoxPurchaseExtended | null>(null);
 
   return (
     <div className="space-y-6">
+      {/* LP Balance & Active Boost */}
+      {walletAddress && (
+        <div className="flex flex-wrap gap-4">
+          <Card className="px-4 py-2 bg-gradient-to-r from-lumio-primary/10 to-transparent">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-lumio-primary" />
+              <span className="text-sm text-muted-foreground">Your LP:</span>
+              <span className="font-bold text-lumio-primary">
+                {lpBalance?.balance?.toLocaleString() ?? '...'} LP
+              </span>
+            </div>
+          </Card>
+          {activeBoost?.has_boost && (
+            <Card className="px-4 py-2 bg-gradient-to-r from-green-500/10 to-transparent">
+              <div className="flex items-center gap-2">
+                <Zap className="w-4 h-4 text-green-500" />
+                <span className="text-sm text-muted-foreground">Active Boost:</span>
+                <span className="font-bold text-green-500">
+                  {activeBoost.multiplier}x LP
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  ({activeBoost.days_remaining} days left)
+                </span>
+              </div>
+            </Card>
+          )}
+        </div>
+      )}
+
       {/* Available Mystery Boxes */}
       <div>
         <h3 className="text-2xl font-bold mb-4 flex items-center gap-2">
@@ -37,7 +72,7 @@ export function MysteryBoxSection({ walletAddress }: MysteryBoxSectionProps) {
           Mystery Boxes
         </h3>
         <p className="text-muted-foreground mb-6">
-          Purchase mystery boxes with LP and discover amazing rewards!
+          Purchase mystery boxes with LP for a chance to win LP boosts, G tokens, NFTs, and more!
         </p>
 
         {boxesLoading ? (
@@ -51,6 +86,7 @@ export function MysteryBoxSection({ walletAddress }: MysteryBoxSectionProps) {
                 key={box.id}
                 box={box}
                 walletAddress={walletAddress}
+                userBalance={lpBalance?.balance}
               />
             ))}
           </div>
@@ -101,12 +137,15 @@ export function MysteryBoxSection({ walletAddress }: MysteryBoxSectionProps) {
 function MysteryBoxCard({
   box,
   walletAddress,
+  userBalance,
 }: {
-  box: any;
+  box: MysteryBoxWithConfig;
   walletAddress: string | null;
+  userBalance?: number;
 }) {
   const { toast } = useToast();
   const purchaseBox = usePurchaseMysteryBox();
+  const canAfford = userBalance !== undefined && userBalance >= box.lp_cost;
 
   const handlePurchase = async () => {
     if (!walletAddress) {
@@ -176,20 +215,28 @@ function MysteryBoxCard({
         <div className="space-y-2">
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted-foreground">Cost:</span>
-            <Badge className="bg-lumio-primary/20 text-lumio-primary font-bold">
+            <Badge className={cn(
+              "font-bold",
+              canAfford ? "bg-lumio-primary/20 text-lumio-primary" : "bg-red-500/20 text-red-500"
+            )}>
               {box.lp_cost} LP
             </Badge>
           </div>
           <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Cooldown:</span>
-            <span>{box.cooldown_minutes} minutes</span>
+            <span className="text-muted-foreground">Rewards:</span>
+            <span className="flex items-center gap-1">
+              <Gift className="w-3 h-3" />
+              {box.min_items === box.max_items 
+                ? `${box.min_items} item` 
+                : `${box.min_items}-${box.max_items} items`}
+            </span>
           </div>
         </div>
 
         <Button
           className="w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90"
           onClick={handlePurchase}
-          disabled={purchaseBox.isPending || !walletAddress}
+          disabled={purchaseBox.isPending || !walletAddress || !canAfford}
         >
           {purchaseBox.isPending ? (
             <>
@@ -214,7 +261,7 @@ function UserMysteryBoxCard({
   walletAddress,
   onOpen,
 }: {
-  purchase: UserMysteryBoxPurchase;
+  purchase: UserMysteryBoxPurchaseExtended;
   walletAddress: string;
   onOpen: () => void;
 }) {
@@ -303,13 +350,14 @@ function BoxOpeningDialog({
   walletAddress,
   onClose,
 }: {
-  purchase: UserMysteryBoxPurchase;
+  purchase: UserMysteryBoxPurchaseExtended;
   walletAddress: string | null;
   onClose: () => void;
 }) {
   const { width, height } = useWindowSize();
   const { toast } = useToast();
   const [showConfetti, setShowConfetti] = useState(false);
+  const [revealedItems, setRevealedItems] = useState<WonItem[]>([]);
   const openBox = useOpenMysteryBox();
   const claimReward = useClaimMysteryBoxReward();
 
@@ -324,9 +372,11 @@ function BoxOpeningDialog({
 
       if (result.success) {
         setShowConfetti(true);
+        setRevealedItems(result.items || [result.item]);
+        const itemNames = (result.items || [result.item]).map((i: WonItem) => i.name).join(', ');
         toast({
           title: '🎉 Box Opened!',
-          description: `You got: ${result.item.name}`,
+          description: `You got: ${itemNames}`,
         });
       } else {
         toast({
@@ -385,50 +435,82 @@ function BoxOpeningDialog({
     }
   };
 
+  // Get items to display (from revealed or from purchase)
+  const itemsToShow = revealedItems.length > 0 
+    ? revealedItems 
+    : purchase.items_won && purchase.items_won.length > 0 
+      ? purchase.items_won 
+      : purchase.item_snapshot 
+        ? [purchase.item_snapshot as unknown as WonItem] 
+        : [];
+
   return (
     <>
-      {showConfetti && <Confetti width={width} height={height} recycle={false} numberOfPieces={200} />}
+      {showConfetti && <Confetti width={width} height={height} recycle={false} numberOfPieces={300} />}
       
       <Dialog open={true} onOpenChange={onClose}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>{purchase.mystery_boxes?.name}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-6 py-4">
-            {/* Box Image / Revealed Item */}
-            <div className="aspect-square rounded-lg overflow-hidden bg-gradient-to-br from-lumio-primary/20 to-transparent flex items-center justify-center relative">
-              {purchase.item_snapshot ? (
-                <div className="text-center space-y-4">
+            {/* Box Image (before opening) or Revealed Items */}
+            {itemsToShow.length === 0 ? (
+              <div className="aspect-square rounded-lg overflow-hidden bg-gradient-to-br from-lumio-primary/20 to-transparent flex items-center justify-center">
+                {(purchase.mystery_boxes as any)?.box_image_url ? (
                   <img
-                    src={purchase.item_snapshot.item_image_url}
-                    alt={purchase.item_snapshot.item_name}
-                    className="w-full h-full object-contain animate-in zoom-in duration-500"
+                    src={(purchase.mystery_boxes as any).box_image_url}
+                    alt="Mystery box"
+                    className="w-full h-full object-contain"
                   />
-                </div>
-              ) : (purchase.mystery_boxes as any)?.box_image_url ? (
-                <img
-                  src={(purchase.mystery_boxes as any).box_image_url}
-                  alt="Mystery box"
-                  className="w-full h-full object-contain"
-                />
-              ) : (
-                <Package className="w-16 h-16 text-lumio-primary/50" />
-              )}
-            </div>
-
-            {/* Item Details (if opened) */}
-            {purchase.item_snapshot && (
-              <div className="text-center space-y-2">
-                <h3 className="text-2xl font-bold">{purchase.item_snapshot.item_name}</h3>
-                <Badge className={cn("text-sm uppercase", getRarityColor(purchase.item_snapshot.rarity))}>
-                  {purchase.item_snapshot.rarity}
-                </Badge>
-                {purchase.item_snapshot.item_description && (
-                  <p className="text-sm text-muted-foreground">
-                    {purchase.item_snapshot.item_description}
-                  </p>
+                ) : (
+                  <Package className="w-24 h-24 text-lumio-primary/50" />
                 )}
+              </div>
+            ) : (
+              <div className={cn(
+                "grid gap-4",
+                itemsToShow.length === 1 ? "grid-cols-1" : "grid-cols-2"
+              )}>
+                {itemsToShow.map((item, idx) => (
+                  <Card key={idx} className="p-4 text-center animate-in zoom-in duration-500">
+                    <div className="aspect-square rounded-lg overflow-hidden bg-gradient-to-br from-lumio-primary/10 to-transparent flex items-center justify-center mb-3">
+                      {item.image_url ? (
+                        <img
+                          src={item.image_url}
+                          alt={item.name}
+                          className="w-full h-full object-contain"
+                        />
+                      ) : (
+                        <Gift className="w-12 h-12 text-lumio-primary/50" />
+                      )}
+                    </div>
+                    <h4 className="font-bold text-sm">{item.name}</h4>
+                    <Badge className={cn("text-xs uppercase mt-1", getRarityColor(item.rarity))}>
+                      {item.rarity}
+                    </Badge>
+                    {item.description && (
+                      <p className="text-xs text-muted-foreground mt-2">{item.description}</p>
+                    )}
+                    {/* Show item-specific info */}
+                    {item.item_type === 'lp_boost' && item.value_data && (
+                      <p className="text-xs text-green-500 mt-1">
+                        {item.value_data.multiplier}x LP for {item.value_data.duration_days} days
+                      </p>
+                    )}
+                    {item.item_type === 'lp_gain' && item.value_data && (
+                      <p className="text-xs text-lumio-primary mt-1">
+                        +{item.value_data.amount} LP
+                      </p>
+                    )}
+                    {item.item_type === 'g_token' && item.value_data && (
+                      <p className="text-xs text-yellow-500 mt-1">
+                        +{item.value_data.amount} G
+                      </p>
+                    )}
+                  </Card>
+                ))}
               </div>
             )}
 
@@ -468,7 +550,7 @@ function BoxOpeningDialog({
                   ) : (
                     <>
                       <CheckCircle2 className="w-4 h-4 mr-2" />
-                      Claim Reward
+                      Claim {itemsToShow.length > 1 ? `${itemsToShow.length} Rewards` : 'Reward'}
                     </>
                   )}
                 </Button>
