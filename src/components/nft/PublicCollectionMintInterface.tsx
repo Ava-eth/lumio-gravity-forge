@@ -14,10 +14,12 @@ import { useSyncSingleToken } from "@/hooks/useNFTMetadata";
 import { useLPBalance, useLPPurchaseFlow, useCollectionLPConfig } from "@/hooks/useLPPurchase";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { Link } from "react-router-dom";
 import { isPast, isFuture } from "date-fns";
+import { awardLP } from "@/services/lpPurchaseApi";
+import { v4 as uuidv4 } from "uuid";
 
 interface PublicCollectionMintInterfaceProps {
   collectionAddress: string;
@@ -46,6 +48,20 @@ export function PublicCollectionMintInterface({
   // Special handling for LUMIO OG Badge collection
   const isOGBadge = collectionAddress.toLowerCase() === '0xe869068f5ebf5796a98a22007f1a0786e015734c';
   
+  // Fetch collection owner's wallet address for LP award
+  const { data: collectionOwner } = useQuery({
+    queryKey: ['collection-owner', collectionAddress],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('user_contracts')
+        .select('user_id, users!inner(wallet_address)')
+        .eq('contract_address', collectionAddress.toLowerCase())
+        .single();
+      return (data as any)?.users?.wallet_address || null;
+    },
+    enabled: !!collectionAddress,
+  });
+
   const {
     mintPrice,
     maxSupply,
@@ -257,12 +273,35 @@ export function PublicCollectionMintInterface({
       // Confirm LP purchase if this was an LP mint
       if (lpPurchaseStatus.state === 'awaiting-tx' && lpPurchaseStatus.transactionId) {
         console.log('🎫 Confirming LP purchase with tx hash:', hash);
-        confirmPurchase(hash).then(() => {
+        confirmPurchase(hash).then(async () => {
           refetchLPBalance();
           toast({
             title: "LP Mint Complete!",
             description: `Successfully spent ${totalLPCost} LP to mint ${quantity} NFT${quantity > 1 ? 's' : ''}!`,
           });
+          
+          // Award LP to collection owner
+          if (collectionOwner && collectionOwner !== address?.toLowerCase()) {
+            try {
+              console.log(`💰 Awarding ${totalLPCost} LP to collection owner: ${collectionOwner}`);
+              const awardResult = await awardLP({
+                wallet_address: collectionOwner,
+                amount: totalLPCost,
+                reward_type: 'lp_mint_revenue',
+                reward_card_id: `lp-mint-${collectionAddress}`,
+                reward_card_title: `LP Mint Revenue: ${collectionName}`,
+                claim_id: `lp-mint-${hash}-${uuidv4()}`,
+              });
+              
+              if (awardResult.success) {
+                console.log(`✅ LP awarded to collection owner: ${awardResult.amount_awarded} LP`);
+              } else {
+                console.warn(`⚠️ Failed to award LP to owner: ${awardResult.error}`);
+              }
+            } catch (err) {
+              console.error('Failed to award LP to collection owner:', err);
+            }
+          }
         }).catch((err) => {
           console.error('Failed to confirm LP purchase:', err);
         });

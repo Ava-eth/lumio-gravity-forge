@@ -45,12 +45,84 @@ export function usePublicLiveContracts() {
     queryFn: async () => {
       DEBUG && console.log('Fetching public live contracts...');
       
+      // Get public contracts
       const { data, error } = await supabase
         .rpc('get_public_live_contracts');
       
       if (error) {
         DEBUG && console.error('Error fetching public live contracts:', error);
         throw error;
+      }
+
+      // Also fetch LP-enabled collections that might not be "public"
+      const { data: lpCollections } = await supabase
+        .from('user_contracts')
+        .select(`
+          id,
+          contract_address,
+          contract_name,
+          contract_symbol,
+          max_supply,
+          mint_price,
+          total_minted,
+          deployed_at,
+          is_verified,
+          base_uri,
+          display_image,
+          mint_start_date,
+          mint_end_date,
+          is_featured,
+          display_priority,
+          lp_minting_enabled,
+          lp_cost,
+          user_id
+        `)
+        .eq('lp_minting_enabled', true)
+        .gt('lp_cost', 0);
+
+      // Get creator info for LP collections
+      const lpCollectionsWithCreator = await Promise.all(
+        (lpCollections || []).map(async (lpc) => {
+          const { data: user } = await supabase
+            .from('users')
+            .select('wallet_address, display_name, avatar_url, is_verified_creator')
+            .eq('id', lpc.user_id)
+            .single();
+          
+          return {
+            contract_id: lpc.id,
+            contract_address: lpc.contract_address,
+            contract_name: lpc.contract_name,
+            contract_symbol: lpc.contract_symbol,
+            max_supply: lpc.max_supply,
+            mint_price: lpc.mint_price,
+            total_minted: lpc.total_minted,
+            deployed_at: lpc.deployed_at,
+            is_verified: lpc.is_verified,
+            base_uri: lpc.base_uri,
+            display_image: lpc.display_image,
+            creator_wallet: user?.wallet_address || '',
+            creator_name: user?.display_name || '',
+            creator_avatar: user?.avatar_url || '',
+            is_verified_creator: user?.is_verified_creator || false,
+            mint_start_date: lpc.mint_start_date,
+            mint_end_date: lpc.mint_end_date,
+            is_featured: lpc.is_featured,
+            display_priority: lpc.display_priority,
+            lp_minting_enabled: lpc.lp_minting_enabled,
+            lp_cost: lpc.lp_cost,
+          };
+        })
+      );
+
+      // Merge and dedupe by contract_address
+      const allContracts = [...(data || [])];
+      const existingAddresses = new Set(allContracts.map(c => c.contract_address.toLowerCase()));
+      
+      for (const lpc of lpCollectionsWithCreator) {
+        if (!existingAddresses.has(lpc.contract_address.toLowerCase())) {
+          allContracts.push(lpc as any);
+        }
       }
       
       // Create public client for blockchain reads
@@ -61,7 +133,7 @@ export function usePublicLiveContracts() {
       
       // Fetch blockchain data and first NFT image for each contract
       const contractsWithData = await Promise.all(
-        (data || []).map(async (contract) => {
+        allContracts.map(async (contract) => {
           // Read total minted from blockchain
           let totalMinted = contract.total_minted; // fallback to DB value
           try {
