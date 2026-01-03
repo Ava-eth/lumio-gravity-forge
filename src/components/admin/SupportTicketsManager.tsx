@@ -167,14 +167,14 @@ export function SupportTicketsManager() {
                         <SelectItem value="closed">Closed</SelectItem>
                       </SelectContent>
                     </Select>
-                    {selectedTicketData.status === 'closed' && (
+                    {(selectedTicketData.status === 'closed' || selectedTicketData.status === 'resolved') && (
                       <Button
                         variant="ghost"
                         size="icon"
                         className="text-destructive hover:text-destructive hover:bg-destructive/10"
                         onClick={() => handleDeleteTicket(selectedTicketData.id)}
                         disabled={isDeletingTicket}
-                        title="Delete ticket"
+                        title="Permanently delete ticket"
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>

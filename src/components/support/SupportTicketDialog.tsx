@@ -14,17 +14,23 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useSupportTickets } from '@/hooks/useSupportTickets';
-import { MessageCircle, Send, X, AlertCircle, CheckCircle } from 'lucide-react';
+import { MessageCircle, Send, X, AlertCircle, CheckCircle, Sparkles } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
+import { motion, AnimatePresence } from 'framer-motion';
 
-export function SupportTicketDialog() {
+interface SupportTicketDialogProps {
+  prefilledSubject?: string;
+  prefilledCategory?: string;
+}
+
+export function SupportTicketDialog({ prefilledSubject, prefilledCategory }: SupportTicketDialogProps = {}) {
   const [open, setOpen] = useState(false);
   const [newMessage, setNewMessage] = useState('');
   const [newTicketData, setNewTicketData] = useState({
-    subject: '',
-    category: 'general',
+    subject: prefilledSubject || '',
+    category: prefilledCategory || 'general',
     message: '',
     priority: 'normal',
   });
@@ -42,6 +48,25 @@ export function SupportTicketDialog() {
   } = useSupportTickets();
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Listen for custom event to open support chat (from "Contact Admin" buttons across the app)
+  useEffect(() => {
+    const handleOpenSupport = (event: CustomEvent) => {
+      // Optionally prefill data from event detail
+      if (event.detail?.subject) {
+        setNewTicketData(prev => ({ ...prev, subject: event.detail.subject }));
+      }
+      if (event.detail?.category) {
+        setNewTicketData(prev => ({ ...prev, category: event.detail.category }));
+      }
+      setOpen(true);
+    };
+
+    window.addEventListener('open-support-chat', handleOpenSupport as EventListener);
+    return () => {
+      window.removeEventListener('open-support-chat', handleOpenSupport as EventListener);
+    };
+  }, []);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -89,25 +114,44 @@ export function SupportTicketDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="lg" className="rounded-full shadow-lg">
-          <MessageCircle className="w-5 h-5 mr-2" />
-          Support
-          {activeTicket && activeTicket.unread_admin_messages > 0 && (
-            <Badge variant="destructive" className="ml-2">
-              {activeTicket.unread_admin_messages}
-            </Badge>
-          )}
-        </Button>
+        <motion.div
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+        >
+          <Button 
+            size="lg" 
+            className="rounded-full shadow-lg bg-gradient-to-r from-lumio-primary to-amber-500 hover:opacity-90 relative"
+          >
+            <MessageCircle className="w-5 h-5 mr-2" />
+            Support
+            <AnimatePresence>
+              {activeTicket && activeTicket.unread_admin_messages > 0 && (
+                <motion.div
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  exit={{ scale: 0 }}
+                  className="absolute -top-1 -right-1"
+                >
+                  <Badge variant="destructive" className="min-w-[20px] h-5 flex items-center justify-center text-xs animate-pulse">
+                    {activeTicket.unread_admin_messages}
+                  </Badge>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </Button>
+        </motion.div>
       </DialogTrigger>
 
-      <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
+      <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col bg-gradient-to-b from-background to-background/95 border-lumio-primary/20">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <MessageCircle className="w-5 h-5" />
-            Support Ticket
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-lumio-primary to-amber-500 flex items-center justify-center">
+              <Sparkles className="w-4 h-4 text-white" />
+            </div>
+            <span>Premium Support</span>
           </DialogTitle>
           <DialogDescription>
-            {activeTicket ? 'Continue your conversation with support' : 'Create a new support ticket'}
+            {activeTicket ? 'Continue your conversation with our support team' : 'Get priority assistance from our dedicated support team'}
           </DialogDescription>
         </DialogHeader>
 

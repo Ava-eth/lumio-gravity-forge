@@ -30,6 +30,7 @@ import {
   Globe, 
   BookOpen, 
   MessageCircle, 
+  Mail,
   Coins, 
   CheckCircle2,
   LayoutDashboard,
@@ -58,6 +59,7 @@ import { AdminNFTClaims } from '@/components/admin/AdminNFTClaims';
 import { AdminLPRaffleManager } from '@/components/admin/AdminLPRaffleManager';
 import { AdminMysteryBoxManagerV2 } from '@/components/admin/AdminMysteryBoxManagerV2';
 import { AdminRewardsManager } from '@/components/admin/AdminRewardsManager';
+import { AdminMessageComposer } from '@/components/admin/AdminMessageComposer';
 
 type AdminView = 
   | 'dashboard'
@@ -80,6 +82,7 @@ type AdminView =
   | 'verification'
   | 'open-marketplace-verification'
   | 'support'
+  | 'messaging'
   | 'public'
   | 'contracts'
   | 'external-collections'
@@ -164,6 +167,7 @@ export default function Admin() {
     { id: 'verification' as AdminView, label: 'Lumio Verification', icon: CheckCircle2 },
     { id: 'open-marketplace-verification' as AdminView, label: 'Open Market Verify', icon: Shield },
     { id: 'support' as AdminView, label: 'Support Tickets', icon: MessageCircle },
+    { id: 'messaging' as AdminView, label: 'Send Message', icon: Mail },
     { id: 'public' as AdminView, label: 'Public Contracts', icon: Globe },
     { id: 'external-collections' as AdminView, label: 'External Collections', icon: Database },
     { id: 'tokens' as AdminView, label: 'ERC20 Tokens', icon: Coins },
@@ -373,6 +377,8 @@ export default function Admin() {
         );
       case 'support':
         return <SupportTicketsManager />;
+      case 'messaging':
+        return <AdminMessageComposer />;
       case 'public':
         return <PublicContractsManager />;
       case 'external-collections':

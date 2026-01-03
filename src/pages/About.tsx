@@ -3,7 +3,6 @@ import { useParams, useNavigate } from "react-router-dom";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { Card, CardContent } from "@/components/ui/card";
-import { ChatBubble } from "@/components/chat/ChatBubble";
 import {
   Rocket,
   Users,
@@ -508,7 +507,6 @@ const About = () => {
       </main>
 
       <Footer />
-      <ChatBubble />
     </div>
   );
 };
