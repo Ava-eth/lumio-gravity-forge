@@ -59,6 +59,8 @@ export function useUserMysteryBoxes(walletAddress: string | null) {
   return useQuery({
     queryKey: ['user-mystery-boxes', walletAddress],
     queryFn: async () => {
+      console.log('🎁 Fetching mystery boxes for wallet:', walletAddress?.toLowerCase());
+      
       const { data, error } = await getTable('user_mystery_boxes')
         .select(`
           *,
@@ -69,15 +71,22 @@ export function useUserMysteryBoxes(walletAddress: string | null) {
             lp_cost
           )
         `)
-        .eq('user_wallet', walletAddress?.toLowerCase())
+        .ilike('user_wallet', walletAddress || '')
         .neq('status', 'claimed') // Hide claimed boxes
-        .order('purchased_at', { ascending: false })
+        .order('created_at', { ascending: false })
         .limit(50);
       
-      if (error) throw error;
+      console.log('🎁 Mystery boxes result:', { data, error });
+      
+      if (error) {
+        console.error('🎁 Mystery boxes fetch error:', error);
+        throw error;
+      }
       return data as UserMysteryBoxPurchaseExtended[];
     },
     enabled: !!walletAddress,
+    staleTime: 10000,
+    retry: 2,
   });
 }
 
@@ -154,15 +163,19 @@ export function useUserMysteryBoxHistory(walletAddress: string | null) {
             lp_cost
           )
         `)
-        .eq('user_wallet', walletAddress?.toLowerCase())
+        .ilike('user_wallet', walletAddress || '')
         .eq('status', 'claimed')
-        .order('claimed_at', { ascending: false })
+        .order('created_at', { ascending: false })
         .limit(20);
       
-      if (error) throw error;
+      if (error) {
+        console.error('🎁 History fetch error:', error);
+        throw error;
+      }
       return data as UserMysteryBoxPurchaseExtended[];
     },
     enabled: !!walletAddress,
+    staleTime: 30000,
   });
 }
 
