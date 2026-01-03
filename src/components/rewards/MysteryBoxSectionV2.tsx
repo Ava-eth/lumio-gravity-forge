@@ -59,6 +59,7 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
   const [openingPhase, setOpeningPhase] = useState<'idle' | 'opening' | 'revealing' | 'claiming'>('idle');
   const [revealedRewards, setRevealedRewards] = useState<WonItem[]>([]);
   const [showConfetti, setShowConfetti] = useState(false);
+  const [purchasingBoxId, setPurchasingBoxId] = useState<string | null>(null);
 
   const purchaseBox = usePurchaseMysteryBox();
   const openBox = useOpenMysteryBox();
@@ -74,6 +75,10 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
       });
       return;
     }
+
+    // Prevent double-click / multiple purchases
+    if (purchasingBoxId) return;
+    setPurchasingBoxId(box.id);
 
     try {
       const result = await purchaseBox.mutateAsync({
@@ -100,6 +105,8 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
         description: error.message,
         variant: 'destructive',
       });
+    } finally {
+      setPurchasingBoxId(null);
     }
   };
 
@@ -315,9 +322,9 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
                     minItems={box.min_items}
                     maxItems={box.max_items}
                     canAfford={(lpBalance?.balance ?? 0) >= box.lp_cost}
-                    isPurchasing={purchaseBox.isPending}
+                    isPurchasing={purchasingBoxId === box.id}
                     onPurchase={() => handlePurchase(box)}
-                    disabled={!walletAddress}
+                    disabled={!walletAddress || (purchasingBoxId !== null && purchasingBoxId !== box.id)}
                   />
                 </motion.div>
               ))}
@@ -330,6 +337,7 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
             </Card>
           )}
         </TabsContent>
+
 
         {/* User's Inventory */}
         <TabsContent value="inventory" className="space-y-6">
