@@ -56,8 +56,9 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
   const { data: activeBoost } = useActiveLPBoost(walletAddress);
   
   const [selectedPurchase, setSelectedPurchase] = useState<UserMysteryBoxPurchaseExtended | null>(null);
-  const [openingPhase, setOpeningPhase] = useState<'idle' | 'opening' | 'revealing' | 'claiming'>('idle');
+  const [openingPhase, setOpeningPhase] = useState<'idle' | 'opening' | 'teasing' | 'revealing' | 'claiming'>('idle');
   const [revealedRewards, setRevealedRewards] = useState<WonItem[]>([]);
+  const [pendingRewards, setPendingRewards] = useState<WonItem[]>([]);
   const [showConfetti, setShowConfetti] = useState(false);
   const [purchasingBoxId, setPurchasingBoxId] = useState<string | null>(null);
 
@@ -124,22 +125,13 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
       });
 
       if (result.success) {
-        // Wait for animation, then reveal
+        // Wait for animation, then go to teasing phase
         setTimeout(() => {
           const rewards = result.rewards || result.items || [];
           // Filter out any undefined/null items
           const validRewards = rewards.filter((r: WonItem) => r && r.name);
-          setRevealedRewards(validRewards);
-          setOpeningPhase('revealing');
-          
-          // Show confetti for rare+ rewards
-          const hasRare = validRewards.some((r: WonItem) => 
-            ['rare', 'epic', 'legendary'].includes(r?.rarity)
-          );
-          if (hasRare) {
-            setShowConfetti(true);
-            setTimeout(() => setShowConfetti(false), 5000);
-          }
+          setPendingRewards(validRewards); // Store for reveal on claim
+          setOpeningPhase('teasing');
         }, 1500);
       } else {
         setOpeningPhase('idle');
@@ -172,16 +164,22 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
       });
 
       if (result.success) {
+        // Get rewards from result or pending
+        const claimedRewards = result.rewards || result.items_claimed || pendingRewards || [];
+        setRevealedRewards(claimedRewards);
+        setOpeningPhase('revealing');
+        
+        // Full confetti celebration!
+        setShowConfetti(true);
+        setTimeout(() => setShowConfetti(false), 8000);
+        
         toast({
-          title: '✨ Rewards Claimed!',
-          description: 'Your rewards have been added to your account',
+          title: '🎉 Rewards Claimed!',
+          description: 'Check out what you won!',
         });
         refetchBalance();
-        setSelectedPurchase(null);
-        setOpeningPhase('idle');
-        setRevealedRewards([]);
       } else {
-        setOpeningPhase('revealing');
+        setOpeningPhase('teasing');
         toast({
           title: 'Claim Failed',
           description: result.reason,
@@ -189,7 +187,7 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
         });
       }
     } catch (error: any) {
-      setOpeningPhase('revealing');
+      setOpeningPhase('teasing');
       toast({
         title: 'Error',
         description: error.message,
@@ -202,6 +200,7 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
     setSelectedPurchase(null);
     setOpeningPhase('idle');
     setRevealedRewards([]);
+    setPendingRewards([]);
   };
 
   return (
@@ -362,15 +361,10 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
                   onOpen={() => handleOpenBox(purchase)}
                   onClaim={() => {
                     setSelectedPurchase(purchase);
-                    // Load saved rewards from items_won if available
+                    // Load saved rewards from items_won for reveal after claim
                     const savedRewards = purchase.items_won || [];
-                    if (savedRewards.length > 0) {
-                      setRevealedRewards(savedRewards);
-                      setOpeningPhase('revealing');
-                    } else {
-                      // No rewards saved, just show claim dialog
-                      setOpeningPhase('revealing');
-                    }
+                    setPendingRewards(savedRewards);
+                    setOpeningPhase('teasing');
                   }}
                 />
               ))}
@@ -413,12 +407,13 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
       </Tabs>
 
       {/* Opening Dialog */}
-      <Dialog open={!!selectedPurchase} onOpenChange={() => openingPhase === 'idle' && closeDialog()}>
+      <Dialog open={!!selectedPurchase} onOpenChange={() => (openingPhase === 'idle' || openingPhase === 'revealing') && closeDialog()}>
         <DialogContent className="max-w-lg sm:max-w-xl">
           <DialogHeader>
             <DialogTitle className="text-center text-2xl">
               {openingPhase === 'opening' && '✨ Opening Box...'}
-              {openingPhase === 'revealing' && '🎉 You Won!'}
+              {openingPhase === 'teasing' && '🎁 Something Special Awaits...'}
+              {openingPhase === 'revealing' && '🎉 CONGRATULATIONS!'}
               {openingPhase === 'claiming' && '⏳ Claiming...'}
               {openingPhase === 'idle' && selectedPurchase?.mystery_boxes?.name}
             </DialogTitle>
@@ -435,26 +430,115 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
               />
             )}
 
-            {/* Reward Reveal */}
+            {/* Teasing Phase - Suspenseful before claim */}
+            {openingPhase === 'teasing' && (
+              <div className="space-y-6">
+                <motion.div 
+                  className="text-center py-8"
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.5 }}
+                >
+                  <motion.div
+                    animate={{ 
+                      rotate: [0, -5, 5, -5, 5, 0],
+                      scale: [1, 1.1, 1, 1.1, 1]
+                    }}
+                    transition={{ duration: 2, repeat: Infinity }}
+                    className="inline-block"
+                  >
+                    <Gift className="w-24 h-24 mx-auto mb-6 text-lumio-primary drop-shadow-[0_0_20px_rgba(249,115,22,0.5)]" />
+                  </motion.div>
+                  
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.3 }}
+                  >
+                    <p className="text-xl font-bold text-white mb-2">
+                      Your reward is ready! 🎊
+                    </p>
+                    <p className="text-muted-foreground mb-2">
+                      {pendingRewards.length > 0 
+                        ? `You've won ${pendingRewards.length} amazing ${pendingRewards.length === 1 ? 'prize' : 'prizes'}!`
+                        : "Something special is waiting for you..."
+                      }
+                    </p>
+                    <motion.p 
+                      className="text-sm text-lumio-primary font-medium"
+                      animate={{ opacity: [0.5, 1, 0.5] }}
+                      transition={{ duration: 1.5, repeat: Infinity }}
+                    >
+                      Click below to reveal and claim!
+                    </motion.p>
+                  </motion.div>
+                </motion.div>
+
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.5 }}
+                >
+                  <Button
+                    className="w-full py-6 text-lg bg-gradient-to-r from-lumio-primary to-yellow-500 hover:opacity-90 shadow-lg shadow-lumio-primary/30"
+                    onClick={handleClaim}
+                    disabled={claimReward.isPending}
+                  >
+                    {claimReward.isPending ? (
+                      <>
+                        <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                        Revealing...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-5 h-5 mr-2" />
+                        🎁 Reveal My Rewards! 🎁
+                      </>
+                    )}
+                  </Button>
+                </motion.div>
+              </div>
+            )}
+
+            {/* Reward Reveal - After successful claim */}
             {openingPhase === 'revealing' && (
               <div className="space-y-6">
                 {revealedRewards.length > 0 ? (
-                  <MultiRewardReveal
-                    rewards={revealedRewards.map(r => ({
-                      name: r.name,
-                      description: r.description || undefined,
-                      rarity: (r.rarity as keyof typeof RARITY_CONFIG) || 'common',
-                      imageUrl: r.image_url || undefined,
-                      glowColor: (r as any).glow_color,
-                      rewardType: r.item_type,
-                      valueData: r.value_data,
-                    }))}
-                  />
+                  <>
+                    <MultiRewardReveal
+                      rewards={revealedRewards.map(r => ({
+                        name: r.name,
+                        description: r.description || undefined,
+                        rarity: (r.rarity as keyof typeof RARITY_CONFIG) || 'common',
+                        imageUrl: r.image_url || undefined,
+                        glowColor: (r as any).glow_color,
+                        rewardType: r.item_type,
+                        valueData: r.value_data,
+                      }))}
+                    />
+                    <motion.p
+                      className="text-center text-green-500 font-medium"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ delay: 1 }}
+                    >
+                      ✅ Rewards added to your account!
+                    </motion.p>
+                  </>
                 ) : (
                   <div className="text-center py-8">
-                    <Gift className="w-16 h-16 mx-auto mb-4 text-lumio-primary" />
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ type: "spring", bounce: 0.5 }}
+                    >
+                      <CheckCircle2 className="w-20 h-20 mx-auto mb-4 text-green-500" />
+                    </motion.div>
+                    <p className="text-xl font-bold text-white mb-2">
+                      Rewards Claimed! 🎉
+                    </p>
                     <p className="text-muted-foreground">
-                      Your reward is ready to claim!
+                      Your rewards have been added to your account!
                     </p>
                   </div>
                 )}
@@ -462,24 +546,13 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: revealedRewards.length > 0 ? revealedRewards.length * 0.4 + 0.5 : 0.3 }}
+                  transition={{ delay: revealedRewards.length > 0 ? revealedRewards.length * 0.4 + 1 : 0.5 }}
                 >
                   <Button
-                    className="w-full py-6 text-lg bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90"
-                    onClick={handleClaim}
-                    disabled={claimReward.isPending}
+                    className="w-full py-4 bg-muted hover:bg-muted/80"
+                    onClick={closeDialog}
                   >
-                    {claimReward.isPending ? (
-                      <>
-                        <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                        Claiming...
-                      </>
-                    ) : (
-                      <>
-                        <CheckCircle2 className="w-5 h-5 mr-2" />
-                        Claim Rewards
-                      </>
-                    )}
+                    Close
                   </Button>
                 </motion.div>
               </div>
