@@ -56,7 +56,7 @@ import { CollectionsPriorityManager } from '@/components/admin/CollectionsPriori
 import { HomepagePriorityManager } from '@/components/admin/HomepagePriorityManager';
 import { AdminNFTClaims } from '@/components/admin/AdminNFTClaims';
 import { AdminLPRaffleManager } from '@/components/admin/AdminLPRaffleManager';
-import { AdminMysteryBoxManager } from '@/components/admin/AdminMysteryBoxManager';
+import { AdminMysteryBoxManagerV2 } from '@/components/admin/AdminMysteryBoxManagerV2';
 import { AdminRewardsManager } from '@/components/admin/AdminRewardsManager';
 
 type AdminView = 
@@ -399,10 +399,10 @@ export default function Admin() {
             <div>
               <h2 className="text-3xl font-bold">Mystery Box Management</h2>
               <p className="text-muted-foreground mt-1">
-                Create mystery boxes, configure items, and manage drop rates
+                Shared reward pool • Configure boxes and link rewards with drop weights
               </p>
             </div>
-            <AdminMysteryBoxManager />
+            <AdminMysteryBoxManagerV2 />
           </div>
         );
       case 'rewards':

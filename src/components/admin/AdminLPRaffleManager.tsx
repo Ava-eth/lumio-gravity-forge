@@ -509,8 +509,8 @@ export function AdminLPRaffleManager() {
 
       {/* Create/Edit Raffle Dialog */}
       <Dialog open={showRaffleDialog} onOpenChange={setShowRaffleDialog}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
+        <DialogContent className="max-w-lg max-h-[90vh] flex flex-col">
+          <DialogHeader className="flex-shrink-0">
             <DialogTitle className="flex items-center gap-2">
               <Zap className="w-5 h-5 text-lumio-primary" />
               {isEditing ? 'Edit Raffle' : 'Create LP Raffle'}
@@ -522,7 +522,8 @@ export function AdminLPRaffleManager() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4">
+          <ScrollArea className="flex-1 pr-4 -mr-4">
+          <div className="space-y-4 pb-4">
             {/* Title */}
             <div>
               <Label>Title *</Label>
@@ -643,27 +644,28 @@ export function AdminLPRaffleManager() {
                 onCheckedChange={(checked) => setRaffleForm({ ...raffleForm, is_featured: checked })}
               />
             </div>
+          </div>
+          </ScrollArea>
 
-            <div className="flex justify-end gap-2 pt-4 border-t">
-              <Button variant="outline" onClick={() => setShowRaffleDialog(false)}>
-                Cancel
-              </Button>
-              <Button 
-                onClick={handleSubmitRaffle} 
-                disabled={createRaffle.isPending || updateRaffle.isPending}
-                className="bg-lumio-primary hover:bg-lumio-primary/90"
-              >
-                {(createRaffle.isPending || updateRaffle.isPending) && (
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                )}
-                {isEditing ? 'Update' : (
-                  <>
-                    <Play className="w-4 h-4 mr-2" />
-                    Create & Start
-                  </>
-                )}
-              </Button>
-            </div>
+          <div className="flex justify-end gap-2 pt-4 border-t flex-shrink-0">
+            <Button variant="outline" onClick={() => setShowRaffleDialog(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleSubmitRaffle} 
+              disabled={createRaffle.isPending || updateRaffle.isPending}
+              className="bg-lumio-primary hover:bg-lumio-primary/90"
+            >
+              {(createRaffle.isPending || updateRaffle.isPending) && (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              )}
+              {isEditing ? 'Update' : (
+                <>
+                  <Play className="w-4 h-4 mr-2" />
+                  Create & Start
+                </>
+              )}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
