@@ -55,7 +55,7 @@ import { CreatorPriorityManager } from '@/components/admin/CreatorPriorityManage
 import { CollectionsPriorityManager } from '@/components/admin/CollectionsPriorityManager';
 import { HomepagePriorityManager } from '@/components/admin/HomepagePriorityManager';
 import { AdminNFTClaims } from '@/components/admin/AdminNFTClaims';
-import { AdminRaffleManagerNew } from '@/components/admin/AdminRaffleManagerNew';
+import { AdminLPRaffleManager } from '@/components/admin/AdminLPRaffleManager';
 import { AdminMysteryBoxManager } from '@/components/admin/AdminMysteryBoxManager';
 import { AdminRewardsManager } from '@/components/admin/AdminRewardsManager';
 
@@ -167,7 +167,7 @@ export default function Admin() {
     { id: 'public' as AdminView, label: 'Public Contracts', icon: Globe },
     { id: 'external-collections' as AdminView, label: 'External Collections', icon: Database },
     { id: 'tokens' as AdminView, label: 'ERC20 Tokens', icon: Coins },
-    { id: 'raffle' as AdminView, label: 'Golden Ticket Raffle', icon: Ticket },
+    { id: 'raffle' as AdminView, label: 'LP Raffle', icon: Ticket },
     { id: 'mystery-boxes' as AdminView, label: 'Mystery Boxes', icon: Package },
     { id: 'rewards' as AdminView, label: 'Rewards Manager', icon: Coins },
     { id: 'about' as AdminView, label: 'About Us', icon: BookOpen },
@@ -385,12 +385,12 @@ export default function Admin() {
         return (
           <div className="space-y-6">
             <div>
-              <h2 className="text-3xl font-bold">Golden Ticket Raffle</h2>
+              <h2 className="text-3xl font-bold">LP Raffle System</h2>
               <p className="text-muted-foreground mt-1">
-                NFT ticket-based raffles with prize pool calculation
+                Create fast raffles • Users spend LP for tickets • Win G tokens
               </p>
             </div>
-            <AdminRaffleManagerNew />
+            <AdminLPRaffleManager />
           </div>
         );
       case 'mystery-boxes':
