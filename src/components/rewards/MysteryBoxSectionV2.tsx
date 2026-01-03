@@ -358,7 +358,7 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
               <Gift className="w-16 h-16 mx-auto mb-4 text-muted-foreground/30" />
               <h3 className="text-lg font-semibold mb-2">No Boxes Yet</h3>
               <p className="text-muted-foreground mb-4">Purchase a mystery box to get started!</p>
-              <Button onClick={() => document.querySelector('[data-value="boxes"]')?.click()}>
+              <Button onClick={() => (document.querySelector('[data-value="boxes"]') as HTMLElement)?.click()}>
                 Browse Boxes
                 <ChevronRight className="w-4 h-4 ml-2" />
               </Button>
