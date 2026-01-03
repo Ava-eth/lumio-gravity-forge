@@ -318,11 +318,13 @@ export function useOpenMysteryBox() {
         throw error;
       }
       
-      // Normalize response for multi-item support
-      if (result?.success && result?.rewards) {
+      // Normalize response - handle both 'items' and 'rewards' keys
+      if (result?.success) {
+        const items = result.items || result.rewards || [];
         return {
           ...result,
-          item: result.rewards[0], // For backward compat
+          rewards: items,
+          item: items[0], // For backward compat
         };
       }
       

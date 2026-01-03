@@ -126,13 +126,15 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
       if (result.success) {
         // Wait for animation, then reveal
         setTimeout(() => {
-          const rewards = result.rewards || [result.item];
-          setRevealedRewards(rewards);
+          const rewards = result.rewards || result.items || [];
+          // Filter out any undefined/null items
+          const validRewards = rewards.filter((r: WonItem) => r && r.name);
+          setRevealedRewards(validRewards);
           setOpeningPhase('revealing');
           
           // Show confetti for rare+ rewards
-          const hasRare = rewards.some((r: WonItem) => 
-            ['rare', 'epic', 'legendary'].includes(r.rarity)
+          const hasRare = validRewards.some((r: WonItem) => 
+            ['rare', 'epic', 'legendary'].includes(r?.rarity)
           );
           if (hasRare) {
             setShowConfetti(true);
