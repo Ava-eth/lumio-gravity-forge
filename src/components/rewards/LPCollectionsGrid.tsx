@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Coins, ExternalLink, Sparkles } from 'lucide-react';
+import { Loader2, Coins, ExternalLink, Box } from 'lucide-react';
 import { useLPEnabledCollections } from '@/hooks/useLPMint';
 import { Link } from 'react-router-dom';
 export function LPCollectionsGrid() {
@@ -34,7 +34,7 @@ export function LPCollectionsGrid() {
       {collections.map(collection => <Card key={collection.contract_address} className="bg-card/50 backdrop-blur border-border/50 hover:border-lumio-primary/30 transition-all group overflow-hidden">
           <div className="aspect-square relative">
             {collection.display_image ? <img src={collection.display_image} alt={collection.contract_name} className="w-full h-full object-cover group-hover:scale-105 transition-transform" /> : <div className="w-full h-full bg-gradient-to-br from-lumio-primary/20 to-lumio-secondary/20 flex items-center justify-center">
-                <Sparkles className="w-16 h-16 text-lumio-primary/50" />
+                <Box className="w-16 h-16 text-lumio-primary/50" />
               </div>}
             <div className="absolute top-3 right-3">
               <Badge className="bg-lumio-primary/90 text-white">
