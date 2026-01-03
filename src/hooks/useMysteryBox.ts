@@ -67,7 +67,6 @@ export function useUserMysteryBoxes(walletAddress: string | null) {
           mystery_boxes (
             name,
             description,
-            box_image_url,
             lp_cost
           )
         `)
@@ -101,11 +100,11 @@ export function useMysteryBoxPurchase(purchaseId: string | null, walletAddress: 
           mystery_boxes (
             name,
             description,
-            box_image_url
+            lp_cost
           )
         `)
         .eq('id', purchaseId)
-        .eq('user_wallet', walletAddress?.toLowerCase())
+        .ilike('user_wallet', walletAddress || '')
         .single();
       
       if (error) throw error;
@@ -159,7 +158,6 @@ export function useUserMysteryBoxHistory(walletAddress: string | null) {
           mystery_boxes (
             name,
             description,
-            box_image_url,
             lp_cost
           )
         `)
