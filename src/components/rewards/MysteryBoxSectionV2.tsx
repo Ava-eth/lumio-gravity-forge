@@ -436,24 +436,33 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
             )}
 
             {/* Reward Reveal */}
-            {openingPhase === 'revealing' && revealedRewards.length > 0 && (
+            {openingPhase === 'revealing' && (
               <div className="space-y-6">
-                <MultiRewardReveal
-                  rewards={revealedRewards.map(r => ({
-                    name: r.name,
-                    description: r.description || undefined,
-                    rarity: (r.rarity as keyof typeof RARITY_CONFIG) || 'common',
-                    imageUrl: r.image_url || undefined,
-                    glowColor: (r as any).glow_color,
-                    rewardType: r.item_type,
-                    valueData: r.value_data,
-                  }))}
-                />
+                {revealedRewards.length > 0 ? (
+                  <MultiRewardReveal
+                    rewards={revealedRewards.map(r => ({
+                      name: r.name,
+                      description: r.description || undefined,
+                      rarity: (r.rarity as keyof typeof RARITY_CONFIG) || 'common',
+                      imageUrl: r.image_url || undefined,
+                      glowColor: (r as any).glow_color,
+                      rewardType: r.item_type,
+                      valueData: r.value_data,
+                    }))}
+                  />
+                ) : (
+                  <div className="text-center py-8">
+                    <Gift className="w-16 h-16 mx-auto mb-4 text-lumio-primary" />
+                    <p className="text-muted-foreground">
+                      Your reward is ready to claim!
+                    </p>
+                  </div>
+                )}
 
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: revealedRewards.length * 0.4 + 0.5 }}
+                  transition={{ delay: revealedRewards.length > 0 ? revealedRewards.length * 0.4 + 0.5 : 0.3 }}
                 >
                   <Button
                     className="w-full py-6 text-lg bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90"
