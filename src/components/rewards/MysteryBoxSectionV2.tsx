@@ -167,8 +167,28 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
       });
 
       if (result.success) {
-        // Get rewards from result or pending
-        const claimedRewards = result.rewards || result.items_claimed || pendingRewards || [];
+        // Get rewards - prefer result data, fallback to pendingRewards (which came from items_won in DB)
+        // Normalize field names: database uses 'item_type', frontend expects 'reward_type'
+        let claimedRewards: WonItem[] = [];
+        
+        // Try to get from result first
+        const resultRewards = result.rewards || result.items_claimed || [];
+        if (Array.isArray(resultRewards) && resultRewards.length > 0) {
+          claimedRewards = resultRewards.map((r: any) => ({
+            ...r,
+            reward_type: r.reward_type || r.item_type, // Normalize
+            item_type: r.item_type || r.reward_type,
+          }));
+        } else if (pendingRewards.length > 0) {
+          // Fallback to pending rewards (set when user opened the box)
+          claimedRewards = pendingRewards.map((r: any) => ({
+            ...r,
+            reward_type: r.reward_type || r.item_type,
+            item_type: r.item_type || r.reward_type,
+          }));
+        }
+        
+        console.log('🎁 Claimed rewards:', claimedRewards);
         setRevealedRewards(claimedRewards);
         setOpeningPhase('revealing');
         

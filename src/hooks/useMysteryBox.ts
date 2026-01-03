@@ -24,9 +24,12 @@ export interface WonItem {
   name: string;
   description: string | null;
   item_type: string;
+  reward_type?: string; // Alias for item_type
   rarity: string;
   value_data: any;
   image_url: string | null;
+  glow_color?: string;
+  animation_url?: string;
 }
 
 export interface UserMysteryBoxPurchaseExtended extends UserMysteryBoxPurchase {
@@ -319,8 +322,14 @@ export function useOpenMysteryBox() {
       }
       
       // Normalize response - handle both 'items' and 'rewards' keys
+      // Also normalize item_type/reward_type fields
       if (result?.success) {
-        const items = result.items || result.rewards || [];
+        const rawItems = result.items || result.rewards || [];
+        const items = rawItems.map((item: any) => ({
+          ...item,
+          item_type: item.item_type || item.reward_type,
+          reward_type: item.reward_type || item.item_type,
+        }));
         return {
           ...result,
           rewards: items,
