@@ -11,6 +11,9 @@ import {
   ChevronRight,
   Trophy,
   History,
+  MessageCircle,
+  Coins,
+  Image as ImageIcon,
 } from 'lucide-react';
 import Confetti from 'react-confetti';
 import { useWindowSize } from 'react-use';
@@ -512,17 +515,69 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
                         rarity: (r.rarity as keyof typeof RARITY_CONFIG) || 'common',
                         imageUrl: r.image_url || undefined,
                         glowColor: (r as any).glow_color,
-                        rewardType: r.item_type,
+                        rewardType: r.item_type || r.reward_type,
                         valueData: r.value_data,
                       }))}
                     />
+                    
+                    {/* Show what was actually claimed with details */}
+                    <motion.div
+                      className="space-y-3 pt-4 border-t border-border/50"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 1.2 }}
+                    >
+                      <p className="text-sm font-medium text-center text-muted-foreground">
+                        What you received:
+                      </p>
+                      {revealedRewards.map((reward, idx) => {
+                        const rewardType = reward.item_type || reward.reward_type;
+                        const valueData = reward.value_data || {};
+                        
+                        return (
+                          <div key={idx} className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/50">
+                            <div className="flex items-center gap-3">
+                              {rewardType === 'lp_gain' && <Sparkles className="w-5 h-5 text-lumio-primary" />}
+                              {rewardType === 'lp_boost' && <Zap className="w-5 h-5 text-yellow-500" />}
+                              {rewardType === 'g_token' && <Coins className="w-5 h-5 text-green-500" />}
+                              {rewardType === 'nft' && <ImageIcon className="w-5 h-5 text-purple-500" />}
+                              {rewardType === 'mystery_box' && <Package className="w-5 h-5 text-blue-500" />}
+                              {rewardType === 'nothing' && <Gift className="w-5 h-5 text-muted-foreground" />}
+                              <div>
+                                <p className="font-medium text-sm">{reward.name}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  {rewardType === 'lp_gain' && `+${valueData.amount} LP added to your balance`}
+                                  {rewardType === 'lp_boost' && `${valueData.multiplier}x boost for ${valueData.duration_days} days`}
+                                  {rewardType === 'g_token' && `${valueData.amount} G - Contact support to claim`}
+                                  {rewardType === 'nft' && 'Contact support to claim your NFT'}
+                                  {rewardType === 'mystery_box' && 'A new box has been added to your inventory!'}
+                                  {rewardType === 'nothing' && 'Better luck next time!'}
+                                </p>
+                              </div>
+                            </div>
+                            {(rewardType === 'g_token' || rewardType === 'nft') && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="gap-1 text-xs"
+                                onClick={() => window.location.href = '/about#support'}
+                              >
+                                <MessageCircle className="w-3 h-3" />
+                                Contact Support
+                              </Button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </motion.div>
+                    
                     <motion.p
-                      className="text-center text-green-500 font-medium"
+                      className="text-center text-green-500 font-medium text-sm"
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
-                      transition={{ delay: 1 }}
+                      transition={{ delay: 1.5 }}
                     >
-                      ✅ Rewards added to your account!
+                      ✅ All rewards have been processed!
                     </motion.p>
                   </>
                 ) : (
