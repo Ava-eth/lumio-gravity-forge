@@ -128,7 +128,8 @@ export function AdminLPRaffleManager() {
         p_raffle_id: selectedRaffle.id,
       });
       if (error) throw error;
-      return data as {
+      // Cast through unknown for type safety
+      return (data as unknown) as {
         participants: RaffleParticipant[];
         total_tickets: number;
         unique_participants: number;
@@ -216,9 +217,10 @@ export function AdminLPRaffleManager() {
       if (error) throw error;
       return data;
     },
-    onSuccess: (data) => {
+    onSuccess: (rawData) => {
       queryClient.invalidateQueries({ queryKey: ['admin-lp-raffles'] });
       queryClient.invalidateQueries({ queryKey: ['active-raffle'] });
+      const data = rawData as { success?: boolean; winner?: string; ticket_count?: number; win_probability?: number; reason?: string } | null;
       if (data?.success) {
         toast({ 
           title: '🏆 Winner Selected!', 

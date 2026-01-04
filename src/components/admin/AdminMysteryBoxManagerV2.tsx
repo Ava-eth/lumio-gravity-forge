@@ -55,7 +55,7 @@ import {
 } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 
-// Types
+// Types - match actual DB schema
 interface MysteryBox {
   id: string;
   name: string;
@@ -63,15 +63,12 @@ interface MysteryBox {
   lp_cost: number;
   theme_color: string | null;
   image_url: string | null;
-  box_image_url: string | null;
   is_active: boolean;
   stock_limit: number | null;
   stock_remaining: number | null;
   priority: number;
-  display_order: number;
-  min_items: number;
-  max_items: number;
   created_at: string;
+  updated_at: string;
 }
 
 interface RewardPoolItem {
@@ -123,13 +120,9 @@ const defaultBoxForm = {
   lp_cost: 300,
   theme_color: '#F97316',
   image_url: '',
-  box_image_url: '',
   is_active: true,
   stock_limit: null as number | null,
   priority: 0,
-  display_order: 0,
-  min_items: 1,
-  max_items: 1,
 };
 
 const defaultRewardForm = {
@@ -211,14 +204,10 @@ export function AdminMysteryBoxManagerV2() {
           lp_cost: form.lp_cost,
           theme_color: form.theme_color,
           image_url: form.image_url || null,
-          box_image_url: form.box_image_url || null,
           is_active: form.is_active,
           stock_limit: form.stock_limit,
           stock_remaining: form.stock_limit,
           priority: form.priority,
-          display_order: form.display_order,
-          min_items: form.min_items,
-          max_items: form.max_items,
         })
         .select()
         .single();
@@ -353,13 +342,9 @@ export function AdminMysteryBoxManagerV2() {
       lp_cost: box.lp_cost,
       theme_color: box.theme_color || '#F97316',
       image_url: box.image_url || '',
-      box_image_url: box.box_image_url || '',
       is_active: box.is_active,
       stock_limit: box.stock_limit,
       priority: box.priority,
-      display_order: box.display_order,
-      min_items: box.min_items,
-      max_items: box.max_items,
     });
     setShowBoxDialog(true);
   };
@@ -396,13 +381,9 @@ export function AdminMysteryBoxManagerV2() {
             lp_cost: boxForm.lp_cost,
             theme_color: boxForm.theme_color,
             image_url: boxForm.image_url || null,
-            box_image_url: boxForm.box_image_url || null,
             is_active: boxForm.is_active,
             stock_limit: boxForm.stock_limit,
             priority: boxForm.priority,
-            display_order: boxForm.display_order,
-            min_items: boxForm.min_items,
-            max_items: boxForm.max_items,
           },
         });
       } else {
@@ -525,10 +506,6 @@ export function AdminMysteryBoxManagerV2() {
                             <span className="flex items-center gap-1">
                               <Coins className="w-3 h-3" />
                               {box.lp_cost} LP
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <Gift className="w-3 h-3" />
-                              {box.min_items}-{box.max_items} items
                             </span>
                             {box.stock_limit && (
                               <span>Stock: {box.stock_remaining}/{box.stock_limit}</span>
@@ -719,32 +696,6 @@ export function AdminMysteryBoxManagerV2() {
                     className="h-10"
                   />
                 </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label>Min Items</Label>
-                  <Input
-                    type="number"
-                    value={boxForm.min_items}
-                    onChange={(e) => setBoxForm({ ...boxForm, min_items: parseInt(e.target.value) || 1 })}
-                  />
-                </div>
-                <div>
-                  <Label>Max Items</Label>
-                  <Input
-                    type="number"
-                    value={boxForm.max_items}
-                    onChange={(e) => setBoxForm({ ...boxForm, max_items: parseInt(e.target.value) || 1 })}
-                  />
-                </div>
-              </div>
-              <div>
-                <Label>Box Image URL</Label>
-                <Input
-                  value={boxForm.box_image_url}
-                  onChange={(e) => setBoxForm({ ...boxForm, box_image_url: e.target.value })}
-                  placeholder="https://..."
-                />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
