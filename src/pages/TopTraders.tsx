@@ -146,30 +146,32 @@ function MyStatsCard({ metric, leaderboardData }: { metric: LeaderboardMetric; l
   if (!myData) {
     return (
       <Card className="mb-6 bg-card/50 backdrop-blur border-border/50">
-        <CardContent className="py-6">
-          <div className="flex items-center gap-4">
-            <Avatar className="h-14 w-14 border-2 border-border">
+        <CardContent className="py-4 sm:py-6">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+            <Avatar className="h-12 w-12 sm:h-14 sm:w-14 border-2 border-border">
               {user?.avatar_url ? (
                 <AvatarImage src={user.avatar_url} alt="Your avatar" />
               ) : (
-                <AvatarFallback><User className="h-6 w-6" /></AvatarFallback>
+                <AvatarFallback><User className="h-5 w-5 sm:h-6 sm:w-6" /></AvatarFallback>
               )}
             </Avatar>
             <div className="flex-1">
-              <p className="font-medium text-foreground">
+              <p className="font-medium text-foreground text-sm sm:text-base">
                 {user?.display_name || truncateAddress(address)}
               </p>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-xs sm:text-sm text-muted-foreground">
                 Not ranked yet. Start trading or connect Discord to earn LP!
               </p>
             </div>
-            <div className="text-right">
-              <p className="text-xs text-muted-foreground">My Rank</p>
-              <p className="text-xl font-bold text-muted-foreground">--</p>
-            </div>
-            <div className="text-right">
-              <p className="text-xs text-muted-foreground">{metricConfig[metric].valueLabel}</p>
-              <p className="text-xl font-bold text-muted-foreground">0</p>
+            <div className="flex gap-4 sm:gap-6 mt-2 sm:mt-0">
+              <div className="text-left sm:text-right">
+                <p className="text-xs text-muted-foreground">My Rank</p>
+                <p className="text-lg sm:text-xl font-bold text-muted-foreground">--</p>
+              </div>
+              <div className="text-left sm:text-right">
+                <p className="text-xs text-muted-foreground">{metricConfig[metric].valueLabel}</p>
+                <p className="text-lg sm:text-xl font-bold text-muted-foreground">0</p>
+              </div>
             </div>
           </div>
         </CardContent>
@@ -191,34 +193,36 @@ function MyStatsCard({ metric, leaderboardData }: { metric: LeaderboardMetric; l
       }`}
       onClick={() => navigate(`/profile/${address}`)}
     >
-      <CardContent className="py-6">
-        <div className="flex items-center gap-4">
-          <Avatar className={`h-14 w-14 border-2 ${myData.lp_data?.level && myData.lp_data.level >= 10 ? 'border-yellow-500' : 'border-border'}`}>
+      <CardContent className="py-4 sm:py-6">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+          <Avatar className={`h-12 w-12 sm:h-14 sm:w-14 border-2 ${myData.lp_data?.level && myData.lp_data.level >= 10 ? 'border-yellow-500' : 'border-border'}`}>
             {myData.avatar_url || user?.avatar_url ? (
               <AvatarImage src={myData.avatar_url || user?.avatar_url} alt="Your avatar" />
             ) : (
-              <AvatarFallback><User className="h-6 w-6" /></AvatarFallback>
+              <AvatarFallback><User className="h-5 w-5 sm:h-6 sm:w-6" /></AvatarFallback>
             )}
           </Avatar>
-          <div className="flex-1">
-            <div className="flex items-center gap-2">
-              <p className="font-medium text-foreground text-lg">
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-medium text-foreground text-base sm:text-lg truncate">
                 {myData.display_name || user?.display_name || truncateAddress(address)}
               </p>
               <LPBadge lpData={myData.lp_data} />
             </div>
-            <p className="text-sm text-muted-foreground">{truncateAddress(address)}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground">{truncateAddress(address)}</p>
           </div>
-          <div className="text-right">
-            <p className="text-xs text-muted-foreground">My Rank</p>
-            <div className="flex items-center justify-end gap-1">
-              <p className="text-2xl font-bold text-foreground">NO.{myData.rank}</p>
-              <ChevronRight className="h-5 w-5 text-muted-foreground" />
+          <div className="flex gap-4 sm:gap-6 mt-2 sm:mt-0">
+            <div className="text-left sm:text-right">
+              <p className="text-xs text-muted-foreground">My Rank</p>
+              <div className="flex items-center gap-1">
+                <p className="text-xl sm:text-2xl font-bold text-foreground">#{myData.rank}</p>
+                <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" />
+              </div>
             </div>
-          </div>
-          <div className="text-right">
-            <p className="text-xs text-muted-foreground">{metricConfig[metric].valueLabel}</p>
-            <p className="text-2xl font-bold text-foreground">{formatValue()}</p>
+            <div className="text-left sm:text-right">
+              <p className="text-xs text-muted-foreground">{metricConfig[metric].valueLabel}</p>
+              <p className="text-xl sm:text-2xl font-bold text-foreground">{formatValue()}</p>
+            </div>
           </div>
         </div>
       </CardContent>
@@ -411,8 +415,8 @@ export default function TopTraders() {
         {/* My Stats Card */}
         <MyStatsCard metric={selectedMetric} leaderboardData={leaderboardData?.leaderboard} />
 
-        {/* LP Claim Card - Daily Rewards + NFT Holder Bonuses */}
-        <div className="mb-6">
+        {/* LP Claim Card - Daily Rewards + NFT Holder Bonuses - Hidden on mobile (available in Rewards page) */}
+        <div className="mb-6 hidden md:block">
           <LPClaimCard 
             discordId={user?.discord_id || null} 
             discordUsername={user?.discord_username || null}
@@ -433,8 +437,8 @@ export default function TopTraders() {
               </CardTitle>
               
               <Tabs value={selectedMetric} onValueChange={v => setSelectedMetric(v as LeaderboardMetric)}>
-                <TabsList className="grid grid-cols-4 md:grid-cols-7 h-auto gap-1 bg-transparent">
-                  {(Object.keys(metricConfig) as LeaderboardMetric[]).map(metric => <TabsTrigger key={metric} value={metric} className="text-xs md:text-sm px-3 md:px-4 py-2 rounded-xl border border-border data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:border-transparent data-[state=inactive]:bg-transparent data-[state=inactive]:text-foreground hover:bg-muted/50 transition-colors">
+                <TabsList className="flex flex-nowrap overflow-x-auto md:grid md:grid-cols-7 h-auto gap-1 bg-transparent pb-1 -mx-2 px-2 md:mx-0 md:px-0">
+                  {(Object.keys(metricConfig) as LeaderboardMetric[]).map(metric => <TabsTrigger key={metric} value={metric} className="text-xs md:text-sm px-3 md:px-4 py-2 rounded-xl border border-border whitespace-nowrap shrink-0 data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:border-transparent data-[state=inactive]:bg-transparent data-[state=inactive]:text-foreground hover:bg-muted/50 transition-colors">
                       <span className="hidden md:inline">{metricConfig[metric].label.replace('Top ', '')}</span>
                       <span className="md:hidden">{metricConfig[metric].valueLabel}</span>
                     </TabsTrigger>)}

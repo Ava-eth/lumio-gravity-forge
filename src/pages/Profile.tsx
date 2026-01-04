@@ -44,6 +44,7 @@ import {
   Share2,
 } from "lucide-react";
 import { useIndexerNFTs } from "@/hooks/useIndexerNFTs";
+import { useGravityWalletNFTs } from "@/hooks/useGravityExplorer";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { useUserStats } from "@/hooks/useUserStats";
@@ -272,13 +273,19 @@ export default function Profile() {
   const navigate = useNavigate();
   const { data: indexerData, isLoading: indexerLoading, refetch: refetchIndexer } = useIndexerNFTs(targetAddress, { enabled: activeTab === 'nfts' });
   const indexerNFTs = indexerData?.nfts || [];
+  
+  // ⚡ Gravity Explorer API as fallback (official Blockscout v2 API)
+  // This fetches NFTs directly from the blockchain explorer when indexer returns empty
+  const { data: gravityNFTs = [], isLoading: gravityLoading, refetch: refetchGravity } = useGravityWalletNFTs(
+    activeTab === 'nfts' && indexerNFTs.length === 0 ? targetAddress : undefined
+  );
 
   // Merge Lumio NFTs with Gravity NFTs, filtering out listed ones and deduping
   const walletNFTs = useMemo(() => {
     const seenKeys = new Set<string>();
     const merged: any[] = [];
 
-    // Add Lumio NFTs first (higher priority) - filter out empty images
+    // Add Lumio NFTs first (highest priority) - filter out empty images
     for (const nft of lumioNFTs) {
       // Skip NFTs with empty/null images
       const imageUrl = (nft as any).image_url;
@@ -294,7 +301,7 @@ export default function Profile() {
       }
     }
 
-    // Add Gravity NFTs that aren't already in Lumio and aren't listed - filter out empty images
+    // Add Lumio Indexer NFTs (second priority) - filter out empty images
     for (const nft of indexerNFTs) {
       // Skip NFTs with empty/null images
       if (!nft.image_url || nft.image_url.trim() === '') continue;
@@ -320,6 +327,44 @@ export default function Profile() {
             contract_address: nft.collection_address,
             collection_name: nft.collection_name,
             attributes: nft.attributes,
+            source: 'indexer',
+          });
+        }
+      }
+    }
+    
+    // Add Gravity Explorer NFTs (fallback when indexer is empty) - filter out empty images
+    // Note: Gravity Explorer uses different field names (tokenId, collectionAddress, image)
+    for (const nft of gravityNFTs) {
+      // Gravity Explorer uses 'image' not 'image_url'
+      const imageUrl = (nft as any).image || (nft as any).image_url;
+      if (!imageUrl || imageUrl.trim() === '') continue;
+      
+      // Gravity Explorer uses 'collectionAddress' not 'collection_address'
+      const collectionAddr = (nft as any).collectionAddress || (nft as any).collection_address;
+      const tokenId = (nft as any).tokenId || (nft as any).token_id;
+      
+      const key = `${collectionAddr?.toLowerCase()}-${tokenId}`;
+      if (!seenKeys.has(key)) {
+        // Check if this NFT is listed
+        const isListed = userListings.some(
+          (listing) =>
+            listing.collection?.toLowerCase() === collectionAddr?.toLowerCase() &&
+            listing.tokenId?.toString() === tokenId?.toString() &&
+            listing.active
+        );
+        
+        if (!isListed) {
+          seenKeys.add(key);
+          merged.push({
+            id: `${collectionAddr}-${tokenId}`,
+            name: (nft as any).name || `#${tokenId}`,
+            description: (nft as any).description,
+            image_url: imageUrl,
+            token_id: tokenId,
+            contract_address: collectionAddr,
+            collection_name: (nft as any).collectionName || (nft as any).collection_name,
+            attributes: (nft as any).attributes,
             source: 'gravity',
           });
         }
@@ -327,7 +372,7 @@ export default function Profile() {
     }
 
     return merged;
-  }, [lumioNFTs, indexerNFTs, userListings]);
+  }, [lumioNFTs, indexerNFTs, gravityNFTs, userListings]);
 
   const marketplace = useMarketplace();
   const publicClient = usePublicClient();
@@ -1107,13 +1152,14 @@ export default function Profile() {
                         onClick={() => {
                           handleRefreshWalletNFTs();
                           refetchIndexer();
+                          refetchGravity();
                         }}
-                        disabled={isRefreshingWalletNFTs || isLoadingEnrichedFast || isSyncingNFTs || indexerLoading}
+                        disabled={isRefreshingWalletNFTs || isLoadingEnrichedFast || isSyncingNFTs || indexerLoading || gravityLoading}
                         size="sm"
                         variant="outline"
                         className="flex-1 sm:flex-initial"
                       >
-                        {isRefreshingWalletNFTs || indexerLoading
+                        {isRefreshingWalletNFTs || indexerLoading || gravityLoading
                           ? "Refreshing..."
                           : isLoadingEnrichedFast
                             ? "Loading..."
@@ -1133,11 +1179,11 @@ export default function Profile() {
                     </div>
                   )}
                 </div>
-                {(isLoadingEnrichedFast && indexerLoading) ? (
+                {(isLoadingEnrichedFast && (indexerLoading || gravityLoading)) ? (
                   <div className="text-center py-12 sm:py-16">
                     <div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-primary mx-auto mb-3 sm:mb-4"></div>
                     <p className="text-sm sm:text-base text-muted-foreground">
-                      Loading NFTs from blockchain and indexer...
+                      Loading NFTs from database and explorer...
                     </p>
                   </div>
                 ) : walletNFTs.length > 0 ? (
