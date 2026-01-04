@@ -151,6 +151,48 @@ export type Database = {
           },
         ]
       }
+      admin_messages: {
+        Row: {
+          category: string
+          created_at: string | null
+          from_admin_wallet: string
+          id: string
+          is_read: boolean
+          message: string
+          metadata: Json | null
+          priority: string
+          read_at: string | null
+          subject: string
+          to_wallet: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string | null
+          from_admin_wallet: string
+          id?: string
+          is_read?: boolean
+          message: string
+          metadata?: Json | null
+          priority?: string
+          read_at?: string | null
+          subject: string
+          to_wallet: string
+        }
+        Update: {
+          category?: string
+          created_at?: string | null
+          from_admin_wallet?: string
+          id?: string
+          is_read?: boolean
+          message?: string
+          metadata?: Json | null
+          priority?: string
+          read_at?: string | null
+          subject?: string
+          to_wallet?: string
+        }
+        Relationships: []
+      }
       admin_wallets: {
         Row: {
           created_at: string
@@ -1879,6 +1921,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          last_checked_at: string | null
           raffle_id: string
           ticket_count: number
           updated_at: string
@@ -1887,6 +1930,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          last_checked_at?: string | null
           raffle_id: string
           ticket_count?: number
           updated_at?: string
@@ -1895,6 +1939,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          last_checked_at?: string | null
           raffle_id?: string
           ticket_count?: number
           updated_at?: string
@@ -1918,9 +1963,9 @@ export type Database = {
           prize_share: number | null
           raffle_id: string
           ticket_count: number | null
+          total_entries: number | null
           winner_name: string
           winner_wallet: string | null
-          won_at: string
         }
         Insert: {
           created_at?: string
@@ -1929,9 +1974,9 @@ export type Database = {
           prize_share?: number | null
           raffle_id: string
           ticket_count?: number | null
+          total_entries?: number | null
           winner_name: string
           winner_wallet?: string | null
-          won_at?: string
         }
         Update: {
           created_at?: string
@@ -1940,9 +1985,9 @@ export type Database = {
           prize_share?: number | null
           raffle_id?: string
           ticket_count?: number | null
+          total_entries?: number | null
           winner_name?: string
           winner_wallet?: string | null
-          won_at?: string
         }
         Relationships: [
           {
@@ -1963,33 +2008,21 @@ export type Database = {
           created_at: string
           custom_prize: string | null
           description: string | null
-          discord_link: string | null
           end_date: string
           g_token_prize: number | null
-          galxe_quest_link: string | null
           id: string
           is_featured: boolean
           lp_cost_per_ticket: number | null
           max_tickets_per_user: number | null
-          mint_link: string | null
           prize_description: string
           prize_image_url: string | null
-          prize_pool: number | null
           processing_started_at: string | null
           start_date: string
           status: string
-          ticket_collection_address: string
-          ticket_collection_name: string | null
-          ticket_image_url: string | null
-          ticket_mint_price: number | null
           title: string
           total_entries: number
           total_lp_spent: number | null
-          total_tickets_minted: number | null
-          twitter_link: string | null
-          unique_participants: number
           updated_at: string
-          winner_announcement_date: string | null
           winner_ticket_count: number | null
           winner_wallet: string | null
         }
@@ -2001,33 +2034,21 @@ export type Database = {
           created_at?: string
           custom_prize?: string | null
           description?: string | null
-          discord_link?: string | null
           end_date: string
           g_token_prize?: number | null
-          galxe_quest_link?: string | null
           id?: string
           is_featured?: boolean
           lp_cost_per_ticket?: number | null
           max_tickets_per_user?: number | null
-          mint_link?: string | null
           prize_description: string
           prize_image_url?: string | null
-          prize_pool?: number | null
           processing_started_at?: string | null
           start_date: string
           status?: string
-          ticket_collection_address: string
-          ticket_collection_name?: string | null
-          ticket_image_url?: string | null
-          ticket_mint_price?: number | null
           title: string
           total_entries?: number
           total_lp_spent?: number | null
-          total_tickets_minted?: number | null
-          twitter_link?: string | null
-          unique_participants?: number
           updated_at?: string
-          winner_announcement_date?: string | null
           winner_ticket_count?: number | null
           winner_wallet?: string | null
         }
@@ -2039,33 +2060,21 @@ export type Database = {
           created_at?: string
           custom_prize?: string | null
           description?: string | null
-          discord_link?: string | null
           end_date?: string
           g_token_prize?: number | null
-          galxe_quest_link?: string | null
           id?: string
           is_featured?: boolean
           lp_cost_per_ticket?: number | null
           max_tickets_per_user?: number | null
-          mint_link?: string | null
           prize_description?: string
           prize_image_url?: string | null
-          prize_pool?: number | null
           processing_started_at?: string | null
           start_date?: string
           status?: string
-          ticket_collection_address?: string
-          ticket_collection_name?: string | null
-          ticket_image_url?: string | null
-          ticket_mint_price?: number | null
           title?: string
           total_entries?: number
           total_lp_spent?: number | null
-          total_tickets_minted?: number | null
-          twitter_link?: string | null
-          unique_participants?: number
           updated_at?: string
-          winner_announcement_date?: string | null
           winner_ticket_count?: number | null
           winner_wallet?: string | null
         }
@@ -2864,11 +2873,14 @@ export type Database = {
       user_mystery_boxes: {
         Row: {
           box_id: string
+          can_open_at: string | null
           claimed_at: string | null
           cooldown_minutes: number
           created_at: string
           id: string
           item_id: string | null
+          item_snapshot: Json | null
+          items_won: Json | null
           lp_cost: number
           opened_at: string | null
           purchased_at: string
@@ -2878,11 +2890,14 @@ export type Database = {
         }
         Insert: {
           box_id: string
+          can_open_at?: string | null
           claimed_at?: string | null
           cooldown_minutes?: number
           created_at?: string
           id?: string
           item_id?: string | null
+          item_snapshot?: Json | null
+          items_won?: Json | null
           lp_cost: number
           opened_at?: string | null
           purchased_at?: string
@@ -2892,11 +2907,14 @@ export type Database = {
         }
         Update: {
           box_id?: string
+          can_open_at?: string | null
           claimed_at?: string | null
           cooldown_minutes?: number
           created_at?: string
           id?: string
           item_id?: string | null
+          item_snapshot?: Json | null
+          items_won?: Json | null
           lp_cost?: number
           opened_at?: string | null
           purchased_at?: string
@@ -3177,6 +3195,7 @@ export type Database = {
         }
         Returns: Json
       }
+      auto_assign_box_rewards: { Args: { p_box_id: string }; Returns: Json }
       buy_raffle_tickets: {
         Args: {
           p_raffle_id: string
@@ -3250,10 +3269,12 @@ export type Database = {
           success: boolean
         }[]
       }
-      claim_mystery_box_reward: {
-        Args: { p_purchase_id: string }
-        Returns: Json
-      }
+      claim_mystery_box_reward:
+        | { Args: { p_purchase_id: string }; Returns: Json }
+        | {
+            Args: { p_purchase_id: string; p_wallet_address: string }
+            Returns: Json
+          }
       cleanup_duplicate_activities: {
         Args: never
         Returns: {
@@ -3297,6 +3318,21 @@ export type Database = {
           seller_wallet: string
           token_id: number
           total_bids: number
+        }[]
+      }
+      get_admin_messages_for_wallet: {
+        Args: { p_limit?: number; p_wallet: string }
+        Returns: {
+          category: string
+          created_at: string
+          from_admin_wallet: string
+          id: string
+          is_read: boolean
+          message: string
+          metadata: Json
+          priority: string
+          read_at: string
+          subject: string
         }[]
       }
       get_badge_lp_claim_systems: {
@@ -3587,6 +3623,10 @@ export type Database = {
           transaction_count: number
         }[]
       }
+      get_unread_admin_messages_count: {
+        Args: { p_wallet: string }
+        Returns: number
+      }
       get_user_active_ticket: {
         Args: { p_user_wallet: string }
         Returns: {
@@ -3819,6 +3859,14 @@ export type Database = {
         }
         Returns: string
       }
+      mark_admin_message_read: {
+        Args: { p_message_id: string; p_wallet: string }
+        Returns: boolean
+      }
+      mark_all_admin_messages_read: {
+        Args: { p_wallet: string }
+        Returns: number
+      }
       merge_duplicate_users: {
         Args: never
         Returns: {
@@ -3828,7 +3876,12 @@ export type Database = {
           removed_user_ids: string[]
         }[]
       }
-      open_mystery_box: { Args: { p_purchase_id: string }; Returns: Json }
+      open_mystery_box:
+        | { Args: { p_purchase_id: string }; Returns: Json }
+        | {
+            Args: { p_purchase_id: string; p_wallet_address: string }
+            Returns: Json
+          }
       open_mystery_box_v2: {
         Args: { p_purchase_id: string; p_wallet_address: string }
         Returns: Json
@@ -3842,10 +3895,19 @@ export type Database = {
         }
         Returns: Json
       }
-      purchase_mystery_box: {
-        Args: { p_box_id: string; p_lp_cost: number; p_wallet_address: string }
-        Returns: Json
-      }
+      purchase_mystery_box:
+        | {
+            Args: {
+              p_box_id: string
+              p_lp_cost: number
+              p_wallet_address: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: { p_box_id: string; p_wallet_address: string }
+            Returns: Json
+          }
       recalculate_all_user_stats: {
         Args: never
         Returns: {
@@ -3864,12 +3926,34 @@ export type Database = {
           nfts_sold: number
         }[]
       }
+      refresh_all_box_rewards: { Args: never; Returns: Json }
       refresh_user_badge: {
         Args: { wallet_address: string }
         Returns: undefined
       }
       refresh_user_stats: { Args: { user_wallet: string }; Returns: Json }
       refresh_user_tracking_analytics: { Args: never; Returns: undefined }
+      search_users_by_wallet: {
+        Args: { p_limit?: number; p_search: string }
+        Returns: {
+          avatar_url: string
+          display_name: string
+          lp_balance: number
+          wallet_address: string
+        }[]
+      }
+      send_admin_message: {
+        Args: {
+          p_category?: string
+          p_from_admin: string
+          p_message: string
+          p_metadata?: Json
+          p_priority?: string
+          p_subject: string
+          p_to_wallet: string
+        }
+        Returns: string
+      }
       snapshot_floor_prices: { Args: never; Returns: undefined }
       sync_collection_total_minted: { Args: never; Returns: undefined }
       sync_user_raffle_tickets: {

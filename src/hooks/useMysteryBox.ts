@@ -12,11 +12,12 @@ import {
 const getTable = (table: string) => (supabase as any).from(table);
 
 // Extended types for multi-item support
+// These fields are optional since they may not exist in the current DB schema
 export interface MysteryBoxWithConfig extends MysteryBox {
-  min_items: number;
-  max_items: number;
-  display_order: number;
-  box_image_url: string | null;
+  min_items?: number;
+  max_items?: number;
+  display_order?: number;
+  box_image_url?: string | null;
 }
 
 export interface WonItem {

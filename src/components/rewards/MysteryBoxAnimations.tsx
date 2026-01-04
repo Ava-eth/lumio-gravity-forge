@@ -165,8 +165,8 @@ interface MysteryBoxDisplayProps {
   lpCost: number;
   imageUrl?: string;
   themeColor?: string;
-  minItems: number;
-  maxItems: number;
+  minItems?: number;
+  maxItems?: number;
   canAfford: boolean;
   isPurchasing: boolean;
   onPurchase: () => void;
@@ -179,8 +179,8 @@ export function MysteryBoxDisplay({
   lpCost,
   imageUrl,
   themeColor = '#F97316',
-  minItems,
-  maxItems,
+  minItems = 1,
+  maxItems = 1,
   canAfford,
   isPurchasing,
   onPurchase,

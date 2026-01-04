@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
 // Types aligned with public.mystery_boxes + public.mystery_box_items
+// Note: Some fields are optional as they may not exist in current DB schema
 export interface MysteryBox {
   id: string;
   name: string;
@@ -9,13 +10,9 @@ export interface MysteryBox {
   lp_cost: number;
   theme_color: string | null;
   image_url: string | null;
-  box_image_url: string | null;
   stock_limit: number | null;
   stock_remaining: number | null;
   priority: number;
-  display_order: number;
-  min_items: number;
-  max_items: number;
   is_active: boolean;
   created_at: string;
   updated_at: string;
