@@ -90,13 +90,7 @@ export function RewardSpotlight({
             </div>
           </div>
           
-          <Button onClick={onClaim} size="lg" disabled={isLoading} className={cn("group/btn relative overflow-hidden rounded-2xl px-10 py-7 text-xl font-bold", "bg-gradient-to-r from-lumio-primary via-orange-500 to-lumio-secondary bg-[length:200%_100%]", "hover:bg-right-center", "shadow-2xl shadow-lumio-primary/40", "transition-all duration-500", "hover:scale-110 hover:shadow-2xl hover:shadow-lumio-primary/60", "active:scale-105", "disabled:opacity-50 disabled:cursor-not-allowed disabled:scale-100")} style={{
-          background: `linear-gradient(135deg, ${gradientFrom}, ${gradientFrom}, ${gradientTo})`,
-          backgroundSize: '200% 100%'
-        }}>
-            
-            {isLoading ? 'Processing...' : 'Claim Reward'}
-          </Button>
+          
         </div>
       </div>
 
