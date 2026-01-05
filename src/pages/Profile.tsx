@@ -42,7 +42,16 @@ import {
   RefreshCw,
   ExternalLink,
   Share2,
+  Search,
+  ArrowUpDown,
 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useIndexerNFTs } from "@/hooks/useIndexerNFTs";
 import { useGravityWalletNFTs } from "@/hooks/useGravityExplorer";
 import { useNavigate } from "react-router-dom";
@@ -119,6 +128,8 @@ export default function Profile() {
   
   const [activeView, setActiveView] = useState(getViewFromUrl);
   const [activeTab, setActiveTab] = useState("nfts"); // Track active tab for lazy loading
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortOption, setSortOption] = useState<"name-asc" | "name-desc" | "newest" | "oldest">("newest");
   
   // Update activeView when URL changes
   useEffect(() => {
@@ -373,6 +384,64 @@ export default function Profile() {
 
     return merged;
   }, [lumioNFTs, indexerNFTs, gravityNFTs, userListings]);
+
+  // Filter and sort NFTs based on search and sort options
+  const filteredAndSortedNFTs = useMemo(() => {
+    let filtered = walletNFTs;
+    
+    // Apply search filter
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter((nft: any) => 
+        nft.name?.toLowerCase().includes(query) ||
+        nft.collection_name?.toLowerCase().includes(query) ||
+        nft.token_id?.toString().includes(query)
+      );
+    }
+    
+    // Apply sorting
+    return [...filtered].sort((a: any, b: any) => {
+      switch (sortOption) {
+        case "name-asc":
+          return (a.name || "").localeCompare(b.name || "");
+        case "name-desc":
+          return (b.name || "").localeCompare(a.name || "");
+        case "oldest":
+          return (a.token_id || 0) - (b.token_id || 0);
+        case "newest":
+        default:
+          return (b.token_id || 0) - (a.token_id || 0);
+      }
+    });
+  }, [walletNFTs, searchQuery, sortOption]);
+
+  // Filter and sort collections
+  const filteredAndSortedCollections = useMemo(() => {
+    let filtered = profileContracts;
+    
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter((contract: any) => 
+        contract.contract_name?.toLowerCase().includes(query) ||
+        contract.contract_symbol?.toLowerCase().includes(query) ||
+        contract.contract_address?.toLowerCase().includes(query)
+      );
+    }
+    
+    return [...filtered].sort((a: any, b: any) => {
+      switch (sortOption) {
+        case "name-asc":
+          return (a.contract_name || "").localeCompare(b.contract_name || "");
+        case "name-desc":
+          return (b.contract_name || "").localeCompare(a.contract_name || "");
+        case "oldest":
+          return new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
+        case "newest":
+        default:
+          return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+      }
+    });
+  }, [profileContracts, searchQuery, sortOption]);
 
   const marketplace = useMarketplace();
   const publicClient = usePublicClient();
@@ -1107,6 +1176,47 @@ export default function Profile() {
               )}
             </div>
 
+            {/* Search and Sort Bar */}
+            <div className="flex flex-col sm:flex-row gap-3 mt-4 px-2 sm:px-0">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search items or collections..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-9 bg-background/50 border-border/50"
+                />
+              </div>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="default" className="gap-2 min-w-[140px]">
+                    <ArrowUpDown className="h-4 w-4" />
+                    <span className="hidden sm:inline">
+                      {sortOption === "newest" && "Newest First"}
+                      {sortOption === "oldest" && "Oldest First"}
+                      {sortOption === "name-asc" && "Name A-Z"}
+                      {sortOption === "name-desc" && "Name Z-A"}
+                    </span>
+                    <span className="sm:hidden">Sort</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => setSortOption("newest")}>
+                    Newest First
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSortOption("oldest")}>
+                    Oldest First
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSortOption("name-asc")}>
+                    Name A-Z
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSortOption("name-desc")}>
+                    Name Z-A
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+
             {/* Tabs */}
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full px-2 sm:px-0 mt-4">
               <div className="sticky top-0 z-40 bg-background/95 backdrop-blur-md -mx-2 px-2 sm:mx-0 sm:px-0 py-2 border-b border-border/30">
@@ -1114,12 +1224,12 @@ export default function Profile() {
                   <TabsTrigger value="nfts" className="text-xs sm:text-sm py-2 sm:py-2.5">
                     <span className="hidden sm:inline">Items </span>
                     <span className="sm:hidden">Items</span>
-                    <span className="ml-1">({walletNFTs.length})</span>
+                    <span className="ml-1">({filteredAndSortedNFTs.length})</span>
                   </TabsTrigger>
                   <TabsTrigger value="collections" className="text-xs sm:text-sm py-2 sm:py-2.5">
                     <span className="hidden sm:inline">Coll. </span>
                     <span className="sm:hidden">Coll.</span>
-                    <span className="ml-1">({profileContracts.length})</span>
+                    <span className="ml-1">({filteredAndSortedCollections.length})</span>
                   </TabsTrigger>
                   <TabsTrigger value="listed" className="text-xs sm:text-sm py-2 sm:py-2.5">
                     <span className="hidden sm:inline">Listed </span>
@@ -1186,9 +1296,9 @@ export default function Profile() {
                       Loading NFTs from database and explorer...
                     </p>
                   </div>
-                ) : walletNFTs.length > 0 ? (
+                ) : filteredAndSortedNFTs.length > 0 ? (
                   <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 md:gap-4">
-                      {walletNFTs.map((walletNft: any) => (
+                      {filteredAndSortedNFTs.map((walletNft: any) => (
                         <div key={`${walletNft.contract_address}-${walletNft.token_id}`} className="aspect-square relative">
                           <ProfileNFTCard
                             nft={{
@@ -1227,6 +1337,10 @@ export default function Profile() {
                         </div>
                       ))}
                     </div>
+                ) : walletNFTs.length > 0 && searchQuery ? (
+                  <div className="text-center py-12 sm:py-16">
+                    <p className="text-sm sm:text-base text-muted-foreground">No items match your search</p>
+                  </div>
                 ) : (
                   <div className="text-center py-12 sm:py-16">
                     <p className="text-sm sm:text-base text-muted-foreground">No NFTs found in wallet</p>
@@ -1346,9 +1460,9 @@ export default function Profile() {
                     </Button>
                   )}
                 </div>
-                {displayedContracts.length > 0 ? (
+                {filteredAndSortedCollections.length > 0 ? (
                   <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 md:gap-4">
-                    {displayedContracts.map((contract: any) => {
+                    {filteredAndSortedCollections.map((contract: any) => {
                       const nftCount = nftCounts[contract.contract_address.toLowerCase()] || 0;
                       return (
                         <Card key={contract.contract_id} className="overflow-hidden bg-transparent backdrop-blur-sm border-border/30">
@@ -1421,6 +1535,10 @@ export default function Profile() {
                         </Card>
                       );
                     })}
+                  </div>
+                ) : profileContracts.length > 0 && searchQuery ? (
+                  <div className="text-center py-16">
+                    <p className="text-muted-foreground">No collections match your search</p>
                   </div>
                 ) : (
                   <div className="text-center py-16">
