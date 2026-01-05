@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { ArrowLeft, Globe, CheckCircle, Clock, Infinity, ExternalLink, Twitter, MessageCircle, Expand, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ArrowLeft, Globe, CheckCircle, Clock, Infinity, ExternalLink, Twitter, MessageCircle, Expand, ChevronLeft, ChevronRight, X, Sparkles } from "lucide-react";
 import { usePublicLiveContracts } from "@/hooks/usePublicLiveContracts";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
 import { UpcomingProjects } from "@/components/sections/upcoming-projects-enhanced";
@@ -20,6 +20,7 @@ import { useWallet } from "@/hooks/useWallet";
 import { cn } from "@/lib/utils";
 import gravityLogo from '@/assets/gravity-logo.png';
 import { useGTokenPrice, formatGWithUSD, formatGAmount } from "@/hooks/useGTokenPrice";
+import { useCollectionLPConfig } from "@/hooks/useLPPurchase";
 
 // Helper to determine mint status
 function getMintStatus(contract: { mint_start_date?: string | null; mint_end_date?: string | null; total_minted: number; max_supply: number }) {
@@ -106,6 +107,12 @@ function MintPhasesCard({
 }) {
   const { address } = useWallet();
   const { whitelistEnabled, isWhitelisted, mintEnabled } = useNFTCollection(collectionAddress);
+  const { data: lpConfig } = useCollectionLPConfig(collectionAddress);
+  
+  // LP minting check - if LP enabled and G price is 0, show LP price
+  const lpMintingEnabled = lpConfig?.lpMintingEnabled ?? false;
+  const lpCost = lpConfig?.lpCost ?? 0;
+  const isLPMint = lpMintingEnabled && mintPrice === 0;
   
   // Special handling for LUMIO OG Badge collection
   const isOGBadge = collectionAddress.toLowerCase() === '0xe869068f5ebf5796a98a22007f1a0786e015734c';
@@ -114,6 +121,13 @@ function MintPhasesCard({
   const isWhitelistPhase = whitelistEnabled === true;
   const isPublicPhase = mintEnabled === true && !whitelistEnabled;
   const userIsWhitelisted = isWhitelisted === true;
+  
+  // Price display helper
+  const getPriceDisplay = () => {
+    if (mintPrice > 0) return `${mintPrice} G`;
+    if (isLPMint) return `${lpCost} LP`;
+    return 'FREE';
+  };
   
   return (
     <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
@@ -155,8 +169,9 @@ function MintPhasesCard({
                   </Badge>
                 )}
               </div>
-              <div className="text-xs text-muted-foreground mt-0.5">
-                Price: {mintPrice > 0 ? `${mintPrice} G` : 'FREE'}
+              <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
+                Price: {isLPMint && <Sparkles className="w-3 h-3 text-lumio-primary" />}
+                <span className={isLPMint ? "text-lumio-primary font-medium" : ""}>{getPriceDisplay()}</span>
               </div>
             </div>
           </div>
@@ -204,8 +219,9 @@ function MintPhasesCard({
                   <Badge variant="secondary" className="text-xs">INACTIVE</Badge>
                 )}
               </div>
-              <div className="text-xs text-muted-foreground mt-0.5">
-                Price: {mintPrice > 0 ? `${mintPrice} G` : 'FREE'}
+              <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
+                Price: {isLPMint && <Sparkles className="w-3 h-3 text-lumio-primary" />}
+                <span className={isLPMint ? "text-lumio-primary font-medium" : ""}>{getPriceDisplay()}</span>
               </div>
             </div>
           </div>
@@ -238,6 +254,12 @@ function EligibilityHeader({
 }) {
   const { address } = useWallet();
   const { whitelistEnabled, isWhitelisted, mintEnabled } = useNFTCollection(collectionAddress);
+  const { data: lpConfig } = useCollectionLPConfig(collectionAddress);
+  
+  // LP minting check - if LP enabled and G price is 0, show LP price
+  const lpMintingEnabled = lpConfig?.lpMintingEnabled ?? false;
+  const lpCost = lpConfig?.lpCost ?? 0;
+  const isLPMint = lpMintingEnabled && mintPrice === 0;
   
   // Special handling for LUMIO OG Badge collection
   const isOGBadge = collectionAddress.toLowerCase() === '0xe869068f5ebf5796a98a22007f1a0786e015734c';
@@ -315,6 +337,12 @@ function EligibilityHeader({
         <div className="px-4 pb-4">
           <div className="flex items-baseline gap-2">
             <span className="text-sm text-muted-foreground">Price</span>
+            {isLPMint && (
+              <Badge className="bg-lumio-primary/20 text-lumio-primary border-lumio-primary/30 text-xs">
+                <Sparkles className="w-3 h-3 mr-1" />
+                LP Mint
+              </Badge>
+            )}
           </div>
           <div className="text-3xl font-bold">
             {mintPrice > 0 ? (
@@ -324,6 +352,10 @@ function EligibilityHeader({
                   {formatGWithUSD(mintPrice, gTokenUsdPrice).usd}
                 </span>
               </>
+            ) : isLPMint ? (
+              <span className="bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
+                {lpCost} LP
+              </span>
             ) : (
               <span className="text-green-400">FREE MINT</span>
             )}
