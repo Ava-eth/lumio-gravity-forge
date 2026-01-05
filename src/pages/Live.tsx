@@ -22,6 +22,45 @@ import gravityLogo from '@/assets/gravity-logo.png';
 import { useGTokenPrice, formatGWithUSD, formatGAmount } from "@/hooks/useGTokenPrice";
 import { useCollectionLPConfig } from "@/hooks/useLPPurchase";
 
+// Price display component for collection cards - fetches LP config to show LP price when enabled
+function CollectionPriceDisplay({ 
+  collectionAddress, 
+  mintPrice, 
+  gTokenUsdPrice 
+}: { 
+  collectionAddress: string; 
+  mintPrice: number; 
+  gTokenUsdPrice: number;
+}) {
+  const { data: lpConfig } = useCollectionLPConfig(collectionAddress);
+  const lpMintingEnabled = lpConfig?.lpMintingEnabled ?? false;
+  const lpCost = lpConfig?.lpCost ?? 0;
+  const isLPMint = lpMintingEnabled && mintPrice === 0;
+
+  return (
+    <div className="font-bold text-sm">
+      {mintPrice > 0 ? (
+        <>
+          <span className="text-primary">{formatGAmount(mintPrice)}</span>
+          <div className="text-[10px] text-muted-foreground">
+            {formatGWithUSD(mintPrice, gTokenUsdPrice).usd}
+          </div>
+        </>
+      ) : isLPMint ? (
+        <>
+          <span className="bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent flex items-center justify-center gap-1">
+            <Sparkles className="w-3 h-3 text-lumio-primary" />
+            {lpCost} LP
+          </span>
+          <div className="text-[10px] text-lumio-primary/70">LP Mint</div>
+        </>
+      ) : (
+        <span className="text-green-400">FREE</span>
+      )}
+    </div>
+  );
+}
+
 // Helper to determine mint status
 function getMintStatus(contract: { mint_start_date?: string | null; mint_end_date?: string | null; total_minted: number; max_supply: number }) {
   const now = new Date();
@@ -764,18 +803,11 @@ const Live = () => {
                       <div className="grid grid-cols-3 gap-4 mb-4">
                         <div className="text-center">
                           <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Price</div>
-                          <div className="font-bold text-sm">
-                            {contract.mint_price > 0 ? (
-                              <>
-                                <span className="text-primary">{formatGAmount(contract.mint_price)}</span>
-                                <div className="text-[10px] text-muted-foreground">
-                                  {formatGWithUSD(contract.mint_price, gTokenUsdPrice).usd}
-                                </div>
-                              </>
-                            ) : (
-                              <span className="text-green-400">FREE</span>
-                            )}
-                          </div>
+                          <CollectionPriceDisplay 
+                            collectionAddress={contract.contract_address} 
+                            mintPrice={contract.mint_price} 
+                            gTokenUsdPrice={gTokenUsdPrice}
+                          />
                         </div>
                         <div className="text-center">
                           <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Items</div>
