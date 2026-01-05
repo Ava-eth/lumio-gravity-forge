@@ -600,6 +600,22 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
                       ✅ All rewards have been processed!
                     </motion.p>
                   </>
+                ) : pendingRewards.length === 0 ? (
+                  <div className="text-center py-8">
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ type: "spring", bounce: 0.5 }}
+                    >
+                      <Package className="w-20 h-20 mx-auto mb-4 text-muted-foreground/50" />
+                    </motion.div>
+                    <p className="text-xl font-bold text-foreground mb-2">
+                      No Rewards This Time 😅
+                    </p>
+                    <p className="text-muted-foreground">
+                      Better luck next time! Try opening another box.
+                    </p>
+                  </div>
                 ) : (
                   <div className="text-center py-8">
                     <motion.div
@@ -609,7 +625,7 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
                     >
                       <CheckCircle2 className="w-20 h-20 mx-auto mb-4 text-green-500" />
                     </motion.div>
-                    <p className="text-xl font-bold text-white mb-2">
+                    <p className="text-xl font-bold text-foreground mb-2">
                       Rewards Claimed! 🎉
                     </p>
                     <p className="text-muted-foreground">
