@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { ArrowLeft, Globe, CheckCircle, Clock, Infinity, ExternalLink, Twitter, MessageCircle, Expand, ChevronLeft, ChevronRight, X, Sparkles } from "lucide-react";
+import { ArrowLeft, Globe, CheckCircle, Clock, Infinity, ExternalLink, Twitter, MessageCircle, Expand, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { usePublicLiveContracts } from "@/hooks/usePublicLiveContracts";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
 import { UpcomingProjects } from "@/components/sections/upcoming-projects-enhanced";
@@ -217,7 +217,7 @@ function MintPhasesCard({
                   </Badge>}
               </div>
               <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
-                Price: {isLPMint && <Sparkles className="w-3 h-3 text-lumio-primary" />}
+                Price: {isLPMint}
                 <span className={isLPMint ? "text-lumio-primary font-medium" : ""}>{getPriceDisplay()}</span>
               </div>
             </div>
@@ -248,7 +248,7 @@ function MintPhasesCard({
                 {!mintEnabled && !isWhitelistPhase && !isOGBadge && <Badge variant="secondary" className="text-xs">INACTIVE</Badge>}
               </div>
               <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
-                Price: {isLPMint && <Sparkles className="w-3 h-3 text-lumio-primary" />}
+                Price: {isLPMint}
                 <span className={isLPMint ? "text-lumio-primary font-medium" : ""}>{getPriceDisplay()}</span>
               </div>
             </div>
@@ -349,7 +349,7 @@ function EligibilityHeader({
           <div className="flex items-baseline gap-2">
             <span className="text-sm text-muted-foreground">Price</span>
             {isLPMint && <Badge className="bg-lumio-primary/20 text-lumio-primary border-lumio-primary/30 text-xs">
-                <Sparkles className="w-3 h-3 mr-1" />
+                
                 LP Mint
               </Badge>}
           </div>
