@@ -90,7 +90,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
   
   // LP Minting state
   const [lpMintingEnabled, setLpMintingEnabled] = useState<boolean>((contract as any).lp_minting_enabled || false);
-  const [lpCost, setLpCost] = useState<string>(String((contract as any).lp_cost || 100));
+  const [lpCost, setLpCost] = useState<string>(String((contract as any).lp_cost || 200));
   const [isSavingLPConfig, setIsSavingLPConfig] = useState(false);
   
   // Edit form state
@@ -504,10 +504,11 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
     const lpCostNum = parseInt(lpCost) || 0;
     
     // Validate LP cost if enabling LP minting
-    if (lpMintingEnabled && lpCostNum < 1) {
+    // Minimum 200 LP to prevent farming (users earn 100 LP per mint as reward)
+    if (lpMintingEnabled && lpCostNum < 200) {
       toast({
         title: "Invalid LP Cost",
-        description: "LP cost must be at least 1 when LP minting is enabled.",
+        description: "LP cost must be at least 200 to prevent LP farming (users earn 100 LP per mint).",
         variant: "destructive",
       });
       return;
@@ -904,12 +905,12 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                 <div className="space-y-3 pt-2">
                   <div className="flex items-center gap-4">
                     <div className="flex-1">
-                      <Label htmlFor="lpCost">LP Cost Per Mint</Label>
+                      <Label htmlFor="lpCost">LP Cost Per Mint (min 200)</Label>
                       <Input
                         id="lpCost"
                         type="number"
-                        min="1"
-                        placeholder="100"
+                        min="200"
+                        placeholder="200"
                         value={lpCost}
                         onChange={(e) => setLpCost(e.target.value)}
                         className="mt-1"
@@ -917,7 +918,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                     </div>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Set how many LP users will spend to mint one NFT. Users must have linked their Discord account and have sufficient LP balance.
+                    Minimum 200 LP required to prevent farming (users earn 100 LP per mint as reward).
                   </p>
                 </div>
               )}
