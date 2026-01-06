@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useSupportTickets } from '@/hooks/useSupportTickets';
-import { MessageCircle, Send, X, AlertCircle, CheckCircle, Sparkles } from 'lucide-react';
+import { MessageCircle, Send, X, AlertCircle, CheckCircle, Palette } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
@@ -146,7 +146,7 @@ export function SupportTicketDialog({ prefilledSubject, prefilledCategory }: Sup
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-full bg-gradient-to-br from-lumio-primary to-amber-500 flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-white" />
+              <Palette className="w-4 h-4 text-white" />
             </div>
             <span>Premium Support</span>
           </DialogTitle>

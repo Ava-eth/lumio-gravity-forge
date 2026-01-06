@@ -5,7 +5,7 @@ import {
   Clock, 
   Ticket, 
   Users, 
-  Sparkles, 
+  Palette, 
   Crown, 
   Loader2,
   Coins,
@@ -349,7 +349,7 @@ export function RaffleSectionV2({ walletAddress }: RaffleSectionV2Props) {
                 <Trophy className="w-16 h-16 mx-auto mb-3 text-yellow-500" />
               </motion.div>
               <Badge className="mb-2 bg-yellow-500/20 text-yellow-500">
-                <Sparkles className="w-3 h-3 mr-1" />
+                <Palette className="w-3 h-3 mr-1" />
                 PRIZE POOL
               </Badge>
               <h2 className="text-4xl font-bold bg-gradient-to-r from-yellow-400 to-amber-500 bg-clip-text text-transparent">
@@ -457,7 +457,7 @@ export function RaffleSectionV2({ walletAddress }: RaffleSectionV2Props) {
                 {/* LP Balance */}
                 {walletAddress && (
                   <div className="flex items-center justify-center gap-2 text-sm">
-                    <Sparkles className="w-4 h-4 text-lumio-primary" />
+                    <Palette className="w-4 h-4 text-lumio-primary" />
                     <span className="text-muted-foreground">Your Balance:</span>
                     <span className="font-bold text-lumio-primary">
                       {lpBalance?.balance?.toLocaleString() || 0} LP

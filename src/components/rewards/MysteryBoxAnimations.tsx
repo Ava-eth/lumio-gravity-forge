@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence, useAnimation } from 'framer-motion';
-import { Package, Sparkles, Zap, Gift, Crown, Star, Loader2 } from 'lucide-react';
+import { Package, Palette, Zap, Gift, Crown, Star, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 // Rarity color configurations
@@ -237,7 +237,7 @@ export function MysteryBoxDisplay({
             animate={{ rotate: isHovered ? 360 : 0 }}
             transition={{ duration: 0.5 }}
           >
-            <Sparkles className="w-5 h-5" style={{ color: themeColor }} />
+            <Palette className="w-5 h-5" style={{ color: themeColor }} />
           </motion.div>
         </div>
 
@@ -492,7 +492,7 @@ export function RewardReveal({ reward, index, total, onComplete }: RewardRevealP
       case 'lp_boost':
         return <Zap className="w-8 h-8" />;
       case 'lp_gain':
-        return <Sparkles className="w-8 h-8" />;
+        return <Palette className="w-8 h-8" />;
       case 'g_token':
         return <Star className="w-8 h-8" />;
       case 'nft':

@@ -18,7 +18,7 @@ import {
   ExternalLink,
   CheckCheck,
   ChevronDown,
-  Sparkles
+  Palette
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -176,7 +176,7 @@ export function AdminNotifications() {
                   <div className="flex items-center justify-between">
                     <CardTitle className="flex items-center gap-2">
                       <div className="w-8 h-8 rounded-full bg-gradient-to-br from-lumio-primary to-amber-500 flex items-center justify-center">
-                        <Sparkles className="w-4 h-4 text-white" />
+                        <Palette className="w-4 h-4 text-white" />
                       </div>
                       <span>Notifications</span>
                       {unreadCount > 0 && (

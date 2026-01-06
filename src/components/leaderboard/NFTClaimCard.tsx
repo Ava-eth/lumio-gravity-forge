@@ -6,7 +6,7 @@ import {
   Loader2, 
   AlertCircle, 
   ExternalLink,
-  Sparkles,
+  Palette,
   Lock,
   Image as ImageIcon
 } from 'lucide-react';
@@ -126,7 +126,7 @@ function NFTClaimSystemButton({
           {noNFT ? (
             <Lock className="w-5 h-5 text-muted-foreground" />
           ) : (
-            <Sparkles
+            <Palette
               className={cn(
                 'w-5 h-5',
                 isEligible ? 'text-amber-500' : 'text-muted-foreground'
@@ -212,7 +212,7 @@ function NFTClaimSystemButton({
             </>
           ) : isEligible ? (
             <>
-              <Sparkles className="w-4 h-4 mr-1" />
+              <Palette className="w-4 h-4 mr-1" />
               Claim
             </>
           ) : isCooldown ? (
@@ -272,7 +272,7 @@ export function NFTClaimCard({
       >
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-lg">
-            <Sparkles className="w-5 h-5 text-amber-500" />
+            <Palette className="w-5 h-5 text-amber-500" />
             NFT Holder Bonus
           </CardTitle>
         </CardHeader>
@@ -302,7 +302,7 @@ export function NFTClaimCard({
       >
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-lg">
-            <Sparkles className="w-5 h-5 text-amber-500" />
+            <Palette className="w-5 h-5 text-amber-500" />
             NFT Holder Bonus
           </CardTitle>
         </CardHeader>
@@ -331,7 +331,7 @@ export function NFTClaimCard({
       >
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-lg">
-            <Sparkles className="w-5 h-5 text-amber-500" />
+            <Palette className="w-5 h-5 text-amber-500" />
             NFT Holder Bonus
           </CardTitle>
         </CardHeader>
@@ -354,7 +354,7 @@ export function NFTClaimCard({
       >
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-lg">
-            <Sparkles className="w-5 h-5 text-amber-500" />
+            <Palette className="w-5 h-5 text-amber-500" />
             NFT Holder Bonus
           </CardTitle>
         </CardHeader>
@@ -382,7 +382,7 @@ export function NFTClaimCard({
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2 text-lg">
-            <Sparkles className="w-5 h-5 text-amber-500" />
+            <Palette className="w-5 h-5 text-amber-500" />
             NFT Holder Bonus
             <Badge
               variant="outline"
