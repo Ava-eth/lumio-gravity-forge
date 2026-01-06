@@ -19,7 +19,7 @@ export function NotificationBell() {
   const navigate = useNavigate();
 
   const handleNotificationClick = (activity: any) => {
-    console.log('🔔 Notification clicked:', activity.id, 'is_read:', activity.is_read);
+    console.log('🔔 Notification clicked:', activity.id, 'type:', activity.activity_type);
     
     // Mark as read
     if (!activity.is_read) {
@@ -28,10 +28,53 @@ export function NotificationBell() {
     }
 
     // Navigate based on activity type
-    if (activity.collection_address && activity.token_id) {
-      navigate(`/nft/${activity.collection_address}/${activity.token_id}`);
-    } else if (activity.collection_id) {
-      navigate(`/collection/${activity.collection_id}`);
+    switch (activity.activity_type) {
+      case 'follow':
+      case 'followed':
+        // Navigate to the follower's profile
+        if (activity.from_address) {
+          navigate(`/profile/${activity.from_address}`);
+        }
+        break;
+        
+      case 'deploy':
+        // Navigate to the deployed collection
+        if (activity.collection_address) {
+          navigate(`/collection/${activity.collection_address}`);
+        } else if (activity.collection_id) {
+          navigate(`/collection/${activity.collection_id}`);
+        }
+        break;
+        
+      case 'mint':
+      case 'list':
+      case 'sale':
+      case 'purchase':
+      case 'transfer':
+      case 'like':
+      case 'bid':
+      case 'auction_start':
+      case 'auction_end':
+      case 'auction_won':
+      case 'auction_outbid':
+      case 'offer_received':
+      case 'offer_made':
+      case 'offer_accepted':
+        // Navigate to the NFT page
+        if (activity.collection_address && activity.token_id !== undefined) {
+          navigate(`/nft/${activity.collection_address}/${activity.token_id}`);
+        } else if (activity.collection_id) {
+          navigate(`/collection/${activity.collection_id}`);
+        }
+        break;
+        
+      default:
+        // Fallback: try NFT page, then collection
+        if (activity.collection_address && activity.token_id !== undefined) {
+          navigate(`/nft/${activity.collection_address}/${activity.token_id}`);
+        } else if (activity.collection_id) {
+          navigate(`/collection/${activity.collection_id}`);
+        }
     }
   };
 
@@ -44,7 +87,6 @@ export function NotificationBell() {
       sell: "💰",
       sale: "💰",
       list: "📝",
-      delist: "❌",
       bid: "🔨",
       auction_start: "🏁",
       auction_end: "🏆",
