@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence, useAnimation } from 'framer-motion';
-import { Package, Palette, Zap, Gift, Crown, Star, Loader2 } from 'lucide-react';
+import { Palette, Zap, Gift, Crown, Star, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 // Rarity color configurations
@@ -268,7 +268,7 @@ export function MysteryBoxDisplay({
                 scale: isHovered ? 1.1 : 1,
               }}
             >
-              <Package className="w-20 h-20" style={{ color: themeColor }} />
+              <Gift className="w-20 h-20" style={{ color: themeColor }} />
             </motion.div>
           )}
 
@@ -333,7 +333,7 @@ export function MysteryBoxDisplay({
             </>
           ) : (
             <>
-              <Package className="w-4 h-4" />
+              <Gift className="w-4 h-4" />
               {canAfford ? `Purchase for ${lpCost} LP` : 'Insufficient LP'}
             </>
           )}
@@ -420,7 +420,7 @@ export function BoxOpeningAnimation({
         {boxImage ? (
           <img src={boxImage} alt={boxName} className="w-48 h-48 object-contain" />
         ) : (
-          <Package className="w-48 h-48" style={{ color: themeColor }} />
+          <Gift className="w-48 h-48" style={{ color: themeColor }} />
         )}
       </motion.div>
 

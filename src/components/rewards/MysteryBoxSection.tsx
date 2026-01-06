@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Package, Loader2, Sparkles, Clock, CheckCircle2, Zap, Gift } from 'lucide-react';
+import { Loader2, Sparkles, Clock, CheckCircle2, Zap, Gift } from 'lucide-react';
 import Confetti from 'react-confetti';
 import { useWindowSize } from 'react-use';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -68,7 +68,7 @@ export function MysteryBoxSection({ walletAddress }: MysteryBoxSectionProps) {
       {/* Available Mystery Boxes */}
       <div>
         <h3 className="text-2xl font-bold mb-4 flex items-center gap-2">
-          <Package className="w-6 h-6 text-lumio-primary" />
+          <Gift className="w-6 h-6 text-lumio-primary" />
           Mystery Boxes
         </h3>
         <p className="text-muted-foreground mb-6">
@@ -114,7 +114,7 @@ export function MysteryBoxSection({ walletAddress }: MysteryBoxSectionProps) {
             </div>
           ) : (
             <Card className="p-8 text-center text-muted-foreground">
-              <Package className="w-12 h-12 mx-auto mb-4 opacity-50" />
+              <Gift className="w-12 h-12 mx-auto mb-4 opacity-50" />
               <p>No mystery boxes yet. Purchase one above!</p>
             </Card>
           )}
@@ -208,7 +208,7 @@ function MysteryBoxCard({
               className="w-full h-full object-contain"
             />
           ) : (
-            <Package className="w-16 h-16 text-lumio-primary/50" />
+            <Gift className="w-16 h-16 text-lumio-primary/50" />
           )}
         </div>
 
@@ -245,7 +245,7 @@ function MysteryBoxCard({
             </>
           ) : (
             <>
-              <Package className="w-4 h-4 mr-2" />
+              <Gift className="w-4 h-4 mr-2" />
               Purchase for {box.lp_cost} LP
             </>
           )}
@@ -324,7 +324,7 @@ function UserMysteryBoxCard({
               className="w-full h-full object-contain"
             />
           ) : (
-            <Package className="w-16 h-16 text-lumio-primary/50" />
+            <Gift className="w-16 h-16 text-lumio-primary/50" />
           )}
         </div>
 
@@ -465,7 +465,7 @@ function BoxOpeningDialog({
                     className="w-full h-full object-contain"
                   />
                 ) : (
-                  <Package className="w-24 h-24 text-lumio-primary/50" />
+                  <Gift className="w-24 h-24 text-lumio-primary/50" />
                 )}
               </div>
             ) : (
@@ -529,7 +529,7 @@ function BoxOpeningDialog({
                     </>
                   ) : (
                     <>
-                      <Package className="w-4 h-4 mr-2" />
+                      <Gift className="w-4 h-4 mr-2" />
                       Open Box
                     </>
                   )}

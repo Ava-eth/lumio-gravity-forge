@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Package, 
   Loader2, 
   Palette, 
   Clock, 
@@ -247,7 +246,7 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
               animate={{ rotate: [0, 10, -10, 0] }}
               transition={{ duration: 2, repeat: Infinity }}
             >
-              <Package className="w-8 h-8 text-lumio-primary" />
+              <Gift className="w-8 h-8 text-lumio-primary" />
             </motion.div>
             Mystery Boxes
           </h2>
@@ -294,7 +293,7 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
       <Tabs defaultValue="boxes" className="space-y-6">
         <TabsList className="bg-muted/50 p-1">
           <TabsTrigger value="boxes" className="flex items-center gap-2">
-            <Package className="w-4 h-4" />
+            <Gift className="w-4 h-4" />
             Available Boxes
           </TabsTrigger>
           <TabsTrigger value="inventory" className="flex items-center gap-2">
@@ -355,7 +354,7 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
             </motion.div>
           ) : (
             <Card className="p-12 text-center">
-              <Package className="w-16 h-16 mx-auto mb-4 text-muted-foreground/30" />
+              <Gift className="w-16 h-16 mx-auto mb-4 text-muted-foreground/30" />
               <h3 className="text-lg font-semibold mb-2">No Boxes Available</h3>
               <p className="text-muted-foreground">Check back soon for new mystery boxes!</p>
             </Card>
@@ -367,7 +366,7 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
         <TabsContent value="inventory" className="space-y-6">
           {!walletAddress ? (
             <Card className="p-12 text-center">
-              <Package className="w-16 h-16 mx-auto mb-4 text-muted-foreground/30" />
+              <Gift className="w-16 h-16 mx-auto mb-4 text-muted-foreground/30" />
               <h3 className="text-lg font-semibold mb-2">Connect Your Wallet</h3>
               <p className="text-muted-foreground">Connect your wallet to view your mystery boxes</p>
             </Card>
@@ -561,7 +560,7 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
                               {rewardType === 'lp_boost' && <Zap className="w-5 h-5 text-yellow-500" />}
                               {rewardType === 'g_token' && <Coins className="w-5 h-5 text-green-500" />}
                               {rewardType === 'nft' && <ImageIcon className="w-5 h-5 text-purple-500" />}
-                              {rewardType === 'mystery_box' && <Package className="w-5 h-5 text-blue-500" />}
+                              {rewardType === 'mystery_box' && <Gift className="w-5 h-5 text-blue-500" />}
                               {rewardType === 'nothing' && <Gift className="w-5 h-5 text-muted-foreground" />}
                               <div>
                                 <p className="font-medium text-sm">{reward.name}</p>
@@ -607,7 +606,7 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
                       animate={{ scale: 1 }}
                       transition={{ type: "spring", bounce: 0.5 }}
                     >
-                      <Package className="w-20 h-20 mx-auto mb-4 text-muted-foreground/50" />
+                      <Gift className="w-20 h-20 mx-auto mb-4 text-muted-foreground/50" />
                     </motion.div>
                     <p className="text-xl font-bold text-foreground mb-2">
                       No Rewards This Time 😅
@@ -713,7 +712,7 @@ function UserBoxCard({
               className="w-full h-full object-contain"
             />
           ) : (
-            <Package className="w-8 h-8 text-lumio-primary" />
+            <Gift className="w-8 h-8 text-lumio-primary" />
           )}
         </div>
 
@@ -752,7 +751,7 @@ function HistoryItem({ purchase }: { purchase: UserMysteryBoxPurchaseExtended })
   return (
     <div className="flex items-center gap-4 p-4 rounded-xl border border-border/50 bg-muted/30">
       <div className="w-12 h-12 rounded-lg bg-muted/50 flex items-center justify-center">
-        <Package className="w-6 h-6 text-muted-foreground" />
+        <Gift className="w-6 h-6 text-muted-foreground" />
       </div>
       
       <div className="flex-1 min-w-0">
