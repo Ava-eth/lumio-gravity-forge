@@ -24,6 +24,10 @@ import {
   Zap,
   Settings,
   Link2,
+  ClipboardCopy,
+  Check,
+  Clock,
+  User,
 } from 'lucide-react';
 import {
   Dialog,
@@ -93,6 +97,21 @@ interface BoxRewardWeight {
   drop_weight: number;
   is_enabled: boolean;
   reward_pool?: RewardPoolItem;
+}
+
+interface FulfillmentQueueItem {
+  id: string;
+  created_at: string;
+  user_wallet: string;
+  purchase_id: string;
+  reward_name: string;
+  reward_type: string;
+  value_data: any;
+  status: string;
+  fulfilled_by: string | null;
+  fulfilled_at: string | null;
+  fulfillment_notes: string | null;
+  transaction_hash: string | null;
 }
 
 const RARITY_COLORS: Record<string, string> = {
@@ -191,6 +210,40 @@ export function AdminMysteryBoxManagerV2() {
       return data as BoxRewardWeight[];
     },
     enabled: !!selectedBox?.id,
+  });
+
+  // Fetch fulfillment queue
+  const { data: fulfillmentQueue, isLoading: fulfillmentLoading } = useQuery({
+    queryKey: ['admin-fulfillment-queue'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('mystery_box_fulfillment_queue')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data as FulfillmentQueueItem[];
+    },
+  });
+
+  // Fulfill reward mutation
+  const fulfillReward = useMutation({
+    mutationFn: async ({ id, notes, txHash }: { id: string; notes?: string; txHash?: string }) => {
+      const { data, error } = await (supabase as any).rpc('fulfill_mystery_box_reward', {
+        p_admin_wallet: 'admin',
+        p_fulfillment_id: id,
+        p_transaction_hash: txHash || null,
+        p_notes: notes || null,
+      });
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-fulfillment-queue'] });
+      toast({ title: 'Reward fulfilled!', description: 'The reward has been marked as completed.' });
+    },
+    onError: (error: any) => {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    },
   });
 
   // Box mutations
@@ -458,6 +511,10 @@ export function AdminMysteryBoxManagerV2() {
               <Gift className="w-4 h-4" />
               Reward Pool ({rewardPool?.length || 0})
             </TabsTrigger>
+            <TabsTrigger value="fulfillment" className="gap-2">
+              <Clock className="w-4 h-4" />
+              Fulfillment
+            </TabsTrigger>
           </TabsList>
 
           {/* BOXES TAB */}
@@ -643,6 +700,116 @@ export function AdminMysteryBoxManagerV2() {
               <div className="text-center p-12 border border-dashed rounded-lg">
                 <Gift className="w-16 h-16 mx-auto mb-4 text-muted-foreground/30" />
                 <p className="text-muted-foreground">No rewards in pool yet</p>
+              </div>
+            )}
+          </TabsContent>
+
+          {/* FULFILLMENT TAB */}
+          <TabsContent value="fulfillment">
+            {fulfillmentLoading ? (
+              <div className="flex justify-center p-8">
+                <Loader2 className="w-8 h-8 animate-spin text-lumio-primary" />
+              </div>
+            ) : fulfillmentQueue && fulfillmentQueue.length > 0 ? (
+              <div className="space-y-3">
+                {fulfillmentQueue.filter(item => item.status === 'pending').length > 0 && (
+                  <div className="mb-4 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
+                    <p className="text-sm text-yellow-500">
+                      <Clock className="w-4 h-4 inline mr-2" />
+                      {fulfillmentQueue.filter(item => item.status === 'pending').length} pending rewards to fulfill
+                    </p>
+                  </div>
+                )}
+                {fulfillmentQueue.map((item) => (
+                  <div
+                    key={item.id}
+                    className={cn(
+                      "border rounded-lg p-4 transition-colors",
+                      item.status === 'pending' ? 'border-yellow-500/50 bg-yellow-500/5' : 'border-border/50 bg-card/50'
+                    )}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="text-2xl">
+                          {REWARD_TYPE_ICONS[item.reward_type] || '🎁'}
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold">{item.reward_name}</span>
+                            <Badge variant={item.status === 'pending' ? 'outline' : 'default'} className={
+                              item.status === 'completed' ? 'bg-green-500/20 text-green-500 border-green-500/50' :
+                              item.status === 'pending' ? 'border-yellow-500/50 text-yellow-500' : ''
+                            }>
+                              {item.status}
+                            </Badge>
+                          </div>
+                          <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
+                            <span className="flex items-center gap-1">
+                              <User className="w-3 h-3" />
+                              {item.user_wallet.slice(0, 6)}...{item.user_wallet.slice(-4)}
+                            </span>
+                            {item.value_data?.amount && (
+                              <span className="flex items-center gap-1">
+                                <Coins className="w-3 h-3" />
+                                {item.value_data.amount} {item.reward_type === 'g_token' ? 'G' : ''}
+                              </span>
+                            )}
+                            <span>{new Date(item.created_at).toLocaleDateString()}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            navigator.clipboard.writeText(item.user_wallet);
+                            toast({ title: 'Copied!', description: 'Wallet address copied to clipboard' });
+                          }}
+                        >
+                          <ClipboardCopy className="w-4 h-4" />
+                        </Button>
+                        {item.status === 'pending' && (
+                          <Button
+                            size="sm"
+                            onClick={() => {
+                              if (confirm(`Mark "${item.reward_name}" for ${item.user_wallet.slice(0, 6)}... as fulfilled?`)) {
+                                fulfillReward.mutate({ id: item.id });
+                              }
+                            }}
+                            disabled={fulfillReward.isPending}
+                            className="bg-green-600 hover:bg-green-700"
+                          >
+                            {fulfillReward.isPending ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <>
+                                <Check className="w-4 h-4 mr-1" />
+                                Fulfill
+                              </>
+                            )}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                    {item.fulfilled_at && (
+                      <div className="mt-2 pt-2 border-t border-border/30 text-xs text-muted-foreground">
+                        Fulfilled on {new Date(item.fulfilled_at).toLocaleString()}
+                        {item.transaction_hash && (
+                          <span className="ml-2">| TX: {item.transaction_hash.slice(0, 10)}...</span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center p-12 border border-dashed rounded-lg">
+                <Check className="w-16 h-16 mx-auto mb-4 text-green-500/30" />
+                <p className="text-muted-foreground">No pending fulfillments</p>
+                <p className="text-sm text-muted-foreground/60 mt-1">
+                  LP rewards are auto-credited. G Tokens and NFTs will appear here.
+                </p>
               </div>
             )}
           </TabsContent>
