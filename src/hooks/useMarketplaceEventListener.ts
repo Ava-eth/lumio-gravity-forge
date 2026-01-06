@@ -65,16 +65,32 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
   };
 
   // Helper function to check if activity already exists (prevents duplicates)
+  // MUST match the unique index: (transaction_hash, activity_type, user_id)
   const activityExists = async (
     activityType: string,
     collectionAddress: string,
     tokenId: string | number,
-    transactionHash: string | null
+    transactionHash: string | null,
+    userId?: string | null
   ): Promise<boolean> => {
     try {
-      // Check by composite key: transaction_hash + activity_type + collection + token
-      // This prevents multiple activity types for the same transaction from being blocked
-      if (transactionHash) {
+      // Check by the unique index key: transaction_hash + activity_type + user_id
+      if (transactionHash && userId) {
+        const { data, error } = await supabase
+          .from('activities')
+          .select('id')
+          .eq('activity_type', activityType)
+          .eq('transaction_hash', transactionHash)
+          .eq('user_id', userId)
+          .limit(1);
+        
+        if (!error && data && data.length > 0) {
+          DEBUG && console.log(`⏭️ Activity already exists: ${activityType} for user ${userId} tx ${transactionHash}`);
+          return true;
+        }
+      }
+      // Fallback: check without user_id if not provided (less strict)
+      else if (transactionHash) {
         const { data, error } = await supabase
           .from('activities')
           .select('id')
@@ -85,7 +101,7 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
           .limit(1);
         
         if (!error && data && data.length > 0) {
-          DEBUG && console.log(`⏭️ Activity already exists: ${activityType} for ${collectionAddress}/${tokenId} tx ${transactionHash}`);
+          DEBUG && console.log(`⏭️ Activity already exists (fallback): ${activityType} for ${collectionAddress}/${tokenId} tx ${transactionHash}`);
           return true;
         }
       }
@@ -583,7 +599,7 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
 
                 // Record delist activity (with deduplication)
                 const sellerId = await getUserIdFromWallet(seller);
-                const delistExists = await activityExists('delist', canceledCollection, canceledTokenId, log.transactionHash);
+                const delistExists = await activityExists('delist', canceledCollection, canceledTokenId, log.transactionHash, sellerId);
                 
                 if (sellerId && !delistExists) {
                   // Fetch NFT metadata for the notification image
@@ -654,7 +670,7 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
                     // Record delist activity (with deduplication)
                     // CRITICAL: Get seller's user_id to ensure notification goes to correct user only
                     const sellerIdFallback = await getUserIdFromWallet(seller);
-                    const delistExists2 = await activityExists('delist', listing.collection_address, listing.token_id, log.transactionHash);
+                    const delistExists2 = await activityExists('delist', listing.collection_address, listing.token_id, log.transactionHash, sellerIdFallback);
                     
                     if (sellerIdFallback && !delistExists2) {
                       // Fetch NFT metadata for the notification image
@@ -1044,7 +1060,7 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
 
             // Record delist activity (with deduplication)
             const ownerId = await getUserIdFromWallet(currentOwner);
-            const delistExists3 = await activityExists('delist', collection.toLowerCase(), tokenId.toString(), log.transactionHash);
+            const delistExists3 = await activityExists('delist', collection.toLowerCase(), tokenId.toString(), log.transactionHash, ownerId);
             
             if (ownerId && !delistExists3) {
               // Fetch NFT metadata for the notification image
