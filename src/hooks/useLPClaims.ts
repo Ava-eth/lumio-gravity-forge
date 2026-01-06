@@ -135,6 +135,8 @@ export function useLPClaim() {
       // Invalidate claim status queries to refresh UI
       queryClient.invalidateQueries({ queryKey: ['lp-claim-status', variables.systemId] });
       queryClient.invalidateQueries({ queryKey: ['lp-claim-systems'] });
+      // Also invalidate marketplace leaderboard to update LP totals
+      queryClient.invalidateQueries({ queryKey: ['marketplace-leaderboard'] });
     },
   });
 
