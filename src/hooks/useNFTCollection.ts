@@ -103,7 +103,10 @@ export const useNFTCollection = (collectionAddress?: string) => {
             if (userId) {
               // Try to extract token_id from transaction receipt logs
               let tokenId: number | null = null;
+              const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+              
               if (receipt?.logs) {
+                // First try NFTMinted event
                 for (const log of receipt.logs) {
                   try {
                     const decoded = decodeEventLog({
@@ -112,15 +115,35 @@ export const useNFTCollection = (collectionAddress?: string) => {
                       topics: log.topics,
                     });
                     const decodedTyped = decoded as { eventName?: string; args?: { tokenId?: bigint } };
-                    if (decodedTyped.eventName === 'NFTMinted' && decodedTyped.args) {
+                    if (decodedTyped.eventName === 'NFTMinted' && decodedTyped.args?.tokenId !== undefined) {
                       tokenId = Number(decodedTyped.args.tokenId);
+                      DEBUG && console.log('📦 Found token ID from NFTMinted event:', tokenId);
                       break;
                     }
                   } catch (e) {
                     // Not our event, continue
                   }
                 }
+                
+                // Fallback: parse Transfer event (mint = from address 0x0)
+                if (tokenId === null) {
+                  for (const log of receipt.logs) {
+                    if (
+                      log.address.toLowerCase() === collectionAddress.toLowerCase() &&
+                      log.topics[0] === TRANSFER_TOPIC &&
+                      log.topics[1] === '0x0000000000000000000000000000000000000000000000000000000000000000'
+                    ) {
+                      // Token ID is in topics[3] for indexed Transfer events
+                      const tokenIdHex = log.topics[3];
+                      tokenId = parseInt(tokenIdHex, 16);
+                      DEBUG && console.log('📦 Found token ID from Transfer event (fallback):', tokenId);
+                      break;
+                    }
+                  }
+                }
               }
+              
+              DEBUG && console.log('📦 Final token ID for activity:', tokenId);
               
               supabase
                 .from('activities')

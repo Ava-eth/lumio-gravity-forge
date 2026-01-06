@@ -293,19 +293,38 @@ export function PublicCollectionMintInterface({
           // Record activity for minter (they minted with LP)
           if (minterData) {
             try {
-              // Record activity for each minted token
-              for (const tokenId of mintedTokenIds) {
+              console.log('📦 LP Mint - mintedTokenIds array:', mintedTokenIds);
+              console.log('📦 LP Mint - mintedTokenIds length:', mintedTokenIds.length);
+              
+              if (mintedTokenIds.length === 0) {
+                console.warn('⚠️ LP Mint - No token IDs found! Recording activity without token_id');
+                // Fallback: record without token_id (will show as null)
                 recordActivity({
                   user_id: minterData.id,
                   activity_type: 'mint',
                   collection_address: collectionAddress,
-                  token_id: tokenId,
                   transaction_hash: hash,
-                  price: Math.floor(totalLPCost / mintedTokenIds.length), // LP cost per NFT
+                  price: totalLPCost,
                   currency: 'LP',
-                  nft_name: `${collectionName} #${tokenId}`,
+                  nft_name: `${collectionName} (LP Mint)`,
                   from_address: address,
                 });
+              } else {
+                // Record activity for each minted token
+                for (const tokenId of mintedTokenIds) {
+                  console.log('📦 LP Mint - Recording activity for token:', tokenId);
+                  recordActivity({
+                    user_id: minterData.id,
+                    activity_type: 'mint',
+                    collection_address: collectionAddress,
+                    token_id: tokenId,
+                    transaction_hash: hash,
+                    price: Math.floor(totalLPCost / mintedTokenIds.length), // LP cost per NFT
+                    currency: 'LP',
+                    nft_name: `${collectionName} #${tokenId}`,
+                    from_address: address,
+                  });
+                }
               }
               console.log('📢 Recorded LP mint activity for minter');
             } catch (err) {
