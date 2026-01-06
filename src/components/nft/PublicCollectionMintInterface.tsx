@@ -293,16 +293,20 @@ export function PublicCollectionMintInterface({
           // Record activity for minter (they minted with LP)
           if (minterData) {
             try {
-              recordActivity({
-                user_id: minterData.id,
-                activity_type: 'mint',
-                collection_address: collectionAddress,
-                transaction_hash: hash,
-                price: totalLPCost,
-                currency: 'LP',
-                nft_name: `${collectionName} (LP Mint)`,
-                from_address: address,
-              });
+              // Record activity for each minted token
+              for (const tokenId of mintedTokenIds) {
+                recordActivity({
+                  user_id: minterData.id,
+                  activity_type: 'mint',
+                  collection_address: collectionAddress,
+                  token_id: tokenId,
+                  transaction_hash: hash,
+                  price: Math.floor(totalLPCost / mintedTokenIds.length), // LP cost per NFT
+                  currency: 'LP',
+                  nft_name: `${collectionName} #${tokenId}`,
+                  from_address: address,
+                });
+              }
               console.log('📢 Recorded LP mint activity for minter');
             } catch (err) {
               console.error('Failed to record minter activity:', err);
@@ -324,34 +328,7 @@ export function PublicCollectionMintInterface({
               
               if (awardResult.success) {
                 console.log(`✅ LP awarded to collection owner: ${awardResult.amount_awarded} LP`);
-                
-                // Record activity for collection owner (they received LP from mint)
-                const { data: ownerData } = await supabase
-                  .from('users')
-                  .select('id')
-                  .ilike('wallet_address', collectionOwner)
-                  .single();
-                
-                if (ownerData) {
-                  try {
-                    recordActivity({
-                      user_id: ownerData.id,
-                      activity_type: 'sale', // 'sale' type for owner receiving LP
-                      collection_address: collectionAddress,
-                      transaction_hash: hash,
-                      price: totalLPCost,
-                      currency: 'LP',
-                      nft_name: `${collectionName} LP Mint Revenue`,
-                      from_address: address,
-                      to_address: collectionOwner,
-                      buyer_address: address,
-                      seller_address: collectionOwner,
-                    });
-                    console.log('📢 Recorded LP mint revenue activity for owner');
-                  } catch (err) {
-                    console.error('Failed to record owner activity:', err);
-                  }
-                }
+                // Note: We don't record a 'sale' activity for LP revenue - the LP award itself is the record
               } else {
                 console.warn(`⚠️ Failed to award LP to owner: ${awardResult.error}`);
               }
