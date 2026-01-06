@@ -389,31 +389,6 @@ export function LPClaimCard({
           />
         ))}
         
-        {/* NFT Holder Bonuses */}
-        {nftSystems && nftSystems.length > 0 && walletAddress && (
-          <div className="pt-2 space-y-2">
-            <div className="flex items-center gap-2 px-1">
-              <div className="flex-1 h-px bg-border/50" />
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-amber-500" />
-                NFT Holder Bonuses
-              </span>
-              <div className="flex-1 h-px bg-border/50" />
-            </div>
-            
-            {nftSystems.map(nftSystem => (
-              <NFTBonusClaimButton
-                key={`nft-${nftSystem.id}-${refreshKey}`}
-                system={nftSystem}
-                eligibility={nftEligibilities.get(nftSystem.id)}
-                discordId={discordId!}
-                walletAddress={walletAddress}
-                onClaimSuccess={handleClaimSuccess}
-              />
-            ))}
-          </div>
-        )}
-        
         <div className="pt-2 flex items-center justify-center gap-1 text-xs text-muted-foreground">
           <span>Claims sync with</span>
           <a 
