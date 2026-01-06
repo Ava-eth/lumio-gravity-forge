@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Loader2, Sparkles, Clock, CheckCircle2, Zap, Gift } from 'lucide-react';
+import { Loader2, Palette, Clock, CheckCircle2, Zap, Gift } from 'lucide-react';
 import Confetti from 'react-confetti';
 import { useWindowSize } from 'react-use';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -41,7 +41,7 @@ export function MysteryBoxSection({ walletAddress }: MysteryBoxSectionProps) {
         <div className="flex flex-wrap gap-4">
           <Card className="px-4 py-2 bg-gradient-to-r from-lumio-primary/10 to-transparent">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-lumio-primary" />
+              <Palette className="w-4 h-4 text-lumio-primary" />
               <span className="text-sm text-muted-foreground">Your LP:</span>
               <span className="font-bold text-lumio-primary">
                 {lpBalance?.balance?.toLocaleString() ?? '...'} LP
@@ -191,7 +191,7 @@ function MysteryBoxCard({
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="text-lg">{box.name}</CardTitle>
-          <Sparkles className="w-5 h-5 text-lumio-primary" />
+          <Palette className="w-5 h-5 text-lumio-primary" />
         </div>
         {box.description && (
           <CardDescription>{box.description}</CardDescription>

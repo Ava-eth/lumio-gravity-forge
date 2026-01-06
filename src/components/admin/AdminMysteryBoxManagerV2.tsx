@@ -19,7 +19,7 @@ import {
   Loader2,
   Gift,
   Star,
-  Sparkles,
+  Palette,
   Coins,
   Zap,
   Settings,

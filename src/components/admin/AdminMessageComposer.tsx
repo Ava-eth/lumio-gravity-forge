@@ -17,7 +17,7 @@ import {
   Clock, 
   Mail, 
   MessageSquare,
-  Sparkles,
+  Palette,
   Gift,
   AlertCircle,
   CheckCircle,
