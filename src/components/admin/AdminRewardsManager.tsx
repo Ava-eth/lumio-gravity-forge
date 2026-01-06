@@ -78,7 +78,7 @@ import { RewardSection, RewardCard } from '@/hooks/useRewards';
 // Icon options for sections
 const ICON_OPTIONS = [
   'Gift', 'ShoppingBag', 'Crown', 'Users', 'Gamepad2', 'Ticket', 'Handshake', 
-  'Sparkles', 'Star', 'Trophy', 'Medal', 'Zap', 'Heart', 'Shield', 'Gem',
+  'Palette', 'Star', 'Trophy', 'Medal', 'Zap', 'Heart', 'Shield', 'Gem',
   'LayoutDashboard', 'Package', 'Coins', 'Wallet', 'Award'
 ];
 

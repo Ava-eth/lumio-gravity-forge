@@ -8,7 +8,7 @@ import {
   AlertCircle,
   Pencil,
   Trash2,
-  Sparkles,
+  Palette,
   Image as ImageIcon,
   ExternalLink,
 } from 'lucide-react';
@@ -524,7 +524,7 @@ export function AdminNFTClaims() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-3xl font-bold flex items-center gap-3">
-            <Sparkles className="w-8 h-8 text-amber-500" />
+            <Palette className="w-8 h-8 text-amber-500" />
             NFT Holder Bonuses
           </h2>
           <p className="text-muted-foreground mt-1">
@@ -548,7 +548,7 @@ export function AdminNFTClaims() {
                 <p className="text-sm font-medium text-muted-foreground">Active Systems</p>
                 <p className="text-2xl font-bold mt-1">{enabledSystems.length}</p>
               </div>
-              <Sparkles className="w-8 h-8 text-amber-500" />
+              <Palette className="w-8 h-8 text-amber-500" />
             </div>
           </CardContent>
         </Card>
@@ -596,7 +596,7 @@ export function AdminNFTClaims() {
             </div>
           ) : systems.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
-              <Sparkles className="w-12 h-12 mx-auto mb-4 opacity-50" />
+              <Palette className="w-12 h-12 mx-auto mb-4 opacity-50" />
               <p>No NFT holder bonuses configured yet.</p>
               <p className="text-sm mt-1">Add your first collection to get started.</p>
             </div>

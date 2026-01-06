@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Diamond, Clock, CheckCircle2, Loader2, AlertCircle, ExternalLink, Sparkles, Lock, Image as ImageIcon } from 'lucide-react';
+import { Diamond, Clock, CheckCircle2, Loader2, AlertCircle, ExternalLink, Palette, Lock, Image as ImageIcon } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -94,7 +94,7 @@ function NFTBonusClaimButton({
       )}
     >
       <div className="flex items-center gap-2">
-        <Sparkles className={cn('w-4 h-4', isEligible ? 'text-amber-500' : 'text-muted-foreground')} />
+        <Palette className={cn('w-4 h-4', isEligible ? 'text-amber-500' : 'text-muted-foreground')} />
         <div className="flex flex-col gap-0.5">
           <div className="flex items-center gap-2">
             <span className={cn('font-semibold text-sm', isEligible ? 'text-amber-400' : 'text-foreground')}>
@@ -403,7 +403,7 @@ export function LPClaimCard({
             Daily LP Rewards
             {nftSystems && nftSystems.length > 0 && (
               <Badge variant="secondary" className="text-[10px] gap-1 bg-amber-500/10 text-amber-400 border-amber-500/20">
-                <Sparkles className="w-3 h-3" />
+                <Palette className="w-3 h-3" />
                 {nftSystems.length}x Bonus
               </Badge>
             )}
