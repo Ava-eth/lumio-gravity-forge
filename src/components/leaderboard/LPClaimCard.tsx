@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { useLPClaimsForUser, useLPClaim, useCountdown, LPClaimSystem, LPClaimStatus } from '@/hooks/useLPClaims';
+import { awardLP } from '@/services/lpPurchaseApi';
 import {
   useNFTClaimsForUser,
   useNFTClaim,
@@ -159,11 +160,13 @@ function ClaimSystemButton({
   system,
   status,
   discordId,
+  walletAddress,
   onClaimSuccess
 }: {
   system: LPClaimSystem;
   status: LPClaimStatus | undefined;
   discordId: string;
+  walletAddress: string | null;
   onClaimSuccess: () => void;
 }) {
   const { claim, claiming } = useLPClaim();
@@ -173,13 +176,55 @@ function ClaimSystemButton({
   const basePoints = system.points_amount;
 
   const handleClaim = async () => {
+    if (!walletAddress) {
+      toast({
+        title: 'Wallet Required',
+        description: 'Please connect your wallet to claim LP.',
+        variant: 'destructive'
+      });
+      return;
+    }
+    
     try {
       const result = await claim(system.id, discordId);
       if (result.success) {
-        toast({
-          title: '🎉 LP Claimed!',
-          description: result.message || `You've claimed ${basePoints} LP!`
-        });
+        // Award LP via the LP API (same as Rewards page)
+        try {
+          const claimId = `lp-claim-${system.id}-${discordId}-${Date.now()}`;
+          const lpResult = await awardLP({
+            wallet_address: walletAddress,
+            amount: basePoints,
+            reward_type: 'daily_claim',
+            reward_card_id: `lp-claim-system-${system.id}`,
+            reward_card_title: system.button_text || 'Daily LP Claim',
+            claim_id: claimId
+          });
+          
+          if (lpResult.success) {
+            toast({
+              title: '🎉 LP Claimed!',
+              description: `+${lpResult.amount_awarded} LP (Balance: ${lpResult.new_balance} LP)`
+            });
+          } else if (lpResult.error === 'already_processed') {
+            // Already processed - still show success
+            toast({
+              title: '🎉 LP Claimed!',
+              description: result.message || `You've claimed ${basePoints} LP!`
+            });
+          } else {
+            toast({
+              title: '🎉 Claim Recorded!',
+              description: result.message || `+${basePoints} LP (balance may take a moment to update)`
+            });
+          }
+        } catch (lpError) {
+          // LP award failed but claim was recorded
+          console.error('LP award error:', lpError);
+          toast({
+            title: '🎉 LP Claimed!',
+            description: `+${basePoints} LP (balance may take a moment to update)`
+          });
+        }
         onClaimSuccess();
       } else {
         toast({
@@ -384,7 +429,8 @@ export function LPClaimCard({
             key={`${system.id}-${refreshKey}`} 
             system={system} 
             status={statuses.get(system.id)} 
-            discordId={discordId!} 
+            discordId={discordId!}
+            walletAddress={walletAddress || null}
             onClaimSuccess={handleClaimSuccess} 
           />
         ))}
