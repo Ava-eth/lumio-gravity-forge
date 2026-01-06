@@ -1,4 +1,4 @@
-import { Sparkles, Clock, Trophy } from 'lucide-react';
+import { Palette, Clock, Trophy } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -61,7 +61,7 @@ export function RewardSpotlight({
             </div>
             <div>
               <Badge className="mb-3 px-4 py-1.5 bg-gradient-to-r from-lumio-primary/20 to-lumio-secondary/20 border-2 border-lumio-primary/40 text-lumio-primary font-semibold text-sm rounded-full shadow-lg">
-                <Sparkles className="w-4 h-4 mr-1.5" />
+                <Palette className="w-4 h-4 mr-1.5" />
                 Featured Reward
               </Badge>
               <h2 className="text-4xl font-extrabold text-foreground leading-tight mb-1">{reward.title}</h2>

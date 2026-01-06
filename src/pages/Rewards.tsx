@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Navbar } from '@/components/layout/navbar';
-import { Gift, ShoppingBag, Crown, Users, Sparkles, Gamepad2, Ticket, Handshake, LayoutDashboard, Star, Trophy, Medal, Zap, Heart, Shield, Gem, Package, Coins, Wallet, Award, Loader2, Clock, CheckCircle2, Lock, AlertCircle, ExternalLink, Archive } from 'lucide-react';
+import { Gift, ShoppingBag, Crown, Users, Palette, Gamepad2, Ticket, Handshake, LayoutDashboard, Star, Trophy, Medal, Zap, Heart, Shield, Gem, Package, Coins, Wallet, Award, Loader2, Clock, CheckCircle2, Lock, AlertCircle, ExternalLink, Archive } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -629,7 +629,7 @@ function RewardCardComponent({
             {canClaim && <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover/btn:translate-x-full transition-transform duration-1000" />}
             
             <span className="relative flex items-center justify-center gap-2">
-              {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : isOnCooldown ? <CheckCircle2 className="w-5 h-5" /> : !requirementMet ? <Lock className="w-5 h-5" /> : <Sparkles className="w-5 h-5" />}
+              {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : isOnCooldown ? <CheckCircle2 className="w-5 h-5" /> : !requirementMet ? <Lock className="w-5 h-5" /> : <Palette className="w-5 h-5" />}
               {isVerifyingRole ? 'Verifying...' : claimReward.isPending ? 'Claiming...' : isLoading ? 'Checking...' : isOnCooldown ? 'Already Claimed' : !requirementMet ? 'Not Eligible' : card.button_text || 'Claim Reward'}
             </span>
           </Button>}
@@ -694,7 +694,7 @@ function OverviewSection() {
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
               <div className="p-3 rounded-full bg-purple-500/20">
-                <Sparkles className="w-6 h-6 text-purple-500" />
+                <Palette className="w-6 h-6 text-purple-500" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Total Spent</p>

@@ -28,7 +28,7 @@ import {
   Globe, 
   Factory, 
   Search,
-  Sparkles,
+  Palette,
   Flame,
   BarChart3,
   X,
@@ -467,7 +467,7 @@ export function HomepagePriorityManager() {
           <Tabs defaultValue="new" className="space-y-4">
             <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="new" className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4" />
+                <Palette className="h-4 w-4" />
                 New ({getCollectionsForSection('new').length})
               </TabsTrigger>
               <TabsTrigger value="hot" className="flex items-center gap-2">

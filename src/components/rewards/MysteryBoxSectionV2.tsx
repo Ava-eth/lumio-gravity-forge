@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Package, 
   Loader2, 
-  Sparkles, 
+  Palette, 
   Clock, 
   CheckCircle2, 
   Zap, 
@@ -263,7 +263,7 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-lumio-primary/20 to-lumio-secondary/10 border border-lumio-primary/30"
               whileHover={{ scale: 1.02 }}
             >
-              <Sparkles className="w-5 h-5 text-lumio-primary" />
+              <Palette className="w-5 h-5 text-lumio-primary" />
               <span className="text-sm text-muted-foreground">Balance:</span>
               <span className="font-bold text-lumio-primary text-lg">
                 {lpBalance?.balance?.toLocaleString() ?? '...'} LP
@@ -514,7 +514,7 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
                       </>
                     ) : (
                       <>
-                        <Sparkles className="w-5 h-5 mr-2" />
+                        <Palette className="w-5 h-5 mr-2" />
                         🎁 Reveal My Rewards! 🎁
                       </>
                     )}
@@ -557,7 +557,7 @@ export function MysteryBoxSectionV2({ walletAddress }: MysteryBoxSectionProps) {
                         return (
                           <div key={idx} className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/50">
                             <div className="flex items-center gap-3">
-                              {rewardType === 'lp_gain' && <Sparkles className="w-5 h-5 text-lumio-primary" />}
+                              {rewardType === 'lp_gain' && <Palette className="w-5 h-5 text-lumio-primary" />}
                               {rewardType === 'lp_boost' && <Zap className="w-5 h-5 text-yellow-500" />}
                               {rewardType === 'g_token' && <Coins className="w-5 h-5 text-green-500" />}
                               {rewardType === 'nft' && <ImageIcon className="w-5 h-5 text-purple-500" />}

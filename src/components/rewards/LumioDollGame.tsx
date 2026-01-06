@@ -11,7 +11,7 @@ import {
   CheckCircle2, 
   ChevronRight, 
   XCircle,
-  Sparkles,
+  Palette,
   Trophy,
   RefreshCw
 } from 'lucide-react';
@@ -205,7 +205,7 @@ export function LumioDollGame({ walletAddress }: LumioDollGameProps) {
         {gameState === 'playing' && accumulatedReward > 0 && (
           <div className="flex items-center justify-between p-4 bg-green-500/10 border border-green-500/30 rounded-lg">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-green-500" />
+              <Palette className="w-5 h-5 text-green-500" />
               <span className="font-medium">Accumulated Rewards</span>
             </div>
             <span className="text-2xl font-bold text-green-500">{accumulatedReward} LP</span>
