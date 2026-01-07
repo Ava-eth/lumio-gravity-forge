@@ -1,4 +1,4 @@
-import { Palette, Clock, Trophy } from 'lucide-react';
+import { Palette, Clock, Trophy, Sparkles } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -27,76 +27,97 @@ export function RewardSpotlight({
   const gradientFrom = reward.gradient_from || '#F97316';
   const gradientTo = reward.gradient_to || '#FB923C';
   const hasBanner = !!reward.banner_image_url;
-  return <div className="group relative overflow-hidden rounded-3xl border-2 border-lumio-primary/30 shadow-2xl shadow-lumio-primary/20 hover:shadow-lumio-primary/40 transition-all duration-500 hover:scale-[1.02]">
-      {/* Banner image or animated background */}
-      {hasBanner ? <>
-          <div className="absolute inset-0 bg-cover bg-center" style={{
-        backgroundImage: `url(${reward.banner_image_url})`
-      }} />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-background/40" />
-        </> : <>
-          <div className="absolute inset-0 bg-gradient-to-br from-lumio-primary/20 via-background to-lumio-secondary/20" />
-          <div className="absolute inset-0 opacity-30 animate-pulse" style={{
-        background: `linear-gradient(135deg, ${gradientFrom}, ${gradientTo})`
-      }} />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-transparent" />
-        </>}
+  return <div className="group relative overflow-hidden rounded-[2rem] border border-white/10 shadow-2xl transition-all duration-500">
       
-      {/* Floating particles */}
-      <div className="absolute inset-0 overflow-hidden">
-        {[...Array(8)].map((_, i) => <div key={i} className="absolute w-2 h-2 rounded-full bg-primary/30 animate-float" style={{
-        left: `${Math.random() * 100}%`,
-        animationDelay: `${Math.random() * 2}s`,
-        animationDuration: `${Math.random() * 3 + 2}s`
-      }} />)}
-      </div>
+      {/* Animated Glow Behind */}
+      <div className="absolute -inset-1 bg-gradient-to-r from-lumio-primary via-white/20 to-lumio-secondary opacity-30 blur-2xl group-hover:opacity-50 transition-opacity duration-1000" />
+      
+      {/* Main Container */}
+      <div className="relative h-full bg-[#121212]/90 backdrop-blur-xl rounded-[2rem] overflow-hidden">
+        
+        {/* Background Effects */}
+        {hasBanner ? (
+          <>
+             <div className="absolute inset-0 bg-cover bg-center transition-transform duration-[20s] group-hover:scale-110" style={{
+               backgroundImage: `url(${reward.banner_image_url})`
+             }} />
+             <div className="absolute inset-0 bg-gradient-to-r from-[#121212] via-[#121212]/90 to-transparent" />
+          </>
+        ) : (
+          <>
+             <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-gradient-to-br from-lumio-primary/10 to-transparent rounded-full blur-[100px] -translate-y-1/2 translate-x-1/3" />
+             <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-gradient-to-tr from-lumio-secondary/10 to-transparent rounded-full blur-[80px] translate-y-1/3 -translate-x-1/4" />
+          </>
+        )}
 
-      {/* Content */}
-      <div className="relative z-10 p-10">
-        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6 mb-6">
-          <div className="flex items-start gap-4">
-            <div className="relative p-5 rounded-3xl bg-gradient-to-br from-lumio-primary/30 to-lumio-secondary/30 border-2 border-lumio-primary/50 shadow-xl group-hover:scale-110 group-hover:rotate-12 transition-all duration-500">
-              <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-lumio-primary to-lumio-secondary opacity-0 group-hover:opacity-20 blur-xl transition-opacity duration-500" />
-              <Trophy className="w-10 h-10 text-lumio-primary relative z-10" />
+        {/* Content Grid */}
+        <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-8 p-8 md:p-12 items-center">
+            
+            {/* Left Content */}
+            <div className="md:col-span-8 space-y-6">
+               <div className="flex items-start gap-4">
+                  <div className="relative group/icon">
+                     <div className="absolute inset-0 bg-lumio-primary/50 blur-xl opacity-50 group-hover/icon:opacity-100 transition-opacity duration-500" />
+                     <div className="relative p-4 rounded-2xl bg-gradient-to-br from-white/10 to-transparent border border-white/10 backdrop-blur-md">
+                        <Trophy className="w-8 h-8 text-lumio-primary drop-shadow-[0_0_10px_rgba(249,115,22,0.5)]" />
+                     </div>
+                  </div>
+                  <div>
+                     <Badge variant="outline" className="mb-2 bg-lumio-primary/10 text-lumio-primary border-lumio-primary/30 px-3 py-1 text-xs uppercase tracking-widest font-bold">
+                        Featured Reward
+                     </Badge>
+                     <h2 className="text-4xl md:text-5xl font-black text-white tracking-tight leading-none mb-2 drop-shadow-lg">
+                        {reward.title}
+                     </h2>
+                  </div>
+               </div>
+
+               <p className="text-lg text-muted-foreground/90 leading-relaxed max-w-2xl font-medium">
+                  {reward.description}
+               </p>
+
+               <div className="flex flex-wrap items-center gap-4 pt-2">
+                  <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/5 backdrop-blur-sm">
+                     <Clock className="w-4 h-4 text-orange-400" />
+                     <span className="text-sm font-medium text-orange-200">Limited Time Offer</span>
+                  </div>
+                  <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/5 backdrop-blur-sm">
+                     <Sparkles className="w-4 h-4 text-yellow-400" />
+                     <span className="text-sm font-medium text-yellow-200">Bonus Multiplier Active</span>
+                  </div>
+               </div>
             </div>
-            <div>
-              <Badge className="mb-3 px-4 py-1.5 bg-gradient-to-r from-lumio-primary/20 to-lumio-secondary/20 border-2 border-lumio-primary/40 text-lumio-primary font-semibold text-sm rounded-full shadow-lg">
-                <Palette className="w-4 h-4 mr-1.5" />
-                Featured Reward
-              </Badge>
-              <h2 className="text-4xl font-extrabold text-foreground leading-tight mb-1">{reward.title}</h2>
+
+            {/* Right Content / CTA */}
+            <div className="md:col-span-4 flex flex-col items-center justify-center md:items-end space-y-6 relative">
+               {/* LP Amount Orb */}
+               <div className="relative group/orb">
+                  <div className="absolute inset-0 bg-lumio-primary/20 blur-[50px] rounded-full group-hover/orb:bg-lumio-primary/30 transition-all duration-500" />
+                  <div className="relative p-8 rounded-full border border-white/10 bg-white/5 backdrop-blur-xl shadow-2xl flex flex-col items-center justify-center w-48 h-48 md:w-56 md:h-56">
+                     <span className="text-sm font-bold text-muted-foreground uppercase tracking-widest mb-1">Reward</span>
+                     <div className="flex items-baseline gap-1">
+                        <span className="text-6xl md:text-7xl font-black bg-gradient-to-b from-white via-white to-gray-400 bg-clip-text text-transparent drop-shadow-sm">
+                           {reward.reward_amount}
+                        </span>
+                     </div>
+                     <span className="text-xl font-bold text-lumio-primary mt-1">LP Tokens</span>
+                  </div>
+               </div>
             </div>
-          </div>
-          
-          <div className="text-right md:text-right animate-pulse-scale">
-            <div className="inline-flex flex-col items-end p-6 rounded-2xl bg-gradient-to-br from-lumio-primary/20 to-lumio-secondary/20 border-2 border-lumio-primary/40 shadow-xl">
-              <div className="text-5xl font-black bg-gradient-to-r from-lumio-primary via-orange-400 to-lumio-secondary bg-clip-text text-transparent">
-                {reward.reward_amount}
-              </div>
-              <div className="text-base font-semibold text-muted-foreground mt-1">LP Tokens</div>
-            </div>
-          </div>
         </div>
 
-        <p className="text-base text-muted-foreground mb-8 leading-relaxed">
-          {reward.description}
-        </p>
-
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Clock className="w-4 h-4" />
-              <span>Limited Time</span>
-            </div>
+        {/* Bottom Shimmer Line */}
+        <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-lumio-primary/50 to-transparent opacity-50" />
+        
+        {/* Loading Overlay */}
+        {isLoading && (
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-20">
+             <div className="flex flex-col items-center gap-3">
+               <div className="w-8 h-8 rounded-full border-2 border-lumio-primary border-t-transparent animate-spin" />
+               <span className="text-sm font-bold text-white tracking-widest">CLAIMING...</span>
+             </div>
           </div>
-          
-          
-        </div>
+        )}
       </div>
-
-      {/* Breathing border effect */}
-      <div className="absolute inset-0 rounded-3xl border-2 pointer-events-none animate-pulse" style={{
-      borderColor: gradientFrom
-    }} />
     </div>;
 }
