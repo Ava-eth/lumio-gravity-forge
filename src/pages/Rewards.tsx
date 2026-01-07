@@ -21,6 +21,7 @@ import { LumioDollGame } from '@/components/rewards/LumioDollGame';
 import { RaffleSectionV2 } from '@/components/rewards/RaffleSectionV2';
 import { MysteryBoxSectionV2 } from '@/components/rewards/MysteryBoxSectionV2';
 import { RewardSpotlight } from '@/components/rewards/RewardSpotlight';
+import { DailyLPClaim } from '@/components/rewards/DailyLPClaim';
 import { useToast } from '@/hooks/use-toast';
 
 // Icon mapping for dynamic icons
@@ -657,6 +658,9 @@ function OverviewSection() {
         </p>
       </div>
 
+      {/* Daily LP Claim - Featured Spotlight */}
+      <DailyLPClaim walletAddress={address} variant="spotlight" />
+
       {/* LP Balance Card */}
       <LPBalanceDisplay walletAddress={address} />
 
@@ -725,8 +729,8 @@ function OverviewSection() {
               <span className="font-bold">2</span>
             </div>
             <div>
-              <h4 className="font-medium">Claim Daily Rewards</h4>
-              <p className="text-sm text-muted-foreground">Visit LP Market to claim your daily bonuses</p>
+              <h4 className="font-medium">Claim Daily LP</h4>
+              <p className="text-sm text-muted-foreground">Use the Daily LP Claim above to get free LP every day</p>
             </div>
           </div>
           <div className="flex items-start gap-4">

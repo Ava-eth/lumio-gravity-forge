@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Trophy, TrendingUp, Users, Coins, ShoppingCart, Gavel, Layers, Crown, Medal, Award, User, ChevronRight } from 'lucide-react';
+import { useNavigate, Link } from 'react-router-dom';
+import { Trophy, TrendingUp, Users, Coins, ShoppingCart, Gavel, Layers, Crown, Medal, Award, User, ChevronRight, Gift, Sparkles, ArrowRight, Diamond } from 'lucide-react';
 import { Navbar } from '@/components/layout/navbar';
 import { useMarketplaceStats, useMarketplaceLeaderboard, LeaderboardMetric, LeaderboardUser } from '@/hooks/useMarketplaceAPI';
 import { useWallet } from '@/hooks/useWallet';
@@ -11,7 +11,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { LPClaimCard } from '@/components/leaderboard/LPClaimCard';
 import { formatGAmount } from '@/hooks/useGTokenPrice';
 const truncateAddress = (address: string) => `${address.slice(0, 6)}...${address.slice(-4)}`;
 const formatNumber = (num: number) => new Intl.NumberFormat('en-US').format(num);
@@ -434,13 +433,40 @@ export default function TopTraders() {
         {/* My Stats Card */}
         <MyStatsCard metric={selectedMetric} leaderboardData={leaderboardData?.leaderboard} />
 
-        {/* LP Claim Card - Daily Rewards + NFT Holder Bonuses - Hidden on mobile (available in Rewards page) */}
-        <div className="mb-6 hidden md:block">
-          <LPClaimCard 
-            discordId={user?.discord_id || null} 
-            discordUsername={user?.discord_username || null}
-            walletAddress={user?.wallet_address || null}
-          />
+        {/* Daily LP Claim Redirect Banner */}
+        <div className="mb-6">
+          <Card className="relative overflow-hidden bg-gradient-to-r from-cyan-500/10 via-blue-500/5 to-transparent border-cyan-500/30 hover:border-cyan-500/50 transition-all duration-300">
+            <CardContent className="p-6">
+              <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center justify-center w-14 h-14 rounded-full bg-cyan-500/20 border border-cyan-500/30">
+                    <Diamond className="w-7 h-7 text-cyan-400" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <h3 className="text-xl font-bold text-white">Daily LP Claims Moved!</h3>
+                      <Badge className="bg-cyan-500/20 text-cyan-400 border-cyan-500/30 text-xs">
+                        NEW LOCATION
+                      </Badge>
+                    </div>
+                    <p className="text-muted-foreground">
+                      Daily LP claims are now in the <span className="text-cyan-400 font-medium">Rewards Hub</span> — plus Mystery Boxes, Raffles & more ways to earn!
+                    </p>
+                  </div>
+                </div>
+                <Link to="/rewards?section=overview">
+                  <Button className="bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 text-white font-semibold px-6 shadow-lg shadow-cyan-500/25">
+                    <Gift className="w-5 h-5 mr-2" />
+                    Go to Rewards Hub
+                    <ArrowRight className="w-4 h-4 ml-2" />
+                  </Button>
+                </Link>
+              </div>
+            </CardContent>
+            {/* Decorative elements */}
+            <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute bottom-0 left-1/2 w-24 h-24 bg-blue-500/10 rounded-full blur-2xl pointer-events-none" />
+          </Card>
         </div>
 
         {/* Stats Overview */}
