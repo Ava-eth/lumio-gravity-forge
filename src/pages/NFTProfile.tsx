@@ -11,12 +11,12 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Share2, ShoppingCart, ExternalLink, Heart, DollarSign, Tag, Users, Clock, TrendingDown } from "lucide-react";
+import { ArrowLeft, Share2, ShoppingCart, ExternalLink, Heart, DollarSign, Tag, Users, Clock, TrendingDown, Zap, AlertCircle } from "lucide-react";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
 import { useIsLumioCollection } from "@/hooks/useIsLumioCollection";
@@ -39,6 +39,7 @@ import { CollectionVerificationStatus } from "@/components/marketplace/Collectio
 import { useExternalNFTMarketplaceListing } from "@/hooks/useExternalMarketplaceItems";
 import { extractRarityData } from "@/lib/rarity-utils";
 import { useIndexerNFT } from "@/hooks/useIndexerNFT";
+import { useCollectionOffers } from "@/hooks/useCollectionOffers";
 
 const DEBUG = import.meta.env.DEV && false;
 
@@ -644,6 +645,13 @@ export default function NFTProfile() {
 
   const isOwner = address?.toLowerCase() === actualOwner?.toLowerCase();
   
+  // Collection offers for instant sell (only for Lumio collections)
+  const { bestOffer, acceptOffer, isLoading: offersLoading } = useCollectionOffers(
+    isLumioCollection ? collectionAddress : undefined
+  );
+  const [isInstantSellOpen, setIsInstantSellOpen] = useState(false);
+  const [isInstantSelling, setIsInstantSelling] = useState(false);
+  
   // Calculate price from either marketplace
   let price = "0";
   
@@ -871,9 +879,22 @@ export default function NFTProfile() {
                         <DollarSign className="w-5 h-5 mr-2" />
                         List for sale
                       </Button>
-                      <Button variant="outline" size="lg" className="w-full" disabled>
-                        Send
-                      </Button>
+                      {/* Instant Sell Button - Only show when collection offers exist */}
+                      {isLumioCollection && bestOffer ? (
+                        <Button 
+                          variant="outline" 
+                          size="lg" 
+                          className="w-full border-lumio-primary/50 text-lumio-primary hover:bg-lumio-primary/10"
+                          onClick={() => setIsInstantSellOpen(true)}
+                        >
+                          <Zap className="w-5 h-5 mr-2" />
+                          Instant Sell
+                        </Button>
+                      ) : (
+                        <Button variant="outline" size="lg" className="w-full" disabled>
+                          Send
+                        </Button>
+                      )}
                     </>
                   ) : (
                     <div className="col-span-2 p-4 bg-orange-500/10 border border-orange-500/20 rounded-lg text-center">
@@ -1253,6 +1274,112 @@ export default function NFTProfile() {
             collectionAddress={collectionAddress || ''}
             tokenId={tokenId ? BigInt(tokenId) : BigInt(0)}
           />
+        </DialogContent>
+      </Dialog>
+
+      {/* Instant Sell Dialog */}
+      <Dialog open={isInstantSellOpen} onOpenChange={setIsInstantSellOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Zap className="w-5 h-5 text-lumio-primary" />
+              Instant Sell
+            </DialogTitle>
+            <DialogDescription>
+              Sell your NFT instantly at the best collection offer price
+            </DialogDescription>
+          </DialogHeader>
+
+          {bestOffer && (
+            <div className="space-y-4 py-4">
+              {/* Price Display */}
+              <div className="p-4 bg-lumio-primary/10 rounded-lg border border-lumio-primary/20">
+                <div className="text-sm text-muted-foreground mb-1">You will receive</div>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-3xl font-bold text-lumio-primary">
+                    {Number(formatEther(bestOffer.pricePerItem)).toFixed(4)}
+                  </span>
+                  <span className="text-lg">G</span>
+                </div>
+                {gTokenUsdPrice && (
+                  <div className="text-sm text-muted-foreground mt-1">
+                    ≈ ${(Number(formatEther(bestOffer.pricePerItem)) * gTokenUsdPrice).toFixed(2)} USD
+                  </div>
+                )}
+              </div>
+
+              {/* NFT Preview */}
+              <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
+                {metadata?.image && (
+                  <img 
+                    src={metadata.image} 
+                    alt={metadata.name || 'NFT'} 
+                    className="w-12 h-12 rounded-lg object-cover"
+                  />
+                )}
+                <div>
+                  <p className="font-medium">{metadata?.name || `#${tokenId}`}</p>
+                  <p className="text-xs text-muted-foreground">Token ID: {tokenId}</p>
+                </div>
+              </div>
+
+              {/* Warning */}
+              <div className="flex items-start gap-2 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg text-sm">
+                <AlertCircle className="w-4 h-4 text-yellow-500 mt-0.5 flex-shrink-0" />
+                <div className="text-muted-foreground">
+                  This action is irreversible. Your NFT will be sold immediately to the offer maker.
+                </div>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => setIsInstantSellOpen(false)}
+              disabled={isInstantSelling}
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={async () => {
+                if (!bestOffer || !tokenId) return;
+                setIsInstantSelling(true);
+                try {
+                  // First approve if needed
+                  await lumioMarketplace.approveForMarketplace(collectionAddress || '', BigInt(tokenId));
+                  // Then accept the offer
+                  await acceptOffer(BigInt(tokenId), BigInt(bestOffer.index));
+                  toast({
+                    title: "🎉 NFT Sold!",
+                    description: `Successfully sold for ${Number(formatEther(bestOffer.pricePerItem)).toFixed(4)} G`,
+                  });
+                  setIsInstantSellOpen(false);
+                  // Refresh page after sale
+                  setTimeout(() => window.location.reload(), 2000);
+                } catch (error: any) {
+                  toast({
+                    title: "Sale Failed",
+                    description: error.shortMessage || error.message || "Failed to sell NFT",
+                    variant: "destructive",
+                  });
+                } finally {
+                  setIsInstantSelling(false);
+                }
+              }}
+              disabled={!bestOffer || isInstantSelling}
+              className="bg-lumio-primary hover:bg-lumio-primary/90"
+            >
+              {isInstantSelling ? (
+                <>Selling...</>
+              ) : (
+                <>
+                  <Zap className="w-4 h-4 mr-2" />
+                  Confirm Sale
+                </>
+              )}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

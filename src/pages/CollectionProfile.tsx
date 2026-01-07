@@ -8,6 +8,8 @@ import { useCollectionNFTsWithMarketplace } from "@/hooks/useCollectionNFTsWithM
 import { useExternalCollectionStats } from "@/hooks/useExternalMarketplaceItems";
 import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { InstantSellPanel } from "@/components/marketplace/InstantSellPanel";
+import { CollectionOffersTab } from "@/components/marketplace/CollectionOffersTab";
 import {
   ArrowLeft,
   Users,
@@ -26,6 +28,7 @@ import {
   Activity,
   Tag,
   BarChart3,
+  Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
@@ -331,6 +334,21 @@ const CollectionProfile = () => {
       }
     });
   }, [collectionNFTs, filterMode, searchQuery, sortBy]);
+
+  // Get user's NFTs from this collection (for instant sell feature)
+  const userNFTs = useMemo(() => {
+    if (!address) return [];
+    return collectionNFTs
+      .filter(nft => 
+        nft.owner_address?.toLowerCase() === address.toLowerCase() &&
+        !nft.hasActiveListing // Only unlisted NFTs can be instant sold
+      )
+      .map(nft => ({
+        tokenId: String(nft.token_id),
+        name: nft.name || `#${nft.token_id}`,
+        image: nft.image_url,
+      }));
+  }, [collectionNFTs, address]);
 
   // Calculate floor price and floor listing from BOTH sources
   const { calculatedFloorPrice, floorListing, floorListingSource } = useMemo(() => {
@@ -653,6 +671,7 @@ const CollectionProfile = () => {
                 <TabsList className="bg-transparent rounded-none w-full justify-start gap-2 h-auto p-0">
                   {[
                     { value: 'items', icon: LayoutGrid, label: 'Items' },
+                    { value: 'offers', icon: Zap, label: 'Offers' },
                     { value: 'activity', icon: Activity, label: 'Activity' },
                     { value: 'analytics', icon: BarChart3, label: 'Analytics' },
                   ].map(tab => (
@@ -758,17 +777,34 @@ const CollectionProfile = () => {
                 </div>
               </div>
 
-              {/* Item Count */}
-              <p className="text-sm text-muted-foreground mb-4">
-                {filteredNFTs.length} / {collectionNFTs.length} items
-              </p>
+              {/* Main Content with Sidebar */}
+              <div className="flex gap-6">
+                {/* Instant Sell Sidebar - Only show for Lumio collections */}
+                {isLumioCollection && (
+                  <div className="hidden lg:block w-48 flex-shrink-0">
+                    <div className="sticky top-24 space-y-4">
+                      <InstantSellPanel
+                        collectionAddress={collectionAddress || ''}
+                        userNFTs={userNFTs}
+                        onViewAllOffers={() => setActiveTab('offers')}
+                      />
+                    </div>
+                  </div>
+                )}
 
-              {/* NFT Grid */}
-              {nftsLoading ? (
-                <ShimmerGrid count={8} variant="nft" columns={4} />
-              ) : filteredNFTs.length === 0 ? (
-                <div className="text-center py-12 text-muted-foreground">
-                  <Package className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                {/* NFT Grid Area */}
+                <div className="flex-1 min-w-0">
+                  {/* Item Count */}
+                  <p className="text-sm text-muted-foreground mb-4">
+                    {filteredNFTs.length} / {collectionNFTs.length} items
+                  </p>
+
+                  {/* NFT Grid */}
+                  {nftsLoading ? (
+                    <ShimmerGrid count={8} variant="nft" columns={4} />
+                  ) : filteredNFTs.length === 0 ? (
+                    <div className="text-center py-12 text-muted-foreground">
+                      <Package className="w-12 h-12 mx-auto mb-4 opacity-50" />
                   <p className="text-lg font-medium">
                     {searchQuery ? "No NFTs match your search" : 
                      filterMode === "listed" ? "No NFTs currently listed" :
@@ -840,6 +876,25 @@ const CollectionProfile = () => {
                     </div>
                   )}
                 </>
+              )}
+                </div>
+              </div>
+            </TabsContent>
+
+            {/* Offers Tab */}
+            <TabsContent value="offers" className="mt-6">
+              {collectionAddress && isLumioCollection && (
+                <CollectionOffersTab
+                  collectionAddress={collectionAddress}
+                  userNFTs={userNFTs}
+                />
+              )}
+              {!isLumioCollection && (
+                <div className="text-center py-12 text-muted-foreground">
+                  <Zap className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <p className="text-lg font-medium">Collection Offers Not Available</p>
+                  <p className="text-sm mt-2">Collection offers are only available for Lumio Factory collections</p>
+                </div>
               )}
             </TabsContent>
 
