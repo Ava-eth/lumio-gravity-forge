@@ -288,10 +288,22 @@ function LeaderboardTable({
   const pageSize = 20;
   const {
     data,
-    isLoading
+    isLoading,
+    error
   } = useMarketplaceLeaderboard(metric, 10000); // Get all users (no practical limit)
   const navigate = useNavigate();
   const config = metricConfig[metric];
+
+  // Debug logging
+  useEffect(() => {
+    console.log('[LeaderboardTable] State:', { 
+      metric, 
+      isLoading, 
+      hasData: !!data,
+      leaderboardLength: data?.leaderboard?.length || 0,
+      errorMessage: error?.message
+    });
+  }, [metric, isLoading, data, error]);
 
   // Calculate pagination
   const totalUsers = data?.leaderboard?.length || 0;
@@ -307,6 +319,13 @@ function LeaderboardTable({
   if (isLoading) {
     return <div className="space-y-3">
         {[...Array(10)].map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}
+      </div>;
+  }
+  if (error) {
+    return <div className="text-center py-12 text-muted-foreground">
+        <Trophy className="h-12 w-12 mx-auto mb-4 opacity-50" />
+        <p className="font-medium mb-2 text-red-400">Error loading leaderboard</p>
+        <p className="text-sm max-w-md mx-auto text-red-300/70">{error.message}</p>
       </div>;
   }
   if (!data?.leaderboard?.length) {
