@@ -163,12 +163,8 @@ export default function Rewards() {
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
-            Rewards Hub
-          </h1>
-          <p className="text-muted-foreground">
-            Claim your rewards, play games, and earn LP tokens
-          </p>
+          
+          
         </div>
 
         {/* Featured Reward Spotlight with Lumio Core */}
@@ -807,7 +803,11 @@ function LPMintSection() {
 }
 
 // LP History Section
-function LPHistorySection({ walletAddress }: { walletAddress: string | null }) {
+function LPHistorySection({
+  walletAddress
+}: {
+  walletAddress: string | null;
+}) {
   return <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold mb-2 flex items-center gap-3">
