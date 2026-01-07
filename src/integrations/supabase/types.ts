@@ -1310,65 +1310,6 @@ export type Database = {
           },
         ]
       }
-      mystery_box_fulfillment_queue: {
-        Row: {
-          created_at: string
-          fulfilled_at: string | null
-          fulfilled_by: string | null
-          fulfillment_notes: string | null
-          id: string
-          purchase_id: string
-          reward_id: string | null
-          reward_name: string
-          reward_type: string
-          status: string
-          transaction_hash: string | null
-          updated_at: string
-          user_wallet: string
-          value_data: Json
-        }
-        Insert: {
-          created_at?: string
-          fulfilled_at?: string | null
-          fulfilled_by?: string | null
-          fulfillment_notes?: string | null
-          id?: string
-          purchase_id: string
-          reward_id?: string | null
-          reward_name: string
-          reward_type: string
-          status?: string
-          transaction_hash?: string | null
-          updated_at?: string
-          user_wallet: string
-          value_data?: Json
-        }
-        Update: {
-          created_at?: string
-          fulfilled_at?: string | null
-          fulfilled_by?: string | null
-          fulfillment_notes?: string | null
-          id?: string
-          purchase_id?: string
-          reward_id?: string | null
-          reward_name?: string
-          reward_type?: string
-          status?: string
-          transaction_hash?: string | null
-          updated_at?: string
-          user_wallet?: string
-          value_data?: Json
-        }
-        Relationships: [
-          {
-            foreignKeyName: "mystery_box_fulfillment_queue_purchase_id_fkey"
-            columns: ["purchase_id"]
-            isOneToOne: false
-            referencedRelation: "user_mystery_boxes"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       mystery_box_items: {
         Row: {
           box_id: string
@@ -3353,15 +3294,6 @@ export type Database = {
       contract_has_metadata: {
         Args: { contract_addr: string }
         Returns: boolean
-      }
-      fulfill_mystery_box_reward: {
-        Args: {
-          p_admin_wallet: string
-          p_fulfillment_id: string
-          p_notes?: string
-          p_transaction_hash?: string
-        }
-        Returns: Json
       }
       get_active_marketplace_items: {
         Args: never
