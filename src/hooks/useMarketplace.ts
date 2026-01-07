@@ -1267,6 +1267,48 @@ export const useMarketplace = () => {
     }
   }
 
+  // Approve marketplace to transfer NFTs (ERC721 setApprovalForAll)
+  const approveForMarketplace = async (collectionAddress: string, tokenId: bigint) => {
+    try {
+      await ensureGravityChain()
+      
+      const ERC721_APPROVAL_ABI = [
+        {
+          inputs: [
+            { name: "operator", type: "address" },
+            { name: "approved", type: "bool" }
+          ],
+          name: "setApprovalForAll",
+          outputs: [],
+          stateMutability: "nonpayable",
+          type: "function",
+        },
+      ] as const
+      
+      await writeContractAsync({
+        abi: ERC721_APPROVAL_ABI,
+        address: collectionAddress as `0x${string}`,
+        functionName: 'setApprovalForAll',
+        args: [MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`, true],
+        chain: gravityChain,
+        account: address,
+      })
+      
+      toast({
+        title: "Approval Granted",
+        description: "Marketplace can now transfer your NFTs from this collection",
+      })
+    } catch (error: any) {
+      DEBUG && console.error('Approval error:', error)
+      toast({
+        title: "Approval Failed",
+        description: error.shortMessage || error.message || "Failed to approve marketplace",
+        variant: "destructive",
+      })
+      throw error
+    }
+  }
+
   return {
     listNFT,
     delistNFT,
@@ -1284,6 +1326,7 @@ export const useMarketplace = () => {
     acceptCollectionOffer,
     cancelCollectionOffer,
     configureRoyaltySplit,
+    approveForMarketplace,
     pendingWithdrawal,
     isPending,
     isConfirming,
