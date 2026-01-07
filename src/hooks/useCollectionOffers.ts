@@ -24,10 +24,10 @@ export interface CollectionOffersData {
 }
 
 interface RawCollectionOffer {
-  offerer: `0x${string}`;
-  pricePerItem: bigint;
+  collection: `0x${string}`;
+  offeror: `0x${string}`;
+  offerPrice: bigint;
   quantity: bigint;
-  remainingQuantity: bigint;
   expiryTime: bigint;
   active: boolean;
 }
@@ -53,10 +53,10 @@ export function useCollectionOffers(collectionAddress: string | undefined): Coll
   // Process offers - filter active ones and add index
   const offers: CollectionOffer[] = (rawOffers as readonly RawCollectionOffer[] || [])
     .map((offer, index) => ({
-      offerer: offer.offerer,
-      pricePerItem: offer.pricePerItem,
+      offerer: offer.offeror,
+      pricePerItem: offer.offerPrice, // Map offerPrice from contract to pricePerItem
       quantity: offer.quantity,
-      remainingQuantity: offer.remainingQuantity,
+      remainingQuantity: offer.quantity, // Contract uses quantity for remaining
       expiryTime: offer.expiryTime,
       active: offer.active,
       index,
