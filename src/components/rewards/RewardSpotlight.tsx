@@ -1,7 +1,98 @@
-import { Palette, Clock, Trophy } from 'lucide-react';
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { Palette, Clock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+
+// The Lumio Core Visual - CSS-only "Nano Banana" Art
+function LumioCoreVisual({ isHovered }: { isHovered: boolean }) {
+  return (
+    <div className="relative w-36 h-36 md:w-44 md:h-44">
+      {/* Outer Ring */}
+      <motion.div 
+        className="absolute inset-0 rounded-full border border-lumio-primary/30"
+        animate={{ rotate: 360 }}
+        transition={{ duration: isHovered ? 6 : 20, repeat: Infinity, ease: "linear" }}
+      >
+        {/* Energy arc */}
+        <div className="absolute inset-0 rounded-full border-t-2 border-r-2 border-lumio-primary/60 blur-[2px]" />
+      </motion.div>
+
+      {/* Middle Ring */}
+      <motion.div 
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-28 h-28 md:w-32 md:h-32 rounded-full border border-yellow-500/20"
+        animate={{ rotate: -360 }}
+        transition={{ duration: isHovered ? 5 : 15, repeat: Infinity, ease: "linear" }}
+      >
+        <div className="absolute inset-0 rounded-full border-b-2 border-l-2 border-yellow-500/40 blur-[1px]" />
+      </motion.div>
+
+      {/* Inner Core */}
+      <motion.div 
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-20 h-20 md:w-24 md:h-24 rounded-full flex items-center justify-center bg-gradient-to-br from-lumio-primary via-orange-600 to-yellow-500"
+        animate={{ 
+          scale: isHovered ? 1.15 : [1, 1.08, 1],
+          boxShadow: isHovered 
+            ? '0 0 60px rgba(249, 115, 22, 0.8), 0 0 100px rgba(249, 115, 22, 0.4)' 
+            : ['0 0 40px rgba(249, 115, 22, 0.5)', '0 0 60px rgba(249, 115, 22, 0.7)', '0 0 40px rgba(249, 115, 22, 0.5)']
+        }}
+        transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
+      >
+        <div className="text-white font-black text-lg md:text-xl drop-shadow-lg">LP</div>
+      </motion.div>
+    </div>
+  );
+}
+
+// Animated Floating Particle
+function FloatingParticle({ delay, x, size }: { delay: number; x: number; size: number }) {
+  return (
+    <motion.div
+      className="absolute rounded-full bg-lumio-primary/40"
+      style={{
+        width: size,
+        height: size,
+        left: `${x}%`,
+        bottom: '-10%',
+      }}
+      animate={{
+        y: [0, -400],
+        opacity: [0, 0.8, 0.8, 0],
+        scale: [0.5, 1, 1, 0.3],
+      }}
+      transition={{
+        duration: 4 + Math.random() * 2,
+        delay,
+        repeat: Infinity,
+        ease: "easeOut",
+      }}
+    />
+  );
+}
+
+// Animated Light Beam
+function LightBeam({ angle, delay }: { angle: number; delay: number }) {
+  return (
+    <motion.div
+      className="absolute top-1/2 left-1/2 w-1 h-40 origin-bottom"
+      style={{
+        background: 'linear-gradient(to top, rgba(249, 115, 22, 0.3), transparent)',
+        transform: `rotate(${angle}deg)`,
+      }}
+      animate={{
+        opacity: [0, 0.6, 0],
+        scaleY: [0.5, 1, 0.5],
+      }}
+      transition={{
+        duration: 3,
+        delay,
+        repeat: Infinity,
+        ease: "easeInOut",
+      }}
+    />
+  );
+}
+
 interface RewardSpotlightProps {
   reward: {
     id?: string;
@@ -19,6 +110,7 @@ interface RewardSpotlightProps {
   onClaim?: () => void;
   isLoading?: boolean;
 }
+
 export function RewardSpotlight({
   reward,
   onClaim,
@@ -26,77 +118,121 @@ export function RewardSpotlight({
 }: RewardSpotlightProps) {
   const gradientFrom = reward.gradient_from || '#F97316';
   const gradientTo = reward.gradient_to || '#FB923C';
-  const hasBanner = !!reward.banner_image_url;
-  return <div className="group relative overflow-hidden rounded-3xl border-2 border-lumio-primary/30 shadow-2xl shadow-lumio-primary/20 hover:shadow-lumio-primary/40 transition-all duration-500 hover:scale-[1.02]">
-      {/* Banner image or animated background */}
-      {hasBanner ? <>
-          <div className="absolute inset-0 bg-cover bg-center" style={{
-        backgroundImage: `url(${reward.banner_image_url})`
-      }} />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-background/40" />
-        </> : <>
-          <div className="absolute inset-0 bg-gradient-to-br from-lumio-primary/20 via-background to-lumio-secondary/20" />
-          <div className="absolute inset-0 opacity-30 animate-pulse" style={{
-        background: `linear-gradient(135deg, ${gradientFrom}, ${gradientTo})`
-      }} />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-transparent" />
-        </>}
+  const [isHovered, setIsHovered] = useState(false);
+
+  return (
+    <motion.div 
+      className="group relative overflow-hidden rounded-3xl border border-lumio-primary/20 shadow-2xl shadow-lumio-primary/10 hover:shadow-lumio-primary/30 transition-all duration-700"
+      onHoverStart={() => setIsHovered(true)}
+      onHoverEnd={() => setIsHovered(false)}
+      whileHover={{ scale: 1.01 }}
+    >
+      {/* Deep Black Background */}
+      <div className="absolute inset-0 bg-[#0a0a0a]" />
       
-      {/* Floating particles */}
-      <div className="absolute inset-0 overflow-hidden">
-        {[...Array(8)].map((_, i) => <div key={i} className="absolute w-2 h-2 rounded-full bg-primary/30 animate-float" style={{
-        left: `${Math.random() * 100}%`,
-        animationDelay: `${Math.random() * 2}s`,
-        animationDuration: `${Math.random() * 3 + 2}s`
-      }} />)}
+      {/* Subtle Grid Pattern */}
+      <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:50px_50px] opacity-50" />
+      
+      {/* Radial Gradient Glow from Center-Left */}
+      <motion.div 
+        className="absolute inset-0"
+        style={{
+          background: `radial-gradient(ellipse 60% 80% at 15% 50%, ${gradientFrom}15, transparent 60%)`,
+        }}
+        animate={{
+          opacity: isHovered ? 1 : 0.6,
+        }}
+        transition={{ duration: 0.5 }}
+      />
+
+      {/* Animated Light Beams */}
+      <div className="absolute top-0 left-[15%] overflow-hidden pointer-events-none opacity-40">
+        {[0, 30, -30, 60, -60].map((angle, i) => (
+          <LightBeam key={i} angle={angle} delay={i * 0.4} />
+        ))}
+      </div>
+
+      {/* Floating Particles */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        {[...Array(12)].map((_, i) => (
+          <FloatingParticle 
+            key={i} 
+            delay={i * 0.5} 
+            x={5 + Math.random() * 90}
+            size={3 + Math.random() * 4}
+          />
+        ))}
       </div>
 
       {/* Content */}
-      <div className="relative z-10 p-10">
-        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6 mb-6">
-          <div className="flex items-start gap-4">
-            <div className="relative p-5 rounded-3xl bg-gradient-to-br from-lumio-primary/30 to-lumio-secondary/30 border-2 border-lumio-primary/50 shadow-xl group-hover:scale-110 group-hover:rotate-12 transition-all duration-500">
-              <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-lumio-primary to-lumio-secondary opacity-0 group-hover:opacity-20 blur-xl transition-opacity duration-500" />
-              <Trophy className="w-10 h-10 text-lumio-primary relative z-10" />
-            </div>
-            <div>
-              <Badge className="mb-3 px-4 py-1.5 bg-gradient-to-r from-lumio-primary/20 to-lumio-secondary/20 border-2 border-lumio-primary/40 text-lumio-primary font-semibold text-sm rounded-full shadow-lg">
-                <Palette className="w-4 h-4 mr-1.5" />
-                Featured Reward
-              </Badge>
-              <h2 className="text-4xl font-extrabold text-foreground leading-tight mb-1">{reward.title}</h2>
-            </div>
-          </div>
-          
-          <div className="text-right md:text-right animate-pulse-scale">
-            <div className="inline-flex flex-col items-end p-6 rounded-2xl bg-gradient-to-br from-lumio-primary/20 to-lumio-secondary/20 border-2 border-lumio-primary/40 shadow-xl">
-              <div className="text-5xl font-black bg-gradient-to-r from-lumio-primary via-orange-400 to-lumio-secondary bg-clip-text text-transparent">
-                {reward.reward_amount}
-              </div>
-              <div className="text-base font-semibold text-muted-foreground mt-1">LP Tokens</div>
-            </div>
-          </div>
+      <div className="relative z-10 p-8 md:p-10 flex flex-col md:flex-row items-center gap-8">
+        
+        {/* Left: Lumio Core Visual */}
+        <div className="flex-shrink-0">
+          <LumioCoreVisual isHovered={isHovered} />
         </div>
 
-        <p className="text-base text-muted-foreground mb-8 leading-relaxed">
-          {reward.description}
-        </p>
+        {/* Center: Info */}
+        <div className="flex-1 text-center md:text-left space-y-4">
+          <div className="space-y-2">
+            <Badge 
+              variant="outline" 
+              className="border-lumio-primary/40 text-lumio-primary bg-lumio-primary/10 uppercase tracking-widest text-[10px] font-bold px-3 py-1"
+            >
+              <Palette className="w-3 h-3 mr-1.5" />
+              Featured Reward
+            </Badge>
+            
+            <h2 className="text-3xl md:text-4xl font-black text-white leading-tight">
+              {reward.title}
+            </h2>
+            
+            <p className="text-muted-foreground font-medium leading-relaxed max-w-lg">
+              {reward.description}
+            </p>
+          </div>
 
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Clock className="w-4 h-4" />
+          <div className="flex items-center gap-4 justify-center md:justify-start pt-2">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground bg-white/5 px-3 py-1.5 rounded-full border border-white/5">
+              <Clock className="w-3.5 h-3.5" />
               <span>Limited Time</span>
             </div>
           </div>
-          
-          
+        </div>
+
+        {/* Right: LP Amount Display */}
+        <div className="flex-shrink-0">
+          <motion.div 
+            className="relative p-6 rounded-2xl bg-[#121212] border border-lumio-primary/20 shadow-xl"
+            animate={{
+              boxShadow: isHovered 
+                ? '0 0 30px rgba(249, 115, 22, 0.2)' 
+                : '0 0 15px rgba(249, 115, 22, 0.1)'
+            }}
+          >
+            <div className="text-center">
+              <div className="text-5xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-b from-lumio-primary via-orange-500 to-yellow-500">
+                {reward.reward_amount}
+              </div>
+              <div className="text-sm font-bold text-lumio-primary/70 uppercase tracking-wider mt-1">
+                LP Tokens
+              </div>
+            </div>
+          </motion.div>
         </div>
       </div>
 
-      {/* Breathing border effect */}
-      <div className="absolute inset-0 rounded-3xl border-2 pointer-events-none animate-pulse" style={{
-      borderColor: gradientFrom
-    }} />
-    </div>;
+      {/* Bottom Accent Line */}
+      <motion.div 
+        className="absolute bottom-0 left-0 right-0 h-[2px]"
+        style={{
+          background: `linear-gradient(90deg, transparent, ${gradientFrom}, transparent)`,
+        }}
+        animate={{
+          opacity: [0.3, 0.7, 0.3],
+        }}
+        transition={{ duration: 3, repeat: Infinity }}
+      />
+    </motion.div>
+  );
 }
