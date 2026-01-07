@@ -886,6 +886,8 @@ const CollectionProfile = () => {
               {collectionAddress && isLumioCollection && (
                 <CollectionOffersTab
                   collectionAddress={collectionAddress}
+                  collectionName={collection?.collection_name || externalCollection?.collection_name}
+                  floorPrice={calculatedFloorPrice}
                   userNFTs={userNFTs}
                 />
               )}
