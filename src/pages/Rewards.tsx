@@ -21,6 +21,7 @@ import { LumioDollGame } from '@/components/rewards/LumioDollGame';
 import { RaffleSectionV2 } from '@/components/rewards/RaffleSectionV2';
 import { MysteryBoxSectionV2 } from '@/components/rewards/MysteryBoxSectionV2';
 import { RewardSpotlight } from '@/components/rewards/RewardSpotlight';
+import { LumioCore } from '@/components/rewards/LumioCore';
 import { useToast } from '@/hooks/use-toast';
 
 // Icon mapping for dynamic icons
@@ -166,6 +167,11 @@ export default function Rewards() {
           <p className="text-muted-foreground">
             Claim your rewards, play games, and earn LP tokens
           </p>
+        </div>
+
+        {/* The Lumio Core - Daily Reward (Nano Banana Art) */}
+        <div className="mb-12">
+           <LumioCore lpAmount={100} />
         </div>
 
         {/* Featured Reward Spotlight */}
