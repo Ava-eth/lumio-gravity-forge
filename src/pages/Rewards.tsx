@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Navbar } from '@/components/layout/navbar';
-import { Gift, ShoppingBag, Crown, Users, Palette, Gamepad2, Ticket, Handshake, LayoutDashboard, Star, Trophy, Medal, Zap, Heart, Shield, Gem, Package, Coins, Wallet, Award, Loader2, Clock, CheckCircle2, Lock, AlertCircle, ExternalLink, Archive } from 'lucide-react';
+import { Gift, ShoppingBag, Crown, Users, Palette, Gamepad2, Ticket, Handshake, LayoutDashboard, Star, Trophy, Medal, Zap, Heart, Shield, Gem, Package, Coins, Wallet, Award, Loader2, Clock, CheckCircle2, Lock, AlertCircle, ExternalLink, Archive, History } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -22,6 +22,7 @@ import { RaffleSectionV2 } from '@/components/rewards/RaffleSectionV2';
 import { MysteryBoxSectionV2 } from '@/components/rewards/MysteryBoxSectionV2';
 import { RewardSpotlight } from '@/components/rewards/RewardSpotlight';
 import { DailyLPClaim } from '@/components/rewards/DailyLPClaim';
+import { LPEarningsHistory } from '@/components/rewards/LPEarningsHistory';
 import { useToast } from '@/hooks/use-toast';
 
 // Icon mapping for dynamic icons
@@ -45,7 +46,8 @@ const ICON_MAP: Record<string, React.ReactNode> = {
   Package: <Package className="w-5 h-5" />,
   Coins: <Coins className="w-5 h-5" />,
   Wallet: <Wallet className="w-5 h-5" />,
-  Award: <Award className="w-5 h-5" />
+  Award: <Award className="w-5 h-5" />,
+  History: <History className="w-5 h-5" />
 };
 export default function Rewards() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -251,6 +253,9 @@ function SectionContent({
   }
   if (section.slug === 'lp-mint') {
     return <LPMintSection />;
+  }
+  if (section.slug === 'lp-history') {
+    return <LPHistorySection walletAddress={walletAddress} />;
   }
 
   // Default: render cards grid
@@ -753,6 +758,9 @@ function OverviewSection() {
           </div>
         </CardContent>
       </Card>
+
+      {/* LP Earnings History */}
+      <LPEarningsHistory walletAddress={address} />
     </div>;
 }
 
@@ -795,5 +803,24 @@ function LPMintSection() {
       </div>
 
       <LPCollectionsGrid />
+    </div>;
+}
+
+// LP History Section
+function LPHistorySection({ walletAddress }: { walletAddress: string | null }) {
+  return <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold mb-2 flex items-center gap-3">
+          <History className="w-8 h-8 text-lumio-primary" />
+          <span className="bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
+            LP History
+          </span>
+        </h1>
+        <p className="text-muted-foreground">
+          Track all your LP earnings and spending across the platform
+        </p>
+      </div>
+
+      <LPEarningsHistory walletAddress={walletAddress} maxItems={50} />
     </div>;
 }
