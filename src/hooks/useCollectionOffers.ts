@@ -52,15 +52,24 @@ export function useCollectionOffers(collectionAddress: string | undefined): Coll
 
   // Process offers - filter active ones and add index
   const offers: CollectionOffer[] = (rawOffers as readonly RawCollectionOffer[] || [])
-    .map((offer, index) => ({
-      offerer: offer.offeror,
-      pricePerItem: offer.offerPrice, // Map offerPrice from contract to pricePerItem
-      quantity: offer.quantity,
-      remainingQuantity: offer.quantity, // Contract uses quantity for remaining
-      expiryTime: offer.expiryTime,
-      active: offer.active,
-      index,
-    }))
+    .map((offer, index) => {
+      // Handle both object and array-like returns from contract
+      const offerorAddr = (offer as any).offeror || (offer as any)[1];
+      const price = (offer as any).offerPrice || (offer as any)[2];
+      const qty = (offer as any).quantity || (offer as any)[3];
+      const expiry = (offer as any).expiryTime || (offer as any)[4];
+      const isActive = (offer as any).active ?? (offer as any)[5] ?? false;
+      
+      return {
+        offerer: offerorAddr as `0x${string}`,
+        pricePerItem: BigInt(price || 0),
+        quantity: BigInt(qty || 0),
+        remainingQuantity: BigInt(qty || 0),
+        expiryTime: BigInt(expiry || 0),
+        active: Boolean(isActive),
+        index,
+      };
+    })
     .filter(offer => 
       offer.active && 
       Number(offer.expiryTime) * 1000 > Date.now() && 

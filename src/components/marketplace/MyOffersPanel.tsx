@@ -207,7 +207,7 @@ export function MyOffersPanel() {
                           className="text-sm font-mono hover:text-primary transition-colors flex items-center gap-1"
                         >
                           {offer.collection.slice(0, 6)}...{offer.collection.slice(-4)}
-                          {offer.isCollectionOffer ? ' (Collection)' : ` #${offer.tokenId.toString()}`}
+                          {offer.isCollectionOffer ? ' (Collection)' : ` #${offer.tokenId?.toString() || '?'}`}
                           <ExternalLink className="w-3 h-3" />
                         </button>
                         <Badge variant="outline" className="text-xs">
@@ -221,7 +221,7 @@ export function MyOffersPanel() {
                         {parseFloat(priceInG).toFixed(4)} G
                         {offer.isCollectionOffer && offer.quantity && (
                           <span className="text-sm font-normal text-muted-foreground ml-2">
-                            × {offer.quantity.toString()} items
+                            × {offer.quantity?.toString() || '?'} items
                           </span>
                         )}
                       </p>
@@ -292,7 +292,7 @@ export function MyOffersPanel() {
                           className="text-sm font-mono hover:text-primary transition-colors flex items-center gap-1"
                         >
                           {offer.collection.slice(0, 6)}...{offer.collection.slice(-4)}
-                          {offer.isCollectionOffer ? ' (Collection)' : ` #${offer.tokenId.toString()}`}
+                          {offer.isCollectionOffer ? ' (Collection)' : ` #${offer.tokenId?.toString() || '?'}`}
                           <ExternalLink className="w-3 h-3" />
                         </button>
                         <Badge variant="outline" className="text-xs">
@@ -306,7 +306,7 @@ export function MyOffersPanel() {
                         {parseFloat(priceInG).toFixed(4)} G
                         {offer.isCollectionOffer && offer.quantity && (
                           <span className="text-sm font-normal text-muted-foreground ml-2">
-                            × {offer.quantity.toString()} items
+                            × {offer.quantity?.toString() || '?'} items
                           </span>
                         )}
                       </p>
@@ -371,7 +371,7 @@ export function MyOffersPanel() {
                           onClick={() => navigate(`/nft/${offer.collection}/${offer.tokenId}`)}
                           className="text-sm font-mono hover:text-primary transition-colors flex items-center gap-1"
                         >
-                          {offer.collection.slice(0, 6)}...{offer.collection.slice(-4)} #{offer.tokenId.toString()}
+                          {offer.collection.slice(0, 6)}...{offer.collection.slice(-4)} #{offer.tokenId?.toString() || '?'}
                           <ExternalLink className="w-3 h-3" />
                         </button>
                         <Badge variant="outline" className="text-xs opacity-60">

@@ -457,7 +457,7 @@ export function CollectionOffersTab({
 
                       {/* Quantity */}
                       <div>
-                        <span>{offer.remainingQuantity.toString()}</span>
+                        <span>{offer.remainingQuantity?.toString() || '0'}</span>
                       </div>
 
                       {/* Total Size */}

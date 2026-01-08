@@ -194,7 +194,7 @@ export function InstantSellPanel({
             </div>
             <div className="flex items-center justify-between">
               <span>Remaining quantity</span>
-              <span className="font-medium text-foreground">{bestOffer.remainingQuantity.toString()}</span>
+              <span className="font-medium text-foreground">{bestOffer.remainingQuantity?.toString() || '0'}</span>
             </div>
             <div className="flex items-center justify-between">
               <span>Expires</span>
