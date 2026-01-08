@@ -74,8 +74,8 @@ export function CollectionOffersTab({
     const priceMap = new Map<string, AggregatedOffer>();
     
     offers.forEach(offer => {
-      const priceKey = offer.pricePerItem.toString();
-      const priceInG = Number(formatEther(offer.pricePerItem));
+      const priceKey = offer.pricePerItem?.toString() || '0';
+      const priceInG = Number(formatEther(offer.pricePerItem || BigInt(0)));
       
       if (priceMap.has(priceKey)) {
         const existing = priceMap.get(priceKey)!;
@@ -333,7 +333,7 @@ export function CollectionOffersTab({
 
                   return (
                     <div 
-                      key={agg.pricePerItem.toString()} 
+                      key={agg.pricePerItem?.toString() || idx.toString()} 
                       className={cn(
                         "grid grid-cols-5 gap-4 px-4 py-3 items-center relative group hover:bg-muted/20 transition-colors",
                         isMyOffer && "bg-lumio-primary/5"
