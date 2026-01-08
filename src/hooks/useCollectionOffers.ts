@@ -53,12 +53,19 @@ export function useCollectionOffers(collectionAddress: string | undefined): Coll
   // Process offers - filter active ones and add index
   const offers: CollectionOffer[] = (rawOffers as readonly RawCollectionOffer[] || [])
     .map((offer, index) => {
+      // Debug: log raw offer data
+      console.log('🔍 Raw offer data:', offer);
+      console.log('🔍 Offer keys:', Object.keys(offer as any));
+      
       // Handle both object and array-like returns from contract
-      const offerorAddr = (offer as any).offeror || (offer as any)[1];
-      const price = (offer as any).offerPrice || (offer as any)[2];
-      const qty = (offer as any).quantity || (offer as any)[3];
-      const expiry = (offer as any).expiryTime || (offer as any)[4];
+      // Contract struct order: collection[0], offeror[1], offerPrice[2], quantity[3], expiryTime[4], active[5]
+      const offerorAddr = (offer as any).offeror ?? (offer as any)[1];
+      const price = (offer as any).offerPrice ?? (offer as any)[2];
+      const qty = (offer as any).quantity ?? (offer as any)[3];
+      const expiry = (offer as any).expiryTime ?? (offer as any)[4];
       const isActive = (offer as any).active ?? (offer as any)[5] ?? false;
+      
+      console.log('🔍 Parsed values - price:', price?.toString(), 'qty:', qty?.toString(), 'expiry:', expiry?.toString());
       
       return {
         offerer: offerorAddr as `0x${string}`,
