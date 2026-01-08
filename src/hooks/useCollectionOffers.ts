@@ -55,13 +55,18 @@ export function useCollectionOffers(collectionAddress: string | undefined): Coll
     .map((offer, index) => {
       // Debug: log raw offer data
       console.log('🔍 Raw offer data:', offer);
-      console.log('🔍 Offer keys:', Object.keys(offer as any));
       
-      // Handle both object and array-like returns from contract
-      // Contract struct order: collection[0], offeror[1], offerPrice[2], quantity[3], expiryTime[4], active[5]
-      const offerorAddr = (offer as any).offeror ?? (offer as any)[1];
-      const price = (offer as any).offerPrice ?? (offer as any)[2];
-      const qty = (offer as any).quantity ?? (offer as any)[3];
+      // The contract returns data with these field names:
+      // - offerer: the address making the offer
+      // - quantity: the PRICE in wei (confusingly named)
+      // - remainingQuantity: how many NFTs they want to buy
+      // - expiryTime: when the offer expires
+      // - active: whether the offer is active
+      const offerorAddr = (offer as any).offerer ?? (offer as any).offeror ?? (offer as any)[1];
+      // Price is in the 'quantity' field from contract (41G in wei = 41000000000000000000)
+      const price = (offer as any).quantity ?? (offer as any).offerPrice ?? (offer as any)[2];
+      // Actual quantity is in 'remainingQuantity' field
+      const qty = (offer as any).remainingQuantity ?? (offer as any)[3] ?? 1n;
       const expiry = (offer as any).expiryTime ?? (offer as any)[4];
       const isActive = (offer as any).active ?? (offer as any)[5] ?? false;
       
@@ -70,8 +75,8 @@ export function useCollectionOffers(collectionAddress: string | undefined): Coll
       return {
         offerer: offerorAddr as `0x${string}`,
         pricePerItem: BigInt(price || 0),
-        quantity: BigInt(qty || 0),
-        remainingQuantity: BigInt(qty || 0),
+        quantity: BigInt(qty || 1),
+        remainingQuantity: BigInt(qty || 1),
         expiryTime: BigInt(expiry || 0),
         active: Boolean(isActive),
         index,
