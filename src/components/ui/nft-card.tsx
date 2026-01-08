@@ -38,6 +38,7 @@ interface NFTCardProps {
   isMarketplaceListing?: boolean;
   marketplace?: "lumio" | "openmarket";
   listId?: number;
+  marketplaceContract?: string; // V1/V2 contract address for Open Market
 }
 
 export function NFTCard({
@@ -63,6 +64,7 @@ export function NFTCard({
   isMarketplaceListing = false,
   marketplace = "lumio",
   listId,
+  marketplaceContract,
 }: NFTCardProps) {
   const displayTitle = name || title || "Untitled";
   const displayPrice = typeof price === "number" ? price.toString() : price;
@@ -107,7 +109,8 @@ export function NFTCard({
 
     if (marketplace === "openmarket" && listId != null) {
       // Buy from Open Marketplace using listId and quantity
-      openMarketplace.buyItem(BigInt(listId), 1n, parseEther(displayPrice));
+      // Pass marketplaceContract for V1/V2 detection
+      openMarketplace.buyItem(BigInt(listId), 1n, parseEther(displayPrice), marketplaceContract);
     } else if (collectionAddress && tokenId !== undefined) {
       // Buy from V2 Marketplace (handles V1/V2 detection internally)
       // Use blockchain listing price if available, otherwise convert displayPrice

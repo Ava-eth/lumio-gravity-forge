@@ -10,6 +10,7 @@ import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { InstantSellPanel } from "@/components/marketplace/InstantSellPanel";
 import { CollectionOffersTab } from "@/components/marketplace/CollectionOffersTab";
+import { OpenMarketCollectionOffers } from "@/components/marketplace/OpenMarketCollectionOffers";
 import {
   ArrowLeft,
   Users,
@@ -891,12 +892,11 @@ const CollectionProfile = () => {
                   userNFTs={userNFTs}
                 />
               )}
-              {!isLumioCollection && (
-                <div className="text-center py-12 text-muted-foreground">
-                  <Zap className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                  <p className="text-lg font-medium">Collection Offers Not Available</p>
-                  <p className="text-sm mt-2">Collection offers are only available for Lumio Factory collections</p>
-                </div>
+              {!isLumioCollection && collectionAddress && (
+                <OpenMarketCollectionOffers
+                  collectionAddress={collectionAddress}
+                  collectionName={externalCollection?.collection_name}
+                />
               )}
             </TabsContent>
 

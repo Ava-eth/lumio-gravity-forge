@@ -34,6 +34,7 @@ export function ActiveListingsSection() {
       collectionName: listing.collectionName,
       tokenName: listing.name,
       image: listing.image,
+      marketplaceContract: listing.marketplaceContract, // V1/V2 contract
     });
     setIsBuyDialogOpen(true);
   };
@@ -44,7 +45,8 @@ export function ActiveListingsSection() {
     try {
       setDelistingId(listing.listId);
       
-      await cancelListing(BigInt(listing.listId));
+      // Pass marketplace_contract for V1/V2 detection
+      await cancelListing(BigInt(listing.listId), listing.marketplaceContract);
       
       toast({
         title: "Listing Cancelled",

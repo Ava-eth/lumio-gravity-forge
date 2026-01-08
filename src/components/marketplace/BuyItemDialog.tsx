@@ -28,6 +28,7 @@ interface BuyItemDialogProps {
     collectionName?: string;
     tokenName?: string;
     image?: string;
+    marketplaceContract?: string; // V1/V2 contract
   };
 }
 
@@ -68,7 +69,7 @@ export function BuyItemDialog({ isOpen, onClose, listing }: BuyItemDialogProps) 
     try {
       setIsProcessing(true);
 
-      await buyItem(listing.listId, quantity, totalPrice);
+      await buyItem(listing.listId, quantity, totalPrice, listing.marketplaceContract);
 
       toast({
         title: "Purchase Successful! 🎉",

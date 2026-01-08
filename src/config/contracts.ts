@@ -2158,10 +2158,13 @@ export const NFT_STAKING_CONFIG = {
   ],
 } as const;
 
-// Open Market Contract Configuration
+// ============================================================
+// Open Market V1 Contract Configuration
 // Multi-standard NFT marketplace (ERC721 + ERC1155)
 // Supports listings, auctions, and offers
-export const OPEN_MARKET_CONFIG = {
+// Still operational for existing V1 listings
+// ============================================================
+export const OPEN_MARKET_V1_CONFIG = {
   address: "0x8Aa4264b11dDceb272DE50CE5792D3B299845184",
   abi: [
     // Constants
@@ -2590,6 +2593,678 @@ export const OPEN_MARKET_CONFIG = {
         { internalType: "uint256", name: "offerIndex", type: "uint256" },
       ],
       name: "acceptOffer",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    // Withdrawals
+    {
+      inputs: [],
+      name: "withdraw",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    // Admin functions
+    {
+      inputs: [{ internalType: "address", name: "newTreasury", type: "address" }],
+      name: "setTreasury",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "address", name: "collection", type: "address" }],
+      name: "verifyCollection",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
+      inputs: [
+        { internalType: "address", name: "token", type: "address" },
+        { internalType: "bool", name: "isVerified", type: "bool" },
+      ],
+      name: "setCollectionVerified",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
+      inputs: [
+        { internalType: "address", name: "collection", type: "address" },
+        { internalType: "bool", name: "blacklisted", type: "bool" },
+      ],
+      name: "setCollectionBlacklist",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
+      inputs: [
+        { internalType: "address", name: "user", type: "address" },
+        { internalType: "bool", name: "blacklisted", type: "bool" },
+      ],
+      name: "setUserBlacklist",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "pause",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "unpause",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "address", name: "newOwner", type: "address" }],
+      name: "transferOwnership",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "renounceOwnership",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
+      inputs: [
+        { internalType: "address", name: "token", type: "address" },
+        { internalType: "address", name: "to", type: "address" },
+        { internalType: "uint256", name: "amount", type: "uint256" },
+      ],
+      name: "emergencyWithdraw",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+  ],
+} as const;
+
+// ============================================================
+// Open Market V2 (Collection Offers Support)
+// Deployed on Gravity Chain - adds collection offer functionality
+// V1 remains operational at 0x8Aa4264b11dDceb272DE50CE5792D3B299845184
+// ============================================================
+export const OPEN_MARKET_V2_CONFIG = {
+  address: "0x041e455Ab27EDc47b46592dBCEF4f43415029daD",
+  abi: [
+    // ===== V1 ABI (inherited) =====
+    // Constants
+    {
+      inputs: [],
+      name: "LISTING_FEE",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "MAX_ROYALTY_BPS",
+      outputs: [{ internalType: "uint16", name: "", type: "uint16" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "MIN_LISTING_DURATION",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "AUCTION_EXTENSION",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "MIN_BID_INCREMENT_BPS",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "CANCELLATION_FEE",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    // Events
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "seller", type: "address" },
+        { indexed: true, internalType: "address", name: "token", type: "address" },
+        { indexed: true, internalType: "uint256", name: "tokenId", type: "uint256" },
+        { indexed: false, internalType: "address", name: "payToken", type: "address" },
+        { indexed: false, internalType: "uint256", name: "pricePerUnit", type: "uint256" },
+        { indexed: false, internalType: "uint256", name: "amount", type: "uint256" },
+        { indexed: false, internalType: "uint256", name: "expiresAt", type: "uint256" },
+      ],
+      name: "Listed",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "buyer", type: "address" },
+        { indexed: true, internalType: "address", name: "token", type: "address" },
+        { indexed: true, internalType: "uint256", name: "tokenId", type: "uint256" },
+        { indexed: false, internalType: "address", name: "payToken", type: "address" },
+        { indexed: false, internalType: "uint256", name: "totalPrice", type: "uint256" },
+        { indexed: false, internalType: "uint256", name: "quantity", type: "uint256" },
+      ],
+      name: "Bought",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "seller", type: "address" },
+        { indexed: true, internalType: "uint256", name: "listId", type: "uint256" },
+      ],
+      name: "Canceled",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "uint256", name: "listId", type: "uint256" },
+        { indexed: true, internalType: "uint256", name: "offerId", type: "uint256" },
+        { indexed: true, internalType: "address", name: "buyer", type: "address" },
+        { indexed: false, internalType: "uint256", name: "amount", type: "uint256" },
+        { indexed: false, internalType: "address", name: "payToken", type: "address" },
+        { indexed: false, internalType: "uint256", name: "quantity", type: "uint256" },
+      ],
+      name: "OfferCreated",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "uint256", name: "listId", type: "uint256" },
+        { indexed: true, internalType: "uint256", name: "offerId", type: "uint256" },
+        { indexed: true, internalType: "address", name: "buyer", type: "address" },
+        { indexed: false, internalType: "uint256", name: "amount", type: "uint256" },
+        { indexed: false, internalType: "uint256", name: "quantity", type: "uint256" },
+      ],
+      name: "OfferAccepted",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "uint256", name: "listId", type: "uint256" },
+        { indexed: true, internalType: "uint256", name: "offerId", type: "uint256" },
+        { indexed: false, internalType: "address", name: "buyer", type: "address" },
+      ],
+      name: "OfferCancelled",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "seller", type: "address" },
+        { indexed: true, internalType: "uint256", name: "auctionId", type: "uint256" },
+        { indexed: true, internalType: "address", name: "token", type: "address" },
+        { indexed: false, internalType: "uint256", name: "tokenId", type: "uint256" },
+        { indexed: false, internalType: "uint256", name: "minBid", type: "uint256" },
+        { indexed: false, internalType: "uint256", name: "endTime", type: "uint256" },
+        { indexed: false, internalType: "uint256", name: "amount", type: "uint256" },
+      ],
+      name: "AuctionCreated",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "uint256", name: "auctionId", type: "uint256" },
+        { indexed: true, internalType: "address", name: "bidder", type: "address" },
+        { indexed: false, internalType: "uint256", name: "bidAmount", type: "uint256" },
+      ],
+      name: "BidPlaced",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "uint256", name: "auctionId", type: "uint256" },
+        { indexed: true, internalType: "address", name: "winner", type: "address" },
+        { indexed: false, internalType: "uint256", name: "finalBid", type: "uint256" },
+      ],
+      name: "AuctionEnded",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "seller", type: "address" },
+        { indexed: true, internalType: "uint256", name: "auctionId", type: "uint256" },
+      ],
+      name: "AuctionCanceled",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "collection", type: "address" },
+      ],
+      name: "CollectionVerified",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "collection", type: "address" },
+        { indexed: false, internalType: "bool", name: "blacklisted", type: "bool" },
+      ],
+      name: "CollectionBlacklisted",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "user", type: "address" },
+        { indexed: false, internalType: "bool", name: "blacklisted", type: "bool" },
+      ],
+      name: "UserBlacklisted",
+      type: "event",
+    },
+    // V2 Collection Offer Events
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "uint256", name: "collectionOfferId", type: "uint256" },
+        { indexed: true, internalType: "address", name: "collection", type: "address" },
+        { indexed: true, internalType: "address", name: "offeror", type: "address" },
+        { indexed: false, internalType: "uint256", name: "offerPrice", type: "uint256" },
+        { indexed: false, internalType: "uint256", name: "quantity", type: "uint256" },
+        { indexed: false, internalType: "uint256", name: "expiresAt", type: "uint256" },
+      ],
+      name: "CollectionOfferMade",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "uint256", name: "collectionOfferId", type: "uint256" },
+        { indexed: true, internalType: "uint256", name: "tokenId", type: "uint256" },
+        { indexed: false, internalType: "address", name: "seller", type: "address" },
+      ],
+      name: "CollectionOfferAccepted",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "uint256", name: "collectionOfferId", type: "uint256" },
+      ],
+      name: "CollectionOfferCancelled",
+      type: "event",
+    },
+    // View functions
+    {
+      inputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      name: "listings",
+      outputs: [
+        { internalType: "address payable", name: "seller", type: "address" },
+        { internalType: "address", name: "token", type: "address" },
+        { internalType: "uint256", name: "tokenId", type: "uint256" },
+        { internalType: "address", name: "payToken", type: "address" },
+        { internalType: "uint256", name: "pricePerUnit", type: "uint256" },
+        { internalType: "uint256", name: "amount", type: "uint256" },
+        { internalType: "uint256", name: "expiresAt", type: "uint256" },
+        { internalType: "uint256", name: "createdAt", type: "uint256" },
+        { internalType: "bool", name: "isERC1155", type: "bool" },
+        { internalType: "bool", name: "isPrivate", type: "bool" },
+        { internalType: "address", name: "allowedBuyer", type: "address" },
+      ],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      name: "auctions",
+      outputs: [
+        { internalType: "address payable", name: "seller", type: "address" },
+        { internalType: "address", name: "token", type: "address" },
+        { internalType: "uint256", name: "tokenId", type: "uint256" },
+        { internalType: "address", name: "payToken", type: "address" },
+        { internalType: "uint256", name: "minBid", type: "uint256" },
+        { internalType: "uint256", name: "reservePrice", type: "uint256" },
+        { internalType: "uint256", name: "highestBid", type: "uint256" },
+        { internalType: "address", name: "highestBidder", type: "address" },
+        { internalType: "uint256", name: "endTime", type: "uint256" },
+        { internalType: "bool", name: "isERC1155", type: "bool" },
+        { internalType: "uint256", name: "amount", type: "uint256" },
+        { internalType: "bool", name: "reserveMet", type: "bool" },
+      ],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      name: "collectionOffers",
+      outputs: [
+        { internalType: "address", name: "collection", type: "address" },
+        { internalType: "address", name: "offeror", type: "address" },
+        { internalType: "uint256", name: "offerPrice", type: "uint256" },
+        { internalType: "address", name: "payToken", type: "address" },
+        { internalType: "uint256", name: "quantity", type: "uint256" },
+        { internalType: "uint256", name: "expiresAt", type: "uint256" },
+        { internalType: "bool", name: "active", type: "bool" },
+      ],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "nextListId",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "nextAuctionId",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "nextCollectionOfferId",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "address", name: "", type: "address" }],
+      name: "verifiedCollections",
+      outputs: [{ internalType: "bool", name: "", type: "bool" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "address", name: "", type: "address" }],
+      name: "blacklistedCollections",
+      outputs: [{ internalType: "bool", name: "", type: "bool" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "address", name: "", type: "address" }],
+      name: "blacklistedUsers",
+      outputs: [{ internalType: "bool", name: "", type: "bool" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "address", name: "", type: "address" }],
+      name: "pendingWithdrawals",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "totalVolume",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "totalFeesCollected",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "address", name: "", type: "address" }],
+      name: "collectionVolume",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "address", name: "", type: "address" }],
+      name: "collectionFloorPrice",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "owner",
+      outputs: [{ internalType: "address", name: "", type: "address" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "treasury",
+      outputs: [{ internalType: "address", name: "", type: "address" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    // Main functions - Listings
+    {
+      inputs: [
+        { internalType: "address", name: "token", type: "address" },
+        { internalType: "uint256", name: "tokenId", type: "uint256" },
+        { internalType: "address", name: "payToken", type: "address" },
+        { internalType: "uint256", name: "pricePerUnit", type: "uint256" },
+        { internalType: "uint256", name: "amount", type: "uint256" },
+        { internalType: "uint256", name: "expiresAt", type: "uint256" },
+      ],
+      name: "listItem",
+      outputs: [{ internalType: "uint256", name: "listId", type: "uint256" }],
+      stateMutability: "payable",
+      type: "function",
+    },
+    {
+      inputs: [
+        { internalType: "address", name: "token", type: "address" },
+        { internalType: "uint256", name: "tokenId", type: "uint256" },
+        { internalType: "address", name: "payToken", type: "address" },
+        { internalType: "uint256", name: "pricePerUnit", type: "uint256" },
+        { internalType: "uint256", name: "amount", type: "uint256" },
+        { internalType: "uint256", name: "expiresAt", type: "uint256" },
+        { internalType: "address", name: "allowedBuyer", type: "address" },
+      ],
+      name: "listItemPrivate",
+      outputs: [{ internalType: "uint256", name: "listId", type: "uint256" }],
+      stateMutability: "payable",
+      type: "function",
+    },
+    {
+      inputs: [
+        { internalType: "uint256", name: "listId", type: "uint256" },
+        { internalType: "uint256", name: "quantity", type: "uint256" },
+      ],
+      name: "buyItem",
+      outputs: [],
+      stateMutability: "payable",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "uint256", name: "listId", type: "uint256" }],
+      name: "cancelListing",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    // Auctions
+    {
+      inputs: [
+        { internalType: "address", name: "token", type: "address" },
+        { internalType: "uint256", name: "tokenId", type: "uint256" },
+        { internalType: "address", name: "payToken", type: "address" },
+        { internalType: "uint256", name: "minBid", type: "uint256" },
+        { internalType: "uint256", name: "duration", type: "uint256" },
+        { internalType: "uint256", name: "amount", type: "uint256" },
+      ],
+      name: "createAuction",
+      outputs: [{ internalType: "uint256", name: "auctionId", type: "uint256" }],
+      stateMutability: "payable",
+      type: "function",
+    },
+    {
+      inputs: [
+        { internalType: "address", name: "token", type: "address" },
+        { internalType: "uint256", name: "tokenId", type: "uint256" },
+        { internalType: "address", name: "payToken", type: "address" },
+        { internalType: "uint256", name: "minBid", type: "uint256" },
+        { internalType: "uint256", name: "reservePrice", type: "uint256" },
+        { internalType: "uint256", name: "duration", type: "uint256" },
+        { internalType: "uint256", name: "amount", type: "uint256" },
+      ],
+      name: "createAuctionWithReserve",
+      outputs: [{ internalType: "uint256", name: "auctionId", type: "uint256" }],
+      stateMutability: "payable",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "uint256", name: "auctionId", type: "uint256" }],
+      name: "placeBid",
+      outputs: [],
+      stateMutability: "payable",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "uint256", name: "auctionId", type: "uint256" }],
+      name: "endAuction",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "uint256", name: "auctionId", type: "uint256" }],
+      name: "cancelAuction",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    // Item Offers (V1)
+    {
+      inputs: [
+        { internalType: "uint256", name: "listId", type: "uint256" },
+        { internalType: "address", name: "payToken", type: "address" },
+        { internalType: "uint256", name: "offerAmount", type: "uint256" },
+        { internalType: "uint256", name: "quantity", type: "uint256" },
+        { internalType: "uint256", name: "duration", type: "uint256" },
+      ],
+      name: "makeOffer",
+      outputs: [],
+      stateMutability: "payable",
+      type: "function",
+    },
+    {
+      inputs: [
+        { internalType: "uint256", name: "listId", type: "uint256" },
+        { internalType: "uint256", name: "offerIndex", type: "uint256" },
+      ],
+      name: "acceptOffer",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    // ===== V2 COLLECTION OFFER FUNCTIONS =====
+    {
+      inputs: [
+        { internalType: "address", name: "collection", type: "address" },
+        { internalType: "uint256", name: "quantity", type: "uint256" },
+        { internalType: "uint256", name: "duration", type: "uint256" },
+      ],
+      name: "makeCollectionOffer",
+      outputs: [],
+      stateMutability: "payable",
+      type: "function",
+    },
+    {
+      inputs: [
+        { internalType: "address", name: "collection", type: "address" },
+        { internalType: "uint256", name: "tokenId", type: "uint256" },
+        { internalType: "uint256", name: "offerId", type: "uint256" },
+      ],
+      name: "acceptCollectionOffer",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "uint256", name: "offerId", type: "uint256" }],
+      name: "cancelCollectionOffer",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "address", name: "collection", type: "address" }],
+      name: "getCollectionOffers",
+      outputs: [
+        {
+          components: [
+            { internalType: "address", name: "collection", type: "address" },
+            { internalType: "address", name: "offeror", type: "address" },
+            { internalType: "uint256", name: "offerPrice", type: "uint256" },
+            { internalType: "address", name: "payToken", type: "address" },
+            { internalType: "uint256", name: "quantity", type: "uint256" },
+            { internalType: "uint256", name: "expiresAt", type: "uint256" },
+            { internalType: "bool", name: "active", type: "bool" },
+          ],
+          internalType: "struct TheOpenMarket.CollectionOffer[]",
+          name: "",
+          type: "tuple[]",
+        },
+      ],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "uint256", name: "offerId", type: "uint256" }],
+      name: "getCollectionOfferById",
+      outputs: [
+        {
+          components: [
+            { internalType: "address", name: "collection", type: "address" },
+            { internalType: "address", name: "offeror", type: "address" },
+            { internalType: "uint256", name: "offerPrice", type: "uint256" },
+            { internalType: "address", name: "payToken", type: "address" },
+            { internalType: "uint256", name: "quantity", type: "uint256" },
+            { internalType: "uint256", name: "expiresAt", type: "uint256" },
+            { internalType: "bool", name: "active", type: "bool" },
+          ],
+          internalType: "struct TheOpenMarket.CollectionOffer",
+          name: "",
+          type: "tuple",
+        },
+      ],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [
+        { internalType: "address", name: "collection", type: "address" },
+        { internalType: "uint256", name: "maxCleanup", type: "uint256" },
+      ],
+      name: "cleanupExpiredCollectionOffers",
       outputs: [],
       stateMutability: "nonpayable",
       type: "function",
@@ -3559,8 +4234,32 @@ export const MARKETPLACE_V2_CONFIG = {
 // Factory: V2 is default for NEW deployments
 // Marketplace: V2 is now default (V1 + V2 collections use V2 marketplace)
 // V2 marketplace has V1 factory added via addFactory() - supports both
+// Open Market: V2 is now default (supports collection offers)
 // ============================================================
 export const NFT_COLLECTION_FACTORY_CONFIG = NFT_COLLECTION_FACTORY_V2_CONFIG;
 export const MARKETPLACE_CONTRACT_ADDRESS = MARKETPLACE_V2_CONFIG.address;
 export const MARKETPLACE_ABI = MARKETPLACE_V2_CONFIG.abi;
+export const OPEN_MARKET_CONFIG = OPEN_MARKET_V2_CONFIG;
+export const OPEN_MARKET_ADDRESS = OPEN_MARKET_V2_CONFIG.address;
+export const OPEN_MARKET_ABI = OPEN_MARKET_V2_CONFIG.abi;
+
+// ============================================================
+// OPEN MARKET V1/V2 HELPER
+// Use this to get the correct contract config based on marketplace_contract from DB
+// ============================================================
+export const OPEN_MARKET_V1_ADDRESS = OPEN_MARKET_V1_CONFIG.address;
+export const OPEN_MARKET_V2_ADDRESS = OPEN_MARKET_V2_CONFIG.address;
+
+/**
+ * Get the correct Open Market config based on contract address
+ * Used for V1/V2 interoperability - old listings use V1, new use V2
+ */
+export function getOpenMarketConfig(marketplaceContract?: string | null) {
+  // If marketplace_contract matches V1, use V1 config
+  if (marketplaceContract?.toLowerCase() === OPEN_MARKET_V1_ADDRESS.toLowerCase()) {
+    return OPEN_MARKET_V1_CONFIG;
+  }
+  // Default to V2 (new listings, or null/undefined marketplace_contract)
+  return OPEN_MARKET_V2_CONFIG;
+}
 

@@ -29,7 +29,7 @@ export function MyOffersPanel() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: offers, isLoading, refetch } = useUserOffers(address);
-  const { cancelOffer: cancelMainOffer, cancelCollectionOffer, isPending: mainPending } = useMarketplace();
+  const { cancelOffer: cancelMainOffer, isPending: mainPending } = useMarketplace();
   const { withdraw: withdrawOpenMarket, isPending: openPending } = useOpenMarketplace();
   const [cancelingIndex, setCancelingIndex] = useState<string | null>(null);
   const [isWithdrawing, setIsWithdrawing] = useState(false);
@@ -55,12 +55,7 @@ export function MyOffersPanel() {
     const key = `${offer.marketplace}-${offer.collection}-${offer.tokenId}-${offer.offerIndex}`;
     setCancelingIndex(key);
     try {
-      if (offer.isCollectionOffer) {
-        // Cancel collection offer
-        await cancelCollectionOffer(offer.collection, BigInt(offer.offerIndex));
-      } else {
-        await cancelMainOffer(offer.collection, offer.tokenId, BigInt(offer.offerIndex));
-      }
+      await cancelMainOffer(offer.collection, offer.tokenId, BigInt(offer.offerIndex));
       // Refetch after cancel
       setTimeout(() => {
         refetch();
@@ -200,30 +195,18 @@ export function MyOffersPanel() {
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => offer.isCollectionOffer 
-                            ? navigate(`/collection/${offer.collection}`)
-                            : navigate(`/nft/${offer.collection}/${offer.tokenId}`)
-                          }
+                          onClick={() => navigate(`/nft/${offer.collection}/${offer.tokenId}`)}
                           className="text-sm font-mono hover:text-primary transition-colors flex items-center gap-1"
                         >
-                          {offer.collection.slice(0, 6)}...{offer.collection.slice(-4)}
-                          {offer.isCollectionOffer ? ' (Collection)' : ` #${offer.tokenId?.toString() || '?'}`}
+                          {offer.collection.slice(0, 6)}...{offer.collection.slice(-4)} #{offer.tokenId.toString()}
                           <ExternalLink className="w-3 h-3" />
                         </button>
                         <Badge variant="outline" className="text-xs">
                           {offer.marketplace === 'main' ? 'Main' : 'Open'}
                         </Badge>
-                        {offer.isCollectionOffer && (
-                          <Badge variant="secondary" className="text-xs">Collection Offer</Badge>
-                        )}
                       </div>
                       <p className="text-xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
                         {parseFloat(priceInG).toFixed(4)} G
-                        {offer.isCollectionOffer && offer.quantity && (
-                          <span className="text-sm font-normal text-muted-foreground ml-2">
-                            × {offer.quantity?.toString() || '?'} items
-                          </span>
-                        )}
                       </p>
                     </div>
                     <Badge variant="destructive" className="flex items-center gap-1">
@@ -285,30 +268,18 @@ export function MyOffersPanel() {
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => offer.isCollectionOffer 
-                            ? navigate(`/collection/${offer.collection}`)
-                            : navigate(`/nft/${offer.collection}/${offer.tokenId}`)
-                          }
+                          onClick={() => navigate(`/nft/${offer.collection}/${offer.tokenId}`)}
                           className="text-sm font-mono hover:text-primary transition-colors flex items-center gap-1"
                         >
-                          {offer.collection.slice(0, 6)}...{offer.collection.slice(-4)}
-                          {offer.isCollectionOffer ? ' (Collection)' : ` #${offer.tokenId?.toString() || '?'}`}
+                          {offer.collection.slice(0, 6)}...{offer.collection.slice(-4)} #{offer.tokenId.toString()}
                           <ExternalLink className="w-3 h-3" />
                         </button>
                         <Badge variant="outline" className="text-xs">
                           {offer.marketplace === 'main' ? 'Main' : 'Open'}
                         </Badge>
-                        {offer.isCollectionOffer && (
-                          <Badge variant="secondary" className="text-xs">Collection Offer</Badge>
-                        )}
                       </div>
                       <p className="text-xl font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
                         {parseFloat(priceInG).toFixed(4)} G
-                        {offer.isCollectionOffer && offer.quantity && (
-                          <span className="text-sm font-normal text-muted-foreground ml-2">
-                            × {offer.quantity?.toString() || '?'} items
-                          </span>
-                        )}
                       </p>
                     </div>
                     <Badge variant="secondary" className="flex items-center gap-1 text-xs">
@@ -371,7 +342,7 @@ export function MyOffersPanel() {
                           onClick={() => navigate(`/nft/${offer.collection}/${offer.tokenId}`)}
                           className="text-sm font-mono hover:text-primary transition-colors flex items-center gap-1"
                         >
-                          {offer.collection.slice(0, 6)}...{offer.collection.slice(-4)} #{offer.tokenId?.toString() || '?'}
+                          {offer.collection.slice(0, 6)}...{offer.collection.slice(-4)} #{offer.tokenId.toString()}
                           <ExternalLink className="w-3 h-3" />
                         </button>
                         <Badge variant="outline" className="text-xs opacity-60">

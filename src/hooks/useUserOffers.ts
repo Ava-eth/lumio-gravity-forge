@@ -24,8 +24,6 @@ export interface UserOffer {
   blockNumber?: bigint;
   marketplace: 'main' | 'open'; // Which marketplace
   listId?: bigint; // For Open Market offers
-  isCollectionOffer?: boolean; // Collection-wide offers
-  quantity?: bigint; // For collection offers
 }
 
 export function useUserOffers(walletAddress: string | undefined) {
@@ -38,72 +36,9 @@ export function useUserOffers(walletAddress: string | undefined) {
 
       DEBUG && console.log('🔍 Fetching offers for:', walletAddress);
 
-      const userOffers: UserOffer[] = [];
-      const now = BigInt(Math.floor(Date.now() / 1000));
-      const fromBlock = BigInt(0); // Could optimize with a starting block
-
-      // ======== COLLECTION-WIDE OFFERS ========
-      DEBUG && console.log('🔍 Fetching Collection Offers...');
-      
-      try {
-        // Get CollectionOfferMade events where this user is the offeror
-        const collectionOfferEvents = await publicClient.getLogs({
-          address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-          event: parseAbiItem('event CollectionOfferMade(address indexed collection, address indexed offeror, uint256 price, uint256 quantity, uint256 expiryTime)'),
-          args: { offeror: walletAddress as `0x${string}` },
-          fromBlock,
-          toBlock: 'latest',
-        });
-
-        DEBUG && console.log('📋 Found CollectionOfferMade events:', collectionOfferEvents.length);
-
-        // Get unique collections
-        const collections = new Set(
-          collectionOfferEvents.map(e => ((e.args as any).collection as string).toLowerCase())
-        );
-
-        // For each collection, fetch current offers
-        for (const collection of collections) {
-          try {
-            const offers = await (publicClient as any).readContract({
-              address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-              abi: MARKETPLACE_ABI,
-              functionName: 'getCollectionOffers',
-              args: [collection as `0x${string}`],
-            }) as any[];
-
-            // Find user's offers in this collection
-            for (let i = 0; i < offers.length; i++) {
-              const offer = offers[i];
-              if (offer.offeror?.toLowerCase() === walletAddress.toLowerCase() && offer.active) {
-                const isExpired = now > offer.expiryTime;
-                const canWithdraw = isExpired; // Can cancel expired offers
-
-                userOffers.push({
-                  collection,
-                  tokenId: BigInt(0), // Collection-wide, no specific tokenId
-                  offerIndex: i,
-                  offerPrice: offer.offerPrice,
-                  expiryTime: offer.expiryTime,
-                  active: offer.active,
-                  isExpired,
-                  canWithdraw,
-                  marketplace: 'main',
-                  isCollectionOffer: true,
-                  quantity: offer.quantity,
-                });
-              }
-            }
-          } catch (error) {
-            DEBUG && console.error(`Error fetching collection offers for ${collection}:`, error);
-          }
-        }
-      } catch (error) {
-        DEBUG && console.error('Error fetching collection offer events:', error);
-      }
-
-      // ======== INDIVIDUAL NFT OFFERS ========
       // Get OfferMade events where this user is the offerer
+      const fromBlock = BigInt(0); // Could optimize with a starting block
+      
       const offerMadeEvents = await publicClient.getLogs({
         address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
         event: parseAbiItem('event OfferMade(address indexed collection, uint256 indexed tokenId, address indexed offeror, uint256 amount, uint256 expiryTime)'),
@@ -129,6 +64,9 @@ export function useUserOffers(walletAddress: string | undefined) {
       }
 
       // For each unique NFT, fetch current offers and match with user's events
+      const userOffers: UserOffer[] = [];
+      const now = BigInt(Math.floor(Date.now() / 1000));
+
       for (const [key, events] of offersByNFT) {
         const [collection, tokenIdStr] = key.split('-');
         const tokenId = BigInt(tokenIdStr);

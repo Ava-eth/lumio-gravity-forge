@@ -1,0 +1,494 @@
+import { useReadContract, useWriteContract, useWaitForTransactionReceipt, useAccount, useConfig } from 'wagmi';
+import { useState, useCallback } from 'react';
+import { parseEther, formatEther, decodeEventLog } from 'viem';
+import { getPublicClient } from 'wagmi/actions';
+import { useQueryClient } from '@tanstack/react-query';
+import { useToast } from '@/hooks/use-toast';
+import { OPEN_MARKET_V2_CONFIG } from '@/config/contracts';
+import { gravityChain } from '@/config/wagmi';
+import { supabase } from '@/integrations/supabase/client';
+
+const DEBUG = import.meta.env.DEV && false;
+
+/**
+ * Collection Offer structure from TheOpenMarketV2 contract
+ * For external NFT collections only (not factory collections)
+ */
+export interface OpenMarketCollectionOffer {
+  offerId: number;
+  collection: `0x${string}`;
+  offeror: `0x${string}`;
+  offerPrice: bigint;
+  payToken: `0x${string}`;
+  quantity: bigint;
+  expiresAt: bigint;
+  active: boolean;
+}
+
+/**
+ * Raw tuple from contract getCollectionOffers()
+ */
+interface RawCollectionOffer {
+  collection: `0x${string}`;
+  offeror: `0x${string}`;
+  offerPrice: bigint;
+  payToken: `0x${string}`;
+  quantity: bigint;
+  expiresAt: bigint;
+  active: boolean;
+}
+
+export interface UseOpenMarketCollectionOffersResult {
+  offers: OpenMarketCollectionOffer[];
+  bestOffer: OpenMarketCollectionOffer | null;
+  isLoading: boolean;
+  refetch: () => void;
+  // Write functions
+  makeOffer: (quantity: number, durationDays: number, priceInG: number) => Promise<`0x${string}` | null>;
+  acceptOffer: (tokenId: bigint, offerId: number) => Promise<`0x${string}` | null>;
+  cancelOffer: (offerId: number) => Promise<`0x${string}` | null>;
+  isPending: boolean;
+}
+
+/**
+ * Hook for Open Market V2 Collection Offers
+ * Used for external/imported NFT collections (not Lumio Factory collections)
+ * 
+ * Features:
+ * - Make collection-wide offers on any ERC721 collection
+ * - Accept offers as an NFT owner (instant sell)
+ * - Cancel your own offers and get refunded
+ * 
+ * Contract: TheOpenMarketV2 at 0x041e455Ab27EDc47b46592dBCEF4f43415029daD
+ */
+export function useOpenMarketCollectionOffers(
+  collectionAddress: string | undefined
+): UseOpenMarketCollectionOffersResult {
+  const { toast } = useToast();
+  const { address } = useAccount();
+  const { writeContractAsync } = useWriteContract();
+  const queryClient = useQueryClient();
+  const config = useConfig();
+  const [txHash, setTxHash] = useState<`0x${string}` | undefined>();
+
+  const { isLoading: isConfirming } = useWaitForTransactionReceipt({
+    hash: txHash,
+  });
+
+  // Read all active collection offers from contract
+  const { 
+    data: rawOffers, 
+    isLoading: isLoadingOffers, 
+    refetch 
+  } = useReadContract({
+    address: OPEN_MARKET_V2_CONFIG.address as `0x${string}`,
+    abi: OPEN_MARKET_V2_CONFIG.abi,
+    functionName: 'getCollectionOffers',
+    args: collectionAddress ? [collectionAddress as `0x${string}`] : undefined,
+    chainId: gravityChain.id,
+    query: {
+      enabled: !!collectionAddress,
+      refetchInterval: 30000, // Refresh every 30 seconds
+      staleTime: 10000,
+    },
+  });
+
+  // Read next collection offer ID (for assigning IDs to new offers)
+  const { data: nextOfferId } = useReadContract({
+    address: OPEN_MARKET_V2_CONFIG.address as `0x${string}`,
+    abi: OPEN_MARKET_V2_CONFIG.abi,
+    functionName: 'nextCollectionOfferId',
+    chainId: gravityChain.id,
+    query: {
+      enabled: !!collectionAddress,
+    },
+  });
+
+  // Process raw offers into typed format
+  // Note: getCollectionOffers already filters for active & non-expired in the contract
+  const offers: OpenMarketCollectionOffer[] = ((rawOffers as readonly RawCollectionOffer[]) || [])
+    .map((offer, index) => ({
+      offerId: index, // The contract returns filtered offers, we need to track actual IDs separately
+      collection: offer.collection,
+      offeror: offer.offeror,
+      offerPrice: offer.offerPrice,
+      payToken: offer.payToken,
+      quantity: offer.quantity,
+      expiresAt: offer.expiresAt,
+      active: offer.active,
+    }))
+    .filter(offer => 
+      offer.active && 
+      Number(offer.expiresAt) * 1000 > Date.now() && 
+      Number(offer.quantity) > 0
+    )
+    .sort((a, b) => Number(b.offerPrice - a.offerPrice)); // Sort by price descending (best first)
+
+  // Best offer is the highest priced active offer
+  const bestOffer = offers.length > 0 ? offers[0] : null;
+
+  /**
+   * Make a collection-wide offer
+   * @param quantity Number of NFTs willing to buy at this price
+   * @param durationDays How long the offer should be valid
+   * @param priceInG Price per NFT in G tokens
+   */
+  const makeOffer = useCallback(async (
+    quantity: number,
+    durationDays: number,
+    priceInG: number
+  ): Promise<`0x${string}` | null> => {
+    if (!collectionAddress || !address) {
+      toast({
+        title: "Error",
+        description: "Please connect your wallet",
+        variant: "destructive",
+      });
+      return null;
+    }
+
+    try {
+      const totalValue = parseEther(String(priceInG * quantity)); // Total G to escrow
+      const durationSeconds = BigInt(durationDays * 24 * 60 * 60);
+
+      DEBUG && console.log('Making collection offer:', {
+        collection: collectionAddress,
+        quantity,
+        durationSeconds: durationSeconds.toString(),
+        totalValue: totalValue.toString(),
+        pricePerNFT: priceInG,
+      });
+
+      toast({
+        title: "Making Collection Offer",
+        description: `Offering ${priceInG} G each for ${quantity} NFT(s)`,
+      });
+
+      const hash = await writeContractAsync({
+        address: OPEN_MARKET_V2_CONFIG.address as `0x${string}`,
+        abi: OPEN_MARKET_V2_CONFIG.abi,
+        functionName: 'makeCollectionOffer',
+        args: [
+          collectionAddress as `0x${string}`,
+          BigInt(quantity),
+          durationSeconds,
+        ],
+        value: totalValue,
+        account: address,
+        chain: gravityChain,
+      });
+
+      setTxHash(hash);
+
+      // Wait for confirmation and record to database
+      const publicClient = getPublicClient(config, { chainId: gravityChain.id });
+      if (publicClient) {
+        const receipt = await publicClient.waitForTransactionReceipt({ hash });
+        
+        // Extract offerId from CollectionOfferMade event
+        let offerId: number | null = null;
+        for (const log of receipt.logs) {
+          try {
+            if (!('topics' in log) || !(log as any).topics) continue;
+            const logWithTopics = log as { data: `0x${string}`; topics: [`0x${string}`, ...`0x${string}`[]] };
+            const decoded = decodeEventLog({
+              abi: OPEN_MARKET_V2_CONFIG.abi,
+              data: logWithTopics.data,
+              topics: logWithTopics.topics,
+            }) as { eventName?: string; args?: { collectionOfferId?: bigint } };
+            
+            if (decoded.eventName === 'CollectionOfferMade' && decoded.args?.collectionOfferId !== undefined) {
+              offerId = Number(decoded.args.collectionOfferId);
+              break;
+            }
+          } catch {
+            // Not our event
+          }
+        }
+
+        // Record to database for indexing
+        // Note: Using type assertion until DB types are regenerated after migration
+        const { error: insertError } = await (supabase as any)
+          .from('collection_offers')
+          .insert({
+            offer_id: offerId,
+            collection_address: collectionAddress.toLowerCase(),
+            offeror_address: address.toLowerCase(),
+            offer_price: priceInG,
+            quantity: quantity,
+            expires_at: new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString(),
+            is_active: true,
+            marketplace: 'open_market_v2',
+            transaction_hash: hash,
+            block_number: Number(receipt.blockNumber),
+          });
+
+        if (insertError) {
+          DEBUG && console.error('Failed to record collection offer:', insertError);
+        }
+
+        // Record activity
+        const { data: userData } = await supabase
+          .from('users')
+          .select('id')
+          .eq('wallet_address', address.toLowerCase())
+          .maybeSingle();
+
+        await supabase.from('activities').insert({
+          user_id: userData?.id || null,
+          activity_type: 'collection_offer',
+          from_address: address.toLowerCase(),
+          collection_address: collectionAddress.toLowerCase(),
+          price: priceInG * quantity,
+          transaction_hash: hash,
+          marketplace: 'open_market_v2',
+        });
+      }
+
+      toast({
+        title: "Collection Offer Made!",
+        description: `Your offer for ${quantity} NFT(s) at ${priceInG} G each is now active`,
+      });
+
+      // Invalidate queries
+      queryClient.invalidateQueries({ queryKey: ['collectionOffers', collectionAddress.toLowerCase()] });
+      setTimeout(() => refetch(), 2000);
+
+      return hash;
+    } catch (error: any) {
+      DEBUG && console.error('Make collection offer error:', error);
+      toast({
+        title: "Offer Failed",
+        description: error.shortMessage || error.message || "Failed to make collection offer",
+        variant: "destructive",
+      });
+      return null;
+    }
+  }, [collectionAddress, address, writeContractAsync, config, toast, queryClient, refetch]);
+
+  /**
+   * Accept a collection offer by selling your NFT
+   * @param tokenId The token ID to sell
+   * @param offerId The collection offer ID to accept
+   */
+  const acceptOffer = useCallback(async (
+    tokenId: bigint,
+    offerId: number
+  ): Promise<`0x${string}` | null> => {
+    if (!collectionAddress || !address) {
+      toast({
+        title: "Error",
+        description: "Please connect your wallet",
+        variant: "destructive",
+      });
+      return null;
+    }
+
+    try {
+      DEBUG && console.log('Accepting collection offer:', {
+        collection: collectionAddress,
+        tokenId: tokenId.toString(),
+        offerId,
+      });
+
+      toast({
+        title: "Accepting Offer",
+        description: `Selling NFT #${tokenId} to collection offer...`,
+      });
+
+      const hash = await writeContractAsync({
+        address: OPEN_MARKET_V2_CONFIG.address as `0x${string}`,
+        abi: OPEN_MARKET_V2_CONFIG.abi,
+        functionName: 'acceptCollectionOffer',
+        args: [
+          collectionAddress as `0x${string}`,
+          tokenId,
+          BigInt(offerId),
+        ],
+        account: address,
+        chain: gravityChain,
+      });
+
+      setTxHash(hash);
+
+      // Wait for confirmation
+      const publicClient = getPublicClient(config, { chainId: gravityChain.id });
+      if (publicClient) {
+        const receipt = await publicClient.waitForTransactionReceipt({ hash });
+
+        // Update database - decrement quantity
+        // Note: Using type assertion until DB types are regenerated after migration
+        try {
+          await (supabase as any).rpc('decrement_offer_quantity', { 
+            p_offer_id: offerId, 
+            p_marketplace: 'open_market_v2' 
+          });
+        } catch (dbError) {
+          DEBUG && console.error('Failed to update offer quantity:', dbError);
+        }
+
+        // Record sale activity
+        const { data: userData } = await supabase
+          .from('users')
+          .select('id')
+          .eq('wallet_address', address.toLowerCase())
+          .maybeSingle();
+
+        // Get the offer details for price
+        const offer = offers.find(o => o.offerId === offerId);
+        const salePrice = offer ? Number(formatEther(offer.offerPrice)) : 0;
+
+        await supabase.from('activities').insert({
+          user_id: userData?.id || null,
+          activity_type: 'sale',
+          from_address: address.toLowerCase(),
+          to_address: offer?.offeror.toLowerCase(),
+          seller_address: address.toLowerCase(),
+          buyer_address: offer?.offeror.toLowerCase(),
+          collection_address: collectionAddress.toLowerCase(),
+          token_id: Number(tokenId),
+          price: salePrice,
+          transaction_hash: hash,
+          marketplace: 'open_market_v2',
+        });
+      }
+
+      toast({
+        title: "NFT Sold!",
+        description: `Successfully sold NFT #${tokenId}`,
+      });
+
+      queryClient.invalidateQueries({ queryKey: ['collectionOffers', collectionAddress.toLowerCase()] });
+      queryClient.invalidateQueries({ queryKey: ['walletNFTs'] });
+      setTimeout(() => refetch(), 2000);
+
+      return hash;
+    } catch (error: any) {
+      DEBUG && console.error('Accept collection offer error:', error);
+      toast({
+        title: "Sale Failed",
+        description: error.shortMessage || error.message || "Failed to accept collection offer",
+        variant: "destructive",
+      });
+      return null;
+    }
+  }, [collectionAddress, address, offers, writeContractAsync, config, toast, queryClient, refetch]);
+
+  /**
+   * Cancel your own collection offer and get refunded
+   * @param offerId The collection offer ID to cancel
+   */
+  const cancelOffer = useCallback(async (
+    offerId: number
+  ): Promise<`0x${string}` | null> => {
+    if (!address) {
+      toast({
+        title: "Error",
+        description: "Please connect your wallet",
+        variant: "destructive",
+      });
+      return null;
+    }
+
+    try {
+      DEBUG && console.log('Cancelling collection offer:', { offerId });
+
+      toast({
+        title: "Cancelling Offer",
+        description: "Cancelling your collection offer...",
+      });
+
+      const hash = await writeContractAsync({
+        address: OPEN_MARKET_V2_CONFIG.address as `0x${string}`,
+        abi: OPEN_MARKET_V2_CONFIG.abi,
+        functionName: 'cancelCollectionOffer',
+        args: [BigInt(offerId)],
+        account: address,
+        chain: gravityChain,
+      });
+
+      setTxHash(hash);
+
+      // Wait for confirmation
+      const publicClient = getPublicClient(config, { chainId: gravityChain.id });
+      if (publicClient) {
+        await publicClient.waitForTransactionReceipt({ hash });
+
+        // Update database
+        // Note: Using type assertion until DB types are regenerated after migration
+        try {
+          await (supabase as any)
+            .from('collection_offers')
+            .update({ 
+              is_active: false,
+              updated_at: new Date().toISOString(),
+            })
+            .eq('offer_id', offerId)
+            .eq('marketplace', 'open_market_v2');
+        } catch (dbError) {
+          DEBUG && console.error('Failed to update offer in database:', dbError);
+        }
+      }
+
+      toast({
+        title: "Offer Cancelled",
+        description: "Your offer has been cancelled and funds refunded",
+      });
+
+      if (collectionAddress) {
+        queryClient.invalidateQueries({ queryKey: ['collectionOffers', collectionAddress.toLowerCase()] });
+      }
+      setTimeout(() => refetch(), 2000);
+
+      return hash;
+    } catch (error: any) {
+      DEBUG && console.error('Cancel collection offer error:', error);
+      toast({
+        title: "Cancellation Failed",
+        description: error.shortMessage || error.message || "Failed to cancel collection offer",
+        variant: "destructive",
+      });
+      return null;
+    }
+  }, [address, collectionAddress, writeContractAsync, config, toast, queryClient, refetch]);
+
+  return {
+    offers,
+    bestOffer,
+    isLoading: isLoadingOffers,
+    refetch,
+    makeOffer,
+    acceptOffer,
+    cancelOffer,
+    isPending: isConfirming,
+  };
+}
+
+/**
+ * Hook to get a single collection offer by ID
+ */
+export function useOpenMarketCollectionOfferById(offerId: number | undefined) {
+  const { data, isLoading, refetch } = useReadContract({
+    address: OPEN_MARKET_V2_CONFIG.address as `0x${string}`,
+    abi: OPEN_MARKET_V2_CONFIG.abi,
+    functionName: 'getCollectionOfferById',
+    args: offerId !== undefined ? [BigInt(offerId)] : undefined,
+    chainId: gravityChain.id,
+    query: {
+      enabled: offerId !== undefined,
+    },
+  });
+
+  const offer: OpenMarketCollectionOffer | null = data ? {
+    offerId: offerId!,
+    collection: (data as RawCollectionOffer).collection,
+    offeror: (data as RawCollectionOffer).offeror,
+    offerPrice: (data as RawCollectionOffer).offerPrice,
+    payToken: (data as RawCollectionOffer).payToken,
+    quantity: (data as RawCollectionOffer).quantity,
+    expiresAt: (data as RawCollectionOffer).expiresAt,
+    active: (data as RawCollectionOffer).active,
+  } : null;
+
+  return { offer, isLoading, refetch };
+}

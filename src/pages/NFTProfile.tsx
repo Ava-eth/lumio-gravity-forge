@@ -176,6 +176,7 @@ export default function NFTProfile() {
         pricePerUnit: parseEther(String(externalMarketplaceListing.price)), // Convert decimal back to wei
         quantity: 1n,
         isActive: externalMarketplaceListing.is_active,
+        marketplaceContract: externalMarketplaceListing.marketplace_contract, // V1/V2 contract
       }
     : undefined;
   
@@ -476,7 +477,8 @@ export default function NFTProfile() {
     if (currentOpenMarketListing && openMarketListId !== undefined) {
       const amount = BigInt(1); // Always 1 for ERC721
       const totalPrice = BigInt(currentOpenMarketListing.pricePerUnit);
-      await openMarketplace.buyItem(openMarketListId, amount, totalPrice);
+      // Pass marketplace_contract for V1/V2 detection
+      await openMarketplace.buyItem(openMarketListId, amount, totalPrice, currentOpenMarketListing.marketplaceContract || undefined);
       return;
     }
     
@@ -935,7 +937,8 @@ export default function NFTProfile() {
                         onClick={async () => {
                           try {
                             if (currentOpenMarketListing && openMarketListId !== undefined) {
-                              await openMarketplace.cancelListing(openMarketListId);
+                              // Pass marketplace_contract for V1/V2 detection
+                              await openMarketplace.cancelListing(openMarketListId, currentOpenMarketListing.marketplaceContract || undefined);
                             } else if (isListed && collectionAddress && tokenId) {
                               await lumioMarketplace.delistNFT(collectionAddress as `0x${string}`, BigInt(tokenId));
                             }

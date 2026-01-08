@@ -74,8 +74,8 @@ export function CollectionOffersTab({
     const priceMap = new Map<string, AggregatedOffer>();
     
     offers.forEach(offer => {
-      const priceKey = offer.pricePerItem?.toString() || '0';
-      const priceInG = Number(formatEther(offer.pricePerItem || BigInt(0)));
+      const priceKey = offer.pricePerItem.toString();
+      const priceInG = Number(formatEther(offer.pricePerItem));
       
       if (priceMap.has(priceKey)) {
         const existing = priceMap.get(priceKey)!;
@@ -107,7 +107,7 @@ export function CollectionOffersTab({
   // Filter for "My Offers" tab
   const myOffers = useMemo(() => {
     if (!address) return [];
-    return offers.filter(o => o.offerer?.toLowerCase() === address.toLowerCase());
+    return offers.filter(o => o.offerer.toLowerCase() === address.toLowerCase());
   }, [offers, address]);
 
   // Get max fillable for bar width calculation
@@ -328,12 +328,12 @@ export function CollectionOffersTab({
               <div className="divide-y divide-border">
                 {aggregatedOffers.map((agg, idx) => {
                   const barWidth = (agg.fillableOffers / maxFillable) * 100;
-                  const isMyOffer = agg.offers.some(o => o.offerer?.toLowerCase() === address?.toLowerCase());
+                  const isMyOffer = agg.offers.some(o => o.offerer.toLowerCase() === address?.toLowerCase());
                   const isBest = idx === 0;
 
                   return (
                     <div 
-                      key={agg.pricePerItem?.toString() || idx.toString()} 
+                      key={agg.pricePerItem.toString()} 
                       className={cn(
                         "grid grid-cols-5 gap-4 px-4 py-3 items-center relative group hover:bg-muted/20 transition-colors",
                         isMyOffer && "bg-lumio-primary/5"
@@ -457,7 +457,7 @@ export function CollectionOffersTab({
 
                       {/* Quantity */}
                       <div>
-                        <span>{offer.remainingQuantity?.toString() || '0'}</span>
+                        <span>{offer.remainingQuantity.toString()}</span>
                       </div>
 
                       {/* Total Size */}

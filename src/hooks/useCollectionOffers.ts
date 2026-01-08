@@ -24,10 +24,10 @@ export interface CollectionOffersData {
 }
 
 interface RawCollectionOffer {
-  collection: `0x${string}`;
-  offeror: `0x${string}`;
-  offerPrice: bigint;
+  offerer: `0x${string}`;
+  pricePerItem: bigint;
   quantity: bigint;
+  remainingQuantity: bigint;
   expiryTime: bigint;
   active: boolean;
 }
@@ -52,36 +52,15 @@ export function useCollectionOffers(collectionAddress: string | undefined): Coll
 
   // Process offers - filter active ones and add index
   const offers: CollectionOffer[] = (rawOffers as readonly RawCollectionOffer[] || [])
-    .map((offer, index) => {
-      // Debug: log raw offer data
-      console.log('🔍 Raw offer data:', offer);
-      
-      // The contract returns data with these field names:
-      // - offerer: the address making the offer
-      // - quantity: the PRICE in wei (confusingly named)
-      // - remainingQuantity: how many NFTs they want to buy
-      // - expiryTime: when the offer expires
-      // - active: whether the offer is active
-      const offerorAddr = (offer as any).offerer ?? (offer as any).offeror ?? (offer as any)[1];
-      // Price is in the 'quantity' field from contract (41G in wei = 41000000000000000000)
-      const price = (offer as any).quantity ?? (offer as any).offerPrice ?? (offer as any)[2];
-      // Actual quantity is in 'remainingQuantity' field
-      const qty = (offer as any).remainingQuantity ?? (offer as any)[3] ?? 1n;
-      const expiry = (offer as any).expiryTime ?? (offer as any)[4];
-      const isActive = (offer as any).active ?? (offer as any)[5] ?? false;
-      
-      console.log('🔍 Parsed values - price:', price?.toString(), 'qty:', qty?.toString(), 'expiry:', expiry?.toString());
-      
-      return {
-        offerer: offerorAddr as `0x${string}`,
-        pricePerItem: BigInt(price || 0),
-        quantity: BigInt(qty || 1),
-        remainingQuantity: BigInt(qty || 1),
-        expiryTime: BigInt(expiry || 0),
-        active: Boolean(isActive),
-        index,
-      };
-    })
+    .map((offer, index) => ({
+      offerer: offer.offerer,
+      pricePerItem: offer.pricePerItem,
+      quantity: offer.quantity,
+      remainingQuantity: offer.remainingQuantity,
+      expiryTime: offer.expiryTime,
+      active: offer.active,
+      index,
+    }))
     .filter(offer => 
       offer.active && 
       Number(offer.expiryTime) * 1000 > Date.now() && 

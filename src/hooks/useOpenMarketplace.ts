@@ -4,7 +4,7 @@ import { parseEther, formatEther, decodeEventLog } from 'viem';
 import { getPublicClient } from 'wagmi/actions';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
-import { OPEN_MARKET_CONFIG } from '@/config/contracts';
+import { OPEN_MARKET_CONFIG, getOpenMarketConfig, OPEN_MARKET_V2_CONFIG, OPEN_MARKET_V1_ADDRESS, OPEN_MARKET_V2_ADDRESS } from '@/config/contracts';
 import { gravityChain } from '@/config/wagmi';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -157,6 +157,7 @@ export function useOpenMarketplace() {
           }
 
           // Insert into external_marketplace_items with seller_address
+          // NEW: Store marketplace_contract to track V1/V2
           const priceInG = Number(formatEther(priceInWei));
           const { error: insertError } = await supabase
             .from('external_marketplace_items')
@@ -170,6 +171,7 @@ export function useOpenMarketplace() {
               listing_type: 'fixed_price',
               listing_status: 'active',
               marketplace_name: 'open_market',
+              marketplace_contract: OPEN_MARKET_V2_CONFIG.address, // V2 for new listings
               transaction_hash: hash,
               block_number: Number(receipt.blockNumber),
               updated_at: new Date().toISOString(),
@@ -238,10 +240,14 @@ export function useOpenMarketplace() {
    * @param amount - Number of units to buy (usually 1 for ERC721)
    * @param totalPrice - Total price in wei to pay
    */
-  const buyItem = async (listId: bigint, amount: bigint, totalPrice: bigint) => {
+  const buyItem = async (listId: bigint, amount: bigint, totalPrice: bigint, marketplaceContract?: string) => {
     if (!address) {
       throw new Error('Wallet not connected');
     }
+
+    // Get correct contract config based on marketplace_contract (V1 or V2)
+    const contractConfig = getOpenMarketConfig(marketplaceContract);
+    DEBUG && console.log('Using contract for buy:', contractConfig.address, 'marketplaceContract param:', marketplaceContract);
 
     // Read listing data BEFORE purchase (to get seller, collection, tokenId)
     let sellerAddress: string | null = null;
@@ -252,8 +258,8 @@ export function useOpenMarketplace() {
       const publicClient = getPublicClient(config, { chainId: gravityChain.id });
       if (publicClient) {
         const listing = await (publicClient.readContract as any)({
-          address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-          abi: OPEN_MARKET_CONFIG.abi,
+          address: contractConfig.address as `0x${string}`,
+          abi: contractConfig.abi,
           functionName: 'listings',
           args: [listId],
         }) as any;
@@ -272,12 +278,13 @@ export function useOpenMarketplace() {
       DEBUG && console.log('Buying from Open Marketplace:', {
         listId: listId.toString(),
         amount: amount.toString(),
-        totalPrice: totalPrice.toString()
+        totalPrice: totalPrice.toString(),
+        contract: contractConfig.address
       });
 
       const hash = await writeContractAsync({
-        address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-        abi: OPEN_MARKET_CONFIG.abi,
+        address: contractConfig.address as `0x${string}`,
+        abi: contractConfig.abi,
         functionName: 'buyItem',
         args: [listId, amount],
         value: totalPrice,
@@ -683,11 +690,15 @@ export function useOpenMarketplace() {
   /**
    * Cancel your listing
    * @param listId - The listing ID
+   * @param marketplaceContract - Optional: contract address to determine V1/V2
    */
-  const cancelListing = async (listId: bigint) => {
+  const cancelListing = async (listId: bigint, marketplaceContract?: string) => {
     if (!address) {
       throw new Error('Wallet not connected');
     }
+
+    // Get correct contract config based on marketplace_contract (V1 or V2)
+    const contractConfig = getOpenMarketConfig(marketplaceContract);
 
     let collectionAddress: string | null = null;
     let tokenId: bigint | null = null;
@@ -695,7 +706,7 @@ export function useOpenMarketplace() {
     try {
       DEBUG && console.log('Canceling listing on Open Marketplace:', {
         listId: listId.toString(),
-        address: OPEN_MARKET_CONFIG.address,
+        address: contractConfig.address,
         sender: address
       });
 
@@ -705,8 +716,8 @@ export function useOpenMarketplace() {
         if (!publicClient) throw new Error('Public client not available');
 
         const listing = await (publicClient.readContract as any)({
-          address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-          abi: OPEN_MARKET_CONFIG.abi,
+          address: contractConfig.address as `0x${string}`,
+          abi: contractConfig.abi,
           functionName: 'listings',
           args: [listId],
         }) as any;
@@ -730,8 +741,8 @@ export function useOpenMarketplace() {
 
       // Execute contract cancellation
       const hash = await writeContractAsync({
-        address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-        abi: OPEN_MARKET_CONFIG.abi,
+        address: contractConfig.address as `0x${string}`,
+        abi: contractConfig.abi,
         functionName: 'cancelListing',
         args: [listId],
         account: address as `0x${string}`,

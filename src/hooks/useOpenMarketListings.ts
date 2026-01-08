@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { usePublicClient } from "wagmi";
 import { parseAbiItem } from "viem";
-import { OPEN_MARKET_CONFIG } from "@/config/contracts";
+import { OPEN_MARKET_CONFIG, OPEN_MARKET_V1_CONFIG, OPEN_MARKET_V2_CONFIG } from "@/config/contracts";
 
 const DEBUG = import.meta.env.DEV && false;
 
@@ -21,6 +21,7 @@ interface Listing {
   name?: string;
   image?: string;
   collectionName?: string;
+  marketplaceContract?: string; // V1/V2 contract address for cancel/buy
 }
 
 const LISTED_EVENT = parseAbiItem(
@@ -188,6 +189,7 @@ export function useOpenMarketListings() {
               name,
               image,
               collectionName,
+              marketplaceContract: OPEN_MARKET_CONFIG.address, // Current config (V2)
             });
           } catch (e) {
             DEBUG && console.log(`Error reading listing ${i}:`, e);
