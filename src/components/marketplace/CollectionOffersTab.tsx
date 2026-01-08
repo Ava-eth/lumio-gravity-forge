@@ -107,7 +107,7 @@ export function CollectionOffersTab({
   // Filter for "My Offers" tab
   const myOffers = useMemo(() => {
     if (!address) return [];
-    return offers.filter(o => o.offerer.toLowerCase() === address.toLowerCase());
+    return offers.filter(o => o.offerer?.toLowerCase() === address.toLowerCase());
   }, [offers, address]);
 
   // Get max fillable for bar width calculation
@@ -328,7 +328,7 @@ export function CollectionOffersTab({
               <div className="divide-y divide-border">
                 {aggregatedOffers.map((agg, idx) => {
                   const barWidth = (agg.fillableOffers / maxFillable) * 100;
-                  const isMyOffer = agg.offers.some(o => o.offerer.toLowerCase() === address?.toLowerCase());
+                  const isMyOffer = agg.offers.some(o => o.offerer?.toLowerCase() === address?.toLowerCase());
                   const isBest = idx === 0;
 
                   return (
