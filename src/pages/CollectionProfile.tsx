@@ -9,6 +9,7 @@ import { useExternalCollectionStats } from "@/hooks/useExternalMarketplaceItems"
 import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { InstantSellPanel } from "@/components/marketplace/InstantSellPanel";
+import { OpenMarketInstantSellPanel } from "@/components/marketplace/OpenMarketInstantSellPanel";
 import { CollectionOffersTab } from "@/components/marketplace/CollectionOffersTab";
 import { OpenMarketCollectionOffers } from "@/components/marketplace/OpenMarketCollectionOffers";
 import {
@@ -780,18 +781,24 @@ const CollectionProfile = () => {
 
               {/* Main Content with Sidebar */}
               <div className="flex gap-6">
-                {/* Instant Sell Sidebar - Only show for Lumio collections */}
-                {isLumioCollection && (
-                  <div className="hidden lg:block w-48 flex-shrink-0">
-                    <div className="sticky top-24 space-y-4">
+                {/* Instant Sell Sidebar - Show for both Lumio and external collections */}
+                <div className="hidden lg:block w-48 flex-shrink-0">
+                  <div className="sticky top-24 space-y-4">
+                    {isLumioCollection ? (
                       <InstantSellPanel
                         collectionAddress={collectionAddress || ''}
                         userNFTs={userNFTs}
                         onViewAllOffers={() => setActiveTab('offers')}
                       />
-                    </div>
+                    ) : (
+                      <OpenMarketInstantSellPanel
+                        collectionAddress={collectionAddress || ''}
+                        userNFTs={userNFTs}
+                        onViewAllOffers={() => setActiveTab('offers')}
+                      />
+                    )}
                   </div>
-                )}
+                </div>
 
                 {/* NFT Grid Area */}
                 <div className="flex-1 min-w-0">
