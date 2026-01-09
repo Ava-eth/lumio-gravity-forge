@@ -11,7 +11,16 @@ import { useQueryClient } from '@tanstack/react-query';
 import { usePublicClient } from 'wagmi';
 import { parseAbiItem, formatEther, type Log } from 'viem';
 import { supabase } from '@/integrations/supabase/client';
-import { OPEN_MARKET_CONFIG, MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI, MARKETPLACE_V1_CONTRACT_ADDRESS } from '@/config/contracts';
+import { 
+  OPEN_MARKET_CONFIG, 
+  OPEN_MARKET_V1_CONFIG,
+  OPEN_MARKET_V1_ADDRESS,
+  OPEN_MARKET_V2_ADDRESS,
+  getOpenMarketConfig,
+  MARKETPLACE_CONTRACT_ADDRESS, 
+  MARKETPLACE_ABI, 
+  MARKETPLACE_V1_CONTRACT_ADDRESS 
+} from '@/config/contracts';
 import { updateIndexerOwnership } from '@/services/indexer-transfer-service';
 
 // Debug mode - only enable in development when explicitly needed
@@ -165,33 +174,41 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
 
         DEBUG && console.log(`🔍 [MARKETPLACE INDEXER] Scanning blocks ${fromBlock} to ${toBlock} for marketplace events (${Number(toBlock - fromBlock) + 1} blocks)...`);
 
-        // Fetch all marketplace events in parallel (using actual TheOpenMarket event signatures)
-        const [listedLogs, soldLogs, canceledLogs, auctionCreatedLogs] = await Promise.all([
-          publicClient.getLogs({
-            address: OPEN_MARKET_CONFIG.address,
-            event: parseAbiItem('event Listed(address indexed seller, address indexed token, uint256 indexed tokenId, address payToken, uint256 pricePerUnit, uint256 amount, uint256 expiresAt)'),
-            fromBlock,
-            toBlock,
-          }),
-          publicClient.getLogs({
-            address: OPEN_MARKET_CONFIG.address,
-            event: parseAbiItem('event Bought(address indexed buyer, address indexed token, uint256 indexed tokenId, address payToken, uint256 totalPrice, uint256 quantity)'),
-            fromBlock,
-            toBlock,
-          }),
-          publicClient.getLogs({
-            address: OPEN_MARKET_CONFIG.address,
-            event: parseAbiItem('event Canceled(address indexed seller, uint256 indexed listId)'),
-            fromBlock,
-            toBlock,
-          }),
-          publicClient.getLogs({
-            address: OPEN_MARKET_CONFIG.address,
-            event: parseAbiItem('event AuctionCreated(address indexed seller, uint256 indexed auctionId, address indexed token, uint256 tokenId, uint256 minBid, uint256 endTime, uint256 amount)'),
-            fromBlock,
-            toBlock,
-          }),
+        // Fetch all marketplace events in parallel from BOTH V1 and V2 Open Market contracts
+        // (similar pattern to Main Marketplace V1/V2 handling)
+        const listedEvent = parseAbiItem('event Listed(address indexed seller, address indexed token, uint256 indexed tokenId, address payToken, uint256 pricePerUnit, uint256 amount, uint256 expiresAt)');
+        const boughtEvent = parseAbiItem('event Bought(address indexed buyer, address indexed token, uint256 indexed tokenId, address payToken, uint256 totalPrice, uint256 quantity)');
+        const canceledEvent = parseAbiItem('event Canceled(address indexed seller, uint256 indexed listId)');
+        const auctionEvent = parseAbiItem('event AuctionCreated(address indexed seller, uint256 indexed auctionId, address indexed token, uint256 tokenId, uint256 minBid, uint256 endTime, uint256 amount)');
+
+        const [
+          listedLogsV1, listedLogsV2,
+          soldLogsV1, soldLogsV2,
+          canceledLogsV1, canceledLogsV2,
+          auctionLogsV1, auctionLogsV2
+        ] = await Promise.all([
+          // V1 Events
+          publicClient.getLogs({ address: OPEN_MARKET_V1_ADDRESS as `0x${string}`, event: listedEvent, fromBlock, toBlock }),
+          // V2 Events
+          publicClient.getLogs({ address: OPEN_MARKET_V2_ADDRESS as `0x${string}`, event: listedEvent, fromBlock, toBlock }),
+          // Bought V1/V2
+          publicClient.getLogs({ address: OPEN_MARKET_V1_ADDRESS as `0x${string}`, event: boughtEvent, fromBlock, toBlock }),
+          publicClient.getLogs({ address: OPEN_MARKET_V2_ADDRESS as `0x${string}`, event: boughtEvent, fromBlock, toBlock }),
+          // Canceled V1/V2
+          publicClient.getLogs({ address: OPEN_MARKET_V1_ADDRESS as `0x${string}`, event: canceledEvent, fromBlock, toBlock }),
+          publicClient.getLogs({ address: OPEN_MARKET_V2_ADDRESS as `0x${string}`, event: canceledEvent, fromBlock, toBlock }),
+          // Auctions V1/V2
+          publicClient.getLogs({ address: OPEN_MARKET_V1_ADDRESS as `0x${string}`, event: auctionEvent, fromBlock, toBlock }),
+          publicClient.getLogs({ address: OPEN_MARKET_V2_ADDRESS as `0x${string}`, event: auctionEvent, fromBlock, toBlock }),
         ]);
+
+        // Combine V1 and V2 logs (log.address indicates which contract)
+        const listedLogs = [...listedLogsV1, ...listedLogsV2];
+        const soldLogs = [...soldLogsV1, ...soldLogsV2];
+        const canceledLogs = [...canceledLogsV1, ...canceledLogsV2];
+        const auctionCreatedLogs = [...auctionLogsV1, ...auctionLogsV2];
+
+        DEBUG && console.log(`   📊 Open Market events - V1: ${listedLogsV1.length + soldLogsV1.length} | V2: ${listedLogsV2.length + soldLogsV2.length}`);
 
         const stats = {
           listed: 0,
@@ -205,6 +222,12 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
         for (const log of listedLogs) {
           try {
             const { seller, token, tokenId, pricePerUnit, expiresAt } = log.args as any;
+            
+            // Determine which contract this event came from (V1 or V2)
+            const isV1Event = log.address.toLowerCase() === OPEN_MARKET_V1_ADDRESS.toLowerCase();
+            const marketplaceContract = isV1Event ? OPEN_MARKET_V1_ADDRESS : OPEN_MARKET_V2_ADDRESS;
+            const contractConfig = getOpenMarketConfig(marketplaceContract);
+            DEBUG && console.log(`📋 Open Market Listed (${isV1Event ? 'V1' : 'V2'}): ${token}/${tokenId} - ${formatEther(pricePerUnit)} G by ${seller}`);
             
             // Check if this event is newer than existing data
             const { data: existing } = await (supabase
@@ -228,8 +251,8 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
                 for (let idx = 0; idx < 10; idx++) {
                   try {
                     const listingId = await (publicClient.readContract as any)({
-                      address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-                      abi: OPEN_MARKET_CONFIG.abi,
+                      address: contractConfig.address as `0x${string}`,
+                      abi: contractConfig.abi,
                       functionName: 'sellerListings',
                       args: [seller, token, tokenId, BigInt(idx)],
                     }) as bigint;
@@ -251,8 +274,8 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
                   
                   try {
                     const listing = await (publicClient.readContract as any)({
-                      address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-                      abi: OPEN_MARKET_CONFIG.abi,
+                      address: contractConfig.address as `0x${string}`,
+                      abi: contractConfig.abi,
                       functionName: 'listings',
                       args: [currentListId],
                     }) as any;
@@ -284,6 +307,7 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
                 listing_status: 'active',
                 seller_address: seller.toLowerCase(),
                 marketplace_name: 'openmarket',
+                marketplace_contract: marketplaceContract.toLowerCase(), // V1 or V2 contract address
                 is_active: true,
                 list_id: listId,
                 transaction_hash: log.transactionHash,
@@ -349,6 +373,11 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
           try {
             const { seller, token, tokenId, minBid } = log.args as any;
             
+            // Determine which contract this event came from (V1 or V2)
+            const isV1Event = log.address.toLowerCase() === OPEN_MARKET_V1_ADDRESS.toLowerCase();
+            const marketplaceContract = isV1Event ? OPEN_MARKET_V1_ADDRESS : OPEN_MARKET_V2_ADDRESS;
+            DEBUG && console.log(`🔨 Open Market Auction (${isV1Event ? 'V1' : 'V2'}): ${token}/${tokenId} - ${formatEther(minBid)} G by ${seller}`);
+            
             // Check if this event is newer than existing data
             const { data: existing } = await supabase
               .from('external_marketplace_items')
@@ -369,6 +398,7 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
                 listing_status: 'active',
                 seller_address: seller.toLowerCase(),
                 marketplace_name: 'openmarket',
+                marketplace_contract: marketplaceContract.toLowerCase(), // V1 or V2 contract address
                 is_active: true,
                 transaction_hash: log.transactionHash,
                 block_number: Number(log.blockNumber),
@@ -406,7 +436,9 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
           try {
             const { buyer, token, tokenId, payToken, totalPrice, quantity } = log.args as any;
             
-            DEBUG && console.log(`💰 Processing Bought event: Token ${token}/${tokenId}, Buyer ${buyer}`);
+            // Determine which contract this event came from (V1 or V2)
+            const isV1Event = log.address.toLowerCase() === OPEN_MARKET_V1_ADDRESS.toLowerCase();
+            DEBUG && console.log(`💰 Open Market Bought (${isV1Event ? 'V1' : 'V2'}): Token ${token}/${tokenId}, Buyer ${buyer}`);
             
             // Query database to find the listing (we need seller info which isn't in the event)
             const { data: dbListing } = await (supabase
@@ -433,7 +465,7 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
             // We already have all the info from the event
             const seller_address = seller;
             
-            DEBUG && console.log(`   ✅ Processing sale: ${token}/${tokenId}, Price: ${formatEther(totalPrice)} ETH`);
+            DEBUG && console.log(`   ✅ Processing sale: ${token}/${tokenId}, Price: ${formatEther(totalPrice)} G`);
             
             // Update database
             const { error: updateError } = await (supabase
@@ -523,7 +555,11 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
           try {
             const { seller, listId } = log.args as any;
             
-            DEBUG && console.log(`🗑️ Processing Canceled event: listId=${listId}, seller=${seller}, block=${log.blockNumber}`);
+            // Determine which contract this event came from (V1 or V2)
+            const isV1Event = log.address.toLowerCase() === OPEN_MARKET_V1_ADDRESS.toLowerCase();
+            const marketplaceContract = isV1Event ? OPEN_MARKET_V1_ADDRESS : OPEN_MARKET_V2_ADDRESS;
+            const contractConfig = getOpenMarketConfig(marketplaceContract);
+            DEBUG && console.log(`🗑️ Open Market Canceled (${isV1Event ? 'V1' : 'V2'}): listId=${listId}, seller=${seller}, block=${log.blockNumber}`);
             
             // Query the contract to get the exact NFT that was canceled
             let canceledCollection: string | null = null;
@@ -531,8 +567,8 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
             
             try {
               const listingData = await (publicClient.readContract as any)({
-                address: OPEN_MARKET_CONFIG.address,
-                abi: OPEN_MARKET_CONFIG.abi,
+                address: contractConfig.address,
+                abi: contractConfig.abi,
                 functionName: 'listings',
                 args: [listId],
               });
