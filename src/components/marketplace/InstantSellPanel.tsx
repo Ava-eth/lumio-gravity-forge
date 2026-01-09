@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useCollectionOffers, CollectionOffer } from '@/hooks/useCollectionOffers';
+import { useCollectionOffers } from '@/hooks/useCollectionOffers';
 import { useToast } from '@/hooks/use-toast';
 import { formatEther } from 'viem';
 import { Zap, Eye, ChevronRight, Wallet, AlertCircle } from 'lucide-react';
