@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { useAccount, useReadContract } from 'wagmi';
+import { useAccount, useReadContract, useWriteContract } from 'wagmi';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCollectionOffers, CollectionOffer } from '@/hooks/useCollectionOffers';
-import { useMarketplace } from '@/hooks/useMarketplace';
 import { useToast } from '@/hooks/use-toast';
 import { formatEther } from 'viem';
 import { Zap, Eye, ChevronRight, Wallet, AlertCircle } from 'lucide-react';
@@ -14,6 +13,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { formatGAmount, useGTokenPrice } from '@/hooks/useGTokenPrice';
 import { MARKETPLACE_CONTRACT_ADDRESS } from '@/config/contracts';
+import { gravityChain } from '@/config/wagmi';
 
 interface UserNFT {
   tokenId: string;
@@ -28,7 +28,7 @@ interface InstantSellPanelProps {
   className?: string;
 }
 
-// ABI for checking approval
+// ABI for checking approval and approving
 const ERC721_ABI = [
   {
     inputs: [{ name: "tokenId", type: "uint256" }],
@@ -47,6 +47,16 @@ const ERC721_ABI = [
     stateMutability: "view",
     type: "function",
   },
+  {
+    inputs: [
+      { name: "to", type: "address" },
+      { name: "tokenId", type: "uint256" }
+    ],
+    name: "approve",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
 ] as const;
 
 export function InstantSellPanel({ 
@@ -59,7 +69,7 @@ export function InstantSellPanel({
   const { toast } = useToast();
   const { usdPrice } = useGTokenPrice();
   const { bestOffer, offers, isLoading, acceptOffer } = useCollectionOffers(collectionAddress);
-  const { approveForMarketplace } = useMarketplace();
+  const { writeContractAsync } = useWriteContract();
   
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedNFT, setSelectedNFT] = useState<string>('');
@@ -88,13 +98,27 @@ export function InstantSellPanel({
 
     setIsSelling(true);
     try {
-      // Check and handle approval
+      // Check and handle approval - approve the specific token
       if (!isApproved) {
         toast({
-          title: "Approving NFT",
-          description: "Please approve the marketplace to sell your NFT",
+          title: "Step 1/2: Approving NFT",
+          description: "Please approve the marketplace to transfer your NFT...",
         });
-        await approveForMarketplace(collectionAddress, BigInt(selectedNFT));
+        await writeContractAsync({
+          address: collectionAddress as `0x${string}`,
+          abi: ERC721_ABI,
+          functionName: 'approve',
+          args: [MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`, BigInt(selectedNFT)],
+          account: address as `0x${string}`,
+          chain: gravityChain,
+        });
+        // Wait for approval to be confirmed
+        await new Promise(resolve => setTimeout(resolve, 3000));
+        
+        toast({
+          title: "Step 2/2: Accepting Offer",
+          description: "Now selling your NFT...",
+        });
       }
 
       // Accept the collection offer

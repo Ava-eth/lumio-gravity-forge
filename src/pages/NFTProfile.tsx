@@ -40,6 +40,7 @@ import { useExternalNFTMarketplaceListing } from "@/hooks/useExternalMarketplace
 import { extractRarityData } from "@/lib/rarity-utils";
 import { useIndexerNFT } from "@/hooks/useIndexerNFT";
 import { useCollectionOffers } from "@/hooks/useCollectionOffers";
+import { useOpenMarketCollectionOffers } from "@/hooks/useOpenMarketCollectionOffers";
 
 const DEBUG = import.meta.env.DEV && false;
 
@@ -647,10 +648,28 @@ export default function NFTProfile() {
 
   const isOwner = address?.toLowerCase() === actualOwner?.toLowerCase();
   
-  // Collection offers for instant sell (only for Lumio collections)
-  const { bestOffer, acceptOffer, isLoading: offersLoading } = useCollectionOffers(
+  // Collection offers for instant sell
+  // Lumio collections use Marketplace V2, external collections use Open Market V2
+  const { 
+    bestOffer: lumioBestOffer, 
+    acceptOffer: lumioAcceptOffer, 
+    isLoading: lumioOffersLoading 
+  } = useCollectionOffers(
     isLumioCollection ? collectionAddress : undefined
   );
+  
+  const { 
+    bestOffer: openMarketBestOffer, 
+    acceptOffer: openMarketAcceptOffer, 
+    isLoading: openMarketOffersLoading 
+  } = useOpenMarketCollectionOffers(
+    !isLumioCollection && !isCheckingCollection ? collectionAddress : undefined
+  );
+  
+  // Use the appropriate best offer based on collection type
+  const bestOffer = isLumioCollection ? lumioBestOffer : openMarketBestOffer;
+  const offersLoading = isLumioCollection ? lumioOffersLoading : openMarketOffersLoading;
+  
   const [isInstantSellOpen, setIsInstantSellOpen] = useState(false);
   const [isInstantSelling, setIsInstantSelling] = useState(false);
   
@@ -881,8 +900,8 @@ export default function NFTProfile() {
                         <DollarSign className="w-5 h-5 mr-2" />
                         List for sale
                       </Button>
-                      {/* Instant Sell Button - Only show when collection offers exist */}
-                      {isLumioCollection && bestOffer ? (
+                      {/* Instant Sell Button - Show when collection offers exist (both Lumio and external) */}
+                      {bestOffer ? (
                         <Button 
                           variant="outline" 
                           size="lg" 
@@ -1295,18 +1314,26 @@ export default function NFTProfile() {
 
           {bestOffer && (
             <div className="space-y-4 py-4">
-              {/* Price Display */}
+              {/* Price Display - Handle both Lumio and Open Market offer formats */}
               <div className="p-4 bg-lumio-primary/10 rounded-lg border border-lumio-primary/20">
                 <div className="text-sm text-muted-foreground mb-1">You will receive</div>
                 <div className="flex items-baseline gap-2">
                   <span className="text-3xl font-bold text-lumio-primary">
-                    {Number(formatEther(bestOffer.pricePerItem)).toFixed(4)}
+                    {Number(formatEther(
+                      isLumioCollection 
+                        ? (bestOffer as any).pricePerItem 
+                        : (bestOffer as any).offerPrice
+                    )).toFixed(4)}
                   </span>
                   <span className="text-lg">G</span>
                 </div>
                 {gTokenUsdPrice && (
                   <div className="text-sm text-muted-foreground mt-1">
-                    ≈ ${(Number(formatEther(bestOffer.pricePerItem)) * gTokenUsdPrice).toFixed(2)} USD
+                    ≈ ${(Number(formatEther(
+                      isLumioCollection 
+                        ? (bestOffer as any).pricePerItem 
+                        : (bestOffer as any).offerPrice
+                    )) * gTokenUsdPrice).toFixed(2)} USD
                   </div>
                 )}
               </div>
@@ -1349,13 +1376,50 @@ export default function NFTProfile() {
                 if (!bestOffer || !tokenId) return;
                 setIsInstantSelling(true);
                 try {
-                  // First approve if needed
-                  await lumioMarketplace.approveForMarketplace(collectionAddress || '', BigInt(tokenId));
-                  // Then accept the offer
-                  await acceptOffer(BigInt(tokenId), BigInt(bestOffer.index));
+                  // Determine which marketplace to use based on collection type
+                  const offerPrice = isLumioCollection 
+                    ? (bestOffer as any).pricePerItem 
+                    : (bestOffer as any).offerPrice;
+                  
+                  // Step 1: Approve the NFT for the appropriate marketplace
+                  const marketplaceAddress = isLumioCollection 
+                    ? MARKETPLACE_CONTRACT_ADDRESS 
+                    : OPEN_MARKET_CONFIG.address;
+                    
+                  toast({
+                    title: "Step 1/2: Approving NFT",
+                    description: "Please approve the marketplace to transfer your NFT...",
+                  });
+                  
+                  await writeContractAsync({
+                    address: collectionAddress as `0x${string}`,
+                    abi: ERC721_APPROVE_ABI,
+                    functionName: "approve",
+                    args: [marketplaceAddress as `0x${string}`, BigInt(tokenId)],
+                    account: address as `0x${string}`,
+                    chain: gravityChain,
+                  });
+                  
+                  // Wait for approval to be confirmed
+                  await new Promise(resolve => setTimeout(resolve, 3000));
+                  
+                  toast({
+                    title: "Step 2/2: Accepting Offer",
+                    description: "Now selling your NFT...",
+                  });
+                  
+                  // Step 2: Accept the offer
+                  if (isLumioCollection) {
+                    // Lumio collection - use Marketplace V2
+                    await lumioAcceptOffer(BigInt(tokenId), BigInt((bestOffer as any).index));
+                  } else {
+                    // External collection - use Open Market V2
+                    await openMarketAcceptOffer(BigInt(tokenId), (bestOffer as any).offerId);
+                  }
+                  
                   toast({
                     title: "🎉 NFT Sold!",
-                    description: `Successfully sold for ${Number(formatEther(bestOffer.pricePerItem)).toFixed(4)} G`,
+                    description: `Successfully sold for ${Number(formatEther(offerPrice)).toFixed(4)} G`,
                   });
                   setIsInstantSellOpen(false);
                   // Refresh page after sale
