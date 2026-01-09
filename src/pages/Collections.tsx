@@ -136,7 +136,16 @@ const Collections = () => {
 
     // Sort collections
     filtered = [...filtered].sort((a, b) => {
-      // PRIORITY FIRST: Official (1000+) > Featured (100-999) > Community (0-99)
+      // ACTIVITY TIER: Collections with floor price AND owners > 5 appear first
+      const aIsActive = (a.floor_price || 0) > 0 && (a.unique_holders || 0) > 5;
+      const bIsActive = (b.floor_price || 0) > 0 && (b.unique_holders || 0) > 5;
+      
+      // Active collections always come before inactive ones
+      if (aIsActive !== bIsActive) {
+        return aIsActive ? -1 : 1;
+      }
+      
+      // PRIORITY SECOND: Official (1000+) > Featured (100-999) > Community (0-99)
       // Get priority values from the priority map
       const aPriority = priorityMap.get(a.collection_address.toLowerCase()) || 0;
       const bPriority = priorityMap.get(b.collection_address.toLowerCase()) || 0;
