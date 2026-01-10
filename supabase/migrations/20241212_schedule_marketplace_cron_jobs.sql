@@ -1,6 +1,8 @@
 -- Migration: Schedule marketplace event indexing and cleanup cron jobs
 -- Date: 2024-12-12
 -- Purpose: Set up scheduled runs for index-marketplace-events and cleanup-stale-listings
+-- NOTE: API keys are read from Supabase Vault or configured via Dashboard. 
+--       Placeholder shown below - replace with actual key when applying.
 
 -- Enable required extensions
 create extension if not exists pg_cron;
@@ -18,7 +20,7 @@ select cron.schedule(
     url := 'https://qgpfqigfgnlexepgkncd.supabase.co/functions/v1/index-marketplace-events',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
-      'Authorization', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFncGZxaWdmZ25sZXhlcGdrbmNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg1ODA0MjUsImV4cCI6MjA3NDE1NjQyNX0.X7njaPdVz9np7IB-aoFBaZtnUWHYga_j1hmzqyZmV7E'
+      'Authorization', 'Bearer <SUPABASE_ANON_KEY>'
     ),
     body := '{}'::jsonb
   );
@@ -37,7 +39,7 @@ select cron.schedule(
     url := 'https://qgpfqigfgnlexepgkncd.supabase.co/functions/v1/cleanup-stale-listings',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
-      'Authorization', 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFncGZxaWdmZ25sZXhlcGdrbmNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg1ODA0MjUsImV4cCI6MjA3NDE1NjQyNX0.X7njaPdVz9np7IB-aoFBaZtnUWHYga_j1hmzqyZmV7E'
+      'Authorization', 'Bearer <SUPABASE_ANON_KEY>'
     ),
     body := '{}'::jsonb
   );

@@ -93,15 +93,15 @@ serve(async (req) => {
 
         const floorPrice = floorData || 0;
 
-        // Get unique holders count
+        // Get unique holders count from nft_metadata (PRIMARY NFT table)
         const { data: holdersData } = await supabaseClient
-          .from("nfts")
+          .from("nft_metadata")
           .select("owner_address")
-          .eq("collection_address", address)
-          .neq("owner_address", null);
+          .eq("collection_address", address.toLowerCase())
+          .not("owner_address", "is", null);
 
         const uniqueHolders = new Set(
-          holdersData?.map((h) => h.owner_address.toLowerCase())
+          holdersData?.map((h) => h.owner_address?.toLowerCase()).filter(Boolean)
         ).size;
 
         // Get listed count

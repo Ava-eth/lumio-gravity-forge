@@ -523,38 +523,6 @@ export default function Profile() {
     }
     return metadata as NFTMetadata;
   };
-  const fetchMetadataFromDBFallback = async (
-    collectionAddress: string,
-    tokenId: bigint | number | string,
-  ): Promise<NFTMetadata | null> => {
-    try {
-      const numericTokenId = typeof tokenId === "bigint" ? Number(tokenId) : Number(tokenId);
-      const { data: dbNft, error } = await supabase
-        .from("nfts")
-        .select("name, description, image_url, metadata_uri, attributes")
-        .eq("contract_address", String(collectionAddress).toLowerCase())
-        .eq("token_id", numericTokenId)
-        .maybeSingle();
-      if (error) {
-        DEBUG && console.error("DB metadata fallback error:", error);
-        return null;
-      }
-      if (dbNft) {
-        return {
-          name: dbNft.name || null,
-          description: dbNft.description || null,
-          image: dbNft.image_url || null,
-          image_url: dbNft.image_url || null,
-          metadata_uri: dbNft.metadata_uri || null,
-          attributes: dbNft.attributes || null,
-        } as NFTMetadata;
-      }
-      return null;
-    } catch (err) {
-      DEBUG && console.error("DB fallback failed:", err);
-      return null;
-    }
-  };
   const resolveTokenURIToMetadata = async (
     rawTokenURI: string | null | undefined,
     collectionAddress?: string,
@@ -626,11 +594,7 @@ export default function Profile() {
     return null;
   };
   const fetchMetadataForListing = async (collectionAddress: string, tokenId: bigint | number | string) => {
-    // DB fallback first
-    const db = await fetchMetadataFromDBFallback(collectionAddress, tokenId);
-    if (db) return db;
-
-    // On-chain fallback
+    // On-chain metadata fetch
     if (!publicClient) return null;
     try {
       const tokenIdBig = typeof tokenId === "bigint" ? tokenId : BigInt(Number(tokenId));
@@ -807,52 +771,13 @@ export default function Profile() {
   };
 
   // -------------------------
-  // NFTs and Activity Queries
+  // Activity Queries
   // -------------------------
-  const {
-    data: nfts = [],
-    isLoading: isLoadingNFTs,
-    refetch: refetchNFTs,
-  } = useQuery({
-    queryKey: ["userNFTs", targetAddress],
-    queryFn: async () => {
-      if (!targetAddress || !profileUser?.id) return [];
-      const { data, error } = await supabase
-        .from("nfts")
-        .select("*")
-        .eq("owner_id", profileUser.id)
-        .order("created_at", {
-          ascending: false,
-        });
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!targetAddress && !!profileUser?.id,
-  });
-  useEffect(() => {
-    if (!profileUser?.id) return;
-    const channel = supabase
-      .channel("nfts-changes")
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "nfts",
-          filter: `owner_id=eq.${profileUser.id}`,
-        },
-        () => refetchNFTs(),
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [profileUser?.id, refetchNFTs]);
 
   // Update loading state when any data source is loading
   useEffect(() => {
-    setLoading(isLoadingProfile || isLoadingNFTs || isLoadingEnrichedFast);
-  }, [isLoadingProfile, isLoadingNFTs, isLoadingEnrichedFast]);
+    setLoading(isLoadingProfile || isLoadingEnrichedFast);
+  }, [isLoadingProfile, isLoadingEnrichedFast]);
   const {
     data: activities = [],
     isLoading: isLoadingActivity,

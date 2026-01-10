@@ -1,8 +1,20 @@
 import { createClient } from '@supabase/supabase-js';
+import { readFileSync } from 'fs';
+
+// Load environment variables from .env file
+const envContent = readFileSync('.env', 'utf8');
+const envVars = Object.fromEntries(
+  envContent.split('\n')
+    .filter(line => line && !line.startsWith('#'))
+    .map(line => {
+      const [key, ...valueParts] = line.split('=');
+      return [key, valueParts.join('=').replace(/^"|"$/g, '')];
+    })
+);
 
 const supabase = createClient(
-  'https://qgpfqigfgnlexepgkncd.supabase.co',
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFncGZxaWdmZ25sZXhlcGdrbmNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg1ODA0MjUsImV4cCI6MjA3NDE1NjQyNX0.X7njaPdVz9np7IB-aoFBaZtnUWHYga_j1hmzqyZmV7E'
+  envVars.VITE_SUPABASE_URL,
+  envVars.VITE_SUPABASE_PUBLISHABLE_KEY
 );
 
 const wallet = '0xb38d03ec41c4381aa8df782903901ef1146dada7';

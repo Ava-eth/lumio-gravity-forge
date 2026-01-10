@@ -573,16 +573,6 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
           variant: "default"
         });
       }
-
-      // Optionally update DB records for convenience (not required for on-chain resolution)
-      try {
-        const exampleUri = `${folderUrl}/1.json`;
-        await supabase.from("nfts").update({ metadata_uri: exampleUri, updated_at: new Date().toISOString() }).match({
-          contract_address: contractAddress.toLowerCase(),
-        });
-      } catch (dbErr) {
-        console.warn("DB update after metadata upload failed:", dbErr);
-      }
     } catch (err: any) {
       console.error("Metadata upload failed:", err);
       toast({ title: "Upload failed", description: err?.message || "Failed to upload metadata to IPFS", variant: "destructive" });
