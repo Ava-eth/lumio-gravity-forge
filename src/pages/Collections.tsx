@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo } from "react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { useMarketplaceCollections } from "@/hooks/useMarketplaceCollections";
-import { useCollectionPriceChanges } from "@/hooks/useCollectionPriceChanges";
+// Price changes now come from marketplace_collections.volume_change_24h/7d
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
@@ -60,7 +60,7 @@ const Collections = () => {
     limit: 100,
   });
   
-  const { data: priceChangesMap } = useCollectionPriceChanges();
+  // Price changes are now pre-computed in marketplace_collections table
 
   // Load watchlist from localStorage
   useEffect(() => {
@@ -310,25 +310,21 @@ const Collections = () => {
                   ) : filteredCollections.length > 0 ? (
                     <div className="divide-y divide-border">
                       {filteredCollections.map((collection) => {
-                        const collectionPriceData = priceChangesMap?.get(collection.collection_address.toLowerCase());
-                        
-                        // Get price change based on selected time period
-                        let priceChange = 0;
-                        if (collectionPriceData) {
-                          switch (timePeriod) {
-                            case "1h":
-                              priceChange = collectionPriceData.price_change_1h || 0;
-                              break;
-                            case "24h":
-                              priceChange = collectionPriceData.price_change_24h || 0;
-                              break;
-                            case "7d":
-                              priceChange = collectionPriceData.price_change_7d || 0;
-                              break;
-                          }
+                        // Use pre-computed volume change from marketplace_collections
+                        let volumeChange = 0;
+                        switch (timePeriod) {
+                          case "1h":
+                            volumeChange = 0; // 1h change not yet computed
+                            break;
+                          case "24h":
+                            volumeChange = (collection as any).volume_change_24h || 0;
+                            break;
+                          case "7d":
+                            volumeChange = (collection as any).volume_change_7d || 0;
+                            break;
                         }
                         
-                        const isPositive = priceChange > 0;
+                        const isPositive = volumeChange > 0;
                         const isWatchlisted = watchlist.has(collection.collection_address);
 
                         return (
@@ -395,14 +391,14 @@ const Collections = () => {
                                 : "—"}
                             </div>
 
-                            {/* Price Change */}
+                            {/* Volume Change */}
                             <div
                               className={cn(
                                 "text-center font-medium",
-                                priceChange === 0 ? "text-muted-foreground" : isPositive ? "text-green-500" : "text-red-500"
+                                volumeChange === 0 ? "text-muted-foreground" : isPositive ? "text-green-500" : "text-red-500"
                               )}
                             >
-                              {priceChange === 0 ? "—" : `${isPositive ? "+" : ""}${priceChange.toFixed(1)}%`}
+                              {volumeChange === 0 ? "—" : `${isPositive ? "+" : ""}${volumeChange.toFixed(1)}%`}
                             </div>
 
                             {/* Volume */}
