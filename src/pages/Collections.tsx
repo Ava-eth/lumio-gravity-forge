@@ -6,7 +6,7 @@ import { useCollectionPriceChanges } from "@/hooks/useCollectionPriceChanges";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
-import { Star, Trophy, Flame, ChevronUp, ChevronDown, X, LayoutGrid, List } from "lucide-react";
+import { Star, Trophy, Flame, ChevronUp, X, LayoutGrid, List } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { formatGAmount } from "@/hooks/useGTokenPrice";
@@ -39,8 +39,8 @@ const TABS = [
   { label: "Watchlist", icon: Star, value: "watchlist" },
 ];
 
-type SortField = "floor_price" | "change" | "volume" | "sales" | "owners";
-type SortDirection = "asc" | "desc";
+// Sorting is now handled entirely in the database via get_sorted_marketplace_collections RPC
+// Collections are sorted by: 1) has_activity (priority) 2) collection_page_priority 3) volume_24h
 
 const Collections = () => {
   const navigate = useNavigate();
@@ -50,23 +50,11 @@ const Collections = () => {
   const [activeTab, setActiveTab] = useState<string>("top");
   const [timePeriod, setTimePeriod] = useState<string>("24h");
   const [viewMode, setViewMode] = useState<"table" | "grid">("table");
-  const [sortField, setSortField] = useState<SortField>("volume");
-  const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
   const [watchlist, setWatchlist] = useState<Set<string>>(new Set());
 
-  // Map sort field to database column
-  const dbSortField = useMemo(() => {
-    if (sortField === "volume") {
-      return timePeriod === "1h" ? "volume_1h" : timePeriod === "7d" ? "volume_7d" : "volume_24h";
-    }
-    if (sortField === "owners") return "total_holders";
-    return sortField;
-  }, [sortField, timePeriod]);
-
-  // Fetch collections with database-level sorting (MUCH faster!)
+  // Fetch collections - sorting is handled entirely in the database
+  // Database sorts by: 1) has_activity (priority) 2) collection_page_priority 3) volume_24h
   const { data: allCollections, isLoading: collectionsLoading } = useMarketplaceCollections({
-    sortField: dbSortField as any,
-    sortDirection,
     filterCategory: selectedCategories.length === 1 ? selectedCategories[0] : null,
     filterVerified: null,
     limit: 100,
@@ -114,15 +102,7 @@ const Collections = () => {
     setSelectedCategories((prev) => prev.filter((c) => c !== category));
   };
 
-  // Handle sort
-  const handleSort = (field: SortField) => {
-    if (sortField === field) {
-      setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
-    } else {
-      setSortField(field);
-      setSortDirection("desc");
-    }
-  };
+  // Sorting is now handled entirely in the database - no client-side sort handlers needed
 
   // Filter and sort collections (lightweight filtering only, sorting done on DB)
   const filteredCollections = useMemo(() => {
@@ -150,14 +130,7 @@ const Collections = () => {
     window.scrollTo(0, 0);
   }, []);
 
-  const SortIcon = ({ field }: { field: SortField }) => {
-    if (sortField !== field) return null;
-    return sortDirection === "asc" ? (
-      <ChevronUp className="w-3 h-3" />
-    ) : (
-      <ChevronDown className="w-3 h-3" />
-    );
-  };
+  // No SortIcon needed - database handles all sorting
 
   return (
     <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
@@ -306,26 +279,11 @@ const Collections = () => {
                   <div className="grid grid-cols-[40px_1fr_120px_100px_120px_100px_100px] gap-4 px-4 py-3 bg-muted/30 border-b border-border text-xs font-medium text-muted-foreground">
                     <div></div>
                     <div>COLLECTION</div>
-                    <button
-                      className="flex items-center gap-1 hover:text-foreground transition-colors"
-                      onClick={() => handleSort("floor_price")}
-                    >
-                      FLOOR PRICE <SortIcon field="floor_price" />
-                    </button>
+                    <div>FLOOR PRICE</div>
                     <div className="text-center">{timePeriod.toUpperCase()} CHANGE</div>
-                    <button
-                      className="flex items-center gap-1 hover:text-foreground transition-colors"
-                      onClick={() => handleSort("volume")}
-                    >
-                      {timePeriod.toUpperCase()} VOL <SortIcon field="volume" />
-                    </button>
+                    <div>{timePeriod.toUpperCase()} VOL</div>
                     <div className="text-center">{timePeriod.toUpperCase()} SALES</div>
-                    <button
-                      className="flex items-center gap-1 hover:text-foreground transition-colors"
-                      onClick={() => handleSort("owners")}
-                    >
-                      OWNERS <SortIcon field="owners" />
-                    </button>
+                    <div>OWNERS</div>
                   </div>
 
                   {/* Table Body */}
