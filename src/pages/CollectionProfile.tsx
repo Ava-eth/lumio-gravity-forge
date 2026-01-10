@@ -6,6 +6,7 @@ import { Footer } from "@/components/layout/footer";
 import { useMarketplaceCollection } from "@/hooks/useMarketplaceCollections";
 import { useCollectionNFTsWithMarketplace } from "@/hooks/useCollectionNFTsWithMarketplace";
 import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
+import { useClientPagination, LoadMoreTrigger } from "@/hooks/useClientPagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { InstantSellPanel } from "@/components/marketplace/InstantSellPanel";
 import { OpenMarketInstantSellPanel } from "@/components/marketplace/OpenMarketInstantSellPanel";
@@ -313,6 +314,12 @@ const CollectionProfile = () => {
       }
     });
   }, [collectionNFTs, filterMode, searchQuery, sortBy]);
+
+  // Client-side pagination for NFT grid - load 20 at a time
+  const { visibleItems: paginatedNFTs, hasMore: hasMoreNFTs, loadMoreRef: nftsLoadMoreRef } = useClientPagination({
+    items: filteredNFTs,
+    pageSize: 20,
+  });
 
   // Get user's NFTs from this collection (for instant sell feature)
   const userNFTs = useMemo(() => {
@@ -806,7 +813,7 @@ const CollectionProfile = () => {
                     ? "grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3" 
                     : "flex flex-col gap-2"
                   }>
-                    {filteredNFTs.map((nft) => {
+                    {paginatedNFTs.map((nft) => {
                       const hasExternalListing = !!nft.externalListing;
                       const isAnyAuction = nft.isAuction || (hasExternalListing && nft.externalListing?.listing_type === 'auction');
                       
@@ -857,6 +864,14 @@ const CollectionProfile = () => {
                       );
                     })}
                   </div>
+
+                  {/* Load more trigger */}
+                  <LoadMoreTrigger
+                    loadMoreRef={nftsLoadMoreRef}
+                    hasMore={hasMoreNFTs}
+                    loadedCount={paginatedNFTs.length}
+                    totalCount={filteredNFTs.length}
+                  />
 
                   {isLoadingMore && (
                     <div className="flex items-center justify-center py-8 text-muted-foreground">

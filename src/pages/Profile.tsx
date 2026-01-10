@@ -28,6 +28,7 @@ import { ProfileSidebar } from "@/components/profile/ProfileSidebar";
 import { ProfileSettings } from "@/components/profile/ProfileSettings";
 import { UnifiedNFTCreationInterface } from "@/components/nft/UnifiedNFTCreationInterface";
 import { DeployedContracts } from "@/components/profile/DeployedContracts";
+import { useClientPagination, LoadMoreTrigger } from "@/hooks/useClientPagination";
 import {
   Edit,
   Globe,
@@ -414,6 +415,16 @@ export default function Profile() {
       }
     });
   }, [walletNFTs, searchQuery, sortOption]);
+
+  // Client-side pagination for NFTs - only render 20 initially, load more on scroll
+  const {
+    visibleItems: paginatedNFTs,
+    hasMore: hasMoreNFTs,
+    loadMoreRef: nftsLoadMoreRef,
+  } = useClientPagination({
+    items: filteredAndSortedNFTs,
+    pageSize: 20,
+  });
 
   // Filter and sort collections
   const filteredAndSortedCollections = useMemo(() => {
@@ -1222,8 +1233,9 @@ export default function Profile() {
                     </p>
                   </div>
                 ) : filteredAndSortedNFTs.length > 0 ? (
-                  <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 md:gap-4">
-                      {filteredAndSortedNFTs.map((walletNft: any) => (
+                  <>
+                    <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 md:gap-4">
+                      {paginatedNFTs.map((walletNft: any) => (
                         <div key={`${walletNft.contract_address}-${walletNft.token_id}`} className="aspect-square relative">
                           <ProfileNFTCard
                             nft={{
@@ -1261,7 +1273,14 @@ export default function Profile() {
                           )}
                         </div>
                       ))}
+                      {/* Infinite scroll trigger */}
+                      <LoadMoreTrigger
+                        loadMoreRef={nftsLoadMoreRef}
+                        hasMore={hasMoreNFTs}
+                        loadingText="Loading more NFTs..."
+                      />
                     </div>
+                  </>
                 ) : walletNFTs.length > 0 && searchQuery ? (
                   <div className="text-center py-12 sm:py-16">
                     <p className="text-sm sm:text-base text-muted-foreground">No items match your search</p>

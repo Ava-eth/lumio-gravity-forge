@@ -314,6 +314,8 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
           src={nft.image_url || nft.image}
           alt={nft.name}
           className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+          loading="lazy"
+          decoding="async"
           onError={(e) => {
             e.currentTarget.style.display = 'none';
             e.currentTarget.nextElementSibling?.classList.remove('hidden');

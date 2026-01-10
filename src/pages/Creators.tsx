@@ -8,10 +8,17 @@ import { Footer } from "@/components/layout/footer";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
 import { CreatorsCarousel } from "@/components/sections/creators-carousel";
 import { Button } from "@/components/ui/button";
+import { useClientPagination, LoadMoreTrigger } from "@/hooks/useClientPagination";
 
 export default function Creators() {
   const navigate = useNavigate();
   const { creators, loading: isLoading } = useCreatorsWithStats();
+
+  // Client-side pagination for creators - load 20 at a time
+  const { visibleItems: paginatedCreators, hasMore, loadMoreRef } = useClientPagination({
+    items: creators,
+    pageSize: 20,
+  });
 
   // Scroll to top when component mounts
   useEffect(() => {
@@ -49,10 +56,16 @@ export default function Creators() {
               </Button>
             </div>
             <ul className="space-y-3">
-              {creators.map((c) => (
+              {paginatedCreators.map((c) => (
                 <CreatorListItem key={c.id} creator={c} />
               ))}
             </ul>
+            <LoadMoreTrigger
+              loadMoreRef={loadMoreRef}
+              hasMore={hasMore}
+              loadedCount={paginatedCreators.length}
+              totalCount={creators.length}
+            />
           </div>
         )}
       </div>

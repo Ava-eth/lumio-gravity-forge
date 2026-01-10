@@ -101,6 +101,8 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
             src={displayImage} 
             alt={metadata?.name || `NFT #${listing.tokenId}`} 
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+            loading="lazy"
+            decoding="async"
             onError={(e) => {
               console.error('Failed to load marketplace NFT image:', displayImage);
               e.currentTarget.style.display = 'none';

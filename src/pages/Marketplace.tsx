@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { MarketplaceAuctionCard } from "@/components/marketplace/MarketplaceAuctionCard";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
+import { useClientPagination, LoadMoreTrigger } from "@/hooks/useClientPagination";
 
 export default function Marketplace() {
   const [sortBy, setSortBy] = useState("recent");
@@ -31,7 +32,7 @@ export default function Marketplace() {
   const { listings: openMarketListings, loading: openMarketLoading } = useOpenMarketListings();
   
   // Combine listings from both marketplaces
-  const combinedListings = [
+  const combinedListings = useMemo(() => [
     ...listings.map(listing => ({ ...listing, marketplace: 'lumio' })),
     ...openMarketListings
       .filter(listing => listing.isActive)
@@ -54,7 +55,18 @@ export default function Marketplace() {
           attributes: []
         },
       }))
-  ];
+  ], [listings, openMarketListings]);
+
+  // Client-side pagination for listings and auctions
+  const { visibleItems: paginatedListings, hasMore: hasMoreListings, loadMoreRef: listingsLoadMoreRef } = useClientPagination({
+    items: combinedListings,
+    pageSize: 20,
+  });
+
+  const { visibleItems: paginatedAuctions, hasMore: hasMoreAuctions, loadMoreRef: auctionsLoadMoreRef } = useClientPagination({
+    items: auctions,
+    pageSize: 20,
+  });
   
   const isLoadingAll = loading || openMarketLoading;
   const marketplace = useMarketplace();
@@ -221,48 +233,70 @@ export default function Marketplace() {
         {isLoadingAll ? (
           <ShimmerGrid count={8} variant="nft" columns={4} />
         ) : (combinedListings.length > 0 || auctions.length > 0) ? (
-          <div className={viewMode === "grid" 
-            ? "grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4" 
-            : "flex flex-col gap-3 max-w-4xl mx-auto"
-          }>
-            {/* Show listings */}
-            {(activeTab === "all" || activeTab === "listings") && combinedListings.map((listing) => (
-              <NFTMarketplaceCard 
-                key={`listing-${listing.marketplace}-${listing.collection}-${listing.tokenId}`}
-                listing={{
-                  collection: listing.collection,
-                  tokenId: listing.tokenId,
-                  seller: listing.seller,
-                  price: listing.price,
-                  active: true,
-                  isPrivate: listing.isPrivate,
-                  allowedBuyer: listing.allowedBuyer,
-                }}
-                collectionAddress={listing.collection}
-                metadata={listing.metadata}
+          <>
+            <div className={viewMode === "grid" 
+              ? "grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4" 
+              : "flex flex-col gap-3 max-w-4xl mx-auto"
+            }>
+              {/* Show listings */}
+              {(activeTab === "all" || activeTab === "listings") && paginatedListings.map((listing) => (
+                <NFTMarketplaceCard 
+                  key={`listing-${listing.marketplace}-${listing.collection}-${listing.tokenId}`}
+                  listing={{
+                    collection: listing.collection,
+                    tokenId: listing.tokenId,
+                    seller: listing.seller,
+                    price: listing.price,
+                    active: true,
+                    isPrivate: listing.isPrivate,
+                    allowedBuyer: listing.allowedBuyer,
+                  }}
+                  collectionAddress={listing.collection}
+                  metadata={listing.metadata}
+                />
+              ))}
+              
+              {/* Show auctions */}
+              {(activeTab === "all" || activeTab === "auctions") && paginatedAuctions.map((auction) => (
+                <MarketplaceAuctionCard
+                  key={`auction-${auction.collection}-${auction.tokenId}`}
+                  auction={auction}
+                  onBidClick={(auction) => {
+                    setSelectedAuction(auction);
+                    setBidDialogOpen(true);
+                  }}
+                  bidDialogOpen={bidDialogOpen}
+                  selectedAuction={selectedAuction}
+                  setBidDialogOpen={setBidDialogOpen}
+                  setSelectedAuction={setSelectedAuction}
+                  bidAmount={bidAmount}
+                  setBidAmount={setBidAmount}
+                  handlePlaceBid={handlePlaceBid}
+                  isPending={marketplace.isPending}
+                />
+              ))}
+            </div>
+
+            {/* Load more trigger for listings */}
+            {(activeTab === "all" || activeTab === "listings") && (
+              <LoadMoreTrigger
+                loadMoreRef={listingsLoadMoreRef}
+                hasMore={hasMoreListings}
+                loadedCount={paginatedListings.length}
+                totalCount={combinedListings.length}
               />
-            ))}
-            
-            {/* Show auctions */}
-            {(activeTab === "all" || activeTab === "auctions") && auctions.map((auction) => (
-              <MarketplaceAuctionCard
-                key={`auction-${auction.collection}-${auction.tokenId}`}
-                auction={auction}
-                onBidClick={(auction) => {
-                  setSelectedAuction(auction);
-                  setBidDialogOpen(true);
-                }}
-                bidDialogOpen={bidDialogOpen}
-                selectedAuction={selectedAuction}
-                setBidDialogOpen={setBidDialogOpen}
-                setSelectedAuction={setSelectedAuction}
-                bidAmount={bidAmount}
-                setBidAmount={setBidAmount}
-                handlePlaceBid={handlePlaceBid}
-                isPending={marketplace.isPending}
+            )}
+
+            {/* Load more trigger for auctions */}
+            {(activeTab === "all" || activeTab === "auctions") && (
+              <LoadMoreTrigger
+                loadMoreRef={auctionsLoadMoreRef}
+                hasMore={hasMoreAuctions}
+                loadedCount={paginatedAuctions.length}
+                totalCount={auctions.length}
               />
-            ))}
-          </div>
+            )}
+          </>
         ) : (
           <div className="text-center py-12">
             {activeTab === "auctions" ? (
