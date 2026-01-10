@@ -1,25 +1,27 @@
 import { ReactNode } from 'react';
-import { useAccount } from 'wagmi';
-import { useContractEventListeners, useStakingEventListener, useTokenFactoryEventListener } from '@/hooks/useContractEventListeners';
-import { useNFTStatsUpdater } from '@/hooks/useNFTStatsUpdater';
-import { useMarketplaceEventListener } from '@/hooks/useMarketplaceEventListener';
 
 /**
  * Provider component that sets up all contract event listeners
- * Only activates when a wallet is connected to reduce unnecessary polling
+ * 
+ * DISABLED: Real-time blockchain event polling was causing 1000+ RPC requests
+ * and rate limiting (429 errors) from rpc.gravity.xyz
+ * 
+ * All data is now synced via:
+ * - Supabase edge functions (cron jobs)
+ * - marketplace_collections table (unified source of truth)
+ * - Database-first approach with no blockchain fallbacks
+ * 
+ * The 20+ watchContractEvent listeners were polling every ~4 seconds,
+ * overwhelming the RPC endpoint. Re-enable selectively if needed.
  */
 export function EventListenerProvider({ children }: { children: ReactNode }) {
-  const { isConnected } = useAccount();
-
-  // Only set up event listeners when wallet is connected
-  // This significantly reduces background polling when user is just browsing
-  useContractEventListeners({ enabled: isConnected });
-  useStakingEventListener({ enabled: isConnected });
-  useTokenFactoryEventListener({ enabled: isConnected });
-  useNFTStatsUpdater({ enabled: isConnected });
-  
-  // Marketplace event listener (both OpenMarket + LumioMarketplace, runs every 2 minutes)
-  useMarketplaceEventListener({ enabled: isConnected });
+  // All blockchain event listeners disabled to prevent RPC rate limiting
+  // Previously had:
+  // - useContractEventListeners (18 watchers)
+  // - useStakingEventListener
+  // - useTokenFactoryEventListener  
+  // - useNFTStatsUpdater (2 watchers)
+  // - useMarketplaceEventListener
 
   return <>{children}</>;
 }
