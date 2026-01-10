@@ -1,0 +1,133 @@
+import { useNavigate } from "react-router-dom";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useRef } from "react";
+import { formatGAmount } from "@/hooks/useGTokenPrice";
+import { cn } from "@/lib/utils";
+import verifiedBadge from "@/assets/verified.png";
+
+interface RecentListing {
+  collection_address: string;
+  token_id: string;
+  nft_name: string;
+  nft_image: string;
+  collection_name: string;
+  price: number;
+  rarity_rank?: number;
+  is_verified?: boolean;
+}
+
+interface RecentListingsCarouselProps {
+  listings: RecentListing[];
+  isLoading?: boolean;
+}
+
+export function RecentListingsCarousel({ listings, isLoading }: RecentListingsCarouselProps) {
+  const navigate = useNavigate();
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const scroll = (direction: "left" | "right") => {
+    if (!scrollRef.current) return;
+    const scrollAmount = 300;
+    scrollRef.current.scrollBy({
+      left: direction === "left" ? -scrollAmount : scrollAmount,
+      behavior: "smooth",
+    });
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <h2 className="text-xl font-bold text-foreground">Recent Listings</h2>
+        <div className="flex gap-4 overflow-hidden">
+          {[...Array(6)].map((_, i) => (
+            <div 
+              key={i} 
+              className="flex-shrink-0 w-[180px] h-[260px] bg-card/50 rounded-xl animate-pulse" 
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (!listings.length) return null;
+
+  return (
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-bold text-foreground">Recent Listings</h2>
+        <div className="flex gap-2">
+          <button
+            onClick={() => scroll("left")}
+            className="w-8 h-8 rounded-full border border-border hover:bg-muted flex items-center justify-center transition-colors"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => scroll("right")}
+            className="w-8 h-8 rounded-full border border-border hover:bg-muted flex items-center justify-center transition-colors"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Cards Carousel */}
+      <div 
+        ref={scrollRef}
+        className="flex gap-4 overflow-x-auto scrollbar-hide pb-2 -mx-4 px-4"
+        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+      >
+        {listings.map((listing) => (
+          <div
+            key={`${listing.collection_address}-${listing.token_id}`}
+            onClick={() => navigate(`/nft/${listing.collection_address}/${listing.token_id}`)}
+            className="flex-shrink-0 w-[180px] bg-card rounded-xl overflow-hidden cursor-pointer group hover:ring-2 hover:ring-primary/50 transition-all"
+          >
+            {/* NFT Image */}
+            <div className="relative aspect-square overflow-hidden">
+              <img
+                src={listing.nft_image}
+                alt={listing.nft_name}
+                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                loading="lazy"
+              />
+              {/* Verified Badge */}
+              {listing.is_verified && (
+                <div className="absolute top-2 right-2">
+                  <img src={verifiedBadge} alt="" className="w-4 h-4" />
+                </div>
+              )}
+            </div>
+
+            {/* Info */}
+            <div className="p-3 space-y-2">
+              {/* Collection Name */}
+              <p className="text-xs text-primary truncate font-medium">
+                {listing.collection_name}
+              </p>
+              
+              {/* NFT Name */}
+              <p className="text-sm font-semibold text-foreground truncate">
+                {listing.nft_name}
+              </p>
+
+              {/* Price & Rarity */}
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-bold text-foreground">
+                  {formatGAmount(listing.price)}
+                </span>
+                {listing.rarity_rank && (
+                  <span className="text-xs text-orange-400">
+                    Rarity: {listing.rarity_rank}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

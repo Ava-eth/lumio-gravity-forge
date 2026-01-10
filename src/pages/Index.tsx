@@ -1,157 +1,173 @@
 import { Navbar } from "@/components/layout/navbar";
-import { Spotlight } from "@/components/sections/spotlight";
-import { FeaturedCarousel } from "@/components/sections/FeaturedCarousel";
 import { Footer } from "@/components/layout/footer";
-import TrendingCollectionsChart from "@/components/sections/TrendingCollectionsChart";
-import { NFTSortedList } from "@/components/collections/NFTSortedList";
 import { OnboardingDialog } from "@/components/onboarding/OnboardingDialog";
-import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useEffect, useState, useMemo } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useHomepageCollections } from "@/hooks/useHomepagePriority";
 import { useGlobalCollectionStats } from "@/hooks/useGlobalCollectionStats";
-import { Skeleton } from "@/components/ui/skeleton";
-
-// Staggered loading delays (ms) - longer gaps for visible progressive effect
-const LOAD_DELAYS = {
-  spotlight: 0,         // Load immediately - hero section
-  carousel: 200,        // Load after 200ms - carousels
-  nftList: 600,         // Load after 600ms - main content
-  trendingChart: 1000,  // Load after 1s - sidebar (depends on same data as carousel)
-};
+import { useAllMarketplaceListingsFast } from "@/hooks/useAllMarketplaceListingsFast";
+import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
+import { HeroCarousel, RecentListingsCarousel, FeaturedCollectionsGrid, TrendingCollectionsTable } from "@/components/homepage";
+import { ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const Index = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   
-  // ⚡ Global stats sync - only runs on homepage (moved from App.tsx)
-  // Has 1-hour localStorage cooldown to prevent excessive syncing
+  // ⚡ Global stats sync - only runs on homepage
   useGlobalCollectionStats();
   
-  // ⚡ OPTIMIZED: Single source of truth for all homepage collection data
-  // This prevents duplicate useAllCollectionStats calls across components
-  const { statsCollections, newCollections, hotCollections, isLoading: statsLoading } = useHomepageCollections();
+  // Collection data
+  const { statsCollections, newCollections, hotCollections, allCollections, isLoading: collectionsLoading } = useHomepageCollections();
   
-  // Staggered loading state - sections load progressively for smooth UX
-  const [sectionsReady, setSectionsReady] = useState({
-    spotlight: false,
-    carousel: false,
-    nftList: false,
-    trendingChart: false,
-  });
+  // Recent listings from marketplace
+  const { data: lumioListings = [], isLoading: lumioListingsLoading } = useAllMarketplaceListingsFast(20);
+  const { listings: openMarketListings = [], loading: openMarketLoading } = useOpenMarketListings();
 
-  // Progressive section loading - creates smooth cascading effect
-  useEffect(() => {
-    const timers: NodeJS.Timeout[] = [];
-    
-    // Spotlight - immediate (hero section)
-    timers.push(setTimeout(() => {
-      setSectionsReady(prev => ({ ...prev, spotlight: true }));
-    }, LOAD_DELAYS.spotlight));
-    
-    // Featured Carousel - short delay
-    timers.push(setTimeout(() => {
-      setSectionsReady(prev => ({ ...prev, carousel: true }));
-    }, LOAD_DELAYS.carousel));
-    
-    // NFT List - medium delay
-    timers.push(setTimeout(() => {
-      setSectionsReady(prev => ({ ...prev, nftList: true }));
-    }, LOAD_DELAYS.nftList));
-    
-    // Trending Chart - loads last (shares data with carousel)
-    timers.push(setTimeout(() => {
-      setSectionsReady(prev => ({ ...prev, trendingChart: true }));
-    }, LOAD_DELAYS.trendingChart));
+  // Hero carousel - featured/hot collections
+  const heroCollections = useMemo(() => {
+    // Use hot collections for hero, or fall back to top stats collections
+    const source = hotCollections?.length ? hotCollections : (statsCollections || []).slice(0, 5);
+    return source.map(col => ({
+      collection_address: col.collection_address,
+      collection_name: col.collection_name,
+      collection_image: col.collection_image,
+      banner_image: col.collection_image, // Use collection image as banner if no dedicated banner
+      is_verified: col.is_verified,
+      floor_price: col.floor_price,
+      total_volume: col.total_volume,
+      total_items: col.total_supply,
+      listed_count: col.listed_count,
+    }));
+  }, [hotCollections, statsCollections]);
 
-    return () => timers.forEach(t => clearTimeout(t));
-  }, []);
+  // Recent listings for carousel
+  const recentListings = useMemo(() => {
+    // Combine Lumio and Open Market listings
+    const lumio = lumioListings.map(listing => ({
+      collection_address: listing.collection_address,
+      token_id: String(listing.token_id),
+      nft_name: listing.nft_name || `#${listing.token_id}`,
+      nft_image: listing.nft_image_url || '',
+      collection_name: listing.collection_name || 'Unknown Collection',
+      price: Number(listing.price) || 0,
+      is_verified: listing.is_verified,
+    }));
 
+    const openMarket = openMarketListings
+      .filter(listing => listing.isActive && listing.image)
+      .slice(0, 10)
+      .map(listing => ({
+        collection_address: listing.token,
+        token_id: String(listing.tokenId),
+        nft_name: listing.name || `#${listing.tokenId}`,
+        nft_image: listing.image || '',
+        collection_name: listing.collectionName || 'Unknown Collection',
+        price: Number(listing.pricePerUnit) / 1e18 || 0,
+        is_verified: listing.verified,
+      }));
+
+    // Merge and sort by most recent (just interleave for now)
+    return [...lumio, ...openMarket].slice(0, 20);
+  }, [lumioListings, openMarketListings]);
+
+  // Featured collections - new collections or curated
+  const featuredCollections = useMemo(() => {
+    const source = newCollections?.length ? newCollections : (allCollections || []).slice(0, 4);
+    return source.slice(0, 4).map(col => ({
+      collection_address: col.collection_address,
+      collection_name: col.collection_name,
+      collection_image: col.collection_image,
+      is_verified: col.is_verified,
+      floor_price: col.floor_price,
+      floor_change_24h: col.volume_change_24h || 0,
+    }));
+  }, [newCollections, allCollections]);
+
+  // Trending collections for table - sorted by volume
+  const trendingCollections = useMemo(() => {
+    return (statsCollections || []).slice(0, 15).map(col => ({
+      collection_address: col.collection_address,
+      collection_name: col.collection_name,
+      collection_image: col.collection_image,
+      is_verified: col.is_verified,
+      floor_price: col.floor_price,
+      volume_24h: col.volume_24h,
+      change_24h: col.volume_change_24h,
+      sales_24h: col.sales_24h,
+      total_volume: col.total_volume,
+      listed_count: col.listed_count,
+      total_items: col.total_supply,
+    }));
+  }, [statsCollections]);
+
+  // Handle hash scrolling
   useEffect(() => {
     if (location.hash) {
       const id = location.hash.substring(1);
       const element = document.getElementById(id);
       if (element) {
-        element.scrollIntoView({
-          behavior: "smooth",
-        });
+        element.scrollIntoView({ behavior: "smooth" });
       }
     } else {
       window.scrollTo(0, 0);
     }
   }, [location]);
-  return (
-    <div
-      className="min-h-screen flex flex-col bg-background bg-gradient-hero"
-      style={{ backgroundAttachment: 'fixed' }}
-    >
-      <Navbar />
 
-      {/* Onboarding Dialog for new users */}
+  const isLoading = collectionsLoading || lumioListingsLoading || openMarketLoading;
+
+  return (
+    <div className="min-h-screen flex flex-col bg-background">
+      <Navbar />
       <OnboardingDialog />
 
-      <div className="flex-1 space-y-4 md:space-y-6">
-        {/* Spotlight - loads first */}
-        <div className={`transition-opacity duration-500 ${sectionsReady.spotlight ? 'opacity-100' : 'opacity-0'}`}>
-          {sectionsReady.spotlight ? (
-            <Spotlight />
-          ) : (
-            <div className="container px-3 sm:px-4 mx-auto py-8">
-              <Skeleton className="h-64 w-full rounded-xl" />
-            </div>
-          )}
-        </div>
+      <main className="flex-1">
+        {/* Hero Section */}
+        <section className="container mx-auto px-4 py-6">
+          <HeroCarousel 
+            collections={heroCollections}
+            isLoading={isLoading}
+          />
+        </section>
 
-        {/* Featured Carousel - Types, New, Hot, Top Sellers - loads second */}
-        <div className={`transition-opacity duration-500 ${sectionsReady.carousel ? 'opacity-100' : 'opacity-0'}`}>
-          {sectionsReady.carousel ? (
-            <FeaturedCarousel 
-              newCollections={newCollections}
-              hotCollections={hotCollections}
-              isLoading={statsLoading}
-            />
-          ) : (
-            <div className="container px-3 sm:px-4 mx-auto space-y-6">
-              <Skeleton className="h-24 w-full rounded-xl" />
-              <Skeleton className="h-40 w-full rounded-xl" />
-            </div>
-          )}
-        </div>
+        {/* Recent Listings */}
+        <section className="container mx-auto px-4 py-6">
+          <RecentListingsCarousel 
+            listings={recentListings}
+            isLoading={lumioListingsLoading || openMarketLoading}
+          />
+        </section>
 
-        {/* Two-column layout: Explore NFTs + Collection Stats */}
-        <div className="container px-3 sm:px-4 mx-auto pb-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5 lg:gap-6">
-            {/* Left: Explore NFTs - loads third */}
-            <div className={`md:col-span-2 order-2 md:order-1 transition-opacity duration-500 ${sectionsReady.nftList ? 'opacity-100' : 'opacity-0'}`}>
-              {sectionsReady.nftList ? (
-                <NFTSortedList />
-              ) : (
-                <div className="space-y-4">
-                  <Skeleton className="h-8 w-48" />
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                    {[...Array(6)].map((_, i) => (
-                      <Skeleton key={i} className="h-48 rounded-xl" />
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+        {/* Featured Collections */}
+        <section className="container mx-auto px-4 py-6">
+          <FeaturedCollectionsGrid 
+            collections={featuredCollections}
+            isLoading={collectionsLoading}
+          />
+        </section>
 
-            {/* Right: Collection Statistics - loads last, uses shared data */}
-            <div className={`md:col-span-1 order-1 md:order-2 transition-opacity duration-500 ${sectionsReady.trendingChart ? 'opacity-100' : 'opacity-0'}`}>
-              {sectionsReady.trendingChart ? (
-                <TrendingCollectionsChart 
-                  statsCollections={statsCollections} 
-                  isLoading={statsLoading} 
-                />
-              ) : (
-                <div className="space-y-4">
-                  <Skeleton className="h-8 w-48" />
-                  <Skeleton className="h-96 rounded-xl" />
-                </div>
-              )}
-            </div>
+        {/* Trending Collections Table */}
+        <section className="container mx-auto px-4 py-6">
+          <TrendingCollectionsTable 
+            collections={trendingCollections}
+            isLoading={collectionsLoading}
+          />
+          
+          {/* View All Button */}
+          <div className="flex justify-center mt-6">
+            <Button
+              variant="outline"
+              onClick={() => navigate('/collections')}
+              className="gap-2"
+            >
+              View All Collections
+              <ArrowRight className="w-4 h-4" />
+            </Button>
           </div>
-        </div>
-      </div>
+        </section>
+      </main>
+
       <Footer />
     </div>
   );
