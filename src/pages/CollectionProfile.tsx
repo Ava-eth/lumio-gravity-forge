@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { useExternalCollection } from "@/hooks/useExternalCollectionStats";
+import { useMarketplaceCollection } from "@/hooks/useMarketplaceCollections";
 import { useCollectionNFTsWithMarketplace } from "@/hooks/useCollectionNFTsWithMarketplace";
 import { useExternalCollectionStats } from "@/hooks/useExternalMarketplaceItems";
 import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
@@ -65,7 +66,10 @@ const CollectionProfile = () => {
   // Check if this is a Lumio Factory collection
   const { isLumioCollection } = useIsLumioCollection(collectionAddress);
   
-  // Get external collection info (single collection, not all)
+  // PRIMARY: Get collection from unified marketplace_collections table (source of truth)
+  const { data: marketplaceCollection, isLoading: marketplaceLoading } = useMarketplaceCollection(collectionAddress);
+  
+  // FALLBACK: Get external collection info if not in marketplace_collections
   const { data: externalCollection, isLoading: externalLoading } = useExternalCollection(collectionAddress);
   
   // Get NFTs enriched with marketplace data (also returns raw marketplace items)
@@ -100,8 +104,8 @@ const CollectionProfile = () => {
     staleTime: 60 * 1000,
   });
 
-  // Get total volume from ALL sales (not limited)
-  const { data: totalVolume = 0 } = useQuery({
+  // Get total volume - prefer marketplace_collections (pre-computed), fallback to live query
+  const { data: activityVolume = 0 } = useQuery({
     queryKey: ['collection-total-volume', collectionAddress],
     queryFn: async () => {
       if (!collectionAddress) return 0;
@@ -114,9 +118,12 @@ const CollectionProfile = () => {
       if (error) throw error;
       return (data || []).reduce((sum, a) => sum + (a.price || 0), 0);
     },
-    enabled: !!collectionAddress,
+    enabled: !!collectionAddress && !marketplaceCollection?.total_volume, // Only query if not in marketplace_collections
     staleTime: 60 * 1000,
   });
+  
+  // Use marketplace_collections volume if available, otherwise use live query result
+  const totalVolume = marketplaceCollection?.total_volume || activityVolume;
 
   const { followCollection, unfollowCollection, isFollowingCollection, isFollowingMutation, isUnfollowing } =
     useCollectionFollow();
@@ -232,7 +239,28 @@ const CollectionProfile = () => {
     if (!collectionAddress) return;
 
     const fetchCollectionData = async () => {
-      // Try to fetch from user_contracts first (Lumio Factory collections)
+      // PRIORITY 1: Use marketplace_collections if available (unified source of truth)
+      if (marketplaceCollection) {
+        const foundCollection = {
+          collection_address: marketplaceCollection.collection_address,
+          collection_name: marketplaceCollection.collection_name || "Unknown Collection",
+          collection_image: marketplaceCollection.collection_image || "",
+          total_supply: marketplaceCollection.total_supply || 0,
+          total_holders: marketplaceCollection.total_holders || 0,
+          is_verified: marketplaceCollection.is_verified || false,
+        };
+        setCollection(foundCollection);
+        if (marketplaceCollection.collection_image) {
+          const displayImg = convertImgurUrl(marketplaceCollection.collection_image);
+          if (displayImg) {
+            setCollectionImage(displayImg);
+            setImageError(false);
+          }
+        }
+        return;
+      }
+
+      // PRIORITY 2: Try to fetch from user_contracts (Lumio Factory collections)
       const { data: contractData, error } = await supabase
         .from("user_contracts")
         .select("display_image, contract_name, max_supply, total_minted")
@@ -260,7 +288,7 @@ const CollectionProfile = () => {
         }
       }
       
-      // If not a Lumio collection, use external collection API data
+      // PRIORITY 3: If not a Lumio collection, use external collection API data
       if (!foundCollection && externalCollection) {
         foundCollection = externalCollection;
         if (externalCollection.collection_image) {
@@ -275,13 +303,13 @@ const CollectionProfile = () => {
           setCollectionImage(foundImage);
           setImageError(false);
         }
-      } else if (!externalLoading) {
+      } else if (!externalLoading && !marketplaceLoading) {
         setCollection(null);
       }
     };
 
     fetchCollectionData();
-  }, [collectionAddress, externalCollection, externalLoading]);
+  }, [collectionAddress, marketplaceCollection, externalCollection, externalLoading, marketplaceLoading]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -391,17 +419,25 @@ const CollectionProfile = () => {
     };
   }, [externalMarketplaceItems, lumioMarketplaceItems, externalMarketplaceStats, collectionAddress]);
 
-  // Listed count from both sources - exclude invalid (price 0) listings
+  // Listed count - prioritize marketplace_collections, then fallback to external stats
   const validLumioListingsCount = lumioMarketplaceItems.filter(item => parseFloat(String(item.price)) > 0).length;
-  const listedCount = (externalMarketplaceStats?.total_listed 
-    ? Number(externalMarketplaceStats.total_listed) 
-    : 0) + validLumioListingsCount || collectionNFTs.filter((nft) => nft.hasActiveListing).length;
+  const listedCount = marketplaceCollection?.listed_count 
+    || ((externalMarketplaceStats?.total_listed 
+      ? Number(externalMarketplaceStats.total_listed) 
+      : 0) + validLumioListingsCount) 
+    || collectionNFTs.filter((nft) => nft.hasActiveListing).length;
 
-  const isLoading = externalLoading || nftsLoading;
+  const isLoading = (marketplaceLoading && externalLoading) || nftsLoading;
 
-  // Get holders count - prioritize externalCollection (from Gravity Explorer) over collection state
-  const holdersCount = externalCollection?.total_holders || collection?.total_holders || 0;
-  const supplyCount = externalCollection?.total_supply || collection?.total_supply || 0;
+  // Get holders count - prioritize marketplace_collections (unified source of truth)
+  const holdersCount = marketplaceCollection?.total_holders 
+    || externalCollection?.total_holders 
+    || collection?.total_holders 
+    || 0;
+  const supplyCount = marketplaceCollection?.total_supply 
+    || externalCollection?.total_supply 
+    || collection?.total_supply 
+    || 0;
 
   // Calculate unique holders percentage
   const holdersPercentage = supplyCount && holdersCount 

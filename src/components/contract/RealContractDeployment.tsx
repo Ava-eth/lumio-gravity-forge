@@ -255,6 +255,7 @@ const { data: deployedCollections, refetch } = useReadContract({
       console.log('✓ User found:', userData.id);
 
       // STEP 1: Insert to user_contracts table FIRST (before triggering verification check)
+      // This triggers sync_lumio_factory_collection which adds to marketplace_collections
       const { data: inserted, error: insertError } = await supabase
         .from('user_contracts')
         .insert({
@@ -265,7 +266,8 @@ const { data: deployedCollections, refetch } = useReadContract({
           deployment_tx_hash: hash,
           max_supply: parseInt(contractData.maxSupply),
           mint_price: parseFloat(contractData.mintPrice),
-          royalty_fee: parseFloat(contractData.royaltyFee) * 100
+          royalty_fee: parseFloat(contractData.royaltyFee) * 100,
+          is_public: true // Required for marketplace_collections sync trigger
         })
         .select()
         .single();
