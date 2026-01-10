@@ -3,10 +3,8 @@ import { useParams, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
-import { useExternalCollection } from "@/hooks/useExternalCollectionStats";
 import { useMarketplaceCollection } from "@/hooks/useMarketplaceCollections";
 import { useCollectionNFTsWithMarketplace } from "@/hooks/useCollectionNFTsWithMarketplace";
-import { useExternalCollectionStats } from "@/hooks/useExternalMarketplaceItems";
 import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { InstantSellPanel } from "@/components/marketplace/InstantSellPanel";
@@ -66,11 +64,9 @@ const CollectionProfile = () => {
   // Check if this is a Lumio Factory collection
   const { isLumioCollection } = useIsLumioCollection(collectionAddress);
   
-  // PRIMARY: Get collection from unified marketplace_collections table (source of truth)
+  // PRIMARY SOURCE OF TRUTH: Get collection from unified marketplace_collections table
+  // This table is pre-populated and updated by edge functions - NO external API calls needed
   const { data: marketplaceCollection, isLoading: marketplaceLoading } = useMarketplaceCollection(collectionAddress);
-  
-  // FALLBACK: Get external collection info if not in marketplace_collections
-  const { data: externalCollection, isLoading: externalLoading } = useExternalCollection(collectionAddress);
   
   // Get NFTs enriched with marketplace data (also returns raw marketplace items)
   const {
@@ -81,9 +77,6 @@ const CollectionProfile = () => {
     externalMarketplaceItems = [],
     lumioMarketplaceItems = [],
   } = useCollectionNFTsWithMarketplace(collectionAddress, isLumioCollection);
-  
-  // Get external marketplace stats for floor price
-  const { data: externalMarketplaceStats } = useExternalCollectionStats(collectionAddress);
 
   // Get collection activity (limited for display)
   const { data: collectionActivity = [] } = useQuery({
@@ -104,7 +97,7 @@ const CollectionProfile = () => {
     staleTime: 60 * 1000,
   });
 
-  // Get total volume - prefer marketplace_collections (pre-computed), fallback to live query
+  // Use pre-computed volume from marketplace_collections, fallback to live query only if needed
   const { data: activityVolume = 0 } = useQuery({
     queryKey: ['collection-total-volume', collectionAddress],
     queryFn: async () => {
@@ -165,11 +158,11 @@ const CollectionProfile = () => {
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
-  // Fetch deployer profile info for external collections
+  // Fetch deployer profile info - use deployer_address from marketplace_collections (unified source)
   const { data: deployerData } = useQuery({
-    queryKey: ['collection-deployer', externalCollection?.deployer_address],
+    queryKey: ['collection-deployer', marketplaceCollection?.deployer_address],
     queryFn: async () => {
-      const deployerAddress = externalCollection?.deployer_address;
+      const deployerAddress = marketplaceCollection?.deployer_address;
       if (!deployerAddress) return null;
       
       const { data: userData, error } = await supabase
@@ -187,7 +180,7 @@ const CollectionProfile = () => {
       if (DEBUG) console.log('Deployer found:', userData);
       return userData;
     },
-    enabled: !!externalCollection?.deployer_address,
+    enabled: !!marketplaceCollection?.deployer_address,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
@@ -235,81 +228,37 @@ const CollectionProfile = () => {
     );
   };
 
+  // Initialize collection state from marketplace_collections (unified source of truth)
+  // NO external API calls - everything comes from pre-populated database
   useEffect(() => {
     if (!collectionAddress) return;
 
-    const fetchCollectionData = async () => {
-      // PRIORITY 1: Use marketplace_collections if available (unified source of truth)
-      if (marketplaceCollection) {
-        const foundCollection = {
-          collection_address: marketplaceCollection.collection_address,
-          collection_name: marketplaceCollection.collection_name || "Unknown Collection",
-          collection_image: marketplaceCollection.collection_image || "",
-          total_supply: marketplaceCollection.total_supply || 0,
-          total_holders: marketplaceCollection.total_holders || 0,
-          is_verified: marketplaceCollection.is_verified || false,
-        };
-        setCollection(foundCollection);
-        if (marketplaceCollection.collection_image) {
-          const displayImg = convertImgurUrl(marketplaceCollection.collection_image);
-          if (displayImg) {
-            setCollectionImage(displayImg);
-            setImageError(false);
-          }
-        }
-        return;
-      }
-
-      // PRIORITY 2: Try to fetch from user_contracts (Lumio Factory collections)
-      const { data: contractData, error } = await supabase
-        .from("user_contracts")
-        .select("display_image, contract_name, max_supply, total_minted")
-        .eq("contract_address", collectionAddress.toLowerCase())
-        .maybeSingle();
-
-      if (error) {
-        DEBUG && console.error("Error fetching contract data:", error);
-      }
-
-      let foundCollection = null;
-      let foundImage = "";
-
-      // Check if it's a Lumio Factory collection
-      if (contractData) {
-        foundCollection = {
-          collection_address: collectionAddress,
-          collection_name: contractData.contract_name || "Unknown Collection",
-          collection_image: contractData.display_image || "",
-          total_supply: contractData.max_supply || contractData.total_minted || 0,
-        };
-        const displayImg = convertImgurUrl(contractData.display_image);
+    // Use marketplace_collections as the ONLY source of truth
+    if (marketplaceCollection) {
+      const foundCollection = {
+        collection_address: marketplaceCollection.collection_address,
+        collection_name: marketplaceCollection.collection_name || "Unknown Collection",
+        collection_image: marketplaceCollection.collection_image || "",
+        total_supply: marketplaceCollection.total_supply || 0,
+        total_holders: marketplaceCollection.total_holders || 0,
+        is_verified: marketplaceCollection.is_verified || false,
+        floor_price: marketplaceCollection.floor_price || 0,
+        deployer_address: marketplaceCollection.deployer_address,
+        is_external: marketplaceCollection.is_external || false,
+      };
+      setCollection(foundCollection);
+      if (marketplaceCollection.collection_image) {
+        const displayImg = convertImgurUrl(marketplaceCollection.collection_image);
         if (displayImg) {
-          foundImage = displayImg;
-        }
-      }
-      
-      // PRIORITY 3: If not a Lumio collection, use external collection API data
-      if (!foundCollection && externalCollection) {
-        foundCollection = externalCollection;
-        if (externalCollection.collection_image) {
-          foundImage = convertImgurUrl(externalCollection.collection_image);
-        }
-      }
-
-      // Update state only after all checks
-      if (foundCollection) {
-        setCollection(foundCollection);
-        if (foundImage) {
-          setCollectionImage(foundImage);
+          setCollectionImage(displayImg);
           setImageError(false);
         }
-      } else if (!externalLoading && !marketplaceLoading) {
-        setCollection(null);
       }
-    };
-
-    fetchCollectionData();
-  }, [collectionAddress, marketplaceCollection, externalCollection, externalLoading, marketplaceLoading]);
+    } else if (!marketplaceLoading) {
+      // Collection not found in marketplace_collections
+      setCollection(null);
+    }
+  }, [collectionAddress, marketplaceCollection, marketplaceLoading]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -409,33 +358,29 @@ const CollectionProfile = () => {
       };
     }
 
-    // Fallback to external stats if no active listings
+    // Fallback to marketplace_collections pre-computed floor price
     return {
-      calculatedFloorPrice: externalMarketplaceStats?.floor_price 
-        ? Number(externalMarketplaceStats.floor_price) 
+      calculatedFloorPrice: marketplaceCollection?.floor_price 
+        ? Number(marketplaceCollection.floor_price) 
         : 0,
       floorListing: null,
       floorListingSource: null,
     };
-  }, [externalMarketplaceItems, lumioMarketplaceItems, externalMarketplaceStats, collectionAddress]);
+  }, [externalMarketplaceItems, lumioMarketplaceItems, marketplaceCollection, collectionAddress]);
 
-  // Listed count - prioritize marketplace_collections, then fallback to external stats
+  // Listed count - use marketplace_collections pre-computed value
   const validLumioListingsCount = lumioMarketplaceItems.filter(item => parseFloat(String(item.price)) > 0).length;
   const listedCount = marketplaceCollection?.listed_count 
-    || ((externalMarketplaceStats?.total_listed 
-      ? Number(externalMarketplaceStats.total_listed) 
-      : 0) + validLumioListingsCount) 
+    || (externalMarketplaceItems.filter(item => item.is_active).length + validLumioListingsCount)
     || collectionNFTs.filter((nft) => nft.hasActiveListing).length;
 
-  const isLoading = (marketplaceLoading && externalLoading) || nftsLoading;
+  const isLoading = marketplaceLoading || nftsLoading;
 
-  // Get holders count - prioritize marketplace_collections (unified source of truth)
+  // Get holders count - use marketplace_collections (unified source of truth)
   const holdersCount = marketplaceCollection?.total_holders 
-    || externalCollection?.total_holders 
     || collection?.total_holders 
     || 0;
   const supplyCount = marketplaceCollection?.total_supply 
-    || externalCollection?.total_supply 
     || collection?.total_supply 
     || 0;
 
@@ -578,12 +523,12 @@ const CollectionProfile = () => {
                         <img src={verifiedBadge} alt="Verified Creator" className="h-4 w-4" />
                       )}
                     </>
-                  ) : externalCollection?.deployer_address ? (
+                  ) : marketplaceCollection?.deployer_address ? (
                     <span 
                       className="text-foreground font-medium text-sm hover:text-lumio-primary cursor-pointer transition-colors"
-                      onClick={() => navigate(`/profile/${externalCollection.deployer_address}`)}
+                      onClick={() => navigate(`/profile/${marketplaceCollection.deployer_address}`)}
                     >
-                      {externalCollection.deployer_address.slice(0, 6)}...{externalCollection.deployer_address.slice(-4)}
+                      {marketplaceCollection.deployer_address.slice(0, 6)}...{marketplaceCollection.deployer_address.slice(-4)}
                     </span>
                   ) : (
                     <span className="text-foreground font-medium text-sm">
@@ -930,7 +875,7 @@ const CollectionProfile = () => {
               {collectionAddress && isLumioCollection && (
                 <CollectionOffersTab
                   collectionAddress={collectionAddress}
-                  collectionName={collection?.collection_name || externalCollection?.collection_name}
+                  collectionName={collection?.collection_name || marketplaceCollection?.collection_name}
                   floorPrice={calculatedFloorPrice}
                   userNFTs={userNFTs}
                 />
@@ -938,7 +883,7 @@ const CollectionProfile = () => {
               {!isLumioCollection && collectionAddress && (
                 <OpenMarketCollectionOffers
                   collectionAddress={collectionAddress}
-                  collectionName={externalCollection?.collection_name}
+                  collectionName={collection?.collection_name || marketplaceCollection?.collection_name}
                 />
               )}
             </TabsContent>
