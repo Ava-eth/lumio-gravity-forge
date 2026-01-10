@@ -1,12 +1,12 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
-import { useMarketplaceCollections } from "@/hooks/useMarketplaceCollections";
+import { useMarketplaceCollectionsInfinite } from "@/hooks/useMarketplaceCollectionsInfinite";
 // Price changes now come from marketplace_collections.volume_change_24h/7d
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
-import { Star, Trophy, Flame, ChevronUp, X, LayoutGrid, List } from "lucide-react";
+import { Star, Trophy, Flame, ChevronUp, X, LayoutGrid, List, Loader2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { formatGAmount } from "@/hooks/useGTokenPrice";
@@ -51,14 +51,49 @@ const Collections = () => {
   const [timePeriod, setTimePeriod] = useState<string>("24h");
   const [viewMode, setViewMode] = useState<"table" | "grid">("table");
   const [watchlist, setWatchlist] = useState<Set<string>>(new Set());
+  
+  // Ref for infinite scroll trigger
+  const loadMoreRef = useRef<HTMLDivElement>(null);
 
-  // Fetch collections - sorting is handled entirely in the database
+  // Fetch collections with infinite scroll - loads 20 at a time for fast initial load
   // Database sorts by: 1) has_activity (priority) 2) collection_page_priority 3) volume_24h
-  const { data: allCollections, isLoading: collectionsLoading } = useMarketplaceCollections({
+  const {
+    data,
+    isLoading: collectionsLoading,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+  } = useMarketplaceCollectionsInfinite({
     filterCategory: selectedCategories.length === 1 ? selectedCategories[0] : null,
     filterVerified: null,
-    limit: 100,
+    pageSize: 20, // Load 20 at a time for fast initial load
   });
+  
+  // Flatten all pages into single array
+  const allCollections = useMemo(() => {
+    return data?.pages.flatMap(page => page.collections) ?? [];
+  }, [data]);
+  
+  // Infinite scroll: load more when trigger element is visible
+  const handleObserver = useCallback((entries: IntersectionObserverEntry[]) => {
+    const [target] = entries;
+    if (target.isIntersecting && hasNextPage && !isFetchingNextPage) {
+      fetchNextPage();
+    }
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+
+  useEffect(() => {
+    const element = loadMoreRef.current;
+    if (!element) return;
+
+    const observer = new IntersectionObserver(handleObserver, {
+      threshold: 0.1,
+      rootMargin: '200px', // Start loading 200px before element is visible
+    });
+
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [handleObserver]);
   
   // Price changes are now pre-computed in marketplace_collections table
 
@@ -358,6 +393,7 @@ const Collections = () => {
                                   src={collection.collection_image}
                                   alt={collection.collection_name}
                                   className="w-10 h-10 rounded-lg object-cover"
+                                  loading="lazy"
                                 />
                               ) : (
                               <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
@@ -460,6 +496,16 @@ const Collections = () => {
                         : "No collections found."}
                     </div>
                   )}
+                  
+                  {/* Infinite scroll trigger & loading indicator */}
+                  <div ref={loadMoreRef} className="py-4">
+                    {isFetchingNextPage && (
+                      <div className="flex items-center justify-center gap-2 py-4 text-muted-foreground">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span className="text-sm">Loading more collections...</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
               ) : (
                 /* Grid View */
@@ -485,6 +531,7 @@ const Collections = () => {
                               src={collection.collection_image}
                               alt={collection.collection_name}
                               className="w-full h-48 object-cover"
+                              loading="lazy"
                             />
                           ) : (
                             <div className="w-full h-48 bg-primary/20 flex items-center justify-center">
@@ -499,6 +546,7 @@ const Collections = () => {
                                   src="https://imgur.com/2OGgRaf.png"
                                   alt="Verified"
                                   className="w-4 h-4"
+                                  loading="lazy"
                                 />
                               )}
                               <button
@@ -532,6 +580,18 @@ const Collections = () => {
                           </div>
                         </div>
                       ))}
+                  
+                  {/* Grid view: Infinite scroll trigger */}
+                  {!collectionsLoading && (
+                    <div ref={viewMode === "grid" ? loadMoreRef : undefined} className="col-span-full py-4">
+                      {isFetchingNextPage && (
+                        <div className="flex items-center justify-center gap-2 py-4 text-muted-foreground">
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span className="text-sm">Loading more collections...</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
