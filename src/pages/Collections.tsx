@@ -47,12 +47,13 @@ const Collections = () => {
   const navigate = useNavigate();
   const { data: allCollections, isLoading: collectionsLoading } = useAllCollectionStats();
   const { data: priceChangesMap } = useCollectionPriceChanges();
-  const { data: priorityCollections } = usePrioritySortedCollections(200, 0); // Fetch priority data
+  const { data: priorityCollections, isLoading: priorityLoading } = usePrioritySortedCollections(100, 0); // Reduced from 200 to 100
 
-  // Create a priority map for quick lookup
+  // Create a priority map for quick lookup (only recalculate when priority data changes)
   const priorityMap = useMemo(() => {
+    if (!priorityCollections) return new Map<string, number>();
     const map = new Map<string, number>();
-    priorityCollections?.forEach(col => {
+    priorityCollections.forEach(col => {
       map.set(col.contract_address.toLowerCase(), col.collection_page_priority);
     });
     return map;
@@ -134,28 +135,47 @@ const Collections = () => {
       });
     }
 
-    // Sort collections
+    // Skip sorting if priority data is still loading (prevents unnecessary re-sorts)
+    if (priorityLoading) {
+      return filtered;
+    }
+
+    // Sort collections with 3-tier system:
+    // 1. Activity tier: floor_price > 0 AND owners > 5
+    // 2. Priority: Higher priority collections first
+    // 3. Selected sort field: User's chosen sort column
+    const DEBUG_SORT = import.meta.env.DEV && false; // Enable for debugging
     filtered = [...filtered].sort((a, b) => {
-      // ACTIVITY TIER: Collections with floor price AND owners > 5 appear first
-      const aIsActive = (a.floor_price || 0) > 0 && (a.unique_holders || 0) > 5;
-      const bIsActive = (b.floor_price || 0) > 0 && (b.unique_holders || 0) > 5;
+      // Tier 1: ACTIVITY TIER - Collections with floor price > 0 AND owners > 5 appear first
+      const aOwners = (a as any).total_holders || (a as any).unique_holders || 0;
+      const bOwners = (b as any).total_holders || (b as any).unique_holders || 0;
+      const aIsActive = (a.floor_price || 0) > 0 && aOwners > 5;
+      const bIsActive = (b.floor_price || 0) > 0 && bOwners > 5;
+      
+      if (DEBUG_SORT) {
+        console.log(`🔍 Comparing:
+          A: ${a.collection_name} | Active: ${aIsActive} | Floor: ${a.floor_price} | Owners: ${aOwners}
+          B: ${b.collection_name} | Active: ${bIsActive} | Floor: ${b.floor_price} | Owners: ${bOwners}`);
+      }
       
       // Active collections always come before inactive ones
       if (aIsActive !== bIsActive) {
+        DEBUG_SORT && console.log(`  ↳ Activity tier win: ${aIsActive ? 'A' : 'B'}`);
         return aIsActive ? -1 : 1;
       }
       
-      // PRIORITY SECOND: Official (1000+) > Featured (100-999) > Community (0-99)
-      // Get priority values from the priority map
+      // Tier 2: PRIORITY - Within same activity tier, sort by priority
+      // Get priority values from the priority map (higher priority number = higher priority)
       const aPriority = priorityMap.get(a.collection_address.toLowerCase()) || 0;
       const bPriority = priorityMap.get(b.collection_address.toLowerCase()) || 0;
       
       // If priorities are different, sort by priority first (higher priority first)
       if (aPriority !== bPriority) {
+        DEBUG_SORT && console.log(`  ↳ Priority tier win: ${aPriority > bPriority ? 'A' : 'B'} (A:${aPriority} vs B:${bPriority})`);
         return bPriority - aPriority;
       }
       
-      // Within same priority tier, sort by selected field
+      // Tier 3: SELECTED SORT FIELD - Within same priority tier, sort by selected field
       let aVal = 0;
       let bVal = 0;
 
@@ -185,8 +205,8 @@ const Collections = () => {
           }
           break;
         case "owners":
-          aVal = a.unique_holders || 0;
-          bVal = b.unique_holders || 0;
+          aVal = aOwners;
+          bVal = bOwners;
           break;
         default:
           aVal = a.floor_price || 0;
@@ -197,7 +217,7 @@ const Collections = () => {
     });
 
     return filtered;
-  }, [allCollections, selectedCategories, activeTab, watchlist, sortField, sortDirection, timePeriod, priorityMap]);
+  }, [allCollections, selectedCategories, activeTab, watchlist, sortField, sortDirection, timePeriod, priorityMap, priorityLoading]);
 
   // Scroll to top on mount
   useEffect(() => {

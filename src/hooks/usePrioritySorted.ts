@@ -88,8 +88,10 @@ export function usePrioritySortedCollections(limit = 50, offset = 0) {
 
       return (data || []) as PrioritySortedCollection[];
     },
-    staleTime: 3500000,
-    refetchInterval: 3600000, // 1 hour
+    staleTime: 5 * 60 * 1000, // 5 minutes - priority changes are infrequent
+    gcTime: 10 * 60 * 1000, // 10 minutes - keep in cache
+    refetchInterval: false, // Don't auto-refetch, user can refresh page
+    refetchOnWindowFocus: false, // Don't refetch on tab focus
   });
 }
 
