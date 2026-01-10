@@ -1,9 +1,8 @@
 import { useEffect, useState, useMemo } from "react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
-import { useAllCollectionStats } from "@/hooks/useAllCollectionStats";
+import { useMarketplaceCollections } from "@/hooks/useMarketplaceCollections";
 import { useCollectionPriceChanges } from "@/hooks/useCollectionPriceChanges";
-import { usePrioritySortedCollections } from "@/hooks/usePrioritySorted";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
@@ -45,20 +44,7 @@ type SortDirection = "asc" | "desc";
 
 const Collections = () => {
   const navigate = useNavigate();
-  const { data: allCollections, isLoading: collectionsLoading } = useAllCollectionStats();
-  const { data: priceChangesMap } = useCollectionPriceChanges();
-  const { data: priorityCollections, isLoading: priorityLoading } = usePrioritySortedCollections(100, 0); // Reduced from 200 to 100
-
-  // Create a priority map for quick lookup (only recalculate when priority data changes)
-  const priorityMap = useMemo(() => {
-    if (!priorityCollections) return new Map<string, number>();
-    const map = new Map<string, number>();
-    priorityCollections.forEach(col => {
-      map.set(col.contract_address.toLowerCase(), col.collection_page_priority);
-    });
-    return map;
-  }, [priorityCollections]);
-
+  
   // Filters state
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<string>("top");
@@ -67,6 +53,26 @@ const Collections = () => {
   const [sortField, setSortField] = useState<SortField>("volume");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
   const [watchlist, setWatchlist] = useState<Set<string>>(new Set());
+
+  // Map sort field to database column
+  const dbSortField = useMemo(() => {
+    if (sortField === "volume") {
+      return timePeriod === "1h" ? "volume_1h" : timePeriod === "7d" ? "volume_7d" : "volume_24h";
+    }
+    if (sortField === "owners") return "total_holders";
+    return sortField;
+  }, [sortField, timePeriod]);
+
+  // Fetch collections with database-level sorting (MUCH faster!)
+  const { data: allCollections, isLoading: collectionsLoading } = useMarketplaceCollections({
+    sortField: dbSortField as any,
+    sortDirection,
+    filterCategory: selectedCategories.length === 1 ? selectedCategories[0] : null,
+    filterVerified: null,
+    limit: 100,
+  });
+  
+  const { data: priceChangesMap } = useCollectionPriceChanges();
 
   // Load watchlist from localStorage
   useEffect(() => {
@@ -118,7 +124,7 @@ const Collections = () => {
     }
   };
 
-  // Filter and sort collections
+  // Filter and sort collections (lightweight filtering only, sorting done on DB)
   const filteredCollections = useMemo(() => {
     let filtered = allCollections || [];
 
@@ -127,97 +133,17 @@ const Collections = () => {
       filtered = filtered.filter((c) => watchlist.has(c.collection_address));
     }
 
-    // Filter by selected categories
-    if (selectedCategories.length > 0) {
+    // Filter by multiple selected categories (if more than 1 selected, client-side filter)
+    if (selectedCategories.length > 1) {
       filtered = filtered.filter((c) => {
-        const collectionCategory = (c as any).category;
-        return collectionCategory && selectedCategories.includes(collectionCategory);
+        return c.category && selectedCategories.includes(c.category);
       });
     }
 
-    // Skip sorting if priority data is still loading (prevents unnecessary re-sorts)
-    if (priorityLoading) {
-      return filtered;
-    }
-
-    // Sort collections with 3-tier system:
-    // 1. Activity tier: floor_price > 0 AND owners > 5
-    // 2. Priority: Higher priority collections first
-    // 3. Selected sort field: User's chosen sort column
-    const DEBUG_SORT = import.meta.env.DEV && false; // Enable for debugging
-    filtered = [...filtered].sort((a, b) => {
-      // Tier 1: ACTIVITY TIER - Collections with floor price > 0 AND owners > 5 appear first
-      const aOwners = (a as any).total_holders || (a as any).unique_holders || 0;
-      const bOwners = (b as any).total_holders || (b as any).unique_holders || 0;
-      const aIsActive = (a.floor_price || 0) > 0 && aOwners > 5;
-      const bIsActive = (b.floor_price || 0) > 0 && bOwners > 5;
-      
-      if (DEBUG_SORT) {
-        console.log(`🔍 Comparing:
-          A: ${a.collection_name} | Active: ${aIsActive} | Floor: ${a.floor_price} | Owners: ${aOwners}
-          B: ${b.collection_name} | Active: ${bIsActive} | Floor: ${b.floor_price} | Owners: ${bOwners}`);
-      }
-      
-      // Active collections always come before inactive ones
-      if (aIsActive !== bIsActive) {
-        DEBUG_SORT && console.log(`  ↳ Activity tier win: ${aIsActive ? 'A' : 'B'}`);
-        return aIsActive ? -1 : 1;
-      }
-      
-      // Tier 2: PRIORITY - Within same activity tier, sort by priority
-      // Get priority values from the priority map (higher priority number = higher priority)
-      const aPriority = priorityMap.get(a.collection_address.toLowerCase()) || 0;
-      const bPriority = priorityMap.get(b.collection_address.toLowerCase()) || 0;
-      
-      // If priorities are different, sort by priority first (higher priority first)
-      if (aPriority !== bPriority) {
-        DEBUG_SORT && console.log(`  ↳ Priority tier win: ${aPriority > bPriority ? 'A' : 'B'} (A:${aPriority} vs B:${bPriority})`);
-        return bPriority - aPriority;
-      }
-      
-      // Tier 3: SELECTED SORT FIELD - Within same priority tier, sort by selected field
-      let aVal = 0;
-      let bVal = 0;
-
-      switch (sortField) {
-        case "floor_price":
-          aVal = a.floor_price || 0;
-          bVal = b.floor_price || 0;
-          break;
-        case "volume":
-          // Use time-period specific volume for sorting
-          switch (timePeriod) {
-            case "1h":
-              aVal = (a as any).volume_1h || 0;
-              bVal = (b as any).volume_1h || 0;
-              break;
-            case "24h":
-              aVal = (a as any).volume_24h || 0;
-              bVal = (b as any).volume_24h || 0;
-              break;
-            case "7d":
-              aVal = (a as any).volume_7d || 0;
-              bVal = (b as any).volume_7d || 0;
-              break;
-            default:
-              aVal = a.total_volume || 0;
-              bVal = b.total_volume || 0;
-          }
-          break;
-        case "owners":
-          aVal = aOwners;
-          bVal = bOwners;
-          break;
-        default:
-          aVal = a.floor_price || 0;
-          bVal = b.floor_price || 0;
-      }
-
-      return sortDirection === "asc" ? aVal - bVal : bVal - aVal;
-    });
-
+    // Collections are already sorted by database with 3-tier system!
+    // No need for expensive client-side sorting anymore 🎉
     return filtered;
-  }, [allCollections, selectedCategories, activeTab, watchlist, sortField, sortDirection, timePeriod, priorityMap, priorityLoading]);
+  }, [allCollections, selectedCategories, activeTab, watchlist]);
 
   // Scroll to top on mount
   useEffect(() => {
@@ -565,11 +491,9 @@ const Collections = () => {
 
                             {/* Owners */}
                             <div>
-                              {"unique_holders" in collection 
-                                ? (collection as any).unique_holders?.toLocaleString() 
-                                : "total_holders" in collection 
-                                  ? (collection as any).total_holders?.toLocaleString()
-                                  : "—"}
+                              {collection.total_holders > 0
+                                ? collection.total_holders.toLocaleString()
+                                : "—"}
                             </div>
                           </div>
                         );
