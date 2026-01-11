@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
-const DEBUG = import.meta.env.DEV && false;
+const DEBUG = import.meta.env.DEV;
 
 export interface RecentListing {
   collection_address: string;
@@ -24,21 +24,10 @@ export function useRecentListings(limit = 20) {
     queryFn: async (): Promise<RecentListing[]> => {
       DEBUG && console.log('⚡ Fetching recent listings sorted by time...');
 
-      // Fetch from external_marketplace_items (Open Market)
+      // Step 1a: Fetch from external_marketplace_items (Open Market) - no FK join
       const { data: externalItems, error: externalError } = await supabase
         .from('external_marketplace_items')
-        .select(`
-          id,
-          collection_address,
-          token_id,
-          price,
-          is_active,
-          created_at,
-          nft_metadata (
-            name,
-            image_url
-          )
-        `)
+        .select('id, collection_address, token_id, price, is_active, created_at')
         .eq('is_active', true)
         .eq('listing_type', 'fixed')
         .order('created_at', { ascending: false })
@@ -47,40 +36,66 @@ export function useRecentListings(limit = 20) {
       if (externalError) {
         DEBUG && console.error('Error fetching external listings:', externalError);
       }
+      DEBUG && console.log(`📦 External items: ${externalItems?.length || 0}`);
 
-      // Fetch from Lumio marketplace items
-      const { data: lumioItems, error: lumioError } = await supabase
-        .from('marketplace_items')
-        .select(`
-          id,
-          contract_address,
-          token_id,
-          price,
-          is_active,
-          created_at,
-          nft_metadata (
-            name,
-            image_url
-          )
-        `)
-        .eq('is_active', true)
-        .eq('listing_type', 'fixed_price')
+      // Step 1b: Fetch from nft_enriched_view for Lumio items (has metadata built in)
+      const { data: lumioItemsRaw, error: lumioError } = await supabase
+        .from('nft_enriched_view' as any)
+        .select('lumio_marketplace_id, collection_address, token_id, lumio_marketplace_price, lumio_is_active, name, image_url, created_at')
+        .eq('lumio_is_active', true)
+        .not('lumio_marketplace_id', 'is', null)
         .order('created_at', { ascending: false })
         .limit(limit);
 
       if (lumioError) {
         DEBUG && console.error('Error fetching Lumio listings:', lumioError);
       }
+      DEBUG && console.log(`📦 Lumio items: ${lumioItemsRaw?.length || 0}`);
 
-      // Get collection info for both sets
+      // Step 2: Gather all collection addresses
       const allAddresses = [
         ...(externalItems || []).map(item => item.collection_address),
-        ...(lumioItems || []).map(item => item.contract_address),
+        ...(lumioItemsRaw || []).map((item: any) => item.collection_address),
       ].filter(Boolean);
-
       const uniqueAddresses = [...new Set(allAddresses.map(a => a.toLowerCase()))];
 
-      // Fetch collection info
+      // Step 3: Fetch NFT metadata for external items
+      const externalTokens = (externalItems || []).map(item => ({
+        collection: item.collection_address?.toLowerCase(),
+        tokenId: parseInt(item.token_id, 10),
+      }));
+      
+      // Group by collection for efficient querying
+      const byCollection = new Map<string, number[]>();
+      externalTokens.forEach(({ collection, tokenId }) => {
+        if (collection && !isNaN(tokenId)) {
+          if (!byCollection.has(collection)) {
+            byCollection.set(collection, []);
+          }
+          byCollection.get(collection)!.push(tokenId);
+        }
+      });
+
+      // Query metadata for each collection's tokens
+      const metadataPromises = Array.from(byCollection.entries()).map(async ([collection, tokenIds]) => {
+        const { data } = await supabase
+          .from('nft_metadata')
+          .select('collection_address, token_id, name, image_url')
+          .eq('collection_address', collection)
+          .in('token_id', tokenIds);
+        return data || [];
+      });
+
+      const metadataResults = await Promise.all(metadataPromises);
+      const allMetadata = metadataResults.flat();
+      
+      // Create lookup map: "collection_tokenId" -> metadata
+      const metadataMap = new Map(
+        allMetadata.map(m => [`${m.collection_address?.toLowerCase()}_${m.token_id}`, m])
+      );
+      DEBUG && console.log(`📦 Fetched metadata for ${allMetadata.length} external items`);
+
+      // Step 4: Fetch collection info
       const { data: collections } = await supabase
         .from('marketplace_collections')
         .select('collection_address, collection_name, collection_image, is_verified')
@@ -90,10 +105,11 @@ export function useRecentListings(limit = 20) {
         (collections || []).map(c => [c.collection_address.toLowerCase(), c])
       );
 
-      // Transform external items
+      // Step 5: Transform external items (join metadata manually)
       const externalListings: RecentListing[] = (externalItems || []).map(item => {
         const collection = collectionMap.get(item.collection_address?.toLowerCase());
-        const metadata = item.nft_metadata as any;
+        const key = `${item.collection_address?.toLowerCase()}_${item.token_id}`;
+        const metadata = metadataMap.get(key);
         return {
           collection_address: item.collection_address,
           token_id: String(item.token_id),
@@ -106,29 +122,28 @@ export function useRecentListings(limit = 20) {
         };
       });
 
-      // Transform Lumio items
-      const lumioListings: RecentListing[] = (lumioItems || []).map(item => {
-        const collection = collectionMap.get(item.contract_address?.toLowerCase());
-        const metadata = item.nft_metadata as any;
+      // Step 6: Transform Lumio items (metadata already in view)
+      const lumioListings: RecentListing[] = (lumioItemsRaw || []).map((item: any) => {
+        const collection = collectionMap.get(item.collection_address?.toLowerCase());
         return {
-          collection_address: item.contract_address,
+          collection_address: item.collection_address,
           token_id: String(item.token_id),
-          nft_name: metadata?.name || `#${item.token_id}`,
-          nft_image: metadata?.image_url || '',
+          nft_name: item.name || `#${item.token_id}`,
+          nft_image: item.image_url || '',
           collection_name: collection?.collection_name || 'Unknown Collection',
-          price: Number(item.price) || 0,
+          price: Number(item.lumio_marketplace_price) || 0,
           is_verified: collection?.is_verified || false,
           listed_at: item.created_at,
         };
       });
 
-      // Combine and sort by listed_at (most recent first)
+      // Step 7: Combine and sort by listed_at (most recent first)
       const combined = [...externalListings, ...lumioListings]
         .filter(listing => listing.nft_image) // Only include items with images
         .sort((a, b) => new Date(b.listed_at).getTime() - new Date(a.listed_at).getTime())
         .slice(0, limit);
 
-      DEBUG && console.log(`📦 Found ${combined.length} recent listings`);
+      DEBUG && console.log(`✅ Final combined listings: ${combined.length}`);
       return combined;
     },
     staleTime: 30 * 1000, // 30 seconds
