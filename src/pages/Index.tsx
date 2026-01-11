@@ -55,10 +55,11 @@ const Index = () => {
     }));
   }, [adminHeroCollections, hotCollections, statsCollections]);
 
-  // Featured collections - new collections or curated
+  // Featured collections - admin curated via new_priority
   const featuredCollections = useMemo(() => {
-    const source = newCollections?.length ? newCollections : (allCollections || []).slice(0, 4);
-    return source.slice(0, 4).map(col => ({
+    // Use admin-curated newCollections if available, otherwise fall back to allCollections
+    const source = newCollections?.length ? newCollections : (allCollections || []).slice(0, 8);
+    return source.slice(0, 12).map(col => ({
       collection_address: col.collection_address,
       collection_name: col.collection_name,
       collection_image: col.collection_image,

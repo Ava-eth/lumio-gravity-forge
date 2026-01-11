@@ -108,7 +108,7 @@ export function FeaturedCollectionsGrid({ collections, isLoading }: FeaturedColl
         onMouseLeave={handleMouseLeave}
         onMouseMove={handleMouseMove}
       >
-        {collections.slice(0, 8).map((collection) => (
+        {collections.slice(0, 12).map((collection) => (
           <div
             key={collection.collection_address}
             onClick={() => !isDragging && navigate(`/collection/${collection.collection_address}`)}
