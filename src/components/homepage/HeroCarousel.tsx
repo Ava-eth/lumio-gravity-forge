@@ -79,7 +79,7 @@ export function HeroCarousel({ collections, isLoading }: HeroCarouselProps) {
 
   if (isLoading) {
     return (
-      <div className="relative w-full h-[220px] md:h-[280px] lg:h-[350px] bg-card/50 rounded-2xl animate-pulse" />
+      <div className="relative w-full h-[260px] md:h-[320px] lg:h-[400px] bg-card/50 rounded-2xl animate-pulse" />
     );
   }
 
@@ -90,7 +90,7 @@ export function HeroCarousel({ collections, isLoading }: HeroCarouselProps) {
   return (
     <div 
       className={cn(
-        "relative w-full h-[220px] md:h-[280px] lg:h-[350px] rounded-2xl overflow-hidden group select-none",
+        "relative w-full h-[260px] md:h-[320px] lg:h-[400px] rounded-2xl overflow-hidden group select-none",
         isDragging ? "cursor-grabbing" : "cursor-grab"
       )}
       onMouseDown={handleMouseDown}
