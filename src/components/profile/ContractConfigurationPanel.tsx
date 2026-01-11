@@ -378,6 +378,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
       setBannerFile(null);
       queryClient.invalidateQueries({ queryKey: ['user-contracts'] });
       queryClient.invalidateQueries({ queryKey: ['homepage-hero-carousel'] });
+      queryClient.invalidateQueries({ queryKey: ['marketplace-collection'] });
     } catch (error: any) {
       toast({
         title: "Save failed",
@@ -809,9 +810,9 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
 
               {/* Banner Image Section */}
               <div className="space-y-2">
-                <Label>Banner Image (for Hero Carousel)</Label>
+                <Label>Banner Image</Label>
                 <p className="text-xs text-muted-foreground">
-                  Optional: Add a custom banner for when your collection is featured in the homepage hero carousel
+                  Add a custom banner that will be displayed on your collection profile page and in the homepage hero carousel
                 </p>
                 {(bannerPreview || editForm.banner_image) && (
                   <div className="relative w-full h-32 rounded-lg overflow-hidden border bg-muted">

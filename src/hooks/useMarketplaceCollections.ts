@@ -8,6 +8,7 @@ export interface MarketplaceCollection {
   collection_name: string;
   collection_symbol: string | null;
   collection_image: string | null;
+  banner_image: string | null;
   collection_type: 'lumio_factory' | 'external';
   floor_price: number;
   total_volume: number;
@@ -28,10 +29,12 @@ export interface MarketplaceCollection {
   highest_sale: number;
   is_verified: boolean;
   is_featured: boolean;
+  is_external: boolean;
   category: string | null;
   collection_page_priority: number;
   is_active: boolean;
   last_synced_at: string;
+  deployer_address: string | null;
 }
 
 interface UseMarketplaceCollectionsOptions {

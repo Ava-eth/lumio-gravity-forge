@@ -11,6 +11,11 @@ ALTER TABLE external_collection_settings
 ADD COLUMN IF NOT EXISTS banner_image TEXT DEFAULT NULL,
 ADD COLUMN IF NOT EXISTS hero_priority INTEGER DEFAULT NULL;
 
+-- Add banner_image to marketplace_collections (unified view)
+ALTER TABLE marketplace_collections 
+ADD COLUMN IF NOT EXISTS banner_image TEXT DEFAULT NULL,
+ADD COLUMN IF NOT EXISTS is_external BOOLEAN DEFAULT FALSE;
+
 -- Add indexes for hero_priority for efficient ordering
 CREATE INDEX IF NOT EXISTS idx_user_contracts_hero_priority
 ON user_contracts(hero_priority ASC)
@@ -103,3 +108,85 @@ RETURNS TABLE(
   )
   ORDER BY uc.deployed_at DESC;
 $$;
+
+-- Update sync_lumio_factory_collection function to include banner_image
+CREATE OR REPLACE FUNCTION sync_lumio_factory_collection()
+RETURNS TRIGGER AS $$
+BEGIN
+  -- Get the deployer wallet address from users table
+  DECLARE
+    deployer_wallet TEXT;
+  BEGIN
+    SELECT wallet_address INTO deployer_wallet 
+    FROM users 
+    WHERE id = NEW.user_id;
+    
+    -- Insert or update the collection in marketplace_collections
+    INSERT INTO marketplace_collections (
+      collection_address,
+      collection_name,
+      collection_symbol,
+      collection_image,
+      banner_image,
+      collection_type,
+      is_external,
+      total_supply,
+      is_verified,
+      is_featured,
+      category,
+      deployer_address,
+      first_seen_at,
+      last_synced_at,
+      updated_at
+    )
+    VALUES (
+      NEW.contract_address,
+      NEW.contract_name,
+      NEW.contract_symbol,
+      NEW.display_image,
+      NEW.banner_image,
+      'lumio_factory',
+      FALSE,
+      NEW.max_supply,
+      NEW.is_verified,
+      NEW.is_featured,
+      NEW.category,
+      deployer_wallet,
+      NEW.deployed_at,
+      NOW(),
+      NOW()
+    )
+    ON CONFLICT (collection_address) 
+    DO UPDATE SET
+      collection_name = EXCLUDED.collection_name,
+      collection_symbol = EXCLUDED.collection_symbol,
+      collection_image = EXCLUDED.collection_image,
+      banner_image = EXCLUDED.banner_image,
+      total_supply = EXCLUDED.total_supply,
+      is_verified = EXCLUDED.is_verified,
+      is_featured = EXCLUDED.is_featured,
+      category = EXCLUDED.category,
+      deployer_address = EXCLUDED.deployer_address,
+      last_synced_at = NOW(),
+      updated_at = NOW();
+  END;
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Also sync existing banner_images from user_contracts to marketplace_collections
+UPDATE marketplace_collections mc
+SET banner_image = uc.banner_image,
+    is_external = FALSE
+FROM user_contracts uc
+WHERE mc.collection_address = uc.contract_address
+  AND uc.banner_image IS NOT NULL;
+
+-- Sync external collection banners
+UPDATE marketplace_collections mc
+SET banner_image = ecs.banner_image,
+    is_external = TRUE
+FROM external_collection_settings ecs
+WHERE mc.collection_address = ecs.contract_address
+  AND ecs.banner_image IS NOT NULL;

@@ -187,9 +187,11 @@ const CollectionProfile = () => {
 
   const [collection, setCollection] = useState<any>(null);
   const [imageError, setImageError] = useState(false);
+  const [bannerError, setBannerError] = useState(false);
   const [filterMode, setFilterMode] = useState<"all" | "listed" | "unlisted">("all");
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [collectionImage, setCollectionImage] = useState<string>("");
+  const [bannerImage, setBannerImage] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("price_low");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -254,6 +256,14 @@ const CollectionProfile = () => {
           setCollectionImage(displayImg);
           setImageError(false);
         }
+      }
+      // Set banner image - use custom banner if available, fallback to collection image
+      if (marketplaceCollection.banner_image) {
+        setBannerImage(marketplaceCollection.banner_image);
+        setBannerError(false);
+      } else if (marketplaceCollection.collection_image) {
+        setBannerImage(convertImgurUrl(marketplaceCollection.collection_image) || "");
+        setBannerError(false);
       }
     } else if (!marketplaceLoading) {
       // Collection not found in marketplace_collections
@@ -446,12 +456,12 @@ const CollectionProfile = () => {
       <main className="flex-1">
         {/* Banner Section */}
         <div className="relative h-48 md:h-64 w-full overflow-hidden">
-          {collectionImage && !imageError ? (
+          {bannerImage && !bannerError ? (
             <img
-              src={collectionImage}
+              src={bannerImage}
               alt="Banner"
               className="w-full h-full object-cover blur-sm scale-110 opacity-60"
-              onError={() => setImageError(true)}
+              onError={() => setBannerError(true)}
             />
           ) : (
             <div className="w-full h-full bg-gradient-to-br from-primary/30 via-accent/20 to-background" />
