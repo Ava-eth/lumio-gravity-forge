@@ -79,21 +79,18 @@ export function HeroCarousel({ collections, isLoading }: HeroCarouselProps) {
 
   if (isLoading) {
     return (
-      <div className="relative w-full h-[300px] md:h-[400px] bg-card/50 rounded-2xl animate-pulse" />
+      <div className="relative w-full h-[400px] md:h-[500px] lg:h-[550px] bg-card/50 rounded-2xl animate-pulse" />
     );
   }
 
   if (!collections.length) return null;
 
   const collection = collections[currentIndex];
-  const listedPercent = collection.total_items && collection.listed_count 
-    ? ((collection.listed_count / collection.total_items) * 100).toFixed(1)
-    : "0";
 
   return (
     <div 
       className={cn(
-        "relative w-full h-[300px] md:h-[400px] rounded-2xl overflow-hidden group select-none",
+        "relative w-full h-[400px] md:h-[500px] lg:h-[550px] rounded-2xl overflow-hidden group select-none",
         isDragging ? "cursor-grabbing" : "cursor-grab"
       )}
       onMouseDown={handleMouseDown}
@@ -110,25 +107,26 @@ export function HeroCarousel({ collections, isLoading }: HeroCarouselProps) {
         }}
       />
       
-      {/* Gradient Overlay */}
-      <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-transparent" />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+      {/* Subtle gradient overlay - less aggressive for cleaner look */}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
 
-      {/* Content */}
-      <div className="relative z-10 h-full flex items-end p-6 md:p-10">
-        <div className="flex-1">
-          {/* Collection Image */}
-          <div className="flex items-center gap-4 mb-4">
-            {collection.collection_image && (
-              <img 
-                src={collection.collection_image}
-                alt={collection.collection_name}
-                className="w-16 h-16 md:w-20 md:h-20 rounded-xl object-cover border-2 border-white/20"
-              />
-            )}
-            <div>
+      {/* Content - Bottom aligned */}
+      <div className="relative z-10 h-full flex flex-col justify-end p-6 md:p-8 lg:p-10">
+        {/* Bottom bar with info on left and button on right */}
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+          {/* Left side - Collection info */}
+          <div className="flex flex-col gap-3">
+            {/* Collection name with verified badge */}
+            <div className="flex items-center gap-3">
+              {collection.collection_image && (
+                <img 
+                  src={collection.collection_image}
+                  alt={collection.collection_name}
+                  className="w-12 h-12 md:w-14 md:h-14 rounded-xl object-cover border-2 border-white/30 shadow-lg"
+                />
+              )}
               <div className="flex items-center gap-2">
-                <h2 className="text-2xl md:text-4xl font-bold text-white">
+                <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold text-white drop-shadow-lg">
                   {collection.collection_name}
                 </h2>
                 {collection.is_verified && (
@@ -136,54 +134,31 @@ export function HeroCarousel({ collections, isLoading }: HeroCarouselProps) {
                 )}
               </div>
             </div>
-          </div>
 
-          {/* Stats */}
-          <div className="flex flex-wrap gap-4 md:gap-8 mb-6">
-            <div>
-              <p className="text-xs text-white/60 uppercase tracking-wider">Floor Price</p>
-              <p className="text-lg md:text-xl font-bold text-white">
-                {formatGAmount(collection.floor_price || 0)}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-white/60 uppercase tracking-wider">Items</p>
-              <p className="text-lg md:text-xl font-bold text-white">
-                {collection.total_items?.toLocaleString() || "0"}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-white/60 uppercase tracking-wider">Total Volume</p>
-              <p className="text-lg md:text-xl font-bold text-white">
-                {formatGAmount(collection.total_volume || 0)}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-white/60 uppercase tracking-wider">Listed</p>
-              <p className="text-lg md:text-xl font-bold text-white">
-                {listedPercent}%
-              </p>
+            {/* Stats - minimal, inline */}
+            <div className="flex items-center gap-6 text-white/90">
+              <div className="flex items-center gap-2">
+                <span className="text-xs uppercase tracking-wider text-white/60">Total Vol</span>
+                <span className="font-bold text-lg">
+                  {formatGAmount(collection.total_volume || 0)}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs uppercase tracking-wider text-white/60">Floor Price</span>
+                <span className="font-bold text-lg">
+                  {formatGAmount(collection.floor_price || 0)}
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* CTA */}
+          {/* Right side - CTA Button */}
           <Button 
             onClick={() => navigate(`/collection/${collection.collection_address}`)}
-            className="bg-white text-black hover:bg-white/90 font-semibold px-6"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-8 py-6 text-base uppercase tracking-wider rounded-lg shadow-lg w-full md:w-auto"
           >
             View Collection
           </Button>
-        </div>
-
-        {/* Collection Logo on right (desktop only) */}
-        <div className="hidden lg:flex items-center justify-center">
-          {collection.collection_image && (
-            <img 
-              src={collection.collection_image}
-              alt=""
-              className="w-48 h-48 xl:w-64 xl:h-64 rounded-2xl object-cover opacity-80"
-            />
-          )}
         </div>
       </div>
 
