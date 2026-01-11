@@ -1014,7 +1014,7 @@ export default function Profile() {
                   <div className="flex flex-col items-center justify-between">
                     <p className="text-xs text-muted-foreground uppercase tracking-wider">Items</p>
                     <p className="text-lg sm:text-xl font-bold text-white">
-                      {walletNFTs.length || userStats?.totalNFTs || nfts.length}
+                      {walletNFTs.length || userStats?.totalNFTs || 0}
                     </p>
                     <p className="text-xs text-muted-foreground h-4"></p>
                   </div>
