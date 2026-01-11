@@ -1,12 +1,11 @@
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { OnboardingDialog } from "@/components/onboarding/OnboardingDialog";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useHomepageCollections } from "@/hooks/useHomepagePriority";
 import { useGlobalCollectionStats } from "@/hooks/useGlobalCollectionStats";
-import { useAllMarketplaceListingsFast } from "@/hooks/useAllMarketplaceListingsFast";
-import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
+import { useRecentListings } from "@/hooks/useRecentListings";
 import { HeroCarousel, RecentListingsCarousel, FeaturedCollectionsGrid, TrendingCollectionsTable, HotCollectionsCarousel } from "@/components/homepage";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,10 +20,8 @@ const Index = () => {
   // Collection data
   const { statsCollections, newCollections, hotCollections, allCollections, isLoading: collectionsLoading } = useHomepageCollections();
   
-  // Recent listings from marketplace
-  const { data: lumioListings = [], isLoading: lumioListingsLoading } = useAllMarketplaceListingsFast(20);
-  const { listings: openMarketListings = [], loading: openMarketLoading } = useOpenMarketListings();
-
+  // Recent listings - sorted by listing time (most recent first)
+  const { data: recentListingsData = [], isLoading: recentListingsLoading } = useRecentListings(20);
   // Hero carousel - featured/hot collections
   const heroCollections = useMemo(() => {
     // Use hot collections for hero, or fall back to top stats collections
@@ -41,36 +38,6 @@ const Index = () => {
       listed_count: col.listed_count,
     }));
   }, [hotCollections, statsCollections]);
-
-  // Recent listings for carousel
-  const recentListings = useMemo(() => {
-    // Combine Lumio and Open Market listings
-    const lumio = lumioListings.map(listing => ({
-      collection_address: listing.collection_address,
-      token_id: String(listing.token_id),
-      nft_name: listing.nft_name || `#${listing.token_id}`,
-      nft_image: listing.nft_image_url || '',
-      collection_name: listing.collection_name || 'Unknown Collection',
-      price: Number(listing.price) || 0,
-      is_verified: listing.is_verified,
-    }));
-
-    const openMarket = openMarketListings
-      .filter(listing => listing.isActive && listing.image)
-      .slice(0, 10)
-      .map(listing => ({
-        collection_address: listing.token,
-        token_id: String(listing.tokenId),
-        nft_name: listing.name || `#${listing.tokenId}`,
-        nft_image: listing.image || '',
-        collection_name: listing.collectionName || 'Unknown Collection',
-        price: Number(listing.pricePerUnit) / 1e18 || 0,
-        is_verified: listing.verified,
-      }));
-
-    // Merge and sort by most recent (just interleave for now)
-    return [...lumio, ...openMarket].slice(0, 20);
-  }, [lumioListings, openMarketListings]);
 
   // Featured collections - new collections or curated
   const featuredCollections = useMemo(() => {
