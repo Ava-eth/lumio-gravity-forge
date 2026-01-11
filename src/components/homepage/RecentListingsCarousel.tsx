@@ -28,6 +28,7 @@ export function RecentListingsCarousel({ listings, isLoading }: RecentListingsCa
   const [startX, setStartX] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const isResettingRef = useRef(false);
 
   // Auto-scroll effect
   useEffect(() => {
@@ -38,13 +39,19 @@ export function RecentListingsCarousel({ listings, isLoading }: RecentListingsCa
     const intervalMs = 30; // ~33fps
 
     const autoScroll = setInterval(() => {
-      if (!container) return;
+      if (!container || isResettingRef.current) return;
       
       const maxScroll = container.scrollWidth - container.clientWidth;
       
-      if (container.scrollLeft >= maxScroll - 1) {
-        // Reset to beginning smoothly
+      if (container.scrollLeft >= maxScroll - 5) {
+        // Reset to beginning - prevent further scrolling during reset
+        isResettingRef.current = true;
         container.scrollTo({ left: 0, behavior: 'smooth' });
+        
+        // Wait for smooth scroll to complete before resuming
+        setTimeout(() => {
+          isResettingRef.current = false;
+        }, 500);
       } else {
         container.scrollLeft += scrollSpeed;
       }
