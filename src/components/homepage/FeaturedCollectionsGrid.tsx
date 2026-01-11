@@ -171,10 +171,9 @@ function CollectionCard({
           <span className="text-sm font-medium text-foreground">
             {formatGAmount(collection.floor_price || 0)}
           </span>
-          <span className="text-xs text-muted-foreground">G</span>
           {collection.floor_change_24h !== undefined && collection.floor_change_24h !== 0 && (
             <span className={cn(
-              "text-xs font-medium ml-1",
+              "text-xs font-medium",
               collection.floor_change_24h > 0 ? "text-green-500" : "text-red-500"
             )}>
               {collection.floor_change_24h > 0 ? "+" : ""}
