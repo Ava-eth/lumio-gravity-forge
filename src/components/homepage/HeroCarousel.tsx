@@ -135,17 +135,17 @@ export function HeroCarousel({ collections, isLoading }: HeroCarouselProps) {
               </div>
             </div>
 
-            {/* Stats - minimal, inline */}
-            <div className="flex items-center gap-6 text-white/90">
-              <div className="flex items-center gap-2">
-                <span className="text-xs uppercase tracking-wider text-white/60">Total Vol</span>
-                <span className="font-bold text-lg">
+            {/* Stats - vertically stacked like Krown */}
+            <div className="flex items-start gap-8 text-white">
+              <div className="flex flex-col">
+                <span className="text-[10px] uppercase tracking-widest text-white/60 mb-1">Total Vol</span>
+                <span className="font-bold text-xl">
                   {formatGAmount(collection.total_volume || 0)}
                 </span>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs uppercase tracking-wider text-white/60">Floor Price</span>
-                <span className="font-bold text-lg">
+              <div className="flex flex-col">
+                <span className="text-[10px] uppercase tracking-widest text-white/60 mb-1">Floor Price</span>
+                <span className="font-bold text-xl">
                   {formatGAmount(collection.floor_price || 0)}
                 </span>
               </div>
