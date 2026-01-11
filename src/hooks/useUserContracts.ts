@@ -22,6 +22,7 @@ export interface UserContract {
   is_public?: boolean;
   base_uri?: string;
   display_image?: string | null;
+  banner_image?: string | null;
   mint_start_date?: string | null;
   mint_end_date?: string | null;
   is_featured?: boolean;

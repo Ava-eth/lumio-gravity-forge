@@ -17,14 +17,30 @@ const Index = () => {
   // ⚡ Global stats sync - only runs on homepage
   useGlobalCollectionStats();
   
-  // Collection data
-  const { statsCollections, newCollections, hotCollections, allCollections, isLoading: collectionsLoading } = useHomepageCollections();
+  // Collection data - now includes heroCollections with custom banners
+  const { heroCollections: adminHeroCollections, statsCollections, newCollections, hotCollections, allCollections, isLoading: collectionsLoading } = useHomepageCollections();
   
   // Recent listings - sorted by listing time (most recent first)
   const { data: recentListingsData = [], isLoading: recentListingsLoading } = useRecentListings(20);
-  // Hero carousel - featured/hot collections
-  const heroCollections = useMemo(() => {
-    // Use hot collections for hero, or fall back to top stats collections
+  
+  // Hero carousel - uses admin-curated collections with custom banners, or falls back to hot/stats collections
+  const heroCollectionsData = useMemo(() => {
+    // Use admin-curated hero collections if available
+    if (adminHeroCollections?.length) {
+      return adminHeroCollections.map(col => ({
+        collection_address: col.collection_address,
+        collection_name: col.collection_name,
+        collection_image: col.collection_image,
+        banner_image: col.banner_image || col.collection_image,
+        is_verified: col.is_verified,
+        floor_price: col.floor_price,
+        total_volume: col.total_volume,
+        total_items: col.total_supply,
+        listed_count: col.listed_count,
+      }));
+    }
+    
+    // Fallback to hot collections or top stats collections
     const source = hotCollections?.length ? hotCollections : (statsCollections || []).slice(0, 5);
     return source.map(col => ({
       collection_address: col.collection_address,
@@ -37,7 +53,7 @@ const Index = () => {
       total_items: col.total_supply,
       listed_count: col.listed_count,
     }));
-  }, [hotCollections, statsCollections]);
+  }, [adminHeroCollections, hotCollections, statsCollections]);
 
   // Featured collections - new collections or curated
   const featuredCollections = useMemo(() => {
@@ -107,7 +123,7 @@ const Index = () => {
         {/* Hero Section */}
         <section className="container mx-auto px-4 py-6">
           <HeroCarousel 
-            collections={heroCollections}
+            collections={heroCollectionsData}
             isLoading={isLoading}
           />
         </section>

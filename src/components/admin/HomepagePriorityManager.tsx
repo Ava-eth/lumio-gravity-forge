@@ -33,7 +33,8 @@ import {
   BarChart3,
   X,
   ChevronUp,
-  ChevronDown
+  ChevronDown,
+  ImageIcon
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -47,8 +48,10 @@ interface HomepageCollection {
   deployer_address?: string;
   profile_image?: string;
   collection_image?: string;
+  banner_image?: string;
   created_at?: string;
   // Section-specific priorities (null = not in section)
+  hero_priority: number | null;
   new_priority: number | null;
   hot_priority: number | null;
   stats_priority: number | null;
@@ -63,7 +66,7 @@ interface ExternalCollectionFromAPI {
   is_verified?: boolean;
 }
 
-type SectionType = 'new' | 'hot' | 'stats';
+type SectionType = 'hero' | 'new' | 'hot' | 'stats';
 
 export function HomepagePriorityManager() {
   const { toast } = useToast();
@@ -79,7 +82,7 @@ export function HomepagePriorityManager() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('user_contracts')
-        .select('id, contract_address, contract_name, contract_symbol, new_priority, hot_priority, stats_priority, deployed_at, users!inner(wallet_address)')
+        .select('id, contract_address, contract_name, contract_symbol, hero_priority, new_priority, hot_priority, stats_priority, banner_image, deployed_at, users!inner(wallet_address)')
         .eq('is_public', true)
         .order('deployed_at', { ascending: false });
 
@@ -90,9 +93,11 @@ export function HomepagePriorityManager() {
         contract_address: item.contract_address,
         collection_name: item.contract_name,
         collection_symbol: item.contract_symbol,
+        hero_priority: item.hero_priority,
         new_priority: item.new_priority,
         hot_priority: item.hot_priority,
         stats_priority: item.stats_priority,
+        banner_image: item.banner_image,
         is_lumio_factory: true,
         deployer_address: item.users?.wallet_address || undefined,
         created_at: item.deployed_at,
@@ -119,9 +124,11 @@ export function HomepagePriorityManager() {
         contract_address: item.contract_address,
         collection_name: item.collection_name,
         collection_symbol: item.collection_symbol,
+        hero_priority: item.hero_priority,
         new_priority: item.new_priority,
         hot_priority: item.hot_priority,
         stats_priority: item.stats_priority,
+        banner_image: item.banner_image,
         is_lumio_factory: false,
         deployer_address: item.deployer_address,
         profile_image: item.profile_image,
@@ -402,8 +409,43 @@ export function HomepagePriorityManager() {
     }
   };
 
+  // Update banner image for a collection
+  const updateBanner = async (collection: HomepageCollection, bannerUrl: string) => {
+    setSaving(collection.id);
+    try {
+      if (collection.is_lumio_factory) {
+        const { error } = await supabase
+          .from('user_contracts')
+          .update({ banner_image: bannerUrl || null })
+          .eq('id', collection.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('external_collection_settings')
+          .update({ banner_image: bannerUrl || null })
+          .eq('id', collection.id);
+        if (error) throw error;
+      }
+
+      toast({
+        title: "Banner Updated",
+        description: `Banner image updated for ${collection.collection_name}`,
+      });
+
+      invalidateQueries();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(null);
+    }
+  };
   const getSectionName = (section: SectionType) => {
     switch (section) {
+      case 'hero': return 'Hero Carousel';
       case 'new': return 'New Collections';
       case 'hot': return 'Hot Collections';
       case 'stats': return 'Stats Table';
@@ -413,6 +455,7 @@ export function HomepagePriorityManager() {
   const invalidateQueries = () => {
     queryClient.invalidateQueries({ queryKey: ['admin-homepage-lumio-all'] });
     queryClient.invalidateQueries({ queryKey: ['admin-homepage-external-all'] });
+    queryClient.invalidateQueries({ queryKey: ['homepage-hero-carousel'] });
     queryClient.invalidateQueries({ queryKey: ['homepage-new-collections'] });
     queryClient.invalidateQueries({ queryKey: ['homepage-hot-collections'] });
     queryClient.invalidateQueries({ queryKey: ['homepage-stats-collections'] });
@@ -464,8 +507,12 @@ export function HomepagePriorityManager() {
           </div>
         </CardHeader>
         <CardContent>
-          <Tabs defaultValue="new" className="space-y-4">
-            <TabsList className="grid w-full grid-cols-4">
+          <Tabs defaultValue="hero" className="space-y-4">
+            <TabsList className="grid w-full grid-cols-5">
+              <TabsTrigger value="hero" className="flex items-center gap-2">
+                <Globe className="h-4 w-4" />
+                Hero ({getCollectionsForSection('hero').length})
+              </TabsTrigger>
               <TabsTrigger value="new" className="flex items-center gap-2">
                 <Palette className="h-4 w-4" />
                 Featured ({getCollectionsForSection('new').length})
@@ -483,6 +530,21 @@ export function HomepagePriorityManager() {
                 Add External
               </TabsTrigger>
             </TabsList>
+
+            <TabsContent value="hero">
+              <HeroSectionManager
+                selectedCollections={getCollectionsForSection('hero')}
+                availableCollections={getAvailableCollections('hero')}
+                searchTerm={searchTerm}
+                onSearchChange={setSearchTerm}
+                onAdd={(c) => addToSection(c, 'hero')}
+                onRemove={(c) => removeFromSection(c, 'hero')}
+                onMoveUp={(c) => moveUp(c, 'hero')}
+                onMoveDown={(c) => moveDown(c, 'hero')}
+                onUpdateBanner={updateBanner}
+                saving={saving}
+              />
+            </TabsContent>
 
             <TabsContent value="new">
               <SectionManager
@@ -612,6 +674,273 @@ export function HomepagePriorityManager() {
           </Tabs>
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+// Hero Section Manager Component - Two panel layout with banner editing
+interface HeroSectionManagerProps {
+  selectedCollections: HomepageCollection[];
+  availableCollections: HomepageCollection[];
+  searchTerm: string;
+  onSearchChange: (value: string) => void;
+  onAdd: (collection: HomepageCollection) => void;
+  onRemove: (collection: HomepageCollection) => void;
+  onMoveUp: (collection: HomepageCollection) => void;
+  onMoveDown: (collection: HomepageCollection) => void;
+  onUpdateBanner: (collection: HomepageCollection, bannerUrl: string) => void;
+  saving: string | null;
+}
+
+function HeroSectionManager({
+  selectedCollections,
+  availableCollections,
+  searchTerm,
+  onSearchChange,
+  onAdd,
+  onRemove,
+  onMoveUp,
+  onMoveDown,
+  onUpdateBanner,
+  saving,
+}: HeroSectionManagerProps) {
+  const [editingBanner, setEditingBanner] = useState<string | null>(null);
+  const [bannerInput, setBannerInput] = useState<string>("");
+
+  const startEditingBanner = (collection: HomepageCollection) => {
+    setEditingBanner(collection.id);
+    setBannerInput(collection.banner_image || "");
+  };
+
+  const saveBanner = (collection: HomepageCollection) => {
+    onUpdateBanner(collection, bannerInput);
+    setEditingBanner(null);
+    setBannerInput("");
+  };
+
+  const cancelEditingBanner = () => {
+    setEditingBanner(null);
+    setBannerInput("");
+  };
+
+  return (
+    <div className="grid grid-cols-2 gap-6">
+      {/* Left side - Available Collections */}
+      <div className="space-y-3">
+        <div>
+          <h3 className="font-semibold text-sm mb-1">Available Collections</h3>
+          <p className="text-xs text-muted-foreground">Click + to add to Hero Carousel</p>
+        </div>
+        
+        <div className="flex items-center gap-2">
+          <Search className="h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search collections..."
+            value={searchTerm}
+            onChange={(e) => onSearchChange(e.target.value)}
+            className="h-8"
+          />
+        </div>
+
+        <ScrollArea className="h-[400px] border rounded-md">
+          <div className="p-2 space-y-1">
+            {availableCollections.map((collection) => (
+              <div
+                key={collection.id}
+                className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50 group"
+              >
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  {collection.profile_image ? (
+                    <img 
+                      src={collection.profile_image} 
+                      alt={collection.collection_name}
+                      className="w-8 h-8 rounded-full object-cover flex-shrink-0"
+                    />
+                  ) : (
+                    <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
+                      {collection.is_lumio_factory ? (
+                        <Factory className="h-4 w-4 text-muted-foreground" />
+                      ) : (
+                        <Globe className="h-4 w-4 text-muted-foreground" />
+                      )}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-medium text-sm truncate">{collection.collection_name}</p>
+                    <div className="flex items-center gap-1">
+                      <Badge variant={collection.is_lumio_factory ? "default" : "outline"} className="text-[10px] px-1 py-0">
+                        {collection.is_lumio_factory ? "Lumio" : "External"}
+                      </Badge>
+                    </div>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="opacity-0 group-hover:opacity-100 transition-opacity"
+                  onClick={() => onAdd(collection)}
+                  disabled={saving === collection.id}
+                >
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+            {availableCollections.length === 0 && (
+              <p className="text-center text-muted-foreground py-8 text-sm">
+                {searchTerm ? "No matching collections" : "All collections are already added"}
+              </p>
+            )}
+          </div>
+        </ScrollArea>
+      </div>
+
+      {/* Right side - Hero Carousel Collections with Banner */}
+      <div className="space-y-3">
+        <div>
+          <h3 className="font-semibold text-sm mb-1">Hero Carousel</h3>
+          <p className="text-xs text-muted-foreground">Collections displayed in the main hero slider (shows profile + banner images)</p>
+        </div>
+
+        <div className="text-xs text-muted-foreground">
+          {selectedCollections.length} collection{selectedCollections.length !== 1 ? 's' : ''} selected
+        </div>
+
+        <ScrollArea className="h-[400px] border rounded-md bg-muted/20">
+          <div className="p-2 space-y-2">
+            {selectedCollections.map((collection, index) => (
+              <div
+                key={collection.id}
+                className="flex flex-col gap-2 p-3 rounded-md bg-background border"
+              >
+                {/* Main row with controls */}
+                <div className="flex items-center gap-2">
+                  <div className="flex flex-col items-center gap-0.5">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-5 w-5 p-0"
+                      onClick={() => onMoveUp(collection)}
+                      disabled={index === 0 || saving === collection.id}
+                    >
+                      <ChevronUp className="h-3 w-3" />
+                    </Button>
+                    <span className="text-xs font-bold text-muted-foreground w-5 text-center">
+                      {collection.hero_priority}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-5 w-5 p-0"
+                      onClick={() => onMoveDown(collection)}
+                      disabled={index === selectedCollections.length - 1 || saving === collection.id}
+                    >
+                      <ChevronDown className="h-3 w-3" />
+                    </Button>
+                  </div>
+
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    {collection.profile_image ? (
+                      <img 
+                        src={collection.profile_image} 
+                        alt={collection.collection_name}
+                        className="w-10 h-10 rounded-full object-cover flex-shrink-0"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
+                        {collection.is_lumio_factory ? (
+                          <Factory className="h-5 w-5 text-muted-foreground" />
+                        ) : (
+                          <Globe className="h-5 w-5 text-muted-foreground" />
+                        )}
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-sm truncate">{collection.collection_name}</p>
+                      <Badge variant={collection.is_lumio_factory ? "default" : "outline"} className="text-[10px] px-1 py-0">
+                        {collection.is_lumio_factory ? "Lumio" : "External"}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                    onClick={() => onRemove(collection)}
+                    disabled={saving === collection.id}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+
+                {/* Banner section */}
+                <div className="ml-8 pl-2 border-l-2 border-muted">
+                  {editingBanner === collection.id ? (
+                    <div className="flex items-center gap-2">
+                      <Input
+                        placeholder="Enter banner image URL..."
+                        value={bannerInput}
+                        onChange={(e) => setBannerInput(e.target.value)}
+                        className="h-8 text-xs flex-1"
+                      />
+                      <Button
+                        size="sm"
+                        variant="default"
+                        className="h-8 px-2"
+                        onClick={() => saveBanner(collection)}
+                        disabled={saving === collection.id}
+                      >
+                        Save
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-8 px-2"
+                        onClick={cancelEditingBanner}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      {collection.banner_image ? (
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          <img 
+                            src={collection.banner_image} 
+                            alt="Banner"
+                            className="w-16 h-8 rounded object-cover flex-shrink-0"
+                          />
+                          <span className="text-xs text-muted-foreground truncate flex-1">
+                            {collection.banner_image}
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground flex items-center gap-1">
+                          <ImageIcon className="h-3 w-3" />
+                          No custom banner (uses profile image)
+                        </span>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-xs"
+                        onClick={() => startEditingBanner(collection)}
+                      >
+                        {collection.banner_image ? "Edit" : "Add"} Banner
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+            {selectedCollections.length === 0 && (
+              <p className="text-center text-muted-foreground py-8 text-sm">
+                No collections added yet. Add from the left panel.
+              </p>
+            )}
+          </div>
+        </ScrollArea>
+      </div>
     </div>
   );
 }

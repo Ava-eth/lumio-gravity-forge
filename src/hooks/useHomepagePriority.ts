@@ -8,6 +8,52 @@ interface SectionPrioritySetting {
   priority: number;
 }
 
+interface HeroCarouselCollection {
+  contract_address: string;
+  priority: number;
+  banner_image?: string;
+}
+
+/**
+ * Hook to fetch collections for the Hero Carousel
+ * Returns collections with hero_priority set, sorted by priority (lowest first = top position)
+ * Includes banner_image for custom hero banners
+ */
+export function useHeroCarouselPriority() {
+  return useQuery({
+    queryKey: ['homepage-hero-carousel'],
+    queryFn: async () => {
+      const [lumioResult, externalResult] = await Promise.all([
+        supabase
+          .from('user_contracts')
+          .select('contract_address, hero_priority, banner_image')
+          .not('hero_priority', 'is', null)
+          .order('hero_priority', { ascending: true }),
+        supabase
+          .from('external_collection_settings')
+          .select('contract_address, hero_priority, banner_image')
+          .not('hero_priority', 'is', null)
+          .order('hero_priority', { ascending: true }),
+      ]);
+
+      const lumio = (lumioResult.data || []).map(d => ({
+        contract_address: d.contract_address,
+        priority: d.hero_priority!,
+        banner_image: d.banner_image || undefined,
+      }));
+      const external = (externalResult.data || []).map(d => ({
+        contract_address: d.contract_address,
+        priority: d.hero_priority!,
+        banner_image: d.banner_image || undefined,
+      }));
+
+      return [...lumio, ...external].sort((a, b) => a.priority - b.priority) as HeroCarouselCollection[];
+    },
+    staleTime: 10 * 60 * 1000, // 10 minutes - priorities rarely change
+    refetchOnWindowFocus: false,
+  });
+}
+
 /**
  * Hook to fetch collections for the New Collections carousel
  * Returns collections with new_priority set, sorted by priority (lowest first = top position)
@@ -204,6 +250,59 @@ export function useHotCollections(allCollections?: any[], statsLoading?: boolean
 }
 
 /**
+ * Get Hero Carousel Collections for homepage hero section
+ * Combines priority data with full collection stats and includes custom banners
+ * @param allCollections - Optional pre-fetched collections (for deduplication)
+ * @param statsLoading - Optional loading state from parent
+ */
+export function useHeroCollections(allCollections?: any[], statsLoading?: boolean) {
+  // Only fetch if not passed from parent (for backward compatibility)
+  const { data: fetchedCollections, isLoading: fetchLoading } = useAllCollectionStats();
+  const collections = allCollections ?? fetchedCollections;
+  const isStatsLoading = statsLoading ?? fetchLoading;
+  
+  const { data: priorities, isLoading: prioritiesLoading } = useHeroCarouselPriority();
+
+  const heroCollections = useMemo(() => {
+    if (!collections || !priorities?.length) return [];
+
+    // Create a map of contract_address -> { priority, banner_image }
+    const priorityMap = new Map(
+      priorities.map(p => [p.contract_address.toLowerCase(), { 
+        priority: p.priority, 
+        banner_image: p.banner_image 
+      }])
+    );
+
+    // Filter collections that have a hero_priority set
+    const prioritized = collections
+      .filter(c => priorityMap.has(c.collection_address.toLowerCase()))
+      .filter(c => c.collection_image && c.collection_image.trim() !== '')
+      .map(c => {
+        const priorityData = priorityMap.get(c.collection_address.toLowerCase());
+        return {
+          ...c,
+          // Include custom banner if set, otherwise use collection image
+          banner_image: priorityData?.banner_image || c.collection_image,
+        };
+      })
+      .sort((a, b) => {
+        const aPriority = priorityMap.get(a.collection_address.toLowerCase())?.priority || 999;
+        const bPriority = priorityMap.get(b.collection_address.toLowerCase())?.priority || 999;
+        return aPriority - bPriority;
+      })
+      .slice(0, 10);
+
+    return prioritized;
+  }, [collections, priorities]);
+
+  return {
+    heroCollections,
+    isLoading: isStatsLoading || prioritiesLoading,
+  };
+}
+
+/**
  * Get Stats Collections for homepage stats table
  * Combines priority data with full collection stats
  * @param allCollections - Optional pre-fetched collections (for deduplication)
@@ -259,17 +358,19 @@ export function useHomepageCollections() {
   // Single source of truth - only fetch once
   const { data: allCollections, isLoading: statsLoading, error } = useAllCollectionStats();
   
-  // Pass pre-fetched data to child hooks (prevents 3x duplicate calls)
+  // Pass pre-fetched data to child hooks (prevents duplicate calls)
+  const { heroCollections, isLoading: heroLoading } = useHeroCollections(allCollections, statsLoading);
   const { newCollections, isLoading: newLoading } = useNewCollections(allCollections, statsLoading);
   const { hotCollections, isLoading: hotLoading } = useHotCollections(allCollections, statsLoading);
   const { statsCollections, isLoading: statsTableLoading } = useStatsCollections(allCollections, statsLoading);
 
   return {
+    heroCollections,
     newCollections,
     hotCollections,
     statsCollections,
     allCollections,
-    isLoading: statsLoading || newLoading || hotLoading || statsTableLoading,
+    isLoading: statsLoading || heroLoading || newLoading || hotLoading || statsTableLoading,
     error,
   };
 }

@@ -98,10 +98,15 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
     name: contract.contract_name,
     symbol: contract.contract_symbol,
     display_image: contract.display_image || "",
+    banner_image: (contract as any).banner_image || "",
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string>(contract.display_image || "");
+  const [bannerFile, setBannerFile] = useState<File | null>(null);
+  const [bannerPreview, setBannerPreview] = useState<string>((contract as any).banner_image || "");
+  const bannerInputRef = useRef<HTMLInputElement>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadingBanner, setUploadingBanner] = useState(false);
   const [isSavingDetails, setIsSavingDetails] = useState(false);
   
   // Mint limit hooks
@@ -258,13 +263,27 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
     }
   };
 
+  const handleBannerSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setBannerFile(file);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setBannerPreview(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleSaveDetails = async () => {
     if (!address) return;
     setIsSavingDetails(true);
 
     try {
       let finalImageUrl = editForm.display_image;
+      let finalBannerUrl = editForm.banner_image;
 
+      // Upload display image if selected
       if (imageFile) {
         setUploadingImage(true);
         try {
@@ -281,6 +300,25 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
           return;
         }
         setUploadingImage(false);
+      }
+
+      // Upload banner image if selected
+      if (bannerFile) {
+        setUploadingBanner(true);
+        try {
+          finalBannerUrl = await uploadImage(bannerFile);
+          setEditForm(prev => ({ ...prev, banner_image: finalBannerUrl }));
+        } catch (error: any) {
+          toast({
+            title: "Banner upload failed",
+            description: error.message || "Failed to upload banner",
+            variant: "destructive",
+          });
+          setUploadingBanner(false);
+          setIsSavingDetails(false);
+          return;
+        }
+        setUploadingBanner(false);
       }
 
       const { data: userData, error: userError } = await supabase
@@ -323,6 +361,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
           contract_name: editForm.name,
           contract_symbol: editForm.symbol,
           display_image: finalImageUrl || null,
+          banner_image: finalBannerUrl || null,
           updated_at: new Date().toISOString(),
         })
         .eq("contract_address", contract.contract_address)
@@ -336,7 +375,9 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
       });
 
       setImageFile(null);
+      setBannerFile(null);
       queryClient.invalidateQueries({ queryKey: ['user-contracts'] });
+      queryClient.invalidateQueries({ queryKey: ['homepage-hero-carousel'] });
     } catch (error: any) {
       toast({
         title: "Save failed",
@@ -765,9 +806,66 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                   placeholder="Or enter image URL"
                 />
               </div>
+
+              {/* Banner Image Section */}
+              <div className="space-y-2">
+                <Label>Banner Image (for Hero Carousel)</Label>
+                <p className="text-xs text-muted-foreground">
+                  Optional: Add a custom banner for when your collection is featured in the homepage hero carousel
+                </p>
+                {(bannerPreview || editForm.banner_image) && (
+                  <div className="relative w-full h-32 rounded-lg overflow-hidden border bg-muted">
+                    <img
+                      src={bannerPreview || editForm.banner_image}
+                      alt="Banner Preview"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
+                <div className="flex gap-2">
+                  <input
+                    type="file"
+                    ref={bannerInputRef}
+                    onChange={handleBannerSelect}
+                    accept="image/*"
+                    className="hidden"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => bannerInputRef.current?.click()}
+                  >
+                    <ImageIcon className="w-4 h-4 mr-2" />
+                    {bannerFile ? "Change Banner" : "Upload Banner"}
+                  </Button>
+                  {bannerFile && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setBannerFile(null);
+                        setBannerPreview((contract as any).banner_image || "");
+                      }}
+                    >
+                      Clear
+                    </Button>
+                  )}
+                </div>
+                <Input
+                  value={editForm.banner_image}
+                  onChange={(e) => {
+                    setEditForm({ ...editForm, banner_image: e.target.value });
+                    setBannerFile(null);
+                    setBannerPreview(e.target.value);
+                  }}
+                  placeholder="Or enter banner image URL"
+                />
+              </div>
               
-              <Button onClick={handleSaveDetails} disabled={isSavingDetails || uploadingImage}>
-                {(isSavingDetails || uploadingImage) && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              <Button onClick={handleSaveDetails} disabled={isSavingDetails || uploadingImage || uploadingBanner}>
+                {(isSavingDetails || uploadingImage || uploadingBanner) && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                 Save Details
               </Button>
             </CardContent>
