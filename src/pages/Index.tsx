@@ -96,7 +96,7 @@ const Index = () => {
     }
   }, [location]);
 
-  const isLoading = collectionsLoading || lumioListingsLoading || openMarketLoading;
+  const isLoading = collectionsLoading || recentListingsLoading;
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -115,8 +115,8 @@ const Index = () => {
         {/* Recent Listings */}
         <section className="container mx-auto px-4 py-6">
           <RecentListingsCarousel 
-            listings={recentListings}
-            isLoading={lumioListingsLoading || openMarketLoading}
+            listings={recentListingsData}
+            isLoading={recentListingsLoading}
           />
         </section>
 
