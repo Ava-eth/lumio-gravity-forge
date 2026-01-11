@@ -875,14 +875,14 @@ function HeroSectionManager({
                 </div>
 
                 {/* Banner section */}
-                <div className="ml-8 pl-2 border-l-2 border-muted">
+                <div className="ml-8 pl-2 border-l-2 border-muted overflow-hidden">
                   {editingBanner === collection.id ? (
                     <div className="flex items-center gap-2">
                       <Input
                         placeholder="Enter banner image URL..."
                         value={bannerInput}
                         onChange={(e) => setBannerInput(e.target.value)}
-                        className="h-8 text-xs flex-1"
+                        className="h-8 text-xs flex-1 min-w-0"
                       />
                       <Button
                         size="sm"
@@ -903,20 +903,20 @@ function HeroSectionManager({
                       </Button>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 w-full">
                       {collection.banner_image ? (
-                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-1 min-w-0 overflow-hidden">
                           <img 
                             src={collection.banner_image} 
                             alt="Banner"
                             className="w-16 h-8 rounded object-cover flex-shrink-0"
                           />
-                          <span className="text-xs text-muted-foreground truncate flex-1">
+                          <span className="text-xs text-muted-foreground truncate max-w-[200px]">
                             {collection.banner_image}
                           </span>
                         </div>
                       ) : (
-                        <span className="text-xs text-muted-foreground flex items-center gap-1">
+                        <span className="text-xs text-muted-foreground flex items-center gap-1 flex-1">
                           <ImageIcon className="h-3 w-3" />
                           No custom banner (uses profile image)
                         </span>
@@ -924,7 +924,7 @@ function HeroSectionManager({
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-7 text-xs"
+                        className="h-7 text-xs flex-shrink-0"
                         onClick={() => startEditingBanner(collection)}
                       >
                         {collection.banner_image ? "Edit" : "Add"} Banner
