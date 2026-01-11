@@ -784,9 +784,15 @@ export default function NFTProfile() {
 
           {/* Right Column: Details */}
           <div className="space-y-4">
-            {/* Collection Info Header */}
+            {/* NFT Title - Large */}
+            <h1 className="text-3xl font-bold text-foreground">
+              {metadata.name || `Token #${tokenId}`}
+            </h1>
+
+            {/* Collection Info Row */}
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
+                {/* Collection Name with Verified Badge */}
                 <button 
                   onClick={() => navigate(`/collection/${collectionAddress}`)}
                   className="flex items-center gap-1.5 hover:opacity-80 transition-opacity"
@@ -798,7 +804,8 @@ export default function NFTProfile() {
                     <img src={verifiedBadge} alt="Verified" className="w-4 h-4" />
                   )}
                 </button>
-                <span className="text-muted-foreground">•</span>
+                <span className="text-muted-foreground">|</span>
+                {/* Owned By */}
                 <span className="text-sm text-muted-foreground">
                   Owned by{" "}
                   <span className="text-primary font-medium">
@@ -806,8 +813,9 @@ export default function NFTProfile() {
                   </span>
                 </span>
               </div>
-              <div className="flex items-center gap-2">
-                <Button variant="ghost" size="icon" className="rounded-full" onClick={handleShare}>
+              {/* Social Icons */}
+              <div className="flex items-center gap-1">
+                <Button variant="ghost" size="icon" className="rounded-full h-8 w-8" onClick={handleShare}>
                   <Share2 className="w-4 h-4" />
                 </Button>
                 {isConnected && (
@@ -816,7 +824,7 @@ export default function NFTProfile() {
                     size="icon"
                     onClick={toggleLike}
                     disabled={isLikeLoading}
-                    className={`rounded-full ${isLiked ? "text-red-500" : ""}`}
+                    className={`rounded-full h-8 w-8 ${isLiked ? "text-red-500" : ""}`}
                   >
                     <Heart className={`w-4 h-4 ${isLiked ? "fill-current" : ""}`} />
                   </Button>
