@@ -99,10 +99,10 @@ export function FeaturedCollectionsGrid({ collections, isLoading }: FeaturedColl
       <div 
         ref={scrollRef}
         className={cn(
-          "flex gap-4 overflow-x-auto scrollbar-hide pb-2 -mx-4 px-4 select-none",
+          "flex gap-4 overflow-x-auto scrollbar-hide pb-2 -mx-4 px-4 select-none touch-pan-x",
           isDragging ? "cursor-grabbing" : "cursor-grab"
         )}
-        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+        style={{ scrollbarWidth: "none", msOverflowStyle: "none", WebkitOverflowScrolling: "touch" }}
         onMouseDown={handleMouseDown}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseLeave}
@@ -112,7 +112,7 @@ export function FeaturedCollectionsGrid({ collections, isLoading }: FeaturedColl
           <div
             key={collection.collection_address}
             onClick={() => !isDragging && navigate(`/collection/${collection.collection_address}`)}
-            className="flex-shrink-0 w-[calc(50%-8px)] md:w-[calc(25%-12px)] relative group cursor-pointer rounded-xl overflow-hidden bg-card"
+            className="flex-shrink-0 w-[160px] sm:w-[180px] md:w-[200px] lg:w-[220px] relative group cursor-pointer rounded-xl overflow-hidden bg-card"
           >
             {/* Collection Image */}
             <div className="aspect-[4/5] overflow-hidden">
