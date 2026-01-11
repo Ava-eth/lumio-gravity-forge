@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useRef, useState, useCallback } from "react";
+import { useRef, useState, useCallback, useEffect } from "react";
 import { formatGAmount } from "@/hooks/useGTokenPrice";
 import { cn } from "@/lib/utils";
 import verifiedBadge from "@/assets/verified.png";
@@ -27,6 +27,31 @@ export function RecentListingsCarousel({ listings, isLoading }: RecentListingsCa
   const [isDragging, setIsDragging] = useState(false);
   const [startX, setStartX] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+
+  // Auto-scroll effect
+  useEffect(() => {
+    if (!scrollRef.current || listings.length === 0 || isPaused || isDragging) return;
+
+    const container = scrollRef.current;
+    const scrollSpeed = 1; // pixels per frame
+    const intervalMs = 30; // ~33fps
+
+    const autoScroll = setInterval(() => {
+      if (!container) return;
+      
+      const maxScroll = container.scrollWidth - container.clientWidth;
+      
+      if (container.scrollLeft >= maxScroll - 1) {
+        // Reset to beginning smoothly
+        container.scrollTo({ left: 0, behavior: 'smooth' });
+      } else {
+        container.scrollLeft += scrollSpeed;
+      }
+    }, intervalMs);
+
+    return () => clearInterval(autoScroll);
+  }, [listings.length, isPaused, isDragging]);
 
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     if (!scrollRef.current) return;
@@ -104,8 +129,9 @@ export function RecentListingsCarousel({ listings, isLoading }: RecentListingsCa
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
         onMouseDown={handleMouseDown}
         onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseLeave}
+        onMouseLeave={() => { handleMouseLeave(); setIsPaused(false); }}
         onMouseMove={handleMouseMove}
+        onMouseEnter={() => setIsPaused(true)}
       >
         {listings.map((listing) => (
           <div
