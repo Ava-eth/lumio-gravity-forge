@@ -46,6 +46,7 @@ import { NFTDetailsAccordion } from "@/components/nft/NFTDetailsAccordion";
 import { NFTActivityTab } from "@/components/nft/NFTActivityTab";
 import { NFTOrdersTab } from "@/components/nft/NFTOrdersTab";
 import verifiedBadge from "@/assets/verified.png";
+import gravityLogo from "@/assets/gravity-logo.png";
 
 const DEBUG = import.meta.env.DEV && false;
 
@@ -827,7 +828,7 @@ export default function NFTProfile() {
             <div className="flex items-center gap-2 text-xs">
               <Badge variant="outline" className="font-mono">ERC721</Badge>
               <Badge variant="outline" className="flex items-center gap-1">
-                <span className="w-3 h-3 rounded-full bg-primary/20 flex items-center justify-center text-[8px]">G</span>
+                <img src={gravityLogo} alt="Gravity" className="w-3 h-3 rounded-full" />
                 GRAVITY
               </Badge>
               <Badge variant="outline" className="font-mono">TOKEN #{tokenId}</Badge>
