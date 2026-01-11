@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState, useCallback } from "react";
 import { formatGAmount } from "@/hooks/useGTokenPrice";
 import { cn } from "@/lib/utils";
 import verifiedBadge from "@/assets/verified.png";
@@ -24,6 +24,27 @@ interface RecentListingsCarouselProps {
 export function RecentListingsCarousel({ listings, isLoading }: RecentListingsCarouselProps) {
   const navigate = useNavigate();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [startX, setStartX] = useState(0);
+  const [scrollLeft, setScrollLeft] = useState(0);
+
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    if (!scrollRef.current) return;
+    setIsDragging(true);
+    setStartX(e.pageX - scrollRef.current.offsetLeft);
+    setScrollLeft(scrollRef.current.scrollLeft);
+  }, []);
+
+  const handleMouseUp = useCallback(() => setIsDragging(false), []);
+  const handleMouseLeave = useCallback(() => setIsDragging(false), []);
+
+  const handleMouseMove = useCallback((e: React.MouseEvent) => {
+    if (!isDragging || !scrollRef.current) return;
+    e.preventDefault();
+    const x = e.pageX - scrollRef.current.offsetLeft;
+    const walk = (x - startX) * 1.5;
+    scrollRef.current.scrollLeft = scrollLeft - walk;
+  }, [isDragging, startX, scrollLeft]);
 
   const scroll = (direction: "left" | "right") => {
     if (!scrollRef.current) return;
@@ -76,8 +97,15 @@ export function RecentListingsCarousel({ listings, isLoading }: RecentListingsCa
       {/* Cards Carousel */}
       <div 
         ref={scrollRef}
-        className="flex gap-4 overflow-x-auto scrollbar-hide pb-2 -mx-4 px-4"
+        className={cn(
+          "flex gap-4 overflow-x-auto scrollbar-hide pb-2 -mx-4 px-4 select-none",
+          isDragging ? "cursor-grabbing" : "cursor-grab"
+        )}
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+        onMouseDown={handleMouseDown}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseLeave}
+        onMouseMove={handleMouseMove}
       >
         {listings.map((listing) => (
           <div

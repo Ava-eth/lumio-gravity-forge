@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,9 @@ export function HeroCarousel({ collections, isLoading }: HeroCarouselProps) {
   const navigate = useNavigate();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStartX = useRef(0);
+  const dragThreshold = 50;
 
   // Auto-advance carousel
   useEffect(() => {
@@ -49,6 +52,31 @@ export function HeroCarousel({ collections, isLoading }: HeroCarouselProps) {
     setCurrentIndex((prev) => (prev + 1) % collections.length);
   };
 
+  const handleDragStart = useCallback((clientX: number) => {
+    setIsDragging(true);
+    setIsAutoPlaying(false);
+    dragStartX.current = clientX;
+  }, []);
+
+  const handleDragEnd = useCallback((clientX: number) => {
+    if (!isDragging) return;
+    setIsDragging(false);
+    const diff = dragStartX.current - clientX;
+    if (Math.abs(diff) > dragThreshold) {
+      if (diff > 0) {
+        setCurrentIndex((prev) => (prev + 1) % collections.length);
+      } else {
+        setCurrentIndex((prev) => (prev - 1 + collections.length) % collections.length);
+      }
+    }
+  }, [isDragging, collections.length]);
+
+  const handleMouseDown = (e: React.MouseEvent) => handleDragStart(e.clientX);
+  const handleMouseUp = (e: React.MouseEvent) => handleDragEnd(e.clientX);
+  const handleMouseLeave = (e: React.MouseEvent) => { if (isDragging) handleDragEnd(e.clientX); };
+  const handleTouchStart = (e: React.TouchEvent) => handleDragStart(e.touches[0].clientX);
+  const handleTouchEnd = (e: React.TouchEvent) => handleDragEnd(e.changedTouches[0].clientX);
+
   if (isLoading) {
     return (
       <div className="relative w-full h-[300px] md:h-[400px] bg-card/50 rounded-2xl animate-pulse" />
@@ -63,7 +91,17 @@ export function HeroCarousel({ collections, isLoading }: HeroCarouselProps) {
     : "0";
 
   return (
-    <div className="relative w-full h-[300px] md:h-[400px] rounded-2xl overflow-hidden group">
+    <div 
+      className={cn(
+        "relative w-full h-[300px] md:h-[400px] rounded-2xl overflow-hidden group select-none",
+        isDragging ? "cursor-grabbing" : "cursor-grab"
+      )}
+      onMouseDown={handleMouseDown}
+      onMouseUp={handleMouseUp}
+      onMouseLeave={handleMouseLeave}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+    >
       {/* Background Image */}
       <div 
         className="absolute inset-0 bg-cover bg-center transition-all duration-700"
@@ -153,14 +191,14 @@ export function HeroCarousel({ collections, isLoading }: HeroCarouselProps) {
       {collections.length > 1 && (
         <>
           <button
-            onClick={handlePrev}
-            className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+            onClick={(e) => { e.stopPropagation(); handlePrev(); }}
+            className="absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
           <button
-            onClick={handleNext}
-            className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+            onClick={(e) => { e.stopPropagation(); handleNext(); }}
+            className="absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
           >
             <ChevronRight className="w-6 h-6" />
           </button>
@@ -169,7 +207,7 @@ export function HeroCarousel({ collections, isLoading }: HeroCarouselProps) {
 
       {/* Dots Indicator */}
       {collections.length > 1 && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-2">
           {collections.map((_, idx) => (
             <button
               key={idx}

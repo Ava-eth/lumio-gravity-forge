@@ -1,4 +1,6 @@
 import { useNavigate } from "react-router-dom";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useRef, useState, useCallback } from "react";
 import { formatGAmount } from "@/hooks/useGTokenPrice";
 import { cn } from "@/lib/utils";
 import verifiedBadge from "@/assets/verified.png";
@@ -19,6 +21,37 @@ interface FeaturedCollectionsGridProps {
 
 export function FeaturedCollectionsGrid({ collections, isLoading }: FeaturedCollectionsGridProps) {
   const navigate = useNavigate();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [startX, setStartX] = useState(0);
+  const [scrollLeft, setScrollLeft] = useState(0);
+
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    if (!scrollRef.current) return;
+    setIsDragging(true);
+    setStartX(e.pageX - scrollRef.current.offsetLeft);
+    setScrollLeft(scrollRef.current.scrollLeft);
+  }, []);
+
+  const handleMouseUp = useCallback(() => setIsDragging(false), []);
+  const handleMouseLeave = useCallback(() => setIsDragging(false), []);
+
+  const handleMouseMove = useCallback((e: React.MouseEvent) => {
+    if (!isDragging || !scrollRef.current) return;
+    e.preventDefault();
+    const x = e.pageX - scrollRef.current.offsetLeft;
+    const walk = (x - startX) * 1.5;
+    scrollRef.current.scrollLeft = scrollLeft - walk;
+  }, [isDragging, startX, scrollLeft]);
+
+  const scroll = (direction: "left" | "right") => {
+    if (!scrollRef.current) return;
+    const scrollAmount = 300;
+    scrollRef.current.scrollBy({
+      left: direction === "left" ? -scrollAmount : scrollAmount,
+      behavior: "smooth",
+    });
+  };
 
   if (isLoading) {
     return (
@@ -41,18 +74,45 @@ export function FeaturedCollectionsGrid({ collections, isLoading }: FeaturedColl
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div>
-        <h2 className="text-xl font-bold text-foreground">Featured Collections</h2>
-        <p className="text-sm text-muted-foreground">This week's curated collections</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-xl font-bold text-foreground">Featured Collections</h2>
+          <p className="text-sm text-muted-foreground">This week's curated collections</p>
+        </div>
+        <div className="flex gap-2">
+          <button
+            onClick={() => scroll("left")}
+            className="w-8 h-8 rounded-full border border-border hover:bg-muted flex items-center justify-center transition-colors"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => scroll("right")}
+            className="w-8 h-8 rounded-full border border-border hover:bg-muted flex items-center justify-center transition-colors"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
-      {/* Grid - Show up to 8 collections (2 rows on desktop) */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      {/* Scrollable Grid Carousel */}
+      <div 
+        ref={scrollRef}
+        className={cn(
+          "flex gap-4 overflow-x-auto scrollbar-hide pb-2 -mx-4 px-4 select-none",
+          isDragging ? "cursor-grabbing" : "cursor-grab"
+        )}
+        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+        onMouseDown={handleMouseDown}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseLeave}
+        onMouseMove={handleMouseMove}
+      >
         {collections.slice(0, 8).map((collection) => (
           <div
             key={collection.collection_address}
-            onClick={() => navigate(`/collection/${collection.collection_address}`)}
-            className="relative group cursor-pointer rounded-xl overflow-hidden bg-card"
+            onClick={() => !isDragging && navigate(`/collection/${collection.collection_address}`)}
+            className="flex-shrink-0 w-[calc(50%-8px)] md:w-[calc(25%-12px)] relative group cursor-pointer rounded-xl overflow-hidden bg-card"
           >
             {/* Collection Image */}
             <div className="aspect-[4/5] overflow-hidden">
