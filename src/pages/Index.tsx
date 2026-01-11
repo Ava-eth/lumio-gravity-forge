@@ -7,7 +7,7 @@ import { useHomepageCollections } from "@/hooks/useHomepagePriority";
 import { useGlobalCollectionStats } from "@/hooks/useGlobalCollectionStats";
 import { useAllMarketplaceListingsFast } from "@/hooks/useAllMarketplaceListingsFast";
 import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
-import { HeroCarousel, RecentListingsCarousel, FeaturedCollectionsGrid, TrendingCollectionsTable } from "@/components/homepage";
+import { HeroCarousel, RecentListingsCarousel, FeaturedCollectionsGrid, TrendingCollectionsTable, HotCollectionsCarousel } from "@/components/homepage";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -102,6 +102,20 @@ const Index = () => {
     }));
   }, [statsCollections]);
 
+  // Hot collections for bottom carousel
+  const hotCollectionsData = useMemo(() => {
+    const source = hotCollections?.length ? hotCollections : (statsCollections || []).slice(0, 10);
+    return source.map(col => ({
+      collection_address: col.collection_address,
+      collection_name: col.collection_name,
+      collection_image: col.collection_image,
+      is_verified: col.is_verified,
+      floor_price: col.floor_price,
+      volume_24h: col.volume_24h,
+      total_supply: col.total_supply,
+    }));
+  }, [hotCollections, statsCollections]);
+
   // Handle hash scrolling
   useEffect(() => {
     if (location.hash) {
@@ -165,6 +179,14 @@ const Index = () => {
               <ArrowRight className="w-4 h-4" />
             </Button>
           </div>
+        </section>
+
+        {/* Hot Collections Carousel */}
+        <section className="container mx-auto px-4 py-6">
+          <HotCollectionsCarousel 
+            collections={hotCollectionsData}
+            isLoading={collectionsLoading}
+          />
         </section>
       </main>
 
