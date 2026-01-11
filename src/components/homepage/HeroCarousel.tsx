@@ -79,7 +79,7 @@ export function HeroCarousel({ collections, isLoading }: HeroCarouselProps) {
 
   if (isLoading) {
     return (
-      <div className="relative w-full h-[400px] md:h-[500px] lg:h-[550px] bg-card/50 rounded-2xl animate-pulse" />
+      <div className="relative w-full h-[220px] md:h-[280px] lg:h-[350px] bg-card/50 rounded-2xl animate-pulse" />
     );
   }
 
@@ -90,7 +90,7 @@ export function HeroCarousel({ collections, isLoading }: HeroCarouselProps) {
   return (
     <div 
       className={cn(
-        "relative w-full h-[400px] md:h-[500px] lg:h-[550px] rounded-2xl overflow-hidden group select-none",
+        "relative w-full h-[220px] md:h-[280px] lg:h-[350px] rounded-2xl overflow-hidden group select-none",
         isDragging ? "cursor-grabbing" : "cursor-grab"
       )}
       onMouseDown={handleMouseDown}
@@ -111,41 +111,41 @@ export function HeroCarousel({ collections, isLoading }: HeroCarouselProps) {
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
 
       {/* Content - Bottom aligned */}
-      <div className="relative z-10 h-full flex flex-col justify-end p-6 md:p-8 lg:p-10">
+      <div className="relative z-10 h-full flex flex-col justify-end p-4 md:p-6 lg:p-8">
         {/* Bottom bar with info on left and button on right */}
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
           {/* Left side - Collection info */}
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2">
             {/* Collection name with verified badge */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               {collection.collection_image && (
                 <img 
                   src={collection.collection_image}
                   alt={collection.collection_name}
-                  className="w-12 h-12 md:w-14 md:h-14 rounded-xl object-cover border-2 border-white/30 shadow-lg"
+                  className="w-10 h-10 md:w-12 md:h-12 rounded-lg object-cover border-2 border-white/30 shadow-lg"
                 />
               )}
               <div className="flex items-center gap-2">
-                <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold text-white drop-shadow-lg">
+                <h2 className="text-xl md:text-2xl lg:text-3xl font-bold text-white drop-shadow-lg">
                   {collection.collection_name}
                 </h2>
                 {collection.is_verified && (
-                  <img src={verifiedBadge} alt="Verified" className="w-5 h-5 md:w-6 md:h-6" />
+                  <img src={verifiedBadge} alt="Verified" className="w-4 h-4 md:w-5 md:h-5" />
                 )}
               </div>
             </div>
 
             {/* Stats - vertically stacked like Krown */}
-            <div className="flex items-start gap-8 text-white">
+            <div className="flex items-start gap-6 text-white">
               <div className="flex flex-col">
-                <span className="text-[10px] uppercase tracking-widest text-white/60 mb-1">Total Vol</span>
-                <span className="font-bold text-xl">
+                <span className="text-[9px] uppercase tracking-widest text-white/60">Total Vol</span>
+                <span className="font-bold text-base md:text-lg">
                   {formatGAmount(collection.total_volume || 0)}
                 </span>
               </div>
               <div className="flex flex-col">
-                <span className="text-[10px] uppercase tracking-widest text-white/60 mb-1">Floor Price</span>
-                <span className="font-bold text-xl">
+                <span className="text-[9px] uppercase tracking-widest text-white/60">Floor Price</span>
+                <span className="font-bold text-base md:text-lg">
                   {formatGAmount(collection.floor_price || 0)}
                 </span>
               </div>
@@ -155,7 +155,7 @@ export function HeroCarousel({ collections, isLoading }: HeroCarouselProps) {
           {/* Right side - CTA Button */}
           <Button 
             onClick={() => navigate(`/collection/${collection.collection_address}`)}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-8 py-6 text-base uppercase tracking-wider rounded-lg shadow-lg w-full md:w-auto"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-6 py-4 text-sm uppercase tracking-wider rounded-lg shadow-lg w-full md:w-auto"
           >
             View Collection
           </Button>
