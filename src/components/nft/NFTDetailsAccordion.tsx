@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ChevronDown, Sparkles, DollarSign, Info, Grid3X3, Hash } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatGAmount } from "@/hooks/useGTokenPrice";
+import gravityLogo from "@/assets/gravity-logo.png";
 
 interface Trait {
   trait_type: string;
@@ -174,7 +175,7 @@ export function NFTDetailsAccordion({
           <div className="flex justify-between py-2">
             <span className="text-muted-foreground">Chain</span>
             <span className="flex items-center gap-1.5">
-              <span className="w-4 h-4 rounded-full bg-primary/20 flex items-center justify-center text-[10px]">G</span>
+              <img src={gravityLogo} alt="Gravity" className="w-4 h-4 rounded-full" />
               Gravity
             </span>
           </div>
