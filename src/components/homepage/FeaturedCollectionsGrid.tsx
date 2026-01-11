@@ -28,7 +28,7 @@ export function FeaturedCollectionsGrid({ collections, isLoading }: FeaturedColl
           <p className="text-sm text-muted-foreground">This week's curated collections</p>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[...Array(4)].map((_, i) => (
+          {[...Array(8)].map((_, i) => (
             <div key={i} className="aspect-[4/5] bg-card/50 rounded-xl animate-pulse" />
           ))}
         </div>
@@ -46,9 +46,9 @@ export function FeaturedCollectionsGrid({ collections, isLoading }: FeaturedColl
         <p className="text-sm text-muted-foreground">This week's curated collections</p>
       </div>
 
-      {/* Grid */}
+      {/* Grid - Show up to 8 collections (2 rows on desktop) */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {collections.slice(0, 4).map((collection) => (
+        {collections.slice(0, 8).map((collection) => (
           <div
             key={collection.collection_address}
             onClick={() => navigate(`/collection/${collection.collection_address}`)}

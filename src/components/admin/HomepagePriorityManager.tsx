@@ -468,7 +468,7 @@ export function HomepagePriorityManager() {
             <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="new" className="flex items-center gap-2">
                 <Palette className="h-4 w-4" />
-                New ({getCollectionsForSection('new').length})
+                Featured ({getCollectionsForSection('new').length})
               </TabsTrigger>
               <TabsTrigger value="hot" className="flex items-center gap-2">
                 <Flame className="h-4 w-4" />
@@ -487,8 +487,8 @@ export function HomepagePriorityManager() {
             <TabsContent value="new">
               <SectionManager
                 section="new"
-                sectionName="New Collections Carousel"
-                sectionDescription="Collections shown in the 'New Collections' carousel on homepage (max 12 displayed)"
+                sectionName="Featured Collections Grid"
+                sectionDescription="Collections shown in the 'Featured Collections' section on homepage (shows up to 8 in a 4-column grid)"
                 selectedCollections={getCollectionsForSection('new')}
                 availableCollections={getAvailableCollections('new')}
                 searchTerm={searchTerm}
