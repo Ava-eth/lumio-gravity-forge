@@ -46,12 +46,19 @@ export function FeaturedCollectionsGrid({ collections, isLoading }: FeaturedColl
 
   const scroll = (direction: "left" | "right") => {
     if (!scrollRef.current) return;
-    const scrollAmount = 300;
+    const scrollAmount = 400;
     scrollRef.current.scrollBy({
       left: direction === "left" ? -scrollAmount : scrollAmount,
       behavior: "smooth",
     });
   };
+
+  // Split collections into pairs for 2-row grid
+  const columnPairs: [FeaturedCollection, FeaturedCollection | undefined][] = [];
+  const displayCollections = collections.slice(0, 12);
+  for (let i = 0; i < displayCollections.length; i += 2) {
+    columnPairs.push([displayCollections[i], displayCollections[i + 1]]);
+  }
 
   if (isLoading) {
     return (
@@ -60,9 +67,9 @@ export function FeaturedCollectionsGrid({ collections, isLoading }: FeaturedColl
           <h2 className="text-xl font-bold text-foreground">Featured Collections</h2>
           <p className="text-sm text-muted-foreground">This week's curated collections</p>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[...Array(8)].map((_, i) => (
-            <div key={i} className="aspect-[4/5] bg-card/50 rounded-xl animate-pulse" />
+            <div key={i} className="h-16 bg-card/50 rounded-xl animate-pulse" />
           ))}
         </div>
       </div>
@@ -95,11 +102,11 @@ export function FeaturedCollectionsGrid({ collections, isLoading }: FeaturedColl
         </div>
       </div>
 
-      {/* Scrollable Grid Carousel */}
+      {/* Scrollable 2-Row Grid Carousel */}
       <div 
         ref={scrollRef}
         className={cn(
-          "flex gap-4 overflow-x-auto scrollbar-hide pb-2 -mx-4 px-4 select-none touch-pan-x",
+          "flex gap-3 overflow-x-auto scrollbar-hide pb-2 -mx-4 px-4 select-none touch-pan-x",
           isDragging ? "cursor-grabbing" : "cursor-grab"
         )}
         style={{ scrollbarWidth: "none", msOverflowStyle: "none", WebkitOverflowScrolling: "touch" }}
@@ -108,56 +115,73 @@ export function FeaturedCollectionsGrid({ collections, isLoading }: FeaturedColl
         onMouseLeave={handleMouseLeave}
         onMouseMove={handleMouseMove}
       >
-        {collections.slice(0, 12).map((collection) => (
-          <div
-            key={collection.collection_address}
-            onClick={() => !isDragging && navigate(`/collection/${collection.collection_address}`)}
-            className="flex-shrink-0 w-[160px] sm:w-[180px] md:w-[200px] lg:w-[220px] relative group cursor-pointer rounded-xl overflow-hidden bg-card"
-          >
-            {/* Collection Image */}
-            <div className="aspect-[4/5] overflow-hidden">
-              <img
-                src={collection.collection_image || "/placeholder.svg"}
-                alt={collection.collection_name}
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                loading="lazy"
+        {columnPairs.map((pair, columnIndex) => (
+          <div key={columnIndex} className="flex flex-col gap-3 flex-shrink-0">
+            {pair.map((collection) => collection && (
+              <CollectionCard
+                key={collection.collection_address}
+                collection={collection}
+                onClick={() => !isDragging && navigate(`/collection/${collection.collection_address}`)}
               />
-            </div>
-
-            {/* Gradient Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-
-            {/* Content */}
-            <div className="absolute bottom-0 left-0 right-0 p-4">
-              {/* Collection Name */}
-              <div className="flex items-center gap-1.5 mb-1">
-                <h3 className="font-bold text-white truncate">
-                  {collection.collection_name}
-                </h3>
-                {collection.is_verified && (
-                  <img src={verifiedBadge} alt="" className="w-4 h-4 flex-shrink-0" />
-                )}
-              </div>
-
-              {/* Floor Price */}
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-white/70">Floor price:</span>
-                <span className="text-sm font-bold text-white">
-                  {formatGAmount(collection.floor_price || 0)}
-                </span>
-                {collection.floor_change_24h !== undefined && collection.floor_change_24h !== 0 && (
-                  <span className={cn(
-                    "text-xs font-medium",
-                    collection.floor_change_24h > 0 ? "text-green-400" : "text-red-400"
-                  )}>
-                    {collection.floor_change_24h > 0 ? "+" : ""}
-                    {collection.floor_change_24h.toFixed(1)}%
-                  </span>
-                )}
-              </div>
-            </div>
+            ))}
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+// Compact collection card component matching OpenSea style
+function CollectionCard({ 
+  collection, 
+  onClick 
+}: { 
+  collection: FeaturedCollection; 
+  onClick: () => void;
+}) {
+  return (
+    <div
+      onClick={onClick}
+      className="flex items-center gap-3 p-3 rounded-xl bg-card hover:bg-card/80 transition-colors cursor-pointer w-[260px] sm:w-[280px] md:w-[300px]"
+    >
+      {/* Circular Image */}
+      <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 bg-muted">
+        <img
+          src={collection.collection_image || "/placeholder.svg"}
+          alt={collection.collection_name}
+          className="w-full h-full object-cover"
+          loading="lazy"
+        />
+      </div>
+
+      {/* Collection Info */}
+      <div className="flex-1 min-w-0">
+        {/* Name with verified badge */}
+        <div className="flex items-center gap-1.5">
+          <span className="font-semibold text-foreground truncate text-sm">
+            {collection.collection_name}
+          </span>
+          {collection.is_verified && (
+            <img src={verifiedBadge} alt="" className="w-4 h-4 flex-shrink-0" />
+          )}
+        </div>
+
+        {/* Floor price and change */}
+        <div className="flex items-center gap-1.5 mt-0.5">
+          <span className="text-sm font-medium text-foreground">
+            {formatGAmount(collection.floor_price || 0)}
+          </span>
+          <span className="text-xs text-muted-foreground">G</span>
+          {collection.floor_change_24h !== undefined && collection.floor_change_24h !== 0 && (
+            <span className={cn(
+              "text-xs font-medium ml-1",
+              collection.floor_change_24h > 0 ? "text-green-500" : "text-red-500"
+            )}>
+              {collection.floor_change_24h > 0 ? "+" : ""}
+              {collection.floor_change_24h.toFixed(1)}%
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );
