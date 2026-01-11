@@ -41,6 +41,7 @@ import { extractRarityData } from "@/lib/rarity-utils";
 import { useIndexerNFT } from "@/hooks/useIndexerNFT";
 import { useCollectionOffers } from "@/hooks/useCollectionOffers";
 import { useOpenMarketCollectionOffers } from "@/hooks/useOpenMarketCollectionOffers";
+import { useCollectionData } from "@/hooks/useCollectionData";
 import { NFTDetailsAccordion } from "@/components/nft/NFTDetailsAccordion";
 import { NFTActivityTab } from "@/components/nft/NFTActivityTab";
 import { NFTOrdersTab } from "@/components/nft/NFTOrdersTab";
@@ -87,6 +88,9 @@ export default function NFTProfile() {
   
   // Detect if collection is from Lumio factory or external
   const { isLumioCollection, isLoading: isCheckingCollection } = useIsLumioCollection(collectionAddress || '');
+  
+  // Fetch collection name from blockchain
+  const { name: collectionName } = useCollectionData(collectionAddress);
   
   // Use appropriate marketplace based on collection type
   const lumioMarketplace = useMarketplace();
