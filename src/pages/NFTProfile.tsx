@@ -805,12 +805,15 @@ export default function NFTProfile() {
                   )}
                 </button>
                 <span className="text-muted-foreground">|</span>
-                {/* Owned By */}
+                {/* Owned By - Clickable to profile */}
                 <span className="text-sm text-muted-foreground">
                   Owned by{" "}
-                  <span className="text-primary font-medium">
+                  <button
+                    onClick={() => actualOwner && navigate(`/profile/${actualOwner}`)}
+                    className="text-primary font-medium hover:underline cursor-pointer"
+                  >
                     {actualOwner?.slice(0, 6)}...{actualOwner?.slice(-4)}
-                  </span>
+                  </button>
                 </span>
               </div>
               {/* Social Icons */}
