@@ -879,16 +879,9 @@ const CollectionProfile = () => {
                   <LoadMoreTrigger
                     loadMoreRef={nftsLoadMoreRef}
                     hasMore={hasMoreNFTs}
-                    loadedCount={paginatedNFTs.length}
-                    totalCount={filteredNFTs.length}
+                    isLoading={isLoadingMore}
+                    loadingText="Loading more NFTs..."
                   />
-
-                  {isLoadingMore && (
-                    <div className="flex items-center justify-center py-8 text-muted-foreground">
-                      <RefreshCw className="w-5 h-5 mr-2 animate-spin" />
-                      <span>Loading more NFTs...</span>
-                    </div>
-                  )}
                 </>
               )}
                 </div>

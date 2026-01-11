@@ -82,7 +82,7 @@ export function HomepagePriorityManager() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('user_contracts')
-        .select('id, contract_address, contract_name, contract_symbol, hero_priority, new_priority, hot_priority, stats_priority, banner_image, deployed_at, users!inner(wallet_address)')
+        .select('id, contract_address, contract_name, contract_symbol, display_image, hero_priority, new_priority, hot_priority, stats_priority, banner_image, deployed_at, users!inner(wallet_address)')
         .eq('is_public', true)
         .order('deployed_at', { ascending: false });
 
@@ -98,6 +98,7 @@ export function HomepagePriorityManager() {
         hot_priority: item.hot_priority,
         stats_priority: item.stats_priority,
         banner_image: item.banner_image,
+        profile_image: item.display_image,
         is_lumio_factory: true,
         deployer_address: item.users?.wallet_address || undefined,
         created_at: item.deployed_at,

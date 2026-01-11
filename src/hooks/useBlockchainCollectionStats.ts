@@ -10,6 +10,7 @@ export interface BlockchainCollectionStats {
   collection_address: string;
   collection_name: string;
   collection_image: string;
+  banner_image?: string;
   floor_price: number;
   total_volume: number;
   volume_1h: number;
@@ -59,7 +60,7 @@ async function fetchCollectionStats(): Promise<BlockchainCollectionStats[]> {
   // Fetch contracts with user info
   const { data: contracts, error: contractsError } = await supabase
     .from("user_contracts")
-    .select("contract_address, contract_name, display_image, max_supply, is_verified, user_id, category")
+    .select("contract_address, contract_name, display_image, banner_image, max_supply, is_verified, user_id, category")
     .eq("is_public", true)
     .order("deployed_at", { ascending: false });
 
@@ -257,6 +258,7 @@ async function fetchCollectionStats(): Promise<BlockchainCollectionStats[]> {
         collection_address: collectionAddress,
         collection_name: contract.contract_name,
         collection_image: contract.display_image || firstNFTImage || "",
+        banner_image: contract.banner_image || undefined,
         floor_price: floorPrice,
         total_volume: totalVolume,
         volume_1h: volume1h,

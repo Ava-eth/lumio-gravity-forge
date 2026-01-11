@@ -46,7 +46,7 @@ const Index = () => {
       collection_address: col.collection_address,
       collection_name: col.collection_name,
       collection_image: col.collection_image,
-      banner_image: col.collection_image, // Use collection image as banner if no dedicated banner
+      banner_image: col.banner_image || col.collection_image, // Use dedicated banner if available
       is_verified: col.is_verified,
       floor_price: col.floor_price,
       total_volume: col.total_volume,

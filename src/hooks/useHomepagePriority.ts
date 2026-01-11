@@ -282,8 +282,8 @@ export function useHeroCollections(allCollections?: any[], statsLoading?: boolea
         const priorityData = priorityMap.get(c.collection_address.toLowerCase());
         return {
           ...c,
-          // Include custom banner if set, otherwise use collection image
-          banner_image: priorityData?.banner_image || c.collection_image,
+          // Priority: 1) Hero-specific banner, 2) Collection banner, 3) Collection image
+          banner_image: priorityData?.banner_image || c.banner_image || c.collection_image,
         };
       })
       .sort((a, b) => {
