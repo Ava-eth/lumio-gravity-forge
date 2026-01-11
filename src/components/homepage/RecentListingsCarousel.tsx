@@ -136,11 +136,13 @@ export function RecentListingsCarousel({ listings, isLoading }: RecentListingsCa
         {listings.map((listing) => (
           <div
             key={`${listing.collection_address}-${listing.token_id}`}
-            onClick={() => navigate(`/nft/${listing.collection_address}/${listing.token_id}`)}
-            className="flex-shrink-0 w-[180px] bg-card rounded-xl overflow-hidden cursor-pointer group hover:ring-2 hover:ring-primary/50 transition-all"
+            className="flex-shrink-0 w-[180px] bg-card rounded-xl overflow-hidden cursor-pointer group hover:ring-2 hover:ring-primary/50 transition-all relative"
           >
             {/* NFT Image */}
-            <div className="relative aspect-square overflow-hidden">
+            <div 
+              className="relative aspect-square overflow-hidden"
+              onClick={() => navigate(`/nft/${listing.collection_address}/${listing.token_id}`)}
+            >
               <img
                 src={listing.nft_image}
                 alt={listing.nft_name}
@@ -153,10 +155,26 @@ export function RecentListingsCarousel({ listings, isLoading }: RecentListingsCa
                   <img src={verifiedBadge} alt="" className="w-4 h-4" />
                 </div>
               )}
+              
+              {/* Buy Now Overlay - appears on hover */}
+              <div className="absolute inset-x-0 bottom-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(`/nft/${listing.collection_address}/${listing.token_id}`);
+                  }}
+                  className="w-full py-2 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm transition-colors"
+                >
+                  Buy now
+                </button>
+              </div>
             </div>
 
             {/* Info */}
-            <div className="p-3 space-y-2">
+            <div 
+              className="p-3 space-y-2"
+              onClick={() => navigate(`/nft/${listing.collection_address}/${listing.token_id}`)}
+            >
               {/* Collection Name */}
               <p className="text-xs text-primary truncate font-medium">
                 {listing.collection_name}
