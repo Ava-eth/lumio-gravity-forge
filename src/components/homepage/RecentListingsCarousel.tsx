@@ -172,14 +172,9 @@ export function RecentListingsCarousel({ listings, isLoading }: RecentListingsCa
 
             {/* Info */}
             <div 
-              className="p-3 space-y-2"
+              className="p-3 space-y-1"
               onClick={() => navigate(`/nft/${listing.collection_address}/${listing.token_id}`)}
             >
-              {/* Collection Name */}
-              <p className="text-xs text-primary truncate font-medium">
-                {listing.collection_name}
-              </p>
-              
               {/* NFT Name */}
               <p className="text-sm font-semibold text-foreground truncate">
                 {listing.nft_name}
