@@ -32,6 +32,8 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
     data: nfts = [],
     isLoading: nftsLoading,
     isLoadingMore,
+    hasMore,
+    loadMore,
     refetch: refetchNFTs,
   } = useCollectionNFTs(collectionAddress, isLumioCollection);
 
@@ -212,6 +214,8 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
     data: enrichedNFTs,
     isLoading: nftsLoading || marketplaceLoading,
     isLoadingMore,
+    hasMore,
+    loadMore,
     refetch: refetchNFTs,
     // Expose raw marketplace items for floor price calculation
     externalMarketplaceItems,
@@ -223,12 +227,14 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
  * Hook to get only NFTs with active listings (for "Buy Now" sections)
  */
 export const useCollectionListedNFTs = (collectionAddress: string | undefined) => {
-  const { data, isLoading, isLoadingMore, refetch } = useCollectionNFTsWithMarketplace(collectionAddress);
+  const { data, isLoading, isLoadingMore, hasMore, loadMore, refetch } = useCollectionNFTsWithMarketplace(collectionAddress);
 
   return {
     data: data.filter(nft => nft.hasActiveListing),
     isLoading,
     isLoadingMore,
+    hasMore,
+    loadMore,
     refetch,
   };
 };
@@ -237,12 +243,14 @@ export const useCollectionListedNFTs = (collectionAddress: string | undefined) =
  * Hook to get only NFTs without active listings
  */
 export const useCollectionUnlistedNFTs = (collectionAddress: string | undefined) => {
-  const { data, isLoading, isLoadingMore, refetch } = useCollectionNFTsWithMarketplace(collectionAddress);
+  const { data, isLoading, isLoadingMore, hasMore, loadMore, refetch } = useCollectionNFTsWithMarketplace(collectionAddress);
 
   return {
     data: data.filter(nft => !nft.hasActiveListing),
     isLoading,
     isLoadingMore,
+    hasMore,
+    loadMore,
     refetch,
   };
 };

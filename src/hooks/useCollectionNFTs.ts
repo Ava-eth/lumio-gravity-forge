@@ -33,6 +33,14 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
   const [progressiveNFTs, setProgressiveNFTs] = useState<CollectionNFT[]>([]);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [abortController, setAbortController] = useState<AbortController | null>(null);
+  
+  // Pagination state for scroll-to-load-more
+  const [currentPage, setCurrentPage] = useState(1);
+  const [hasMorePages, setHasMorePages] = useState(false);
+  const [totalPages, setTotalPages] = useState(1);
+  
+  // Track data source for load more - 'indexer' or 'supabase'
+  const [dataSource, setDataSource] = useState<'indexer' | 'supabase'>('indexer');
 
   // Cleanup: abort background fetching when component unmounts
   useEffect(() => {
@@ -126,6 +134,121 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
     }
   };
 
+  // Load more NFTs when user scrolls (scroll-to-load-more pattern)
+  const loadMoreNFTs = async () => {
+    if (!collectionAddress || isLoadingMore || !hasMorePages) {
+      DEBUG && console.log(`⏭️ loadMoreNFTs skipped - loading: ${isLoadingMore}, hasMore: ${hasMorePages}`);
+      return;
+    }
+
+    const nextPage = currentPage + 1;
+    DEBUG && console.log(`📜 Loading more NFTs - page ${nextPage}/${totalPages} (source: ${dataSource})`);
+    setIsLoadingMore(true);
+
+    try {
+      if (dataSource === 'indexer') {
+        // Load from Indexer API for external collections
+        const url = `${INDEXER_BASE_URL}/collection/${collectionAddress}/nfts?page=${nextPage}&limit=12`;
+        const response = await fetch(url, { cache: 'no-cache' });
+
+        if (response.ok) {
+          const result = await response.json();
+          const responseData = result.success ? result.data : result;
+          const nftsArray = responseData.nfts || [];
+          const pagination = responseData.pagination;
+
+          if (nftsArray.length > 0) {
+            const newNFTs = nftsArray.map((nft: any) => ({
+              collection_address: collectionAddress.toLowerCase(),
+              token_id: parseInt(nft.token_id),
+              name: nft.name,
+              description: nft.description,
+              image_url: resolveUrl(nft.image_url || nft.image),
+              owner_address: nft.owner_address,
+              attributes: nft.attributes,
+              isListed: nft.is_listed || false,
+              isAuction: false,
+            }));
+
+            setProgressiveNFTs(prev => [...prev, ...newNFTs]);
+            setCurrentPage(nextPage);
+            
+            if (pagination) {
+              setHasMorePages(pagination.has_more || false);
+            }
+            
+            DEBUG && console.log(`✅ Loaded ${newNFTs.length} more NFTs from Indexer (page ${nextPage})`);
+          } else {
+            setHasMorePages(false);
+          }
+        }
+      } else {
+        // Load from Supabase for Lumio Factory collections
+        const PAGE_SIZE = 12;
+        const offset = (nextPage - 1) * PAGE_SIZE;
+        
+        const { data: nfts, error } = await supabase
+          .from('nft_metadata')
+          .select('collection_address, token_id, name, description, image_url, attributes, owner_address')
+          .eq('collection_address', collectionAddress.toLowerCase())
+          .order('token_id', { ascending: true })
+          .range(offset, offset + PAGE_SIZE - 1);
+
+        if (error) {
+          DEBUG && console.error('Error loading more NFTs from Supabase:', error);
+        } else if (nfts && nfts.length > 0) {
+          // Fetch marketplace data for these NFTs
+          const { data: listings } = await supabase
+            .from('marketplace_items')
+            .select('token_id, price, seller_wallet_address, listing_type, is_active, auction_end_time, highest_bid, highest_bidder_wallet')
+            .eq('contract_address', collectionAddress.toLowerCase())
+            .eq('is_active', true)
+            .in('token_id', nfts.map(n => n.token_id));
+          
+          const listingsMap = new Map<number, typeof listings[0]>();
+          (listings || []).forEach(listing => {
+            listingsMap.set(listing.token_id, listing);
+          });
+
+          const newNFTs: CollectionNFT[] = nfts.map(nft => {
+            const listing = listingsMap.get(nft.token_id);
+            const isListed = listing?.listing_type === 'fixed_price';
+            const isAuction = listing?.listing_type === 'auction';
+            
+            return {
+              collection_address: nft.collection_address,
+              token_id: nft.token_id,
+              name: nft.name,
+              description: nft.description,
+              image_url: resolveUrl(nft.image_url),
+              owner_address: nft.owner_address,
+              attributes: nft.attributes,
+              isListed,
+              price: listing && isListed ? BigInt(listing.price) : undefined,
+              seller: listing?.seller_wallet_address,
+              isAuction,
+              startingPrice: listing && isAuction ? BigInt(listing.price) : undefined,
+              highestBid: listing?.highest_bid ? BigInt(listing.highest_bid) : undefined,
+              endTime: listing?.auction_end_time ? BigInt(new Date(listing.auction_end_time).getTime() / 1000) : undefined,
+            };
+          });
+
+          setProgressiveNFTs(prev => [...prev, ...newNFTs]);
+          setCurrentPage(nextPage);
+          setHasMorePages(nextPage < totalPages);
+          
+          DEBUG && console.log(`✅ Loaded ${newNFTs.length} more NFTs from Supabase (page ${nextPage}/${totalPages})`);
+        } else {
+          setHasMorePages(false);
+        }
+      }
+    } catch (error) {
+      DEBUG && console.error(`❌ Error loading more NFTs:`, error);
+    } finally {
+      setIsLoadingMore(false);
+    }
+  };
+
   const query = useQuery({
     // Include isLumioCollection in key to prevent stale cache across collection types
     // Use 'unknown' as key when undefined to avoid double-fetching when collection type is determined
@@ -147,8 +270,10 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
         DEBUG && console.log(`🌐 External collection detected - using Indexer API as primary source`);
         
         try {
-          const url = `${INDEXER_BASE_URL}/collection/${collectionAddress}/nfts?page=1&limit=100`;
-          DEBUG && console.log(`🌐 Fetching from Indexer API (paginated):`, url);
+          // Initial load: Only 12 NFTs for fast first paint
+          // Remaining NFTs loaded on scroll via loadMoreNFTs
+          const url = `${INDEXER_BASE_URL}/collection/${collectionAddress}/nfts?page=1&limit=12`;
+          DEBUG && console.log(`🌐 Fetching from Indexer API (initial 12):`, url);
           
           const response = await fetch(url, {
             cache: 'no-cache',
@@ -184,25 +309,15 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
               DEBUG && console.log(`✅ Loaded ${allNFTs.length} NFTs from Indexer (page ${pagination?.page || 1}/${pagination?.total_pages || '?'}, total: ${pagination?.total || 'unknown'})`);
               
               setProgressiveNFTs(allNFTs);
+              setCurrentPage(1);
+              setDataSource('indexer');
 
-              // Fetch remaining pages in background after initial render settles
-              if (pagination && pagination.has_more && pagination.total_pages > 1) {
-                DEBUG && console.log(`📚 Collection has ${pagination.total_pages} pages total. Loading remaining pages in background...`);
-                setIsLoadingMore(true);
-                
-                const controller = new AbortController();
-                setAbortController(controller);
-                
-                // Use requestIdleCallback for non-urgent background loading, fallback to setTimeout
-                const startBackgroundLoading = () => {
-                  fetchRemainingPages(collectionAddress, 2, 100, controller.signal);
-                };
-                
-                if (typeof requestIdleCallback !== 'undefined') {
-                  requestIdleCallback(startBackgroundLoading, { timeout: 2000 });
-                } else {
-                  setTimeout(startBackgroundLoading, 1000);
-                }
+              // Store pagination info for scroll-to-load-more
+              // No background loading - user will trigger load more by scrolling
+              if (pagination) {
+                setHasMorePages(pagination.has_more || false);
+                setTotalPages(pagination.total_pages || 1);
+                DEBUG && console.log(`📚 Collection has ${pagination.total_pages} pages total. User can scroll to load more.`);
               }
 
               // Refresh stale/hidden NFTs in background from single-NFT endpoint
@@ -223,12 +338,15 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
         DEBUG && console.log(`⚠️ Indexer API failed, falling back to Supabase for external collection...`);
       }
 
-      // For Lumio Factory collections OR as fallback - fetch from Supabase
-      const { data: nfts, error } = await supabase
+      // For Lumio Factory collections OR as fallback - fetch from Supabase with pagination
+      // Initial load: 12 NFTs to match the Indexer API behavior
+      const PAGE_SIZE = 12;
+      const { data: nfts, error, count } = await supabase
         .from('nft_metadata')
-        .select('collection_address, token_id, name, description, image_url, attributes, owner_address, created_at, updated_at')
+        .select('collection_address, token_id, name, description, image_url, attributes, owner_address, created_at, updated_at', { count: 'exact' })
         .eq('collection_address', collectionAddress.toLowerCase())
-        .order('token_id', { ascending: true });
+        .order('token_id', { ascending: true })
+        .range(0, PAGE_SIZE - 1);
 
       if (error) {
         DEBUG && console.error('Error fetching collection NFTs from Supabase:', error);
@@ -246,7 +364,14 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
         return [];
       }
 
-      DEBUG && console.log(`✅ Found ${nfts.length} NFTs in collection (Lumio Factory)`);
+      // Set up pagination state for Supabase path
+      const totalCount = count || nfts.length;
+      const supabaseTotalPages = Math.ceil(totalCount / PAGE_SIZE);
+      setCurrentPage(1);
+      setHasMorePages(totalCount > PAGE_SIZE);
+      setTotalPages(supabaseTotalPages);
+      setDataSource('supabase');
+      DEBUG && console.log(`✅ Found ${nfts.length} NFTs (of ${totalCount} total) in collection (Lumio Factory), page 1/${supabaseTotalPages}`);
 
       // FAST PATH: Fetch marketplace data from Supabase instead of blockchain
       // This is 100x faster than individual RPC calls
@@ -429,8 +554,12 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
     data: progressiveNFTs.length > 0 ? progressiveNFTs : (query.data || []),
     isLoading: query.isLoading && progressiveNFTs.length === 0,
     isLoadingMore,
+    hasMore: hasMorePages,
+    loadMore: loadMoreNFTs,
     refetch: () => {
       setProgressiveNFTs([]);
+      setCurrentPage(1);
+      setHasMorePages(false);
       return query.refetch();
     },
   };

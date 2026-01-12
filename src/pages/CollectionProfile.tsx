@@ -92,6 +92,8 @@ const CollectionProfile = () => {
     data: collectionNFTs = [],
     isLoading: nftsLoading,
     isLoadingMore,
+    hasMore: hasMoreNFTsFromAPI,
+    loadMore: loadMoreNFTsFromAPI,
     refetch: refetchNFTs,
     externalMarketplaceItems = [],
     lumioMarketplaceItems = [],
@@ -455,11 +457,21 @@ const CollectionProfile = () => {
       .sort((a, b) => a.price - b.price);
   }, [filteredNFTs, externalMarketplaceItems, lumioMarketplaceItems, collectionAddress]);
 
-  // Client-side pagination for NFT grid - load 20 at a time
-  const { visibleItems: paginatedNFTs, hasMore: hasMoreNFTs, loadMoreRef: nftsLoadMoreRef } = useClientPagination({
+  // Client-side pagination for NFT grid - show 20 at a time from loaded NFTs
+  const { visibleItems: paginatedNFTs, hasMore: hasMoreClientNFTs, loadMoreRef: nftsLoadMoreRef } = useClientPagination({
     items: filteredNFTs,
     pageSize: 20,
   });
+
+  // Combined "hasMore" - true if either client pagination has more OR API has more pages
+  const hasMoreNFTs = hasMoreClientNFTs || hasMoreNFTsFromAPI;
+
+  // Trigger API load when client pagination reaches end but API has more
+  useEffect(() => {
+    if (!hasMoreClientNFTs && hasMoreNFTsFromAPI && !isLoadingMore && !nftsLoading) {
+      loadMoreNFTsFromAPI();
+    }
+  }, [hasMoreClientNFTs, hasMoreNFTsFromAPI, isLoadingMore, nftsLoading, loadMoreNFTsFromAPI]);
 
   // Get user's NFTs from this collection (for instant sell feature)
   const userNFTs = useMemo(() => {
