@@ -23,11 +23,12 @@ export interface CollectionOffersData {
   cancelOffer: (offerIndex: bigint) => Promise<void>;
 }
 
+// Raw struct from contract matches Solidity struct
 interface RawCollectionOffer {
-  offerer: `0x${string}`;
-  pricePerItem: bigint;
+  collection: `0x${string}`;
+  offeror: `0x${string}`;
+  offerPrice: bigint;
   quantity: bigint;
-  remainingQuantity: bigint;
   expiryTime: bigint;
   active: boolean;
 }
@@ -45,22 +46,28 @@ export function useCollectionOffers(collectionAddress: string | undefined): Coll
     chainId: gravityChain.id,
     query: {
       enabled: !!collectionAddress,
-      refetchInterval: 30000, // Refresh every 30 seconds
-      staleTime: 10000,
+      staleTime: Infinity, // User reloads for fresh data
     },
   });
 
   // Process offers - filter active ones and add index
+  // Note: Contract stores total offerPrice, we calculate pricePerItem
   const offers: CollectionOffer[] = (rawOffers as readonly RawCollectionOffer[] || [])
-    .map((offer, index) => ({
-      offerer: offer.offerer,
-      pricePerItem: offer.pricePerItem,
-      quantity: offer.quantity,
-      remainingQuantity: offer.remainingQuantity,
-      expiryTime: offer.expiryTime,
-      active: offer.active,
-      index,
-    }))
+    .map((offer, index) => {
+      // Calculate price per item from total offer price
+      const qty = Number(offer.quantity) || 1;
+      const pricePerItem = offer.offerPrice / BigInt(qty);
+      
+      return {
+        offerer: offer.offeror,
+        pricePerItem,
+        quantity: offer.quantity,
+        remainingQuantity: offer.quantity, // Contract uses quantity for both
+        expiryTime: offer.expiryTime,
+        active: offer.active,
+        index,
+      };
+    })
     .filter(offer => 
       offer.active && 
       Number(offer.expiryTime) * 1000 > Date.now() && 

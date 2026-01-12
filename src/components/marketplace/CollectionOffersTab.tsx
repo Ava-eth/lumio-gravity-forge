@@ -75,7 +75,21 @@ export function CollectionOffersTab({
     
     offers.forEach(offer => {
       const priceKey = offer.pricePerItem.toString();
-      const priceInG = Number(formatEther(offer.pricePerItem));
+      // Safely convert bigint to number with validation
+      let priceInG = 0;
+      try {
+        const priceBigInt = typeof offer.pricePerItem === 'bigint' 
+          ? offer.pricePerItem 
+          : BigInt(String(offer.pricePerItem));
+        priceInG = Number(formatEther(priceBigInt));
+        // Guard against invalid values
+        if (!isFinite(priceInG) || priceInG > 1e15) {
+          console.warn('Invalid price detected:', offer.pricePerItem.toString());
+          priceInG = 0;
+        }
+      } catch {
+        priceInG = 0;
+      }
       
       if (priceMap.has(priceKey)) {
         const existing = priceMap.get(priceKey)!;
@@ -84,14 +98,14 @@ export function CollectionOffersTab({
         existing.bidders += 1;
         existing.offers.push(offer);
       } else {
-        const floorDiff = floorPrice > 0 
+        const floorDiff = floorPrice > 0 && priceInG > 0
           ? ((priceInG - floorPrice) / floorPrice) * 100 
           : 0;
         
         priceMap.set(priceKey, {
           pricePerItem: offer.pricePerItem,
           priceInG,
-          floorDifference: floorDiff,
+          floorDifference: isFinite(floorDiff) ? floorDiff : 0,
           fillableOffers: Number(offer.remainingQuantity),
           totalSize: offer.pricePerItem * offer.remainingQuantity,
           bidders: 1,
@@ -100,8 +114,10 @@ export function CollectionOffersTab({
       }
     });
     
-    // Sort by price descending (best offers first)
-    return Array.from(priceMap.values()).sort((a, b) => b.priceInG - a.priceInG);
+    // Sort by price descending (best offers first), filter out invalid prices
+    return Array.from(priceMap.values())
+      .filter(agg => agg.priceInG > 0)
+      .sort((a, b) => b.priceInG - a.priceInG);
   }, [offers, floorPrice]);
 
   // Filter for "My Offers" tab
