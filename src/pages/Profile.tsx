@@ -16,6 +16,7 @@ import { useWallet } from "@/hooks/useWallet";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useUserDataByWallet } from "@/hooks/useSecureUserData";
+import { cn } from "@/lib/utils";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { Button } from "@/components/ui/button";
@@ -957,21 +958,26 @@ export default function Profile() {
       <div className="space-y-4 sm:space-y-6 w-full max-w-7xl mx-auto">
         {/* Profile header - OpenSea/Magic Eden style */}
         <div className="relative">
-          {/* Banner */}
-          <div className="h-28 sm:h-40 md:h-52 w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-xl overflow-hidden">
-            {profileUser?.banner_url ? (
-              <img
-                src={profileUser.banner_url}
-                alt="Profile banner"
-                className="w-full h-full object-cover object-center"
-              />
-            ) : (
-              <div className="w-full h-full bg-gradient-to-br from-purple-600/30 via-lumio-primary/20 to-pink-500/30" />
-            )}
-          </div>
+          {/* Banner - Only show for own profile (public profile has edge-to-edge banner outside) */}
+          {isOwnProfile && (
+            <div className="h-28 sm:h-40 md:h-52 w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-xl overflow-hidden">
+              {profileUser?.banner_url ? (
+                <img
+                  src={profileUser.banner_url}
+                  alt="Profile banner"
+                  className="w-full h-full object-cover object-center"
+                />
+              ) : (
+                <div className="w-full h-full bg-gradient-to-br from-purple-600/30 via-lumio-primary/20 to-pink-500/30" />
+              )}
+            </div>
+          )}
 
           {/* Profile info row - Avatar left, Stats right */}
-          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 -mt-10 sm:-mt-14 relative z-10 px-3 sm:px-4">
+          <div className={cn(
+            "flex flex-col md:flex-row md:items-start md:justify-between gap-4 relative z-10 px-3 sm:px-4",
+            isOwnProfile ? "-mt-10 sm:-mt-14" : "-mt-16 sm:-mt-20"
+          )}>
             {/* Left side - Avatar + Info */}
             <div className="flex items-end gap-3 sm:gap-4">
               {/* Avatar */}
@@ -1649,8 +1655,25 @@ export default function Profile() {
           </div>
         </SidebarProvider>
       ) : (
-        // Public Profile: Clean layout without sidebar
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 max-w-7xl">{renderContent()}</div>
+        // Public Profile: Edge-to-edge layout without sidebar
+        <main className="flex-1">
+          {/* Banner Section - Edge to edge, scrolls away */}
+          <div className="relative h-40 md:h-48 w-full overflow-hidden">
+            {profileUser?.banner_url ? (
+              <img
+                src={profileUser.banner_url}
+                alt="Profile banner"
+                className="w-full h-full object-cover object-center"
+              />
+            ) : (
+              <div className="w-full h-full bg-gradient-to-br from-purple-600/30 via-lumio-primary/20 to-pink-500/30" />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent" />
+          </div>
+          
+          {/* Profile Content */}
+          <div className="px-4 sm:px-6 lg:px-8 py-6 max-w-7xl mx-auto">{renderContent()}</div>
+        </main>
       )}
 
       <Footer />
