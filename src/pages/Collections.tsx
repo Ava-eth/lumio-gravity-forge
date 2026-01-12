@@ -172,7 +172,7 @@ const Collections = () => {
       <Navbar />
 
       <main className="flex-1">
-        <div className="container mx-auto px-4 py-6">
+        <div className="px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex gap-6">
             {/* Left Sidebar */}
             <div className="w-64 shrink-0 hidden lg:block">

@@ -399,14 +399,14 @@ const Live = () => {
         <Navbar />
         
         {/* Back button - sticky on mobile */}
-        <div className="container mx-auto px-4 pt-4">
+        <div className="px-4 sm:px-6 lg:px-8 pt-4">
           <Button variant="ghost" onClick={handleBack} className="text-muted-foreground hover:text-foreground">
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back to Live Collections
           </Button>
         </div>
 
-        {selectedContract ? <div className="container mx-auto px-4 py-6 flex-1">
+        {selectedContract ? <div className="px-4 sm:px-6 lg:px-8 py-6 flex-1">
             {/* Chain Badge + Collection Name Header */}
             <div className="flex items-center gap-3 mb-6">
               <Badge className="bg-purple-600/20 text-purple-400 border border-purple-500/30 px-3 py-1">
@@ -526,9 +526,9 @@ const Live = () => {
                 </Card>
               </div>
             </div>
-          </div> : loading ? <div className="container mx-auto px-4 py-12">
+          </div> : loading ? <div className="px-4 sm:px-6 lg:px-8 py-12">
             <ShimmerGrid count={1} variant="collection" columns={1} />
-          </div> : <div className="container mx-auto px-4 py-12 text-center">
+          </div> : <div className="px-4 sm:px-6 lg:px-8 py-12 text-center">
             <h2 className="text-2xl font-bold mb-4">Collection Not Found</h2>
             <p className="text-muted-foreground mb-6">This collection may not be available for public minting.</p>
             <Button onClick={handleBack}>Back to Live Collections</Button>
@@ -546,13 +546,13 @@ const Live = () => {
       <LiveMintSpotlight />
 
       {/* Upcoming Projects (reuse homepage enhanced component for parity) */}
-      <div className="container px-4 mx-auto">
+      <div className="px-4 sm:px-6 lg:px-8">
         <UpcomingProjects />
       </div>
 
       {/* Public Live Contracts Section */}
       <section className="bg-background flex-1 bg-transparent py-[2px]">
-        <div className="container mx-auto px-4">
+        <div className="px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2 sm:gap-3 mb-6 sm:mb-8 flex-wrap">
             <h2 className="text-2xl sm:text-3xl font-bold drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">Mint Now</h2>
             <Badge variant="secondary" className="bg-primary/20 text-xs sm:text-sm whitespace-nowrap">

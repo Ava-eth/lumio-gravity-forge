@@ -744,7 +744,7 @@ export default function NFTProfile() {
       <Navbar />
 
       {/* OpenSea-Style Layout */}
-      <div className="container mx-auto px-4 py-6">
+      <div className="px-4 sm:px-6 lg:px-8 py-6">
         <div className="flex flex-col lg:flex-row gap-8">
           {/* Left Column: Image - Sticky on desktop */}
           <div className="w-full lg:w-1/2 lg:flex-shrink-0">
