@@ -1,20 +1,28 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { ShoppingCart, X } from "lucide-react";
+import { ShoppingCart, X, Loader2 } from "lucide-react";
 import gravityLogo from "@/assets/gravity-logo.png";
 
+export interface SweepItem {
+  tokenId: string;
+  price: number;
+  name?: string;
+  image?: string;
+  // Marketplace source info for buying
+  isLumioListing?: boolean;
+  listId?: number | null; // For Open Market listings
+  collectionAddress?: string;
+  marketplaceContract?: string; // For Open Market V1/V2 detection
+}
+
 interface SweepBarProps {
-  listedItems: Array<{
-    tokenId: string;
-    price: number;
-    name?: string;
-    image?: string;
-  }>;
+  listedItems: SweepItem[];
   maxSweepCount?: number;
-  onSweep: (items: Array<{ tokenId: string; price: number }>) => void;
+  onSweep: (items: SweepItem[]) => Promise<void>;
   isLoading?: boolean;
+  onClose?: () => void;
 }
 
 export function SweepBar({
@@ -22,9 +30,11 @@ export function SweepBar({
   maxSweepCount = 20,
   onSweep,
   isLoading = false,
+  onClose,
 }: SweepBarProps) {
   const [sweepCount, setSweepCount] = useState<number[]>([1]);
   const [isVisible, setIsVisible] = useState(true);
+  const [isSweeping, setIsSweeping] = useState(false);
 
   // Sort by price ascending and take only available items
   const sortedItems = [...listedItems]
@@ -38,25 +48,48 @@ export function SweepBar({
   const selectedItems = sortedItems.slice(0, currentCount);
   const totalPrice = selectedItems.reduce((sum, item) => sum + item.price, 0);
 
+  // Reset sweepCount when max changes
+  useEffect(() => {
+    if (sweepCount[0] > maxAvailable) {
+      setSweepCount([Math.max(1, maxAvailable)]);
+    }
+  }, [maxAvailable, sweepCount]);
+
+  const handleClose = () => {
+    setIsVisible(false);
+    onClose?.();
+  };
+
   if (!isVisible || maxAvailable === 0) {
     return null;
   }
 
-  const handleSweep = () => {
-    onSweep(selectedItems);
+  const handleSweep = async () => {
+    setIsSweeping(true);
+    try {
+      await onSweep(selectedItems);
+    } finally {
+      setIsSweeping(false);
+    }
   };
 
+  const isButtonDisabled = isLoading || isSweeping || currentCount === 0;
+
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-lg border-t border-border shadow-2xl">
+    <div className="fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-lg border-t border-border shadow-2xl">
       <div className="container mx-auto px-4 py-3">
         <div className="flex items-center gap-4">
           {/* Sweep Button */}
           <Button
             onClick={handleSweep}
-            disabled={isLoading || currentCount === 0}
+            disabled={isButtonDisabled}
             className="bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90 px-6 h-10 font-semibold"
           >
-            <ShoppingCart className="w-4 h-4 mr-2" />
+            {isSweeping ? (
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <ShoppingCart className="w-4 h-4 mr-2" />
+            )}
             BUY {currentCount} ITEMS FOR {totalPrice.toFixed(2)}
             <img src={gravityLogo} alt="G" className="w-4 h-4 ml-1" />
           </Button>
@@ -77,6 +110,7 @@ export function SweepBar({
                 max={maxAvailable}
                 step={1}
                 className="flex-1"
+                disabled={isSweeping}
               />
               <span className="text-sm font-medium text-foreground w-6 text-center">
                 {maxAvailable}
@@ -88,8 +122,9 @@ export function SweepBar({
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => setIsVisible(false)}
+            onClick={handleClose}
             className="h-8 w-8"
+            disabled={isSweeping}
           >
             <X className="w-4 h-4" />
           </Button>

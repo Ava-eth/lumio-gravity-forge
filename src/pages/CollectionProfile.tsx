@@ -1,5 +1,5 @@
-import { useEffect, useState, useMemo } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useEffect, useState, useMemo, useCallback } from "react";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
@@ -13,7 +13,10 @@ import { OpenMarketInstantSellPanel } from "@/components/marketplace/OpenMarketI
 import { CollectionOffersTab } from "@/components/marketplace/CollectionOffersTab";
 import { OpenMarketCollectionOffers } from "@/components/marketplace/OpenMarketCollectionOffers";
 import { CollectionSidebar } from "@/components/collections/CollectionSidebar";
-import { SweepBar } from "@/components/collections/SweepBar";
+import { SweepBar, SweepItem } from "@/components/collections/SweepBar";
+import { useMarketplace } from "@/hooks/useMarketplace";
+import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
+import { parseEther } from "viem";
 import {
   ArrowLeft,
   Users,
@@ -65,6 +68,7 @@ const DEBUG = import.meta.env.DEV && false;
 const CollectionProfile = () => {
   const { collectionAddress } = useParams<{ collectionAddress: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const { address, isConnected } = useWallet();
   
   // G token USD price for conversions
@@ -72,6 +76,25 @@ const CollectionProfile = () => {
   
   // Check if this is a Lumio Factory collection
   const { isLumioCollection } = useIsLumioCollection(collectionAddress);
+  
+  // Marketplace hooks for sweep buying
+  const lumioMarketplace = useMarketplace();
+  const openMarketplace = useOpenMarketplace();
+  
+  // Sweep bar visibility state - controlled manually and on navigation
+  const [showSweepBar, setShowSweepBar] = useState(true);
+  const [isSweeping, setIsSweeping] = useState(false);
+  
+  // Reset sweep bar visibility when leaving the page
+  useEffect(() => {
+    // Show sweep bar when entering collection page
+    setShowSweepBar(true);
+    
+    return () => {
+      // Hide sweep bar when leaving collection page
+      setShowSweepBar(false);
+    };
+  }, [location.pathname]);
   
   // PRIMARY SOURCE OF TRUTH: Get collection from unified marketplace_collections table
   // This table is pre-populated and updated by edge functions - NO external API calls needed
@@ -392,19 +415,54 @@ const CollectionProfile = () => {
     });
   }, [collectionNFTs, filterMode, searchQuery, sortBy, address, minPrice, maxPrice, selectedTraits]);
 
-  // Get listed items for sweep feature
-  const listedItems = useMemo(() => {
+  // Get listed items for sweep feature - include marketplace source info
+  const listedItems: SweepItem[] = useMemo(() => {
+    // Create lookup maps for marketplace items to get list_id and marketplace_contract
+    const externalItemMap = new Map<string, { list_id: number | null; marketplace_contract?: string }>();
+    externalMarketplaceItems.forEach(item => {
+      const key = `${item.collection_address?.toLowerCase()}_${item.token_id}`;
+      if (item.is_active) {
+        externalItemMap.set(key, { 
+          list_id: item.list_id ?? null,
+          marketplace_contract: item.marketplace_contract ?? undefined
+        });
+      }
+    });
+    
+    const lumioItemMap = new Map<string, { token_id: number }>();
+    lumioMarketplaceItems.forEach(item => {
+      const key = `${item.contract_address?.toLowerCase()}_${item.token_id}`;
+      if (item.is_active) {
+        lumioItemMap.set(key, { token_id: Number(item.token_id) });
+      }
+    });
+    
     return filteredNFTs
       .filter(nft => nft.hasActiveListing)
-      .map(nft => ({
-        tokenId: String(nft.token_id),
-        price: nft.listingPrice ? parseFloat(nft.listingPrice) : (nft.price ? Number(nft.price) / 1e18 : 0),
-        name: nft.name,
-        image: nft.image_url,
-      }))
+      .map(nft => {
+        const key = `${nft.collection_address?.toLowerCase()}_${nft.token_id}`;
+        const externalItem = externalItemMap.get(key);
+        const lumioItem = lumioItemMap.get(key);
+        
+        // Determine if this is a Lumio listing or Open Market listing
+        // Lumio listings come from marketplace_items table (lumioMarketplaceItems)
+        // Open Market listings come from external_marketplace_items table (externalMarketplaceItems)
+        const isLumioListing = !!lumioItem || (nft.isListed && !nft.externalListing);
+        
+        return {
+          tokenId: String(nft.token_id),
+          price: nft.listingPrice ? parseFloat(nft.listingPrice) : (nft.price ? Number(nft.price) / 1e18 : 0),
+          name: nft.name ?? undefined,
+          image: nft.image_url ?? undefined,
+          isLumioListing,
+          listId: externalItem?.list_id ?? nft.externalListing?.list_id ?? null,
+          collectionAddress: nft.collection_address || collectionAddress,
+          marketplaceContract: externalItem?.marketplace_contract ?? undefined,
+        };
+      })
       .filter(item => item.price > 0)
       .sort((a, b) => a.price - b.price);
-  }, [filteredNFTs]);
+  }, [filteredNFTs, externalMarketplaceItems, lumioMarketplaceItems, collectionAddress]);
 
   // Client-side pagination for NFT grid - load 20 at a time
   const { visibleItems: paginatedNFTs, hasMore: hasMoreNFTs, loadMoreRef: nftsLoadMoreRef } = useClientPagination({
@@ -534,7 +592,11 @@ const CollectionProfile = () => {
     <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
       <Navbar />
 
-      <main className="flex-1 pb-20">
+      <main className={cn(
+        "flex-1",
+        // Add extra bottom padding when sweep bar is visible
+        showSweepBar && listedItems.length > 0 && activeTab === 'items' && isConnected ? "pb-32" : "pb-20"
+      )}>
         {/* Banner Section - Krown Style */}
         <div className="relative h-40 md:h-56 w-full overflow-hidden">
           {bannerImage && !bannerError ? (
@@ -1017,14 +1079,72 @@ const CollectionProfile = () => {
           </Tabs>
         </div>
 
-        {/* Sweep Bar - Fixed at bottom */}
-        {listedItems.length > 0 && activeTab === 'items' && (
+        {/* Sweep Bar - Fixed at bottom, hidden when navigating away */}
+        {showSweepBar && listedItems.length > 0 && activeTab === 'items' && isConnected && (
           <SweepBar
             listedItems={listedItems}
             maxSweepCount={20}
-            onSweep={(items) => {
-              toast.info(`Sweep ${items.length} NFTs feature coming soon!`);
-              console.log('Sweep items:', items);
+            isLoading={isSweeping}
+            onClose={() => setShowSweepBar(false)}
+            onSweep={async (items) => {
+              if (!address) {
+                toast.error("Please connect your wallet to sweep");
+                return;
+              }
+              
+              setIsSweeping(true);
+              let successCount = 0;
+              let failCount = 0;
+              
+              toast.info(`Starting sweep of ${items.length} NFTs...`);
+              
+              for (const item of items) {
+                try {
+                  const priceInWei = parseEther(item.price.toString());
+                  
+                  if (item.isLumioListing) {
+                    // Buy from Lumio Marketplace (V1/V2)
+                    await lumioMarketplace.buyNFT(
+                      item.collectionAddress || collectionAddress || '',
+                      BigInt(item.tokenId),
+                      priceInWei
+                    );
+                    successCount++;
+                    toast.success(`Purchased ${item.name || `#${item.tokenId}`}`);
+                  } else if (item.listId != null) {
+                    // Buy from Open Market (uses list_id)
+                    await openMarketplace.buyItem(
+                      BigInt(item.listId),
+                      1n, // quantity
+                      priceInWei,
+                      item.marketplaceContract
+                    );
+                    successCount++;
+                    toast.success(`Purchased ${item.name || `#${item.tokenId}`}`);
+                  } else {
+                    console.warn('Skipping item - no valid marketplace source:', item);
+                    failCount++;
+                  }
+                } catch (error: any) {
+                  console.error(`Failed to buy ${item.name || `#${item.tokenId}`}:`, error);
+                  failCount++;
+                  // Continue with next item even if one fails
+                  if (error?.message?.includes('User rejected') || error?.message?.includes('denied')) {
+                    toast.error("Transaction cancelled by user");
+                    break; // Stop if user rejects
+                  }
+                }
+              }
+              
+              setIsSweeping(false);
+              
+              if (successCount > 0) {
+                toast.success(`Sweep complete! Purchased ${successCount} NFTs${failCount > 0 ? `, ${failCount} failed` : ''}`);
+                // Refresh the NFT list
+                refetchNFTs();
+              } else if (failCount > 0) {
+                toast.error(`Sweep failed. ${failCount} items could not be purchased.`);
+              }
             }}
           />
         )}
