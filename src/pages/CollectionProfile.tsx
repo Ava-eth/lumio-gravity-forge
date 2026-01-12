@@ -60,7 +60,6 @@ import { toast } from "sonner";
 import { ActivityFeed } from "@/components/ui/activity-feed";
 import verifiedBadge from "@/assets/verified.png";
 import gravityLogo from "@/assets/gravity-logo.png";
-import { useIsLumioCollection } from "@/hooks/useIsLumioCollection";
 import { useGTokenPrice, formatGWithUSD, formatGAmount } from "@/hooks/useGTokenPrice";
 
 // Debug mode - set to false in production for performance
@@ -74,20 +73,21 @@ const CollectionProfile = () => {
   // G token USD price for conversions
   const { usdPrice: gTokenUsdPrice } = useGTokenPrice();
   
-  // Check if this is a Lumio Factory collection
-  const { isLumioCollection, isLoading: isLumioCollectionLoading } = useIsLumioCollection(collectionAddress);
-  
   // Marketplace hooks for sweep buying
   const lumioMarketplace = useMarketplace();
   const openMarketplace = useOpenMarketplace();
   const [isSweeping, setIsSweeping] = useState(false);
   
   // PRIMARY SOURCE OF TRUTH: Get collection from unified marketplace_collections table
-  // This table is pre-populated and updated by edge functions - NO external API calls needed
+  // This table is pre-populated and updated by edge functions - NO blockchain calls needed
   const { data: marketplaceCollection, isLoading: marketplaceLoading } = useMarketplaceCollection(collectionAddress);
   
+  // Derive isLumioCollection from database - instant, no blockchain calls
+  // collection_type: 'lumio_factory' | 'external' is synced by edge functions
+  const isLumioCollection = marketplaceCollection?.collection_type === 'lumio_factory';
+  
   // Get NFTs enriched with marketplace data (also returns raw marketplace items)
-  // Wait for isLumioCollection to be determined before fetching to prevent query key changes
+  // Uses Indexer API for external collections, Supabase for Lumio Factory collections
   const {
     data: collectionNFTs = [],
     isLoading: nftsLoading,
@@ -96,7 +96,8 @@ const CollectionProfile = () => {
     externalMarketplaceItems = [],
     lumioMarketplaceItems = [],
   } = useCollectionNFTsWithMarketplace(
-    isLumioCollectionLoading ? undefined : collectionAddress, 
+    collectionAddress,
+    // Pass isLumioCollection - defaults to external if collection not in database yet
     isLumioCollection
   );
 
@@ -520,8 +521,9 @@ const CollectionProfile = () => {
     || (externalMarketplaceItems.filter(item => item.is_active).length + validLumioListingsCount)
     || collectionNFTs.filter((nft) => nft.hasActiveListing).length;
 
-  // Include isLumioCollectionLoading in loading state to prevent query key changes
-  const isLoading = isLumioCollectionLoading || marketplaceLoading || nftsLoading;
+  // Show shimmer only while we have NO data at all
+  // Once we have ANY data (collection info OR nfts), show the page with progressive loading
+  const isLoading = marketplaceLoading && nftsLoading && collectionNFTs.length === 0;
 
   // Get holders count - use marketplace_collections (unified source of truth)
   const holdersCount = marketplaceCollection?.total_holders 

@@ -1,67 +1,48 @@
-import { useReadContract } from 'wagmi';
-import { NFT_COLLECTION_FACTORY_CONFIG, NFT_COLLECTION_FACTORY_V1_CONFIG } from '@/config/contracts';
-import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 
 /**
  * Hook to check if an NFT collection is from the Lumio Factory (V1 or V2)
  * Returns true if the collection was created via our factory, false if it's an external/public collection
+ * 
+ * ✅ Now uses database instead of blockchain RPC calls for instant results
  * 
  * Usage:
  * - true  -> Use Main Marketplace (2.5% fee, no listing fee)
  * - false -> Use Open Marketplace (5% fee, 2G listing fee)
  */
 export function useIsLumioCollection(collectionAddress: string | undefined) {
-  // Check V2 Factory (current)
-  const { data: v2Collections, isLoading: isLoadingV2 } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-    functionName: 'getDeployedCollections',
-  });
-
-  // Check V1 Factory (legacy)
-  const { data: v1Collections, isLoading: isLoadingV1 } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_V1_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_V1_CONFIG.abi,
-    functionName: 'getDeployedCollections',
-  });
-
-  const isLumioCollection = useMemo(() => {
-    if (!collectionAddress) {
-      return false;
-    }
-
-    const addrLower = collectionAddress.toLowerCase();
-
-    // Check V2 factory collections
-    if (v2Collections) {
-      const v2List = v2Collections as string[];
-      if (v2List.some((addr) => addr.toLowerCase() === addrLower)) {
-        return true;
+  const { data, isLoading } = useQuery({
+    queryKey: ['is-lumio-collection', collectionAddress?.toLowerCase()],
+    queryFn: async () => {
+      if (!collectionAddress) return { isLumio: false, exists: false };
+      
+      // Check marketplace_collections table for collection_type
+      const { data: collection, error } = await supabase
+        .from('marketplace_collections')
+        .select('collection_type')
+        .eq('collection_address', collectionAddress.toLowerCase())
+        .single();
+      
+      if (error || !collection) {
+        // Collection not in database - treat as external
+        return { isLumio: false, exists: false };
       }
-    }
-
-    // Check V1 factory collections
-    if (v1Collections) {
-      const v1List = v1Collections as string[];
-      if (v1List.some((addr) => addr.toLowerCase() === addrLower)) {
-        return true;
-      }
-    }
-
-    return false;
-  }, [collectionAddress, v2Collections, v1Collections]);
-
-  // Combine all deployed collections from both factories
-  const deployedCollections = useMemo(() => {
-    const all: string[] = [];
-    if (v2Collections) all.push(...(v2Collections as string[]));
-    if (v1Collections) all.push(...(v1Collections as string[]));
-    return all.length > 0 ? all : undefined;
-  }, [v2Collections, v1Collections]);
+      
+      return { 
+        isLumio: collection.collection_type === 'lumio_factory',
+        exists: true
+      };
+    },
+    enabled: !!collectionAddress,
+    staleTime: 5 * 60 * 1000, // 5 minutes - collection type rarely changes
+    gcTime: 10 * 60 * 1000,
+  });
 
   return {
-    isLumioCollection,
-    isLoading: isLoadingV1 || isLoadingV2,
-    deployedCollections,
+    isLumioCollection: data?.isLumio ?? false,
+    isLoading,
+    // For backwards compatibility - not used much but kept for any edge cases
+    deployedCollections: undefined,
   };
 }

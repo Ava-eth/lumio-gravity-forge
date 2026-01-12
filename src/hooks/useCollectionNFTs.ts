@@ -1,12 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { usePublicClient } from 'wagmi';
 import { supabase } from '@/integrations/supabase/client';
-import { 
-  MARKETPLACE_CONTRACT_ADDRESS, 
-  MARKETPLACE_ABI,
-  MARKETPLACE_V1_CONTRACT_ADDRESS,
-  MARKETPLACE_V1_ABI
-} from '@/config/contracts';
 import { useState, useEffect } from 'react';
 import { resolveUrl } from '@/lib/ipfs-resolver';
 
@@ -14,17 +7,6 @@ const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
 // Debug mode - set to false in production for performance
 const DEBUG = import.meta.env.DEV && false;
-
-// ERC721 minimal ABI for tokenURI
-const ERC721_ABI = [
-  {
-    inputs: [{ internalType: 'uint256', name: 'tokenId', type: 'uint256' }],
-    name: 'tokenURI',
-    outputs: [{ internalType: 'string', name: '', type: 'string' }],
-    stateMutability: 'view',
-    type: 'function',
-  },
-] as const;
 
 export interface CollectionNFT {
   collection_address: string;
@@ -48,7 +30,6 @@ export interface CollectionNFT {
 }
 
 export const useCollectionNFTs = (collectionAddress: string | undefined, isLumioCollection?: boolean) => {
-  const publicClient = usePublicClient();
   const [progressiveNFTs, setProgressiveNFTs] = useState<CollectionNFT[]>([]);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [abortController, setAbortController] = useState<AbortController | null>(null);
@@ -145,101 +126,12 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
     }
   };
 
-  // Function to fetch metadata from blockchain for NFTs without image_url
-  const enrichWithBlockchainMetadata = async (nfts: CollectionNFT[], limit: number = 20) => {
-    if (!publicClient || !collectionAddress) return nfts;
-
-    // Only enrich NFTs that don't have metadata - limit to first batch for performance
-    const nftsNeedingMetadata = nfts.filter(nft => !nft.image_url).slice(0, limit);
-    if (nftsNeedingMetadata.length === 0) return nfts;
-
-    DEBUG && console.log(`🔗 Fetching blockchain metadata for first ${nftsNeedingMetadata.length} NFTs (out of ${nfts.filter(n => !n.image_url).length} total)...`);
-
-    // Fetch metadata in small batches to avoid blocking
-    const BATCH_SIZE = 5; // Reduced from 10 for faster incremental updates
-
-    for (let i = 0; i < nftsNeedingMetadata.length; i += BATCH_SIZE) {
-      const batch = nftsNeedingMetadata.slice(i, i + BATCH_SIZE);
-      
-      const batchResults = await Promise.all(
-        batch.map(async (nft) => {
-          try {
-            const tokenURI = (await publicClient.readContract({
-              address: collectionAddress as `0x${string}`,
-              abi: ERC721_ABI,
-              functionName: 'tokenURI',
-              args: [BigInt(nft.token_id)],
-            } as any)) as string;
-
-            if (!tokenURI) return null;
-
-            // Convert IPFS URLs to HTTP
-            let httpUrl = resolveUrl(tokenURI) || tokenURI;
-            
-            // Fetch metadata with timeout
-            const controller = new AbortController();
-            const timeout = setTimeout(() => controller.abort(), 5000); // 5s timeout
-            
-            const metadataResponse = await fetch(httpUrl, { signal: controller.signal });
-            clearTimeout(timeout);
-            
-            if (!metadataResponse.ok) return null;
-
-            const metadata = await metadataResponse.json();
-            
-              return {
-                tokenId: nft.token_id,
-                metadata: {
-                  name: metadata.name,
-                  description: metadata.description,
-                  image_url: resolveUrl(metadata.image) || metadata.image,
-                  attributes: metadata.attributes,
-                }
-              };
-          } catch (error) {
-            // Silently fail - NFT will use collection image fallback
-            return null;
-          }
-        })
-      );
-
-      // Update progressiveNFTs with enriched data from this batch
-      setProgressiveNFTs(prev => {
-        const updated = [...prev];
-        batchResults.forEach(result => {
-          if (result) {
-            const index = updated.findIndex(
-              n => n.token_id === result.tokenId && n.collection_address === collectionAddress.toLowerCase()
-            );
-            if (index !== -1 && result.metadata.image_url) {
-              updated[index] = {
-                ...updated[index],
-                name: result.metadata.name || updated[index].name,
-                description: result.metadata.description || updated[index].description,
-                image_url: result.metadata.image_url,
-                attributes: result.metadata.attributes || updated[index].attributes,
-              };
-            }
-          }
-        });
-        return updated;
-      });
-      
-      // Small delay between batches
-      if (i + BATCH_SIZE < nftsNeedingMetadata.length) {
-        await new Promise(resolve => setTimeout(resolve, 200));
-      }
-    }
-
-    DEBUG && console.log(`✅ Enriched ${nftsNeedingMetadata.length} NFTs with blockchain metadata`);
-    return nfts;
-  };
-
   const query = useQuery({
     // Include isLumioCollection in key to prevent stale cache across collection types
-    queryKey: ['collection-nfts', collectionAddress, isLumioCollection],
+    // Use 'unknown' as key when undefined to avoid double-fetching when collection type is determined
+    queryKey: ['collection-nfts', collectionAddress, isLumioCollection ?? 'unknown'],
     queryFn: async () => {
-      DEBUG && console.log(`🔍 useCollectionNFTs queryFn called for: ${collectionAddress}, publicClient: ${!!publicClient}, isLumioCollection: ${isLumioCollection}`);
+      DEBUG && console.log(`🔍 useCollectionNFTs queryFn called for: ${collectionAddress}, isLumioCollection: ${isLumioCollection}`);
       
       if (!collectionAddress) {
         DEBUG && console.log(`⚠️ Skipping - no collectionAddress`);
@@ -248,9 +140,10 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
 
       DEBUG && console.log(`🔍 Fetching NFTs for collection: ${collectionAddress}`);
 
-      // For EXTERNAL collections (not Lumio Factory), always prefer Indexer API
+      // For EXTERNAL collections (not Lumio Factory) or unknown type, prefer Indexer API
       // The Indexer API has all NFTs while Supabase may only have listed ones
-      if (!isLumioCollection) {
+      // When isLumioCollection is undefined, default to Indexer API which works for all collection types
+      if (isLumioCollection === false || isLumioCollection === undefined) {
         DEBUG && console.log(`🌐 External collection detected - using Indexer API as primary source`);
         
         try {
