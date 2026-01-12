@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { ShoppingCart, X, Loader2 } from "lucide-react";
+import { ShoppingCart, Loader2 } from "lucide-react";
 import gravityLogo from "@/assets/gravity-logo.png";
 
 export interface SweepItem {
@@ -22,7 +22,6 @@ interface SweepBarProps {
   maxSweepCount?: number;
   onSweep: (items: SweepItem[]) => Promise<void>;
   isLoading?: boolean;
-  onClose?: () => void;
 }
 
 export function SweepBar({
@@ -30,10 +29,8 @@ export function SweepBar({
   maxSweepCount = 20,
   onSweep,
   isLoading = false,
-  onClose,
 }: SweepBarProps) {
   const [sweepCount, setSweepCount] = useState<number[]>([1]);
-  const [isVisible, setIsVisible] = useState(true);
   const [isSweeping, setIsSweeping] = useState(false);
 
   // Sort by price ascending and take only available items
@@ -55,12 +52,7 @@ export function SweepBar({
     }
   }, [maxAvailable, sweepCount]);
 
-  const handleClose = () => {
-    setIsVisible(false);
-    onClose?.();
-  };
-
-  if (!isVisible || maxAvailable === 0) {
+  if (maxAvailable === 0) {
     return null;
   }
 
@@ -76,7 +68,7 @@ export function SweepBar({
   const isButtonDisabled = isLoading || isSweeping || currentCount === 0;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-lg border-t border-border shadow-2xl">
+    <div className="sticky bottom-12 z-50 bg-card/95 backdrop-blur-lg border-t border-border shadow-2xl">
       <div className="container mx-auto px-4 py-3">
         <div className="flex items-center gap-4">
           {/* Sweep Button */}
@@ -117,17 +109,6 @@ export function SweepBar({
               </span>
             </div>
           </div>
-
-          {/* Close Button */}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleClose}
-            className="h-8 w-8"
-            disabled={isSweeping}
-          >
-            <X className="w-4 h-4" />
-          </Button>
         </div>
       </div>
     </div>

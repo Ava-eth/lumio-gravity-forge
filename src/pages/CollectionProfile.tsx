@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
@@ -68,7 +68,6 @@ const DEBUG = import.meta.env.DEV && false;
 const CollectionProfile = () => {
   const { collectionAddress } = useParams<{ collectionAddress: string }>();
   const navigate = useNavigate();
-  const location = useLocation();
   const { address, isConnected } = useWallet();
   
   // G token USD price for conversions
@@ -80,21 +79,7 @@ const CollectionProfile = () => {
   // Marketplace hooks for sweep buying
   const lumioMarketplace = useMarketplace();
   const openMarketplace = useOpenMarketplace();
-  
-  // Sweep bar visibility state - controlled manually and on navigation
-  const [showSweepBar, setShowSweepBar] = useState(true);
   const [isSweeping, setIsSweeping] = useState(false);
-  
-  // Reset sweep bar visibility when leaving the page
-  useEffect(() => {
-    // Show sweep bar when entering collection page
-    setShowSweepBar(true);
-    
-    return () => {
-      // Hide sweep bar when leaving collection page
-      setShowSweepBar(false);
-    };
-  }, [location.pathname]);
   
   // PRIMARY SOURCE OF TRUTH: Get collection from unified marketplace_collections table
   // This table is pre-populated and updated by edge functions - NO external API calls needed
@@ -595,7 +580,7 @@ const CollectionProfile = () => {
       <main className={cn(
         "flex-1",
         // Add extra bottom padding when sweep bar is visible
-        showSweepBar && listedItems.length > 0 && activeTab === 'items' && isConnected ? "pb-32" : "pb-20"
+        listedItems.length > 0 && activeTab === 'items' && isConnected ? "pb-32" : "pb-20"
       )}>
         {/* Banner Section - Krown Style */}
         <div className="relative h-40 md:h-56 w-full overflow-hidden">
@@ -1079,13 +1064,12 @@ const CollectionProfile = () => {
           </Tabs>
         </div>
 
-        {/* Sweep Bar - Fixed at bottom, hidden when navigating away */}
-        {showSweepBar && listedItems.length > 0 && activeTab === 'items' && isConnected && (
+        {/* Sweep Bar - Sticky above footer on collection pages */}
+        {listedItems.length > 0 && activeTab === 'items' && isConnected && (
           <SweepBar
             listedItems={listedItems}
             maxSweepCount={20}
             isLoading={isSweeping}
-            onClose={() => setShowSweepBar(false)}
             onSweep={async (items) => {
               if (!address) {
                 toast.error("Please connect your wallet to sweep");
