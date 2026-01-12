@@ -10,6 +10,7 @@ import { useClientPagination, LoadMoreTrigger } from "@/hooks/useClientPaginatio
 import { Skeleton } from "@/components/ui/skeleton";
 import { InstantSellPanel } from "@/components/marketplace/InstantSellPanel";
 import { OpenMarketInstantSellPanel } from "@/components/marketplace/OpenMarketInstantSellPanel";
+import { InstantSellCard } from "@/components/marketplace/InstantSellCard";
 import { CollectionOffersTab } from "@/components/marketplace/CollectionOffersTab";
 import { OpenMarketCollectionOffers } from "@/components/marketplace/OpenMarketCollectionOffers";
 import { CollectionSidebar } from "@/components/collections/CollectionSidebar";
@@ -884,6 +885,15 @@ const CollectionProfile = () => {
                     ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-3" 
                     : "flex flex-col gap-2"
                   }>
+                    {/* Instant Sell Card - First item in grid */}
+                    {viewMode === "grid" && filterMode !== "my" && (
+                      <InstantSellCard
+                        collectionAddress={collectionAddress!}
+                        isLumioCollection={isLumioCollection}
+                        userNFTs={userNFTs}
+                        onViewAllOffers={() => setActiveTab('offers')}
+                      />
+                    )}
                     {paginatedNFTs.map((nft) => {
                       const hasExternalListing = !!nft.externalListing;
                       const isAnyAuction = nft.isAuction || (hasExternalListing && nft.externalListing?.listing_type === 'auction');
@@ -1079,6 +1089,54 @@ const CollectionProfile = () => {
             listedItems={listedItems}
             maxSweepCount={20}
             isLoading={isSweeping}
+            floorPrice={calculatedFloorPrice}
+            onBuyFloor={async () => {
+              if (!address) {
+                toast.error("Please connect your wallet to buy");
+                return;
+              }
+              
+              // Get the floor item (cheapest listed item)
+              const floorItem = listedItems[0];
+              if (!floorItem) {
+                toast.error("No floor item available");
+                return;
+              }
+              
+              setIsSweeping(true);
+              try {
+                const priceInWei = parseEther(floorItem.price.toString());
+                
+                if (floorItem.isLumioListing) {
+                  await lumioMarketplace.buyNFT(
+                    floorItem.collectionAddress || collectionAddress || '',
+                    BigInt(floorItem.tokenId),
+                    priceInWei
+                  );
+                } else if (floorItem.listId != null) {
+                  await openMarketplace.buyItem(
+                    BigInt(floorItem.listId),
+                    1n,
+                    priceInWei,
+                    floorItem.marketplaceContract
+                  );
+                } else {
+                  throw new Error("Invalid floor listing");
+                }
+                
+                toast.success(`Purchased floor NFT ${floorItem.name || `#${floorItem.tokenId}`} for ${floorItem.price.toFixed(2)} G`);
+                refetchNFTs();
+              } catch (error: any) {
+                console.error("Failed to buy floor:", error);
+                if (error?.message?.includes('User rejected') || error?.message?.includes('denied')) {
+                  toast.error("Transaction cancelled");
+                } else {
+                  toast.error(error?.shortMessage || error?.message || "Failed to buy floor NFT");
+                }
+              } finally {
+                setIsSweeping(false);
+              }
+            }}
             onSweep={async (items) => {
               if (!address) {
                 toast.error("Please connect your wallet to sweep");

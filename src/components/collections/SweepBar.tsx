@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { ShoppingCart, Loader2 } from "lucide-react";
+import { ShoppingCart, Loader2, Zap } from "lucide-react";
 import gravityLogo from "@/assets/gravity-logo.png";
 
 export interface SweepItem {
@@ -21,6 +21,8 @@ interface SweepBarProps {
   listedItems: SweepItem[];
   maxSweepCount?: number;
   onSweep: (items: SweepItem[]) => Promise<void>;
+  onBuyFloor?: () => Promise<void>;
+  floorPrice?: number;
   isLoading?: boolean;
 }
 
@@ -28,10 +30,13 @@ export function SweepBar({
   listedItems,
   maxSweepCount = 20,
   onSweep,
+  onBuyFloor,
+  floorPrice,
   isLoading = false,
 }: SweepBarProps) {
   const [sweepCount, setSweepCount] = useState<number[]>([1]);
   const [isSweeping, setIsSweeping] = useState(false);
+  const [isBuyingFloor, setIsBuyingFloor] = useState(false);
 
   // Sort by price ascending and take only available items
   const sortedItems = [...listedItems]
@@ -65,12 +70,40 @@ export function SweepBar({
     }
   };
 
-  const isButtonDisabled = isLoading || isSweeping || currentCount === 0;
+  const handleBuyFloor = async () => {
+    if (!onBuyFloor) return;
+    setIsBuyingFloor(true);
+    try {
+      await onBuyFloor();
+    } finally {
+      setIsBuyingFloor(false);
+    }
+  };
+
+  const isButtonDisabled = isLoading || isSweeping || isBuyingFloor || currentCount === 0;
 
   return (
     <div className="fixed bottom-12 left-0 right-0 z-50 bg-card/95 backdrop-blur-lg border-t border-border shadow-2xl">
       <div className="px-4 sm:px-6 lg:px-8 py-3">
         <div className="flex items-center gap-4">
+          {/* Buy Floor Button */}
+          {onBuyFloor && floorPrice && floorPrice > 0 && (
+            <Button
+              onClick={handleBuyFloor}
+              disabled={isButtonDisabled}
+              variant="outline"
+              className="border-primary/50 hover:bg-primary/10 px-4 h-10 font-semibold"
+            >
+              {isBuyingFloor ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Zap className="w-4 h-4 mr-2 text-primary" />
+              )}
+              BUY FLOOR {floorPrice.toFixed(2)}
+              <img src={gravityLogo} alt="G" className="w-4 h-4 ml-1" />
+            </Button>
+          )}
+
           {/* Sweep Button */}
           <Button
             onClick={handleSweep}
