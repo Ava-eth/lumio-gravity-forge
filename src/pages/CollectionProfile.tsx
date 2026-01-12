@@ -598,7 +598,7 @@ const CollectionProfile = () => {
         </div>
 
         {/* Collection Header - Krown Style */}
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 -mt-16 relative z-10">
+        <div className="px-4 sm:px-6 lg:px-8 -mt-16 relative z-10">
           <div className="flex items-end gap-4 mb-4">
             {/* Collection Logo */}
             <div className="w-20 h-20 md:w-24 md:h-24 rounded-full overflow-hidden border-4 border-background shadow-xl flex-shrink-0 bg-card">
@@ -771,7 +771,7 @@ const CollectionProfile = () => {
         </div>
 
         {/* Content Section */}
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4">
+        <div className="px-4 sm:px-6 lg:px-8 py-4">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
             {/* Items Tab */}
             <TabsContent value="items" className="mt-0">
@@ -872,7 +872,7 @@ const CollectionProfile = () => {
                   ) : (
                 <>
                   <div className={viewMode === "grid" 
-                    ? "grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3" 
+                    ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-3" 
                     : "flex flex-col gap-2"
                   }>
                     {paginatedNFTs.map((nft) => {
