@@ -574,14 +574,10 @@ const CollectionProfile = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
+    <div className="h-screen flex flex-col bg-background bg-gradient-hero overflow-hidden" style={{ backgroundAttachment: 'fixed' }}>
       <Navbar />
 
-      <main className={cn(
-        "flex-1",
-        // Add extra bottom padding when sweep bar is visible
-        listedItems.length > 0 && activeTab === 'items' && isConnected ? "pb-32" : "pb-20"
-      )}>
+      <main className="flex-1 overflow-hidden flex flex-col">
         {/* Banner Section - Krown Style */}
         <div className="relative h-40 md:h-56 w-full overflow-hidden">
           {bannerImage && !bannerError ? (
@@ -770,8 +766,12 @@ const CollectionProfile = () => {
           </div>
         </div>
 
-        {/* Content Section */}
-        <div className="px-4 sm:px-6 lg:px-8 py-4">
+        {/* Content Section - Scrollable */}
+        <div className={cn(
+          "flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-4",
+          // Add extra bottom padding when sweep bar is visible
+          listedItems.length > 0 && activeTab === 'items' && isConnected ? "pb-24" : "pb-16"
+        )}>
           <Tabs value={activeTab} onValueChange={setActiveTab}>
             {/* Items Tab */}
             <TabsContent value="items" className="mt-0">
@@ -834,20 +834,22 @@ const CollectionProfile = () => {
 
               {/* Main Content with Sidebar - Krown Style */}
               <div className="flex gap-6">
-                {/* Left Sidebar - Filters */}
+                {/* Left Sidebar - Filters (Sticky) */}
                 {showSidebar && (
-                  <CollectionSidebar
-                    filterMode={filterMode}
-                    setFilterMode={setFilterMode}
-                    minPrice={minPrice}
-                    setMinPrice={setMinPrice}
-                    maxPrice={maxPrice}
-                    setMaxPrice={setMaxPrice}
-                    traits={allTraits}
-                    selectedTraits={selectedTraits}
-                    setSelectedTraits={setSelectedTraits}
-                    isConnected={isConnected}
-                  />
+                  <div className="sticky top-0 self-start">
+                    <CollectionSidebar
+                      filterMode={filterMode}
+                      setFilterMode={setFilterMode}
+                      minPrice={minPrice}
+                      setMinPrice={setMinPrice}
+                      maxPrice={maxPrice}
+                      setMaxPrice={setMaxPrice}
+                      traits={allTraits}
+                      selectedTraits={selectedTraits}
+                      setSelectedTraits={setSelectedTraits}
+                      isConnected={isConnected}
+                    />
+                  </div>
                 )}
 
                 {/* NFT Grid Area */}

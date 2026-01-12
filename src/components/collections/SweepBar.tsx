@@ -68,8 +68,8 @@ export function SweepBar({
   const isButtonDisabled = isLoading || isSweeping || currentCount === 0;
 
   return (
-    <div className="sticky bottom-12 z-50 bg-card/95 backdrop-blur-lg border-t border-border shadow-2xl">
-      <div className="container mx-auto px-4 py-3">
+    <div className="fixed bottom-12 left-0 right-0 z-50 bg-card/95 backdrop-blur-lg border-t border-border shadow-2xl">
+      <div className="px-4 sm:px-6 lg:px-8 py-3">
         <div className="flex items-center gap-4">
           {/* Sweep Button */}
           <Button
