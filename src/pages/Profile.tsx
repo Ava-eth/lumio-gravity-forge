@@ -627,39 +627,8 @@ export default function Profile() {
     }
   };
 
-  // enrich localUserListings
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      if (!localUserListings?.length) return;
-      for (let i = 0; i < localUserListings.length; i++) {
-        if (cancelled) return;
-        const listing = localUserListings[i];
-        if (!listing) continue;
-        if (listing.metadata) continue;
-        try {
-          const meta = await fetchMetadataForListing(listing.collection, listing.tokenId);
-          if (meta && !cancelled) {
-            setLocalUserListings((prev) => {
-              const copy = [...prev];
-              if (copy[i])
-                copy[i] = {
-                  ...copy[i],
-                  metadata: meta,
-                };
-              return copy;
-            });
-          }
-        } catch (err) {
-          DEBUG && console.error("Failed to enrich listing metadata:", err);
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [localUserListings?.length]);
+  // NOTE: Metadata enrichment via RPC removed - metadata now comes from database via useUserMarketplaceListings
+  // This prevents 100+ RPC calls when viewing listed items
 
   // handle delist with activity recording
   const handleDelist = async (collectionAddress: string, tokenId: bigint | number | string) => {

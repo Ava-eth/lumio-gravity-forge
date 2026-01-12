@@ -119,6 +119,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
   }
 
   // Check if collection is allowed in marketplace
+  // Note: This is cached by wagmi/react-query, but still 1 call per unique collection address
   const { data: isCollectionAllowed } = useReadContract({
     address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
     abi: MARKETPLACE_ABI,
@@ -126,6 +127,8 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
     args: nft?.contract_address ? [nft.contract_address as `0x${string}`] : undefined,
     query: {
       enabled: !!nft?.contract_address,
+      staleTime: 5 * 60 * 1000, // Cache for 5 minutes - collection allowlist rarely changes
+      gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
     },
   });
 
