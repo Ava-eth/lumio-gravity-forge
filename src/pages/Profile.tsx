@@ -955,28 +955,13 @@ export default function Profile() {
 
     // Main profile view for all users (new OpenSea style)
     return (
-      <div className="space-y-4 sm:space-y-6 w-full max-w-7xl mx-auto">
+      <div className="space-y-4 sm:space-y-6 w-full">
         {/* Profile header - OpenSea/Magic Eden style */}
         <div className="relative">
-          {/* Banner - Only show for own profile (public profile has edge-to-edge banner outside) */}
-          {isOwnProfile && (
-            <div className="h-28 sm:h-40 md:h-52 w-full bg-gradient-to-r from-lumio-primary to-lumio-secondary rounded-xl overflow-hidden">
-              {profileUser?.banner_url ? (
-                <img
-                  src={profileUser.banner_url}
-                  alt="Profile banner"
-                  className="w-full h-full object-cover object-center"
-                />
-              ) : (
-                <div className="w-full h-full bg-gradient-to-br from-purple-600/30 via-lumio-primary/20 to-pink-500/30" />
-              )}
-            </div>
-          )}
-
           {/* Profile info row - Avatar left, Stats right */}
           <div className={cn(
             "flex flex-col md:flex-row md:items-start md:justify-between gap-4 relative z-10 px-3 sm:px-4",
-            isOwnProfile ? "-mt-10 sm:-mt-14" : "-mt-16 sm:-mt-20"
+            "-mt-16 sm:-mt-20"
           )}>
             {/* Left side - Avatar + Info */}
             <div className="flex items-end gap-3 sm:gap-4">
@@ -1650,6 +1635,21 @@ export default function Profile() {
                   </h2>
                 </div>
               </div>
+              {/* Banner - Edge to edge within sidebar content area */}
+              {activeView === "overview" && (
+                <div className="relative h-40 md:h-48 w-full overflow-hidden">
+                  {profileUser?.banner_url ? (
+                    <img
+                      src={profileUser.banner_url}
+                      alt="Profile banner"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-gradient-to-br from-purple-600/30 via-lumio-primary/20 to-pink-500/30" />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent" />
+                </div>
+              )}
               <div className="w-full flex-1 p-3 sm:p-4 md:p-6 lg:p-8">{renderContent()}</div>
             </SidebarInset>
           </div>
@@ -1672,7 +1672,7 @@ export default function Profile() {
           </div>
           
           {/* Profile Content */}
-          <div className="px-4 sm:px-6 lg:px-8 py-6 max-w-7xl mx-auto">{renderContent()}</div>
+          <div className="px-4 sm:px-6 lg:px-8 py-6">{renderContent()}</div>
         </main>
       )}
 
