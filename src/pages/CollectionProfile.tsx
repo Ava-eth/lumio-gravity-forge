@@ -74,7 +74,7 @@ const CollectionProfile = () => {
   const { usdPrice: gTokenUsdPrice } = useGTokenPrice();
   
   // Check if this is a Lumio Factory collection
-  const { isLumioCollection } = useIsLumioCollection(collectionAddress);
+  const { isLumioCollection, isLoading: isLumioCollectionLoading } = useIsLumioCollection(collectionAddress);
   
   // Marketplace hooks for sweep buying
   const lumioMarketplace = useMarketplace();
@@ -86,6 +86,7 @@ const CollectionProfile = () => {
   const { data: marketplaceCollection, isLoading: marketplaceLoading } = useMarketplaceCollection(collectionAddress);
   
   // Get NFTs enriched with marketplace data (also returns raw marketplace items)
+  // Wait for isLumioCollection to be determined before fetching to prevent query key changes
   const {
     data: collectionNFTs = [],
     isLoading: nftsLoading,
@@ -93,7 +94,10 @@ const CollectionProfile = () => {
     refetch: refetchNFTs,
     externalMarketplaceItems = [],
     lumioMarketplaceItems = [],
-  } = useCollectionNFTsWithMarketplace(collectionAddress, isLumioCollection);
+  } = useCollectionNFTsWithMarketplace(
+    isLumioCollectionLoading ? undefined : collectionAddress, 
+    isLumioCollection
+  );
 
   // Get collection activity (limited for display)
   const { data: collectionActivity = [] } = useQuery({
@@ -515,7 +519,8 @@ const CollectionProfile = () => {
     || (externalMarketplaceItems.filter(item => item.is_active).length + validLumioListingsCount)
     || collectionNFTs.filter((nft) => nft.hasActiveListing).length;
 
-  const isLoading = marketplaceLoading || nftsLoading;
+  // Include isLumioCollectionLoading in loading state to prevent query key changes
+  const isLoading = isLumioCollectionLoading || marketplaceLoading || nftsLoading;
 
   // Get holders count - use marketplace_collections (unified source of truth)
   const holdersCount = marketplaceCollection?.total_holders 
