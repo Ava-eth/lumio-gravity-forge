@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { resolveUrl } from '@/lib/ipfs-resolver';
 
 const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
@@ -30,9 +30,19 @@ export interface CollectionNFT {
 }
 
 export const useCollectionNFTs = (collectionAddress: string | undefined, isLumioCollection?: boolean) => {
-  const [progressiveNFTs, setProgressiveNFTs] = useState<CollectionNFT[]>([]);
+  const queryClient = useQueryClient();
+  
+  // Get cached data on mount to initialize state
+  const queryKey = ['collection-nfts', collectionAddress, isLumioCollection ?? 'unknown'];
+  const cachedData = queryClient.getQueryData<CollectionNFT[]>(queryKey);
+  
+  // Initialize state from cache if available - prevents data disappearing on navigation
+  const [progressiveNFTs, setProgressiveNFTs] = useState<CollectionNFT[]>(cachedData || []);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [abortController, setAbortController] = useState<AbortController | null>(null);
+  
+  // Track if we've initialized from cache to avoid overwriting with stale data
+  const initializedFromCache = useRef(!!cachedData);
   
   // Pagination state for scroll-to-load-more
   const [currentPage, setCurrentPage] = useState(1);
@@ -41,6 +51,14 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
   
   // Track data source for load more - 'indexer' or 'supabase'
   const [dataSource, setDataSource] = useState<'indexer' | 'supabase'>('indexer');
+  
+  // Sync progressiveNFTs with cached query data when returning to page
+  useEffect(() => {
+    if (cachedData && cachedData.length > 0 && progressiveNFTs.length === 0) {
+      DEBUG && console.log('📦 Restoring NFTs from cache:', cachedData.length);
+      setProgressiveNFTs(cachedData);
+    }
+  }, [cachedData]);
 
   // Cleanup: abort background fetching when component unmounts
   useEffect(() => {
@@ -424,12 +442,10 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
       setProgressiveNFTs(enrichedNFTs);
       return enrichedNFTs;
     },
-    enabled: !!collectionAddress, // publicClient not required for Indexer API path
-    // External collections: allow frequent refresh since metadata can be updated on the indexer
-    // Lumio collections: use Supabase as source of truth
-    staleTime: isLumioCollection ? Infinity : 60 * 1000, // 1 minute for external, infinite for Lumio
-    refetchOnMount: isLumioCollection ? false : 'always', // Always refresh external on mount
-    refetchOnWindowFocus: !isLumioCollection, // Refresh external on window focus
+    enabled: !!collectionAddress,
+    // Simple caching: fetch once, user reloads for fresh data
+    staleTime: Infinity,
+    gcTime: 30 * 60 * 1000, // Keep during navigation
   });
 
   // Background function to fetch remaining pages in parallel batches
