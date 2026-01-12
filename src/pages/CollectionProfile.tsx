@@ -916,21 +916,9 @@ const CollectionProfile = () => {
                       
                       return (
                         <div key={`${nft.collection_address}-${nft.token_id}`} className="relative">
-                          {!nft.hasActiveListing && (
-                            <div className="absolute top-3 right-3 z-10">
-                              <Badge variant="secondary" className="text-xs">Not Listed</Badge>
-                            </div>
-                          )}
                           {isAnyAuction && (
                             <div className="absolute top-3 right-3 z-10">
                               <Badge variant="default" className="text-xs">Auction</Badge>
-                            </div>
-                          )}
-                          {hasExternalListing && (
-                            <div className="absolute top-3 left-3 z-10">
-                              <Badge variant="outline" className="bg-primary/20 border-primary/50 text-primary text-xs">
-                                Gravity
-                              </Badge>
                             </div>
                           )}
                           <NFTMarketplaceCard
