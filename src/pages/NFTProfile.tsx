@@ -744,29 +744,29 @@ export default function NFTProfile() {
 
       {/* OpenSea-Style Layout */}
       <div className="container mx-auto px-4 py-6">
-        {/* Back Button & Close */}
-        <div className="flex items-center justify-between mb-4">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => navigate(-1)}
-            className="rounded-full"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => navigate(`/collection/${collectionAddress}`)}
-            className="rounded-full"
-          >
-            <X className="w-5 h-5" />
-          </Button>
-        </div>
-
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Left Column: Image */}
-          <div className="space-y-4">
+          {/* Left Column: Image - Sticky */}
+          <div className="lg:sticky lg:top-6 lg:self-start space-y-4">
+            {/* Back Button & Close */}
+            <div className="flex items-center justify-between">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => navigate(-1)}
+                className="rounded-full"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => navigate(`/collection/${collectionAddress}`)}
+                className="rounded-full"
+              >
+                <X className="w-5 h-5" />
+              </Button>
+            </div>
+
             {/* NFT Image */}
             <div className="rounded-xl overflow-hidden bg-card border border-border">
               <div className="relative aspect-square">
@@ -782,7 +782,7 @@ export default function NFTProfile() {
             </div>
           </div>
 
-          {/* Right Column: Details */}
+          {/* Right Column: Details - Scrollable */}
           <div className="space-y-4">
             {/* NFT Title - Large */}
             <h1 className="text-3xl font-bold text-foreground">
