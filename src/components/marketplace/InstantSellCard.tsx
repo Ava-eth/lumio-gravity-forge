@@ -86,12 +86,24 @@ export function InstantSellCard({
   // Check if user has NFTs they can sell
   const hasNFTsToSell = userNFTs.length > 0;
 
-  // Format offer price based on collection type
-  const bestOfferPrice = bestOffer 
-    ? isLumioCollection 
-      ? Number(formatEther((bestOffer as any).pricePerItem || 0n))
-      : Number(formatEther((bestOffer as any).offerPrice || 0n))
-    : 0;
+  // Format offer price based on collection type - safely handle bigint to number conversion
+  const bestOfferPrice = (() => {
+    if (!bestOffer) return 0;
+    try {
+      const rawPrice = isLumioCollection 
+        ? (bestOffer as any).pricePerItem 
+        : (bestOffer as any).offerPrice;
+      if (!rawPrice) return 0;
+      // Ensure it's a bigint before formatting
+      const priceBigInt = typeof rawPrice === 'bigint' ? rawPrice : BigInt(String(rawPrice));
+      const formatted = Number(formatEther(priceBigInt));
+      // Guard against NaN, Infinity, or unreasonably large values
+      if (!isFinite(formatted) || formatted > 1e15) return 0;
+      return formatted;
+    } catch {
+      return 0;
+    }
+  })();
   const bestOfferUSD = bestOfferPrice * (usdPrice || 0);
 
   // Marketplace address for approval
@@ -231,7 +243,7 @@ export function InstantSellCard({
           {/* Best Offer Price */}
           <div className="mb-2 sm:mb-4">
             <p className="text-lg sm:text-2xl font-bold text-primary">
-              {formatGAmount(bestOfferPrice)} <span className="text-xs sm:text-base font-medium">G</span>
+              {formatGAmount(bestOfferPrice, { showG: false })} <span className="text-xs sm:text-base font-medium">G</span>
             </p>
             {bestOfferUSD > 0 && (
               <p className="text-[10px] sm:text-xs text-muted-foreground">
@@ -271,19 +283,6 @@ export function InstantSellCard({
             </Button>
           )}
           
-          {/* View All Offers Link */}
-          {onViewAllOffers && (
-            <button 
-              onClick={(e) => {
-                e.stopPropagation();
-                onViewAllOffers();
-              }}
-              className="mt-2 sm:mt-3 text-[10px] sm:text-xs text-muted-foreground hover:text-primary transition-colors flex items-center gap-1"
-            >
-              <Eye className="w-3 h-3" />
-              View All Offers
-            </button>
-          )}
         </div>
       </Card>
 
@@ -297,7 +296,7 @@ export function InstantSellCard({
             </DialogTitle>
             <DialogDescription>
               Sell your NFT instantly for the best collection offer of{' '}
-              <span className="font-semibold text-foreground">{formatGAmount(bestOfferPrice)} G</span>
+              <span className="font-semibold text-foreground">{formatGAmount(bestOfferPrice, { showG: false })} G</span>
               {bestOfferUSD > 0 && (
                 <span className="text-muted-foreground"> (≈ ${bestOfferUSD.toFixed(2)})</span>
               )}
@@ -357,7 +356,7 @@ export function InstantSellCard({
               ) : (
                 <>
                   <Zap className="w-4 h-4 mr-2" />
-                  Sell for {formatGAmount(bestOfferPrice)} G
+                  Sell for {formatGAmount(bestOfferPrice, { showG: false })} G
                 </>
               )}
             </Button>
