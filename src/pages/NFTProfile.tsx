@@ -744,46 +744,48 @@ export default function NFTProfile() {
 
       {/* OpenSea-Style Layout */}
       <div className="container mx-auto px-4 py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Left Column: Image - Sticky */}
-          <div className="lg:sticky lg:top-6 lg:self-start space-y-4">
-            {/* Back Button & Close */}
-            <div className="flex items-center justify-between">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => navigate(-1)}
-                className="rounded-full"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => navigate(`/collection/${collectionAddress}`)}
-                className="rounded-full"
-              >
-                <X className="w-5 h-5" />
-              </Button>
-            </div>
+        <div className="flex flex-col lg:flex-row gap-8">
+          {/* Left Column: Image - Sticky on desktop */}
+          <div className="w-full lg:w-1/2 lg:flex-shrink-0">
+            <div className="lg:sticky lg:top-20 space-y-4">
+              {/* Back Button & Close */}
+              <div className="flex items-center justify-between">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => navigate(-1)}
+                  className="rounded-full"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => navigate(`/collection/${collectionAddress}`)}
+                  className="rounded-full"
+                >
+                  <X className="w-5 h-5" />
+                </Button>
+              </div>
 
-            {/* NFT Image */}
-            <div className="rounded-xl overflow-hidden bg-card border border-border">
-              <div className="relative aspect-square">
-                <img
-                  src={metadata.image}
-                  alt={metadata.name}
-                  className="w-full h-full object-contain bg-muted/30"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = "/placeholder.svg";
-                  }}
-                />
+              {/* NFT Image */}
+              <div className="rounded-xl overflow-hidden bg-card border border-border">
+                <div className="relative aspect-square">
+                  <img
+                    src={metadata.image}
+                    alt={metadata.name}
+                    className="w-full h-full object-contain bg-muted/30"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = "/placeholder.svg";
+                    }}
+                  />
+                </div>
               </div>
             </div>
           </div>
 
           {/* Right Column: Details - Scrollable */}
-          <div className="space-y-4">
+          <div className="w-full lg:w-1/2 space-y-4">
             {/* NFT Title - Large */}
             <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
               {metadata.name || `Token #${tokenId}`}
