@@ -901,12 +901,14 @@ const CollectionProfile = () => {
                   }>
                     {/* Instant Sell Card - First item in grid */}
                     {viewMode === "grid" && filterMode !== "my" && (
-                      <InstantSellCard
-                        collectionAddress={collectionAddress!}
-                        isLumioCollection={isLumioCollection}
-                        userNFTs={userNFTs}
-                        onViewAllOffers={() => setActiveTab('offers')}
-                      />
+                      <div className="relative">
+                        <InstantSellCard
+                          collectionAddress={collectionAddress!}
+                          isLumioCollection={isLumioCollection}
+                          userNFTs={userNFTs}
+                          onViewAllOffers={() => setActiveTab('offers')}
+                        />
+                      </div>
                     )}
                     {paginatedNFTs.map((nft) => {
                       const hasExternalListing = !!nft.externalListing;
