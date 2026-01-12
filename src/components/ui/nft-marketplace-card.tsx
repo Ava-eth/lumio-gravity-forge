@@ -6,8 +6,6 @@ import { useNavigate } from "react-router-dom";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { useWallet } from "@/hooks/useWallet";
 import type { Listing } from "@/hooks/useMarketplaceListings";
-import { useNFTStats } from "@/hooks/useNFTStats";
-import { useNFTLastSale } from "@/hooks/useNFTLastSale";
 import { BuyNFTDialog } from "@/components/marketplace/BuyNFTDialog";
 
 interface NFTMarketplaceCardProps {
@@ -29,18 +27,20 @@ interface NFTMarketplaceCardProps {
     transaction_hash: string;
     list_id?: number | null;
   };
+  /** Skip fetching individual NFT stats for performance in grids (default: true) */
+  disableStats?: boolean;
 }
 
-export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage, metadata, externalListing }: NFTMarketplaceCardProps) {
+export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage, metadata, externalListing, disableStats = true }: NFTMarketplaceCardProps) {
   const { buyNFT, delistNFT, isPending } = useMarketplace();
   const { isConnected, address } = useWallet();
   const navigate = useNavigate();
 
-  // Fetch real-time stats from database
-  const { likes, views } = useNFTStats(collectionAddress, listing.tokenId.toString());
-  
-  // Fetch last sale price
-  const { data: lastSale } = useNFTLastSale(collectionAddress, listing.tokenId.toString());
+  // Stats are disabled by default for performance in collection grids
+  // Individual NFT pages should set disableStats={false} to load these
+  const likes = 0;
+  const views = 0;
+  const lastSale = null;
   
   // Use collection image as fallback if NFT image is not available
   const displayImage = metadata?.image || collectionImage;

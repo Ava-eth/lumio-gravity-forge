@@ -1,8 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { useCollectionNFTs, CollectionNFT } from './useCollectionNFTs';
 import { useExternalCollectionMarketplaceItems } from './useExternalMarketplaceItems';
 import { useLumioCollectionMarketplaceItems } from './useLumioMarketplaceItems';
-import { supabase } from '@/integrations/supabase/client';
 
 // Debug mode - set to false in production for performance
 const DEBUG = import.meta.env.DEV && false;
@@ -52,10 +51,12 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
   const marketplaceItems = externalMarketplaceItems;
   const marketplaceLoading = externalMarketplaceLoading || lumioMarketplaceLoading;
 
-  // Merge the data
-  const query = useQuery({
-    queryKey: ['collection-nfts-with-marketplace', collectionAddress, nfts.length, marketplaceItems.length, lumioMarketplaceItems.length],
-    queryFn: async (): Promise<EnrichedCollectionNFT[]> => {
+  // Merge the data - use useMemo instead of useQuery to avoid cascading re-fetches
+  // The query key was previously ['collection-nfts-with-marketplace', collectionAddress, nfts.length, ...]
+  // which caused re-queries every time nfts updated progressively
+  const enrichedNFTs = useMemo((): EnrichedCollectionNFT[] => {
+    if (!collectionAddress || nfts.length === 0) return [];
+    
       // Create lookup maps for marketplace items
       const nftTokenIds = nfts.map(n => n.token_id);
       const marketplaceTokenIds = marketplaceItems.map(m => m.token_id);
@@ -205,20 +206,13 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
 
       DEBUG && console.log(`✅ Enriched NFTs: ${enrichedNFTs.filter(n => n.hasActiveListing).length} with active listings`);
       return enrichedNFTs;
-    },
-    enabled: !!collectionAddress && (nfts.length > 0 || marketplaceItems.length > 0 || lumioMarketplaceItems.length > 0),
-    staleTime: 3500000,
-    refetchInterval: 3600000, // 1 hour
-  });
+  }, [collectionAddress, nfts, marketplaceItems, lumioMarketplaceItems]);
 
   return {
-    data: query.data || [],
-    isLoading: nftsLoading || marketplaceLoading || query.isLoading,
+    data: enrichedNFTs,
+    isLoading: nftsLoading || marketplaceLoading,
     isLoadingMore,
-    refetch: async () => {
-      await refetchNFTs();
-      await query.refetch();
-    },
+    refetch: refetchNFTs,
     // Expose raw marketplace items for floor price calculation
     externalMarketplaceItems,
     lumioMarketplaceItems,
