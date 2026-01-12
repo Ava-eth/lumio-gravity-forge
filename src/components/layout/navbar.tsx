@@ -47,19 +47,19 @@ export function Navbar() {
   const navigate = useNavigate();
   return <nav className="sticky top-0 z-50 border-border border-b border-t
              bg-[url('')] bg-cover bg-center 
-             backdrop-blur-lg rounded-3xl">
-      <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between h-16">
-          {/* Logo */}
-          <div className="flex items-center gap-2 min-w-0">
+             backdrop-blur-lg">
+      <div className="px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center h-16">
+          {/* Left Section: Logo - Far left edge */}
+          <div className="flex items-center shrink-0">
             <button onClick={() => navigate("/")} className="flex items-center gap-2 hover:opacity-80 transition-opacity">
               <img src={logo} alt="LUMIO" className="h-10 w-auto object-contain" />
             </button>
           </div>
 
-          {/* Navigation Links - Responsive */}
-          <div className="hidden md:flex items-center justify-center flex-1 max-w-lg">
-            <div className="flex items-center space-x-4">
+          {/* Center Section: Navigation Links + Search - Grows to fill space */}
+          <div className="hidden md:flex items-center justify-center flex-1 px-8">
+            <div className="flex items-center space-x-2">
               <NavigationMenu>
                 <NavigationMenuList>
                   <NavigationMenuItem>
@@ -87,32 +87,41 @@ export function Navbar() {
 
               <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md relative group" onClick={() => navigate("/creators")}>
                 Creators
-                <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
               </Button>
 
               <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md relative group" onClick={() => navigate("/live")}>
                 Live
-                <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
               </Button>
               <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md relative group" onClick={() => navigate("/collections")}>
                 Collections
-                <div className="absolute bottom-0 left-1/2 w-0 h-0.5 bg-gradient-to-r from-lumio-primary to-lumio-secondary transition-all duration-300 group-hover:w-full group-hover:left-0"></div>
               </Button>
-              {/* Reward box button */}
+              
+              {/* Reward box button - in nav section */}
               {isConnected && (
                 <button 
                   onClick={() => navigate('/rewards')} 
-                  className="hidden md:inline-flex items-center justify-center p-1 rounded-md hover:scale-110 transition-transform duration-200" 
+                  className="inline-flex items-center justify-center p-1 rounded-md hover:scale-110 transition-transform duration-200" 
                   title="Rewards"
                 >
                   <img src={rewardBox} alt="Rewards" className="h-7 w-7 object-contain" />
                 </button>
               )}
             </div>
+
+            {/* Desktop search bar */}
+            <div className="hidden lg:flex items-center ml-6">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                <Input placeholder="Search NFTs, creators, collections..." className="pl-10 w-64 bg-lumio-surface border-border focus:border-lumio-primary" value={query} onChange={e => setQuery(e.target.value)} onFocus={() => setSearchOpen(true)} onBlur={() => setTimeout(() => setSearchOpen(false), 200)} />
+                {searchOpen && query && <div className="absolute top-full left-0 right-0 bg-background border border-border rounded-lg shadow-lg mt-1 z-[60]">
+                    <SearchResults results={results} onResultClick={() => setSearchOpen(false)} />
+                  </div>}
+              </div>
+            </div>
           </div>
 
-          {/* User Actions and Search */}
-          <div className="flex items-center gap-3">
+          {/* Right Section: User Actions - Far right edge */}
+          <div className="flex items-center gap-2 shrink-0">
             {/* Mobile/Tablet search - Shows for tablet and mobile */}
             <div className="lg:hidden">
               {isSearchExpanded ? <div className="absolute top-16 left-4 right-4 bg-background border border-border rounded-lg shadow-lg z-[60]">
@@ -131,68 +140,55 @@ export function Navbar() {
                 </Button>}
             </div>
 
-            {/* Desktop search bar - Only shows on large screens */}
-            <div className="hidden lg:flex items-center gap-2">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-                <Input placeholder="Search NFTs, creators, collections..." className="pl-10 w-64 bg-lumio-surface border-border focus:border-lumio-primary" value={query} onChange={e => setQuery(e.target.value)} onFocus={() => setSearchOpen(true)} onBlur={() => setTimeout(() => setSearchOpen(false), 200)} />
-                {searchOpen && query && <div className="absolute top-full left-0 right-0 bg-background border border-border rounded-lg shadow-lg mt-1 z-[60]">
-                    <SearchResults results={results} onResultClick={() => setSearchOpen(false)} />
-                  </div>}
-              </div>
-            </div>
-
-            {/* User Actions */}
-            <div className="flex items-center gap-3">
-              {/* Top Traders Button - Always visible */}
-              <Button variant="ghost" className="h-9 px-3" onClick={() => navigate("/top-traders")}>
-                <FaTrophy className="h-4 w-4 text-amber-600" />
-              </Button>
-              
-              {/* Network Switcher - Shows for connected users */}
-              <NetworkSwitcher />
-              
-              {/* Notification Bell - Shows for connected users */}
-              {isConnected && <NotificationBell />}
-              
-              {!isConnected ? <div className="hidden sm:block">
-                  <WalletSwitcher variant="outline" size="sm" />
-                </div> : <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-                      <Avatar className="h-10 w-10 border-2 border-lumio-primary shadow-lg">
-                        <AvatarImage src={user?.avatar_url} />
-                        <AvatarFallback className="bg-gradient-to-r from-lumio-primary to-lumio-secondary text-background text-sm font-bold">
-                          {user?.display_name?.[0] || "U"}
-                        </AvatarFallback>
-                      </Avatar>
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56 bg-background border-border shadow-lg z-50">
-                    <div className="px-3 py-2 border-b border-border">
-                      <p className="text-sm font-medium">{user?.display_name}</p>
-                      <div className="mt-1">
-                        <CopyableAddress address={user?.wallet_address || ""} isVerified={user?.is_verified_creator} />
-                      </div>
+            {/* Top Traders Button */}
+            <Button variant="ghost" className="h-9 w-9 p-0" onClick={() => navigate("/top-traders")}>
+              <FaTrophy className="h-4 w-4 text-amber-600" />
+            </Button>
+            
+            {/* Notification Bell - Shows for connected users */}
+            {isConnected && <NotificationBell />}
+            
+            {/* Network Switcher */}
+            <NetworkSwitcher />
+            
+            {/* User Profile / Connect Wallet */}
+            {!isConnected ? <div className="hidden sm:block">
+                <WalletSwitcher variant="outline" size="sm" />
+              </div> : <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+                    <Avatar className="h-10 w-10 border-2 border-lumio-primary shadow-lg">
+                      <AvatarImage src={user?.avatar_url} />
+                      <AvatarFallback className="bg-gradient-to-r from-lumio-primary to-lumio-secondary text-background text-sm font-bold">
+                        {user?.display_name?.[0] || "U"}
+                      </AvatarFallback>
+                    </Avatar>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56 bg-background border-border shadow-lg z-50">
+                  <div className="px-3 py-2 border-b border-border">
+                    <p className="text-sm font-medium">{user?.display_name}</p>
+                    <div className="mt-1">
+                      <CopyableAddress address={user?.wallet_address || ""} isVerified={user?.is_verified_creator} />
                     </div>
-                    <DropdownMenuItem onClick={() => navigate(`/profile/${user?.wallet_address}`)}>
-                      <UserIcon className="w-4 h-4 mr-2" />
-                      Profile
-                    </DropdownMenuItem>
+                  </div>
+                  <DropdownMenuItem onClick={() => navigate(`/profile/${user?.wallet_address}`)}>
+                    <UserIcon className="w-4 h-4 mr-2" />
+                    Profile
+                  </DropdownMenuItem>
 
-                    {isAdmin && <DropdownMenuItem onClick={() => navigate("/admin")}>
-                        <ShieldCheck className="w-4 h-4 mr-2" />
-                        Admin Panel
-                      </DropdownMenuItem>}
-                    <DropdownMenuSeparator />
-                    <div className="px-1 py-1">
-                      <WalletSwitcher variant="ghost" size="sm" />
-                    </div>
-                  </DropdownMenuContent>
-                </DropdownMenu>}
+                  {isAdmin && <DropdownMenuItem onClick={() => navigate("/admin")}>
+                      <ShieldCheck className="w-4 h-4 mr-2" />
+                      Admin Panel
+                    </DropdownMenuItem>}
+                  <DropdownMenuSeparator />
+                  <div className="px-1 py-1">
+                    <WalletSwitcher variant="ghost" size="sm" />
+                  </div>
+                </DropdownMenuContent>
+              </DropdownMenu>}
 
-              <MobileMenu />
-            </div>
+            <MobileMenu />
           </div>
         </div>
       </div>
