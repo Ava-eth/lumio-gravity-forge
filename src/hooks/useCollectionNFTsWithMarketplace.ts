@@ -206,6 +206,16 @@ export const useCollectionNFTsWithMarketplace = (collectionAddress: string | und
         });
       }
 
+      // Sort to prioritize listed NFTs first so they appear immediately
+      // This ensures users see buyable NFTs without needing to scroll
+      enrichedNFTs.sort((a, b) => {
+        // Listed items come first
+        if (a.hasActiveListing && !b.hasActiveListing) return -1;
+        if (!a.hasActiveListing && b.hasActiveListing) return 1;
+        // Then by token_id
+        return a.token_id - b.token_id;
+      });
+
       DEBUG && console.log(`✅ Enriched NFTs: ${enrichedNFTs.filter(n => n.hasActiveListing).length} with active listings`);
       return enrichedNFTs;
   }, [collectionAddress, nfts, marketplaceItems, lumioMarketplaceItems]);
