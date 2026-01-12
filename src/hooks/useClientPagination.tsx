@@ -33,25 +33,42 @@ export function useClientPagination<T>({
     setDisplayCount((prev) => Math.min(prev + pageSize, items.length));
   }, [pageSize, items.length]);
 
-  const loadMoreRef = useRef<HTMLDivElement>(null);
+  // Callback ref for intersection observer - attaches when element mounts
+  const observerRef = useRef<IntersectionObserver | null>(null);
+  const loadMoreRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      // Disconnect previous observer
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+        observerRef.current = null;
+      }
 
-  // Intersection observer for infinite scroll
+      // If no node or no more items, don't observe
+      if (!node || !hasMore) return;
+
+      // Create new observer
+      observerRef.current = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) {
+            loadMore();
+          }
+        },
+        { threshold: 0.1, rootMargin: '300px' }
+      );
+
+      observerRef.current.observe(node);
+    },
+    [hasMore, loadMore]
+  );
+
+  // Cleanup observer on unmount
   useEffect(() => {
-    const element = loadMoreRef.current;
-    if (!element || !hasMore) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          loadMore();
-        }
-      },
-      { threshold: 0.1, rootMargin: '200px' }
-    );
-
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [hasMore, loadMore]);
+    return () => {
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+      }
+    };
+  }, []);
 
   return {
     visibleItems,
@@ -71,24 +88,33 @@ export function LoadMoreTrigger({
   hasMore,
   isLoading = false,
   loadingText = 'Loading more...',
+  loadedCount,
+  totalCount,
 }: {
-  loadMoreRef: React.RefObject<HTMLDivElement>;
+  loadMoreRef: (node: HTMLDivElement | null) => void;
   hasMore: boolean;
   isLoading?: boolean;
   loadingText?: string;
+  loadedCount?: number;
+  totalCount?: number;
 }) {
   if (!hasMore) return null;
 
+  const countText = loadedCount !== undefined && totalCount !== undefined 
+    ? ` (${loadedCount}/${totalCount})`
+    : '';
+
   return (
-    <div ref={loadMoreRef} className="py-4 col-span-full">
+    <div ref={loadMoreRef} className="py-6 col-span-full">
       {isLoading ? (
         <div className="flex items-center justify-center gap-2 text-muted-foreground">
           <Loader2 className="w-4 h-4 animate-spin" />
-          <span className="text-sm">{loadingText}</span>
+          <span className="text-sm">{loadingText}{countText}</span>
         </div>
       ) : (
         <div className="flex items-center justify-center gap-2 text-muted-foreground">
-          <span className="text-sm">Scroll for more...</span>
+          <Loader2 className="w-4 h-4 animate-spin opacity-50" />
+          <span className="text-sm">Loading more...{countText}</span>
         </div>
       )}
     </div>

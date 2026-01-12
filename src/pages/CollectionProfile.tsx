@@ -579,12 +579,16 @@ const CollectionProfile = () => {
   }
 
   return (
-    <div className="h-screen flex flex-col bg-background bg-gradient-hero overflow-hidden" style={{ backgroundAttachment: 'fixed' }}>
+    <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
       <Navbar />
 
-      <main className="flex-1 overflow-hidden flex flex-col">
-        {/* Banner Section - Krown Style */}
-        <div className="relative h-40 md:h-56 w-full overflow-hidden">
+      <main className={cn(
+        "flex-1",
+        // Add extra bottom padding when sweep bar is visible
+        listedItems.length > 0 && activeTab === 'items' && isConnected ? "pb-24" : "pb-16"
+      )}>
+        {/* Banner Section - Scrolls away */}
+        <div className="relative h-40 md:h-48 w-full overflow-hidden">
           {bannerImage && !bannerError ? (
             <img
               src={bannerImage}
@@ -598,11 +602,12 @@ const CollectionProfile = () => {
           <div className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent" />
         </div>
 
-        {/* Collection Header - Krown Style */}
-        <div className="px-4 sm:px-6 lg:px-8 -mt-16 relative z-10">
-          <div className="flex items-end gap-4 mb-4">
-            {/* Collection Logo */}
-            <div className="w-20 h-20 md:w-24 md:h-24 rounded-full overflow-hidden border-4 border-background shadow-xl flex-shrink-0 bg-card">
+        {/* Collection Header - Sticky after banner scrolls away */}
+        <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-lg border-b border-border/30">
+          <div className="px-4 sm:px-6 lg:px-8 py-3">
+          <div className="flex items-center gap-3">
+            {/* Collection Logo - Smaller in sticky header */}
+            <div className="w-12 h-12 md:w-14 md:h-14 rounded-full overflow-hidden border-2 border-border shadow-lg flex-shrink-0 bg-card">
               {collectionImage && !imageError ? (
                 <img
                   src={collectionImage}
@@ -612,15 +617,15 @@ const CollectionProfile = () => {
                 />
               ) : (
                 <div className="w-full h-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
-                  <Package className="w-8 h-8 text-muted-foreground" />
+                  <Package className="w-5 h-5 text-muted-foreground" />
                 </div>
               )}
             </div>
 
             {/* Collection Name and Social Links */}
-            <div className="flex-1 min-w-0 pb-1">
+            <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl md:text-2xl font-bold text-foreground truncate">
+                <h1 className="text-lg md:text-xl font-bold text-foreground truncate">
                   {collection.collection_name}
                 </h1>
                 {collection.is_verified && (
@@ -747,7 +752,7 @@ const CollectionProfile = () => {
           </div>
 
           {/* Tab Navigation - Krown Style */}
-          <div className="flex items-center gap-1 border-b border-border/30 overflow-x-auto pb-px">
+          <div className="flex items-center gap-1 overflow-x-auto pb-px mt-2">
             {[
               { value: 'items', label: 'ITEMS' },
               { value: 'offers', label: 'OFFERS' },
@@ -769,14 +774,11 @@ const CollectionProfile = () => {
               </button>
             ))}
           </div>
+          </div>
         </div>
 
-        {/* Content Section - Scrollable */}
-        <div className={cn(
-          "flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-4",
-          // Add extra bottom padding when sweep bar is visible
-          listedItems.length > 0 && activeTab === 'items' && isConnected ? "pb-24" : "pb-16"
-        )}>
+        {/* Content Section */}
+        <div className="px-4 sm:px-6 lg:px-8 py-4">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
             {/* Items Tab */}
             <TabsContent value="items" className="mt-0">
@@ -839,9 +841,9 @@ const CollectionProfile = () => {
 
               {/* Main Content with Sidebar - Krown Style */}
               <div className="flex gap-6">
-                {/* Left Sidebar - Filters (Sticky) */}
+                {/* Left Sidebar - Filters (Sticky below header) */}
                 {showSidebar && (
-                  <div className="sticky top-0 self-start">
+                  <div className="sticky top-[220px] self-start max-h-[calc(100vh-240px)] overflow-y-auto">
                     <CollectionSidebar
                       filterMode={filterMode}
                       setFilterMode={setFilterMode}
