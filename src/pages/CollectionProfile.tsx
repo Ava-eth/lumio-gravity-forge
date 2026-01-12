@@ -12,6 +12,8 @@ import { InstantSellPanel } from "@/components/marketplace/InstantSellPanel";
 import { OpenMarketInstantSellPanel } from "@/components/marketplace/OpenMarketInstantSellPanel";
 import { CollectionOffersTab } from "@/components/marketplace/CollectionOffersTab";
 import { OpenMarketCollectionOffers } from "@/components/marketplace/OpenMarketCollectionOffers";
+import { CollectionSidebar } from "@/components/collections/CollectionSidebar";
+import { SweepBar } from "@/components/collections/SweepBar";
 import {
   ArrowLeft,
   Users,
@@ -31,6 +33,11 @@ import {
   Tag,
   BarChart3,
   Zap,
+  Globe,
+  ExternalLink,
+  Filter,
+  Gavel,
+  PieChart,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ShimmerGrid } from "@/components/ui/shimmer-card";
@@ -48,6 +55,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { ActivityFeed } from "@/components/ui/activity-feed";
 import verifiedBadge from "@/assets/verified.png";
+import gravityLogo from "@/assets/gravity-logo.png";
 import { useIsLumioCollection } from "@/hooks/useIsLumioCollection";
 import { useGTokenPrice, formatGWithUSD, formatGAmount } from "@/hooks/useGTokenPrice";
 
@@ -57,7 +65,7 @@ const DEBUG = import.meta.env.DEV && false;
 const CollectionProfile = () => {
   const { collectionAddress } = useParams<{ collectionAddress: string }>();
   const navigate = useNavigate();
-  const { address } = useWallet();
+  const { address, isConnected } = useWallet();
   
   // G token USD price for conversions
   const { usdPrice: gTokenUsdPrice } = useGTokenPrice();
@@ -188,7 +196,7 @@ const CollectionProfile = () => {
   const [collection, setCollection] = useState<any>(null);
   const [imageError, setImageError] = useState(false);
   const [bannerError, setBannerError] = useState(false);
-  const [filterMode, setFilterMode] = useState<"all" | "listed" | "unlisted">("all");
+  const [filterMode, setFilterMode] = useState<"all" | "listed" | "my">("all");
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [collectionImage, setCollectionImage] = useState<string>("");
   const [bannerImage, setBannerImage] = useState<string>("");
@@ -197,6 +205,10 @@ const CollectionProfile = () => {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [activeTab, setActiveTab] = useState("items");
   const [copied, setCopied] = useState(false);
+  const [showSidebar, setShowSidebar] = useState(true);
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [selectedTraits, setSelectedTraits] = useState<Record<string, string[]>>({});
 
   const isFollowing = collectionAddress ? isFollowingCollection(collectionAddress) : false;
 
@@ -281,6 +293,29 @@ const CollectionProfile = () => {
     setIsRefreshing(false);
   };
 
+  // Extract all traits from NFTs for filtering
+  const allTraits = useMemo(() => {
+    const traitMap: Record<string, Record<string, number>> = {};
+    collectionNFTs.forEach((nft) => {
+      if (Array.isArray(nft.attributes)) {
+        nft.attributes.forEach((attr: any) => {
+          const traitType = attr.trait_type || 'Unknown';
+          const value = String(attr.value || 'None');
+          if (!traitMap[traitType]) traitMap[traitType] = {};
+          traitMap[traitType][value] = (traitMap[traitType][value] || 0) + 1;
+        });
+      }
+    });
+    // Convert to array format
+    const traits: Array<{ trait_type: string; value: string; count: number }> = [];
+    Object.entries(traitMap).forEach(([traitType, values]) => {
+      Object.entries(values).forEach(([value, count]) => {
+        traits.push({ trait_type: traitType, value, count });
+      });
+    });
+    return traits;
+  }, [collectionNFTs]);
+
   // Filter and sort NFTs
   const filteredNFTs = useMemo(() => {
     // First filter: Remove NFTs with empty/null images to prevent white cards
@@ -288,8 +323,11 @@ const CollectionProfile = () => {
       // Skip NFTs with empty/null images
       if (!nft.image_url || nft.image_url.trim() === '') return false;
       
+      // Status filter
       if (filterMode === "listed") return nft.hasActiveListing;
-      if (filterMode === "unlisted") return !nft.hasActiveListing;
+      if (filterMode === "my" && address) {
+        return nft.owner_address?.toLowerCase() === address.toLowerCase();
+      }
       return true;
     });
 
@@ -300,6 +338,35 @@ const CollectionProfile = () => {
         nft.name?.toLowerCase().includes(query) ||
         String(nft.token_id).includes(query)
       );
+    }
+
+    // Price filter
+    if (minPrice) {
+      const min = parseFloat(minPrice);
+      nfts = nfts.filter(nft => {
+        const price = nft.listingPrice ? parseFloat(nft.listingPrice) : (nft.price ? Number(nft.price) / 1e18 : 0);
+        return price >= min;
+      });
+    }
+    if (maxPrice) {
+      const max = parseFloat(maxPrice);
+      nfts = nfts.filter(nft => {
+        const price = nft.listingPrice ? parseFloat(nft.listingPrice) : (nft.price ? Number(nft.price) / 1e18 : 0);
+        return price <= max;
+      });
+    }
+
+    // Trait filter
+    const activeTraitFilters = Object.entries(selectedTraits).filter(([_, values]) => values.length > 0);
+    if (activeTraitFilters.length > 0) {
+      nfts = nfts.filter(nft => {
+        if (!Array.isArray(nft.attributes)) return false;
+        return activeTraitFilters.every(([traitType, selectedValues]) => {
+          return nft.attributes.some((attr: any) => 
+            attr.trait_type === traitType && selectedValues.includes(String(attr.value))
+          );
+        });
+      });
     }
 
     // Sort - always prioritize listed items first, then apply secondary sort
@@ -323,7 +390,21 @@ const CollectionProfile = () => {
           return 0;
       }
     });
-  }, [collectionNFTs, filterMode, searchQuery, sortBy]);
+  }, [collectionNFTs, filterMode, searchQuery, sortBy, address, minPrice, maxPrice, selectedTraits]);
+
+  // Get listed items for sweep feature
+  const listedItems = useMemo(() => {
+    return filteredNFTs
+      .filter(nft => nft.hasActiveListing)
+      .map(nft => ({
+        tokenId: String(nft.token_id),
+        price: nft.listingPrice ? parseFloat(nft.listingPrice) : (nft.price ? Number(nft.price) / 1e18 : 0),
+        name: nft.name,
+        image: nft.image_url,
+      }))
+      .filter(item => item.price > 0)
+      .sort((a, b) => a.price - b.price);
+  }, [filteredNFTs]);
 
   // Client-side pagination for NFT grid - load 20 at a time
   const { visibleItems: paginatedNFTs, hasMore: hasMoreNFTs, loadMoreRef: nftsLoadMoreRef } = useClientPagination({
@@ -453,350 +534,274 @@ const CollectionProfile = () => {
     <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
       <Navbar />
 
-      <main className="flex-1">
-        {/* Banner Section */}
-        <div className="relative h-48 md:h-64 w-full overflow-hidden">
+      <main className="flex-1 pb-20">
+        {/* Banner Section - Krown Style */}
+        <div className="relative h-40 md:h-56 w-full overflow-hidden">
           {bannerImage && !bannerError ? (
             <img
               src={bannerImage}
               alt="Banner"
-              className="w-full h-full object-cover blur-sm scale-110 opacity-60"
+              className="w-full h-full object-cover"
               onError={() => setBannerError(true)}
             />
           ) : (
             <div className="w-full h-full bg-gradient-to-br from-primary/30 via-accent/20 to-background" />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent" />
         </div>
 
-        {/* Sticky Collection Info + Tabs Section */}
-        <div className="sticky top-16 z-40 bg-background border-b border-border/50">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4">
-            <div className="flex flex-col md:flex-row gap-4 items-start">
-              {/* Collection Avatar */}
-              <div className="w-24 h-24 md:w-28 md:h-28 rounded-xl overflow-hidden border-2 border-border shadow-lg flex-shrink-0 bg-card">
-                {collectionImage && !imageError ? (
-                  <img
-                    src={collectionImage}
-                    alt={collection.collection_name}
-                    className="w-full h-full object-cover"
-                    onError={() => setImageError(true)}
-                  />
+        {/* Collection Header - Krown Style */}
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 -mt-16 relative z-10">
+          <div className="flex items-end gap-4 mb-4">
+            {/* Collection Logo */}
+            <div className="w-20 h-20 md:w-24 md:h-24 rounded-full overflow-hidden border-4 border-background shadow-xl flex-shrink-0 bg-card">
+              {collectionImage && !imageError ? (
+                <img
+                  src={collectionImage}
+                  alt={collection.collection_name}
+                  className="w-full h-full object-cover"
+                  onError={() => setImageError(true)}
+                />
+              ) : (
+                <div className="w-full h-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
+                  <Package className="w-8 h-8 text-muted-foreground" />
+                </div>
+              )}
+            </div>
+
+            {/* Collection Name and Social Links */}
+            <div className="flex-1 min-w-0 pb-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-xl md:text-2xl font-bold text-foreground truncate">
+                  {collection.collection_name}
+                </h1>
+                {collection.is_verified && (
+                  <Badge className="bg-green-500/20 text-green-400 border-green-500/30 text-xs px-1.5">
+                    ✓ {((marketplaceCollection?.volume_change_24h || 0) >= 0 ? '+' : '')}{(marketplaceCollection?.volume_change_24h || 0).toFixed(2)}%
+                  </Badge>
+                )}
+                {/* Social Links */}
+                <div className="flex items-center gap-1 ml-2">
+                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleShare}>
+                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                    </svg>
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleCopyAddress}>
+                    <Globe className="w-4 h-4" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7">
+                    <img src={gravityLogo} alt="G" className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+              {/* Creator Row */}
+              <div className="flex items-center gap-1 text-sm text-muted-foreground mt-0.5">
+                <span>by</span>
+                {creatorData ? (
+                  <span 
+                    className="text-foreground font-medium hover:text-lumio-primary cursor-pointer transition-colors"
+                    onClick={() => navigate(`/profile/${creatorData.wallet_address}`)}
+                  >
+                    {creatorData.display_name || `${creatorData.wallet_address?.slice(0, 6)}...${creatorData.wallet_address?.slice(-4)}`}
+                  </span>
+                ) : deployerData ? (
+                  <span 
+                    className="text-foreground font-medium hover:text-lumio-primary cursor-pointer transition-colors"
+                    onClick={() => navigate(`/profile/${deployerData.wallet_address}`)}
+                  >
+                    {'display_name' in deployerData && deployerData.display_name 
+                      ? deployerData.display_name 
+                      : `${deployerData.wallet_address?.slice(0, 6)}...${deployerData.wallet_address?.slice(-4)}`}
+                  </span>
                 ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
-                    <Package className="w-10 h-10 text-muted-foreground" />
-                  </div>
+                  <span className="text-foreground font-medium">Unknown</span>
+                )}
+                {(creatorData?.is_verified_creator || (deployerData && 'is_verified_creator' in deployerData && deployerData.is_verified_creator)) && (
+                  <img src={verifiedBadge} alt="Verified" className="h-4 w-4" />
                 )}
               </div>
+            </div>
+          </div>
 
-              {/* Collection Details */}
-              <div className="flex-1 min-w-0">
-                {/* Name and Actions Row */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-2xl md:text-3xl font-bold text-foreground truncate">
-                    {collection.collection_name}
-                  </h1>
-                  {collection.is_verified && (
-                    <img src="https://imgur.com/2OGgRaf.png" alt="Verified" className="h-6 w-6" />
-                  )}
-                  <div className="flex items-center gap-1 ml-auto">
-                    <Button variant="ghost" size="icon" onClick={handleCopyAddress} className="h-8 w-8">
-                      {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
-                    </Button>
-                    <Button variant="ghost" size="icon" onClick={handleShare} className="h-8 w-8">
-                      <Share2 className="w-4 h-4" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                      <Info className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Creator Row */}
-                <div className="flex items-center gap-1.5 mt-0.5">
-                  {creatorData ? (
-                    <>
-                      <span 
-                        className="text-foreground font-medium text-sm hover:text-lumio-primary cursor-pointer transition-colors"
-                        onClick={() => navigate(`/profile/${creatorData.wallet_address}`)}
-                      >
-                        {creatorData.display_name || `${creatorData.wallet_address?.slice(0, 6)}...${creatorData.wallet_address?.slice(-4)}`}
-                      </span>
-                      {creatorData.is_verified_creator && (
-                        <img src={verifiedBadge} alt="Verified Creator" className="h-4 w-4" />
-                      )}
-                    </>
-                  ) : deployerData ? (
-                    <>
-                      <span 
-                        className="text-foreground font-medium text-sm hover:text-lumio-primary cursor-pointer transition-colors"
-                        onClick={() => navigate(`/profile/${deployerData.wallet_address}`)}
-                      >
-                        {'display_name' in deployerData && deployerData.display_name 
-                          ? deployerData.display_name 
-                          : `${deployerData.wallet_address?.slice(0, 6)}...${deployerData.wallet_address?.slice(-4)}`}
-                      </span>
-                      {'is_verified_creator' in deployerData && deployerData.is_verified_creator && (
-                        <img src={verifiedBadge} alt="Verified Creator" className="h-4 w-4" />
-                      )}
-                    </>
-                  ) : marketplaceCollection?.deployer_address ? (
-                    <span 
-                      className="text-foreground font-medium text-sm hover:text-lumio-primary cursor-pointer transition-colors"
-                      onClick={() => navigate(`/profile/${marketplaceCollection.deployer_address}`)}
-                    >
-                      {marketplaceCollection.deployer_address.slice(0, 6)}...{marketplaceCollection.deployer_address.slice(-4)}
-                    </span>
-                  ) : (
-                    <span className="text-foreground font-medium text-sm">
-                      {'collection_type' in collection && collection.collection_type === 'external' ? 'Unknown Creator' : 'Lumio Collection'}
-                    </span>
-                  )}
-                </div>
-
-                {/* Tags Row */}
-                <div className="flex flex-wrap items-center gap-2 mt-2">
-                  <Badge variant="secondary" className="text-xs px-2 py-0.5 bg-foreground/10 border-foreground/20">
-                    <Package className="w-3 h-3 mr-1" />
-                    {collection.total_supply?.toLocaleString() || 0}
-                  </Badge>
-                  <Badge variant="secondary" className="text-xs px-2 py-0.5 bg-foreground/10 border-foreground/20">
-                    <Tag className="w-3 h-3 mr-1" />
-                    {listedCount} Listed
-                  </Badge>
-                </div>
-
-                {/* Stats Row */}
-                <div className="flex flex-wrap items-center gap-4 md:gap-8 mt-3">
-                  <div>
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Floor Price</p>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-lg font-bold text-foreground">
-                        {calculatedFloorPrice > 0 ? `${calculatedFloorPrice.toFixed(3)}` : "—"}
-                      </span>
-                      <span className="text-xs text-muted-foreground">G</span>
-                      {floorListing && (
-                        <>
-                          {floorListingSource === 'external' && 'list_id' in floorListing && floorListing.list_id && (
-                            <BuyNFTDialog
-                              listId={String(floorListing.list_id)}
-                              price={String(floorListing.price)}
-                              payToken="0x0000000000000000000000000000000000000000"
-                              maxAmount={1}
-                              sellerAddress={floorListing.seller_address}
-                            >
-                              <Button size="sm" variant="secondary" className="ml-1 h-6 text-xs">
-                                <ShoppingCart className="w-3 h-3 mr-1" />
-                                Buy Floor
-                              </Button>
-                            </BuyNFTDialog>
-                          )}
-                          {floorListingSource === 'external' && !floorListing.list_id && 'token_id' in floorListing && (
-                            <Button 
-                              size="sm" 
-                              variant="secondary"
-                              className="ml-1 h-6 text-xs"
-                              onClick={() => navigate(`/nft/${floorListing.collection_address}/${floorListing.token_id}`)}
-                            >
-                              <ShoppingCart className="w-3 h-3 mr-1" />
-                              Buy Floor
-                            </Button>
-                          )}
-                          {floorListingSource === 'lumio' && 'contract_address' in floorListing && (
-                            <Button 
-                              size="sm" 
-                              variant="secondary"
-                              className="ml-1 h-6 text-xs"
-                              onClick={() => navigate(`/nft/${floorListing.contract_address}/${floorListing.token_id}`)}
-                            >
-                              <ShoppingCart className="w-3 h-3 mr-1" />
-                              Buy Floor
-                            </Button>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  <div>
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Total Volume</p>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-lg font-bold text-foreground">
-                        {totalVolume > 0 ? formatGAmount(totalVolume) : "—"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div>
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Owners (Unique)</p>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-lg font-bold text-foreground">
-                        {holdersCount > 0 ? holdersCount.toLocaleString() : "—"}
-                      </span>
-                      {holdersPercentage && (
-                        <span className="text-xs text-muted-foreground">({holdersPercentage}%)</span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Follow Button */}
-                  {address && (
-                    <Button
-                      variant={isFollowing ? "outline" : "default"}
-                      size="sm"
-                      onClick={handleFollowToggle}
-                      disabled={isFollowingMutation || isUnfollowing}
-                      className="ml-auto h-8"
-                    >
-                      {isFollowing ? (
-                        <>
-                          <UserMinus className="w-4 h-4 mr-1" />
-                          Following
-                        </>
-                      ) : (
-                        <>
-                          <UserPlus className="w-4 h-4 mr-1" />
-                          Follow
-                        </>
-                      )}
-                    </Button>
-                  )}
-                </div>
+          {/* Stats Bar - Krown Style */}
+          <div className="flex flex-wrap items-center gap-6 md:gap-10 py-3 mb-4">
+            {/* Floor Price */}
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-lg md:text-xl font-bold text-lumio-primary">
+                  {calculatedFloorPrice > 0 ? calculatedFloorPrice.toFixed(2) : "—"}
+                </span>
+                <img src={gravityLogo} alt="G" className="w-4 h-4" />
               </div>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Floor Price</p>
             </div>
 
-            {/* Tabs */}
-            <div className="mt-4 pt-3 border-t border-border/30">
-              <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="bg-transparent rounded-none w-full justify-start gap-2 h-auto p-0">
-                  {[
-                    { value: 'items', icon: LayoutGrid, label: 'Items' },
-                    { value: 'offers', icon: Zap, label: 'Offers' },
-                    { value: 'activity', icon: Activity, label: 'Activity' },
-                    { value: 'analytics', icon: BarChart3, label: 'Analytics' },
-                  ].map(tab => (
-                    <button
-                      key={tab.value}
-                      onClick={() => setActiveTab(tab.value)}
-                      className={cn(
-                        "flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg transition-colors",
-                        activeTab === tab.value
-                          ? "bg-foreground text-background"
-                          : "border border-border hover:bg-muted/50 text-foreground"
-                      )}
-                    >
-                      <tab.icon className="w-4 h-4" />
-                      {tab.label}
-                    </button>
-                  ))}
-                </TabsList>
-              </Tabs>
+            {/* Listed/Supply */}
+            <div>
+              <div className="flex items-center gap-1">
+                <span className="text-lg md:text-xl font-bold text-foreground">
+                  {listedCount}/{supplyCount.toLocaleString()}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  ({supplyCount > 0 ? ((listedCount / supplyCount) * 100).toFixed(2) : 0}%)
+                </span>
+              </div>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Listed/Supply</p>
             </div>
+
+            {/* Owners */}
+            <div>
+              <span className="text-lg md:text-xl font-bold text-foreground">
+                {holdersCount > 0 ? holdersCount.toLocaleString() : "—"}
+              </span>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Owners</p>
+            </div>
+
+            {/* Volume */}
+            <div>
+              <span className="text-lg md:text-xl font-bold text-foreground">
+                {totalVolume > 0 ? formatGAmount(totalVolume) : "—"}
+              </span>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Volume</p>
+            </div>
+
+            {/* Sales */}
+            <div>
+              <span className="text-lg md:text-xl font-bold text-foreground">
+                {marketplaceCollection?.total_sales?.toLocaleString() || "—"}
+              </span>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Sales</p>
+            </div>
+
+            {/* Follow Button - positioned at end */}
+            {address && (
+              <Button
+                variant={isFollowing ? "outline" : "default"}
+                size="sm"
+                onClick={handleFollowToggle}
+                disabled={isFollowingMutation || isUnfollowing}
+                className="ml-auto h-8"
+              >
+                {isFollowing ? (
+                  <>
+                    <UserMinus className="w-4 h-4 mr-1" />
+                    Following
+                  </>
+                ) : (
+                  <>
+                    <UserPlus className="w-4 h-4 mr-1" />
+                    Follow
+                  </>
+                )}
+              </Button>
+            )}
+          </div>
+
+          {/* Tab Navigation - Krown Style */}
+          <div className="flex items-center gap-1 border-b border-border/30 overflow-x-auto pb-px">
+            {[
+              { value: 'items', label: 'ITEMS' },
+              { value: 'offers', label: 'OFFERS' },
+              { value: 'activity', label: 'ACTIVITY' },
+              { value: 'holders', label: 'HOLDERS' },
+              { value: 'analytics', label: 'STATS' },
+            ].map(tab => (
+              <button
+                key={tab.value}
+                onClick={() => setActiveTab(tab.value)}
+                className={cn(
+                  "px-4 py-2.5 text-sm font-medium tracking-wide transition-colors border-b-2 -mb-px whitespace-nowrap",
+                  activeTab === tab.value
+                    ? "border-foreground text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
         </div>
 
         {/* Content Section */}
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
             {/* Items Tab */}
             <TabsContent value="items" className="mt-0">
-              {/* Filter Bar */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-6">
-                {/* Filter Toggle */}
-                <div className="flex items-center gap-1 bg-card border border-border rounded-xl p-1">
-                  {(['all', 'listed', 'unlisted'] as const).map(mode => (
-                    <button
-                      key={mode}
-                      onClick={() => setFilterMode(mode)}
-                      className={cn(
-                        "px-3 py-1.5 text-sm font-medium rounded-lg transition-colors capitalize",
-                        filterMode === mode
-                          ? "bg-foreground text-background"
-                          : "hover:bg-muted/50 text-foreground"
-                      )}
-                    >
-                      {mode === 'all' ? 'All' : mode === 'listed' ? 'Listed' : 'Unlisted'}
-                    </button>
-                  ))}
+              {/* Filter Bar - Krown Style */}
+              <div className="flex items-center gap-3 mb-4">
+                {/* Filters Toggle Button */}
+                <Button
+                  variant={showSidebar ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setShowSidebar(!showSidebar)}
+                  className="h-9"
+                >
+                  <Filter className="w-4 h-4 mr-1.5" />
+                  Filters
+                </Button>
+
+                {/* Sort Dropdown */}
+                <Select value={sortBy} onValueChange={setSortBy}>
+                  <SelectTrigger className="w-44 h-9">
+                    <SelectValue placeholder="Sort by" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="price_low">Price: Low to High</SelectItem>
+                    <SelectItem value="price_high">Price: High to Low</SelectItem>
+                    <SelectItem value="token_id">Token ID</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                {/* View Mode Toggle */}
+                <div className="flex items-center border border-border rounded-lg overflow-hidden ml-auto">
+                  <button
+                    onClick={() => setViewMode("grid")}
+                    className={cn(
+                      "h-9 w-9 flex items-center justify-center transition-colors",
+                      viewMode === "grid"
+                        ? "bg-foreground text-background"
+                        : "hover:bg-muted/50 text-foreground"
+                    )}
+                  >
+                    <LayoutGrid className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => setViewMode("list")}
+                    className={cn(
+                      "h-9 w-9 flex items-center justify-center transition-colors",
+                      viewMode === "list"
+                        ? "bg-foreground text-background"
+                        : "hover:bg-muted/50 text-foreground"
+                    )}
+                  >
+                    <List className="w-4 h-4" />
+                  </button>
                 </div>
 
-                {/* Search */}
-                <div className="relative flex-1 max-w-md">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search by name or token ID"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-9 h-10"
-                  />
-                </div>
-
-                <div className="flex items-center gap-2 ml-auto">
-                  {/* Sort */}
-                  <Select value={sortBy} onValueChange={setSortBy}>
-                    <SelectTrigger className="w-40 h-10">
-                      <SelectValue placeholder="Sort by" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="price_low">Price: Low to High</SelectItem>
-                      <SelectItem value="price_high">Price: High to Low</SelectItem>
-                      <SelectItem value="token_id">Token ID</SelectItem>
-                    </SelectContent>
-                  </Select>
-
-                  {/* View Mode */}
-                  <div className="flex items-center border border-border rounded-xl overflow-hidden">
-                    <button
-                      onClick={() => setViewMode("grid")}
-                      className={cn(
-                        "h-10 w-10 flex items-center justify-center transition-colors",
-                        viewMode === "grid"
-                          ? "bg-foreground text-background"
-                          : "hover:bg-muted/50 text-foreground"
-                      )}
-                    >
-                      <LayoutGrid className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => setViewMode("list")}
-                      className={cn(
-                        "h-10 w-10 flex items-center justify-center transition-colors",
-                        viewMode === "list"
-                          ? "bg-foreground text-background"
-                          : "hover:bg-muted/50 text-foreground"
-                      )}
-                    >
-                      <List className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  {/* Refresh */}
-                  <Button variant="outline" size="icon" onClick={handleRefresh} disabled={isRefreshing} className="h-10 w-10">
-                    <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
-                  </Button>
-                </div>
+                {/* Refresh */}
+                <Button variant="outline" size="icon" onClick={handleRefresh} disabled={isRefreshing} className="h-9 w-9">
+                  <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
+                </Button>
               </div>
 
-              {/* Main Content with Sidebar */}
+              {/* Main Content with Sidebar - Krown Style */}
               <div className="flex gap-6">
-                {/* Instant Sell Sidebar - Show for both Lumio and external collections */}
-                <div className="hidden lg:block w-48 flex-shrink-0">
-                  <div className="sticky top-24 space-y-4">
-                    {isLumioCollection ? (
-                      <InstantSellPanel
-                        collectionAddress={collectionAddress || ''}
-                        userNFTs={userNFTs}
-                        onViewAllOffers={() => setActiveTab('offers')}
-                      />
-                    ) : (
-                      <OpenMarketInstantSellPanel
-                        collectionAddress={collectionAddress || ''}
-                        userNFTs={userNFTs}
-                        onViewAllOffers={() => setActiveTab('offers')}
-                      />
-                    )}
-                  </div>
-                </div>
+                {/* Left Sidebar - Filters */}
+                {showSidebar && (
+                  <CollectionSidebar
+                    filterMode={filterMode}
+                    setFilterMode={setFilterMode}
+                    minPrice={minPrice}
+                    setMinPrice={setMinPrice}
+                    maxPrice={maxPrice}
+                    setMaxPrice={setMaxPrice}
+                    traits={allTraits}
+                    selectedTraits={selectedTraits}
+                    setSelectedTraits={setSelectedTraits}
+                    isConnected={isConnected}
+                  />
+                )}
 
                 {/* NFT Grid Area */}
                 <div className="flex-1 min-w-0">
@@ -811,13 +816,13 @@ const CollectionProfile = () => {
                   ) : filteredNFTs.length === 0 ? (
                     <div className="text-center py-12 text-muted-foreground">
                       <Package className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                  <p className="text-lg font-medium">
-                    {searchQuery ? "No NFTs match your search" : 
-                     filterMode === "listed" ? "No NFTs currently listed" :
-                     filterMode === "unlisted" ? "No unlisted NFTs" : "No NFTs in this collection"}
-                  </p>
-                </div>
-              ) : (
+                      <p className="text-lg font-medium">
+                        {searchQuery ? "No NFTs match your search" : 
+                         filterMode === "listed" ? "No NFTs currently listed" :
+                         filterMode === "my" ? "You don't own any NFTs from this collection" : "No NFTs in this collection"}
+                      </p>
+                    </div>
+                  ) : (
                 <>
                   <div className={viewMode === "grid" 
                     ? "grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3" 
@@ -947,7 +952,7 @@ const CollectionProfile = () => {
 
             {/* Analytics Tab */}
             <TabsContent value="analytics" className="mt-6">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
                 <div className="bg-card rounded-lg border border-border p-6">
                   <div className="flex items-center gap-2 text-muted-foreground text-sm mb-2">
                     <TrendingUp className="w-4 h-4" />
@@ -955,6 +960,15 @@ const CollectionProfile = () => {
                   </div>
                   <p className="text-3xl font-bold text-foreground">
                     {calculatedFloorPrice > 0 ? formatGAmount(calculatedFloorPrice) : "—"}
+                  </p>
+                </div>
+                <div className="bg-card rounded-lg border border-border p-6">
+                  <div className="flex items-center gap-2 text-muted-foreground text-sm mb-2">
+                    <Package className="w-4 h-4" />
+                    Listed / Supply
+                  </div>
+                  <p className="text-3xl font-bold text-foreground">
+                    {listedCount} / {supplyCount.toLocaleString()}
                   </p>
                 </div>
                 <div className="bg-card rounded-lg border border-border p-6">
@@ -975,10 +989,45 @@ const CollectionProfile = () => {
                     {totalVolume > 0 ? formatGAmount(totalVolume) : "—"}
                   </p>
                 </div>
+                <div className="bg-card rounded-lg border border-border p-6">
+                  <div className="flex items-center gap-2 text-muted-foreground text-sm mb-2">
+                    <Tag className="w-4 h-4" />
+                    Total Sales
+                  </div>
+                  <p className="text-3xl font-bold text-foreground">
+                    {marketplaceCollection?.total_sales?.toLocaleString() || "—"}
+                  </p>
+                </div>
+              </div>
+            </TabsContent>
+
+            {/* Holders Tab */}
+            <TabsContent value="holders" className="mt-6">
+              <div className="text-center py-12 text-muted-foreground">
+                <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                <p className="text-lg font-medium">Holders data coming soon</p>
+                <p className="text-sm mt-2">
+                  {holdersCount > 0 
+                    ? `This collection has ${holdersCount.toLocaleString()} unique holders`
+                    : "Holder data is being indexed"
+                  }
+                </p>
               </div>
             </TabsContent>
           </Tabs>
         </div>
+
+        {/* Sweep Bar - Fixed at bottom */}
+        {listedItems.length > 0 && activeTab === 'items' && (
+          <SweepBar
+            listedItems={listedItems}
+            maxSweepCount={20}
+            onSweep={(items) => {
+              toast.info(`Sweep ${items.length} NFTs feature coming soon!`);
+              console.log('Sweep items:', items);
+            }}
+          />
+        )}
       </main>
 
       <Footer />
