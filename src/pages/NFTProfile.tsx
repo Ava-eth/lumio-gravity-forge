@@ -785,28 +785,28 @@ export default function NFTProfile() {
           {/* Right Column: Details - Scrollable */}
           <div className="space-y-4">
             {/* NFT Title - Large */}
-            <h1 className="text-3xl font-bold text-foreground">
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
               {metadata.name || `Token #${tokenId}`}
             </h1>
 
-            {/* Collection Info Row */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
+            {/* Collection Info Row - Stacks on mobile */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-0">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                 {/* Collection Name with Verified Badge */}
                 <button 
                   onClick={() => navigate(`/collection/${collectionAddress}`)}
                   className="flex items-center gap-1.5 hover:opacity-80 transition-opacity"
                 >
-                  <span className="font-medium text-foreground">
+                  <span className="font-medium text-foreground text-sm sm:text-base">
                     {collectionName || `${collectionAddress?.slice(0, 6)}...${collectionAddress?.slice(-4)}`}
                   </span>
                   {isLumioCollection && (
                     <img src={verifiedBadge} alt="Verified" className="w-4 h-4" />
                   )}
                 </button>
-                <span className="text-muted-foreground">|</span>
+                <span className="text-muted-foreground hidden sm:inline">|</span>
                 {/* Owned By - Clickable to profile */}
-                <span className="text-sm text-muted-foreground">
+                <span className="text-xs sm:text-sm text-muted-foreground">
                   Owned by{" "}
                   <button
                     onClick={() => actualOwner && navigate(`/profile/${actualOwner}`)}
@@ -836,7 +836,7 @@ export default function NFTProfile() {
             </div>
 
             {/* Token Badge Row */}
-            <div className="flex items-center gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
               <Badge variant="outline" className="font-mono">ERC721</Badge>
               <Badge variant="outline" className="flex items-center gap-1">
                 <img src={gravityLogo} alt="Gravity" className="w-3 h-3 rounded-full" />
@@ -846,7 +846,7 @@ export default function NFTProfile() {
             </div>
 
             {/* Stats Row - OpenSea Style */}
-            <div className="grid grid-cols-4 gap-4 py-4 border-y border-border">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-4 border-y border-border">
               <div>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">TOP OFFER</p>
                 <p className="font-medium">
