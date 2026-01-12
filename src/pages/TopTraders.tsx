@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Trophy, TrendingUp, Users, Coins, ShoppingCart, Gavel, Layers, Crown, Medal, Award, User, ChevronRight, Gift, Sparkles, ArrowRight, Diamond } from 'lucide-react';
 import { Navbar } from '@/components/layout/navbar';
+import { Footer } from '@/components/layout/footer';
 import { useMarketplaceStats, useMarketplaceLeaderboard, LeaderboardMetric, LeaderboardUser } from '@/hooks/useMarketplaceAPI';
 import { useWallet } from '@/hooks/useWallet';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -501,5 +502,7 @@ export default function TopTraders() {
           Data refreshes automatically every 30 seconds • Rankings based on verified marketplace activity
         </p>
       </div>
+
+      <Footer />
     </div>;
 }
