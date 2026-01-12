@@ -181,13 +181,13 @@ export function InstantSellCard({
       <Card className={cn(
         "overflow-hidden border-2 border-dashed border-primary/30 bg-gradient-to-br from-primary/5 via-accent/5 to-background",
         "hover:border-primary/50 transition-all duration-300",
-        "h-full",
+        "h-full aspect-square",
         className
       )}>
-        <div className="relative aspect-square flex flex-col items-center justify-center p-4">
-          <Skeleton className="h-10 w-10 sm:h-12 sm:w-12 rounded-full mb-2 sm:mb-3" />
-          <Skeleton className="h-5 sm:h-6 w-20 sm:w-24 mb-2" />
-          <Skeleton className="h-6 sm:h-8 w-16 sm:w-20" />
+        <div className="h-full w-full flex flex-col items-center justify-center p-4">
+          <Skeleton className="h-10 w-10 sm:h-12 sm:w-12 rounded-full mb-2" />
+          <Skeleton className="h-5 w-20 mb-2" />
+          <Skeleton className="h-6 w-16" />
         </div>
       </Card>
     );
@@ -198,26 +198,15 @@ export function InstantSellCard({
     return (
       <Card className={cn(
         "overflow-hidden border-2 border-dashed border-muted-foreground/20 bg-gradient-to-br from-muted/20 via-background to-background",
-        "h-full",
+        "h-full aspect-square",
         className
       )}>
-        <div className="relative aspect-square flex flex-col items-center justify-center p-4 text-center">
-          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-muted/50 flex items-center justify-center mb-2 sm:mb-3">
+        <div className="h-full w-full flex flex-col items-center justify-center p-4 text-center">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-muted/50 flex items-center justify-center mb-2 flex-shrink-0">
             <Zap className="w-5 h-5 sm:w-6 sm:h-6 text-muted-foreground" />
           </div>
           <p className="text-xs sm:text-sm font-medium text-muted-foreground mb-1">No Offers</p>
           <p className="text-[10px] sm:text-xs text-muted-foreground/70">No collection offers yet</p>
-          {onViewAllOffers && (
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="mt-2 sm:mt-3 text-[10px] sm:text-xs h-7 sm:h-8 px-2"
-              onClick={onViewAllOffers}
-            >
-              View Offers Tab
-              <ChevronRight className="w-3 h-3 ml-1" />
-            </Button>
-          )}
         </div>
       </Card>
     );
@@ -228,22 +217,22 @@ export function InstantSellCard({
       <Card className={cn(
         "overflow-hidden border-2 border-primary/40 bg-gradient-to-br from-primary/10 via-accent/5 to-background",
         "hover:border-primary/60 hover:shadow-lg hover:shadow-primary/10 transition-all duration-300 cursor-pointer group",
-        "h-full",
+        "h-full aspect-square",
         className
       )}>
-        <div className="relative aspect-square flex flex-col items-center justify-center p-3 sm:p-4 text-center">
+        <div className="h-full w-full flex flex-col items-center justify-center p-3 sm:p-4 text-center overflow-hidden">
           {/* Lightning Icon */}
-          <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center mb-2 sm:mb-4 group-hover:scale-110 transition-transform">
-            <Zap className="w-5 h-5 sm:w-7 sm:h-7 text-primary" />
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform flex-shrink-0">
+            <Zap className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
           </div>
           
           {/* Title */}
-          <h3 className="text-sm sm:text-lg font-bold text-foreground mb-1 sm:mb-2">Instant Sell</h3>
+          <h3 className="text-sm sm:text-base font-bold text-foreground mb-1 flex-shrink-0">Instant Sell</h3>
           
           {/* Best Offer Price */}
-          <div className="mb-2 sm:mb-4">
-            <p className="text-lg sm:text-2xl font-bold text-primary">
-              {formatGAmount(bestOfferPrice, { showG: false })} <span className="text-xs sm:text-base font-medium">G</span>
+          <div className="mb-2 flex-shrink-0">
+            <p className="text-base sm:text-xl font-bold text-primary">
+              {formatGAmount(bestOfferPrice, { showG: false })} <span className="text-xs sm:text-sm font-medium">G</span>
             </p>
             {bestOfferUSD > 0 && (
               <p className="text-[10px] sm:text-xs text-muted-foreground">
@@ -256,7 +245,7 @@ export function InstantSellCard({
           {isConnected && hasNFTsToSell ? (
             <Button
               onClick={() => setIsDialogOpen(true)}
-              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs sm:text-sm h-8 sm:h-9"
+              className="w-full max-w-[140px] bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs h-8 flex-shrink-0"
               size="sm"
             >
               Sell Now
@@ -265,24 +254,23 @@ export function InstantSellCard({
             <Button
               variant="outline"
               size="sm"
-              className="w-full text-xs sm:text-sm h-8 sm:h-9"
+              className="w-full max-w-[140px] text-xs h-7 flex-shrink-0"
               disabled
             >
-              <AlertCircle className="w-3 h-3 mr-1.5" />
+              <AlertCircle className="w-3 h-3 mr-1" />
               No NFTs to Sell
             </Button>
           ) : (
             <Button
               variant="outline"
               size="sm"
-              className="w-full text-xs sm:text-sm h-8 sm:h-9"
+              className="w-full max-w-[140px] text-xs h-7 flex-shrink-0"
               disabled
             >
-              <Wallet className="w-3 h-3 mr-1.5" />
+              <Wallet className="w-3 h-3 mr-1" />
               Connect Wallet
             </Button>
           )}
-          
         </div>
       </Card>
 
