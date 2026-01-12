@@ -280,58 +280,39 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
           };
         });
 
-        // Enrich with database floor prices and volume from activities
-        DEBUG && console.log('🔗 Enriching external collections with database floor prices and volume...');
-        const enrichedCollections = await Promise.all(
-          transformedCollections.map(async (col) => {
-            try {
-              // Fetch floor price
-              const { data: floorData } = await supabase
-                .rpc('calculate_external_collection_floor_price', {
-                  p_collection_address: col.collection_address.toLowerCase()
-                });
-              
-              // Fetch sales data for volume calculation
-              const { data: sales } = await supabase
-                .from('activities')
-                .select('price, created_at')
-                .eq('collection_address', col.collection_address.toLowerCase())
-                .eq('activity_type', 'sale')
-                .not('price', 'is', null);
-              
-              // Calculate time-based volumes
-              const now = Date.now();
-              const oneHourAgo = now - (60 * 60 * 1000);
-              const oneDayAgo = now - (24 * 60 * 60 * 1000);
-              const sevenDaysAgo = now - (7 * 24 * 60 * 60 * 1000);
-              
-              const sales1h = sales?.filter(s => new Date(s.created_at).getTime() >= oneHourAgo) || [];
-              const sales24h = sales?.filter(s => new Date(s.created_at).getTime() >= oneDayAgo) || [];
-              const sales7d = sales?.filter(s => new Date(s.created_at).getTime() >= sevenDaysAgo) || [];
-              
-              const totalVolume = sales?.reduce((sum, s) => sum + Number(s.price), 0) || 0;
-              const volume1h = sales1h.reduce((sum, s) => sum + Number(s.price), 0);
-              const volume24h = sales24h.reduce((sum, s) => sum + Number(s.price), 0);
-              const volume7d = sales7d.reduce((sum, s) => sum + Number(s.price), 0);
-              
-              return {
-                ...col,
-                floor_price: floorData ? (typeof floorData === 'number' ? floorData : parseFloat(String(floorData)) || 0) : 0,
-                total_volume: totalVolume,
-                volume_1h: volume1h,
-                volume_24h: volume24h,
-                volume_7d: volume7d,
-                total_sales: sales?.length || 0,
-                sales_1h: sales1h.length,
-                sales_24h: sales24h.length,
-                sales_7d: sales7d.length,
-              };
-            } catch (error) {
-              console.error(`❌ Error enriching ${col.collection_address}:`, error);
-              return col;
-            }
-          })
-        );
+        // Batch fetch floor prices and stats from marketplace_collections table (much faster than individual RPC calls)
+        DEBUG && console.log('🔗 Batch fetching floor prices from marketplace_collections...');
+        const collectionAddresses = transformedCollections.map(c => c.collection_address.toLowerCase());
+        
+        const { data: marketplaceData } = await supabase
+          .from('marketplace_collections')
+          .select('collection_address, floor_price, total_volume, volume_24h, total_listed')
+          .in('collection_address', collectionAddresses);
+        
+        // Create a map for fast lookup
+        const statsMap = new Map<string, { floor_price: number; total_volume: number; volume_24h: number; listed_count: number }>();
+        if (marketplaceData) {
+          marketplaceData.forEach(item => {
+            statsMap.set(item.collection_address.toLowerCase(), {
+              floor_price: item.floor_price || 0,
+              total_volume: item.total_volume || 0,
+              volume_24h: item.volume_24h || 0,
+              listed_count: item.total_listed || 0,
+            });
+          });
+        }
+        
+        // Enrich collections with cached stats (no individual RPC calls)
+        const enrichedCollections = transformedCollections.map(col => {
+          const stats = statsMap.get(col.collection_address.toLowerCase());
+          return {
+            ...col,
+            floor_price: stats?.floor_price || 0,
+            total_volume: stats?.total_volume || 0,
+            volume_24h: stats?.volume_24h || 0,
+            listed_count: stats?.listed_count || col.listed_count || 0,
+          };
+        });
 
         DEBUG && console.log('✅ Returning', enrichedCollections.length, 'enriched collections with floor prices');
 
