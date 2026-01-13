@@ -57,10 +57,9 @@ export function Spotlight() {
           <Skeleton className="aspect-[2.5/1] sm:aspect-[21/9] md:aspect-[3/1] w-full" />
           {/* Shimmer overlay content placeholders */}
           <div className="absolute bottom-0 left-0 right-0 p-3 sm:p-6 md:p-8 lg:p-10">
-            <Skeleton className="h-4 sm:h-5 w-16 sm:w-20 rounded-full mb-2 sm:mb-3" />
+            <Skeleton className="hidden sm:block h-4 sm:h-5 w-16 sm:w-20 rounded-full mb-2 sm:mb-3" />
             <Skeleton className="h-6 sm:h-8 md:h-10 lg:h-12 w-3/4 max-w-md mb-2" />
-            <Skeleton className="hidden sm:block h-4 sm:h-5 w-1/2 max-w-xs mb-4" />
-            <Skeleton className="h-8 sm:h-10 md:h-12 w-full sm:w-32 rounded-lg" />
+            <Skeleton className="hidden sm:block h-4 sm:h-5 w-1/2 max-w-xs" />
           </div>
         </div>
       </section>
@@ -90,7 +89,7 @@ export function Spotlight() {
               </div>
 
               {/* Hover Content - Bottom Left with Full Details */}
-              <div className="absolute bottom-0 left-0 right-0 p-3 sm:p-6 md:p-8 lg:p-10 text-white opacity-100 sm:opacity-0 sm:hover:opacity-100 transition-opacity duration-300 bg-gradient-to-t from-black/95 via-black/80 to-transparent">
+              <div className="absolute bottom-0 left-0 right-0 p-3 sm:p-6 md:p-8 lg:p-10 text-white opacity-100 sm:opacity-0 sm:hover:opacity-100 transition-opacity duration-300 bg-gradient-to-t from-black/95 via-black/80 to-transparent pointer-events-none">
                 {/* Featured Badge - hidden on mobile to save space */}
                 <span className="hidden sm:inline-block bg-yellow-500 text-black text-[10px] sm:text-xs font-semibold px-2 sm:px-3 py-1 sm:py-1.5 rounded-full mb-2 sm:mb-3">
                   Featured
@@ -120,18 +119,6 @@ export function Spotlight() {
                   <span>TOTAL VOL: <strong className="text-white">0 G</strong></span>
                   <span>FLOOR: <strong className="text-white">0 G</strong></span>
                 </div>
-
-                {/* CTA Button */}
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation(); // Prevent double navigation
-                    handleCardClick(e, item.target_url);
-                  }}
-                  className="bg-primary hover:bg-primary/90 text-white text-[11px] sm:text-sm md:text-base font-semibold px-3 py-1.5 sm:px-6 sm:py-2.5 md:px-8 md:py-3 rounded-lg transition-all transform hover:scale-105 shadow-lg inline-flex items-center gap-1 sm:gap-2 w-full sm:w-auto justify-center"
-                >
-                  {item.button_text}
-                  <span className="hidden sm:inline">→</span>
-                </button>
               </div>
             </div>
           ))}
@@ -159,8 +146,8 @@ export function Spotlight() {
           <ChevronRight className="w-5 h-5 md:w-6 md:h-6" />
         </button>
 
-        {/* Dots Indicator - positioned above the content area on mobile */}
-        <div className="absolute bottom-16 sm:bottom-4 md:bottom-6 left-1/2 -translate-x-1/2 flex gap-1.5 sm:gap-2 z-30">
+        {/* Dots Indicator */}
+        <div className="absolute bottom-3 sm:bottom-4 md:bottom-6 left-1/2 -translate-x-1/2 flex gap-1.5 sm:gap-2 z-30">
           {spotlightItems.map((_, index) => (
             <button
               key={index}
