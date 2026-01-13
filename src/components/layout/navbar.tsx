@@ -121,7 +121,7 @@ export function Navbar() {
           </div>
 
           {/* Right Section: User Actions - Far right edge */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {/* Mobile/Tablet search - Shows for tablet and mobile */}
             <div className="lg:hidden">
               {isSearchExpanded ? <div className="absolute top-16 left-4 right-4 bg-background border border-border rounded-lg shadow-lg z-[60]">
@@ -135,31 +135,40 @@ export function Navbar() {
                   }} />
                       </div>}
                   </div>
-                </div> : <Button variant="ghost" size="sm" onClick={() => setIsSearchExpanded(true)} className="p-2">
+                </div> : <Button variant="ghost" size="sm" onClick={() => setIsSearchExpanded(true)} className="p-1.5 sm:p-2 h-8 w-8 sm:h-9 sm:w-9">
                   <Search className="w-4 h-4" />
                 </Button>}
             </div>
 
-            {/* Top Traders Button */}
-            <Button variant="ghost" className="h-9 w-9 p-0" onClick={() => navigate("/top-traders")}>
+            {/* Top Traders Button - hidden on very small screens */}
+            <Button variant="ghost" className="hidden sm:flex h-8 w-8 sm:h-9 sm:w-9 p-0" onClick={() => navigate("/top-traders")}>
               <FaTrophy className="h-4 w-4 text-amber-600" />
             </Button>
             
-            {/* Notification Bell - Shows for connected users */}
-            {isConnected && <NotificationBell />}
+            {/* Notification Bell - Shows for connected users, smaller on mobile */}
+            {isConnected && <div className="[&>button]:h-8 [&>button]:w-8 sm:[&>button]:h-9 sm:[&>button]:w-9"><NotificationBell /></div>}
             
-            {/* Network Switcher */}
-            <NetworkSwitcher />
+            {/* Network Switcher - hidden on small mobile, shown on sm+ */}
+            <div className="hidden sm:block">
+              <NetworkSwitcher />
+            </div>
             
             {/* User Profile / Connect Wallet */}
-            {!isConnected ? <div className="hidden sm:block">
-                <WalletSwitcher variant="outline" size="sm" />
-              </div> : <DropdownMenu>
+            {!isConnected ? <>
+                {/* Desktop wallet switcher */}
+                <div className="hidden sm:block">
+                  <WalletSwitcher variant="outline" size="sm" />
+                </div>
+                {/* Mobile compact connect button */}
+                <div className="sm:hidden">
+                  <WalletSwitcher variant="outline" size="sm" className="px-2 text-xs" />
+                </div>
+              </> : <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-                    <Avatar className="h-10 w-10 border-2 border-lumio-primary shadow-lg">
+                    <Avatar className="h-8 w-8 sm:h-10 sm:w-10 border-2 border-lumio-primary shadow-lg">
                       <AvatarImage src={user?.avatar_url} />
-                      <AvatarFallback className="bg-gradient-to-r from-lumio-primary to-lumio-secondary text-background text-sm font-bold">
+                      <AvatarFallback className="bg-gradient-to-r from-lumio-primary to-lumio-secondary text-background text-xs sm:text-sm font-bold">
                         {user?.display_name?.[0] || "U"}
                       </AvatarFallback>
                     </Avatar>
