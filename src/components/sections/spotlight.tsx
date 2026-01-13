@@ -54,7 +54,7 @@ export function Spotlight() {
     return (
       <section className="container px-3 sm:px-4 mx-auto pt-1 pb-4 sm:pb-6">
         <div className="relative rounded-xl sm:rounded-2xl overflow-hidden">
-          <Skeleton className="aspect-[2.5/1] sm:aspect-[21/9] md:aspect-[3/1] w-full" />
+          <Skeleton className="aspect-[3/1] w-full" />
           {/* Shimmer overlay content placeholders */}
           <div className="absolute bottom-0 left-0 right-0 p-3 sm:p-6 md:p-8 lg:p-10">
             <Skeleton className="hidden sm:block h-4 sm:h-5 w-16 sm:w-20 rounded-full mb-2 sm:mb-3" />
@@ -73,7 +73,7 @@ export function Spotlight() {
   return (
     <section className="container px-3 sm:px-4 mx-auto pt-1 pb-4 sm:pb-6">
       <div className="relative rounded-xl sm:rounded-2xl overflow-hidden" style={{ boxShadow: '0 0 20px hsl(35 100% 57% / 0.3), 0 0 40px hsl(35 100% 57% / 0.15)' }}>
-        <div className="relative aspect-[2.5/1] sm:aspect-[21/9] md:aspect-[3/1] w-full">
+        <div className="relative aspect-[3/1] w-full">
           {spotlightItems.map((item, index) => (
             <div
               key={item.id}
