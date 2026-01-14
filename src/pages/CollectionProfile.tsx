@@ -78,6 +78,8 @@ const CollectionProfile = () => {
   const lumioMarketplace = useMarketplace();
   const openMarketplace = useOpenMarketplace();
   const [isSweeping, setIsSweeping] = useState(false);
+  // Default to "listed" mode like OpenSea - shows only listed items instantly
+  const [filterMode, setFilterMode] = useState<"all" | "listed" | "my">("listed");
   
   // PRIMARY SOURCE OF TRUTH: Get collection from unified marketplace_collections table
   // This table is pre-populated and updated by edge functions - NO blockchain calls needed
@@ -99,7 +101,8 @@ const CollectionProfile = () => {
     externalMarketplaceItems = [],
     lumioMarketplaceItems = [],
   } = useCollectionNFTsWithMarketplace(
-    collectionAddress,
+    // ⚡ OPTIMIZATION: Don't fetch all NFTs when only showing listed items
+    filterMode === "listed" ? undefined : collectionAddress,
     // Pass isLumioCollection - defaults to external if collection not in database yet
     isLumioCollection
   );
@@ -213,7 +216,6 @@ const CollectionProfile = () => {
   const [collection, setCollection] = useState<any>(null);
   const [imageError, setImageError] = useState(false);
   const [bannerError, setBannerError] = useState(false);
-  const [filterMode, setFilterMode] = useState<"all" | "listed" | "my">("all");
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [collectionImage, setCollectionImage] = useState<string>("");
   const [bannerImage, setBannerImage] = useState<string>("");
@@ -323,7 +325,10 @@ const CollectionProfile = () => {
   // Extract all traits from NFTs for filtering
   const allTraits = useMemo(() => {
     const traitMap: Record<string, Record<string, number>> = {};
-    collectionNFTs.forEach((nft) => {
+    // Use listedNFTsOnly when in "listed" mode, otherwise use collectionNFTs
+    const nftsToAnalyze = filterMode === "listed" ? listedNFTsOnly : collectionNFTs;
+    
+    nftsToAnalyze.forEach((nft) => {
       if (Array.isArray(nft.attributes)) {
         nft.attributes.forEach((attr: any) => {
           const traitType = attr.trait_type || 'Unknown';
@@ -341,7 +346,7 @@ const CollectionProfile = () => {
       });
     });
     return traits;
-  }, [collectionNFTs]);
+  }, [collectionNFTs, filterMode, listedNFTsOnly]);
 
   // Filter and sort NFTs
   const filteredNFTs = useMemo(() => {
