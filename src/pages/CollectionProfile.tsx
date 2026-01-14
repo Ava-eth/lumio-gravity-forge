@@ -5,6 +5,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { useMarketplaceCollection } from "@/hooks/useMarketplaceCollections";
 import { useCollectionNFTsWithMarketplace } from "@/hooks/useCollectionNFTsWithMarketplace";
+import { useListedNFTsOnly } from "@/hooks/useListedNFTsOnly";
 import { NFTMarketplaceCard } from "@/components/ui/nft-marketplace-card";
 import { useClientPagination, LoadMoreTrigger } from "@/hooks/useClientPagination";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -226,6 +227,16 @@ const CollectionProfile = () => {
   const [maxPrice, setMaxPrice] = useState("");
   const [selectedTraits, setSelectedTraits] = useState<Record<string, string[]>>({});
 
+  // Optimized hook: fetch ONLY listed NFTs when "Only Listed" filter is active
+  // This avoids loading all 999 NFTs just to show 7 listed items
+  const {
+    data: listedNFTsOnly = [],
+    isLoading: listedNFTsLoading,
+  } = useListedNFTsOnly(
+    filterMode === "listed" ? collectionAddress : undefined,
+    isLumioCollection
+  );
+
   const isFollowing = collectionAddress ? isFollowingCollection(collectionAddress) : false;
 
   const handleFollowToggle = () => {
@@ -334,13 +345,77 @@ const CollectionProfile = () => {
 
   // Filter and sort NFTs
   const filteredNFTs = useMemo(() => {
-    // First filter: Remove NFTs with empty/null images to prevent white cards
+    // ⚡ OPTIMIZATION: Use listedNFTsOnly when "Only Listed" filter is active
+    // This fetches ONLY listed items from DB instead of loading all NFTs
+    if (filterMode === "listed" && listedNFTsOnly.length > 0) {
+      let nfts = listedNFTsOnly.filter((nft) => {
+        // Skip NFTs with empty/null images
+        if (!nft.image_url || nft.image_url.trim() === '') return false;
+        return true;
+      });
+
+      // Search filter
+      if (searchQuery) {
+        const query = searchQuery.toLowerCase();
+        nfts = nfts.filter(nft => 
+          nft.name?.toLowerCase().includes(query) ||
+          String(nft.token_id).includes(query)
+        );
+      }
+
+      // Price filter
+      if (minPrice) {
+        const min = parseFloat(minPrice);
+        nfts = nfts.filter(nft => {
+          const price = parseFloat(nft.listing_price);
+          return price >= min;
+        });
+      }
+      if (maxPrice) {
+        const max = parseFloat(maxPrice);
+        nfts = nfts.filter(nft => {
+          const price = parseFloat(nft.listing_price);
+          return price <= max;
+        });
+      }
+
+      // Trait filter
+      const activeTraitFilters = Object.entries(selectedTraits).filter(([_, values]) => values.length > 0);
+      if (activeTraitFilters.length > 0) {
+        nfts = nfts.filter(nft => {
+          if (!Array.isArray(nft.attributes)) return false;
+          return activeTraitFilters.every(([traitType, selectedValues]) => {
+            return nft.attributes.some((attr: any) => 
+              attr.trait_type === traitType && selectedValues.includes(String(attr.value))
+            );
+          });
+        });
+      }
+
+      // Sort by price
+      return nfts.sort((a, b) => {
+        const priceA = parseFloat(a.listing_price);
+        const priceB = parseFloat(b.listing_price);
+        
+        switch (sortBy) {
+          case "price_low":
+            return priceA - priceB;
+          case "price_high":
+            return priceB - priceA;
+          case "token_id":
+            return Number(a.token_id) - Number(b.token_id);
+          default:
+            return priceA - priceB; // Default to price low
+        }
+      });
+    }
+
+    // Regular filtering for "all" and "my" modes
     let nfts = collectionNFTs.filter((nft) => {
       // Skip NFTs with empty/null images
       if (!nft.image_url || nft.image_url.trim() === '') return false;
       
       // Status filter
-      if (filterMode === "listed") return nft.hasActiveListing;
       if (filterMode === "my" && address) {
         return nft.owner_address?.toLowerCase() === address.toLowerCase();
       }
@@ -406,10 +481,31 @@ const CollectionProfile = () => {
           return 0;
       }
     });
-  }, [collectionNFTs, filterMode, searchQuery, sortBy, address, minPrice, maxPrice, selectedTraits]);
+  }, [collectionNFTs, listedNFTsOnly, filterMode, searchQuery, sortBy, address, minPrice, maxPrice, selectedTraits]);
 
   // Get listed items for sweep feature - include marketplace source info
   const listedItems: SweepItem[] = useMemo(() => {
+    // ⚡ Use listedNFTsOnly for sweep when "Only Listed" filter is active (already optimized)
+    if (filterMode === "listed" && listedNFTsOnly.length > 0) {
+      return listedNFTsOnly
+        .map(nft => ({
+          tokenId: String(nft.token_id),
+          price: typeof nft.price === 'string' ? parseFloat(nft.price) : Number(nft.price),
+          name: nft.name ?? undefined,
+          image: nft.image_url ?? undefined,
+          isLumioListing: nft.isLumioListing,
+          listId: nft.list_id ?? null,
+          collectionAddress: nft.collection_address || collectionAddress,
+          marketplaceContract: nft.marketplace_contract ?? undefined,
+        }))
+        .filter(item => item.price > 0)
+        .sort((a, b) => a.price - b.price);
+    }
+
+    // Regular flow: use enrichedCollectionNFTs (filteredNFTs is based on collectionNFTs type)
+    // Type guard to ensure we're working with EnrichedCollectionNFT
+    const enrichedNFTs = collectionNFTs; // This is already EnrichedCollectionNFT[]
+
     // Create lookup maps for marketplace items to get list_id and marketplace_contract
     const externalItemMap = new Map<string, { list_id: number | null; marketplace_contract?: string }>();
     externalMarketplaceItems.forEach(item => {
@@ -430,7 +526,7 @@ const CollectionProfile = () => {
       }
     });
     
-    return filteredNFTs
+    return enrichedNFTs
       .filter(nft => nft.hasActiveListing)
       .map(nft => {
         const key = `${nft.collection_address?.toLowerCase()}_${nft.token_id}`;
@@ -455,23 +551,27 @@ const CollectionProfile = () => {
       })
       .filter(item => item.price > 0)
       .sort((a, b) => a.price - b.price);
-  }, [filteredNFTs, externalMarketplaceItems, lumioMarketplaceItems, collectionAddress]);
+  }, [collectionNFTs, listedNFTsOnly, filterMode, externalMarketplaceItems, lumioMarketplaceItems, collectionAddress]);
 
   // Client-side pagination for NFT grid - show 20 at a time from loaded NFTs
+  // Cast to any to handle union type (EnrichedCollectionNFT | ListedNFT)
   const { visibleItems: paginatedNFTs, hasMore: hasMoreClientNFTs, loadMoreRef: nftsLoadMoreRef } = useClientPagination({
-    items: filteredNFTs,
+    items: filteredNFTs as any[],
     pageSize: 20,
   });
 
   // Combined "hasMore" - true if either client pagination has more OR API has more pages
-  const hasMoreNFTs = hasMoreClientNFTs || hasMoreNFTsFromAPI;
+  // For "Only Listed" mode, no API pagination needed (all listed items loaded instantly)
+  const hasMoreNFTs = filterMode === "listed" ? hasMoreClientNFTs : (hasMoreClientNFTs || hasMoreNFTsFromAPI);
 
   // Trigger API load when client pagination reaches end but API has more
   useEffect(() => {
+    // Skip API loading for "Only Listed" mode (uses optimized hook)
+    if (filterMode === "listed") return;
     if (!hasMoreClientNFTs && hasMoreNFTsFromAPI && !isLoadingMore && !nftsLoading) {
       loadMoreNFTsFromAPI();
     }
-  }, [hasMoreClientNFTs, hasMoreNFTsFromAPI, isLoadingMore, nftsLoading, loadMoreNFTsFromAPI]);
+  }, [hasMoreClientNFTs, hasMoreNFTsFromAPI, isLoadingMore, nftsLoading, loadMoreNFTsFromAPI, filterMode]);
 
   // Get user's NFTs from this collection (for instant sell feature)
   const userNFTs = useMemo(() => {
