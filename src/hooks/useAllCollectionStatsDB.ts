@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { useExternalCollections } from './useExternalCollectionStats';
 
 const DEBUG = true; // Enable debug logging
 
@@ -9,14 +10,14 @@ const DEBUG = true; // Enable debug logging
  * Fetches all collections from marketplace_collections table (pre-indexed data)
  * NO blockchain RPC calls - uses data synced by cron jobs
  * 
- * This replaces useAllCollectionStats to eliminate 429 RPC errors on homepage load
+ * Falls back to External Collections API for missing/stale data
  * 
- * Usage: Replace useAllCollectionStats with useAllCollectionStatsDB in:
- * - creators-carousel.tsx
- * - useHomepagePriority.ts
- * - Any other component that needs collection stats
+ * This replaces useAllCollectionStats to eliminate 429 RPC errors on homepage load
  */
 export function useAllCollectionStatsDB() {
+  // Fallback: External collections API (fast, no RPC)
+  const { data: externalData } = useExternalCollections(1, 500, false);
+  
   return useQuery({
     queryKey: ['all-collections-db'],
     queryFn: async () => {
@@ -79,6 +80,33 @@ export function useAllCollectionStatsDB() {
 
       console.log(`🔄 Transformed ${transformed.length} collections`);
       console.log('📦 Sample transformed:', transformed[0]);
+
+      // Enrich with external data for missing floor prices
+      if (externalData?.collections) {
+        console.log(`🔗 Enriching with ${externalData.collections.length} external collections`);
+        
+        const externalMap = new Map(
+          externalData.collections.map(c => [c.address.toLowerCase(), c])
+        );
+        
+        transformed.forEach(col => {
+          const external = externalMap.get(col.collection_address.toLowerCase());
+          if (external) {
+            // Only enrich if database value is 0 or missing
+            if (!col.floor_price || col.floor_price === 0) {
+              col.floor_price = external.floor_price || 0;
+            }
+            if (!col.total_volume || col.total_volume === 0) {
+              col.total_volume = external.total_volume || 0;
+            }
+            if (!col.total_supply || col.total_supply === 0) {
+              col.total_supply = external.total_supply || 0;
+            }
+          }
+        });
+        
+        console.log('✅ Data enrichment complete');
+      }
 
       return transformed;
     },
