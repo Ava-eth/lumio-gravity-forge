@@ -179,9 +179,9 @@ export default function TrendingCollectionsChart({
       </div>
 
       {/* Collections Table - Mobile View (matching desktop) */}
-      <div className="md:hidden rounded-lg border border-primary/20 bg-primary/10 backdrop-blur-sm w-full">
+      <div className="md:hidden rounded-lg border border-primary/20 bg-primary/10 backdrop-blur-sm w-full overflow-hidden">
         {/* Mobile Header */}
-        <div className="flex items-center justify-between px-3 py-2 bg-primary/10 border-b border-primary/20">
+        <div className="flex items-center justify-between px-3 py-2 bg-primary/10 border-b border-primary/20 sticky top-0 z-10">
           <span className="text-[10px] font-semibold text-muted-foreground uppercase">Collection</span>
           <div className="flex items-center gap-1.5">
             <span className="text-[10px] font-semibold text-muted-foreground uppercase">Vol</span>
@@ -202,9 +202,9 @@ export default function TrendingCollectionsChart({
           </div>
         </div>
         
-        {/* Mobile Rows */}
-        <div className="bg-primary/5">
-          {displayedCollections.map((col) => (
+        {/* Mobile Rows - Scrollable */}
+        <div className="bg-primary/5 max-h-[60vh] overflow-y-auto overscroll-contain">
+          {currentCollections.map((col) => (
             <div
               key={col.collection_address}
               className="flex items-center justify-between p-2 border-b border-primary/20 last:border-b-0 hover:bg-primary/15 transition-all duration-200 cursor-pointer"
