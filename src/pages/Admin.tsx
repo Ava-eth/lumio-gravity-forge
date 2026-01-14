@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAdminPrivileges } from '@/hooks/useAdminPrivileges';
 import { UpcomingProjectsManager } from '@/components/admin/UpcomingProjectsManager';
-import { SpotlightManager } from '@/components/admin/SpotlightManager';
 import { ContractsManager } from '@/components/admin/ContractsManager';
 import { AdminManager } from '@/components/admin/AdminManager';
 import { PublicContractsManager } from '@/components/admin/PublicContractsManager';
@@ -44,7 +43,6 @@ import {
   Wallet,
   Diamond,
   Star,
-  Zap,
   Database,
   Ticket,
   Package
@@ -64,7 +62,6 @@ import { AdminMessageComposer } from '@/components/admin/AdminMessageComposer';
 type AdminView = 
   | 'dashboard'
   | 'projects' 
-  | 'spotlight'
   | 'live-mint-spotlight'
   | 'collection-priority'
   | 'homepage-priority'
@@ -150,7 +147,6 @@ export default function Admin() {
   const menuItems = [
     { id: 'dashboard' as AdminView, label: 'Dashboard', icon: LayoutDashboard },
     { id: 'projects' as AdminView, label: 'Upcoming Projects', icon: FileText },
-    { id: 'spotlight' as AdminView, label: 'Spotlight', icon: Zap },
     { id: 'live-mint-spotlight' as AdminView, label: 'Live Mint Spotlight', icon: Star },
     { id: 'collection-priority' as AdminView, label: 'Live Collections Priority', icon: BarChart3 },
     { id: 'homepage-priority' as AdminView, label: 'Homepage Priority', icon: Home },
@@ -256,8 +252,6 @@ export default function Admin() {
         );
       case 'projects':
         return <UpcomingProjectsManager />;
-      case 'spotlight':
-        return <SpotlightManager />;
       case 'live-mint-spotlight':
         return <LiveMintSpotlightManager />;
       case 'collection-priority':
