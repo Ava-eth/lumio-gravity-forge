@@ -360,12 +360,6 @@ export function useHomepageCollections() {
   // Single source of truth - only fetch once from DATABASE (no RPC calls)
   const { data: allCollections, isLoading: statsLoading, error } = useAllCollectionStatsDB();
   
-  console.log('🏠 useHomepageCollections:', {
-    allCollections: allCollections?.length,
-    statsLoading,
-    error: error?.message
-  });
-  
   // Pass pre-fetched data to child hooks (prevents duplicate calls)
   const { heroCollections, isLoading: heroLoading } = useHeroCollections(allCollections, statsLoading);
   const { newCollections, isLoading: newLoading } = useNewCollections(allCollections, statsLoading);

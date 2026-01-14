@@ -11,7 +11,6 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { resolveUrl } from '@/lib/ipfs-resolver';
 
 const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
@@ -223,8 +222,8 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
         const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
         const nft = metadataMap.get(key);
 
-        // Resolve image URL to handle CORS-blocked domains (like ipfs.fuglys.art)
-        const resolvedImageUrl = resolveUrl(nft?.image_url);
+        // Fix typo in image URLs: fipfs -> ipfs
+        const imageUrl = nft?.image_url?.replace(/fipfs\./g, 'ipfs.') || null;
 
         return {
           id: item.id,
@@ -245,7 +244,7 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
           // NFT metadata from DB/API only - no fallbacks
           nft_name: nft?.name || `NFT #${item.token_id}`,
           nft_description: nft?.description || null,
-          nft_image_url: resolvedImageUrl,
+          nft_image_url: imageUrl,
           nft_attributes: nft?.attributes || null,
           owner_address: item.seller_address,
         };
@@ -390,8 +389,8 @@ export const useAllAuctionsFast = (limit = 50) => {
         const key = `${item.collection_address.toLowerCase()}-${item.token_id}`;
         const nft = metadataMap.get(key);
         
-        // Resolve image URL to handle CORS-blocked domains (like ipfs.fuglys.art)
-        const resolvedImageUrl = resolveUrl(nft?.image_url);
+        // Fix typo in image URLs: fipfs -> ipfs
+        const imageUrl = nft?.image_url?.replace(/fipfs\./g, 'ipfs.') || null;
         
         // Parse auction end time
         const endTimeStr = item.auction_end_time;
@@ -424,7 +423,7 @@ export const useAllAuctionsFast = (limit = 50) => {
           updated_at: item.updated_at,
           nft_name: nft?.name || null,
           nft_description: nft?.description || null,
-          nft_image_url: resolvedImageUrl,
+          nft_image_url: imageUrl,
           nft_attributes: nft?.attributes || null,
           owner_address: nft?.owner_address || '',
           // Auction-specific fields

@@ -24,10 +24,14 @@ const KNOWN_GATEWAY_PATTERNS = [
   /https?:\/\/[^/]+\/ipfs\/(.+)/, // Generic IPFS gateway pattern
 ];
 
-// Domains that have CORS issues and need proxying through image CDN
+// Domains that have CORS or HTTP/2 issues and need proxying
+// ipfs.fuglys.art has HTTP/2 protocol errors - use corsproxy.io instead of wsrv.nl
 const CORS_BLOCKED_DOMAINS = [
   'ipfs.fuglys.art',
 ];
+
+// Use corsproxy.io for domains with HTTP/2 issues (wsrv.nl can't access fuglys)
+const CORS_PROXY_URL = 'https://corsproxy.io/?';
 
 // Use a CORS proxy or image CDN for blocked domains
 // wsrv.nl is a free image CDN that handles CORS: https://wsrv.nl/docs/
@@ -69,7 +73,8 @@ export function isCorsBlockedUrl(url: string): boolean {
 }
 
 /**
- * Proxy a URL through an image CDN to bypass CORS and optimize image
+ * Proxy a URL through CORS proxy to bypass CORS and HTTP/2 issues
+ * Uses corsproxy.io for problematic domains (simpler, no image processing)
  */
 export function proxyImageUrl(
   url: string, 
@@ -81,28 +86,9 @@ export function proxyImageUrl(
   const urlWithProtocol = url.startsWith('http') ? url : `https://${url}`;
   
   if (isCorsBlockedUrl(urlWithProtocol)) {
-    const params = new URLSearchParams();
-    params.set('url', urlWithProtocol);
-    
-    // Add size optimization
-    if (options?.size && options.size !== 'full') {
-      const width = IMAGE_SIZES[options.size];
-      if (width > 0) {
-        params.set('w', width.toString());
-        params.set('fit', 'cover');
-      }
-    }
-    
-    // Add format conversion (WebP by default for performance)
-    const format = options?.format || 'webp';
-    params.set('output', format);
-    
-    // Add quality
-    if (options?.quality) {
-      params.set('q', options.quality.toString());
-    }
-    
-    return `https://wsrv.nl/?${params.toString()}`;
+    // Use simple CORS proxy for problematic domains like ipfs.fuglys.art
+    // This avoids HTTP/2 protocol errors by proxying through a stable server
+    return `${CORS_PROXY_URL}${encodeURIComponent(urlWithProtocol)}`;
   }
   return urlWithProtocol;
 }

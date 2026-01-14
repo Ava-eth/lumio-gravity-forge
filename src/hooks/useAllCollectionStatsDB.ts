@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useExternalCollections } from './useExternalCollectionStats';
 
-const DEBUG = true; // Enable debug logging
+const DEBUG = false; // Disable debug logging for production performance
 
 /**
  * ⚡ OPTIMIZED: Database-only version of useAllCollectionStats
@@ -49,8 +49,8 @@ export function useAllCollectionStatsDB() {
         throw error;
       }
 
-      console.log(`✅ Fetched ${data?.length || 0} collections from marketplace_collections`);
-      console.log('📊 Sample collection data:', data?.[0]);
+      DEBUG && console.log(`✅ Fetched ${data?.length || 0} collections from marketplace_collections`);
+      DEBUG && console.log('📊 Sample collection data:', data?.[0]);
       
       // Transform to match useBlockchainCollectionStats format for compatibility
       const transformed = (data || []).map(col => ({
@@ -78,15 +78,15 @@ export function useAllCollectionStatsDB() {
         collection_type: col.collection_type || 'external' as const,
       }));
 
-      console.log(`🔄 Transformed ${transformed.length} collections`);
-      console.log('📦 Sample transformed:', transformed[0]);
+      DEBUG && console.log(`🔄 Transformed ${transformed.length} collections`);
+      DEBUG && console.log('📦 Sample transformed:', transformed[0]);
 
       // Enrich with external data for missing floor prices
       if (externalData?.collections) {
-        console.log(`🔗 Enriching with ${externalData.collections.length} external collections`);
+        DEBUG && console.log(`🔗 Enriching with ${externalData.collections.length} external collections`);
         
         const externalMap = new Map(
-          externalData.collections.map(c => [c.address.toLowerCase(), c])
+          externalData.collections.map(c => [c.collection_address.toLowerCase(), c])
         );
         
         let enrichedCount = 0;
@@ -107,16 +107,20 @@ export function useAllCollectionStatsDB() {
           }
         });
         
-        console.log(`✅ Data enrichment complete: ${enrichedCount} collections enriched`);
+        DEBUG && console.log(`✅ Data enrichment complete: ${enrichedCount} collections enriched`);
       }
 
+      // ⚡ OPTIMIZATION: Only fetch floor prices for TOP collections that will be displayed
+      // Homepage typically shows ~20 collections, so only query those
+      const topCollections = transformed.slice(0, 30); // Top 30 to be safe
+      
       // For Lumio Factory collections with 0 floor, fetch from marketplace listings
-      const lumioCollectionsWithoutFloor = transformed.filter(
+      const lumioCollectionsWithoutFloor = topCollections.filter(
         col => col.collection_type === 'lumio_factory' && (!col.floor_price || col.floor_price === 0)
       );
 
       if (lumioCollectionsWithoutFloor.length > 0) {
-        console.log(`🏭 Fetching floor prices for ${lumioCollectionsWithoutFloor.length} Lumio collections...`);
+        DEBUG && console.log(`🏭 Fetching floor prices for ${lumioCollectionsWithoutFloor.length} top Lumio collections...`);
         
         const addresses = lumioCollectionsWithoutFloor.map(c => c.collection_address.toLowerCase());
         
@@ -126,7 +130,8 @@ export function useAllCollectionStatsDB() {
           .select('collection_address, price')
           .in('collection_address', addresses)
           .eq('is_active', true)
-          .order('price', { ascending: true });
+          .order('price', { ascending: true })
+          .limit(100); // Limit total rows
 
         if (listings && listings.length > 0) {
           // Group by collection and get minimum price
@@ -155,12 +160,12 @@ export function useAllCollectionStatsDB() {
       }
 
       // For external collections with 0 floor, fetch from external_marketplace_items
-      const externalCollectionsWithoutFloor = transformed.filter(
+      const externalCollectionsWithoutFloor = topCollections.filter(
         col => col.collection_type === 'external' && (!col.floor_price || col.floor_price === 0)
       );
 
       if (externalCollectionsWithoutFloor.length > 0) {
-        console.log(`🌍 Fetching floor prices for ${externalCollectionsWithoutFloor.length} external collections...`);
+        DEBUG && console.log(`🌍 Fetching floor prices for ${externalCollectionsWithoutFloor.length} top external collections...`);
         
         const addresses = externalCollectionsWithoutFloor.map(c => c.collection_address.toLowerCase());
         
@@ -170,7 +175,8 @@ export function useAllCollectionStatsDB() {
           .select('collection_address, price')
           .in('collection_address', addresses)
           .eq('is_active', true)
-          .order('price', { ascending: true });
+          .order('price', { ascending: true })
+          .limit(100); // Limit total rows
 
         if (externalListings && externalListings.length > 0) {
           // Group by collection and get minimum price

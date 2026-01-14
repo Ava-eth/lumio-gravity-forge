@@ -52,11 +52,11 @@ export function NFTSortedList() {
   const [selectedAuction, setSelectedAuction] = useState<any>(null);
   const [bidAmount, setBidAmount] = useState("");
   
-  const { data: nfts, isLoading: topNFTsLoading } = useTopNFTs(sortBy, 50);
+  const { data: nfts, isLoading: topNFTsLoading } = useTopNFTs(sortBy, 20);
   
-  // ⚡ OPTIMIZED: Use fast database queries only (removed blockchain fallback hooks)
-  const { data: listingsFast = [], isLoading: listingsFastLoading } = useAllMarketplaceListingsFast(100);
-  const { data: auctionsFast = [], isLoading: auctionsFastLoading } = useAllAuctionsFast(50);
+  // ⚡ OPTIMIZED: Fetch only visible page (20 items) instead of 100
+  const { data: listingsFast = [], isLoading: listingsFastLoading } = useAllMarketplaceListingsFast(20);
+  const { data: auctionsFast = [], isLoading: auctionsFastLoading } = useAllAuctionsFast(20);
   
   const { placeBid: placeLumioAuctionBid, isPending: isLumioPending } = useMarketplace();
   const openMarketplace = useOpenMarketplace();
@@ -357,9 +357,6 @@ export function NFTSortedList() {
                     price={nft.price}
                     isListed={nft.is_listed}
                     variant={viewMode === "list" ? "horizontal" : "default"}
-                    showMetric={!nft.isMarketplaceListing}
-                    metricValue={nft.metric_value}
-                    metricType={sortBy}
                     collectionAddress={nft.collection_address}
                     tokenId={nft.token_id}
                     seller={nft.seller}
