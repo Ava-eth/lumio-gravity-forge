@@ -9,6 +9,7 @@ import { parseEther } from "viem";
 import { useMarketplaceListing } from "@/hooks/useMarketplaceListings";
 import { useNFTLastSale } from "@/hooks/useNFTLastSale";
 import { formatGAmount } from "@/hooks/useGTokenPrice";
+import { proxyImageUrl } from "@/lib/ipfs-resolver";
 import { useState } from "react";
 
 interface NFTCardProps {
@@ -55,6 +56,9 @@ export function NFTCard({
   const displayTitle = name || title || "Untitled";
   const displayPrice = typeof price === "number" ? price.toString() : price;
   const navigate = useNavigate();
+  
+  // Proxy image URL to handle CORS-blocked domains (like ipfs.fuglys.art)
+  const proxiedImage = image ? proxyImageUrl(image) : undefined;
   
   // Image loading state
   const [imageLoading, setImageLoading] = useState(true);
@@ -186,7 +190,7 @@ export function NFTCard({
       {/* Image Container */}
       <div className="relative aspect-square overflow-hidden">
         <img
-          src={imageError ? '/placeholder.svg' : (image || '/placeholder.svg')}
+          src={imageError ? '/placeholder.svg' : (proxiedImage || '/placeholder.svg')}
           alt={displayTitle}
           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
           loading="lazy"
