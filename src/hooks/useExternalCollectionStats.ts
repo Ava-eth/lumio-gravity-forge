@@ -284,12 +284,56 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
         DEBUG && console.log('🔗 Batch fetching floor prices from marketplace_collections...');
         const collectionAddresses = transformedCollections.map(c => c.collection_address.toLowerCase());
         
+        // Fetch from marketplace_collections first
         const { data: marketplaceData } = await supabase
           .from('marketplace_collections')
           .select('collection_address, floor_price, total_volume, volume_24h, total_listed')
           .in('collection_address', collectionAddresses);
         
-        // Create a map for fast lookup
+        // Also fetch from external_marketplace_items for fallback floor price and listed count
+        const { data: externalListings } = await supabase
+          .from('external_marketplace_items')
+          .select('collection_address, price')
+          .in('collection_address', collectionAddresses)
+          .eq('is_active', true)
+          .eq('listing_type', 'fixed')
+          .order('price', { ascending: true });
+        
+        // Also fetch total volume from activities table (for external collections)
+        const { data: salesData } = await supabase
+          .from('activities')
+          .select('collection_address, price')
+          .in('collection_address', collectionAddresses)
+          .eq('activity_type', 'sale')
+          .not('price', 'is', null);
+        
+        // Create stats map from external_marketplace_items
+        const externalStatsMap = new Map<string, { floor_price: number; listed_count: number }>();
+        if (externalListings) {
+          externalListings.forEach(item => {
+            const addr = item.collection_address.toLowerCase();
+            if (!externalStatsMap.has(addr)) {
+              // First item is the floor price (already sorted by price ASC)
+              externalStatsMap.set(addr, { floor_price: Number(item.price) || 0, listed_count: 1 });
+            } else {
+              // Increment listed count
+              const existing = externalStatsMap.get(addr)!;
+              existing.listed_count++;
+            }
+          });
+        }
+        
+        // Create volume map from activities
+        const volumeMap = new Map<string, number>();
+        if (salesData) {
+          salesData.forEach(sale => {
+            const addr = sale.collection_address.toLowerCase();
+            const current = volumeMap.get(addr) || 0;
+            volumeMap.set(addr, current + Number(sale.price || 0));
+          });
+        }
+        
+        // Create a map for fast lookup from marketplace_collections
         const statsMap = new Map<string, { floor_price: number; total_volume: number; volume_24h: number; listed_count: number }>();
         if (marketplaceData) {
           marketplaceData.forEach(item => {
@@ -302,15 +346,32 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
           });
         }
         
-        // Enrich collections with cached stats (no individual RPC calls)
+        // Enrich collections with stats - use marketplace_collections first, fallback to external_marketplace_items and activities
         const enrichedCollections = transformedCollections.map(col => {
-          const stats = statsMap.get(col.collection_address.toLowerCase());
+          const addr = col.collection_address.toLowerCase();
+          const marketplaceStats = statsMap.get(addr);
+          const externalStats = externalStatsMap.get(addr);
+          const activityVolume = volumeMap.get(addr);
+          
+          // Use marketplace_collections data if available and non-zero, otherwise use calculated data
+          const floor_price = (marketplaceStats?.floor_price || 0) > 0 
+            ? marketplaceStats!.floor_price 
+            : (externalStats?.floor_price || 0);
+          
+          const total_volume = (marketplaceStats?.total_volume || 0) > 0
+            ? marketplaceStats!.total_volume
+            : (activityVolume || 0);
+          
+          const listed_count = (marketplaceStats?.listed_count || 0) > 0
+            ? marketplaceStats!.listed_count
+            : (externalStats?.listed_count || col.listed_count || 0);
+          
           return {
             ...col,
-            floor_price: stats?.floor_price || 0,
-            total_volume: stats?.total_volume || 0,
-            volume_24h: stats?.volume_24h || 0,
-            listed_count: stats?.listed_count || col.listed_count || 0,
+            floor_price,
+            total_volume,
+            volume_24h: marketplaceStats?.volume_24h || 0,
+            listed_count,
           };
         });
 
