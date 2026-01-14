@@ -231,11 +231,12 @@ const CollectionProfile = () => {
 
   // Optimized hook: fetch ONLY listed NFTs when "Only Listed" filter is active
   // This avoids loading all 999 NFTs just to show 7 listed items
+  // Always enabled so data is ready when switching to "listed" mode
   const {
     data: listedNFTsOnly = [],
     isLoading: listedNFTsLoading,
   } = useListedNFTsOnly(
-    filterMode === "listed" ? collectionAddress : undefined,
+    collectionAddress,
     isLumioCollection
   );
 
@@ -352,7 +353,17 @@ const CollectionProfile = () => {
   const filteredNFTs = useMemo(() => {
     // ⚡ OPTIMIZATION: Use listedNFTsOnly when "Only Listed" filter is active
     // This fetches ONLY listed items from DB instead of loading all NFTs
-    if (filterMode === "listed" && listedNFTsOnly.length > 0) {
+    if (filterMode === "listed") {
+      console.log('🎯 Using listedNFTsOnly:', {
+        count: listedNFTsOnly.length,
+        isLoading: listedNFTsLoading,
+        sample: listedNFTsOnly[0]
+      });
+      
+      if (listedNFTsOnly.length === 0) {
+        return []; // Return empty array while loading or if no listings
+      }
+      
       let nfts = listedNFTsOnly.filter((nft) => {
         // Skip NFTs with empty/null images
         if (!nft.image_url || nft.image_url.trim() === '') return false;
@@ -633,14 +644,23 @@ const CollectionProfile = () => {
   }, [externalMarketplaceItems, lumioMarketplaceItems, marketplaceCollection, collectionAddress]);
 
   // Listed count - use marketplace_collections pre-computed value
+  // Or calculate from actual data depending on filter mode
   const validLumioListingsCount = lumioMarketplaceItems.filter(item => parseFloat(String(item.price)) > 0).length;
-  const listedCount = marketplaceCollection?.listed_count 
-    || (externalMarketplaceItems.filter(item => item.is_active).length + validLumioListingsCount)
-    || collectionNFTs.filter((nft) => nft.hasActiveListing).length;
+  const calculatedListedCount = filterMode === "listed" && listedNFTsOnly.length > 0
+    ? listedNFTsOnly.length
+    : (externalMarketplaceItems.filter(item => item.is_active).length + validLumioListingsCount)
+      || collectionNFTs.filter((nft) => nft.hasActiveListing).length;
+  
+  const listedCount = marketplaceCollection?.listed_count || calculatedListedCount;
 
   // Show shimmer only while we have NO data at all
   // Once we have ANY data (collection info OR nfts), show the page with progressive loading
-  const isLoading = marketplaceLoading && nftsLoading && collectionNFTs.length === 0;
+  // For "listed" mode, check listedNFTsLoading instead of nftsLoading
+  const isLoading = marketplaceLoading && 
+    (filterMode === "listed" 
+      ? listedNFTsLoading && listedNFTsOnly.length === 0
+      : nftsLoading && collectionNFTs.length === 0
+    );
 
   // Get holders count - use marketplace_collections (unified source of truth)
   const holdersCount = marketplaceCollection?.total_holders 

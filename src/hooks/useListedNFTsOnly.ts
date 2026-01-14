@@ -4,7 +4,7 @@ import { useLumioCollectionMarketplaceItems } from './useLumioMarketplaceItems';
 import { useExternalCollectionMarketplaceItems } from './useExternalMarketplaceItems';
 import { useMemo } from 'react';
 
-const DEBUG = import.meta.env.DEV && false;
+const DEBUG = import.meta.env.DEV && true;
 
 export interface ListedNFT {
   token_id: string | number;
@@ -32,14 +32,24 @@ export function useListedNFTsOnly(
   isLumioCollection: boolean = false
 ) {
   // Get Lumio marketplace listings
+  // Always query - let the data show if there are listings
   const { data: lumioListings = [], isLoading: lumioLoading } = useLumioCollectionMarketplaceItems(
-    isLumioCollection && collectionAddress ? collectionAddress : ''
+    collectionAddress || ''
   );
 
   // Get external marketplace listings
+  // Always query - let the data show if there are listings
   const { data: externalListings = [], isLoading: externalLoading } = useExternalCollectionMarketplaceItems(
-    !isLumioCollection && collectionAddress ? collectionAddress : undefined
+    collectionAddress
   );
+
+  DEBUG && console.log('📊 useListedNFTsOnly:', {
+    collectionAddress,
+    isLumioCollection,
+    lumioListings: lumioListings.length,
+    externalListings: externalListings.length,
+    loading: { lumioLoading, externalLoading }
+  });
 
   // Fetch NFT metadata for listed items from nft_metadata table
   const tokenIds = useMemo(() => {
