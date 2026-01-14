@@ -81,12 +81,25 @@ const ERC721_APPROVE_ABI = [
   },
 ] as const;
 
+// Safely convert string to BigInt - returns undefined if invalid
+function safeBigInt(value: string | null | undefined): bigint | undefined {
+  if (!value || value === 'null' || value === 'undefined') return undefined;
+  try {
+    return BigInt(value);
+  } catch {
+    return undefined;
+  }
+}
+
 export default function NFTProfile() {
   const { collectionAddress, tokenId } = useParams<{ collectionAddress: string; tokenId: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
   const publicClient = usePublicClient({ chainId: gravityChain.id });
   const { isConnected, address } = useWallet();
+  
+  // Pre-compute safe tokenId BigInt for use in hooks
+  const tokenIdBigInt = safeBigInt(tokenId);
   
   // Detect if collection is from Lumio factory or external
   const { isLumioCollection, isLoading: isCheckingCollection } = useIsLumioCollection(collectionAddress || '');
@@ -264,9 +277,9 @@ export default function NFTProfile() {
     address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
     abi: MARKETPLACE_ABI,
     functionName: 'getOffers',
-    args: collectionAddress && tokenId ? [collectionAddress as `0x${string}`, BigInt(tokenId)] : undefined,
+    args: collectionAddress && tokenIdBigInt !== undefined ? [collectionAddress as `0x${string}`, tokenIdBigInt] : undefined,
     query: {
-      enabled: !!collectionAddress && !!tokenId,
+      enabled: !!collectionAddress && tokenIdBigInt !== undefined,
     }
   });
 
@@ -310,7 +323,7 @@ export default function NFTProfile() {
   // Get listing/auction data
   const { listing, auction, isListed, isAuction } = useMarketplaceListing(
     collectionAddress as `0x${string}`,
-    tokenId ? BigInt(tokenId) : undefined,
+    tokenIdBigInt,
   );
 
   // Determine the actual owner (seller if listed, blockchain owner otherwise)

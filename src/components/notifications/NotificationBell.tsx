@@ -61,7 +61,8 @@ export function NotificationBell() {
       case 'offer_made':
       case 'offer_accepted':
         // Navigate to the NFT page
-        if (activity.collection_address && activity.token_id !== undefined) {
+        // Check for both undefined and null since token_id could be null in database
+        if (activity.collection_address && activity.token_id != null) {
           navigate(`/nft/${activity.collection_address}/${activity.token_id}`);
         } else if (activity.collection_id) {
           navigate(`/collection/${activity.collection_id}`);
@@ -70,7 +71,8 @@ export function NotificationBell() {
         
       default:
         // Fallback: try NFT page, then collection
-        if (activity.collection_address && activity.token_id !== undefined) {
+        // Check for both undefined and null since token_id could be null in database
+        if (activity.collection_address && activity.token_id != null) {
           navigate(`/nft/${activity.collection_address}/${activity.token_id}`);
         } else if (activity.collection_id) {
           navigate(`/collection/${activity.collection_id}`);

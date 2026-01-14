@@ -22,14 +22,21 @@ function formatAddress(address?: string): string {
   return `${address.slice(0, 6)}...${address.slice(-4)}`;
 }
 
-function formatExpiry(expiryTimestamp: bigint | number): string {
+function formatExpiry(expiryTimestamp: bigint | number | undefined): string {
+  if (!expiryTimestamp) return "—";
+  
   const expiryMs = typeof expiryTimestamp === 'bigint' 
     ? Number(expiryTimestamp) * 1000 
-    : expiryTimestamp * 1000;
+    : Number(expiryTimestamp) * 1000;
   
+  if (isNaN(expiryMs) || expiryMs <= 0) return "—";
   if (expiryMs < Date.now()) return "Expired";
   
-  return formatDistanceToNow(new Date(expiryMs), { addSuffix: false });
+  try {
+    return formatDistanceToNow(new Date(expiryMs), { addSuffix: false });
+  } catch (e) {
+    return "—";
+  }
 }
 
 export function NFTOrdersTab({
@@ -39,14 +46,24 @@ export function NFTOrdersTab({
   openMarketListId,
   isOwner,
 }: NFTOrdersTabProps) {
+  // Safely convert tokenId to BigInt - returns undefined if invalid
+  const tokenIdBigInt = (() => {
+    if (!tokenId || tokenId === 'null' || tokenId === 'undefined') return undefined;
+    try {
+      return BigInt(tokenId);
+    } catch {
+      return undefined;
+    }
+  })();
+
   // Fetch item offers from Main Marketplace
   const { data: itemOffers } = useReadContract({
     address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
     abi: MARKETPLACE_ABI,
     functionName: 'getOffers',
-    args: collectionAddress && tokenId ? [collectionAddress as `0x${string}`, BigInt(tokenId)] : undefined,
+    args: collectionAddress && tokenIdBigInt !== undefined ? [collectionAddress as `0x${string}`, tokenIdBigInt] : undefined,
     query: {
-      enabled: !!collectionAddress && !!tokenId,
+      enabled: !!collectionAddress && tokenIdBigInt !== undefined,
     }
   });
 
@@ -74,13 +91,15 @@ export function NFTOrdersTab({
     if (itemOffers && Array.isArray(itemOffers)) {
       (itemOffers as any[]).forEach((offer) => {
         if (!offer.active) return;
-        const expiryMs = Number(offer.expiry) * 1000;
+        const expiryValue = offer.expiry || 0;
+        const expiryMs = Number(expiryValue) * 1000;
+        if (isNaN(expiryMs) || expiryMs <= 0) return; // Skip invalid expiry
         orders.push({
           type: "Item Offer",
           price: Number(formatEther(offer.offerPrice)),
           quantity: 1,
           from: offer.buyer,
-          expiry: formatExpiry(offer.expiry),
+          expiry: formatExpiry(expiryValue),
           isExpired: expiryMs < Date.now(),
         });
       });
@@ -90,13 +109,16 @@ export function NFTOrdersTab({
     if (lumioCollectionOffers && Array.isArray(lumioCollectionOffers)) {
       lumioCollectionOffers.forEach((offer: any) => {
         if (!offer.active || offer.quantity === 0n) return;
-        const expiryMs = Number(offer.expiry) * 1000;
+        // Use expiryTime (the correct property name from useCollectionOffers)
+        const expiryValue = offer.expiryTime || offer.expiry || 0;
+        const expiryMs = Number(expiryValue) * 1000;
+        if (isNaN(expiryMs) || expiryMs <= 0) return; // Skip invalid expiry
         orders.push({
           type: "Collection Offer",
           price: Number(formatEther(offer.pricePerItem)),
           quantity: Number(offer.quantity),
-          from: offer.buyer,
-          expiry: formatExpiry(offer.expiry),
+          from: offer.offerer || offer.buyer,
+          expiry: formatExpiry(expiryValue),
           isExpired: expiryMs < Date.now(),
         });
       });
@@ -106,13 +128,16 @@ export function NFTOrdersTab({
     if (openMarketCollectionOffers && Array.isArray(openMarketCollectionOffers)) {
       openMarketCollectionOffers.forEach((offer: any) => {
         if (!offer.active) return;
-        const expiryMs = Number(offer.expiry) * 1000;
+        // Use expiresAt (the correct property name from useOpenMarketCollectionOffers)
+        const expiryValue = offer.expiresAt || offer.expiryTime || offer.expiry || 0;
+        const expiryMs = Number(expiryValue) * 1000;
+        if (isNaN(expiryMs) || expiryMs <= 0) return; // Skip invalid expiry
         orders.push({
           type: "Collection Offer",
           price: Number(formatEther(offer.offerPrice)),
           quantity: Number(offer.quantity || 1),
-          from: offer.buyer,
-          expiry: formatExpiry(offer.expiry),
+          from: offer.offeror || offer.buyer,
+          expiry: formatExpiry(expiryValue),
           isExpired: expiryMs < Date.now(),
         });
       });
