@@ -160,8 +160,8 @@ export function Navbar() {
                   <WalletSwitcher variant="outline" size="sm" />
                 </div>
                 {/* Mobile compact connect button */}
-                <div className="sm:hidden">
-                  <WalletSwitcher variant="outline" size="sm" className="px-2 text-xs" />
+                <div className="sm:hidden [&_button]:px-2 [&_button]:text-xs [&_button]:h-8">
+                  <WalletSwitcher variant="outline" size="sm" />
                 </div>
               </> : <DropdownMenu>
                 <DropdownMenuTrigger asChild>
