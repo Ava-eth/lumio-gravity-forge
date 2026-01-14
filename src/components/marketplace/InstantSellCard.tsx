@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { formatGAmount, useGTokenPrice } from '@/hooks/useGTokenPrice';
 import { MARKETPLACE_CONTRACT_ADDRESS, OPEN_MARKET_V2_CONFIG } from '@/config/contracts';
 import { gravityChain } from '@/config/wagmi';
+import { resolveUrl } from '@/lib/ipfs-resolver';
 
 interface UserNFT {
   tokenId: string;
@@ -317,7 +318,7 @@ export function InstantSellCard({
                       <div className="flex items-center gap-2">
                         {nft.image && (
                           <img 
-                            src={nft.image} 
+                            src={resolveUrl(nft.image, { size: 'thumb', format: 'webp' }) || nft.image} 
                             alt={nft.name} 
                             className="w-6 h-6 rounded object-cover"
                           />

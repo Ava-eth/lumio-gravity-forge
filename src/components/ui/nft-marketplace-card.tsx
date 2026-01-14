@@ -8,6 +8,7 @@ import type { Listing } from "@/hooks/useMarketplaceListings";
 import { BuyNFTDialog } from "@/components/marketplace/BuyNFTDialog";
 import { formatGAmount } from "@/hooks/useGTokenPrice";
 import { useState } from "react";
+import { resolveUrl } from "@/lib/ipfs-resolver";
 
 interface NFTMarketplaceCardProps {
   listing: Listing;
@@ -43,6 +44,12 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
 
   // Use collection image as fallback if NFT image is not available
   const displayImage = metadata?.image || collectionImage;
+  // Optimize image: use thumb size (150px) for grid cards with WebP format
+  const optimizedImage = displayImage ? resolveUrl(displayImage, { 
+    size: 'thumb',
+    format: 'webp',
+    quality: 85
+  }) : null;
   const displayTitle = metadata?.name || `NFT #${listing.tokenId}`;
   
   // Determine if this is an external listing
@@ -72,9 +79,9 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
     >
       {/* Image Container */}
       <div className="relative aspect-square overflow-hidden">
-        {displayImage ? (
+        {optimizedImage ? (
           <img
-            src={imageError ? '/placeholder.svg' : displayImage}
+            src={imageError ? '/placeholder.svg' : optimizedImage}
             alt={displayTitle}
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
             loading="lazy"
@@ -95,7 +102,7 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
         )}
 
         {/* Loading spinner overlay */}
-        {imageLoading && displayImage && !imageError && (
+        {imageLoading && optimizedImage && !imageError && (
           <div className="absolute inset-0 bg-card flex items-center justify-center z-10">
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
           </div>

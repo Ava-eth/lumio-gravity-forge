@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { useAllCollectionStats } from './useAllCollectionStats';
+import { useAllCollectionStatsDB } from './useAllCollectionStatsDB';
 import { useMemo } from 'react';
 
 interface SectionPrioritySetting {
@@ -175,7 +175,7 @@ export function useStatsCollectionsPriority() {
  */
 export function useNewCollections(allCollections?: any[], statsLoading?: boolean) {
   // Only fetch if not passed from parent (for backward compatibility)
-  const { data: fetchedCollections, isLoading: fetchLoading } = useAllCollectionStats();
+  const { data: fetchedCollections, isLoading: fetchLoading } = useAllCollectionStatsDB();
   const collections = allCollections ?? fetchedCollections;
   const isStatsLoading = statsLoading ?? fetchLoading;
   
@@ -217,7 +217,7 @@ export function useNewCollections(allCollections?: any[], statsLoading?: boolean
  */
 export function useHotCollections(allCollections?: any[], statsLoading?: boolean) {
   // Only fetch if not passed from parent (for backward compatibility)
-  const { data: fetchedCollections, isLoading: fetchLoading } = useAllCollectionStats();
+  const { data: fetchedCollections, isLoading: fetchLoading } = useAllCollectionStatsDB();
   const collections = allCollections ?? fetchedCollections;
   const isStatsLoading = statsLoading ?? fetchLoading;
   
@@ -257,7 +257,7 @@ export function useHotCollections(allCollections?: any[], statsLoading?: boolean
  */
 export function useHeroCollections(allCollections?: any[], statsLoading?: boolean) {
   // Only fetch if not passed from parent (for backward compatibility)
-  const { data: fetchedCollections, isLoading: fetchLoading } = useAllCollectionStats();
+  const { data: fetchedCollections, isLoading: fetchLoading } = useAllCollectionStatsDB();
   const collections = allCollections ?? fetchedCollections;
   const isStatsLoading = statsLoading ?? fetchLoading;
   
@@ -310,7 +310,7 @@ export function useHeroCollections(allCollections?: any[], statsLoading?: boolea
  */
 export function useStatsCollections(allCollections?: any[], statsLoading?: boolean) {
   // Only fetch if not passed from parent (for backward compatibility)
-  const { data: fetchedCollections, isLoading: fetchLoading, error } = useAllCollectionStats();
+  const { data: fetchedCollections, isLoading: fetchLoading, error } = useAllCollectionStatsDB();
   const collections = allCollections ?? fetchedCollections;
   const isStatsLoading = statsLoading ?? fetchLoading;
   
@@ -351,12 +351,20 @@ export function useStatsCollections(allCollections?: any[], statsLoading?: boole
 }
 
 /**
- * ⚡ OPTIMIZED: Combined hook for homepage - fetches useAllCollectionStats ONCE
+ * ⚡ OPTIMIZED: Combined hook for homepage - fetches useAllCollectionStatsDB ONCE
  * and passes data to child hooks to prevent duplicate heavy queries
+ * 
+ * CRITICAL: Uses database-only hook to avoid RPC spam (no blockchain calls!)
  */
 export function useHomepageCollections() {
-  // Single source of truth - only fetch once
-  const { data: allCollections, isLoading: statsLoading, error } = useAllCollectionStats();
+  // Single source of truth - only fetch once from DATABASE (no RPC calls)
+  const { data: allCollections, isLoading: statsLoading, error } = useAllCollectionStatsDB();
+  
+  console.log('🏠 useHomepageCollections:', {
+    allCollections: allCollections?.length,
+    statsLoading,
+    error: error?.message
+  });
   
   // Pass pre-fetched data to child hooks (prevents duplicate calls)
   const { heroCollections, isLoading: heroLoading } = useHeroCollections(allCollections, statsLoading);
@@ -449,7 +457,7 @@ export function useHomepagePrioritySettings() {
  * @deprecated Use section-specific hooks instead
  */
 export function useAllCollectionStatsWithPriority() {
-  const { data: collections, isLoading, error } = useAllCollectionStats();
+  const { data: collections, isLoading, error } = useAllCollectionStatsDB();
   const { priorityMap } = useHomepagePrioritySettings();
 
   const collectionsWithPriority = useMemo(() => {

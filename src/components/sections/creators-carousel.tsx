@@ -1,13 +1,14 @@
 import { useState, useEffect } from "react";
 import { TrendingUp } from "lucide-react";
-import { useAllCollectionStats } from "@/hooks/useAllCollectionStats";
+import { useAllCollectionStatsDB } from "@/hooks/useAllCollectionStatsDB";
 import { useNavigate } from "react-router-dom";
 import { FloorPriceChart } from "@/components/charts/FloorPriceChart";
 
 type Timeframe = '24h' | '3d' | '7d';
 
 export function CreatorsCarousel() {
-  const { data: collections, isLoading } = useAllCollectionStats();
+  // ⚡ OPTIMIZED: Use database-only hook to avoid RPC spam
+  const { data: collections, isLoading } = useAllCollectionStatsDB();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [timeframe] = useState<Timeframe>('24h');
   const navigate = useNavigate();

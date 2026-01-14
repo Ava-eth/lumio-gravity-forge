@@ -95,14 +95,25 @@ export function useRecentListings(limit = 20) {
       );
       DEBUG && console.log(`📦 Fetched metadata for ${allMetadata.length} external items`);
 
-      // Step 4: Fetch collection info
-      const { data: collections } = await supabase
-        .from('marketplace_collections')
-        .select('collection_address, collection_name, collection_image, is_verified')
-        .in('collection_address', uniqueAddresses);
+      // Step 4: Fetch collection info - batch into chunks of 50 to avoid URL length limits
+      const chunkSize = 50;
+      const chunks = [];
+      for (let i = 0; i < uniqueAddresses.length; i += chunkSize) {
+        chunks.push(uniqueAddresses.slice(i, i + chunkSize));
+      }
+
+      const collectionPromises = chunks.map(chunk =>
+        supabase
+          .from('marketplace_collections')
+          .select('collection_address, collection_name, collection_image, is_verified')
+          .in('collection_address', chunk)
+      );
+
+      const collectionResults = await Promise.all(collectionPromises);
+      const allCollections = collectionResults.flatMap(result => result.data || []);
 
       const collectionMap = new Map(
-        (collections || []).map(c => [c.collection_address.toLowerCase(), c])
+        allCollections.map(c => [c.collection_address.toLowerCase(), c])
       );
 
       // Step 5: Transform external items (join metadata manually)
