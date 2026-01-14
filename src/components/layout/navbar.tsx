@@ -121,7 +121,7 @@ export function Navbar() {
           </div>
 
           {/* Right Section: User Actions - Far right edge */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0 ml-auto">
             {/* Mobile/Tablet search - Shows for tablet and mobile */}
             <div className="lg:hidden">
               {isSearchExpanded ? <div className="absolute top-16 left-4 right-4 bg-background border border-border rounded-lg shadow-lg z-[60]">
