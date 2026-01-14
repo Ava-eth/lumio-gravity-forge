@@ -18,6 +18,7 @@ import { CollectionSidebar } from "@/components/collections/CollectionSidebar";
 import { SweepBar, SweepItem } from "@/components/collections/SweepBar";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
+import { proxyImageUrl } from "@/lib/ipfs-resolver";
 import { parseEther } from "viem";
 import {
   ArrowLeft,
@@ -78,8 +79,8 @@ const CollectionProfile = () => {
   const lumioMarketplace = useMarketplace();
   const openMarketplace = useOpenMarketplace();
   const [isSweeping, setIsSweeping] = useState(false);
-  // Default to "listed" mode like OpenSea - shows only listed items instantly
-  const [filterMode, setFilterMode] = useState<"all" | "listed" | "my">("listed");
+  // Default to "all" mode to show all NFTs on page load
+  const [filterMode, setFilterMode] = useState<"all" | "listed" | "my">("all");
   
   // PRIMARY SOURCE OF TRUTH: Get collection from unified marketplace_collections table
   // This table is pre-populated and updated by edge functions - NO blockchain calls needed
@@ -101,8 +102,7 @@ const CollectionProfile = () => {
     externalMarketplaceItems = [],
     lumioMarketplaceItems = [],
   } = useCollectionNFTsWithMarketplace(
-    // ⚡ OPTIMIZATION: Don't fetch all NFTs when only showing listed items
-    filterMode === "listed" ? undefined : collectionAddress,
+    collectionAddress, // Always fetch all NFTs
     // Pass isLumioCollection - defaults to external if collection not in database yet
     isLumioCollection
   );
@@ -224,7 +224,12 @@ const CollectionProfile = () => {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [activeTab, setActiveTab] = useState("items");
   const [copied, setCopied] = useState(false);
-  const [showSidebar, setShowSidebar] = useState(true);
+  
+  // Hide sidebar by default on mobile (< 1024px), show on desktop
+  const [showSidebar, setShowSidebar] = useState(
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
+  
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [selectedTraits, setSelectedTraits] = useState<Record<string, string[]>>({});
@@ -354,16 +359,6 @@ const CollectionProfile = () => {
     // ⚡ OPTIMIZATION: Use listedNFTsOnly when "Only Listed" filter is active
     // This fetches ONLY listed items from DB instead of loading all NFTs
     if (filterMode === "listed") {
-      console.log('🎯 Using listedNFTsOnly:', {
-        count: listedNFTsOnly.length,
-        isLoading: listedNFTsLoading,
-        sample: listedNFTsOnly[0]
-      });
-      
-      if (listedNFTsOnly.length === 0) {
-        return []; // Return empty array while loading or if no listings
-      }
-      
       let nfts = listedNFTsOnly.filter((nft) => {
         // Skip NFTs with empty/null images
         if (!nft.image_url || nft.image_url.trim() === '') return false;
@@ -426,8 +421,45 @@ const CollectionProfile = () => {
       });
     }
 
-    // Regular filtering for "all" and "my" modes
-    let nfts = collectionNFTs.filter((nft) => {
+    // ⚡ FOR "ALL" MODE: Start with listedNFTsOnly (with prices), then add unlisted collectionNFTs
+    // This ensures listed items ALWAYS show prices immediately, even before pagination loads them
+    
+    // Step 1: Convert listedNFTsOnly to unified format
+    const listedWithPrices = listedNFTsOnly.map(nft => ({
+      token_id: nft.token_id,
+      name: nft.name || `#${nft.token_id}`,
+      image_url: nft.image_url, // Will be proxied by NFT card component
+      collection_address: nft.collection_address,
+      owner_address: nft.owner_address,
+      attributes: nft.attributes || [],
+      hasActiveListing: true,
+      listingPrice: nft.listing_price,
+      price: nft.price,
+      seller: nft.seller_address,
+      seller_address: nft.seller_address,
+      externalListing: nft.externalListing,
+      list_id: nft.list_id,
+      marketplace_contract: nft.marketplace_contract,
+      isLumioListing: nft.isLumioListing,
+      description: '',
+    }));
+    
+    // Step 2: Get unlisted NFTs from collectionNFTs (exclude those already in listedWithPrices)
+    const listedTokenIds = new Set(listedWithPrices.map(nft => String(nft.token_id)));
+    const unlistedNFTs = collectionNFTs.filter(nft => 
+      !listedTokenIds.has(String(nft.token_id))
+    );
+    
+    // Step 3: Combine - listed items first, then unlisted
+    const allNFTs = [...listedWithPrices, ...unlistedNFTs];
+    
+    console.log('🎯 All NFTs Mode:', {
+      listedCount: listedWithPrices.length,
+      unlistedCount: unlistedNFTs.length,
+      totalCount: allNFTs.length
+    });
+    
+    let nfts = allNFTs.filter((nft) => {
       // Skip NFTs with empty/null images
       if (!nft.image_url || nft.image_url.trim() === '') return false;
       
@@ -497,16 +529,17 @@ const CollectionProfile = () => {
           return 0;
       }
     });
-  }, [collectionNFTs, listedNFTsOnly, filterMode, searchQuery, sortBy, address, minPrice, maxPrice, selectedTraits]);
+  }, [collectionNFTs, listedNFTsOnly, filterMode, searchQuery, sortBy, address, minPrice, maxPrice, selectedTraits, nftsLoading, listedNFTsLoading]);
 
   // Get listed items for sweep feature - include marketplace source info
   const listedItems: SweepItem[] = useMemo(() => {
-    // ⚡ Use listedNFTsOnly for sweep when "Only Listed" filter is active (already optimized)
-    if (filterMode === "listed" && listedNFTsOnly.length > 0) {
+    // ⚡ ALWAYS use listedNFTsOnly for sweep bar - it contains ALL listed NFTs with complete data
+    // This is the optimized hook that fetches ONLY listed items from the database
+    if (listedNFTsOnly.length > 0) {
       return listedNFTsOnly
         .map(nft => ({
           tokenId: String(nft.token_id),
-          price: typeof nft.price === 'string' ? parseFloat(nft.price) : Number(nft.price),
+          price: parseFloat(nft.listing_price),
           name: nft.name ?? undefined,
           image: nft.image_url ?? undefined,
           isLumioListing: nft.isLumioListing,
@@ -518,56 +551,8 @@ const CollectionProfile = () => {
         .sort((a, b) => a.price - b.price);
     }
 
-    // Regular flow: use enrichedCollectionNFTs (filteredNFTs is based on collectionNFTs type)
-    // Type guard to ensure we're working with EnrichedCollectionNFT
-    const enrichedNFTs = collectionNFTs; // This is already EnrichedCollectionNFT[]
-
-    // Create lookup maps for marketplace items to get list_id and marketplace_contract
-    const externalItemMap = new Map<string, { list_id: number | null; marketplace_contract?: string }>();
-    externalMarketplaceItems.forEach(item => {
-      const key = `${item.collection_address?.toLowerCase()}_${item.token_id}`;
-      if (item.is_active) {
-        externalItemMap.set(key, { 
-          list_id: item.list_id ?? null,
-          marketplace_contract: item.marketplace_contract ?? undefined
-        });
-      }
-    });
-    
-    const lumioItemMap = new Map<string, { token_id: number }>();
-    lumioMarketplaceItems.forEach(item => {
-      const key = `${item.contract_address?.toLowerCase()}_${item.token_id}`;
-      if (item.is_active) {
-        lumioItemMap.set(key, { token_id: Number(item.token_id) });
-      }
-    });
-    
-    return enrichedNFTs
-      .filter(nft => nft.hasActiveListing)
-      .map(nft => {
-        const key = `${nft.collection_address?.toLowerCase()}_${nft.token_id}`;
-        const externalItem = externalItemMap.get(key);
-        const lumioItem = lumioItemMap.get(key);
-        
-        // Determine if this is a Lumio listing or Open Market listing
-        // Lumio listings come from marketplace_items table (lumioMarketplaceItems)
-        // Open Market listings come from external_marketplace_items table (externalMarketplaceItems)
-        const isLumioListing = !!lumioItem || (nft.isListed && !nft.externalListing);
-        
-        return {
-          tokenId: String(nft.token_id),
-          price: nft.listingPrice ? parseFloat(nft.listingPrice) : (nft.price ? Number(nft.price) / 1e18 : 0),
-          name: nft.name ?? undefined,
-          image: nft.image_url ?? undefined,
-          isLumioListing,
-          listId: externalItem?.list_id ?? nft.externalListing?.list_id ?? null,
-          collectionAddress: nft.collection_address || collectionAddress,
-          marketplaceContract: externalItem?.marketplace_contract ?? undefined,
-        };
-      })
-      .filter(item => item.price > 0)
-      .sort((a, b) => a.price - b.price);
-  }, [collectionNFTs, listedNFTsOnly, filterMode, externalMarketplaceItems, lumioMarketplaceItems, collectionAddress]);
+    return [];
+  }, [listedNFTsOnly, collectionAddress]);
 
   // Client-side pagination for NFT grid - show 20 at a time from loaded NFTs
   // Cast to any to handle union type (EnrichedCollectionNFT | ListedNFT)
@@ -923,21 +908,22 @@ const CollectionProfile = () => {
             {/* Items Tab */}
             <TabsContent value="items" className="mt-0">
               {/* Filter Bar - Krown Style */}
-              <div className="flex items-center gap-3 mb-4">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-4">
                 {/* Filters Toggle Button */}
                 <Button
                   variant={showSidebar ? "default" : "outline"}
                   size="sm"
                   onClick={() => setShowSidebar(!showSidebar)}
-                  className="h-9"
+                  className="h-9 text-xs sm:text-sm"
                 >
-                  <Filter className="w-4 h-4 mr-1.5" />
-                  Filters
+                  <Filter className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-1.5" />
+                  <span className="hidden xs:inline">Filters</span>
+                  <span className="xs:hidden">Filter</span>
                 </Button>
 
                 {/* Sort Dropdown */}
                 <Select value={sortBy} onValueChange={setSortBy}>
-                  <SelectTrigger className="w-44 h-9">
+                  <SelectTrigger className="w-32 sm:w-44 h-9 text-xs sm:text-sm">
                     <SelectValue placeholder="Sort by" />
                   </SelectTrigger>
                   <SelectContent>
@@ -952,57 +938,82 @@ const CollectionProfile = () => {
                   <button
                     onClick={() => setViewMode("grid")}
                     className={cn(
-                      "h-9 w-9 flex items-center justify-center transition-colors",
+                      "h-8 w-8 sm:h-9 sm:w-9 flex items-center justify-center transition-colors",
                       viewMode === "grid"
                         ? "bg-foreground text-background"
                         : "hover:bg-muted/50 text-foreground"
                     )}
                   >
-                    <LayoutGrid className="w-4 h-4" />
+                    <LayoutGrid className="w-3 h-3 sm:w-4 sm:h-4" />
                   </button>
                   <button
                     onClick={() => setViewMode("list")}
                     className={cn(
-                      "h-9 w-9 flex items-center justify-center transition-colors",
+                      "h-8 w-8 sm:h-9 sm:w-9 flex items-center justify-center transition-colors",
                       viewMode === "list"
                         ? "bg-foreground text-background"
                         : "hover:bg-muted/50 text-foreground"
                     )}
                   >
-                    <List className="w-4 h-4" />
+                    <List className="w-3 h-3 sm:w-4 sm:h-4" />
                   </button>
                 </div>
 
                 {/* Refresh */}
-                <Button variant="outline" size="icon" onClick={handleRefresh} disabled={isRefreshing} className="h-9 w-9">
-                  <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
+                <Button variant="outline" size="icon" onClick={handleRefresh} disabled={isRefreshing} className="h-8 w-8 sm:h-9 sm:w-9">
+                  <RefreshCw className={`w-3 h-3 sm:w-4 sm:h-4 ${isRefreshing ? "animate-spin" : ""}`} />
                 </Button>
               </div>
 
               {/* Main Content with Sidebar - Krown Style */}
               <div className="flex gap-6">
-                {/* Left Sidebar - Filters (Sticky below header) */}
+                {/* Left Sidebar - Filters (Sticky below header on desktop, full-screen modal on mobile) */}
                 {showSidebar && (
-                  <div className="sticky top-[220px] self-start max-h-[calc(100vh-240px)] overflow-y-auto">
-                    <CollectionSidebar
-                      filterMode={filterMode}
-                      setFilterMode={setFilterMode}
-                      minPrice={minPrice}
-                      setMinPrice={setMinPrice}
-                      maxPrice={maxPrice}
-                      setMaxPrice={setMaxPrice}
-                      traits={allTraits}
-                      selectedTraits={selectedTraits}
-                      setSelectedTraits={setSelectedTraits}
-                      isConnected={isConnected}
+                  <>
+                    {/* Mobile overlay backdrop */}
+                    <div 
+                      className="fixed inset-0 bg-background/80 backdrop-blur-sm z-40 lg:hidden"
+                      onClick={() => setShowSidebar(false)}
                     />
-                  </div>
+                    
+                    {/* Sidebar */}
+                    <div className={cn(
+                      "lg:sticky lg:top-[220px] lg:self-start lg:max-h-[calc(100vh-240px)] lg:overflow-y-auto",
+                      "fixed inset-y-0 left-0 z-50 w-[280px] bg-background border-r lg:border-0 lg:w-auto",
+                      "overflow-y-auto lg:overflow-visible",
+                      "lg:relative lg:z-auto lg:inset-auto"
+                    )}>
+                      {/* Mobile close button */}
+                      <div className="lg:hidden flex items-center justify-between p-4 border-b">
+                        <h3 className="font-semibold text-lg">Filters</h3>
+                        <Button variant="ghost" size="icon" onClick={() => setShowSidebar(false)}>
+                          <span className="sr-only">Close</span>
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                          </svg>
+                        </Button>
+                      </div>
+                      
+                      <CollectionSidebar
+                        filterMode={filterMode}
+                        setFilterMode={setFilterMode}
+                        minPrice={minPrice}
+                        setMinPrice={setMinPrice}
+                        maxPrice={maxPrice}
+                        setMaxPrice={setMaxPrice}
+                        traits={allTraits}
+                        selectedTraits={selectedTraits}
+                        setSelectedTraits={setSelectedTraits}
+                        isConnected={isConnected}
+                      />
+                    </div>
+                  </>
                 )}
 
                 {/* NFT Grid Area */}
                 <div className="flex-1 min-w-0">
                   {/* Item Count */}
-                  <p className="text-sm text-muted-foreground mb-4">
+                  <p className="text-xs sm:text-sm text-muted-foreground mb-3 sm:mb-4">
                     {filteredNFTs.length} / {collectionNFTs.length} items
                   </p>
 
@@ -1021,7 +1032,7 @@ const CollectionProfile = () => {
                   ) : (
                 <>
                   <div className={viewMode === "grid" 
-                    ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-3" 
+                    ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2 sm:gap-3" 
                     : "flex flex-col gap-2"
                   }>
                     {/* Instant Sell Card - First item in grid */}
@@ -1062,7 +1073,7 @@ const CollectionProfile = () => {
                             metadata={{
                               name: nft.name || `NFT #${nft.token_id}`,
                               description: nft.description || "",
-                              image: nft.image_url || "",
+                              image: proxyImageUrl(nft.image_url || ""),
                               attributes: Array.isArray(nft.attributes) ? nft.attributes : [],
                             }}
                             externalListing={nft.externalListing ? {

@@ -44,10 +44,13 @@ export interface ResolverOptions {
 export function isCorsBlockedUrl(url: string): boolean {
   if (!url) return false;
   try {
-    const urlObj = new URL(url);
+    // Add https:// if URL doesn't have protocol
+    const urlWithProtocol = url.startsWith('http') ? url : `https://${url}`;
+    const urlObj = new URL(urlWithProtocol);
     return CORS_BLOCKED_DOMAINS.some(domain => urlObj.hostname === domain);
   } catch {
-    return false;
+    // Fallback: check if domain is in the URL string
+    return CORS_BLOCKED_DOMAINS.some(domain => url.includes(domain));
   }
 }
 
@@ -56,10 +59,14 @@ export function isCorsBlockedUrl(url: string): boolean {
  */
 export function proxyImageUrl(url: string): string {
   if (!url) return url;
-  if (isCorsBlockedUrl(url)) {
-    return `${IMAGE_PROXY_URL}${encodeURIComponent(url)}`;
+  
+  // Add https:// if URL doesn't have protocol
+  const urlWithProtocol = url.startsWith('http') ? url : `https://${url}`;
+  
+  if (isCorsBlockedUrl(urlWithProtocol)) {
+    return `${IMAGE_PROXY_URL}${encodeURIComponent(urlWithProtocol)}`;
   }
-  return url;
+  return urlWithProtocol;
 }
 
 /**

@@ -4,7 +4,7 @@ import { useLumioCollectionMarketplaceItems } from './useLumioMarketplaceItems';
 import { useExternalCollectionMarketplaceItems } from './useExternalMarketplaceItems';
 import { useMemo } from 'react';
 
-const DEBUG = import.meta.env.DEV && true;
+const DEBUG = import.meta.env.DEV && false;
 
 export interface ListedNFT {
   token_id: string | number;
@@ -14,12 +14,16 @@ export interface ListedNFT {
   owner_address: string | null;
   price: string | number;
   listing_price: string;
+  listingPrice?: string; // Add alias for compatibility
   is_active: boolean;
+  hasActiveListing?: boolean; // Add for NFTMarketplaceCard compatibility
   seller_address: string;
+  seller?: string; // Add alias
   list_id?: number | null;
   marketplace_contract?: string;
   isLumioListing: boolean;
   attributes?: any[];
+  externalListing?: any; // Add for external marketplace compatibility
 }
 
 /**
@@ -105,8 +109,11 @@ export function useListedNFTsOnly(
         owner_address: metadata.owner_address,
         price: listing.price,
         listing_price: String(listing.price),
+        listingPrice: String(listing.price), // Alias for compatibility
         is_active: listing.is_active,
+        hasActiveListing: listing.is_active, // For NFTMarketplaceCard
         seller_address: listing.seller_wallet_address,
+        seller: listing.seller_wallet_address, // Alias
         isLumioListing: true,
         attributes: metadata.attributes,
       });
@@ -125,12 +132,22 @@ export function useListedNFTsOnly(
         owner_address: metadata.owner_address,
         price: listing.price,
         listing_price: String(listing.price),
+        listingPrice: String(listing.price), // Alias for compatibility
         is_active: listing.is_active,
+        hasActiveListing: listing.is_active, // For NFTMarketplaceCard
         seller_address: listing.seller_address,
+        seller: listing.seller_address, // Alias
         list_id: listing.list_id ?? undefined,
         marketplace_contract: listing.marketplace_contract ?? undefined,
         isLumioListing: false,
         attributes: metadata.attributes,
+        externalListing: { // Add external listing object
+          list_id: listing.list_id,
+          seller_address: listing.seller_address,
+          price: listing.price,
+          marketplace_contract: listing.marketplace_contract,
+          is_active: listing.is_active,
+        },
       });
     });
 

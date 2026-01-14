@@ -181,10 +181,10 @@ export function InstantSellCard({
       <Card className={cn(
         "overflow-hidden border-2 border-dashed border-primary/30 bg-gradient-to-br from-primary/5 via-accent/5 to-background",
         "hover:border-primary/50 transition-all duration-300",
-        "h-full aspect-square",
+        "aspect-square",
         className
       )}>
-        <div className="h-full w-full flex flex-col items-center justify-center p-4">
+        <div className="w-full h-full flex flex-col items-center justify-center p-4">
           <Skeleton className="h-10 w-10 sm:h-12 sm:w-12 rounded-full mb-2" />
           <Skeleton className="h-5 w-20 mb-2" />
           <Skeleton className="h-6 w-16" />
@@ -198,10 +198,10 @@ export function InstantSellCard({
     return (
       <Card className={cn(
         "overflow-hidden border-2 border-dashed border-muted-foreground/20 bg-gradient-to-br from-muted/20 via-background to-background",
-        "h-full aspect-square",
+        "aspect-square",
         className
       )}>
-        <div className="h-full w-full flex flex-col items-center justify-center p-4 text-center">
+        <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center">
           <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-muted/50 flex items-center justify-center mb-2 flex-shrink-0">
             <Zap className="w-5 h-5 sm:w-6 sm:h-6 text-muted-foreground" />
           </div>
@@ -217,10 +217,10 @@ export function InstantSellCard({
       <Card className={cn(
         "overflow-hidden border-2 border-primary/40 bg-gradient-to-br from-primary/10 via-accent/5 to-background",
         "hover:border-primary/60 hover:shadow-lg hover:shadow-primary/10 transition-all duration-300 cursor-pointer group",
-        "h-full aspect-square",
+        "aspect-square",
         className
       )}>
-        <div className="h-full w-full flex flex-col items-center justify-center p-3 sm:p-4 text-center overflow-hidden">
+        <div className="w-full h-full flex flex-col items-center justify-center p-3 sm:p-4 text-center overflow-hidden">
           {/* Lightning Icon */}
           <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform flex-shrink-0">
             <Zap className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />

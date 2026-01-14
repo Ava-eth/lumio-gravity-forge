@@ -84,23 +84,25 @@ export function SweepBar({
 
   return (
     <div className="fixed bottom-12 left-0 right-0 z-50 bg-card/95 backdrop-blur-lg border-t border-border shadow-2xl">
-      <div className="px-4 sm:px-6 lg:px-8 py-3">
-        <div className="flex items-center gap-4">
+      <div className="px-2 sm:px-4 lg:px-8 py-2 sm:py-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-4">
           {/* Buy Floor Button */}
           {onBuyFloor && floorPrice && floorPrice > 0 && (
             <Button
               onClick={handleBuyFloor}
               disabled={isButtonDisabled}
               variant="outline"
-              className="border-primary/50 hover:bg-primary/10 px-4 h-10 font-semibold"
+              className="border-primary/50 hover:bg-primary/10 px-3 sm:px-4 h-9 sm:h-10 font-semibold text-xs sm:text-sm"
             >
               {isBuyingFloor ? (
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                <Loader2 className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2 animate-spin" />
               ) : (
-                <Zap className="w-4 h-4 mr-2 text-primary" />
+                <Zap className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2 text-primary" />
               )}
-              BUY FLOOR {floorPrice.toFixed(2)}
-              <img src={gravityLogo} alt="G" className="w-4 h-4 ml-1" />
+              <span className="hidden xs:inline">BUY FLOOR </span>
+              <span className="xs:hidden">FLOOR </span>
+              {floorPrice.toFixed(2)}
+              <img src={gravityLogo} alt="G" className="w-3 h-3 sm:w-4 sm:h-4 ml-1" />
             </Button>
           )}
 
@@ -108,24 +110,26 @@ export function SweepBar({
           <Button
             onClick={handleSweep}
             disabled={isButtonDisabled}
-            className="bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90 px-6 h-10 font-semibold"
+            className="bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90 px-3 sm:px-6 h-9 sm:h-10 font-semibold text-xs sm:text-sm"
           >
             {isSweeping ? (
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              <Loader2 className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2 animate-spin" />
             ) : (
-              <ShoppingCart className="w-4 h-4 mr-2" />
+              <ShoppingCart className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
             )}
-            BUY {currentCount} ITEMS FOR {totalPrice.toFixed(2)}
-            <img src={gravityLogo} alt="G" className="w-4 h-4 ml-1" />
+            <span className="hidden xs:inline">BUY {currentCount} ITEMS FOR </span>
+            <span className="xs:hidden">BUY {currentCount} FOR </span>
+            {totalPrice.toFixed(2)}
+            <img src={gravityLogo} alt="G" className="w-3 h-3 sm:w-4 sm:h-4 ml-1" />
           </Button>
 
           {/* Sweep Slider */}
-          <div className="flex-1 flex items-center gap-4 max-w-lg">
-            <span className="text-sm text-muted-foreground whitespace-nowrap">
-              ✨ Sweep
+          <div className="flex-1 flex items-center gap-2 sm:gap-4 max-w-full sm:max-w-lg">
+            <span className="text-xs sm:text-sm text-muted-foreground whitespace-nowrap">
+              ✨ <span className="hidden xs:inline">Sweep</span>
             </span>
-            <div className="flex-1 flex items-center gap-3">
-              <span className="text-sm font-medium text-foreground w-6 text-center">
+            <div className="flex-1 flex items-center gap-2 sm:gap-3">
+              <span className="text-xs sm:text-sm font-medium text-foreground w-4 sm:w-6 text-center">
                 {currentCount}
               </span>
               <Slider
