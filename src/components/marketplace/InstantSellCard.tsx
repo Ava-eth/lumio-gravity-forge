@@ -181,12 +181,18 @@ export function InstantSellCard({
       <Card className={cn(
         "overflow-hidden border-2 border-dashed border-primary/30 bg-gradient-to-br from-primary/5 via-accent/5 to-background",
         "hover:border-primary/50 transition-all duration-300",
-        "aspect-square",
         className
       )}>
-        <div className="w-full h-full flex flex-col items-center justify-center p-4">
-          <Skeleton className="h-10 w-10 sm:h-12 sm:w-12 rounded-full mb-2" />
-          <Skeleton className="h-5 w-20 mb-2" />
+        {/* Image Area - Square aspect */}
+        <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-primary/5 via-accent/5 to-background">
+          <div className="w-full h-full flex flex-col items-center justify-center">
+            <Skeleton className="h-12 w-12 rounded-full mb-2" />
+            <Skeleton className="h-5 w-20 mb-2" />
+          </div>
+        </div>
+        {/* Content Area - Same as NFT card */}
+        <div className="p-3 space-y-1">
+          <Skeleton className="h-4 w-24" />
           <Skeleton className="h-6 w-16" />
         </div>
       </Card>
@@ -198,15 +204,20 @@ export function InstantSellCard({
     return (
       <Card className={cn(
         "overflow-hidden border-2 border-dashed border-muted-foreground/20 bg-gradient-to-br from-muted/20 via-background to-background",
-        "aspect-square",
         className
       )}>
-        <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center">
-          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-muted/50 flex items-center justify-center mb-2 flex-shrink-0">
-            <Zap className="w-5 h-5 sm:w-6 sm:h-6 text-muted-foreground" />
+        {/* Image Area - Square aspect */}
+        <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-muted/10 via-background to-background">
+          <div className="w-full h-full flex flex-col items-center justify-center">
+            <div className="w-12 h-12 rounded-full bg-muted/50 flex items-center justify-center mb-2">
+              <Zap className="w-6 h-6 text-muted-foreground" />
+            </div>
+            <p className="text-sm font-medium text-muted-foreground">No Offers</p>
           </div>
-          <p className="text-xs sm:text-sm font-medium text-muted-foreground mb-1">No Offers</p>
-          <p className="text-[10px] sm:text-xs text-muted-foreground/70">No collection offers yet</p>
+        </div>
+        {/* Content Area - Same height as NFT card */}
+        <div className="p-3 space-y-1">
+          <p className="text-sm text-muted-foreground/70 text-center">No collection offers</p>
         </div>
       </Card>
     );
@@ -214,63 +225,64 @@ export function InstantSellCard({
 
   return (
     <>
-      <Card className={cn(
-        "overflow-hidden border-2 border-primary/40 bg-gradient-to-br from-primary/10 via-accent/5 to-background",
-        "hover:border-primary/60 hover:shadow-lg hover:shadow-primary/10 transition-all duration-300 cursor-pointer group",
-        "aspect-square",
-        className
-      )}>
-        <div className="w-full h-full flex flex-col items-center justify-center p-3 sm:p-4 text-center overflow-hidden">
-          {/* Lightning Icon */}
-          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform flex-shrink-0">
-            <Zap className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
-          </div>
-          
-          {/* Title */}
-          <h3 className="text-sm sm:text-base font-bold text-foreground mb-1 flex-shrink-0">Instant Sell</h3>
-          
-          {/* Best Offer Price */}
-          <div className="mb-2 flex-shrink-0">
-            <p className="text-base sm:text-xl font-bold text-primary">
-              {formatGAmount(bestOfferPrice, { showG: false })} <span className="text-xs sm:text-sm font-medium">G</span>
-            </p>
-            {bestOfferUSD > 0 && (
-              <p className="text-[10px] sm:text-xs text-muted-foreground">
-                ≈ ${bestOfferUSD.toFixed(2)} USD
+      <Card 
+        className={cn(
+          "overflow-hidden border-2 border-primary/40 bg-card",
+          "hover:border-primary/50 hover:shadow-lg hover:shadow-primary/10 transition-all duration-300 cursor-pointer group",
+          className
+        )}
+        onClick={() => isConnected && hasNFTsToSell && setIsDialogOpen(true)}
+      >
+        {/* Image Area - Square aspect, matches NFT card structure */}
+        <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-primary/10 via-accent/5 to-background">
+          <div className="w-full h-full flex flex-col items-center justify-center p-4">
+            {/* Lightning Icon */}
+            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+              <Zap className="w-6 h-6 text-primary" />
+            </div>
+            
+            {/* Title */}
+            <h3 className="text-base font-bold text-foreground mb-2">Instant Sell</h3>
+            
+            {/* Best Offer Price */}
+            <div className="text-center">
+              <p className="text-xl font-bold text-primary">
+                {formatGAmount(bestOfferPrice, { showG: false })} <span className="text-sm font-medium">G</span>
               </p>
+              {bestOfferUSD > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  ≈ ${bestOfferUSD.toFixed(2)} USD
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+        
+        {/* Content Area - Same structure as NFT card */}
+        <div className="p-3 space-y-1">
+          <h3 className="font-medium text-sm text-foreground truncate">Best Collection Offer</h3>
+          
+          {/* Action Area - matches NFT card height */}
+          <div className="relative min-h-[2.5rem] flex items-center">
+            {isConnected && hasNFTsToSell ? (
+              <Button
+                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm"
+                size="sm"
+              >
+                Sell Now
+              </Button>
+            ) : !isConnected ? (
+              <div className="text-sm text-muted-foreground flex items-center gap-1">
+                <Wallet className="w-4 h-4" />
+                Connect wallet
+              </div>
+            ) : (
+              <div className="text-sm text-muted-foreground flex items-center gap-1">
+                <AlertCircle className="w-4 h-4" />
+                No NFTs to sell
+              </div>
             )}
           </div>
-          
-          {/* Sell Now Button */}
-          {isConnected && hasNFTsToSell ? (
-            <Button
-              onClick={() => setIsDialogOpen(true)}
-              className="w-full max-w-[140px] bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs h-8 flex-shrink-0"
-              size="sm"
-            >
-              Sell Now
-            </Button>
-          ) : isConnected && !hasNFTsToSell ? (
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full max-w-[140px] text-xs h-7 flex-shrink-0"
-              disabled
-            >
-              <AlertCircle className="w-3 h-3 mr-1" />
-              No NFTs to Sell
-            </Button>
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full max-w-[140px] text-xs h-7 flex-shrink-0"
-              disabled
-            >
-              <Wallet className="w-3 h-3 mr-1" />
-              Connect Wallet
-            </Button>
-          )}
         </div>
       </Card>
 
