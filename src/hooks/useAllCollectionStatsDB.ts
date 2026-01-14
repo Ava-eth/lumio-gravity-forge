@@ -89,12 +89,14 @@ export function useAllCollectionStatsDB() {
           externalData.collections.map(c => [c.address.toLowerCase(), c])
         );
         
+        let enrichedCount = 0;
         transformed.forEach(col => {
           const external = externalMap.get(col.collection_address.toLowerCase());
           if (external) {
             // Only enrich if database value is 0 or missing
             if (!col.floor_price || col.floor_price === 0) {
               col.floor_price = external.floor_price || 0;
+              enrichedCount++;
             }
             if (!col.total_volume || col.total_volume === 0) {
               col.total_volume = external.total_volume || 0;
@@ -105,8 +107,98 @@ export function useAllCollectionStatsDB() {
           }
         });
         
-        console.log('✅ Data enrichment complete');
+        console.log(`✅ Data enrichment complete: ${enrichedCount} collections enriched`);
       }
+
+      // For Lumio Factory collections with 0 floor, fetch from marketplace listings
+      const lumioCollectionsWithoutFloor = transformed.filter(
+        col => col.collection_type === 'lumio_factory' && (!col.floor_price || col.floor_price === 0)
+      );
+
+      if (lumioCollectionsWithoutFloor.length > 0) {
+        console.log(`🏭 Fetching floor prices for ${lumioCollectionsWithoutFloor.length} Lumio collections...`);
+        
+        const addresses = lumioCollectionsWithoutFloor.map(c => c.collection_address.toLowerCase());
+        
+        // Fetch lowest price listing for each collection from marketplace_items
+        const { data: listings } = await supabase
+          .from('marketplace_items')
+          .select('collection_address, price')
+          .in('collection_address', addresses)
+          .eq('is_active', true)
+          .order('price', { ascending: true });
+
+        if (listings && listings.length > 0) {
+          // Group by collection and get minimum price
+          const floorPrices = new Map();
+          listings.forEach(listing => {
+            const addr = listing.collection_address.toLowerCase();
+            const currentFloor = floorPrices.get(addr);
+            const price = parseFloat(listing.price);
+            if (!currentFloor || price < currentFloor) {
+              floorPrices.set(addr, price);
+            }
+          });
+
+          // Update floor prices
+          let updatedCount = 0;
+          transformed.forEach(col => {
+            const floor = floorPrices.get(col.collection_address.toLowerCase());
+            if (floor && floor > 0) {
+              col.floor_price = floor;
+              updatedCount++;
+            }
+          });
+
+          console.log(`✅ Updated floor prices for ${updatedCount} Lumio collections from marketplace_items`);
+        }
+      }
+
+      // For external collections with 0 floor, fetch from external_marketplace_items
+      const externalCollectionsWithoutFloor = transformed.filter(
+        col => col.collection_type === 'external' && (!col.floor_price || col.floor_price === 0)
+      );
+
+      if (externalCollectionsWithoutFloor.length > 0) {
+        console.log(`🌍 Fetching floor prices for ${externalCollectionsWithoutFloor.length} external collections...`);
+        
+        const addresses = externalCollectionsWithoutFloor.map(c => c.collection_address.toLowerCase());
+        
+        // Fetch lowest price listing for each collection from external_marketplace_items
+        const { data: externalListings } = await supabase
+          .from('external_marketplace_items')
+          .select('collection_address, price')
+          .in('collection_address', addresses)
+          .eq('is_active', true)
+          .order('price', { ascending: true });
+
+        if (externalListings && externalListings.length > 0) {
+          // Group by collection and get minimum price
+          const floorPrices = new Map();
+          externalListings.forEach(listing => {
+            const addr = listing.collection_address.toLowerCase();
+            const currentFloor = floorPrices.get(addr);
+            const price = parseFloat(listing.price);
+            if (!currentFloor || price < currentFloor) {
+              floorPrices.set(addr, price);
+            }
+          });
+
+          // Update floor prices
+          let updatedCount = 0;
+          transformed.forEach(col => {
+            const floor = floorPrices.get(col.collection_address.toLowerCase());
+            if (floor && floor > 0) {
+              col.floor_price = floor;
+              updatedCount++;
+            }
+          });
+
+          console.log(`✅ Updated floor prices for ${updatedCount} external collections from external_marketplace_items`);
+        }
+      }
+
+      console.log('📊 Final data sample with floor prices:', transformed[0]);
 
       return transformed;
     },
