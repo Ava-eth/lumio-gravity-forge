@@ -11,6 +11,7 @@ export interface RecentListing {
   collection_name: string;
   price: number;
   is_verified: boolean;
+  is_hidden: boolean; // Explicitly hidden by admin
   listed_at: string;
 }
 
@@ -20,9 +21,9 @@ export interface RecentListing {
  */
 export function useRecentListings(limit = 20) {
   return useQuery({
-    queryKey: ['recent-listings', limit],
+    queryKey: ['recent-listings-v2', limit], // v2: filters by verified collections
     queryFn: async (): Promise<RecentListing[]> => {
-      DEBUG && console.log('⚡ Fetching recent listings sorted by time...');
+      DEBUG && console.log('⚡ Fetching recent listings (VERIFIED ONLY)...');
 
       // Step 1a: Fetch from external_marketplace_items (Open Market) - no FK join
       const { data: externalItems, error: externalError } = await supabase
@@ -105,7 +106,7 @@ export function useRecentListings(limit = 20) {
       const collectionPromises = chunks.map(chunk =>
         supabase
           .from('marketplace_collections')
-          .select('collection_address, collection_name, collection_image, is_verified')
+          .select('collection_address, collection_name, collection_image, is_verified, is_hidden')
           .in('collection_address', chunk)
       );
 
@@ -129,6 +130,7 @@ export function useRecentListings(limit = 20) {
           collection_name: collection?.collection_name || 'Unknown Collection',
           price: Number(item.price) || 0,
           is_verified: collection?.is_verified || false,
+          is_hidden: collection?.is_hidden || false,
           listed_at: item.created_at,
         };
       });
@@ -144,16 +146,24 @@ export function useRecentListings(limit = 20) {
           collection_name: collection?.collection_name || 'Unknown Collection',
           price: Number(item.lumio_marketplace_price) || 0,
           is_verified: collection?.is_verified || false,
+          is_hidden: collection?.is_hidden || false,
           listed_at: item.created_at,
         };
       });
 
       // Step 7: Combine and sort by listed_at (most recent first)
+      // IMPORTANT: Only HIDE items from EXPLICITLY HIDDEN collections (is_hidden === true)
+      // Collections with is_hidden=false or null/undefined are shown (not yet banned)
       const combined = [...externalListings, ...lumioListings]
         .filter(listing => listing.nft_image) // Only include items with images
+        .filter(listing => !listing.is_hidden) // Hide only explicitly hidden collections
         .sort((a, b) => new Date(b.listed_at).getTime() - new Date(a.listed_at).getTime())
         .slice(0, limit);
 
+      // Debug: Log filtered out hidden items
+      const hiddenCount = [...externalListings, ...lumioListings]
+        .filter(listing => listing.is_hidden).length;
+      DEBUG && console.log(`🚫 Filtered out ${hiddenCount} hidden collections`);
       DEBUG && console.log(`✅ Final combined listings: ${combined.length}`);
       return combined;
     },

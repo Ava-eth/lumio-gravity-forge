@@ -56,54 +56,136 @@ export interface MarketplaceAuctionFast extends MarketplaceListingFast {
  */
 export const useAllMarketplaceListingsFast = (limit = 100) => {
   return useQuery({
-    queryKey: ['marketplace-listings-fast', limit],
+    queryKey: ['marketplace-listings-fast-v2', limit], // v2: Added verification filtering
     queryFn: async () => {
-      DEBUG && console.log('⚡ Fast query: Fetching marketplace listings from database');
+      console.log('🔥 useAllMarketplaceListingsFast v2 - WITH VERIFICATION FILTERING');
+
+      // Get verified collection addresses for filtering (from both user_contracts and external_contracts)
+      const [userContractsResult, externalContractsResult] = await Promise.all([
+        supabase.from('user_contracts').select('contract_address').eq('is_verified', true),
+        supabase.from('external_contracts').select('contract_address').eq('is_verified', true)
+      ]);
+      
+      const verifiedAddresses = new Set([
+        ...(userContractsResult.data || []).map(c => c.contract_address?.toLowerCase()),
+        ...(externalContractsResult.data || []).map(c => c.contract_address?.toLowerCase())
+      ]);
+      
+      console.log(`✅ Verified addresses count: ${verifiedAddresses.size}`);
 
       // Step 1a: Get EXTERNAL marketplace items (Galxe, etc.)
-      const { data: externalItems, error: externalError } = await supabase
+      const { data: externalItemsRaw, error: externalError } = await supabase
         .from('external_marketplace_items')
         .select('id, collection_address, token_id, price, listing_type, listing_status, seller_address, buyer_address, marketplace_name, is_active, list_id, transaction_hash, block_number, created_at, updated_at')
         .eq('is_active', true)
         .eq('listing_type', 'fixed')
         .order('price', { ascending: true })
-        .limit(limit);
+        .limit(limit * 2);
+
+      // Filter external items to only verified collections
+      const externalItems = (externalItemsRaw || []).filter(
+        item => verifiedAddresses.has(item.collection_address?.toLowerCase())
+      ).slice(0, limit);
+      
+      console.log(`📦 External items: ${externalItemsRaw?.length} raw → ${externalItems.length} after filter`);
 
       if (externalError) {
-        DEBUG && console.error('❌ Error fetching external marketplace listings:', externalError);
+        console.error('❌ Error fetching external marketplace listings:', externalError);
         throw externalError;
       }
 
-      // Step 1b: Get LUMIO FACTORY marketplace items from enhanced view
-      // The view already joins nft_metadata, so we get all data in one query
+      // Step 1b: Get LUMIO FACTORY marketplace items (use same verifiedAddresses from above)
       const { data: lumioItemsRaw, error: lumioError } = await supabase
-        .from('nft_enriched_view' as any)
-        .select('lumio_marketplace_id, collection_address, token_id, lumio_marketplace_price, lumio_listing_type, lumio_seller_address, lumio_is_active, name, description, image_url, attributes, created_at, updated_at')
-        .eq('lumio_is_active', true)
-        .not('lumio_marketplace_id', 'is', null)
-        .order('lumio_marketplace_price', { ascending: true })
-        .limit(limit);
+        .from('marketplace_items')
+        .select(`
+          id, 
+          contract_address, 
+          token_id, 
+          price, 
+          listing_type, 
+          seller_wallet_address, 
+          is_active, 
+          transaction_hash, 
+          created_at, 
+          updated_at
+        `)
+        .eq('is_active', true)
+        .order('price', { ascending: true })
+        .limit(limit * 2); // Fetch more since we'll filter
 
-      // Convert to marketplace_items format
-      const lumioItems = (lumioItemsRaw as any[] || []).map((item: any) => ({
-        id: item.lumio_marketplace_id,
-        contract_address: item.collection_address, // Use collection_address from view
-        token_id: item.token_id,
-        price: item.lumio_marketplace_price,
-        listing_type: item.lumio_listing_type || 'fixed_price',
-        seller_wallet_address: item.lumio_seller_address, // Use lumio_seller_address from view
-        is_active: item.lumio_is_active,
-        transaction_hash: null,
-        created_at: item.created_at,
-        updated_at: item.updated_at,
-        // NFT metadata already in the view
-        nft_metadata: {
-          name: item.name,
-          description: item.description,
-          image_url: item.image_url,
-          attributes: item.attributes,
-        },
+      // Filter to only verified collections
+      const verifiedLumioItems = (lumioItemsRaw || []).filter(
+        (item: any) => verifiedAddresses.has(item.contract_address?.toLowerCase())
+      ).slice(0, limit);
+      
+      console.log(`📦 Lumio items: ${lumioItemsRaw?.length} raw → ${verifiedLumioItems.length} after filter`);
+      
+      // Log unverified items that were filtered out
+      const filteredOutItems = (lumioItemsRaw || []).filter(
+        (item: any) => !verifiedAddresses.has(item.contract_address?.toLowerCase())
+      );
+      if (filteredOutItems.length > 0) {
+        console.log(`🚫 Filtered out ${filteredOutItems.length} unverified items:`, 
+          filteredOutItems.map((i: any) => `${i.contract_address?.slice(0,10)}...#${i.token_id}`)
+        );
+      }
+
+      // Fetch NFT metadata separately for Lumio items
+      const lumioCollectionTokenPairs = verifiedLumioItems.map((item: any) => ({
+        collection: item.contract_address?.toLowerCase(),
+        tokenId: item.token_id?.toString(),
       }));
+
+      let lumioMetadata: any[] = [];
+      if (lumioCollectionTokenPairs.length > 0) {
+        const byCollection = new Map<string, string[]>();
+        lumioCollectionTokenPairs.forEach(({ collection, tokenId }) => {
+          if (collection && tokenId) {
+            if (!byCollection.has(collection)) byCollection.set(collection, []);
+            byCollection.get(collection)!.push(tokenId);
+          }
+        });
+
+        const metaPromises = Array.from(byCollection.entries()).map(async ([collection, tokenIds]) => {
+          const numericIds = tokenIds.map(t => parseInt(t, 10)).filter(n => !isNaN(n));
+          const { data } = await supabase
+            .from('nft_metadata')
+            .select('collection_address, token_id, name, description, image_url, attributes')
+            .eq('collection_address', collection)
+            .in('token_id', numericIds);
+          return data || [];
+        });
+        const results = await Promise.all(metaPromises);
+        lumioMetadata = results.flat();
+      }
+
+      // Create metadata lookup
+      const lumioMetaMap = new Map(
+        lumioMetadata.map(m => [`${m.collection_address.toLowerCase()}-${m.token_id}`, m])
+      );
+
+      // Convert to marketplace_items format with metadata
+      const lumioItems = verifiedLumioItems.map((item: any) => {
+        const meta = lumioMetaMap.get(`${item.contract_address?.toLowerCase()}-${item.token_id}`);
+        return {
+          id: item.id,
+          contract_address: item.contract_address,
+          token_id: item.token_id,
+          price: item.price,
+          listing_type: item.listing_type || 'fixed_price',
+          seller_wallet_address: item.seller_wallet_address,
+          is_active: item.is_active,
+          transaction_hash: item.transaction_hash,
+          created_at: item.created_at,
+          updated_at: item.updated_at,
+          nft_metadata: meta ? {
+            name: meta.name,
+            description: meta.description,
+            image_url: meta.image_url,
+            attributes: meta.attributes,
+          } : null,
+        };
+      });
 
       if (lumioError) {
         DEBUG && console.warn('⚠️ Error fetching Lumio factory listings, continuing without:', lumioError);
@@ -267,16 +349,27 @@ export const useAllMarketplaceListingsFast = (limit = 100) => {
  */
 export const useAllAuctionsFast = (limit = 50) => {
   return useQuery({
-    queryKey: ['marketplace-auctions-fast', limit],
+    queryKey: ['marketplace-auctions-fast-v2', limit], // v2: Added verification filtering
     queryFn: async () => {
       DEBUG && console.log('⚡ Fast query: Fetching marketplace auctions from database');
 
-      // Step 1a: Get EXTERNAL marketplace auction items
+      // Get verified collection addresses for filtering
+      const { data: verifiedCollections } = await supabase
+        .from('user_contracts')
+        .select('contract_address')
+        .eq('is_verified', true);
+      
+      const verifiedAddresses = new Set(
+        (verifiedCollections || []).map(c => c.contract_address?.toLowerCase())
+      );
+
+      // Step 1a: Get EXTERNAL marketplace auction items (filter by verified)
       const { data: externalItems, error: externalError } = await supabase
         .from('external_marketplace_items')
-        .select('id, collection_address, token_id, price, listing_type, listing_status, seller_address, buyer_address, marketplace_name, is_active, list_id, transaction_hash, block_number, created_at, updated_at')
+        .select('id, collection_address, token_id, price, listing_type, listing_status, seller_address, buyer_address, marketplace_name, is_active, list_id, transaction_hash, block_number, created_at, updated_at, collection_is_verified')
         .eq('is_active', true)
         .eq('listing_type', 'auction')
+        .neq('collection_is_verified', false)
         .order('created_at', { ascending: false })
         .limit(limit);
 
@@ -285,45 +378,98 @@ export const useAllAuctionsFast = (limit = 50) => {
         throw externalError;
       }
 
-      // Step 1b: Get LUMIO FACTORY auction items from enhanced view
+      // Step 1b: Get LUMIO FACTORY auction items
       const { data: lumioItemsRaw, error: lumioError } = await supabase
-        .from('nft_enriched_view' as any)
-        .select('lumio_marketplace_id, collection_address, token_id, lumio_marketplace_price, lumio_listing_type, lumio_seller_address, lumio_is_active, lumio_auction_end_time, lumio_highest_bid, lumio_highest_bidder, name, description, image_url, attributes, created_at, updated_at')
-        .eq('lumio_is_active', true)
-        .eq('lumio_listing_type', 'auction')
-        .not('lumio_marketplace_id', 'is', null)
+        .from('marketplace_items')
+        .select(`
+          id, 
+          contract_address, 
+          token_id, 
+          price, 
+          listing_type, 
+          seller_wallet_address, 
+          is_active, 
+          transaction_hash, 
+          created_at, 
+          updated_at,
+          start_price,
+          auction_end_time,
+          highest_bid,
+          highest_bidder_wallet
+        `)
+        .eq('is_active', true)
+        .eq('listing_type', 'auction')
         .order('created_at', { ascending: false })
-        .limit(limit);
+        .limit(limit * 2);
+
+      // Filter to only verified collections
+      const verifiedLumioAuctions = (lumioItemsRaw || []).filter(
+        (item: any) => verifiedAddresses.has(item.contract_address?.toLowerCase())
+      ).slice(0, limit);
+
+      // Fetch NFT metadata for Lumio auctions
+      const auctionTokenPairs = verifiedLumioAuctions.map((item: any) => ({
+        collection: item.contract_address?.toLowerCase(),
+        tokenId: item.token_id?.toString(),
+      }));
+
+      let auctionMetadata: any[] = [];
+      if (auctionTokenPairs.length > 0) {
+        const byCollection = new Map<string, string[]>();
+        auctionTokenPairs.forEach(({ collection, tokenId }) => {
+          if (collection && tokenId) {
+            if (!byCollection.has(collection)) byCollection.set(collection, []);
+            byCollection.get(collection)!.push(tokenId);
+          }
+        });
+
+        const metaPromises = Array.from(byCollection.entries()).map(async ([collection, tokenIds]) => {
+          const numericIds = tokenIds.map(t => parseInt(t, 10)).filter(n => !isNaN(n));
+          const { data } = await supabase
+            .from('nft_metadata')
+            .select('collection_address, token_id, name, description, image_url, attributes')
+            .eq('collection_address', collection)
+            .in('token_id', numericIds);
+          return data || [];
+        });
+        const results = await Promise.all(metaPromises);
+        auctionMetadata = results.flat();
+      }
+
+      const auctionMetaMap = new Map(
+        auctionMetadata.map(m => [`${m.collection_address.toLowerCase()}-${m.token_id}`, m])
+      );
 
       if (lumioError) {
         DEBUG && console.warn('⚠️ Error fetching Lumio factory auctions, continuing without:', lumioError);
       }
 
       // Convert to marketplace_items format with auction fields
-      const lumioItems = (lumioItemsRaw as any[] || []).map((item: any) => ({
-        id: item.lumio_marketplace_id,
-        contract_address: item.collection_address, // Use collection_address from view
-        token_id: item.token_id,
-        price: item.lumio_marketplace_price,
-        listing_type: item.lumio_listing_type,
-        seller_wallet_address: item.lumio_seller_address, // Use lumio_seller_address from view
-        is_active: item.lumio_is_active,
-        transaction_hash: null,
-        created_at: item.created_at,
-        updated_at: item.updated_at,
-        // Auction-specific fields from view
-        start_price: item.lumio_marketplace_price, // Use price as start_price
-        auction_end_time: item.lumio_auction_end_time || null,
-        highest_bid: item.lumio_highest_bid || null,
-        highest_bidder_wallet: item.lumio_highest_bidder || null,
-        // NFT metadata from view
-        nfts: {
-          name: item.name,
-          description: item.description,
-          image_url: item.image_url,
-          attributes: item.attributes,
-        },
-      }));
+      const lumioItems = verifiedLumioAuctions.map((item: any) => {
+        const meta = auctionMetaMap.get(`${item.contract_address?.toLowerCase()}-${item.token_id}`);
+        return {
+          id: item.id,
+          contract_address: item.contract_address,
+          token_id: item.token_id,
+          price: item.price,
+          listing_type: item.listing_type,
+          seller_wallet_address: item.seller_wallet_address,
+          is_active: item.is_active,
+          transaction_hash: item.transaction_hash,
+          created_at: item.created_at,
+          updated_at: item.updated_at,
+          start_price: item.start_price || item.price,
+          auction_end_time: item.auction_end_time || null,
+          highest_bid: item.highest_bid || null,
+          highest_bidder_wallet: item.highest_bidder_wallet || null,
+          nfts: meta ? {
+            name: meta.name,
+            description: meta.description,
+            image_url: meta.image_url,
+            attributes: meta.attributes,
+          } : null,
+        };
+      });
 
       DEBUG && console.log(`📦 Fetched ${externalItems?.length || 0} external auctions + ${lumioItems?.length || 0} Lumio factory auctions`);
 

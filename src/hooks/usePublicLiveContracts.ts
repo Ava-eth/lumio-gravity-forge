@@ -124,6 +124,10 @@ export function usePublicLiveContracts() {
           allContracts.push(lpc as any);
         }
       }
+
+      // ✨ Filter to only verified collections (frontend safety check)
+      // The database function also filters, but this ensures unverified don't slip through
+      const verifiedContracts = allContracts.filter(c => c.is_verified === true);
       
       // Create public client for blockchain reads
       const publicClient = createPublicClient({
@@ -133,7 +137,7 @@ export function usePublicLiveContracts() {
       
       // Fetch blockchain data and first NFT image for each contract
       const contractsWithData = await Promise.all(
-        allContracts.map(async (contract) => {
+        verifiedContracts.map(async (contract) => {
           // Read total minted from blockchain
           let totalMinted = contract.total_minted; // fallback to DB value
           try {

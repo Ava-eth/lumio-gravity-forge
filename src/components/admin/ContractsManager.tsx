@@ -135,19 +135,42 @@ export function ContractsManager() {
     }
   });
 
-  // Toggle verification
+  // Toggle verification - also syncs to marketplace items for filtering
   const toggleVerificationMutation = useMutation({
-    mutationFn: async ({ id, isVerified }: { id: string; isVerified: boolean }) => {
+    mutationFn: async ({ id, isVerified, contractAddress }: { id: string; isVerified: boolean; contractAddress: string }) => {
+      const newVerifiedStatus = !isVerified;
+      
+      // Step 1: Update external_contracts
       const { error } = await supabase
         .from('external_contracts')
-        .update({ is_verified: !isVerified })
+        .update({ is_verified: newVerifiedStatus })
         .eq('id', id);
       
       if (error) throw error;
+
+      // Step 2: Sync to external_marketplace_items for fast filtering
+      // This is also handled by database trigger, but calling manually for immediate effect
+      const { error: syncError } = await supabase.rpc('sync_collection_verification_status', {
+        p_collection_address: contractAddress.toLowerCase(),
+        p_is_verified: newVerifiedStatus
+      });
+
+      if (syncError) {
+        console.warn('Sync function call failed (may not exist yet):', syncError);
+        // Don't throw - the trigger should handle this anyway
+      }
+
+      return { newVerifiedStatus };
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['external-contracts-admin'] });
-      toast({ title: "Verification status updated" });
+      queryClient.invalidateQueries({ queryKey: ['marketplace-listings'] });
+      toast({ 
+        title: data.newVerifiedStatus ? "Collection Verified" : "Collection Unverified",
+        description: data.newVerifiedStatus 
+          ? "Collection is now visible in marketplace" 
+          : "Collection has been hidden from marketplace listings"
+      });
     }
   });
 
@@ -328,7 +351,8 @@ export function ContractsManager() {
                         size="sm"
                         onClick={() => toggleVerificationMutation.mutate({
                           id: contract.id,
-                          isVerified: contract.is_verified
+                          isVerified: contract.is_verified,
+                          contractAddress: contract.contract_address
                         })}
                       >
                         {contract.is_verified ? 'Unverify' : 'Verify'}

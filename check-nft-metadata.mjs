@@ -1,8 +1,20 @@
 import { createClient } from '@supabase/supabase-js';
+import { readFileSync } from 'fs';
+
+// Load environment variables from .env file
+const envContent = readFileSync('.env', 'utf8');
+const envVars = Object.fromEntries(
+  envContent.split('\n')
+    .filter(line => line && !line.startsWith('#'))
+    .map(line => {
+      const [key, ...valueParts] = line.split('=');
+      return [key, valueParts.join('=').replace(/^"|"$/g, '')];
+    })
+);
 
 const supabase = createClient(
-  'https://yfnxxowydxardbdablor.supabase.co',
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlmbnh4b3d5ZHhhcmRiZGFibG9yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzQzNjg0NTksImV4cCI6MjA0OTk0NDQ1OX0.LaKY3sQRpVtm3zCphlMXSVVIFW3LMQf5fhm5KBq5oK0'
+  envVars.VITE_SUPABASE_URL,
+  envVars.VITE_SUPABASE_PUBLISHABLE_KEY
 );
 
 const collectionAddress = '0xe433592c7fbb3d995dfbbcb6bc2ff0b73c76f7de';

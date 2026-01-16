@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { CheckCircle, XCircle, Clock, Loader2, Network } from 'lucide-react';
+import { CheckCircle, XCircle, Clock, Loader2, Network, EyeOff, Eye } from 'lucide-react';
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { gravityChain } from '@/config/wagmi';
@@ -27,6 +27,7 @@ interface VerificationRequest {
   requested_at: string;
   reviewed_at: string | null;
   reviewed_by_wallet: string | null;
+  is_hidden?: boolean; // From marketplace_collections join
 }
 
 export default function CollectionVerificationManager() {
@@ -52,6 +53,23 @@ export default function CollectionVerificationManager() {
         .order('requested_at', { ascending: false });
 
       if (error) throw error;
+      
+      // Fetch is_hidden status from marketplace_collections
+      const addresses = data?.map(r => r.contract_address.toLowerCase()) || [];
+      if (addresses.length > 0) {
+        const { data: mcData } = await supabase
+          .from('marketplace_collections')
+          .select('collection_address, is_hidden')
+          .in('collection_address', addresses);
+        
+        const hiddenMap = new Map(mcData?.map(m => [m.collection_address, m.is_hidden]) || []);
+        
+        return data.map(r => ({
+          ...r,
+          is_hidden: hiddenMap.get(r.contract_address.toLowerCase()) || false
+        })) as VerificationRequest[];
+      }
+      
       return data as VerificationRequest[];
     }
   });
@@ -136,6 +154,117 @@ export default function CollectionVerificationManager() {
       });
     }
   });
+
+  // Unverify collection mutation - removes verified badge only
+  const unverifyMutation = useMutation({
+    mutationFn: async ({ contractAddress }: { contractAddress: string }) => {
+      console.log('🔄 [unverifyMutation] Unverifying collection:', contractAddress);
+      
+      // Step 1: Update user_contracts to set is_verified = false
+      const { error: contractError } = await supabase
+        .from('user_contracts')
+        .update({ is_verified: false })
+        .eq('contract_address', contractAddress.toLowerCase());
+
+      if (contractError) {
+        console.error('Failed to update user_contracts:', contractError);
+        throw contractError;
+      }
+
+      // Step 2: Update marketplace_collections is_verified only (NOT is_hidden)
+      const { error: mcError } = await supabase
+        .from('marketplace_collections')
+        .update({ is_verified: false })
+        .eq('collection_address', contractAddress.toLowerCase());
+
+      if (mcError) {
+        console.warn('Failed to update marketplace_collections:', mcError);
+      }
+
+      // Step 3: Call the sync function to update marketplace items (denormalized field)
+      const { error: syncError } = await supabase.rpc('sync_collection_verification_status', {
+        p_collection_address: contractAddress.toLowerCase(),
+        p_is_verified: false
+      });
+
+      if (syncError) {
+        console.warn('Sync function call failed (may not exist yet):', syncError);
+      }
+
+      return { success: true };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['verification-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['marketplace-listings'] });
+      refetch();
+      toast({
+        title: "Collection Unverified",
+        description: "Verified badge has been removed from the collection",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Unverify Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  // Hide/Unhide collection mutation - controls marketplace visibility
+  const hideMutation = useMutation({
+    mutationFn: async ({ contractAddress, hide }: { contractAddress: string; hide: boolean }) => {
+      console.log(`🔄 [hideMutation] ${hide ? 'Hiding' : 'Unhiding'} collection:`, contractAddress);
+      
+      const { error } = await supabase
+        .from('marketplace_collections')
+        .update({ is_hidden: hide })
+        .eq('collection_address', contractAddress.toLowerCase());
+
+      if (error) {
+        console.error('Failed to update is_hidden:', error);
+        throw error;
+      }
+
+      return { success: true, hide };
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['verification-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['marketplace-listings'] });
+      queryClient.invalidateQueries({ queryKey: ['recent-listings-v2'] });
+      refetch();
+      toast({
+        title: data.hide ? "Collection Hidden" : "Collection Visible",
+        description: data.hide 
+          ? "Collection listings are now hidden from marketplace" 
+          : "Collection listings are now visible on marketplace",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Update Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const handleUnverify = async (request: VerificationRequest) => {
+    if (!confirm(`Are you sure you want to unverify "${request.contract_name}"?\n\nThis will:\n- Remove the verified badge\n- Listings will still be visible on marketplace`)) {
+      return;
+    }
+
+    unverifyMutation.mutate({ contractAddress: request.contract_address });
+  };
+
+  const handleHide = async (request: VerificationRequest, hide: boolean) => {
+    const action = hide ? 'hide' : 'unhide';
+    if (!confirm(`Are you sure you want to ${action} "${request.contract_name}"?\n\n${hide ? 'This will hide all NFT listings from marketplace.' : 'This will make NFT listings visible on marketplace again.'}`)) {
+      return;
+    }
+
+    hideMutation.mutate({ contractAddress: request.contract_address, hide });
+  };
 
   const handleApprove = async (request: VerificationRequest) => {
     try {
@@ -349,10 +478,18 @@ export default function CollectionVerificationManager() {
                 </TableHeader>
                 <TableBody>
                   {requests.map((request) => (
-                    <TableRow key={request.id}>
+                    <TableRow key={request.id} className={request.is_hidden ? 'opacity-60 bg-muted/30' : ''}>
                       <TableCell>
                         <div>
-                          <div className="font-medium">{request.contract_name}</div>
+                          <div className="font-medium flex items-center gap-2">
+                            {request.contract_name}
+                            {request.is_hidden && (
+                              <Badge variant="destructive" className="text-xs">
+                                <EyeOff className="w-3 h-3 mr-1" />
+                                Hidden
+                              </Badge>
+                            )}
+                          </div>
                           <div className="text-sm text-muted-foreground">{request.contract_symbol}</div>
                         </div>
                       </TableCell>
@@ -416,6 +553,56 @@ export default function CollectionVerificationManager() {
                           >
                             <XCircle className="w-4 h-4" />
                           </Button>
+                        )}
+                        {request.status === 'verified' && (
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleUnverify(request)}
+                              disabled={unverifyMutation.isPending}
+                              title="Remove verified badge"
+                            >
+                              {unverifyMutation.isPending ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                              ) : (
+                                <>
+                                  <XCircle className="w-4 h-4 mr-1" />
+                                  Unverify
+                                </>
+                              )}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant={request.is_hidden ? "default" : "destructive"}
+                              onClick={() => handleHide(request, !request.is_hidden)}
+                              disabled={hideMutation.isPending}
+                              title={request.is_hidden ? "Show collection on marketplace" : "Hide collection from marketplace"}
+                            >
+                              {hideMutation.isPending ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                              ) : request.is_hidden ? (
+                                <>
+                                  <Eye className="w-4 h-4 mr-1" />
+                                  Unhide
+                                </>
+                              ) : (
+                                <>
+                                  <EyeOff className="w-4 h-4 mr-1" />
+                                  Hide
+                                </>
+                              )}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleDeleteRequest(request.id)}
+                              className="text-muted-foreground hover:text-destructive"
+                              title="Delete this request"
+                            >
+                              <XCircle className="w-4 h-4" />
+                            </Button>
+                          </div>
                         )}
                       </TableCell>
                     </TableRow>
