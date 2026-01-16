@@ -63,6 +63,7 @@ import { FollowersModal } from "@/components/profile/FollowersModal";
 import { useFollow } from "@/hooks/useFollow";
 import { useUserNFTsEnrichedFast } from "@/hooks/useUserNFTsEnrichedFast";
 import { useSyncUserNFTs } from "@/hooks/useSyncUserNFTs";
+import { useRabbySyncedNFTs, useNeedsSyncCheck } from "@/hooks/useRabbySyncedNFTs";
 import { useUserContracts } from "@/hooks/useUserContracts";
 import { useUserMarketplaceListings } from "@/hooks/useUserMarketplaceListings";
 import { useMarketplace } from "@/hooks/useMarketplace";
@@ -266,6 +267,19 @@ export default function Profile() {
   // Manual sync hook for blockchain → database sync
   const { syncNFTs, isSyncing: isSyncingNFTs, progress: syncProgress } = useSyncUserNFTs(targetAddress);
 
+  // 🚀 Rabby API Sync - fetches NFTs for new users and syncs to database
+  // Automatically triggers when user has no NFTs in database or data is stale
+  // Runs silently in background - users just see their NFTs appear
+  const { data: needsSyncData } = useNeedsSyncCheck(targetAddress);
+  const {
+    nfts: rabbySyncedNFTs,
+    isLoading: isRabbySyncing,
+    forceSync: forceRabbySync,
+  } = useRabbySyncedNFTs(targetAddress, {
+    enabled: activeTab === 'nfts' && (needsSyncData?.needsSync || enrichedNFTsFast.length === 0),
+    autoSync: true,
+  });
+
   // LAZY LOAD: Only fetch listings when "listed" or "offers" tab is active
   const {
     listings: userListings,
@@ -293,7 +307,7 @@ export default function Profile() {
     activeTab === 'nfts' && indexerNFTs.length === 0 ? targetAddress : undefined
   );
 
-  // Merge Lumio NFTs with Gravity NFTs, filtering out listed ones and deduping
+  // Merge Lumio NFTs with Rabby NFTs, Gravity NFTs, filtering out listed ones and deduping
   const walletNFTs = useMemo(() => {
     const seenKeys = new Set<string>();
     const merged: any[] = [];
@@ -311,6 +325,38 @@ export default function Profile() {
           ...nft,
           source: 'lumio',
         });
+      }
+    }
+
+    // 🚀 Add Rabby-synced NFTs (fills gaps for new users)
+    for (const nft of rabbySyncedNFTs) {
+      // Skip NFTs with empty/null images
+      if (!nft.image_url || nft.image_url.trim() === '') continue;
+      
+      const key = `${nft.collection_address?.toLowerCase()}-${nft.token_id}`;
+      if (!seenKeys.has(key)) {
+        // Check if this NFT is listed
+        const isListed = userListings.some(
+          (listing) =>
+            listing.collection?.toLowerCase() === nft.collection_address?.toLowerCase() &&
+            listing.tokenId?.toString() === nft.token_id?.toString() &&
+            listing.active
+        );
+        
+        if (!isListed) {
+          seenKeys.add(key);
+          merged.push({
+            id: `${nft.collection_address}-${nft.token_id}`,
+            name: nft.name || `#${nft.token_id}`,
+            description: nft.description,
+            image_url: nft.image_url,
+            token_id: nft.token_id,
+            contract_address: nft.collection_address,
+            collection_name: nft.collection_name,
+            attributes: nft.attributes,
+            source: nft.source || 'rabby',
+          });
+        }
       }
     }
 
@@ -385,7 +431,7 @@ export default function Profile() {
     }
 
     return merged;
-  }, [lumioNFTs, indexerNFTs, gravityNFTs, userListings]);
+  }, [lumioNFTs, rabbySyncedNFTs, indexerNFTs, gravityNFTs, userListings]);
 
   // Filter and sort NFTs based on search and sort options
   const filteredAndSortedNFTs = useMemo(() => {
@@ -1047,36 +1093,36 @@ export default function Profile() {
                           refetchIndexer();
                           refetchGravity();
                         }}
-                        disabled={isRefreshingWalletNFTs || isLoadingEnrichedFast || isSyncingNFTs || indexerLoading || gravityLoading}
+                        disabled={isRefreshingWalletNFTs || isLoadingEnrichedFast || isSyncingNFTs || isRabbySyncing || indexerLoading || gravityLoading}
                         size="sm"
                         variant="outline"
                         className="flex-1 sm:flex-initial"
                       >
-                        {isRefreshingWalletNFTs || indexerLoading || gravityLoading
+                        {isRefreshingWalletNFTs || indexerLoading || gravityLoading || isRabbySyncing
                           ? "Refreshing..."
                           : isLoadingEnrichedFast
                             ? "Loading..."
                             : "Refresh"}
                       </Button>
                       <Button
-                        onClick={syncNFTs}
-                        disabled={isSyncingNFTs || isLoadingEnrichedFast}
+                        onClick={() => forceRabbySync()}
+                        disabled={isSyncingNFTs || isLoadingEnrichedFast || isRabbySyncing}
                         size="sm"
                         variant="default"
                         className="flex-1 sm:flex-initial"
                       >
-                        {isSyncingNFTs
+                        {isRabbySyncing || isSyncingNFTs
                           ? "Syncing..."
                           : "Sync"}
                       </Button>
                     </div>
                   )}
                 </div>
-                {(isLoadingEnrichedFast && (indexerLoading || gravityLoading)) ? (
+                {(isLoadingEnrichedFast || isRabbySyncing) && walletNFTs.length === 0 ? (
                   <div className="text-center py-12 sm:py-16">
                     <div className="animate-spin rounded-full h-6 w-6 sm:h-8 sm:w-8 border-b-2 border-primary mx-auto mb-3 sm:mb-4"></div>
                     <p className="text-sm sm:text-base text-muted-foreground">
-                      Loading NFTs from database and explorer...
+                      Loading your NFTs...
                     </p>
                   </div>
                 ) : filteredAndSortedNFTs.length > 0 ? (
