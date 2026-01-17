@@ -1,8 +1,8 @@
 import { useReadContract, useWriteContract, useWaitForTransactionReceipt, useAccount, useConfig } from 'wagmi';
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { parseEther, formatEther, decodeEventLog } from 'viem';
 import { getPublicClient } from 'wagmi/actions';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { OPEN_MARKET_V2_CONFIG } from '@/config/contracts';
 import { gravityChain } from '@/config/wagmi';
@@ -93,7 +93,7 @@ export function useOpenMarketCollectionOffers(
     },
   });
 
-  // Read next collection offer ID (for assigning IDs to new offers)
+  // Read next collection offer ID (for iterating through all offers)
   const { data: nextOfferId } = useReadContract({
     address: OPEN_MARKET_V2_CONFIG.address as `0x${string}`,
     abi: OPEN_MARKET_V2_CONFIG.abi,
@@ -101,31 +101,72 @@ export function useOpenMarketCollectionOffers(
     chainId: gravityChain.id,
     query: {
       enabled: !!collectionAddress,
+      refetchInterval: 30000,
     },
   });
 
-  // Process raw offers into typed format
-  // Note: getCollectionOffers already filters for active & non-expired in the contract
-  const offers: OpenMarketCollectionOffer[] = ((rawOffers as readonly RawCollectionOffer[]) || [])
-    .map((offer, index) => ({
-      offerId: index, // The contract returns filtered offers, we need to track actual IDs separately
-      collection: offer.collection,
-      offeror: offer.offeror,
-      offerPrice: offer.offerPrice,
-      payToken: offer.payToken,
-      quantity: offer.quantity,
-      expiresAt: offer.expiresAt,
-      active: offer.active,
-    }))
-    .filter(offer => 
-      offer.active && 
-      Number(offer.expiresAt) * 1000 > Date.now() && 
-      Number(offer.quantity) > 0
-    )
-    .sort((a, b) => Number(b.offerPrice - a.offerPrice)); // Sort by price descending (best first)
+  // Fetch offers with actual IDs by iterating through getCollectionOfferById
+  // This is necessary because getCollectionOffers() doesn't return the offer IDs
+  const { data: offersWithIds, isLoading: isLoadingOfferIds } = useQuery({
+    queryKey: ['openMarketCollectionOffers', collectionAddress, nextOfferId?.toString()],
+    queryFn: async () => {
+      if (!collectionAddress || !nextOfferId || nextOfferId === 0n) return [];
+      
+      const publicClient = getPublicClient(config, { chainId: gravityChain.id });
+      if (!publicClient) return [];
+
+      const normalizedCollection = collectionAddress.toLowerCase();
+      const offers: OpenMarketCollectionOffer[] = [];
+      
+      // Iterate through all offer IDs from 1 to nextOfferId-1
+      for (let i = 1; i < Number(nextOfferId); i++) {
+        try {
+          const offer = await publicClient.readContract({
+            address: OPEN_MARKET_V2_CONFIG.address as `0x${string}`,
+            abi: OPEN_MARKET_V2_CONFIG.abi,
+            functionName: 'getCollectionOfferById',
+            args: [BigInt(i)],
+          }) as RawCollectionOffer;
+          
+          // Only include offers for this collection that are active and not expired
+          if (
+            offer.collection.toLowerCase() === normalizedCollection &&
+            offer.active &&
+            Number(offer.expiresAt) * 1000 > Date.now() &&
+            Number(offer.quantity) > 0
+          ) {
+            offers.push({
+              offerId: i, // Use the ACTUAL contract offer ID
+              collection: offer.collection,
+              offeror: offer.offeror,
+              offerPrice: offer.offerPrice,
+              payToken: offer.payToken,
+              quantity: offer.quantity,
+              expiresAt: offer.expiresAt,
+              active: offer.active,
+            });
+          }
+        } catch (e) {
+          DEBUG && console.log('Error fetching offer', i, e);
+        }
+      }
+      
+      // Sort by price descending (best first)
+      return offers.sort((a, b) => Number(b.offerPrice - a.offerPrice));
+    },
+    enabled: !!collectionAddress && !!nextOfferId && nextOfferId > 0n,
+    refetchInterval: 30000,
+    staleTime: 10000,
+  });
+
+  // Use the offers with actual IDs
+  const offers = useMemo(() => offersWithIds || [], [offersWithIds]);
 
   // Best offer is the highest priced active offer
   const bestOffer = offers.length > 0 ? offers[0] : null;
+
+  // Combined loading state
+  const isLoading = isLoadingOffers || isLoadingOfferIds;
 
   /**
    * Make a collection-wide offer
@@ -252,6 +293,7 @@ export function useOpenMarketCollectionOffers(
 
       // Invalidate queries
       queryClient.invalidateQueries({ queryKey: ['collectionOffers', collectionAddress.toLowerCase()] });
+      queryClient.invalidateQueries({ queryKey: ['openMarketCollectionOffers', collectionAddress] });
       setTimeout(() => refetch(), 2000);
 
       return hash;
@@ -359,6 +401,7 @@ export function useOpenMarketCollectionOffers(
       });
 
       queryClient.invalidateQueries({ queryKey: ['collectionOffers', collectionAddress.toLowerCase()] });
+      queryClient.invalidateQueries({ queryKey: ['openMarketCollectionOffers', collectionAddress] });
       queryClient.invalidateQueries({ queryKey: ['walletNFTs'] });
       setTimeout(() => refetch(), 2000);
 
@@ -437,6 +480,7 @@ export function useOpenMarketCollectionOffers(
 
       if (collectionAddress) {
         queryClient.invalidateQueries({ queryKey: ['collectionOffers', collectionAddress.toLowerCase()] });
+        queryClient.invalidateQueries({ queryKey: ['openMarketCollectionOffers', collectionAddress] });
       }
       setTimeout(() => refetch(), 2000);
 
@@ -452,11 +496,17 @@ export function useOpenMarketCollectionOffers(
     }
   }, [address, collectionAddress, writeContractAsync, config, toast, queryClient, refetch]);
 
+  // Combined refetch function
+  const refetchAll = useCallback(() => {
+    refetch();
+    queryClient.invalidateQueries({ queryKey: ['openMarketCollectionOffers', collectionAddress] });
+  }, [refetch, queryClient, collectionAddress]);
+
   return {
     offers,
     bestOffer,
-    isLoading: isLoadingOffers,
-    refetch,
+    isLoading,
+    refetch: refetchAll,
     makeOffer,
     acceptOffer,
     cancelOffer,
