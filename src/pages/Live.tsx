@@ -698,7 +698,7 @@ const Live = () => {
                         </div>
                       </div>
 
-                      {/* Status Row (Magic Eden style) */}
+                      {/* Status Row + Mint Button */}
                       <div className="flex items-center justify-between pt-3 border-t border-border/30">
                         {/* Live/Status indicator */}
                         <div className="flex items-center gap-2">
@@ -714,15 +714,24 @@ const Live = () => {
                           {mintStatus.status === 'ended' && <span className="text-gray-400 font-semibold text-sm">Ended</span>}
                         </div>
                         
-                        {/* End date */}
-                        <div className="text-sm text-muted-foreground flex items-center gap-1.5">
-                          {mintStatus.status === 'live' && <>
-                              <span className="text-xs">ENDS:</span>
-                              <span className="font-medium">
-                                {contract.mint_end_date ? getEndDateDisplay(contract.mint_end_date) : <Infinity className="w-4 h-4 inline" />}
-                              </span>
-                            </>}
-                        </div>
+                        {/* Mint Button */}
+                        {!isDisabled && (
+                          <Button 
+                            size="sm" 
+                            className="h-8 px-4 bg-primary hover:bg-primary/90 font-semibold"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/live/${contract.contract_address}`);
+                            }}
+                          >
+                            Mint
+                          </Button>
+                        )}
+                        {isDisabled && (
+                          <div className="text-sm text-muted-foreground">
+                            {mintStatus.status === 'sold-out' ? '100%' : 'Ended'}
+                          </div>
+                        )}
                       </div>
                     </CardContent>
                   </Card>;

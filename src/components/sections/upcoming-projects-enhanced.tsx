@@ -213,7 +213,7 @@ export function UpcomingProjects() {
   if (loading) {
     return <section className="relative pt-2 pb-4">
         <div className="grid grid-cols-3 md:grid-cols-3 gap-4">
-          {[1, 2, 3].map(i => <Skeleton key={i} className="aspect-video sm:aspect-[2.6/1] rounded-lg" />)}
+          {[1, 2, 3].map(i => <Skeleton key={i} className="aspect-[16/9] sm:aspect-[2.6/1] h-24 sm:h-auto rounded-lg" />)}
         </div>
       </section>;
   }
@@ -242,14 +242,15 @@ export function UpcomingProjects() {
             const isFollowing = followedProjects.has(project.id);
             return <CarouselItem key={project.id} className="
                     px-2
-                    basis-full       
+                    basis-1/2       
                     md:basis-1/2     
                     lg:basis-1/3     
                   ">
                   <div className="
                       relative
-                      aspect-video
+                      aspect-[4/3]
                       sm:aspect-[2.6/1]
+                      h-28 sm:h-auto
                       rounded-xl
                       overflow-hidden
                       group
