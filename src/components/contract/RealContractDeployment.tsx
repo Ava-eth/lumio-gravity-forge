@@ -6,7 +6,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Rocket, Loader2, CheckCircle, ExternalLink, Wallet, Settings, AlertTriangle } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Rocket, Loader2, CheckCircle, ExternalLink, Wallet, Settings, AlertTriangle, Layers, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useWallet } from "@/hooks/useWallet";
 import { useWriteContract, useWaitForTransactionReceipt, useSwitchChain } from 'wagmi';
@@ -19,6 +20,8 @@ import { gravityChain } from "@/config/wagmi";
 import { useGalxePassportCheck } from "@/hooks/useGalxePassportCheck";
 import { useQueryClient } from '@tanstack/react-query';
 import { useUserData, useDeploymentRequirements } from "@/hooks/useUserData";
+
+type FactoryVersion = 'V2' | 'V3';
 
 interface ContractData {
   name: string;
@@ -37,8 +40,9 @@ interface ContractData {
   isSoulbound: boolean; // V2: Non-transferable (SBT) toggle
 }
 
-import { NFT_COLLECTION_FACTORY_CONFIG } from "@/config/contracts";
+import { NFT_COLLECTION_FACTORY_CONFIG, NFT_COLLECTION_FACTORY_V3_CONFIG } from "@/config/contracts";
 import { useNFTCollectionFactory } from "@/hooks/useNFTCollectionFactory";
+import { useNFTCollectionFactoryV3 } from "@/hooks/useNFTCollectionFactoryV3";
 
 export function RealContractDeployment() {
   const { recordActivity } = useActivity();
@@ -46,6 +50,9 @@ export function RealContractDeployment() {
   const { address, isConnected, chain } = useWallet();
   const { switchChain } = useSwitchChain();
   const queryClient = useQueryClient();
+  
+  // Factory version selection - V3 offers multi-phase minting
+  const [factoryVersion, setFactoryVersion] = useState<FactoryVersion>('V2');
   
   // Use unified user data hook with auto-refresh
   const { data: userData } = useUserData(address);
@@ -83,6 +90,31 @@ export function RealContractDeployment() {
     deployedContractAddress,
     error: deployError
   } = useNFTCollectionFactory();
+
+  // V3 Factory hook for multi-phase minting
+  const {
+    createCollection: createCollectionV3,
+    deploymentFee: deploymentFeeV3,
+    collectionFee: collectionFeeV3,
+    totalFee: totalFeeV3,
+    hash: hashV3,
+    isPending: isDeployingV3,
+    isConfirming: isConfirmingV3,
+    isSuccess: isConfirmedV3,
+    deployedContractAddress: deployedContractAddressV3,
+    error: deployErrorV3
+  } = useNFTCollectionFactoryV3();
+
+  // Unified state based on selected factory version
+  const currentHash = factoryVersion === 'V3' ? hashV3 : hash;
+  const currentIsDeploying = factoryVersion === 'V3' ? isDeployingV3 : isDeploying;
+  const currentIsConfirming = factoryVersion === 'V3' ? isConfirmingV3 : isConfirming;
+  const currentIsConfirmed = factoryVersion === 'V3' ? isConfirmedV3 : isConfirmed;
+  const currentDeployedAddress = factoryVersion === 'V3' ? deployedContractAddressV3 : deployedContractAddress;
+  const currentDeployError = factoryVersion === 'V3' ? deployErrorV3 : deployError;
+  const currentTotalFee = factoryVersion === 'V3' ? totalFeeV3 : totalFee;
+  const currentDeploymentFee = factoryVersion === 'V3' ? deploymentFeeV3 : deploymentFee;
+  const currentCollectionFee = factoryVersion === 'V3' ? collectionFeeV3 : collectionFee;
 
   // Fetch all deployed collections from Factory contract
 const { data: deployedCollections, refetch } = useReadContract({
@@ -164,38 +196,54 @@ const { data: deployedCollections, refetch } = useReadContract({
 
     try {
       console.log('Deploying with fees:', {
-        deploymentFee,
-        collectionFee,
-        totalFee
+        factoryVersion,
+        deploymentFee: currentDeploymentFee,
+        collectionFee: currentCollectionFee,
+        totalFee: currentTotalFee
       });
       
       // Show deployment confirmation toast with actual fees
       toast({
-        title: "⚙️ Contract Deployment Started",
-        description: `Deploying "${contractData.name}" - Fee: ${totalFee}G (${deploymentFee}G + ${collectionFee}G). Confirm in your wallet.`,
+        title: `⚙️ ${factoryVersion} Contract Deployment Started`,
+        description: `Deploying "${contractData.name}" - Fee: ${currentTotalFee}G (${currentDeploymentFee}G + ${currentCollectionFee}G). Confirm in your wallet.`,
       });
       
       console.log('Deploying collection with params:', {
+        factoryVersion,
         name: contractData.name,
         symbol: contractData.symbol,
         baseURI: contractData.baseURI,
         royaltyFee: parseInt(contractData.royaltyFee) * 100,
         royaltyRecipient: address,
-        mintPrice: contractData.mintPrice,
+        mintPrice: factoryVersion === 'V2' ? contractData.mintPrice : 'N/A (multi-phase)',
         maxSupply: parseInt(contractData.maxSupply),
-        totalFee: totalFee.toString()
+        totalFee: currentTotalFee
       });
       
-      await createCollection({
-        name: contractData.name,
-        symbol: contractData.symbol,
-        baseURI: contractData.baseURI,
-        royaltyFee: parseInt(contractData.royaltyFee) * 100, // Convert to basis points
-        royaltyRecipient: address,
-        mintPrice: contractData.mintPrice,
-        maxSupply: parseInt(contractData.maxSupply),
-        transferable: !contractData.isSoulbound // V2: Pass transferable flag (inverted from isSoulbound)
-      });
+      if (factoryVersion === 'V3') {
+        // V3: Multi-phase minting - no initial mint price
+        await createCollectionV3({
+          name: contractData.name,
+          symbol: contractData.symbol,
+          baseURI: contractData.baseURI,
+          royaltyFee: parseInt(contractData.royaltyFee) * 100, // Convert to basis points
+          royaltyRecipient: address,
+          maxSupply: parseInt(contractData.maxSupply),
+          transferable: !contractData.isSoulbound
+        });
+      } else {
+        // V2: Simple single mint price
+        await createCollection({
+          name: contractData.name,
+          symbol: contractData.symbol,
+          baseURI: contractData.baseURI,
+          royaltyFee: parseInt(contractData.royaltyFee) * 100, // Convert to basis points
+          royaltyRecipient: address,
+          mintPrice: contractData.mintPrice,
+          maxSupply: parseInt(contractData.maxSupply),
+          transferable: !contractData.isSoulbound // V2: Pass transferable flag (inverted from isSoulbound)
+        });
+      }
     } catch (error: any) {
       console.error('Contract deployment error:', error);
       
@@ -204,7 +252,7 @@ const { data: deployedCollections, refetch } = useReadContract({
       if (error?.message?.includes("User rejected")) {
         errorMessage = "Transaction was rejected. Please try again.";
       } else if (error?.message?.includes("insufficient funds")) {
-        errorMessage = `Insufficient G tokens. You need ${totalFee}G + gas fees.`;
+        errorMessage = `Insufficient G tokens. You need ${currentTotalFee}G + gas fees.`;
       } else if (error?.message?.includes("network")) {
         errorMessage = "Network issue. Please check your connection to Gravity chain.";
       } else if (error?.message?.includes("Unknown transaction")) {
@@ -221,18 +269,19 @@ const { data: deployedCollections, refetch } = useReadContract({
 
   // Handle successful deployment - save to database
   const handleDeploymentSuccess = async () => {
-    if (!hash || !isConfirmed || !deployedContractAddress) return;
+    if (!currentHash || !currentIsConfirmed || !currentDeployedAddress) return;
 
     try {
       console.log('💾 Saving deployed contract to database...');
-      console.log('Contract Address:', deployedContractAddress);
-      console.log('Transaction Hash:', hash);
+      console.log('Factory Version:', factoryVersion);
+      console.log('Contract Address:', currentDeployedAddress);
+      console.log('Transaction Hash:', currentHash);
 
       // Check if contract already saved to avoid duplicates
       const { data: existing } = await supabase
         .from('user_contracts')
         .select('id')
-        .eq('contract_address', deployedContractAddress.toLowerCase())
+        .eq('contract_address', currentDeployedAddress.toLowerCase())
         .maybeSingle();
 
       if (existing) {
@@ -256,18 +305,20 @@ const { data: deployedCollections, refetch } = useReadContract({
 
       // STEP 1: Insert to user_contracts table FIRST (before triggering verification check)
       // This triggers sync_lumio_factory_collection which adds to marketplace_collections
+      // For V3, mint_price is 0 since phases handle pricing
       const { data: inserted, error: insertError } = await supabase
         .from('user_contracts')
         .insert({
           user_id: userData.id,
-          contract_address: deployedContractAddress.toLowerCase(),
+          contract_address: currentDeployedAddress.toLowerCase(),
           contract_name: contractData.name,
           contract_symbol: contractData.symbol,
-          deployment_tx_hash: hash,
+          deployment_tx_hash: currentHash,
           max_supply: parseInt(contractData.maxSupply),
-          mint_price: parseFloat(contractData.mintPrice),
+          mint_price: factoryVersion === 'V3' ? 0 : parseFloat(contractData.mintPrice),
           royalty_fee: parseFloat(contractData.royaltyFee) * 100,
-          is_public: true // Required for marketplace_collections sync trigger
+          is_public: true, // Required for marketplace_collections sync trigger
+          factory_version: factoryVersion // Track which factory was used
         })
         .select()
         .single();
@@ -300,22 +351,22 @@ const { data: deployedCollections, refetch } = useReadContract({
         user_id: userData.id,
         activity_type: 'deploy',
         from_address: address,
-        collection_address: deployedContractAddress.toLowerCase(),
-        nft_name: `${contractData.name} (${contractData.symbol})`,
-        transaction_hash: hash,
+        collection_address: currentDeployedAddress.toLowerCase(),
+        nft_name: `${contractData.name} (${contractData.symbol})${factoryVersion === 'V3' ? ' [Multi-Phase]' : ''}`,
+        transaction_hash: currentHash,
         currency: 'G'
       });
       
       toast({
         title: "🎉 Contract Deployed Successfully!",
-        description: `Your NFT contract is live at ${deployedContractAddress.slice(0, 6)}...${deployedContractAddress.slice(-4)}`,
+        description: `Your ${factoryVersion} NFT contract is live at ${currentDeployedAddress.slice(0, 6)}...${currentDeployedAddress.slice(-4)}${factoryVersion === 'V3' ? '. Set up mint phases to enable minting!' : ''}`,
       });
 
       // Trigger automatic metadata sync
       try {
-        console.log('Triggering auto-sync for deployed collection:', deployedContractAddress);
+        console.log('Triggering auto-sync for deployed collection:', currentDeployedAddress);
         await supabase.functions.invoke('sync-nft-metadata', {
-          body: { collectionAddress: deployedContractAddress }
+          body: { collectionAddress: currentDeployedAddress }
         });
         toast({
           title: "Metadata Sync Started",
@@ -342,13 +393,13 @@ const { data: deployedCollections, refetch } = useReadContract({
   // Auto-save when deployment confirmed - use useEffect for proper async handling
   useEffect(() => {
     const saveContract = async () => {
-      if (isConfirmed && deployedContractAddress && hash && savedContractAddress !== deployedContractAddress) {
-        setSavedContractAddress(deployedContractAddress); // Mark as being saved
+      if (currentIsConfirmed && currentDeployedAddress && currentHash && savedContractAddress !== currentDeployedAddress) {
+        setSavedContractAddress(currentDeployedAddress); // Mark as being saved
         await handleDeploymentSuccess();
       }
     };
     saveContract();
-  }, [isConfirmed, deployedContractAddress, hash, savedContractAddress]);
+  }, [currentIsConfirmed, currentDeployedAddress, currentHash, savedContractAddress]);
 
   const resetForm = () => {
     setContractData({
@@ -366,17 +417,25 @@ const { data: deployedCollections, refetch } = useReadContract({
       enableWithdrawals: true,
       isSoulbound: false
     });
+    setFactoryVersion('V2'); // Reset to default factory
   };
 
   // Show success UI when contract is deployed and saved
-  if (isConfirmed && deployedContractAddress) {
+  if (currentIsConfirmed && currentDeployedAddress) {
     return (
       <Card className="w-full max-w-2xl mx-auto">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
             <CheckCircle className="w-16 h-16 text-green-500" />
           </div>
-          <CardTitle className="text-2xl">Contract Deployed Successfully!</CardTitle>
+          <CardTitle className="text-2xl">
+            {factoryVersion === 'V3' ? '🎉 Multi-Phase Collection Deployed!' : 'Contract Deployed Successfully!'}
+          </CardTitle>
+          {factoryVersion === 'V3' && (
+            <p className="text-muted-foreground mt-2">
+              Your V3 collection is live! Now set up mint phases to enable minting.
+            </p>
+          )}
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="bg-muted p-4 rounded-lg">
@@ -394,8 +453,16 @@ const { data: deployedCollections, refetch } = useReadContract({
                 <p className="font-semibold">{contractData.maxSupply} NFTs</p>
               </div>
               <div>
-                <Label className="text-sm font-medium">Mint Price</Label>
-                <p className="font-semibold">{contractData.mintPrice}G</p>
+                <Label className="text-sm font-medium">{factoryVersion === 'V3' ? 'Pricing' : 'Mint Price'}</Label>
+                <p className="font-semibold">
+                  {factoryVersion === 'V3' ? 'Multi-phase (configure below)' : `${contractData.mintPrice}G`}
+                </p>
+              </div>
+              <div>
+                <Label className="text-sm font-medium">Factory Version</Label>
+                <Badge variant={factoryVersion === 'V3' ? 'default' : 'secondary'}>
+                  {factoryVersion} {factoryVersion === 'V3' && '✨'}
+                </Badge>
               </div>
             </div>
           </div>
@@ -405,24 +472,24 @@ const { data: deployedCollections, refetch } = useReadContract({
                 <Label className="text-sm font-medium">Contract Address</Label>
                 <div className="flex items-center gap-2 mt-1">
                   <code className="flex-1 p-2 bg-muted rounded text-sm font-mono">
-                    {deployedContractAddress}
+                    {currentDeployedAddress}
                   </code>
                   <Button 
                     variant="outline" 
                     size="sm"
-                    onClick={() => navigator.clipboard.writeText(deployedContractAddress)}
+                    onClick={() => navigator.clipboard.writeText(currentDeployedAddress)}
                   >
                     Copy
                   </Button>
                 </div>
               </div>
 
-            {hash && (
+            {currentHash && (
               <div>
                 <Label className="text-sm font-medium">Transaction Hash</Label>
                 <div className="flex items-center gap-2 mt-1">
                   <code className="flex-1 p-2 bg-muted rounded text-sm font-mono">
-                    {hash}
+                    {currentHash}
                   </code>
                   <Button 
                     variant="outline" 
@@ -430,7 +497,7 @@ const { data: deployedCollections, refetch } = useReadContract({
                     asChild
                   >
                     <a 
-                      href={`https://explorer.gravity.xyz/tx/${hash}`}
+                      href={`https://explorer.gravity.xyz/tx/${currentHash}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex items-center gap-1"
@@ -444,16 +511,42 @@ const { data: deployedCollections, refetch } = useReadContract({
             )}
           </div>
 
+          {/* V3 Phase Setup Prompt */}
+          {factoryVersion === 'V3' && (
+            <div className="bg-purple-50 dark:bg-purple-950/30 p-4 rounded-lg border border-purple-200 dark:border-purple-800">
+              <div className="flex items-start gap-3">
+                <Layers className="w-5 h-5 text-purple-600 flex-shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="font-medium text-purple-900 dark:text-purple-100">Next Step: Configure Mint Phases</h4>
+                  <p className="text-sm text-purple-700 dark:text-purple-300 mt-1">
+                    Your V3 collection supports multiple mint phases (OG, Whitelist, Public, etc.). 
+                    Go to your collection page to set up phases with different prices, limits, and allowlists.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="flex gap-3">
             <Button onClick={resetForm} variant="outline" className="flex-1">
               Deploy Another Contract
             </Button>
-            <Button 
-              onClick={() => window.location.href = `/create?contract=${deployedContractAddress}`}
-              className="flex-1"
-            >
-              Start Minting NFTs
-            </Button>
+            {factoryVersion === 'V3' ? (
+              <Button 
+                onClick={() => window.location.href = `/collection/${currentDeployedAddress}?setup=phases`}
+                className="flex-1"
+              >
+                <Layers className="w-4 h-4 mr-2" />
+                Configure Mint Phases
+              </Button>
+            ) : (
+              <Button 
+                onClick={() => window.location.href = `/create?contract=${currentDeployedAddress}`}
+                className="flex-1"
+              >
+                Start Minting NFTs
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -472,6 +565,80 @@ const { data: deployedCollections, refetch } = useReadContract({
         </p>
       </CardHeader>
       <CardContent className="space-y-6">
+        {/* Factory Version Selector */}
+        <div className="space-y-3">
+          <Label className="text-base font-semibold flex items-center gap-2">
+            <Sparkles className="w-4 h-4" />
+            Collection Type
+          </Label>
+          <RadioGroup 
+            value={factoryVersion} 
+            onValueChange={(value) => setFactoryVersion(value as FactoryVersion)}
+            className="grid grid-cols-1 md:grid-cols-2 gap-4"
+          >
+            <div className={`flex items-start space-x-3 p-4 rounded-lg border-2 cursor-pointer transition-all ${
+              factoryVersion === 'V2' 
+                ? 'border-primary bg-primary/5' 
+                : 'border-muted hover:border-muted-foreground/50'
+            }`}>
+              <RadioGroupItem value="V2" id="v2" className="mt-1" />
+              <Label htmlFor="v2" className="cursor-pointer flex-1">
+                <div className="font-medium">Standard (V2)</div>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Simple fixed price minting. Best for straightforward launches.
+                </p>
+                <div className="text-xs text-muted-foreground mt-2">
+                  Fee: {totalFee}G ({deploymentFee}G + {collectionFee}G)
+                </div>
+              </Label>
+            </div>
+            
+            <div className={`flex items-start space-x-3 p-4 rounded-lg border-2 cursor-pointer transition-all ${
+              factoryVersion === 'V3' 
+                ? 'border-primary bg-primary/5' 
+                : 'border-muted hover:border-muted-foreground/50'
+            }`}>
+              <RadioGroupItem value="V3" id="v3" className="mt-1" />
+              <Label htmlFor="v3" className="cursor-pointer flex-1">
+                <div className="font-medium flex items-center gap-2">
+                  Multi-Phase (V3) 
+                  <Badge variant="secondary" className="text-xs">NEW</Badge>
+                </div>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Multiple mint phases: OG, Whitelist, Public with different prices & limits.
+                </p>
+                <div className="text-xs text-muted-foreground mt-2">
+                  Fee: {totalFeeV3}G ({deploymentFeeV3}G + {collectionFeeV3}G)
+                </div>
+              </Label>
+            </div>
+          </RadioGroup>
+        </div>
+
+        {/* V3 Info Banner */}
+        {factoryVersion === 'V3' && (
+          <div className="bg-purple-50 dark:bg-purple-950/30 p-4 rounded-lg border border-purple-200 dark:border-purple-800">
+            <div className="flex items-start gap-3">
+              <Layers className="w-5 h-5 text-purple-600 flex-shrink-0 mt-0.5" />
+              <div>
+                <h4 className="font-medium text-purple-900 dark:text-purple-100">Multi-Phase Minting</h4>
+                <p className="text-sm text-purple-700 dark:text-purple-300 mt-1">
+                  V3 collections support unlimited mint phases with independent settings:
+                </p>
+                <ul className="text-sm text-purple-700 dark:text-purple-300 mt-2 space-y-1 list-disc list-inside">
+                  <li>Different prices per phase (OG: free, WL: 10G, Public: 50G)</li>
+                  <li>Per-phase and global wallet limits</li>
+                  <li>Time-based phases (start/end dates)</li>
+                  <li>Allowlist management for each phase</li>
+                </ul>
+                <p className="text-xs text-purple-600 dark:text-purple-400 mt-2 italic">
+                  Deploy first, then configure phases on your collection page.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label htmlFor="name">Collection Name *</Label>
@@ -506,7 +673,7 @@ const { data: deployedCollections, refetch } = useReadContract({
           <p className="text-xs text-muted-foreground">This will be displayed on collection pages</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className={`grid grid-cols-1 ${factoryVersion === 'V3' ? 'md:grid-cols-2' : 'md:grid-cols-3'} gap-4`}>
           <div className="space-y-2">
             <Label htmlFor="maxSupply">Max Supply</Label>
             <Input
@@ -519,18 +686,21 @@ const { data: deployedCollections, refetch } = useReadContract({
             />
             <p className="text-xs text-muted-foreground">Maximum NFTs that can be minted</p>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="mintPrice">Mint Price (G)</Label>
-            <Input
-              id="mintPrice"
-              type="number"
-              min="0"
-              step="0.001"
-              value={contractData.mintPrice}
-              onChange={(e) => handleInputChange('mintPrice', e.target.value)}
-            />
-            <p className="text-xs text-muted-foreground">Price per NFT in G tokens</p>
-          </div>
+          {/* Only show fixed mint price for V2 */}
+          {factoryVersion === 'V2' && (
+            <div className="space-y-2">
+              <Label htmlFor="mintPrice">Mint Price (G)</Label>
+              <Input
+                id="mintPrice"
+                type="number"
+                min="0"
+                step="0.001"
+                value={contractData.mintPrice}
+                onChange={(e) => handleInputChange('mintPrice', e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">Price per NFT in G tokens</p>
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="royaltyFee">Royalty Fee (%)</Label>
             <Input
@@ -654,16 +824,18 @@ const { data: deployedCollections, refetch } = useReadContract({
         )}
 
         {/* Transaction Status Display */}
-        {isDeploying && (
+        {currentIsDeploying && (
           <div className="bg-blue-50 p-4 rounded-lg">
             <div className="flex items-center gap-3">
               <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
               <div>
-                <h4 className="font-medium text-blue-900">📋 Contract Deployment in Progress</h4>
+                <h4 className="font-medium text-blue-900">📋 {factoryVersion} Contract Deployment in Progress</h4>
                 <p className="text-sm text-blue-700">
                   You are deploying a {contractData.isSoulbound ? 'Soulbound Token (SBT)' : 'NFT'} Collection Contract to Gravity Chain.
                   <br />
                   <strong>Contract:</strong> {contractData.name} ({contractData.symbol})
+                  <br />
+                  <strong>Factory:</strong> {factoryVersion} {factoryVersion === 'V3' && '(Multi-Phase Minting)'}
                   <br />
                   <strong>Type:</strong> {contractData.isSoulbound ? 'Non-Transferable (Soulbound)' : 'Transferable (Standard NFT)'}
                   <br />
@@ -674,16 +846,22 @@ const { data: deployedCollections, refetch } = useReadContract({
           </div>
         )}
 
-        {isConfirming && (
+        {currentIsConfirming && (
           <div className="bg-yellow-50 p-4 rounded-lg">
             <div className="flex items-center gap-3">
               <Loader2 className="w-5 h-5 animate-spin text-yellow-600" />
               <div>
-                <h4 className="font-medium text-yellow-900">⏳ Confirming Contract Deployment</h4>
+                <h4 className="font-medium text-yellow-900">⏳ Confirming {factoryVersion} Contract Deployment</h4>
                 <p className="text-sm text-yellow-700">
-                  Your contract deployment transaction is being confirmed on Gravity Chain.
+                  Your {factoryVersion} contract deployment transaction is being confirmed on Gravity Chain.
                   <br />
                   This may take a few moments. Please do not close this page.
+                  {factoryVersion === 'V3' && (
+                    <>
+                      <br />
+                      After deployment, configure mint phases on your collection page.
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -699,43 +877,44 @@ const { data: deployedCollections, refetch } = useReadContract({
           ) : (
             <Button 
               onClick={deployContract}
-              disabled={isDeploying || isConfirming || !contractData.name || !contractData.symbol || !passportData?.verified}
+              disabled={currentIsDeploying || currentIsConfirming || !contractData.name || !contractData.symbol || !passportData?.verified}
               className="w-full"
               size="lg"
             >
-              {isDeploying ? (
+              {currentIsDeploying ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                   Awaiting Wallet Confirmation...
                 </>
-              ) : isConfirming ? (
+              ) : currentIsConfirming ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Deploying Collection on Gravity...
+                  Deploying {factoryVersion} Collection on Gravity...
                 </>
               ) : chain?.id !== gravityChain.id ? (
                 <>
                   <Rocket className="w-4 h-4 mr-2" />
-                  Switch to Gravity & Deploy (1500G + gas)
+                  Switch to Gravity & Deploy ({currentTotalFee}G + gas)
                 </>
               ) : (
                 <>
-                  <Rocket className="w-4 h-4 mr-2" />
-                  Deploy NFT Collection (1500G + gas)
+                  {factoryVersion === 'V3' ? <Layers className="w-4 h-4 mr-2" /> : <Rocket className="w-4 h-4 mr-2" />}
+                  Deploy {factoryVersion} Collection ({currentTotalFee}G + gas)
                 </>
               )}
             </Button>
           )}
           
           <p className="text-xs text-center text-muted-foreground">
-            Platform fee: 1500G • Gas fees additional • All fees paid in G tokens
+            Platform fee: {currentTotalFee}G ({currentDeploymentFee}G + {currentCollectionFee}G) • Gas fees additional • All fees paid in G tokens
+            {factoryVersion === 'V3' && ' • Configure mint phases after deployment'}
           </p>
         </div>
 
-        {deployError && (
+        {currentDeployError && (
           <div className="p-3 bg-destructive/10 rounded-lg">
             <p className="text-sm text-destructive">
-              {deployError?.message || "Deployment failed"}
+              {currentDeployError?.message || "Deployment failed"}
             </p>
           </div>
         )}

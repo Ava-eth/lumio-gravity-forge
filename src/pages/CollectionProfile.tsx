@@ -63,6 +63,8 @@ import { ActivityFeed } from "@/components/ui/activity-feed";
 import verifiedBadge from "@/assets/verified.png";
 import gravityLogo from "@/assets/gravity-logo.png";
 import { useGTokenPrice, formatGWithUSD, formatGAmount } from "@/hooks/useGTokenPrice";
+import { PhaseManager } from "@/components/collection/PhaseManager";
+import { Settings } from "lucide-react";
 
 // Debug mode - set to false in production for performance
 const DEBUG = import.meta.env.DEV && false;
@@ -156,10 +158,10 @@ const CollectionProfile = () => {
     queryFn: async () => {
       if (!collectionAddress) return null;
       
-      // First get the user_id from user_contracts
+      // First get the user_id and factory_version from user_contracts
       const { data: contractData, error: contractError } = await supabase
         .from('user_contracts')
-        .select('user_id')
+        .select('user_id, factory_version')
         .eq('contract_address', collectionAddress.toLowerCase())
         .maybeSingle();
       
@@ -181,7 +183,7 @@ const CollectionProfile = () => {
       }
       
       if (DEBUG) console.log('Creator found:', userData);
-      return userData;
+      return { ...userData, factory_version: contractData.factory_version };
     },
     enabled: !!collectionAddress,
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -212,6 +214,15 @@ const CollectionProfile = () => {
     enabled: !!marketplaceCollection?.deployer_address,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
+
+  // Check if current user is the collection owner (for V3 phase management)
+  const isCollectionOwner = useMemo(() => {
+    if (!address || !creatorData?.wallet_address) return false;
+    return address.toLowerCase() === creatorData.wallet_address.toLowerCase();
+  }, [address, creatorData?.wallet_address]);
+
+  // Check if this is a V3 collection (for phase management)
+  const isV3Collection = creatorData?.factory_version === 'V3';
 
   const [collection, setCollection] = useState<any>(null);
   const [imageError, setImageError] = useState(false);
@@ -884,17 +895,20 @@ const CollectionProfile = () => {
               { value: 'activity', label: 'ACTIVITY' },
               { value: 'holders', label: 'HOLDERS' },
               { value: 'analytics', label: 'STATS' },
+              // Show PHASES tab only for V3 collection owners
+              ...(isV3Collection && isCollectionOwner ? [{ value: 'phases', label: 'PHASES', icon: Settings }] : []),
             ].map(tab => (
               <button
                 key={tab.value}
                 onClick={() => setActiveTab(tab.value)}
                 className={cn(
-                  "px-4 py-2.5 text-sm font-medium tracking-wide transition-colors border-b-2 -mb-px whitespace-nowrap",
+                  "px-4 py-2.5 text-sm font-medium tracking-wide transition-colors border-b-2 -mb-px whitespace-nowrap flex items-center gap-1.5",
                   activeTab === tab.value
                     ? "border-foreground text-foreground"
                     : "border-transparent text-muted-foreground hover:text-foreground"
                 )}
               >
+                {'icon' in tab && tab.icon && <tab.icon className="w-4 h-4" />}
                 {tab.label}
               </button>
             ))}
@@ -1220,6 +1234,15 @@ const CollectionProfile = () => {
                 </p>
               </div>
             </TabsContent>
+
+            {/* Phases Tab - V3 Collection Owners Only */}
+            {isV3Collection && isCollectionOwner && collectionAddress && (
+              <TabsContent value="phases" className="mt-6">
+                <PhaseManager 
+                  collectionAddress={collectionAddress as `0x${string}`}
+                />
+              </TabsContent>
+            )}
           </Tabs>
         </div>
 

@@ -15,7 +15,7 @@ export interface NFTCollectionV2$Type {
   readonly deployedLinkReferences: {};
   readonly immutableReferences: {"14778":[{"length":32,"start":963},{"length":32,"start":1030},{"length":32,"start":1207},{"length":32,"start":2854},{"length":32,"start":5646}],"14784":[{"length":32,"start":4120},{"length":32,"start":8559},{"length":32,"start":9614},{"length":32,"start":9985}],"14786":[{"length":32,"start":1696},{"length":32,"start":2924}]};
   readonly inputSourceName: "project/contracts/NFTCollectionFactoryV2.sol";
-  readonly buildInfoId: "solc-0_8_21-db80b609b5c8d6d40a457d5844eefe31cbf48952";
+  readonly buildInfoId: "solc-0_8_21-29c70830d5ed89e7d33395d454ca8be1bd27cf45";
 };
 
 export interface NFTsCollectionFactoryV2$Type {
@@ -29,7 +29,7 @@ export interface NFTsCollectionFactoryV2$Type {
   readonly deployedLinkReferences: {};
   readonly immutableReferences: {};
   readonly inputSourceName: "project/contracts/NFTCollectionFactoryV2.sol";
-  readonly buildInfoId: "solc-0_8_21-db80b609b5c8d6d40a457d5844eefe31cbf48952";
+  readonly buildInfoId: "solc-0_8_21-29c70830d5ed89e7d33395d454ca8be1bd27cf45";
 };
 
 import "hardhat/types/artifacts";

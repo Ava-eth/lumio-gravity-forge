@@ -20,6 +20,7 @@ import Contact from "./pages/Contact";
 import About from "./pages/About";
 import Terms from "./pages/Terms";
 import Privacy from "./pages/Privacy";
+import Legal from "./pages/Legal";
 import MintedNFTs from "./pages/MintedNFTs";
 import NFTProfile from "./pages/NFTProfile";
 import NotFound from "./pages/NotFound";
@@ -33,6 +34,7 @@ import MarketplaceListenerDebug from "./pages/MarketplaceListenerDebug";
 import TopTraders from "./pages/TopTraders";
 import Rewards from "./pages/Rewards";
 import Guide from "./pages/Guide";
+import FloorDebug from "./pages/FloorDebug";
 
 // Set to true to enable maintenance mode
 const MAINTENANCE_MODE = false;
@@ -84,14 +86,16 @@ const App = () => {
               <Route path="/contact" element={<Contact />} />
               <Route path="/about" element={<About />} />
               <Route path="/about/:section" element={<About />} />
-              <Route path="/terms" element={<Terms />} />
-              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/terms" element={<Legal />} />
+              <Route path="/privacy" element={<Legal />} />
+              <Route path="/legal" element={<Legal />} />
               <Route path="/minted-nfts" element={<MintedNFTs />} />
               <Route path="/nft/:collectionAddress/:tokenId" element={<NFTProfile />} />
               <Route path="/games" element={<Games />} />
               <Route path="/auth/callback" element={<AuthCallback />} />
               <Route path="/lumio-bot" element={<LumioBot />} />
               <Route path="/marketplace-debug" element={<MarketplaceListenerDebug />} />
+              <Route path="/floor-debug" element={<FloorDebug />} />
               <Route path="/top-traders" element={<TopTraders />} />
               <Route path="/rewards" element={<Rewards />} />
 

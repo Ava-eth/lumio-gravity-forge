@@ -16,6 +16,7 @@ import { useUserContracts, UserContract } from "@/hooks/useUserContracts";
 import { ContractDeploymentInterface } from "@/components/contract/ContractDeploymentInterface";
 import { ContractConfigurationPanel } from "./ContractConfigurationPanel";
 import { useNFTCollectionFactory } from "@/hooks/useNFTCollectionFactory";
+import { useNFTCollectionFactoryV3 } from "@/hooks/useNFTCollectionFactoryV3";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
@@ -31,12 +32,19 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { contracts, isLoading } = useUserContracts();
-  const { deployedCollections } = useNFTCollectionFactory();
+  const { deployedCollections: deployedCollectionsV2 } = useNFTCollectionFactory();
+  const { deployedCollections: deployedCollectionsV3 } = useNFTCollectionFactoryV3();
 
   // Sync deployed contracts from blockchain to database
   // NOTE: deployedCollections returns ALL factory collections, so we must verify ownership
+  // Now supports both V2 and V3 factories
   const syncContractsFromBlockchain = async () => {
-    if (!deployedCollections || deployedCollections.length === 0) {
+    const allDeployedCollections = [
+      ...(deployedCollectionsV2 || []).map(addr => ({ address: addr, version: 'V2' as const })),
+      ...(deployedCollectionsV3 || []).map(addr => ({ address: addr, version: 'V3' as const }))
+    ];
+    
+    if (allDeployedCollections.length === 0) {
       toast({
         title: "No Contracts Found",
         description: "No deployed collections found on the blockchain"
@@ -62,7 +70,7 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
       // Ownable ABI for checking contract owner
       const OWNABLE_ABI = ['function owner() view returns (address)'];
 
-      for (const contractAddress of deployedCollections) {
+      for (const { address: contractAddress, version: factoryVersion } of allDeployedCollections) {
         try {
           // Check if collection is already in database
           const { data: existing } = await supabase
@@ -98,6 +106,7 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
             nftContract.mintPrice().catch(() => BigInt(0))
           ]);
           
+          // V3 collections use phase-based pricing, so mint_price is 0
           const { error: insertError } = await supabase
             .from('user_contracts')
             .insert({
@@ -106,12 +115,13 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
               contract_name: name,
               contract_symbol: symbol,
               max_supply: Number(maxSupply),
-              mint_price: Number(ethers.formatEther(mintPrice)),
-              royalty_fee: 500
+              mint_price: factoryVersion === 'V3' ? 0 : Number(ethers.formatEther(mintPrice)),
+              royalty_fee: 500,
+              factory_version: factoryVersion
             });
           if (!insertError) {
             syncedCount++;
-            console.log(`Synced collection: ${name} (${contractAddress})`);
+            console.log(`Synced ${factoryVersion} collection: ${name} (${contractAddress})`);
           }
         } catch (err) {
           console.warn(`Failed to check collection ${contractAddress}:`, err);

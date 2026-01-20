@@ -5,7 +5,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useActivityRecorder } from './useActivityRecorder';
 import { supabase } from '@/integrations/supabase/client';
 import { 
-  NFT_COLLECTION_FACTORY_CONFIG, 
+  NFT_COLLECTION_FACTORY_CONFIG,
+  NFT_COLLECTION_FACTORY_V3_CONFIG, 
   MARKETPLACE_CONTRACT_ADDRESS, 
   MARKETPLACE_ABI,
   NFT_COLLECTION_ABI,
@@ -59,6 +60,33 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
           }
 
           toast.success(`Collection "${name}" deployed successfully!`);
+        });
+      },
+    });
+
+    // Listen to NFT Factory V3 - CollectionDeployed events
+    // V3 uses 'owner' field like V2
+    const unwatchFactoryV3Deploy = publicClient.watchContractEvent({
+      address: NFT_COLLECTION_FACTORY_V3_CONFIG.address as `0x${string}`,
+      abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
+      eventName: 'CollectionDeployed',
+      onLogs: (logs) => {
+        logs.forEach((log: any) => {
+          // V3 has: collection (indexed), owner (indexed), name, symbol
+          const { collection, owner, name, symbol } = log.args;
+          const deployerAddress = owner;
+          
+          // Only record activity if the connected user is the deployer/owner
+          if (connectedAddress && deployerAddress?.toLowerCase() === connectedAddress.toLowerCase()) {
+            activityRecorder.recordDeploy({
+              collection_address: collection,
+              transaction_hash: log.transactionHash,
+              contract_name: `${name} (${symbol})`,
+              deployment_type: 'nft',
+            });
+          }
+
+          toast.success(`V3 Collection "${name}" deployed successfully!`);
         });
       },
     });
@@ -407,6 +435,7 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
     // Cleanup all watchers
     return () => {
       unwatchFactoryDeploy();
+      unwatchFactoryV3Deploy();
       unwatchMarketplaceListed();
       unwatchMarketplaceSold();
       unwatchMarketplaceDelisted();

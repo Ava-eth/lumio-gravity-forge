@@ -49,6 +49,7 @@ const COLLECTION_CATEGORIES = [
 ] as const;
 import { useWallet } from "@/hooks/useWallet";
 import { useNFTCollection } from "@/hooks/useNFTCollection";
+import { useNFTCollectionV3 } from "@/hooks/useNFTCollectionV3";
 import { useReadContract } from "wagmi";
 import { NFT_COLLECTION_ABI, MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from "@/config/contracts";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -57,8 +58,11 @@ import { CollectionWithdrawal } from "../contract/CollectionWithdrawal";
 import { MetadataFolderUpload } from "./MetadataFolderUpload";
 import { ContractMetadataManager } from "./ContractMetadataManager";
 import { ContractWhitelistManager } from "./ContractWhitelistManager";
+import { PhaseWhitelistManager } from "./PhaseWhitelistManager";
 import { SyncMetadataButton } from "../contract/SyncMetadataButton";
 import { useNavigate } from "react-router-dom";
+import { PhaseManager } from "@/components/collection/PhaseManager";
+import { Layers, AlertCircle } from "lucide-react";
 
 interface ContractConfigurationPanelProps {
   contract: UserContract;
@@ -109,17 +113,21 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
   const [uploadingBanner, setUploadingBanner] = useState(false);
   const [isSavingDetails, setIsSavingDetails] = useState(false);
   
-  // Mint limit hooks
+  // Check if this is a V3 collection
+  const isV3 = contract.factory_version === 'V3';
+  
+  // Mint limit hooks (only used for V1/V2)
   const { data: mintLimitData } = useCollectionMintLimit(contract.contract_address);
   const updateMintLimit = useUpdateMintLimit();
   
-  // Sync mint limit input with data
+  // Sync mint limit input with data (V2 only)
   useEffect(() => {
-    if (mintLimitData?.limit !== undefined) {
+    if (!isV3 && mintLimitData?.limit !== undefined) {
       setMintLimitInput(mintLimitData.limit === 0 ? '' : String(mintLimitData.limit));
     }
-  }, [mintLimitData?.limit]);
+  }, [mintLimitData?.limit, isV3]);
   
+  // V2 collection hooks
   const { 
     toggleMinting, 
     toggleWhitelist, 
@@ -129,6 +137,27 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
     mintPrice: blockchainMintPrice,
     isLoading: isContractLoading,
   } = useNFTCollection(contract.contract_address);
+
+  // V3 collection hooks
+  const {
+    mintingPaused: v3MintingPaused,
+    globalMaxPerWallet: v3GlobalMaxPerWallet,
+    setMintingPaused: v3SetMintingPaused,
+    setGlobalMaxPerWallet: v3SetGlobalMaxPerWallet,
+    isLoading: isV3Loading,
+    isPending: isV3Pending,
+  } = useNFTCollectionV3(isV3 ? contract.contract_address : undefined);
+  
+  // V3 global max per wallet input state
+  const [v3GlobalMaxInput, setV3GlobalMaxInput] = useState<string>('');
+  const [isSavingV3GlobalMax, setIsSavingV3GlobalMax] = useState(false);
+  
+  // Sync V3 global max input with blockchain data
+  useEffect(() => {
+    if (isV3 && v3GlobalMaxPerWallet !== undefined) {
+      setV3GlobalMaxInput(v3GlobalMaxPerWallet === 0 ? '' : String(v3GlobalMaxPerWallet));
+    }
+  }, [v3GlobalMaxPerWallet, isV3]);
 
   // Mint price state
   const [newMintPrice, setNewMintPrice] = useState<string>('');
@@ -701,7 +730,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
 
       {/* Configuration Tabs */}
       <Tabs defaultValue="details" className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className={`grid w-full ${contract.factory_version === 'V3' ? 'grid-cols-5' : 'grid-cols-4'}`}>
           <TabsTrigger value="details" className="flex items-center gap-2">
             <Settings className="w-4 h-4" />
             <span className="hidden sm:inline">Collection Details</span>
@@ -717,6 +746,13 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
             <span className="hidden sm:inline">Artwork & Metadata</span>
             <span className="sm:hidden">Artwork</span>
           </TabsTrigger>
+          {contract.factory_version === 'V3' && (
+            <TabsTrigger value="phases" className="flex items-center gap-2">
+              <Layers className="w-4 h-4" />
+              <span className="hidden sm:inline">Mint Phases</span>
+              <span className="sm:hidden">Phases</span>
+            </TabsTrigger>
+          )}
           <TabsTrigger value="overview" className="flex items-center gap-2">
             <Eye className="w-4 h-4" />
             <span className="hidden sm:inline">Overview</span>
@@ -918,70 +954,73 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
             </CardContent>
           </Card>
 
-          {/* Mint Price Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Coins className="w-5 h-5" />
-                Mint Price
-              </CardTitle>
-              <CardDescription>
-                Update the mint price for your collection (requires blockchain transaction)
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
-                <div>
-                  <Label className="text-sm text-muted-foreground">Current Mint Price</Label>
-                  <p className="text-lg font-semibold">{blockchainMintPrice || contract.mint_price} G</p>
+          {/* Mint Price Card - V2 Only (V3 uses per-phase pricing) */}
+          {!isV3 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Coins className="w-5 h-5" />
+                  Mint Price
+                </CardTitle>
+                <CardDescription>
+                  Update the mint price for your collection (requires blockchain transaction)
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
+                  <div>
+                    <Label className="text-sm text-muted-foreground">Current Mint Price</Label>
+                    <p className="text-lg font-semibold">{blockchainMintPrice || contract.mint_price} G</p>
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-center gap-4">
-                <div className="flex-1">
-                  <Label htmlFor="newMintPrice" className="sr-only">New Mint Price</Label>
-                  <Input
-                    id="newMintPrice"
-                    type="number"
-                    step="0.001"
-                    min="0"
-                    placeholder="Enter new price in G"
-                    value={newMintPrice}
-                    onChange={(e) => setNewMintPrice(e.target.value)}
-                  />
+                <div className="flex items-center gap-4">
+                  <div className="flex-1">
+                    <Label htmlFor="newMintPrice" className="sr-only">New Mint Price</Label>
+                    <Input
+                      id="newMintPrice"
+                      type="number"
+                      step="0.001"
+                      min="0"
+                      placeholder="Enter new price in G"
+                      value={newMintPrice}
+                      onChange={(e) => setNewMintPrice(e.target.value)}
+                    />
+                  </div>
+                  <Button 
+                    onClick={handleMintPriceUpdate} 
+                    disabled={!newMintPrice || isSavingMintPrice || isContractLoading}
+                  >
+                    {(isSavingMintPrice || isContractLoading) && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                    Update Price
+                  </Button>
                 </div>
-                <Button 
-                  onClick={handleMintPriceUpdate} 
-                  disabled={!newMintPrice || isSavingMintPrice || isContractLoading}
-                >
-                  {(isSavingMintPrice || isContractLoading) && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                  Update Price
-                </Button>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                This will require a transaction to be signed. The new price will apply to all future mints.
-              </p>
-            </CardContent>
-          </Card>
+                <p className="text-xs text-muted-foreground">
+                  This will require a transaction to be signed. The new price will apply to all future mints.
+                </p>
+              </CardContent>
+            </Card>
+          )}
 
-          {/* LP Minting Card */}
-          <Card className={lpMintingEnabled ? "border-lumio-primary/50" : ""}>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Zap className="w-5 h-5 text-lumio-primary" />
-                LP Minting
-                <Badge variant="secondary" className="text-xs">Beta</Badge>
-              </CardTitle>
-              <CardDescription>
-                Enable minting with LP (Lumio Points) instead of G tokens
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <Alert className="bg-lumio-primary/5 border-lumio-primary/20">
-                <Info className="h-4 w-4 text-lumio-primary" />
-                <AlertDescription className="text-sm">
-                  When LP minting is enabled, users spend LP instead of G to mint. The on-chain mint price will be set to 0.
-                </AlertDescription>
-              </Alert>
+          {/* LP Minting Card - V2 Only (V3 doesn't support LP minting yet) */}
+          {!isV3 && (
+            <Card className={lpMintingEnabled ? "border-lumio-primary/50" : ""}>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Zap className="w-5 h-5 text-lumio-primary" />
+                  LP Minting
+                  <Badge variant="secondary" className="text-xs">Beta</Badge>
+                </CardTitle>
+                <CardDescription>
+                  Enable minting with LP (Lumio Points) instead of G tokens
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <Alert className="bg-lumio-primary/5 border-lumio-primary/20">
+                  <Info className="h-4 w-4 text-lumio-primary" />
+                  <AlertDescription className="text-sm">
+                    When LP minting is enabled, users spend LP instead of G to mint. The on-chain mint price will be set to 0.
+                  </AlertDescription>
+                </Alert>
 
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -1032,14 +1071,30 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
               </Button>
             </CardContent>
           </Card>
+          )}
 
           {/* Visibility & Minting Card */}
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Visibility & Minting</CardTitle>
-              <CardDescription>Control how your collection appears and who can mint</CardDescription>
+              <CardDescription>
+                {isV3 
+                  ? 'Control visibility and global minting settings. Phase-specific settings are in the Mint Phases tab.'
+                  : 'Control how your collection appears and who can mint'
+                }
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
+              {/* V3 Info Banner */}
+              {isV3 && (
+                <Alert className="bg-purple-50 dark:bg-purple-950/30 border-purple-200 dark:border-purple-800">
+                  <Layers className="h-4 w-4 text-purple-600" />
+                  <AlertDescription className="text-sm text-purple-700 dark:text-purple-300">
+                    <strong>V3 Multi-Phase Collection:</strong> Mint price, per-phase limits, and allowlists are configured per-phase in the <strong>Mint Phases</strong> tab.
+                  </AlertDescription>
+                </Alert>
+              )}
+
               {/* Public Visibility */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -1058,105 +1113,203 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                 />
               </div>
 
-              {/* Enable Minting */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Coins className="w-5 h-5 text-muted-foreground" />
-                  <div>
-                    <Label>Enable Minting</Label>
-                    <p className="text-sm text-muted-foreground">
-                      {mintEnabled ? "Users can mint NFTs" : "Minting is disabled"}
-                    </p>
+              {/* Enable Minting - Different for V3 vs V2 */}
+              {isV3 ? (
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Coins className="w-5 h-5 text-muted-foreground" />
+                    <div>
+                      <Label>Global Minting Status</Label>
+                      <p className="text-sm text-muted-foreground">
+                        {v3MintingPaused ? "All minting is paused" : "Minting is enabled (per active phases)"}
+                      </p>
+                    </div>
                   </div>
-                </div>
-                <Switch
-                  checked={mintEnabled || false}
-                  onCheckedChange={toggleMintingStatus}
-                  disabled={isTogglingPublic}
-                />
-              </div>
-
-              {/* Enable Whitelist */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Users className="w-5 h-5 text-muted-foreground" />
-                  <div>
-                    <Label>Enable Whitelist</Label>
-                    <p className="text-sm text-muted-foreground">
-                      {whitelistEnabled ? "Only whitelisted can mint" : "Anyone can mint"}
-                    </p>
-                  </div>
-                </div>
-                <Switch
-                  checked={whitelistEnabled || false}
-                  onCheckedChange={toggleWhitelistStatus}
-                  disabled={isTogglingWhitelist}
-                />
-              </div>
-
-              {/* Mint Limit */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Hash className="w-5 h-5 text-muted-foreground" />
-                  <div>
-                    <Label>Mint Limit Per Wallet</Label>
-                    <p className="text-sm text-muted-foreground">
-                      {mintLimitData?.limit === 0 || !mintLimitData?.limit
-                        ? "No limit set" 
-                        : `${mintLimitData.limit} per wallet`}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Input
-                    type="number"
-                    min="0"
-                    placeholder="0"
-                    value={mintLimitInput}
-                    onChange={(e) => setMintLimitInput(e.target.value)}
-                    className="w-20 h-8"
-                  />
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={updateMintLimit.isPending}
-                    onClick={() => {
-                      const limit = parseInt(mintLimitInput) || 0;
-                      updateMintLimit.mutate(
-                        { collectionAddress: contract.contract_address, limit },
-                        {
-                          onSuccess: () => {
-                            toast({
-                              title: limit === 0 ? "Limit removed" : "Limit updated",
-                              description: limit === 0 
-                                ? "Wallets can mint unlimited NFTs" 
-                                : `Each wallet can mint up to ${limit} NFT${limit > 1 ? 's' : ''}`,
-                            });
-                          },
-                        }
-                      );
+                  <Switch
+                    checked={!v3MintingPaused}
+                    onCheckedChange={async (checked) => {
+                      try {
+                        await v3SetMintingPaused(!checked);
+                        toast({
+                          title: checked ? "Minting enabled" : "Minting paused",
+                          description: checked 
+                            ? "Users can now mint from active phases." 
+                            : "All minting is now paused.",
+                        });
+                      } catch (error: any) {
+                        toast({
+                          title: "Error",
+                          description: error.message || "Failed to update minting status.",
+                          variant: "destructive"
+                        });
+                      }
                     }}
-                  >
-                    {updateMintLimit.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : "Set"}
-                  </Button>
+                    disabled={isV3Pending}
+                  />
                 </div>
-              </div>
+              ) : (
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Coins className="w-5 h-5 text-muted-foreground" />
+                    <div>
+                      <Label>Enable Minting</Label>
+                      <p className="text-sm text-muted-foreground">
+                        {mintEnabled ? "Users can mint NFTs" : "Minting is disabled"}
+                      </p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={mintEnabled || false}
+                    onCheckedChange={toggleMintingStatus}
+                    disabled={isTogglingPublic}
+                  />
+                </div>
+              )}
+
+              {/* Enable Whitelist - V2 only */}
+              {!isV3 && (
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Users className="w-5 h-5 text-muted-foreground" />
+                    <div>
+                      <Label>Enable Whitelist</Label>
+                      <p className="text-sm text-muted-foreground">
+                        {whitelistEnabled ? "Only whitelisted can mint" : "Anyone can mint"}
+                      </p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={whitelistEnabled || false}
+                    onCheckedChange={toggleWhitelistStatus}
+                    disabled={isTogglingWhitelist}
+                  />
+                </div>
+              )}
+
+              {/* Mint Limit - Different for V3 vs V2 */}
+              {isV3 ? (
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Hash className="w-5 h-5 text-muted-foreground" />
+                    <div>
+                      <Label>Global Max Per Wallet</Label>
+                      <p className="text-sm text-muted-foreground">
+                        {v3GlobalMaxPerWallet === 0 || !v3GlobalMaxPerWallet
+                          ? "No global limit (uses per-phase limits)" 
+                          : `${v3GlobalMaxPerWallet} total per wallet across all phases`}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      type="number"
+                      min="0"
+                      placeholder="0"
+                      value={v3GlobalMaxInput}
+                      onChange={(e) => setV3GlobalMaxInput(e.target.value)}
+                      className="w-20 h-8"
+                    />
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={isSavingV3GlobalMax || isV3Pending}
+                      onClick={async () => {
+                        const limit = parseInt(v3GlobalMaxInput) || 0;
+                        setIsSavingV3GlobalMax(true);
+                        try {
+                          await v3SetGlobalMaxPerWallet(limit);
+                          toast({
+                            title: limit === 0 ? "Global limit removed" : "Global limit set",
+                            description: limit === 0 
+                              ? "Using per-phase limits only" 
+                              : `Each wallet can mint up to ${limit} NFT${limit > 1 ? 's' : ''} total`,
+                          });
+                        } catch (error: any) {
+                          toast({
+                            title: "Error",
+                            description: error.message || "Failed to set global limit.",
+                            variant: "destructive"
+                          });
+                        } finally {
+                          setIsSavingV3GlobalMax(false);
+                        }
+                      }}
+                    >
+                      {(isSavingV3GlobalMax || isV3Pending) ? <Loader2 className="w-3 h-3 animate-spin" /> : "Set"}
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Hash className="w-5 h-5 text-muted-foreground" />
+                    <div>
+                      <Label>Mint Limit Per Wallet</Label>
+                      <p className="text-sm text-muted-foreground">
+                        {mintLimitData?.limit === 0 || !mintLimitData?.limit
+                          ? "No limit set" 
+                          : `${mintLimitData.limit} per wallet`}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      type="number"
+                      min="0"
+                      placeholder="0"
+                      value={mintLimitInput}
+                      onChange={(e) => setMintLimitInput(e.target.value)}
+                      className="w-20 h-8"
+                    />
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={updateMintLimit.isPending}
+                      onClick={() => {
+                        const limit = parseInt(mintLimitInput) || 0;
+                        updateMintLimit.mutate(
+                          { collectionAddress: contract.contract_address, limit },
+                          {
+                            onSuccess: () => {
+                              toast({
+                                title: limit === 0 ? "Limit removed" : "Limit updated",
+                                description: limit === 0 
+                                  ? "Wallets can mint unlimited NFTs" 
+                                  : `Each wallet can mint up to ${limit} NFT${limit > 1 ? 's' : ''}`,
+                              });
+                            },
+                          }
+                        );
+                      }}
+                    >
+                      {updateMintLimit.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : "Set"}
+                    </Button>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 
-          {/* Whitelist Management Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Whitelist Management</CardTitle>
-              <CardDescription>Add or remove addresses from your whitelist</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ContractWhitelistManager
-                contractAddress={contract.contract_address}
-                contractName={contract.contract_name}
-              />
-            </CardContent>
+          {/* Whitelist Management Card - V2 Only (V3 uses PhaseWhitelistManager in Phases tab) */}
+          {!isV3 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Users className="w-5 h-5" />
+                  Whitelist Management
+                </CardTitle>
+                <CardDescription>
+                  Add or remove addresses from your whitelist
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ContractWhitelistManager
+                  contractAddress={contract.contract_address}
+                  contractName={contract.contract_name}
+                />
+              </CardContent>
           </Card>
+          )}
 
           {/* Mint Schedule Card */}
           <Card>
@@ -1165,9 +1318,22 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                 <Calendar className="w-5 h-5" />
                 Mint Schedule
               </CardTitle>
-              <CardDescription>Set when your collection mint starts and ends</CardDescription>
+              <CardDescription>
+                {isV3 
+                  ? 'Display settings for your collection. Phase start/end times are set per-phase in the Mint Phases tab.'
+                  : 'Set when your collection mint starts and ends'
+                }
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              {isV3 && (
+                <Alert className="bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800">
+                  <Info className="h-4 w-4 text-blue-600" />
+                  <AlertDescription className="text-sm text-blue-700 dark:text-blue-300">
+                    For V3 collections, mint start/end times are configured per-phase. The dates below are for display purposes only.
+                  </AlertDescription>
+                </Alert>
+              )}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <Star className="w-5 h-5 text-yellow-500" />
@@ -1207,130 +1373,6 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                 {isSavingSchedule && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                 Save Schedule
               </Button>
-            </CardContent>
-          </Card>
-
-          {/* LP Minting Card */}
-          <Card className="border-lumio-primary/30">
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Coins className="w-5 h-5 text-lumio-primary" />
-                LP Minting
-                <Badge variant="secondary" className="ml-2 text-xs">Beta</Badge>
-              </CardTitle>
-              <CardDescription>
-                Allow users to mint with LP (Loyalty Points) instead of G tokens
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between p-3 bg-lumio-primary/10 rounded-lg border border-lumio-primary/20">
-                <div className="flex items-center gap-3">
-                  <div>
-                    <Label>Enable LP Minting</Label>
-                    <p className="text-sm text-muted-foreground">
-                      {(contract as any).lp_enabled 
-                        ? "Users can mint with LP" 
-                        : "LP minting is disabled"}
-                    </p>
-                  </div>
-                </div>
-                <Switch
-                  checked={(contract as any).lp_enabled || false}
-                  onCheckedChange={async (checked) => {
-                    try {
-                      // If enabling LP, require setting price to 0 first
-                      const currentPrice = parseFloat(String(blockchainMintPrice || contract.mint_price || 0));
-                      if (checked && currentPrice > 0) {
-                        toast({
-                          title: "Set Price to Zero First",
-                          description: "LP minting requires the mint price to be 0 G. Please update the mint price first.",
-                          variant: "destructive",
-                        });
-                        return;
-                      }
-                      
-                      const { error } = await supabase
-                        .from('user_contracts')
-                        .update({ lp_enabled: checked })
-                        .eq('contract_address', contract.contract_address.toLowerCase());
-                      
-                      if (error) throw error;
-                      
-                      queryClient.invalidateQueries({ queryKey: ['user-contracts'] });
-                      toast({
-                        title: checked ? "LP Minting Enabled" : "LP Minting Disabled",
-                        description: checked 
-                          ? "Users can now mint with LP points" 
-                          : "LP minting has been disabled",
-                      });
-                    } catch (error: any) {
-                      toast({
-                        title: "Error",
-                        description: error.message || "Failed to toggle LP minting",
-                        variant: "destructive",
-                      });
-                    }
-                  }}
-                />
-              </div>
-              
-              {(contract as any).lp_enabled && (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label>LP Price per Mint</Label>
-                      <p className="text-sm text-muted-foreground">
-                        Current: {(contract as any).lp_price || 0} LP
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        type="number"
-                        min="1"
-                        placeholder="100"
-                        className="w-24 h-8"
-                        defaultValue={(contract as any).lp_price || ''}
-                        onBlur={async (e) => {
-                          const lpPrice = parseInt(e.target.value) || 0;
-                          if (lpPrice < 1) return;
-                          
-                          try {
-                            const { error } = await supabase
-                              .from('user_contracts')
-                              .update({ lp_price: lpPrice })
-                              .eq('contract_address', contract.contract_address.toLowerCase());
-                            
-                            if (error) throw error;
-                            
-                            queryClient.invalidateQueries({ queryKey: ['user-contracts'] });
-                            toast({
-                              title: "LP Price Updated",
-                              description: `Mint price set to ${lpPrice} LP`,
-                            });
-                          } catch (error: any) {
-                            toast({
-                              title: "Error",
-                              description: error.message || "Failed to update LP price",
-                              variant: "destructive",
-                            });
-                          }
-                        }}
-                      />
-                      <span className="text-sm text-muted-foreground">LP</span>
-                    </div>
-                  </div>
-                  
-                  <div className="p-3 bg-muted/50 rounded-lg text-sm">
-                    <p className="font-medium mb-1">How LP Minting Works:</p>
-                    <ul className="list-disc list-inside text-muted-foreground space-y-1 text-xs">
-                      <li>Users pay LP instead of G tokens to mint</li>
-                      <li>You receive the LP as the collection owner</li>
-                      <li>LP is deducted before the mint transaction</li>
-                      <li>If mint fails, LP is refunded automatically</li>
-                    </ul>
-                  </div>
-                </div>
-              )}
             </CardContent>
           </Card>
 
@@ -1433,6 +1475,15 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
             <SyncMetadataButton contractAddress={contract.contract_address} />
           </div>
         </TabsContent>
+
+        {/* Phases Tab - V3 Collections Only */}
+        {contract.factory_version === 'V3' && (
+          <TabsContent value="phases" className="mt-6">
+            <PhaseManager 
+              collectionAddress={contract.contract_address}
+            />
+          </TabsContent>
+        )}
 
         {/* Overview Tab */}
         <TabsContent value="overview" className="mt-6">

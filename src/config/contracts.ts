@@ -3546,6 +3546,684 @@ export const NFT_COLLECTION_FACTORY_V2_CONFIG = {
 } as const;
 
 // ============================================================
+// NFT Collection Factory V3 (Multi-Phase Minting Support)
+// Deployed on Gravity Chain - supports multiple mint phases (OG, WL, Public, custom)
+// Each phase has its own: name, price, maxPerWallet, maxSupply, start/end time, allowlist
+// Global controls: mintingPaused, globalMaxPerWallet, per-wallet mint tracking
+// ============================================================
+export const NFT_COLLECTION_FACTORY_V3_CONFIG = {
+  address: "0x84dC5408d7f500821f5Ef6ca61d9f2bD0912935B",
+  abi: [
+    {
+      inputs: [{ internalType: "address", name: "_initialTreasury", type: "address" }],
+      stateMutability: "nonpayable",
+      type: "constructor",
+    },
+    // Custom errors
+    { inputs: [{ internalType: "uint256", name: "required", type: "uint256" }, { internalType: "uint256", name: "provided", type: "uint256" }], name: "InsufficientFee", type: "error" },
+    { inputs: [{ internalType: "uint256", name: "expected", type: "uint256" }, { internalType: "uint256", name: "provided", type: "uint256" }], name: "InvalidMintFee", type: "error" },
+    { inputs: [], name: "InvalidTreasuryAddress", type: "error" },
+    { inputs: [], name: "NoFundsAvailable", type: "error" },
+    { inputs: [], name: "NotAuthorized", type: "error" },
+    { inputs: [{ internalType: "address", name: "owner", type: "address" }], name: "OwnableInvalidOwner", type: "error" },
+    { inputs: [{ internalType: "address", name: "account", type: "address" }], name: "OwnableUnauthorizedAccount", type: "error" },
+    { inputs: [], name: "ReentrancyGuardReentrantCall", type: "error" },
+    { inputs: [{ internalType: "uint96", name: "royalty", type: "uint96" }], name: "RoyaltyTooHigh", type: "error" },
+    { inputs: [], name: "WithdrawFailed", type: "error" },
+    // Events
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "collection", type: "address" },
+        { indexed: true, internalType: "address", name: "deployer", type: "address" },
+        { indexed: false, internalType: "string", name: "name", type: "string" },
+        { indexed: false, internalType: "string", name: "symbol", type: "string" },
+        { indexed: false, internalType: "bool", name: "transferable", type: "bool" },
+      ],
+      name: "CollectionDeployed",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: false, internalType: "uint256", name: "deployFee", type: "uint256" },
+        { indexed: false, internalType: "uint256", name: "collFee", type: "uint256" },
+        { indexed: false, internalType: "uint256", name: "nftFee", type: "uint256" },
+      ],
+      name: "FeesUpdated",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "previousOwner", type: "address" },
+        { indexed: true, internalType: "address", name: "newOwner", type: "address" },
+      ],
+      name: "OwnershipTransferred",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "user", type: "address" },
+        { indexed: false, internalType: "uint256", name: "amount", type: "uint256" },
+        { indexed: false, internalType: "bool", name: "success", type: "bool" },
+      ],
+      name: "RefundProcessed",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "oldTreasury", type: "address" },
+        { indexed: true, internalType: "address", name: "newTreasury", type: "address" },
+      ],
+      name: "TreasuryUpdated",
+      type: "event",
+    },
+    {
+      anonymous: false,
+      inputs: [
+        { indexed: true, internalType: "address", name: "treasury", type: "address" },
+        { indexed: false, internalType: "uint256", name: "amount", type: "uint256" },
+      ],
+      name: "TreasuryWithdrawn",
+      type: "event",
+    },
+    // Functions
+    {
+      inputs: [{ internalType: "uint256", name: "_amount", type: "uint256" }],
+      name: "collectMintFees",
+      outputs: [],
+      stateMutability: "payable",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "collectionFee",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [
+        { internalType: "string", name: "_name", type: "string" },
+        { internalType: "string", name: "_symbol", type: "string" },
+        { internalType: "string", name: "_baseURI", type: "string" },
+        { internalType: "uint96", name: "_royaltyFee", type: "uint96" },
+        { internalType: "address", name: "_royaltyReceiver", type: "address" },
+        { internalType: "uint256", name: "_maxSupply", type: "uint256" },
+        { internalType: "bool", name: "_transferable", type: "bool" },
+      ],
+      name: "createCollection",
+      outputs: [],
+      stateMutability: "payable",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      name: "deployedCollections",
+      outputs: [{ internalType: "address", name: "", type: "address" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "deploymentFee",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "getDeployedCollections",
+      outputs: [{ internalType: "address[]", name: "", type: "address[]" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "getDeployedCollectionsCount",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "nftFee",
+      outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "owner",
+      outputs: [{ internalType: "address", name: "", type: "address" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "renounceOwnership",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
+      inputs: [
+        { internalType: "uint256", name: "_deployFee", type: "uint256" },
+        { internalType: "uint256", name: "_collFee", type: "uint256" },
+        { internalType: "uint256", name: "_nftFee", type: "uint256" },
+      ],
+      name: "setFees",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "address", name: "_treasury", type: "address" }],
+      name: "setTreasury",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
+      inputs: [{ internalType: "address", name: "newOwner", type: "address" }],
+      name: "transferOwnership",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "treasury",
+      outputs: [{ internalType: "address", name: "", type: "address" }],
+      stateMutability: "view",
+      type: "function",
+    },
+    {
+      inputs: [],
+      name: "withdrawTreasury",
+      outputs: [],
+      stateMutability: "nonpayable",
+      type: "function",
+    },
+  ],
+} as const;
+
+// ============================================================
+// NFT Collection V3 ABI (for collections created by Factory V3)
+// Multi-phase minting with allowlists and per-wallet tracking
+// ============================================================
+export const NFT_COLLECTION_V3_ABI = [
+  // Phase management
+  {
+    inputs: [
+      { internalType: "string", name: "_name", type: "string" },
+      { internalType: "uint256", name: "_price", type: "uint256" },
+      { internalType: "uint256", name: "_maxPerWallet", type: "uint256" },
+      { internalType: "uint256", name: "_maxSupply", type: "uint256" },
+      { internalType: "uint256", name: "_startTime", type: "uint256" },
+      { internalType: "uint256", name: "_endTime", type: "uint256" },
+      { internalType: "bool", name: "_requiresAllowlist", type: "bool" },
+    ],
+    name: "createPhase",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [
+      { internalType: "uint256", name: "_phaseId", type: "uint256" },
+      { internalType: "string", name: "_name", type: "string" },
+      { internalType: "uint256", name: "_price", type: "uint256" },
+      { internalType: "uint256", name: "_maxPerWallet", type: "uint256" },
+      { internalType: "uint256", name: "_maxSupply", type: "uint256" },
+      { internalType: "uint256", name: "_startTime", type: "uint256" },
+      { internalType: "uint256", name: "_endTime", type: "uint256" },
+      { internalType: "bool", name: "_requiresAllowlist", type: "bool" },
+    ],
+    name: "updatePhase",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [
+      { internalType: "uint256", name: "_phaseId", type: "uint256" },
+      { internalType: "bool", name: "_active", type: "bool" },
+    ],
+    name: "setPhaseActive",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [
+      { internalType: "uint256[]", name: "_phaseIds", type: "uint256[]" },
+      { internalType: "bool[]", name: "_actives", type: "bool[]" },
+    ],
+    name: "setMultiplePhasesActive",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [
+      { internalType: "uint256", name: "_phaseId", type: "uint256" },
+      { internalType: "bool", name: "_requiresAllowlist", type: "bool" },
+    ],
+    name: "setPhaseAllowlistRequired",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  // Allowlist management - single address
+  {
+    inputs: [
+      { internalType: "uint256", name: "_phaseId", type: "uint256" },
+      { internalType: "address", name: "_account", type: "address" },
+      { internalType: "bool", name: "_allowed", type: "bool" },
+    ],
+    name: "updatePhaseAllowlist",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  // Allowlist management - bulk (same status for all)
+  {
+    inputs: [
+      { internalType: "uint256", name: "_phaseId", type: "uint256" },
+      { internalType: "address[]", name: "_accounts", type: "address[]" },
+      { internalType: "bool", name: "_allowed", type: "bool" },
+    ],
+    name: "bulkUpdatePhaseAllowlist",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  // Allowlist management - batch (individual statuses per address)
+  {
+    inputs: [
+      { internalType: "uint256", name: "_phaseId", type: "uint256" },
+      { internalType: "address[]", name: "_accounts", type: "address[]" },
+      { internalType: "bool[]", name: "_statuses", type: "bool[]" },
+    ],
+    name: "batchUpdatePhaseAllowlist",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  // Copy allowlist from one phase to another
+  {
+    inputs: [
+      { internalType: "uint256", name: "_fromPhaseId", type: "uint256" },
+      { internalType: "uint256", name: "_toPhaseId", type: "uint256" },
+      { internalType: "address[]", name: "_accounts", type: "address[]" },
+    ],
+    name: "copyAllowlist",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  // Check allowlist status
+  {
+    inputs: [
+      { internalType: "uint256", name: "_phaseId", type: "uint256" },
+      { internalType: "address", name: "_account", type: "address" },
+    ],
+    name: "isOnAllowlist",
+    outputs: [{ internalType: "bool", name: "", type: "bool" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  // Minting
+  {
+    inputs: [
+      { internalType: "uint256", name: "_phaseId", type: "uint256" },
+      { internalType: "uint256", name: "_amount", type: "uint256" },
+    ],
+    name: "mintPhase",
+    outputs: [],
+    stateMutability: "payable",
+    type: "function",
+  },
+  {
+    inputs: [{ internalType: "uint256", name: "_amount", type: "uint256" }],
+    name: "mint",
+    outputs: [],
+    stateMutability: "payable",
+    type: "function",
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "_to", type: "address" },
+      { internalType: "uint256", name: "_amount", type: "uint256" },
+    ],
+    name: "ownerMint",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  // Bulk airdrop
+  {
+    inputs: [
+      { internalType: "address[]", name: "_recipients", type: "address[]" },
+      { internalType: "uint256[]", name: "_amounts", type: "uint256[]" },
+    ],
+    name: "bulkAirdrop",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  // Burn functions
+  {
+    inputs: [{ internalType: "uint256", name: "_tokenId", type: "uint256" }],
+    name: "burn",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [{ internalType: "uint256[]", name: "_tokenIds", type: "uint256[]" }],
+    name: "bulkBurn",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  // Global controls
+  {
+    inputs: [{ internalType: "bool", name: "_paused", type: "bool" }],
+    name: "setMintingPaused",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [{ internalType: "uint256", name: "_limit", type: "uint256" }],
+    name: "setGlobalMaxPerWallet",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  // Owner withdrawals and settings
+  {
+    inputs: [],
+    name: "withdraw",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [{ internalType: "string", name: "_newURI", type: "string" }],
+    name: "setBaseURI",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "_receiver", type: "address" },
+      { internalType: "uint96", name: "_feeNumerator", type: "uint96" },
+    ],
+    name: "setRoyaltyInfo",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  // View functions
+  {
+    inputs: [],
+    name: "getPhaseCount",
+    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [{ internalType: "uint256", name: "_phaseId", type: "uint256" }],
+    name: "getPhase",
+    outputs: [
+      {
+        components: [
+          { internalType: "string", name: "name", type: "string" },
+          { internalType: "uint256", name: "price", type: "uint256" },
+          { internalType: "uint256", name: "maxPerWallet", type: "uint256" },
+          { internalType: "uint256", name: "maxSupply", type: "uint256" },
+          { internalType: "uint256", name: "startTime", type: "uint256" },
+          { internalType: "uint256", name: "endTime", type: "uint256" },
+          { internalType: "bool", name: "requiresAllowlist", type: "bool" },
+          { internalType: "bool", name: "active", type: "bool" },
+          { internalType: "uint256", name: "minted", type: "uint256" },
+        ],
+        internalType: "struct NFTCollectionV3.MintPhase",
+        name: "",
+        type: "tuple",
+      },
+    ],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "getAllPhases",
+    outputs: [
+      {
+        components: [
+          { internalType: "string", name: "name", type: "string" },
+          { internalType: "uint256", name: "price", type: "uint256" },
+          { internalType: "uint256", name: "maxPerWallet", type: "uint256" },
+          { internalType: "uint256", name: "maxSupply", type: "uint256" },
+          { internalType: "uint256", name: "startTime", type: "uint256" },
+          { internalType: "uint256", name: "endTime", type: "uint256" },
+          { internalType: "bool", name: "requiresAllowlist", type: "bool" },
+          { internalType: "bool", name: "active", type: "bool" },
+          { internalType: "uint256", name: "minted", type: "uint256" },
+        ],
+        internalType: "struct NFTCollectionV3.MintPhase[]",
+        name: "",
+        type: "tuple[]",
+      },
+    ],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [{ internalType: "address", name: "_user", type: "address" }],
+    name: "getUserMintStatus",
+    outputs: [
+      { internalType: "uint256[]", name: "phaseIds", type: "uint256[]" },
+      { internalType: "uint256[]", name: "mintedInPhase", type: "uint256[]" },
+      { internalType: "uint256", name: "totalMinted", type: "uint256" },
+      { internalType: "uint256", name: "remainingGlobal", type: "uint256" },
+    ],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "_user", type: "address" },
+      { internalType: "uint256", name: "_amount", type: "uint256" },
+    ],
+    name: "getEligiblePhases",
+    outputs: [
+      { internalType: "uint256[]", name: "phaseIds", type: "uint256[]" },
+      { internalType: "string[]", name: "names", type: "string[]" },
+      { internalType: "uint256[]", name: "prices", type: "uint256[]" },
+      { internalType: "uint256[]", name: "remainingAmounts", type: "uint256[]" },
+    ],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [{ internalType: "address", name: "_user", type: "address" }],
+    name: "findBestPhase",
+    outputs: [
+      { internalType: "uint256", name: "phaseId", type: "uint256" },
+      { internalType: "bool", name: "found", type: "bool" },
+    ],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "mintingPaused",
+    outputs: [{ internalType: "bool", name: "", type: "bool" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "globalMaxPerWallet",
+    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [{ internalType: "address", name: "_user", type: "address" }],
+    name: "totalMintedByWallet",
+    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [
+      { internalType: "uint256", name: "_phaseId", type: "uint256" },
+      { internalType: "address", name: "_user", type: "address" },
+    ],
+    name: "phaseMintedByWallet",
+    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [
+      { internalType: "uint256", name: "_phaseId", type: "uint256" },
+      { internalType: "address", name: "_user", type: "address" },
+    ],
+    name: "getUserPhaseMintCount",
+    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [{ internalType: "address", name: "_user", type: "address" }],
+    name: "getUserTotalMintCount",
+    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [{ internalType: "address", name: "_user", type: "address" }],
+    name: "getUserRemainingMints",
+    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  // Standard NFT functions (ERC721)
+  {
+    inputs: [],
+    name: "maxSupply",
+    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "tokenCounter",
+    outputs: [{ internalType: "uint256", name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "transferable",
+    outputs: [{ internalType: "bool", name: "", type: "bool" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "factory",
+    outputs: [{ internalType: "address", name: "", type: "address" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  // Events
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, internalType: "uint256", name: "phaseId", type: "uint256" },
+      { indexed: false, internalType: "string", name: "name", type: "string" },
+      { indexed: false, internalType: "uint256", name: "price", type: "uint256" },
+      { indexed: false, internalType: "bool", name: "requiresAllowlist", type: "bool" },
+    ],
+    name: "PhaseCreated",
+    type: "event",
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, internalType: "uint256", name: "phaseId", type: "uint256" },
+      { indexed: false, internalType: "string", name: "name", type: "string" },
+      { indexed: false, internalType: "uint256", name: "price", type: "uint256" },
+      { indexed: false, internalType: "bool", name: "requiresAllowlist", type: "bool" },
+    ],
+    name: "PhaseUpdated",
+    type: "event",
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, internalType: "uint256", name: "phaseId", type: "uint256" },
+      { indexed: false, internalType: "bool", name: "active", type: "bool" },
+    ],
+    name: "PhaseActiveChanged",
+    type: "event",
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, internalType: "uint256", name: "phaseId", type: "uint256" },
+    ],
+    name: "AllowlistUpdated",
+    type: "event",
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, internalType: "address", name: "minter", type: "address" },
+      { indexed: false, internalType: "uint256", name: "amount", type: "uint256" },
+    ],
+    name: "NFTMinted",
+    type: "event",
+  },
+  {
+    anonymous: false,
+    inputs: [{ indexed: false, internalType: "bool", name: "paused", type: "bool" }],
+    name: "MintingPausedChanged",
+    type: "event",
+  },
+  {
+    anonymous: false,
+    inputs: [{ indexed: false, internalType: "uint256", name: "limit", type: "uint256" }],
+    name: "GlobalMaxPerWalletChanged",
+    type: "event",
+  },
+  // BulkMinted event - emitted when NFTs are minted
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, internalType: "address", name: "minter", type: "address" },
+      { indexed: false, internalType: "uint256", name: "startTokenId", type: "uint256" },
+      { indexed: false, internalType: "uint256", name: "amount", type: "uint256" },
+      { indexed: false, internalType: "uint256", name: "phaseId", type: "uint256" },
+    ],
+    name: "BulkMinted",
+    type: "event",
+  },
+] as const;
+
+// ============================================================
 // Lumio Marketplace V2 (Third marketplace alongside V1 + Open Market)
 // Supports offers, collection offers, royalty splitting, multi-factory
 // NOTE: Add V1 Factory (0xB1d1143d1b693b348c3b60936b27F4B24D68D131) via addFactory()

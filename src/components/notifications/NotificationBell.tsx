@@ -19,8 +19,6 @@ export function NotificationBell() {
   const navigate = useNavigate();
 
   const handleNotificationClick = (activity: any) => {
-    console.log('🔔 Notification clicked:', activity.id, 'type:', activity.activity_type);
-    
     // Mark as read
     if (!activity.is_read) {
       console.log('🔔 Marking notification as read:', activity.id);
@@ -48,6 +46,7 @@ export function NotificationBell() {
         
       case 'mint':
       case 'list':
+      case 'delist':
       case 'sale':
       case 'purchase':
       case 'transfer':
@@ -66,6 +65,9 @@ export function NotificationBell() {
           navigate(`/nft/${activity.collection_address}/${activity.token_id}`);
         } else if (activity.collection_id) {
           navigate(`/collection/${activity.collection_id}`);
+        } else if (activity.collection_address) {
+          // Temporary fallback for old activities without token_id - navigate to collection
+          navigate(`/collection/${activity.collection_address}`);
         }
         break;
         
@@ -76,6 +78,9 @@ export function NotificationBell() {
           navigate(`/nft/${activity.collection_address}/${activity.token_id}`);
         } else if (activity.collection_id) {
           navigate(`/collection/${activity.collection_id}`);
+        } else if (activity.collection_address) {
+          // Fallback: navigate to collection using collection_address
+          navigate(`/collection/${activity.collection_address}`);
         }
     }
   };
@@ -89,6 +94,7 @@ export function NotificationBell() {
       sell: "💰",
       sale: "💰",
       list: "📝",
+      delist: "🔕",
       bid: "🔨",
       auction_start: "🏁",
       auction_end: "🏆",

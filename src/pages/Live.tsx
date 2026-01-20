@@ -21,28 +21,95 @@ import { cn } from "@/lib/utils";
 import gravityLogo from '@/assets/gravity-logo.png';
 import { useGTokenPrice, formatGWithUSD, formatGAmount } from "@/hooks/useGTokenPrice";
 import { useCollectionLPConfig } from "@/hooks/useLPPurchase";
+import { useQuery } from "@tanstack/react-query";
+import { createPublicClient, http, formatEther } from "viem";
+import { NFT_COLLECTION_V3_ABI } from "@/config/contracts";
+import { gravityChain } from "@/config/wagmi";
 
-// Price display component for collection cards - fetches LP config to show LP price when enabled
+// Price display component for collection cards - fetches LP config or V3 phase prices
 function CollectionPriceDisplay({
   collectionAddress,
   mintPrice,
-  gTokenUsdPrice
+  gTokenUsdPrice,
+  factoryVersion
 }: {
   collectionAddress: string;
   mintPrice: number;
   gTokenUsdPrice: number;
+  factoryVersion?: string;
 }) {
   const {
     data: lpConfig
   } = useCollectionLPConfig(collectionAddress);
+  
+  // For V3 collections, fetch the lowest active phase price
+  const { data: v3LowestPrice } = useQuery({
+    queryKey: ['v3-lowest-price', collectionAddress],
+    queryFn: async () => {
+      const client = createPublicClient({
+        chain: gravityChain,
+        transport: http(),
+      });
+      
+      try {
+        // Get phase count
+        const phaseCount = await client.readContract({
+          address: collectionAddress as `0x${string}`,
+          abi: NFT_COLLECTION_V3_ABI,
+          functionName: 'getPhaseCount',
+        }) as bigint;
+        
+        if (Number(phaseCount) === 0) return null;
+        
+        // Get all phases and find the lowest active price
+        let lowestPrice: bigint | null = null;
+        
+        for (let i = 0; i < Number(phaseCount); i++) {
+          const phase = await client.readContract({
+            address: collectionAddress as `0x${string}`,
+            abi: NFT_COLLECTION_V3_ABI,
+            functionName: 'getPhase',
+            args: [BigInt(i)],
+          }) as any;
+          
+          // Check if phase is active (property is 'active', not 'isActive')
+          if (phase.active) {
+            const now = Math.floor(Date.now() / 1000);
+            const startTime = Number(phase.startTime);
+            const endTime = Number(phase.endTime);
+            const hasStarted = startTime === 0 || now >= startTime;
+            const hasEnded = endTime > 0 && now > endTime;
+            
+            if (hasStarted && !hasEnded) {
+              if (lowestPrice === null || phase.price < lowestPrice) {
+                lowestPrice = phase.price;
+              }
+            }
+          }
+        }
+        
+        return lowestPrice !== null ? Number(formatEther(lowestPrice)) : null;
+      } catch (error) {
+        console.error('Error fetching V3 prices:', error);
+        return null;
+      }
+    },
+    enabled: factoryVersion === 'V3',
+    staleTime: 30000,
+  });
+  
   const lpMintingEnabled = lpConfig?.lpMintingEnabled ?? false;
   const lpCost = lpConfig?.lpCost ?? 0;
   const isLPMint = lpMintingEnabled && mintPrice === 0;
+  
+  // Use V3 lowest price if available, otherwise use mintPrice
+  const displayPrice = factoryVersion === 'V3' && v3LowestPrice !== null ? v3LowestPrice : mintPrice;
+  
   return <div className="font-bold text-sm">
-      {mintPrice > 0 ? <>
-          <span className="text-primary">{formatGAmount(mintPrice)}</span>
+      {displayPrice > 0 ? <>
+          <span className="text-primary">{formatGAmount(displayPrice)}</span>
           <div className="text-[10px] text-muted-foreground">
-            {formatGWithUSD(mintPrice, gTokenUsdPrice).usd}
+            {formatGWithUSD(displayPrice, gTokenUsdPrice).usd}
           </div>
         </> : isLPMint ? <>
           <span className="bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent flex items-center justify-center gap-1">
@@ -496,14 +563,18 @@ const Live = () => {
 
               {/* RIGHT SIDE - Mint Panel */}
               <div className="space-y-4">
-                {/* Eligibility + Progress Bar Card - Synced with contract state */}
-                <EligibilityHeader collectionAddress={contractAddress} totalMinted={selectedContract.total_minted} maxSupply={selectedContract.max_supply} mintPrice={selectedContract.mint_price} gTokenUsdPrice={gTokenUsdPrice} />
+                {/* Eligibility + Progress Bar Card - Only show for V2 (V3 shows eligibility per phase) */}
+                {selectedContract.factory_version !== 'V3' && (
+                  <EligibilityHeader collectionAddress={contractAddress} totalMinted={selectedContract.total_minted} maxSupply={selectedContract.max_supply} mintPrice={selectedContract.mint_price} gTokenUsdPrice={gTokenUsdPrice} />
+                )}
 
                 {/* Mint Interface */}
                 <PublicCollectionMintInterface collectionAddress={contractAddress} collectionName={selectedContract.contract_name} collectionSymbol={selectedContract.contract_symbol} mintStartDate={selectedContract.mint_start_date} mintEndDate={selectedContract.mint_end_date} />
 
-                {/* Mint Phases - Synced with contract state */}
-                <MintPhasesCard collectionAddress={contractAddress} mintPrice={selectedContract.mint_price} mintEndDate={selectedContract.mint_end_date} />
+                {/* Mint Phases - Only show for V2 collections (V3 has phases in the mint interface) */}
+                {selectedContract.factory_version !== 'V3' && (
+                  <MintPhasesCard collectionAddress={contractAddress} mintPrice={selectedContract.mint_price} mintEndDate={selectedContract.mint_end_date} />
+                )}
 
                 {/* Creator Info */}
                 <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
@@ -613,7 +684,7 @@ const Live = () => {
                       <div className="grid grid-cols-3 gap-4 mb-4">
                         <div className="text-center">
                           <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Price</div>
-                          <CollectionPriceDisplay collectionAddress={contract.contract_address} mintPrice={contract.mint_price} gTokenUsdPrice={gTokenUsdPrice} />
+                          <CollectionPriceDisplay collectionAddress={contract.contract_address} mintPrice={contract.mint_price} gTokenUsdPrice={gTokenUsdPrice} factoryVersion={contract.factory_version || undefined} />
                         </div>
                         <div className="text-center">
                           <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Items</div>

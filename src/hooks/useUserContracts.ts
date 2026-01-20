@@ -26,6 +26,7 @@ export interface UserContract {
   mint_start_date?: string | null;
   mint_end_date?: string | null;
   is_featured?: boolean;
+  factory_version?: 'V2' | 'V3' | null;
 }
 
 export function useUserContracts() {

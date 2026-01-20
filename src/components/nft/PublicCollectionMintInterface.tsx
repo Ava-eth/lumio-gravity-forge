@@ -21,6 +21,7 @@ import { Link } from "react-router-dom";
 import { isPast, isFuture } from "date-fns";
 import { awardLP } from "@/services/lpPurchaseApi";
 import { v4 as uuidv4 } from "uuid";
+import { V3PhaseMintInterface } from "./V3PhaseMintInterface";
 
 interface PublicCollectionMintInterfaceProps {
   collectionAddress: string;
@@ -32,7 +33,60 @@ interface PublicCollectionMintInterfaceProps {
   mintEndDate?: string | null;
 }
 
-export function PublicCollectionMintInterface({ 
+/**
+ * Wrapper component that routes to V3 or V2 mint interface
+ * This avoids the React hooks rules violation by not calling V2 hooks when V3 is rendered
+ */
+export function PublicCollectionMintInterface(props: PublicCollectionMintInterfaceProps) {
+  const { collectionAddress } = props;
+
+  // Detect if this is a V3 collection (multi-phase minting)
+  const { data: factoryVersion, isLoading: isLoadingVersion } = useQuery({
+    queryKey: ['collection-factory-version', collectionAddress],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('user_contracts')
+        .select('factory_version')
+        .eq('contract_address', collectionAddress.toLowerCase())
+        .single();
+      return data?.factory_version || 'V2';
+    },
+    enabled: !!collectionAddress,
+    staleTime: 60000, // Cache for 1 minute
+  });
+
+  const isV3Collection = factoryVersion === 'V3';
+
+  // Show loading while determining version
+  if (isLoadingVersion) {
+    return (
+      <Card className="border-2 border-primary/20 bg-card/50 backdrop-blur">
+        <CardContent className="p-6 flex items-center justify-center min-h-[200px]">
+          <Loader2 className="w-6 h-6 animate-spin text-primary" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // Route to appropriate interface based on factory version
+  if (isV3Collection) {
+    return (
+      <V3PhaseMintInterface
+        collectionAddress={props.collectionAddress}
+        collectionName={props.collectionName}
+        collectionSymbol={props.collectionSymbol}
+      />
+    );
+  }
+
+  // Render V2 interface
+  return <V2MintInterface {...props} />;
+}
+
+/**
+ * V2 Mint Interface - Single price, whitelist toggle
+ */
+function V2MintInterface({ 
   collectionAddress, 
   collectionName, 
   collectionSymbol,

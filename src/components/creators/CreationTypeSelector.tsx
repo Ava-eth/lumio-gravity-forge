@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -7,11 +7,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { useNFTCollectionFactory } from '@/hooks/useNFTCollectionFactory';
+import { useNFTCollectionFactoryV3 } from '@/hooks/useNFTCollectionFactoryV3';
 import { useWallet } from '@/hooks/useWallet';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, Award, Palette, ShieldCheck } from 'lucide-react';
+import { Loader2, Plus, Award, Palette, ShieldCheck, Layers, Sparkles, Check } from 'lucide-react';
 import { useUserData, useDeploymentRequirements } from '@/hooks/useUserData';
+import { cn } from '@/lib/utils';
 export function CreationTypeSelector() {
   const {
     address
@@ -29,6 +32,9 @@ export function CreationTypeSelector() {
     requirements
   } = useDeploymentRequirements(userData);
 
+  // Factory version selection: V2 (standard) or V3 (multi-phase)
+  const [factoryVersion, setFactoryVersion] = useState<'V2' | 'V3'>('V2');
+
   // Unified Collection Form
   const [collectionForm, setCollectionForm] = useState({
     name: '',
@@ -45,12 +51,29 @@ export function CreationTypeSelector() {
     // Start with minting enabled
     whitelistEnabled: false // Whitelist mode
   });
+
+  // V2 Factory Hook
   const {
-    createCollection,
-    isLoading: isCreating,
-    isSuccess: createSuccess,
-    hash: createHash
+    createCollection: createCollectionV2,
+    isLoading: isCreatingV2,
+    isSuccess: createSuccessV2,
+    hash: createHashV2
   } = useNFTCollectionFactory();
+
+  // V3 Factory Hook (multi-phase)
+  const {
+    createCollection: createCollectionV3,
+    isLoading: isCreatingV3,
+    isSuccess: createSuccessV3,
+    hash: createHashV3,
+    deployedContractAddress: deployedAddressV3
+  } = useNFTCollectionFactoryV3();
+
+  // Determine which factory's state to use
+  const isCreating = factoryVersion === 'V3' ? isCreatingV3 : isCreatingV2;
+  const createSuccess = factoryVersion === 'V3' ? createSuccessV3 : createSuccessV2;
+  const createHash = factoryVersion === 'V3' ? createHashV3 : createHashV2;
+
   const handleCreateCollection = async () => {
     if (!address) {
       toast({
@@ -69,16 +92,34 @@ export function CreationTypeSelector() {
       return;
     }
     try {
-      await createCollection({
-        name: collectionForm.name,
-        symbol: collectionForm.symbol,
-        baseURI: collectionForm.baseURI || 'ipfs://',
-        royaltyFee: collectionForm.royaltyFee,
-        royaltyRecipient: collectionForm.royaltyReceiver || address,
-        mintPrice: collectionForm.mintPrice,
-        maxSupply: collectionForm.maxSupply,
-        transferable: !collectionForm.isNonTransferable // SBT when false
-      });
+      if (factoryVersion === 'V3') {
+        // V3: Multi-phase collection - mint price is set per-phase after deployment
+        await createCollectionV3({
+          name: collectionForm.name,
+          symbol: collectionForm.symbol,
+          baseURI: collectionForm.baseURI || 'ipfs://',
+          royaltyFee: collectionForm.royaltyFee,
+          royaltyRecipient: collectionForm.royaltyReceiver || address,
+          maxSupply: collectionForm.maxSupply,
+          transferable: !collectionForm.isNonTransferable
+        });
+        toast({
+          title: "V3 Collection Created!",
+          description: "Configure mint phases in your collection settings",
+        });
+      } else {
+        // V2: Standard collection with single mint price
+        await createCollectionV2({
+          name: collectionForm.name,
+          symbol: collectionForm.symbol,
+          baseURI: collectionForm.baseURI || 'ipfs://',
+          royaltyFee: collectionForm.royaltyFee,
+          royaltyRecipient: collectionForm.royaltyReceiver || address,
+          mintPrice: collectionForm.mintPrice,
+          maxSupply: collectionForm.maxSupply,
+          transferable: !collectionForm.isNonTransferable
+        });
+      }
     } catch (error) {
       console.error('Error creating collection:', error);
     }
@@ -116,6 +157,76 @@ export function CreationTypeSelector() {
         </p>
       </div>
 
+      {/* Factory Version Selection */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card 
+          className={cn(
+            "cursor-pointer transition-all hover:border-primary/50",
+            factoryVersion === 'V2' && "border-primary ring-2 ring-primary/20"
+          )}
+          onClick={() => setFactoryVersion('V2')}
+        >
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Palette className="w-5 h-5" />
+                Standard Collection
+              </CardTitle>
+              {factoryVersion === 'V2' && <Check className="w-5 h-5 text-primary" />}
+            </div>
+            <CardDescription>Single mint price for all users</CardDescription>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <ul className="text-sm text-muted-foreground space-y-1">
+              <li>• Fixed mint price</li>
+              <li>• Simple whitelist toggle</li>
+              <li>• Traditional minting</li>
+              <li className="text-xs opacity-70">Deployment: 500G</li>
+            </ul>
+          </CardContent>
+        </Card>
+
+        <Card 
+          className={cn(
+            "cursor-pointer transition-all hover:border-primary/50 relative overflow-hidden",
+            factoryVersion === 'V3' && "border-primary ring-2 ring-primary/20"
+          )}
+          onClick={() => setFactoryVersion('V3')}
+        >
+          <Badge className="absolute top-2 right-2 bg-gradient-to-r from-purple-500 to-pink-500">
+            <Sparkles className="w-3 h-3 mr-1" />
+            NEW
+          </Badge>
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Layers className="w-5 h-5" />
+                Multi-Phase Collection
+              </CardTitle>
+              {factoryVersion === 'V3' && <Check className="w-5 h-5 text-primary" />}
+            </div>
+            <CardDescription>OG, Whitelist, Public phases</CardDescription>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <ul className="text-sm text-muted-foreground space-y-1">
+              <li>• Multiple mint phases (OG, WL, Public)</li>
+              <li>• Different prices per phase</li>
+              <li>• Phase-specific allowlists</li>
+              <li className="text-xs opacity-70">Deployment: 550G</li>
+            </ul>
+          </CardContent>
+        </Card>
+      </div>
+
+      {factoryVersion === 'V3' && (
+        <Alert className="bg-purple-500/10 border-purple-500/30">
+          <Layers className="h-4 w-4 text-purple-500" />
+          <AlertDescription>
+            <strong>V3 Multi-Phase:</strong> After deployment, configure mint phases (OG, Whitelist, Public) with different prices and allowlists in your collection settings.
+          </AlertDescription>
+        </Alert>
+      )}
+
       {/* Unified Collection Form */}
       <Card>
         <CardHeader>
@@ -151,7 +262,8 @@ export function CreationTypeSelector() {
             })} />
             </div>
 
-            {/* Mint Enabled Toggle */}
+            {/* Mint Enabled Toggle - V2 only */}
+            {factoryVersion === 'V2' && (
             <div className="flex items-center justify-between p-4 bg-card/50 rounded-lg">
               <div className="space-y-1 flex-1">
                 <div className="flex items-center gap-2">
@@ -167,8 +279,10 @@ export function CreationTypeSelector() {
               mintEnabled: checked
             })} />
             </div>
+            )}
 
-            {/* Whitelist Toggle */}
+            {/* Whitelist Toggle - V2 only */}
+            {factoryVersion === 'V2' && (
             <div className="flex items-center justify-between p-4 bg-card/50 rounded-lg">
               <div className="space-y-1 flex-1">
                 <div className="flex items-center gap-2">
@@ -184,6 +298,7 @@ export function CreationTypeSelector() {
               whitelistEnabled: checked
             })} />
             </div>
+            )}
           </div>
 
           {collectionForm.isNonTransferable && <Alert className="bg-transparent">
@@ -223,13 +338,23 @@ export function CreationTypeSelector() {
 
           {/* Supply and Pricing */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <Label htmlFor="mint-price">Mint Price (G)</Label>
-              <Input id="mint-price" type="number" step="0.01" placeholder="0.1" value={collectionForm.mintPrice} onChange={e => setCollectionForm({
-              ...collectionForm,
-              mintPrice: e.target.value
-            })} />
-            </div>
+            {factoryVersion === 'V2' && (
+              <div className="space-y-2">
+                <Label htmlFor="mint-price">Mint Price (G)</Label>
+                <Input id="mint-price" type="number" step="0.01" placeholder="0.1" value={collectionForm.mintPrice} onChange={e => setCollectionForm({
+                ...collectionForm,
+                mintPrice: e.target.value
+              })} />
+              </div>
+            )}
+            {factoryVersion === 'V3' && (
+              <div className="space-y-2">
+                <Label className="text-muted-foreground">Mint Price</Label>
+                <div className="text-sm text-muted-foreground p-2 bg-muted rounded-md">
+                  Prices are set per-phase after deployment
+                </div>
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="max-supply">Max Supply</Label>
               <Input id="max-supply" type="number" placeholder="10000" value={collectionForm.maxSupply} onChange={e => setCollectionForm({

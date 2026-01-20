@@ -15,7 +15,7 @@ export interface INFTCollectionFactory$Type {
   readonly deployedLinkReferences: {};
   readonly immutableReferences: {};
   readonly inputSourceName: "project/contracts/LumioMarketplaceV2.sol";
-  readonly buildInfoId: "solc-0_8_21-db80b609b5c8d6d40a457d5844eefe31cbf48952";
+  readonly buildInfoId: "solc-0_8_21-29c70830d5ed89e7d33395d454ca8be1bd27cf45";
 };
 
 export interface IRoyaltyInfo$Type {
@@ -29,7 +29,7 @@ export interface IRoyaltyInfo$Type {
   readonly deployedLinkReferences: {};
   readonly immutableReferences: {};
   readonly inputSourceName: "project/contracts/LumioMarketplaceV2.sol";
-  readonly buildInfoId: "solc-0_8_21-db80b609b5c8d6d40a457d5844eefe31cbf48952";
+  readonly buildInfoId: "solc-0_8_21-29c70830d5ed89e7d33395d454ca8be1bd27cf45";
 };
 
 export interface LumioMarketplaceV2$Type {
@@ -43,7 +43,7 @@ export interface LumioMarketplaceV2$Type {
   readonly deployedLinkReferences: {};
   readonly immutableReferences: {"9932":[{"length":32,"start":3046},{"length":32,"start":9984}]};
   readonly inputSourceName: "project/contracts/LumioMarketplaceV2.sol";
-  readonly buildInfoId: "solc-0_8_21-db80b609b5c8d6d40a457d5844eefe31cbf48952";
+  readonly buildInfoId: "solc-0_8_21-29c70830d5ed89e7d33395d454ca8be1bd27cf45";
 };
 
 import "hardhat/types/artifacts";
