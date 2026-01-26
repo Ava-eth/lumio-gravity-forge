@@ -449,11 +449,7 @@ const Launchpad = () => {
                   </button>)}
               </div>}
             
-            <a href="https://explorer.gravity.xyz" target="_blank" rel="noopener noreferrer" className="hidden lg:flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors shrink-0">
-              <img src={gravityLogo} alt="Gravity" className="h-5 w-5 rounded-full" />
-              Explorer
-              <ExternalLink className="h-3 w-3" />
-            </a>
+            
           </div>
         </div>
       </div>
