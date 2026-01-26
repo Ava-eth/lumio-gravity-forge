@@ -36,6 +36,7 @@ import Rewards from "./pages/Rewards";
 import Guide from "./pages/Guide";
 import FloorDebug from "./pages/FloorDebug";
 import Launchpad from "./pages/Launchpad";
+import LaunchpadProjectDetail from "./pages/LaunchpadProjectDetail";
 
 // Set to true to enable maintenance mode
 const MAINTENANCE_MODE = false;
@@ -100,6 +101,7 @@ const App = () => {
               <Route path="/top-traders" element={<TopTraders />} />
               <Route path="/rewards" element={<Rewards />} />
               <Route path="/launchpad" element={<Launchpad />} />
+              <Route path="/launchpad/project/:id" element={<LaunchpadProjectDetail />} />
 
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />

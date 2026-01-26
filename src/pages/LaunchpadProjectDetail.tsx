@@ -1,0 +1,672 @@
+import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Separator } from "@/components/ui/separator";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useAccount } from "wagmi";
+import { WalletSwitcher } from "@/components/ui/wallet-switcher";
+import { cn } from "@/lib/utils";
+import { 
+  Rocket, 
+  ExternalLink,
+  Globe,
+  Clock,
+  Users,
+  Target,
+  Shield,
+  ShieldCheck,
+  Calendar,
+  Copy,
+  Check,
+  ChevronLeft,
+  TrendingUp,
+  BarChart3,
+  AlertTriangle,
+  Lock,
+  Flame,
+  Coins,
+  Twitter,
+  MessageCircle,
+  Share2
+} from "lucide-react";
+import { FaDiscord, FaTelegram, FaMedium, FaGithub } from "react-icons/fa";
+import { Navbar } from "@/components/layout/navbar";
+import { Footer } from "@/components/layout/footer";
+import { useLaunchpadProject, useUserLaunchpadContributions } from "@/hooks/useLaunchpadProjects";
+import { useGalxePassportCheck } from "@/hooks/useGalxePassportCheck";
+import { useGTokenPrice } from "@/hooks/useGTokenPrice";
+import { formatDistanceToNow, format } from "date-fns";
+import { toast } from "sonner";
+
+const LaunchpadProjectDetail = () => {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { address, isConnected } = useAccount();
+  const [contributionAmount, setContributionAmount] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [activeTab, setActiveTab] = useState("overview");
+  
+  const { data: project, isLoading, error } = useLaunchpadProject(id);
+  const { data: galxeCheck } = useGalxePassportCheck(project?.creator_wallet);
+  const { data: userContributions } = useUserLaunchpadContributions(address);
+  const { usdPrice: gPrice } = useGTokenPrice();
+  
+  const userContribution = userContributions?.find(c => c.project_id === id);
+  
+  // Calculate time remaining
+  const getTimeStatus = () => {
+    if (!project?.start_time || !project?.end_time) return null;
+    
+    const now = new Date();
+    const start = new Date(project.start_time);
+    const end = new Date(project.end_time);
+    
+    if (project.status === "upcoming" || now < start) {
+      return { label: "Starts in", value: formatDistanceToNow(start, { addSuffix: false }) };
+    } else if (project.status === "live" || now < end) {
+      return { label: "Ends in", value: formatDistanceToNow(end, { addSuffix: false }) };
+    }
+    return { label: "Ended", value: formatDistanceToNow(end, { addSuffix: true }) };
+  };
+  
+  const timeStatus = getTimeStatus();
+  
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopied(true);
+    toast.success("Copied to clipboard");
+    setTimeout(() => setCopied(false), 2000);
+  };
+  
+  const formatValue = (value: number, prefix = "") => {
+    if (value >= 1_000_000_000) return `${prefix}${(value / 1_000_000_000).toFixed(2)}B`;
+    if (value >= 1_000_000) return `${prefix}${(value / 1_000_000).toFixed(2)}M`;
+    if (value >= 1_000) return `${prefix}${(value / 1_000).toFixed(2)}K`;
+    return `${prefix}${value.toLocaleString()}`;
+  };
+  
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "live": return "bg-green-500/20 text-green-500 border-green-500/30";
+      case "upcoming": return "bg-blue-500/20 text-blue-500 border-blue-500/30";
+      case "ended": return "bg-gray-500/20 text-gray-400 border-gray-500/30";
+      case "cancelled": return "bg-red-500/20 text-red-500 border-red-500/30";
+      default: return "bg-yellow-500/20 text-yellow-500 border-yellow-500/30";
+    }
+  };
+  
+  const getModeIcon = (mode: string) => {
+    switch (mode) {
+      case "PRESALE": return <Rocket className="h-4 w-4" />;
+      case "DEGEN": return <Flame className="h-4 w-4" />;
+      case "FAIR_LAUNCH": return <Users className="h-4 w-4" />;
+      default: return <Coins className="h-4 w-4" />;
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <div className="container mx-auto px-4 py-8 max-w-6xl">
+          <Skeleton className="h-64 w-full mb-6" />
+          <div className="grid lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 space-y-6">
+              <Skeleton className="h-48 w-full" />
+              <Skeleton className="h-32 w-full" />
+            </div>
+            <Skeleton className="h-96 w-full" />
+          </div>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+  
+  if (error || !project) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <div className="container mx-auto px-4 py-20 text-center">
+          <AlertTriangle className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+          <h1 className="text-2xl font-bold mb-2">Project Not Found</h1>
+          <p className="text-muted-foreground mb-6">
+            This project doesn't exist or has been removed.
+          </p>
+          <Button onClick={() => navigate("/launchpad")}>
+            <ChevronLeft className="h-4 w-4 mr-2" />
+            Back to Launchpad
+          </Button>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+      
+      {/* Banner */}
+      <div 
+        className="relative h-48 md:h-64 bg-gradient-to-r from-primary/20 to-primary/5 overflow-hidden"
+        style={project.token_banner_url ? {
+          backgroundImage: `url(${project.token_banner_url})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center'
+        } : undefined}
+      >
+        <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent" />
+        <div className="container mx-auto px-4 h-full flex items-end pb-6">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={() => navigate("/launchpad")}
+            className="absolute top-4 left-4 bg-background/50 backdrop-blur-sm"
+          >
+            <ChevronLeft className="h-4 w-4 mr-1" />
+            Back
+          </Button>
+        </div>
+      </div>
+      
+      <div className="container mx-auto px-4 -mt-16 relative z-10 max-w-6xl">
+        {/* Header Card */}
+        <Card className="mb-6">
+          <CardContent className="p-6">
+            <div className="flex flex-col md:flex-row gap-6">
+              {/* Logo */}
+              <div className="flex-shrink-0">
+                <Avatar className="h-24 w-24 rounded-xl border-4 border-background shadow-lg">
+                  <AvatarImage src={project.token_logo_url || undefined} alt={project.token_name} />
+                  <AvatarFallback className="text-2xl font-bold bg-primary/20">
+                    {project.token_symbol.slice(0, 2)}
+                  </AvatarFallback>
+                </Avatar>
+              </div>
+              
+              {/* Info */}
+              <div className="flex-1">
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <h1 className="text-2xl md:text-3xl font-bold">{project.token_name}</h1>
+                  <Badge variant="outline" className="uppercase">{project.token_symbol}</Badge>
+                  <Badge className={getStatusColor(project.status)}>
+                    {project.status === "live" && <span className="h-1.5 w-1.5 rounded-full bg-current mr-1.5 animate-pulse" />}
+                    {project.status.toUpperCase()}
+                  </Badge>
+                  <Badge variant="outline" className="gap-1">
+                    {getModeIcon(project.mode)}
+                    {project.mode.replace("_", " ")}
+                  </Badge>
+                  {project.is_verified && (
+                    <Badge className="bg-blue-500/20 text-blue-500 border-blue-500/30 gap-1">
+                      <ShieldCheck className="h-3 w-3" />
+                      Verified
+                    </Badge>
+                  )}
+                  {galxeCheck?.verified && (
+                    <Badge className="bg-purple-500/20 text-purple-500 border-purple-500/30 gap-1">
+                      <Shield className="h-3 w-3" />
+                      KYC
+                    </Badge>
+                  )}
+                </div>
+                
+                <p className="text-muted-foreground mb-4 max-w-2xl">
+                  {project.token_description || "No description provided."}
+                </p>
+                
+                {/* Socials */}
+                <div className="flex flex-wrap items-center gap-2">
+                  {project.website_url && (
+                    <Button variant="outline" size="sm" asChild>
+                      <a href={project.website_url} target="_blank" rel="noopener noreferrer">
+                        <Globe className="h-4 w-4 mr-1" />
+                        Website
+                      </a>
+                    </Button>
+                  )}
+                  {project.twitter_url && (
+                    <Button variant="outline" size="sm" asChild>
+                      <a href={project.twitter_url} target="_blank" rel="noopener noreferrer">
+                        <Twitter className="h-4 w-4 mr-1" />
+                        Twitter
+                      </a>
+                    </Button>
+                  )}
+                  {project.telegram_url && (
+                    <Button variant="outline" size="sm" asChild>
+                      <a href={project.telegram_url} target="_blank" rel="noopener noreferrer">
+                        <FaTelegram className="h-4 w-4 mr-1" />
+                        Telegram
+                      </a>
+                    </Button>
+                  )}
+                  {project.discord_url && (
+                    <Button variant="outline" size="sm" asChild>
+                      <a href={project.discord_url} target="_blank" rel="noopener noreferrer">
+                        <FaDiscord className="h-4 w-4 mr-1" />
+                        Discord
+                      </a>
+                    </Button>
+                  )}
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => copyToClipboard(window.location.href)}
+                  >
+                    {copied ? <Check className="h-4 w-4 mr-1" /> : <Share2 className="h-4 w-4 mr-1" />}
+                    Share
+                  </Button>
+                </div>
+              </div>
+              
+              {/* Time Status */}
+              {timeStatus && (
+                <div className="text-right">
+                  <p className="text-sm text-muted-foreground">{timeStatus.label}</p>
+                  <p className="text-xl font-bold text-primary">{timeStatus.value}</p>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+        
+        {/* Main Content */}
+        <div className="grid lg:grid-cols-3 gap-6 mb-12">
+          {/* Left - Details */}
+          <div className="lg:col-span-2 space-y-6">
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="overview">Overview</TabsTrigger>
+                <TabsTrigger value="tokenomics">Tokenomics</TabsTrigger>
+                <TabsTrigger value="chart">Chart</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="overview" className="mt-6 space-y-6">
+                {/* Progress Card */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <Target className="h-5 w-5 text-primary" />
+                      Raise Progress
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="mb-4">
+                      <div className="flex justify-between mb-2">
+                        <span className="text-2xl font-bold">
+                          {formatValue(project.raised_amount)} G
+                        </span>
+                        <span className="text-muted-foreground">
+                          / {formatValue(project.hard_cap)} G
+                        </span>
+                      </div>
+                      <Progress value={project.progress_percent || 0} className="h-3" />
+                      <div className="flex justify-between mt-2 text-sm text-muted-foreground">
+                        <span>{(project.progress_percent || 0).toFixed(1)}% raised</span>
+                        <span>Soft: {formatValue(project.soft_cap)} G</span>
+                      </div>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t">
+                      <div>
+                        <p className="text-sm text-muted-foreground">Participants</p>
+                        <p className="text-lg font-semibold">{project.participants_count}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Token Price</p>
+                        <p className="text-lg font-semibold">{project.token_price} G</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Min</p>
+                        <p className="text-lg font-semibold">{project.min_contribution} G</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Max</p>
+                        <p className="text-lg font-semibold">{project.max_contribution || "∞"} G</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                {/* Schedule */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <Calendar className="h-5 w-5 text-primary" />
+                      Schedule
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid md:grid-cols-2 gap-4">
+                      <div className="p-4 rounded-lg bg-muted/50">
+                        <p className="text-sm text-muted-foreground mb-1">Start Time</p>
+                        <p className="font-semibold">
+                          {project.start_time 
+                            ? format(new Date(project.start_time), "PPP 'at' p")
+                            : "TBA"
+                          }
+                        </p>
+                      </div>
+                      <div className="p-4 rounded-lg bg-muted/50">
+                        <p className="text-sm text-muted-foreground mb-1">End Time</p>
+                        <p className="font-semibold">
+                          {project.end_time 
+                            ? format(new Date(project.end_time), "PPP 'at' p")
+                            : "TBA"
+                          }
+                        </p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                {/* Features */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Features</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                      <div className={cn(
+                        "p-3 rounded-lg border text-center",
+                        project.vesting_enabled ? "border-green-500/30 bg-green-500/10" : "border-border"
+                      )}>
+                        <Lock className={cn("h-5 w-5 mx-auto mb-1", project.vesting_enabled ? "text-green-500" : "text-muted-foreground")} />
+                        <p className="text-sm font-medium">Vesting</p>
+                        <p className="text-xs text-muted-foreground">
+                          {project.vesting_enabled ? `${project.tge_unlock_percent || 0}% TGE` : "Disabled"}
+                        </p>
+                      </div>
+                      <div className={cn(
+                        "p-3 rounded-lg border text-center",
+                        project.whitelist_enabled ? "border-blue-500/30 bg-blue-500/10" : "border-border"
+                      )}>
+                        <Users className={cn("h-5 w-5 mx-auto mb-1", project.whitelist_enabled ? "text-blue-500" : "text-muted-foreground")} />
+                        <p className="text-sm font-medium">Whitelist</p>
+                        <p className="text-xs text-muted-foreground">
+                          {project.whitelist_enabled ? "Required" : "Public"}
+                        </p>
+                      </div>
+                      <div className={cn(
+                        "p-3 rounded-lg border text-center",
+                        project.listing_price ? "border-purple-500/30 bg-purple-500/10" : "border-border"
+                      )}>
+                        <TrendingUp className={cn("h-5 w-5 mx-auto mb-1", project.listing_price ? "text-purple-500" : "text-muted-foreground")} />
+                        <p className="text-sm font-medium">Auto-List</p>
+                        <p className="text-xs text-muted-foreground">
+                          {project.listing_price ? `${project.listing_price} G` : "Manual"}
+                        </p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                {/* Creator Info */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Creator</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex items-center gap-4">
+                      <Avatar className="h-12 w-12">
+                        <AvatarImage src={project.creator_avatar_url || undefined} />
+                        <AvatarFallback>
+                          {project.creator_name?.slice(0, 2) || project.creator_wallet.slice(2, 4)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1">
+                        <p className="font-semibold">{project.creator_name || "Anonymous"}</p>
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                          <code className="bg-muted px-2 py-0.5 rounded text-xs">
+                            {project.creator_wallet.slice(0, 6)}...{project.creator_wallet.slice(-4)}
+                          </code>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="h-6 w-6 p-0"
+                            onClick={() => copyToClipboard(project.creator_wallet)}
+                          >
+                            <Copy className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm text-muted-foreground">Rep Score</span>
+                          <Badge variant="outline" className={cn(
+                            project.reputation_score >= 80 ? "text-green-500" :
+                            project.reputation_score >= 50 ? "text-yellow-500" : "text-red-500"
+                          )}>
+                            {project.reputation_score}/100
+                          </Badge>
+                        </div>
+                        {galxeCheck?.verified && (
+                          <Badge className="mt-1 bg-purple-500/20 text-purple-500 border-purple-500/30">
+                            <Shield className="h-3 w-3 mr-1" />
+                            Galxe KYC Verified
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              
+              <TabsContent value="tokenomics" className="mt-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Token Distribution</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid md:grid-cols-2 gap-4">
+                      <div className="p-4 rounded-lg bg-muted/50">
+                        <p className="text-sm text-muted-foreground">Total Supply</p>
+                        <p className="text-xl font-bold">{formatValue(project.total_supply)}</p>
+                      </div>
+                      <div className="p-4 rounded-lg bg-muted/50">
+                        <p className="text-sm text-muted-foreground">For Sale</p>
+                        <p className="text-xl font-bold">{formatValue(project.tokens_for_sale)}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {((project.tokens_for_sale / project.total_supply) * 100).toFixed(1)}% of supply
+                        </p>
+                      </div>
+                    </div>
+                    
+                    {project.vesting_enabled && (
+                      <div className="p-4 rounded-lg border">
+                        <h4 className="font-semibold mb-3 flex items-center gap-2">
+                          <Lock className="h-4 w-4 text-primary" />
+                          Vesting Schedule
+                        </h4>
+                        <div className="grid grid-cols-3 gap-4 text-center">
+                          <div>
+                            <p className="text-2xl font-bold text-primary">{project.tge_unlock_percent || 0}%</p>
+                            <p className="text-sm text-muted-foreground">TGE Unlock</p>
+                          </div>
+                          <div>
+                            <p className="text-2xl font-bold">{project.vesting_cliff_days || 0}</p>
+                            <p className="text-sm text-muted-foreground">Cliff (Days)</p>
+                          </div>
+                          <div>
+                            <p className="text-2xl font-bold">{project.vesting_duration_days || 0}</p>
+                            <p className="text-sm text-muted-foreground">Duration (Days)</p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {project.liquidity_percent && (
+                      <div className="p-4 rounded-lg border">
+                        <h4 className="font-semibold mb-2">Liquidity</h4>
+                        <p className="text-muted-foreground">
+                          {project.liquidity_percent}% of raised funds will be added to liquidity
+                        </p>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              
+              <TabsContent value="chart" className="mt-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <BarChart3 className="h-5 w-5 text-primary" />
+                      Performance Chart
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="h-64 flex items-center justify-center text-muted-foreground">
+                      <div className="text-center">
+                        <BarChart3 className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                        <p>Chart will be available after token launch</p>
+                        <p className="text-sm">Price and volume data will appear here</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            </Tabs>
+          </div>
+          
+          {/* Right - Contribution Widget */}
+          <div className="space-y-6">
+            <Card className="sticky top-4">
+              <CardHeader>
+                <CardTitle className="text-lg">Contribute</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {project.status === "live" ? (
+                  <>
+                    {isConnected ? (
+                      <>
+                        <div className="space-y-2">
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Amount (G)</span>
+                            <span className="text-muted-foreground">
+                              Min: {project.min_contribution} / Max: {project.max_contribution || "∞"}
+                            </span>
+                          </div>
+                          <Input
+                            type="number"
+                            placeholder="Enter amount"
+                            value={contributionAmount}
+                            onChange={(e) => setContributionAmount(e.target.value)}
+                            min={project.min_contribution}
+                            max={project.max_contribution || undefined}
+                          />
+                          {contributionAmount && (
+                            <p className="text-sm text-muted-foreground">
+                              You'll receive ~{formatValue(Number(contributionAmount) / project.token_price)} {project.token_symbol}
+                            </p>
+                          )}
+                        </div>
+                        
+                        <Button className="w-full" size="lg">
+                          <Rocket className="h-4 w-4 mr-2" />
+                          Contribute
+                        </Button>
+                        
+                        {userContribution && (
+                          <div className="p-3 rounded-lg bg-primary/10 border border-primary/30">
+                            <p className="text-sm font-medium">Your Contribution</p>
+                            <p className="text-lg font-bold">{userContribution.amount} G</p>
+                            <p className="text-xs text-muted-foreground">
+                              ≈ {formatValue(userContribution.tokens_allocated)} {project.token_symbol}
+                            </p>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className="text-center py-6">
+                        <p className="text-muted-foreground mb-4">Connect wallet to contribute</p>
+                        <WalletSwitcher variant="default" />
+                      </div>
+                    )}
+                  </>
+                ) : project.status === "upcoming" ? (
+                  <div className="text-center py-6">
+                    <Clock className="h-12 w-12 text-primary mx-auto mb-3" />
+                    <p className="font-semibold">Sale Not Started</p>
+                    <p className="text-sm text-muted-foreground">
+                      {project.start_time 
+                        ? `Starts ${formatDistanceToNow(new Date(project.start_time), { addSuffix: true })}`
+                        : "Start time TBA"
+                      }
+                    </p>
+                  </div>
+                ) : (
+                  <div className="text-center py-6">
+                    <Check className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
+                    <p className="font-semibold">Sale Ended</p>
+                    <p className="text-sm text-muted-foreground">
+                      Final raise: {formatValue(project.raised_amount)} G
+                    </p>
+                  </div>
+                )}
+                
+                <Separator />
+                
+                {/* Token Contract */}
+                {project.token_address && (
+                  <div>
+                    <p className="text-sm text-muted-foreground mb-2">Token Contract</p>
+                    <div className="flex items-center gap-2">
+                      <code className="flex-1 bg-muted px-3 py-2 rounded text-xs truncate">
+                        {project.token_address}
+                      </code>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => copyToClipboard(project.token_address!)}
+                      >
+                        <Copy className="h-3 w-3" />
+                      </Button>
+                      <Button variant="outline" size="sm" asChild>
+                        <a 
+                          href={`https://explorer.gravity.xyz/address/${project.token_address}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+            
+            {/* Safety Tips */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <Shield className="h-4 w-4 text-yellow-500" />
+                  Safety Tips
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-xs text-muted-foreground space-y-2">
+                <p>• Always DYOR (Do Your Own Research)</p>
+                <p>• Check the team's background and KYC status</p>
+                <p>• Review tokenomics and vesting schedules</p>
+                <p>• Never invest more than you can afford to lose</p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+      
+      <Footer />
+    </div>
+  );
+};
+
+export default LaunchpadProjectDetail;

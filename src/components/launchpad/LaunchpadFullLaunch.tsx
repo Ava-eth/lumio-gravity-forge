@@ -26,8 +26,12 @@ import {
   TrendingUp,
   Lock,
   Coins,
-  Target
+  Target,
+  Globe,
+  Image,
+  FileText
 } from "lucide-react";
+import { FaDiscord, FaTelegram, FaMedium, FaGithub, FaTwitter } from "react-icons/fa";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -65,6 +69,11 @@ interface PresaleConfig {
   website: string;
   twitter: string;
   telegram: string;
+  discord: string;
+  medium: string;
+  github: string;
+  tokenLogo: string;
+  tokenBanner: string;
 }
 
 const LaunchpadFullLaunch = () => {
@@ -104,6 +113,11 @@ const LaunchpadFullLaunch = () => {
     website: "",
     twitter: "",
     telegram: "",
+    discord: "",
+    medium: "",
+    github: "",
+    tokenLogo: "",
+    tokenBanner: "",
   });
 
   const launchFee = "250"; // 250 G
@@ -157,7 +171,7 @@ const LaunchpadFullLaunch = () => {
     },
   };
 
-  const isStep1Valid = config.tokenName && config.tokenSymbol && config.totalSupply;
+  const isStep1Valid = config.tokenName && config.tokenSymbol && config.totalSupply && config.description && config.website && config.twitter;
   const isStep2Valid = config.softCap && config.hardCap && config.tokenPrice;
   const isStep3Valid = config.startTime && config.endTime;
 
@@ -284,6 +298,142 @@ const LaunchpadFullLaunch = () => {
                 <p className="text-xs text-muted-foreground">
                   {((Number(config.presaleSupply) / Number(config.totalSupply)) * 100).toFixed(1)}% of total
                 </p>
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* Project Info */}
+            <div className="space-y-4">
+              <h4 className="font-semibold flex items-center gap-2">
+                <FileText className="h-4 w-4" />
+                Project Information
+              </h4>
+              
+              <div className="space-y-2">
+                <Label>Description *</Label>
+                <Textarea
+                  placeholder="Describe your project, its utility, and what makes it unique..."
+                  value={config.description}
+                  onChange={(e) => updateConfig("description", e.target.value)}
+                  rows={4}
+                  maxLength={500}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {config.description.length}/500 characters
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    <Image className="h-4 w-4" />
+                    Token Logo URL
+                  </Label>
+                  <Input
+                    placeholder="https://example.com/logo.png"
+                    value={config.tokenLogo}
+                    onChange={(e) => updateConfig("tokenLogo", e.target.value)}
+                  />
+                  <p className="text-xs text-muted-foreground">Square image, 256x256 recommended</p>
+                </div>
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    <Image className="h-4 w-4" />
+                    Banner URL
+                  </Label>
+                  <Input
+                    placeholder="https://example.com/banner.png"
+                    value={config.tokenBanner}
+                    onChange={(e) => updateConfig("tokenBanner", e.target.value)}
+                  />
+                  <p className="text-xs text-muted-foreground">1200x400 recommended</p>
+                </div>
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* Social Links */}
+            <div className="space-y-4">
+              <h4 className="font-semibold flex items-center gap-2">
+                <Globe className="h-4 w-4" />
+                Social Links
+              </h4>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    <Globe className="h-4 w-4" />
+                    Website *
+                  </Label>
+                  <Input
+                    placeholder="https://yourproject.com"
+                    value={config.website}
+                    onChange={(e) => updateConfig("website", e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    <FaTwitter className="h-4 w-4" />
+                    Twitter/X *
+                  </Label>
+                  <Input
+                    placeholder="https://twitter.com/yourproject"
+                    value={config.twitter}
+                    onChange={(e) => updateConfig("twitter", e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    <FaTelegram className="h-4 w-4" />
+                    Telegram
+                  </Label>
+                  <Input
+                    placeholder="https://t.me/yourproject"
+                    value={config.telegram}
+                    onChange={(e) => updateConfig("telegram", e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    <FaDiscord className="h-4 w-4" />
+                    Discord
+                  </Label>
+                  <Input
+                    placeholder="https://discord.gg/yourproject"
+                    value={config.discord}
+                    onChange={(e) => updateConfig("discord", e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    <FaMedium className="h-4 w-4" />
+                    Medium
+                  </Label>
+                  <Input
+                    placeholder="https://medium.com/@yourproject"
+                    value={config.medium}
+                    onChange={(e) => updateConfig("medium", e.target.value)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    <FaGithub className="h-4 w-4" />
+                    GitHub
+                  </Label>
+                  <Input
+                    placeholder="https://github.com/yourproject"
+                    value={config.github}
+                    onChange={(e) => updateConfig("github", e.target.value)}
+                  />
+                </div>
               </div>
             </div>
 

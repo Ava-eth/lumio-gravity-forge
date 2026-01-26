@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -356,20 +357,26 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
 
               <CardFooter className="flex gap-2">
                 {project.status === "live" && (
-                  <Button className="flex-1 bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90 transition-all group/btn">
-                    Contribute
-                    <ArrowUpRight className="ml-1 h-4 w-4 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
+                  <Button asChild className="flex-1 bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90 transition-all group/btn">
+                    <Link to={`/launchpad/project/${project.id}`}>
+                      Contribute
+                      <ArrowUpRight className="ml-1 h-4 w-4 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
+                    </Link>
                   </Button>
                 )}
                 {project.status === "upcoming" && (
-                  <Button variant="outline" className="flex-1 hover:bg-primary/10 transition-all">
-                    View Details
-                    <ExternalLink className="ml-1 h-4 w-4" />
+                  <Button asChild variant="outline" className="flex-1 hover:bg-primary/10 transition-all">
+                    <Link to={`/launchpad/project/${project.id}`}>
+                      View Details
+                      <ExternalLink className="ml-1 h-4 w-4" />
+                    </Link>
                   </Button>
                 )}
                 {project.status === "ended" && (
-                  <Button variant="secondary" className="flex-1">
-                    Claim Tokens
+                  <Button asChild variant="secondary" className="flex-1">
+                    <Link to={`/launchpad/project/${project.id}`}>
+                      View Project
+                    </Link>
                   </Button>
                 )}
               </CardFooter>
