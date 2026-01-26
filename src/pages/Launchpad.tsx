@@ -11,7 +11,6 @@ import {
   Rocket, 
   Coins, 
   ArrowLeftRight, 
-  Droplets, 
   Users,
   Clock,
   ChevronRight,
@@ -26,10 +25,12 @@ import {
   LayoutDashboard,
   Plus,
   History,
-  Settings,
-  Shield,
   Gift,
-  Flame
+  Flame,
+  Lock,
+  Zap,
+  Trophy,
+  Send
 } from "lucide-react";
 import LaunchpadTokenDeploy from "@/components/launchpad/LaunchpadTokenDeploy";
 import LaunchpadFullLaunch from "@/components/launchpad/LaunchpadFullLaunch";
@@ -44,13 +45,32 @@ import gravityLogo from "@/assets/gravity-logo.png";
 type LaunchpadView = 
   | 'dashboard'
   | 'projects' 
+  | 'create-presale'
+  | 'create-fairlaunch'
   | 'deploy'
-  | 'launch'
   | 'swap'
-  | 'liquidity'
+  | 'lock'
+  | 'airdrops'
   | 'my-launches'
   | 'my-contributions'
-  | 'settings';
+  | 'leaderboard';
+
+// Sidebar section type
+type SidebarSection = {
+  id: string;
+  label: string;
+  icon: React.ElementType;
+  badge?: string;
+  hot?: boolean;
+  items?: {
+    id: LaunchpadView;
+    label: string;
+    comingSoon?: boolean;
+  }[];
+  action?: LaunchpadView;
+  comingSoon?: boolean;
+  requiresWallet?: boolean;
+};
 
 const Launchpad = () => {
   const { isConnected } = useAccount();
@@ -58,10 +78,11 @@ const Launchpad = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [showAnnouncement, setShowAnnouncement] = useState(true);
+  const [expandedSections, setExpandedSections] = useState<string[]>(['launchpads']);
   
   // Real data hooks
   const { data: stats, isLoading: statsLoading } = useLaunchpadStats();
-  const { data: projects } = useLaunchpadProjects({ limit: 12 });
+  const { data: projects, isLoading: projectsLoading } = useLaunchpadProjects({ limit: 12 });
   const { usdPrice: gPrice, isLoading: priceLoading } = useGTokenPrice();
   
   // Get trending projects (live or upcoming with most raised)
@@ -69,6 +90,9 @@ const Launchpad = () => {
     ?.filter(p => p.status === "live" || p.status === "upcoming")
     ?.sort((a, b) => b.raised_amount - a.raised_amount)
     ?.slice(0, 12) || [];
+
+  const hasTrendingProjects = trendingProjects.length > 0;
+  const hasProjects = projects && projects.length > 0;
 
   // Format large numbers
   const formatValue = (value: number, prefix = "") => {
@@ -78,14 +102,63 @@ const Launchpad = () => {
     return `${prefix}${value.toLocaleString()}`;
   };
 
-  // Menu items for sidebar
-  const menuItems = [
-    { id: 'dashboard' as LaunchpadView, label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'projects' as LaunchpadView, label: 'All Projects', icon: Users, badge: stats?.liveProjects },
-    { id: 'deploy' as LaunchpadView, label: 'Deploy Token', icon: Coins, requiresWallet: true },
-    { id: 'launch' as LaunchpadView, label: 'Create Launch', icon: Rocket, requiresWallet: true, hot: true },
-    { id: 'swap' as LaunchpadView, label: 'Swap', icon: ArrowLeftRight, requiresWallet: true },
-    { id: 'liquidity' as LaunchpadView, label: 'Liquidity', icon: Droplets, comingSoon: true },
+  // Toggle section expansion
+  const toggleSection = (sectionId: string) => {
+    setExpandedSections(prev => 
+      prev.includes(sectionId) 
+        ? prev.filter(id => id !== sectionId)
+        : [...prev, sectionId]
+    );
+  };
+
+  // Sidebar sections like PinkSale
+  const sidebarSections: SidebarSection[] = [
+    {
+      id: 'launchpads',
+      label: 'Launchpads',
+      icon: Rocket,
+      hot: true,
+      items: [
+        { id: 'create-presale', label: 'Create Presale' },
+        { id: 'create-fairlaunch', label: 'Create Fairlaunch' },
+        { id: 'projects', label: 'Launchpad List' },
+      ]
+    },
+    {
+      id: 'token',
+      label: 'Token',
+      icon: Coins,
+      items: [
+        { id: 'deploy', label: 'Create Token' },
+        { id: 'swap', label: 'Swap' },
+      ]
+    },
+    {
+      id: 'lock',
+      label: 'Lock',
+      icon: Lock,
+      items: [
+        { id: 'lock', label: 'Create Lock', comingSoon: true },
+      ]
+    },
+    {
+      id: 'airdrops',
+      label: 'Airdrops',
+      icon: Send,
+      action: 'airdrops',
+      comingSoon: true,
+    },
+    {
+      id: 'leaderboard',
+      label: 'Leaderboard',
+      icon: Trophy,
+      action: 'leaderboard',
+      comingSoon: true,
+    },
+  ];
+
+  // Bottom menu items
+  const bottomMenuItems = [
     { id: 'my-launches' as LaunchpadView, label: 'My Launches', icon: Gift, requiresWallet: true },
     { id: 'my-contributions' as LaunchpadView, label: 'My Contributions', icon: History, requiresWallet: true },
   ];
@@ -112,7 +185,7 @@ const Launchpad = () => {
                     <Button 
                       size="lg" 
                       className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 h-12 text-base"
-                      onClick={() => setActiveView("deploy")}
+                      onClick={() => setActiveView("create-presale")}
                     >
                       Create now
                     </Button>
@@ -223,14 +296,14 @@ const Launchpad = () => {
                   <div className="h-12 w-12 rounded-full bg-blue-500/10 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
                     <Coins className="h-6 w-6 text-blue-500" />
                   </div>
-                  <h3 className="font-semibold mb-1">Deploy Token</h3>
-                  <p className="text-xs text-muted-foreground">Create ERC20 token</p>
+                  <h3 className="font-semibold mb-1">Create Token</h3>
+                  <p className="text-xs text-muted-foreground">Deploy ERC20</p>
                 </CardContent>
               </Card>
               
               <Card 
                 className="cursor-pointer hover:border-primary/50 transition-all group border-orange-500/30"
-                onClick={() => setActiveView("launch")}
+                onClick={() => setActiveView("create-presale")}
               >
                 <CardContent className="p-6 text-center relative overflow-hidden">
                   <Badge className="absolute top-2 right-2 bg-orange-500/20 text-orange-500 border-orange-500/30">
@@ -240,8 +313,8 @@ const Launchpad = () => {
                   <div className="h-12 w-12 rounded-full bg-orange-500/10 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
                     <Rocket className="h-6 w-6 text-orange-500" />
                   </div>
-                  <h3 className="font-semibold mb-1">Create Launch</h3>
-                  <p className="text-xs text-muted-foreground">Start a presale</p>
+                  <h3 className="font-semibold mb-1">Create Presale</h3>
+                  <p className="text-xs text-muted-foreground">Launch a sale</p>
                 </CardContent>
               </Card>
               
@@ -266,24 +339,41 @@ const Launchpad = () => {
                     Soon
                   </Badge>
                   <div className="h-12 w-12 rounded-full bg-purple-500/10 flex items-center justify-center mx-auto mb-3">
-                    <Droplets className="h-6 w-6 text-purple-500" />
+                    <Lock className="h-6 w-6 text-purple-500" />
                   </div>
-                  <h3 className="font-semibold mb-1">Liquidity</h3>
+                  <h3 className="font-semibold mb-1">Lock</h3>
                   <p className="text-xs text-muted-foreground">Lock & burn LP</p>
                 </CardContent>
               </Card>
             </div>
 
-            {/* Recent Projects Preview */}
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold">Recent Projects</h2>
-                <Button variant="ghost" size="sm" onClick={() => setActiveView("projects")}>
-                  View All <ChevronRight className="h-4 w-4 ml-1" />
-                </Button>
+            {/* Recent Projects Preview - Only show if there are projects */}
+            {hasProjects && (
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-bold">Recent Projects</h2>
+                  <Button variant="ghost" size="sm" onClick={() => setActiveView("projects")}>
+                    View All <ChevronRight className="h-4 w-4 ml-1" />
+                  </Button>
+                </div>
+                <LaunchpadProjects searchQuery="" />
               </div>
-              <LaunchpadProjects searchQuery="" />
-            </div>
+            )}
+
+            {/* No projects message */}
+            {!projectsLoading && !hasProjects && (
+              <Card className="p-12 text-center border-dashed">
+                <Rocket className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-xl font-bold mb-2">No Projects Yet</h3>
+                <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+                  Be the first to launch a project on Lumio Launchpad!
+                </p>
+                <Button onClick={() => setActiveView("create-presale")}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Create First Project
+                </Button>
+              </Card>
+            )}
           </div>
         );
 
@@ -291,7 +381,7 @@ const Launchpad = () => {
         return (
           <div className="space-y-6">
             <div>
-              <h2 className="text-3xl font-bold">All Projects</h2>
+              <h2 className="text-3xl font-bold">Launchpad List</h2>
               <p className="text-muted-foreground mt-1">
                 Browse all token launches and presales
               </p>
@@ -300,35 +390,11 @@ const Launchpad = () => {
           </div>
         );
 
-      case 'deploy':
+      case 'create-presale':
         return (
           <div className="space-y-6">
             <div>
-              <h2 className="text-3xl font-bold">Deploy Token</h2>
-              <p className="text-muted-foreground mt-1">
-                Create your own ERC20 token with advanced features
-              </p>
-            </div>
-            {isConnected ? (
-              <LaunchpadTokenDeploy />
-            ) : (
-              <Card className="py-20 text-center">
-                <Coins className="h-12 w-12 text-primary mx-auto mb-4" />
-                <h3 className="text-2xl font-bold mb-3">Connect Wallet</h3>
-                <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-                  Connect your wallet to deploy custom ERC20 tokens
-                </p>
-                <WalletSwitcher variant="default" size="lg" />
-              </Card>
-            )}
-          </div>
-        );
-
-      case 'launch':
-        return (
-          <div className="space-y-6">
-            <div>
-              <h2 className="text-3xl font-bold">Create Launch</h2>
+              <h2 className="text-3xl font-bold">Create Presale</h2>
               <p className="text-muted-foreground mt-1">
                 Launch a token presale with escrow protection
               </p>
@@ -340,7 +406,64 @@ const Launchpad = () => {
                 <Rocket className="h-12 w-12 text-primary mx-auto mb-4" />
                 <h3 className="text-2xl font-bold mb-3">Connect Wallet</h3>
                 <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-                  Connect your wallet to create a token launch
+                  Connect your wallet to create a presale
+                </p>
+                <WalletSwitcher variant="default" size="lg" />
+              </Card>
+            )}
+          </div>
+        );
+
+      case 'create-fairlaunch':
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">Create Fairlaunch</h2>
+              <p className="text-muted-foreground mt-1">
+                Launch a fair token distribution without presale
+              </p>
+            </div>
+            {isConnected ? (
+              <Card className="py-20 text-center">
+                <Zap className="h-12 w-12 text-primary mx-auto mb-4 animate-pulse" />
+                <h3 className="text-2xl font-bold mb-3">Coming Soon</h3>
+                <p className="text-muted-foreground max-w-md mx-auto">
+                  Fairlaunch mode will be available in the next update. Use Presale for now.
+                </p>
+                <Button className="mt-6" onClick={() => setActiveView("create-presale")}>
+                  Create Presale Instead
+                </Button>
+              </Card>
+            ) : (
+              <Card className="py-20 text-center">
+                <Zap className="h-12 w-12 text-primary mx-auto mb-4" />
+                <h3 className="text-2xl font-bold mb-3">Connect Wallet</h3>
+                <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+                  Connect your wallet to create a fairlaunch
+                </p>
+                <WalletSwitcher variant="default" size="lg" />
+              </Card>
+            )}
+          </div>
+        );
+
+      case 'deploy':
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">Create Token</h2>
+              <p className="text-muted-foreground mt-1">
+                Deploy your own ERC20 token with advanced features
+              </p>
+            </div>
+            {isConnected ? (
+              <LaunchpadTokenDeploy />
+            ) : (
+              <Card className="py-20 text-center">
+                <Coins className="h-12 w-12 text-primary mx-auto mb-4" />
+                <h3 className="text-2xl font-bold mb-3">Connect Wallet</h3>
+                <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+                  Connect your wallet to deploy custom ERC20 tokens
                 </p>
                 <WalletSwitcher variant="default" size="lg" />
               </Card>
@@ -372,20 +495,58 @@ const Launchpad = () => {
           </div>
         );
 
-      case 'liquidity':
+      case 'lock':
         return (
           <div className="space-y-6">
             <div>
-              <h2 className="text-3xl font-bold">Liquidity</h2>
+              <h2 className="text-3xl font-bold">Create Lock</h2>
               <p className="text-muted-foreground mt-1">
-                Lock or burn liquidity for your tokens
+                Lock liquidity or tokens for your project
               </p>
             </div>
             <Card className="py-20 text-center">
-              <Clock className="h-12 w-12 text-primary mx-auto mb-4 animate-pulse" />
+              <Lock className="h-12 w-12 text-primary mx-auto mb-4 animate-pulse" />
               <h3 className="text-2xl font-bold mb-3">Coming Soon</h3>
               <p className="text-muted-foreground max-w-md mx-auto">
-                Time-locked and burned liquidity options will be available in the next update
+                Token and LP locking features will be available in the next update
+              </p>
+            </Card>
+          </div>
+        );
+
+      case 'airdrops':
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">Airdrops</h2>
+              <p className="text-muted-foreground mt-1">
+                Create and manage token airdrops
+              </p>
+            </div>
+            <Card className="py-20 text-center">
+              <Send className="h-12 w-12 text-primary mx-auto mb-4 animate-pulse" />
+              <h3 className="text-2xl font-bold mb-3">Coming Soon</h3>
+              <p className="text-muted-foreground max-w-md mx-auto">
+                Airdrop creation and distribution tools will be available soon
+              </p>
+            </Card>
+          </div>
+        );
+
+      case 'leaderboard':
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">Leaderboard</h2>
+              <p className="text-muted-foreground mt-1">
+                Top contributors and projects
+              </p>
+            </div>
+            <Card className="py-20 text-center">
+              <Trophy className="h-12 w-12 text-primary mx-auto mb-4 animate-pulse" />
+              <h3 className="text-2xl font-bold mb-3">Coming Soon</h3>
+              <p className="text-muted-foreground max-w-md mx-auto">
+                Leaderboard rankings will be available when we have more data
               </p>
             </Card>
           </div>
@@ -407,7 +568,7 @@ const Launchpad = () => {
                 <p className="text-muted-foreground mb-6">
                   You haven't created any token launches yet
                 </p>
-                <Button onClick={() => setActiveView("launch")}>
+                <Button onClick={() => setActiveView("create-presale")}>
                   <Plus className="h-4 w-4 mr-2" />
                   Create Your First Launch
                 </Button>
@@ -467,7 +628,7 @@ const Launchpad = () => {
     <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
       
-      {/* Search & Trending Header */}
+      {/* Search & Trending Header - Only show trending if there are projects */}
       <div className="border-b border-border/50 bg-card/30 backdrop-blur-sm">
         <div className="container mx-auto px-4 py-3">
           <div className="flex items-center gap-4">
@@ -475,7 +636,7 @@ const Launchpad = () => {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 type="text"
-                placeholder="Search token symbol or address..."
+                placeholder="Type token symbol, address to find your launchpad"
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
@@ -484,30 +645,35 @@ const Launchpad = () => {
                 className="pl-10 bg-background/50 border-border/50 h-10"
               />
             </div>
-            <div className="hidden md:flex items-center gap-3 flex-1 overflow-x-auto">
-              <span className="text-sm font-medium text-muted-foreground shrink-0 flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-primary" />
-                Trending
-              </span>
-              {trendingProjects.slice(0, 6).map((project, index) => (
-                <button
-                  key={project.id}
-                  onClick={() => setActiveView("projects")}
-                  className="flex items-center gap-1.5 text-sm shrink-0 hover:text-primary transition-colors group"
-                >
-                  <span className="text-muted-foreground">#{index + 1}</span>
-                  <span className={cn(
-                    "font-medium uppercase",
-                    project.status === "live" ? "text-green-500 group-hover:text-green-400" : "text-primary"
-                  )}>
-                    {project.token_symbol}
-                  </span>
-                  {project.status === "live" && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
-                  )}
-                </button>
-              ))}
-            </div>
+            
+            {/* Trending - Only show if there are trending projects */}
+            {hasTrendingProjects && (
+              <div className="hidden md:flex items-center gap-3 flex-1 overflow-x-auto">
+                <span className="text-sm font-medium text-muted-foreground shrink-0 flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4 text-primary" />
+                  Trending
+                </span>
+                {trendingProjects.slice(0, 6).map((project, index) => (
+                  <button
+                    key={project.id}
+                    onClick={() => setActiveView("projects")}
+                    className="flex items-center gap-1.5 text-sm shrink-0 hover:text-primary transition-colors group"
+                  >
+                    <span className="text-muted-foreground">#{index + 1}</span>
+                    <span className={cn(
+                      "font-medium uppercase",
+                      project.status === "live" ? "text-green-500 group-hover:text-green-400" : "text-primary"
+                    )}>
+                      {project.token_symbol}
+                    </span>
+                    {project.status === "live" && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+            
             <a 
               href="https://explorer.gravity.xyz" 
               target="_blank" 
@@ -551,7 +717,7 @@ const Launchpad = () => {
 
       {/* Main Layout with Sidebar */}
       <div className="flex-1 flex">
-        {/* Sidebar */}
+        {/* Sidebar - PinkSale Style with Collapsible Sections */}
         <aside
           className={cn(
             "fixed left-0 top-[140px] z-40 h-[calc(100vh-140px)] transition-all duration-300 bg-card/50 backdrop-blur-sm border-r border-border/50",
@@ -577,11 +743,112 @@ const Launchpad = () => {
               </Button>
             </div>
 
-            {/* Navigation */}
+            {/* Navigation with Collapsible Sections */}
             <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
-              {menuItems.map((item) => {
+              {/* Dashboard - Always visible */}
+              <button
+                onClick={() => setActiveView('dashboard')}
+                className={cn(
+                  "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all",
+                  activeView === 'dashboard'
+                    ? "bg-primary text-primary-foreground"
+                    : "hover:bg-accent text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <LayoutDashboard className="w-5 h-5 flex-shrink-0" />
+                {isSidebarOpen && (
+                  <span className="text-sm font-medium truncate">Dashboard</span>
+                )}
+              </button>
+
+              {/* Collapsible Sections */}
+              {sidebarSections.map((section) => {
+                const Icon = section.icon;
+                const isExpanded = expandedSections.includes(section.id);
+                const hasItems = section.items && section.items.length > 0;
+                const isActiveSection = section.items?.some(item => item.id === activeView) || section.action === activeView;
+                
+                return (
+                  <div key={section.id}>
+                    <button
+                      onClick={() => {
+                        if (hasItems) {
+                          toggleSection(section.id);
+                        } else if (section.action && !section.comingSoon) {
+                          setActiveView(section.action);
+                        }
+                      }}
+                      className={cn(
+                        "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all",
+                        isActiveSection && !hasItems
+                          ? "bg-primary text-primary-foreground"
+                          : isActiveSection
+                          ? "text-primary"
+                          : section.comingSoon
+                          ? "opacity-50 cursor-not-allowed text-muted-foreground"
+                          : "hover:bg-accent text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <Icon className="w-5 h-5 flex-shrink-0" />
+                      {isSidebarOpen && (
+                        <>
+                          <span className="text-sm font-medium truncate flex-1 text-left">
+                            {section.label}
+                          </span>
+                          {section.hot && (
+                            <Badge className="bg-orange-500/20 text-orange-500 border-orange-500/30 text-[10px] px-1">
+                              Hot
+                            </Badge>
+                          )}
+                          {section.comingSoon && (
+                            <Badge variant="secondary" className="text-[10px] px-1">Soon</Badge>
+                          )}
+                          {hasItems && (
+                            <ChevronRight className={cn(
+                              "h-4 w-4 transition-transform",
+                              isExpanded && "rotate-90"
+                            )} />
+                          )}
+                        </>
+                      )}
+                    </button>
+                    
+                    {/* Sub-items */}
+                    {hasItems && isExpanded && isSidebarOpen && (
+                      <div className="ml-4 mt-1 space-y-0.5 border-l border-border/50 pl-3">
+                        {section.items!.map((item) => (
+                          <button
+                            key={item.id}
+                            onClick={() => !item.comingSoon && setActiveView(item.id)}
+                            disabled={item.comingSoon}
+                            className={cn(
+                              "w-full flex items-center gap-2 px-2 py-2 rounded-md text-sm transition-all",
+                              activeView === item.id
+                                ? "bg-primary/10 text-primary font-medium"
+                                : item.comingSoon
+                                ? "opacity-50 cursor-not-allowed text-muted-foreground"
+                                : "hover:bg-accent/50 text-muted-foreground hover:text-foreground"
+                            )}
+                          >
+                            <span className="truncate">{item.label}</span>
+                            {item.comingSoon && (
+                              <Badge variant="secondary" className="text-[9px] px-1 ml-auto">Soon</Badge>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {/* Divider */}
+              <div className="my-3 border-t border-border/30" />
+
+              {/* Bottom Menu Items */}
+              {bottomMenuItems.map((item) => {
                 const Icon = item.icon;
-                const isDisabled = item.comingSoon || (item.requiresWallet && !isConnected);
+                const isDisabled = item.requiresWallet && !isConnected;
                 
                 return (
                   <button
@@ -589,7 +856,7 @@ const Launchpad = () => {
                     onClick={() => !isDisabled && setActiveView(item.id)}
                     disabled={isDisabled}
                     className={cn(
-                      "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all relative",
+                      "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all",
                       activeView === item.id
                         ? "bg-primary text-primary-foreground"
                         : isDisabled
@@ -599,22 +866,7 @@ const Launchpad = () => {
                   >
                     <Icon className="w-5 h-5 flex-shrink-0" />
                     {isSidebarOpen && (
-                      <>
-                        <span className="text-sm font-medium truncate flex-1 text-left">
-                          {item.label}
-                        </span>
-                        {item.badge && item.badge > 0 && (
-                          <Badge variant="secondary" className="bg-green-500/20 text-green-500 text-xs px-1.5 py-0">
-                            {item.badge}
-                          </Badge>
-                        )}
-                        {item.hot && (
-                          <Flame className="h-3.5 w-3.5 text-orange-500" />
-                        )}
-                        {item.comingSoon && (
-                          <Badge variant="secondary" className="text-[10px] px-1">Soon</Badge>
-                        )}
-                      </>
+                      <span className="text-sm font-medium truncate">{item.label}</span>
                     )}
                   </button>
                 );
