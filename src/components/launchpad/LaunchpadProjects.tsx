@@ -29,11 +29,18 @@ import {
   LaunchStatus
 } from "@/hooks/useLaunchpadProjects";
 
-const LaunchpadProjects = () => {
+interface LaunchpadProjectsProps {
+  searchQuery?: string;
+}
+
+const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjectsProps) => {
   const { address } = useAccount();
-  const [searchQuery, setSearchQuery] = useState("");
+  const [internalSearchQuery, setInternalSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<LaunchStatus | "all">("all");
   const [currentTime, setCurrentTime] = useState(Date.now());
+  
+  // Use external search query if provided, otherwise use internal
+  const searchQuery = externalSearchQuery !== undefined ? externalSearchQuery : internalSearchQuery;
 
   // Fetch projects from database with real-time updates
   const { data: projects = [], isLoading, error } = useLaunchpadProjects({
@@ -142,16 +149,19 @@ const LaunchpadProjects = () => {
     <div className="space-y-6">
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search projects..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 transition-all focus:ring-2 focus:ring-primary/20"
-          />
-        </div>
-        <div className="flex gap-2">
+        {/* Only show internal search if no external query is provided */}
+        {externalSearchQuery === undefined && (
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search projects..."
+              value={internalSearchQuery}
+              onChange={(e) => setInternalSearchQuery(e.target.value)}
+              className="pl-9 transition-all focus:ring-2 focus:ring-primary/20"
+            />
+          </div>
+        )}
+        <div className={cn("flex gap-2", externalSearchQuery !== undefined && "flex-1")}>
           <Tabs value={statusFilter} onValueChange={(v) => setStatusFilter(v as any)}>
             <TabsList className="bg-muted/50">
               <TabsTrigger value="all" className="data-[state=active]:bg-background">All</TabsTrigger>
