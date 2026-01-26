@@ -77,7 +77,6 @@ const Launchpad = () => {
   const [activeView, setActiveView] = useState<LaunchpadView>('dashboard');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [showAnnouncement, setShowAnnouncement] = useState(true);
   const [expandedSections, setExpandedSections] = useState<string[]>(['launchpads']);
   
   // Real data hooks
@@ -208,7 +207,7 @@ const Launchpad = () => {
                 <Card className="bg-card/80 backdrop-blur border-border/50 shadow-xl">
                   <CardContent className="p-6">
                     <p className="text-sm text-muted-foreground mb-6 flex items-center gap-2">
-                      📊 How big are we?
+                      � Aiming towards growth
                     </p>
                     
                     <div className="grid grid-cols-2 gap-x-6 gap-y-8">
@@ -685,33 +684,6 @@ const Launchpad = () => {
               <ExternalLink className="h-3 w-3" />
             </a>
           </div>
-        </div>
-      </div>
-
-      {/* Announcement Banner */}
-      <div className="border-b border-border/30">
-        <div className="container mx-auto px-4">
-          <button
-            onClick={() => setShowAnnouncement(!showAnnouncement)}
-            className="w-full flex items-center justify-between py-2 text-sm"
-          >
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-              <span className="text-muted-foreground">
-                <span className="font-medium text-foreground">Launch</span> 🚀: Lumio Launchpad is now live on Gravity Chain!
-              </span>
-            </div>
-            {showAnnouncement ? (
-              <ChevronUp className="h-4 w-4 text-muted-foreground" />
-            ) : (
-              <ChevronDown className="h-4 w-4 text-muted-foreground" />
-            )}
-          </button>
-          {showAnnouncement && (
-            <div className="pb-2 text-sm text-muted-foreground">
-              Create your own tokens and token sales in seconds. All tokens are verified and published on the Gravity explorer.
-            </div>
-          )}
         </div>
       </div>
 
