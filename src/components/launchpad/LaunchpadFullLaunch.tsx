@@ -142,7 +142,7 @@ const LaunchpadFullLaunch = () => {
     PRESALE: { 
       icon: Rocket, 
       description: "Standard presale with soft/hard caps and optional vesting",
-      color: "text-blue-500"
+      color: "text-orange-500"
     },
     DEGEN: { 
       icon: Flame, 
@@ -152,22 +152,22 @@ const LaunchpadFullLaunch = () => {
     ICO: { 
       icon: Coins, 
       description: "Initial Coin Offering with KYC and compliance",
-      color: "text-purple-500"
+      color: "text-orange-500"
     },
     IDO: { 
       icon: TrendingUp, 
       description: "Initial DEX Offering with auto-liquidity",
-      color: "text-green-500"
+      color: "text-orange-500"
     },
     TGE: { 
       icon: Target, 
       description: "Token Generation Event with vesting schedules",
-      color: "text-cyan-500"
+      color: "text-orange-500"
     },
     FAIR_LAUNCH: { 
       icon: Users, 
       description: "Everyone pays same price, no whales",
-      color: "text-yellow-500"
+      color: "text-orange-500"
     },
   };
 

@@ -88,12 +88,12 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
 
   const getModeBadge = (mode: LaunchMode) => {
     const colors: Record<LaunchMode, string> = {
-      PRESALE: "bg-blue-500/10 text-blue-500 border-blue-500/20",
+      PRESALE: "bg-orange-500/10 text-orange-500 border-orange-500/20",
       DEGEN: "bg-orange-500/10 text-orange-500 border-orange-500/20",
-      ICO: "bg-purple-500/10 text-purple-500 border-purple-500/20",
-      IDO: "bg-green-500/10 text-green-500 border-green-500/20",
-      TGE: "bg-cyan-500/10 text-cyan-500 border-cyan-500/20",
-      FAIR_LAUNCH: "bg-yellow-500/10 text-yellow-500 border-yellow-500/20",
+      ICO: "bg-orange-500/10 text-orange-500 border-orange-500/20",
+      IDO: "bg-orange-500/10 text-orange-500 border-orange-500/20",
+      TGE: "bg-orange-500/10 text-orange-500 border-orange-500/20",
+      FAIR_LAUNCH: "bg-orange-500/10 text-orange-500 border-orange-500/20",
     };
     return (
       <Badge variant="outline" className={cn("border transition-all", colors[mode])}>
