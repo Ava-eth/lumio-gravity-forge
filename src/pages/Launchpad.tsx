@@ -77,7 +77,7 @@ const Launchpad = () => {
   const [activeView, setActiveView] = useState<LaunchpadView>('dashboard');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [expandedSections, setExpandedSections] = useState<string[]>(['launchpads']);
+  const [expandedSections, setExpandedSections] = useState<string[]>([]);
   
   // Real data hooks
   const { data: stats, isLoading: statsLoading } = useLaunchpadStats();
@@ -270,67 +270,6 @@ const Launchpad = () => {
               </div>
             </div>
 
-            {/* Quick Actions Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <Card 
-                className="cursor-pointer hover:border-primary/50 transition-all group"
-                onClick={() => setActiveView("deploy")}
-              >
-                <CardContent className="p-6 text-center">
-                  <div className="h-12 w-12 rounded-full bg-blue-500/10 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
-                    <Coins className="h-6 w-6 text-blue-500" />
-                  </div>
-                  <h3 className="font-semibold mb-1">Create Token</h3>
-                  <p className="text-xs text-muted-foreground">Deploy ERC20</p>
-                </CardContent>
-              </Card>
-              
-              <Card 
-                className="cursor-pointer hover:border-primary/50 transition-all group border-orange-500/30"
-                onClick={() => setActiveView("create-presale")}
-              >
-                <CardContent className="p-6 text-center relative overflow-hidden">
-                  <Badge className="absolute top-2 right-2 bg-orange-500/20 text-orange-500 border-orange-500/30">
-                    <Flame className="h-3 w-3 mr-1" />
-                    Hot
-                  </Badge>
-                  <div className="h-12 w-12 rounded-full bg-orange-500/10 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
-                    <Rocket className="h-6 w-6 text-orange-500" />
-                  </div>
-                  <h3 className="font-semibold mb-1">Create Presale</h3>
-                  <p className="text-xs text-muted-foreground">Launch a sale</p>
-                </CardContent>
-              </Card>
-              
-              <Card 
-                className="cursor-pointer hover:border-primary/50 transition-all group"
-                onClick={() => setActiveView("swap")}
-              >
-                <CardContent className="p-6 text-center">
-                  <div className="h-12 w-12 rounded-full bg-green-500/10 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
-                    <ArrowLeftRight className="h-6 w-6 text-green-500" />
-                  </div>
-                  <h3 className="font-semibold mb-1">Swap</h3>
-                  <p className="text-xs text-muted-foreground">Trade tokens</p>
-                </CardContent>
-              </Card>
-              
-              <Card 
-                className="cursor-pointer hover:border-primary/50 transition-all group opacity-60"
-              >
-                <CardContent className="p-6 text-center relative">
-                  <Badge variant="secondary" className="absolute top-2 right-2 text-xs">
-                    Soon
-                  </Badge>
-                  <div className="h-12 w-12 rounded-full bg-purple-500/10 flex items-center justify-center mx-auto mb-3">
-                    <Lock className="h-6 w-6 text-purple-500" />
-                  </div>
-                  <h3 className="font-semibold mb-1">Lock</h3>
-                  <p className="text-xs text-muted-foreground">Lock & burn LP</p>
-                </CardContent>
-              </Card>
-            </div>
-
             {/* Recent Projects Preview - Only show if there are projects */}
             {hasProjects && (
               <div>
@@ -342,21 +281,6 @@ const Launchpad = () => {
                 </div>
                 <LaunchpadProjects searchQuery="" />
               </div>
-            )}
-
-            {/* No projects message */}
-            {!projectsLoading && !hasProjects && (
-              <Card className="p-12 text-center border-dashed">
-                <Rocket className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-xl font-bold mb-2">No Projects Yet</h3>
-                <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-                  Be the first to launch a project on Lumio Launchpad!
-                </p>
-                <Button onClick={() => setActiveView("create-presale")}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Create First Project
-                </Button>
-              </Card>
             )}
           </div>
         );
