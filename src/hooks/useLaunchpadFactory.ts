@@ -202,6 +202,16 @@ export const LAUNCHPAD_FACTORY_ABI = [
       { indexed: true, name: 'projectId', type: 'uint256' },
       { indexed: true, name: 'creator', type: 'address' },
       { indexed: false, name: 'token', type: 'address' },
+    ],
+    name: 'TokenDeployed',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: 'projectId', type: 'uint256' },
+      { indexed: true, name: 'creator', type: 'address' },
+      { indexed: false, name: 'token', type: 'address' },
       { indexed: false, name: 'mode', type: 'uint8' },
     ],
     name: 'ProjectCreated',
@@ -211,10 +221,102 @@ export const LAUNCHPAD_FACTORY_ABI = [
     anonymous: false,
     inputs: [
       { indexed: true, name: 'projectId', type: 'uint256' },
+      { indexed: false, name: 'startTime', type: 'uint256' },
+      { indexed: false, name: 'endTime', type: 'uint256' },
+    ],
+    name: 'PresaleStarted',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: 'projectId', type: 'uint256' },
       { indexed: true, name: 'contributor', type: 'address' },
       { indexed: false, name: 'amount', type: 'uint256' },
+      { indexed: false, name: 'totalContributed', type: 'uint256' },
     ],
-    name: 'Contribution',
+    name: 'ContributionMade',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: 'projectId', type: 'uint256' },
+      { indexed: true, name: 'user', type: 'address' },
+      { indexed: false, name: 'amount', type: 'uint256' },
+    ],
+    name: 'TokensClaimed',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: 'projectId', type: 'uint256' },
+      { indexed: true, name: 'user', type: 'address' },
+      { indexed: false, name: 'amount', type: 'uint256' },
+    ],
+    name: 'RefundProcessed',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: 'projectId', type: 'uint256' },
+      { indexed: false, name: 'totalRaised', type: 'uint256' },
+      { indexed: false, name: 'liquidity', type: 'uint256' },
+    ],
+    name: 'ProjectLaunched',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: 'projectId', type: 'uint256' },
+      { indexed: false, name: 'tokenAmount', type: 'uint256' },
+      { indexed: false, name: 'gAmount', type: 'uint256' },
+      { indexed: false, name: 'lpAmount', type: 'uint256' },
+    ],
+    name: 'LiquidityAdded',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: 'projectId', type: 'uint256' },
+      { indexed: false, name: 'lpAmount', type: 'uint256' },
+      { indexed: false, name: 'unlockTime', type: 'uint256' },
+    ],
+    name: 'LiquidityLocked',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: 'projectId', type: 'uint256' },
+      { indexed: false, name: 'lpAmount', type: 'uint256' },
+    ],
+    name: 'LiquidityBurned',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: 'projectId', type: 'uint256' },
+      { indexed: true, name: 'trader', type: 'address' },
+      { indexed: false, name: 'tokenIn', type: 'address' },
+      { indexed: false, name: 'amountIn', type: 'uint256' },
+      { indexed: false, name: 'amountOut', type: 'uint256' },
+    ],
+    name: 'SwapExecuted',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: 'projectId', type: 'uint256' },
+      { indexed: false, name: 'multiplier', type: 'uint8' },
+    ],
+    name: 'DegenModeEnabled',
     type: 'event',
   },
 ] as const;
@@ -265,11 +367,11 @@ export enum LaunchMode {
 
 export enum ProjectStatus {
   PENDING = 0,
-  ACTIVE = 1,
-  SUCCESSFUL = 2,
-  FAILED = 3,
-  CANCELLED = 4,
-  FINALIZED = 5,
+  PRESALE_ACTIVE = 1,
+  PRESALE_ENDED = 2,
+  LAUNCHED = 3,
+  FAILED = 4,
+  CANCELLED = 5,
 }
 
 /**
@@ -317,8 +419,8 @@ export function useLaunchpadStats() {
   return {
     projectCount: projectCount ? Number(projectCount) : 0,
     totalVolume: totalVolume ? formatEther(totalVolume) : '0',
-    deployFee: deployFee ? formatEther(deployFee) : '100',
-    presaleFee: presaleFee ? formatEther(presaleFee) : '250',
+    deployFee: deployFee ? formatEther(deployFee) : '2000',
+    presaleFee: presaleFee ? formatEther(presaleFee) : '2000',
   };
 }
 
@@ -427,7 +529,7 @@ export function useLaunchpadFactory() {
               reflectionBps: config.reflectionBps,
             },
           ],
-          value: parseEther('100'), // Deploy fee
+          value: parseEther('2000'), // Deploy fee (2000 G)
         });
 
         toast({
@@ -501,7 +603,7 @@ export function useLaunchpadFactory() {
               burnUnsold: presaleConfig.burnUnsold,
             },
           ],
-          value: parseEther('250'), // Presale fee
+          value: parseEther('2000'), // Launch fee (2000 G)
         });
 
         toast({

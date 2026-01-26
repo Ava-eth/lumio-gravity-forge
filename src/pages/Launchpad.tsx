@@ -39,6 +39,7 @@ import LaunchpadProjects from "@/components/launchpad/LaunchpadProjects";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { useLaunchpadStats, useLaunchpadProjects } from "@/hooks/useLaunchpadProjects";
+import { useLaunchpadEventListener } from "@/hooks/useContractEventListeners";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
 import gravityLogo from "@/assets/gravity-logo.png";
 
@@ -78,6 +79,9 @@ const Launchpad = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedSections, setExpandedSections] = useState<string[]>([]);
+  
+  // Enable launchpad event listeners for real-time updates
+  useLaunchpadEventListener();
   
   // Real data hooks
   const { data: stats, isLoading: statsLoading } = useLaunchpadStats();

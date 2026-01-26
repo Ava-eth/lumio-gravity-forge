@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { usePublicClient, useAccount } from 'wagmi';
-import { parseAbiItem } from 'viem';
+import { parseAbiItem, formatEther } from 'viem';
 import { useQueryClient } from '@tanstack/react-query';
 import { useActivityRecorder } from './useActivityRecorder';
 import { supabase } from '@/integrations/supabase/client';
@@ -13,6 +13,7 @@ import {
   NFT_STAKING_CONFIG,
   ERC20_FACTORY_CONFIG
 } from '@/config/contracts';
+import { LAUNCHPAD_FACTORY_ADDRESS, LAUNCHPAD_FACTORY_ABI } from './useLaunchpadFactory';
 import { toast } from 'sonner';
 
 const DEBUG = import.meta.env.DEV && false;
@@ -674,4 +675,168 @@ export function useTokenFactoryEventListener(options: EventListenerOptions = {})
       unwatchTokensVested();
     };
   }, [publicClient, activityRecorder, enabled]);
+}
+
+/**
+ * Hook to listen to Launchpad Factory events for real-time updates
+ */
+export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
+  const { enabled = true } = options;
+  const publicClient = usePublicClient();
+  const { address: connectedAddress } = useAccount();
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!publicClient || !enabled) return;
+    // Skip if launchpad contract is not deployed yet
+    if (LAUNCHPAD_FACTORY_ADDRESS === '0x0000000000000000000000000000000000000000') return;
+
+    // Listen to ProjectCreated events
+    const unwatchProjectCreated = publicClient.watchContractEvent({
+      address: LAUNCHPAD_FACTORY_ADDRESS as `0x${string}`,
+      abi: LAUNCHPAD_FACTORY_ABI,
+      eventName: 'ProjectCreated',
+      onLogs: (logs) => {
+        logs.forEach((log: any) => {
+          const { projectId, creator, token, mode } = log.args;
+          const modeNames = ['Deploy Only', 'Presale', 'Degen', 'ICO', 'IDO', 'TGE', 'Fair Launch'];
+          const modeName = modeNames[mode] || 'Unknown';
+          
+          toast.success(`New ${modeName} project created!`, {
+            description: `Project #${projectId} by ${creator?.slice(0, 6)}...${creator?.slice(-4)}`,
+          });
+
+          // Invalidate launchpad queries to refresh data
+          queryClient.invalidateQueries({ queryKey: ['launchpad'] });
+        });
+      },
+    });
+
+    // Listen to ContributionMade events
+    const unwatchContribution = publicClient.watchContractEvent({
+      address: LAUNCHPAD_FACTORY_ADDRESS as `0x${string}`,
+      abi: LAUNCHPAD_FACTORY_ABI,
+      eventName: 'ContributionMade',
+      onLogs: (logs) => {
+        logs.forEach((log: any) => {
+          const { projectId, contributor, amount, totalContributed } = log.args;
+          
+          // Only show toast for the connected user's contributions
+          if (connectedAddress && contributor?.toLowerCase() === connectedAddress.toLowerCase()) {
+            toast.success(`Contribution successful!`, {
+              description: `You contributed ${formatEther(amount)} G to project #${projectId}`,
+            });
+          }
+
+          // Invalidate project queries to refresh contribution data
+          queryClient.invalidateQueries({ queryKey: ['launchpad', 'project', Number(projectId)] });
+          queryClient.invalidateQueries({ queryKey: ['launchpad', 'contribution'] });
+        });
+      },
+    });
+
+    // Listen to TokensClaimed events
+    const unwatchTokensClaimed = publicClient.watchContractEvent({
+      address: LAUNCHPAD_FACTORY_ADDRESS as `0x${string}`,
+      abi: LAUNCHPAD_FACTORY_ABI,
+      eventName: 'TokensClaimed',
+      onLogs: (logs) => {
+        logs.forEach((log: any) => {
+          const { projectId, user, amount } = log.args;
+          
+          if (connectedAddress && user?.toLowerCase() === connectedAddress.toLowerCase()) {
+            toast.success(`Tokens claimed!`, {
+              description: `You claimed ${formatEther(amount)} tokens from project #${projectId}`,
+            });
+          }
+
+          queryClient.invalidateQueries({ queryKey: ['launchpad', 'project', Number(projectId)] });
+        });
+      },
+    });
+
+    // Listen to RefundProcessed events
+    const unwatchRefund = publicClient.watchContractEvent({
+      address: LAUNCHPAD_FACTORY_ADDRESS as `0x${string}`,
+      abi: LAUNCHPAD_FACTORY_ABI,
+      eventName: 'RefundProcessed',
+      onLogs: (logs) => {
+        logs.forEach((log: any) => {
+          const { projectId, user, amount } = log.args;
+          
+          if (connectedAddress && user?.toLowerCase() === connectedAddress.toLowerCase()) {
+            toast.success(`Refund processed!`, {
+              description: `You received ${formatEther(amount)} G refund from project #${projectId}`,
+            });
+          }
+
+          queryClient.invalidateQueries({ queryKey: ['launchpad', 'project', Number(projectId)] });
+        });
+      },
+    });
+
+    // Listen to ProjectLaunched events
+    const unwatchProjectLaunched = publicClient.watchContractEvent({
+      address: LAUNCHPAD_FACTORY_ADDRESS as `0x${string}`,
+      abi: LAUNCHPAD_FACTORY_ABI,
+      eventName: 'ProjectLaunched',
+      onLogs: (logs) => {
+        logs.forEach((log: any) => {
+          const { projectId, totalRaised, liquidity } = log.args;
+          
+          toast.success(`Project #${projectId} launched!`, {
+            description: `Raised ${formatEther(totalRaised)} G, ${formatEther(liquidity)} G in liquidity`,
+          });
+
+          queryClient.invalidateQueries({ queryKey: ['launchpad'] });
+        });
+      },
+    });
+
+    // Listen to SwapExecuted events
+    const unwatchSwap = publicClient.watchContractEvent({
+      address: LAUNCHPAD_FACTORY_ADDRESS as `0x${string}`,
+      abi: LAUNCHPAD_FACTORY_ABI,
+      eventName: 'SwapExecuted',
+      onLogs: (logs) => {
+        logs.forEach((log: any) => {
+          const { projectId, trader, amountIn, amountOut } = log.args;
+          
+          if (connectedAddress && trader?.toLowerCase() === connectedAddress.toLowerCase()) {
+            toast.success(`Swap completed!`, {
+              description: `Swapped ${formatEther(amountIn)} → ${formatEther(amountOut)}`,
+            });
+          }
+
+          queryClient.invalidateQueries({ queryKey: ['launchpad', 'project', Number(projectId)] });
+        });
+      },
+    });
+
+    // Listen to PresaleStarted events
+    const unwatchPresaleStarted = publicClient.watchContractEvent({
+      address: LAUNCHPAD_FACTORY_ADDRESS as `0x${string}`,
+      abi: LAUNCHPAD_FACTORY_ABI,
+      eventName: 'PresaleStarted',
+      onLogs: (logs) => {
+        logs.forEach((log: any) => {
+          const { projectId } = log.args;
+          
+          toast.info(`Presale started for project #${projectId}!`);
+
+          queryClient.invalidateQueries({ queryKey: ['launchpad', 'project', Number(projectId)] });
+        });
+      },
+    });
+
+    return () => {
+      unwatchProjectCreated();
+      unwatchContribution();
+      unwatchTokensClaimed();
+      unwatchRefund();
+      unwatchProjectLaunched();
+      unwatchSwap();
+      unwatchPresaleStarted();
+    };
+  }, [publicClient, connectedAddress, queryClient, enabled]);
 }

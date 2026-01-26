@@ -39,6 +39,7 @@ import { FaDiscord, FaTelegram, FaMedium, FaGithub } from "react-icons/fa";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { useLaunchpadProject, useUserLaunchpadContributions } from "@/hooks/useLaunchpadProjects";
+import { useLaunchpadEventListener } from "@/hooks/useContractEventListeners";
 import { useGalxePassportCheck } from "@/hooks/useGalxePassportCheck";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
 import { formatDistanceToNow, format } from "date-fns";
@@ -51,6 +52,9 @@ const LaunchpadProjectDetail = () => {
   const [contributionAmount, setContributionAmount] = useState("");
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
+  
+  // Enable launchpad event listeners for real-time updates
+  useLaunchpadEventListener();
   
   const { data: project, isLoading, error } = useLaunchpadProject(id);
   const { data: galxeCheck } = useGalxePassportCheck(project?.creator_wallet);
