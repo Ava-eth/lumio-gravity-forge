@@ -16,7 +16,6 @@ import { useSearch } from "@/hooks/useSearch";
 import { SearchResults } from "@/components/ui/search-results";
 import { Link } from "react-router-dom";
 import { MobileMenu } from "@/components/layout/MobileMenu";
-import { TokenDeployerDialog } from "@/components/contract/TokenDeployerDialog";
 import { NetworkSwitcher } from "@/components/ui/network-switcher";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import logo from "@/assets/logo.png";
@@ -25,7 +24,6 @@ import rewardBox from "@/assets/reward-box.png";
 export function Navbar() {
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isTokenDeployerOpen, setIsTokenDeployerOpen] = useState(false);
   const {
     isConnected,
     user,
@@ -69,8 +67,8 @@ export function Navbar() {
                     <NavigationMenuContent>
                       <div className="w-56 p-2 bg-background border border-border shadow-lg z-[60]">
                         <div className="grid gap-1">
-                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface" onClick={() => setIsTokenDeployerOpen(true)}>
-                            Token Deployer
+                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface" asChild>
+                            <Link to="/launchpad">Launchpad</Link>
                           </Button>
                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface" asChild>
                             <Link to="/staking">NFT Staking</Link>
@@ -201,8 +199,5 @@ export function Navbar() {
           </div>
         </div>
       </div>
-
-      {/* Token Deployer Dialog */}
-      <TokenDeployerDialog open={isTokenDeployerOpen} onOpenChange={setIsTokenDeployerOpen} />
     </nav>;
 }

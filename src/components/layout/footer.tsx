@@ -24,6 +24,9 @@ export function Footer() {
             <a href="/about" className="text-zinc-400 hover:text-lumio-primary transition-colors font-medium">
               Help
             </a>
+            <a href="/launchpad" className="text-zinc-400 hover:text-lumio-primary transition-colors font-medium">
+              Launchpad
+            </a>
             <a href="/bootcamp" className="text-zinc-400 hover:text-lumio-primary transition-colors font-medium">
               Bootcamp
             </a>
