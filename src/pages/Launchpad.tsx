@@ -156,10 +156,7 @@ const Launchpad = () => {
                   The Launchpad Protocol<br />
                   <span className="text-primary">for You</span>
                 </h1>
-                <p className="text-lg text-muted-foreground mb-8 max-w-2xl leading-relaxed">
-                  LUMIO helps everyone create their own tokens and token sales in few seconds. 
-                  Tokens created on LUMIO will be verified and published on explorer websites.
-                </p>
+                <p className="text-lg text-muted-foreground mb-8 max-w-2xl leading-relaxed">Deploy token in seconds and start public sale in minutes.</p>
                 <div className="flex items-center gap-4">
                   {isConnected ? <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 h-12 text-base" onClick={() => setActiveView("create-presale")}>
                       Create now
