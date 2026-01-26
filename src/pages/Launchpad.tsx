@@ -96,7 +96,7 @@ const Launchpad = () => {
       label: 'Create Fairlaunch'
     }, {
       id: 'projects',
-      label: 'Launchpad List'
+      label: 'Lumio Launch'
     }]
   }, {
     id: 'token',
@@ -230,7 +230,7 @@ const Launchpad = () => {
       case 'projects':
         return <div className="space-y-6">
             <div>
-              <h2 className="text-3xl font-bold">Launchpad List</h2>
+              <h2 className="text-3xl font-bold">Lumio Launch</h2>
               <p className="text-muted-foreground mt-1">
                 Browse all token launches and presales
               </p>
