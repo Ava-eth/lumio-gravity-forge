@@ -469,8 +469,8 @@ const Launchpad = () => {
             {/* Sidebar Header */}
             <div className="p-3 border-b border-border/50 flex items-center justify-between">
               {isSidebarOpen && <div className="flex items-center gap-2">
-                  <Rocket className="w-5 h-5 text-primary" />
-                  <span className="font-bold">Launchpad</span>
+                  
+                  <span className="font-bold">Overview</span>
                 </div>}
               <Button variant="ghost" size="sm" onClick={() => setIsSidebarOpen(!isSidebarOpen)} className={cn("h-8 w-8 p-0", !isSidebarOpen && "mx-auto")}>
                 {isSidebarOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
