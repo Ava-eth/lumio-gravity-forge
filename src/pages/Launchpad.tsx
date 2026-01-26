@@ -92,9 +92,6 @@ const Launchpad = () => {
       id: 'create-presale',
       label: 'Create Presale'
     }, {
-      id: 'create-fairlaunch',
-      label: 'Create Fairlaunch'
-    }, {
       id: 'projects',
       label: 'Lumio Launch'
     }]
