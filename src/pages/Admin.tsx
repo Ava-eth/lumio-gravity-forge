@@ -58,6 +58,8 @@ import { AdminLPRaffleManager } from '@/components/admin/AdminLPRaffleManager';
 import { AdminMysteryBoxManagerV2 } from '@/components/admin/AdminMysteryBoxManagerV2';
 import { AdminRewardsManager } from '@/components/admin/AdminRewardsManager';
 import { AdminMessageComposer } from '@/components/admin/AdminMessageComposer';
+import { LaunchpadEscrowManager } from '@/components/admin/LaunchpadEscrowManager';
+import { Rocket } from 'lucide-react';
 
 type AdminView = 
   | 'dashboard'
@@ -73,6 +75,7 @@ type AdminView =
   | 'nft-claims'
   | 'fees'
   | 'treasury'
+  | 'launchpad-escrows'
   | 'users'
   | 'analytics'
   | 'tracking'
@@ -158,6 +161,7 @@ export default function Admin() {
     { id: 'nft-claims' as AdminView, label: 'NFT Holder Bonus', icon: Star },
     { id: 'fees' as AdminView, label: 'Platform Fees', icon: DollarSign },
     { id: 'treasury' as AdminView, label: 'Treasury', icon: Wallet },
+    { id: 'launchpad-escrows' as AdminView, label: 'Launchpad Escrows', icon: Rocket },
     { id: 'users' as AdminView, label: 'Users & Admins', icon: Users },
     { id: 'tracking' as AdminView, label: 'User Tracking', icon: BarChart3 },
     { id: 'verification' as AdminView, label: 'Lumio Verification', icon: CheckCircle2 },
@@ -333,6 +337,24 @@ export default function Admin() {
               </p>
             </div>
             <TreasuryManager />
+          </div>
+        );
+      case 'launchpad-escrows':
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">Launchpad Escrows</h2>
+              <p className="text-muted-foreground mt-1">
+                Manage escrow wallets for launchpad projects. Each project has its own escrow holding tokens and G.
+              </p>
+              <div className="mt-3 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-md text-sm">
+                <p className="text-yellow-600 dark:text-yellow-400">
+                  <strong>Warning:</strong> Admin withdrawal should only be used for emergency fund recovery.
+                  Project creators can withdraw their funds through the normal flow.
+                </p>
+              </div>
+            </div>
+            <LaunchpadEscrowManager />
           </div>
         );
       case 'users':

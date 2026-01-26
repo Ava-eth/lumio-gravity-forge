@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 
 // TODO: Replace with actual deployed address and ABI after deployment
-export const LAUNCHPAD_FACTORY_ADDRESS = '0x0000000000000000000000000000000000000000' as const;
+export const LAUNCHPAD_FACTORY_ADDRESS = '0xB112052cD8dFD98BC11beA0BF42f1edf1dA08225' as const;
 
 // Placeholder ABI - will be replaced with actual ABI after contract compilation
 export const LAUNCHPAD_FACTORY_ABI = [
@@ -184,6 +184,91 @@ export const LAUNCHPAD_FACTORY_ABI = [
     type: 'function',
   },
   {
+    inputs: [{ name: 'projectId', type: 'uint256' }],
+    name: 'withdrawRaisedFunds',
+    outputs: [],
+    stateMutability: 'nonpayable',
+    type: 'function',
+  },
+  {
+    inputs: [
+      { name: 'projectId', type: 'uint256' },
+      { name: 'withdrawTokens', type: 'bool' },
+      { name: 'withdrawG', type: 'bool' },
+    ],
+    name: 'adminWithdrawEscrow',
+    outputs: [],
+    stateMutability: 'nonpayable',
+    type: 'function',
+  },
+  {
+    inputs: [],
+    name: 'getAllEscrows',
+    outputs: [
+      { name: 'projectIds', type: 'uint256[]' },
+      { name: 'escrows', type: 'address[]' },
+      { name: 'tokenBalances', type: 'uint256[]' },
+      { name: 'gBalances', type: 'uint256[]' },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [{ name: 'projectId', type: 'uint256' }],
+    name: 'getCreatorWithdrawable',
+    outputs: [
+      { name: 'withdrawable', type: 'uint256' },
+      { name: 'alreadyWithdrawn', type: 'bool' },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [{ name: 'projectId', type: 'uint256' }],
+    name: 'getEscrowInfo',
+    outputs: [
+      { name: 'escrowAddress', type: 'address' },
+      { name: 'tokenBalance', type: 'uint256' },
+      { name: 'gBalance', type: 'uint256' },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [{ name: 'projectId', type: 'uint256' }],
+    name: 'getRequiredTokens',
+    outputs: [
+      { name: 'required', type: 'uint256' },
+      { name: 'deposited', type: 'uint256' },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [
+      { name: 'projectId', type: 'uint256' },
+      { name: 'amount', type: 'uint256' },
+    ],
+    name: 'depositTokensToEscrow',
+    outputs: [],
+    stateMutability: 'nonpayable',
+    type: 'function',
+  },
+  {
+    inputs: [{ name: '_percent', type: 'uint256' }],
+    name: 'setPlatformFeePercent',
+    outputs: [],
+    stateMutability: 'nonpayable',
+    type: 'function',
+  },
+  {
+    inputs: [],
+    name: 'platformFeePercent',
+    outputs: [{ name: '', type: 'uint256' }],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
     inputs: [
       { name: 'projectId', type: 'uint256' },
       { name: 'tokenIn', type: 'address' },
@@ -200,10 +285,47 @@ export const LAUNCHPAD_FACTORY_ABI = [
     anonymous: false,
     inputs: [
       { indexed: true, name: 'projectId', type: 'uint256' },
+      { indexed: true, name: 'depositor', type: 'address' },
+      { indexed: false, name: 'amount', type: 'uint256' },
+    ],
+    name: 'TokensDeposited',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [{ indexed: false, name: 'newPercent', type: 'uint256' }],
+    name: 'PlatformFeeUpdated',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: 'projectId', type: 'uint256' },
       { indexed: true, name: 'creator', type: 'address' },
       { indexed: false, name: 'token', type: 'address' },
     ],
     name: 'TokenDeployed',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: 'projectId', type: 'uint256' },
+      { indexed: true, name: 'creator', type: 'address' },
+      { indexed: false, name: 'amount', type: 'uint256' },
+    ],
+    name: 'RaisedFundsWithdrawn',
+    type: 'event',
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: 'projectId', type: 'uint256' },
+      { indexed: true, name: 'escrow', type: 'address' },
+      { indexed: false, name: 'tokenAmount', type: 'uint256' },
+      { indexed: false, name: 'gAmount', type: 'uint256' },
+    ],
+    name: 'AdminEscrowWithdrawal',
     type: 'event',
   },
   {
@@ -777,6 +899,105 @@ export function useLaunchpadFactory() {
     [address, writeContractAsync, toast]
   );
 
+  /**
+   * Creator withdraws raised funds after successful presale
+   */
+  const withdrawRaisedFunds = useCallback(
+    async (projectId: number) => {
+      if (!address) return null;
+
+      try {
+        const hash = await writeContractAsync({
+          address: LAUNCHPAD_FACTORY_ADDRESS,
+          abi: LAUNCHPAD_FACTORY_ABI,
+          functionName: 'withdrawRaisedFunds',
+          args: [BigInt(projectId)],
+        });
+
+        toast({
+          title: 'Withdrawal submitted',
+          description: 'Withdrawing raised funds...',
+        });
+
+        return hash;
+      } catch (err: any) {
+        toast({
+          title: 'Withdrawal failed',
+          description: err.message || 'An error occurred',
+          variant: 'destructive',
+        });
+        return null;
+      }
+    },
+    [address, writeContractAsync, toast]
+  );
+
+  /**
+   * Admin withdraws from a specific escrow
+   */
+  const adminWithdrawEscrow = useCallback(
+    async (projectId: number, withdrawTokens: boolean, withdrawG: boolean) => {
+      if (!address) return null;
+
+      try {
+        const hash = await writeContractAsync({
+          address: LAUNCHPAD_FACTORY_ADDRESS,
+          abi: LAUNCHPAD_FACTORY_ABI,
+          functionName: 'adminWithdrawEscrow',
+          args: [BigInt(projectId), withdrawTokens, withdrawG],
+        });
+
+        toast({
+          title: 'Admin withdrawal submitted',
+          description: 'Processing escrow withdrawal...',
+        });
+
+        return hash;
+      } catch (err: any) {
+        toast({
+          title: 'Admin withdrawal failed',
+          description: err.message || 'An error occurred',
+          variant: 'destructive',
+        });
+        return null;
+      }
+    },
+    [address, writeContractAsync, toast]
+  );
+
+  /**
+   * Creator deposits tokens to escrow for presale
+   */
+  const depositTokensToEscrow = useCallback(
+    async (projectId: number, amount: string) => {
+      if (!address) return null;
+
+      try {
+        const hash = await writeContractAsync({
+          address: LAUNCHPAD_FACTORY_ADDRESS,
+          abi: LAUNCHPAD_FACTORY_ABI,
+          functionName: 'depositTokensToEscrow',
+          args: [BigInt(projectId), parseEther(amount)],
+        });
+
+        toast({
+          title: 'Deposit submitted',
+          description: 'Depositing tokens to escrow...',
+        });
+
+        return hash;
+      } catch (err: any) {
+        toast({
+          title: 'Deposit failed',
+          description: err.message || 'An error occurred',
+          variant: 'destructive',
+        });
+        return null;
+      }
+    },
+    [address, writeContractAsync, toast]
+  );
+
   return {
     // Write functions
     deployToken,
@@ -785,6 +1006,9 @@ export function useLaunchpadFactory() {
     claimTokens,
     refund,
     swap,
+    withdrawRaisedFunds,
+    adminWithdrawEscrow,
+    depositTokensToEscrow,
     // Transaction state
     hash,
     isPending,
@@ -793,6 +1017,126 @@ export function useLaunchpadFactory() {
     error,
     // Utility
     invalidateQueries,
+  };
+}
+
+/**
+ * Hook for reading all escrows (admin use)
+ */
+export function useLaunchpadEscrows() {
+  const { data, isLoading, refetch } = useReadContract({
+    address: LAUNCHPAD_FACTORY_ADDRESS,
+    abi: LAUNCHPAD_FACTORY_ABI,
+    functionName: 'getAllEscrows',
+    query: {
+      enabled: LAUNCHPAD_FACTORY_ADDRESS !== '0x0000000000000000000000000000000000000000',
+      refetchInterval: 30000,
+    },
+  });
+
+  const escrows = data
+    ? (data as [bigint[], `0x${string}`[], bigint[], bigint[]]).map((_, index) => ({
+        projectId: Number(data[0][index]),
+        escrowAddress: data[1][index] as `0x${string}`,
+        tokenBalance: formatEther(data[2][index]),
+        gBalance: formatEther(data[3][index]),
+      }))
+    : [];
+
+  return { escrows, isLoading, refetch };
+}
+
+/**
+ * Hook for reading escrow info for a specific project
+ */
+export function useEscrowInfo(projectId: number | undefined) {
+  const { data, isLoading, refetch } = useReadContract({
+    address: LAUNCHPAD_FACTORY_ADDRESS,
+    abi: LAUNCHPAD_FACTORY_ABI,
+    functionName: 'getEscrowInfo',
+    args: projectId !== undefined ? [BigInt(projectId)] : undefined,
+    query: {
+      enabled: projectId !== undefined && LAUNCHPAD_FACTORY_ADDRESS !== '0x0000000000000000000000000000000000000000',
+      refetchInterval: 15000,
+    },
+  });
+
+  const escrowInfo = data
+    ? {
+        escrowAddress: data[0] as `0x${string}`,
+        tokenBalance: formatEther(data[1]),
+        gBalance: formatEther(data[2]),
+      }
+    : null;
+
+  return { escrowInfo, isLoading, refetch };
+}
+
+/**
+ * Hook for reading creator withdrawable amount
+ */
+export function useCreatorWithdrawable(projectId: number | undefined) {
+  const { data, isLoading, refetch } = useReadContract({
+    address: LAUNCHPAD_FACTORY_ADDRESS,
+    abi: LAUNCHPAD_FACTORY_ABI,
+    functionName: 'getCreatorWithdrawable',
+    args: projectId !== undefined ? [BigInt(projectId)] : undefined,
+    query: {
+      enabled: projectId !== undefined && LAUNCHPAD_FACTORY_ADDRESS !== '0x0000000000000000000000000000000000000000',
+      refetchInterval: 15000,
+    },
+  });
+
+  return {
+    withdrawable: data ? formatEther(data[0]) : '0',
+    alreadyWithdrawn: data ? data[1] : false,
+    isLoading,
+    refetch,
+  };
+}
+
+/**
+ * Hook for reading required tokens for a presale
+ */
+export function useRequiredTokens(projectId: number | undefined) {
+  const { data, isLoading, refetch } = useReadContract({
+    address: LAUNCHPAD_FACTORY_ADDRESS,
+    abi: LAUNCHPAD_FACTORY_ABI,
+    functionName: 'getRequiredTokens',
+    args: projectId !== undefined ? [BigInt(projectId)] : undefined,
+    query: {
+      enabled: projectId !== undefined && LAUNCHPAD_FACTORY_ADDRESS !== '0x0000000000000000000000000000000000000000',
+      refetchInterval: 10000,
+    },
+  });
+
+  return {
+    required: data ? formatEther(data[0]) : '0',
+    deposited: data ? formatEther(data[1]) : '0',
+    isReady: data ? data[1] >= data[0] : false,
+    isLoading,
+    refetch,
+  };
+}
+
+/**
+ * Hook for reading current platform fee percent
+ */
+export function usePlatformFeePercent() {
+  const { data, isLoading, refetch } = useReadContract({
+    address: LAUNCHPAD_FACTORY_ADDRESS,
+    abi: LAUNCHPAD_FACTORY_ABI,
+    functionName: 'platformFeePercent',
+    query: {
+      enabled: LAUNCHPAD_FACTORY_ADDRESS !== '0x0000000000000000000000000000000000000000',
+      refetchInterval: 60000,
+    },
+  });
+
+  return {
+    feePercent: data ? Number(data) : 10,
+    isLoading,
+    refetch,
   };
 }
 

@@ -23,9 +23,6 @@ contract LaunchpadFactory is Ownable, ReentrancyGuard, Pausable {
     // CONSTANTS & IMMUTABLES
     // ============================================================
     
-    /// @notice Platform fee percentage (10%)
-    uint256 public constant PLATFORM_FEE_PERCENT = 10;
-    
     /// @notice Minimum presale duration (1 hour)
     uint256 public constant MIN_PRESALE_DURATION = 1 hours;
     
@@ -154,6 +151,9 @@ contract LaunchpadFactory is Ownable, ReentrancyGuard, Pausable {
     /// @notice Launch fee in G (for presale/degen modes)
     uint256 public launchFee = 2000 ether; // 2000 G
     
+    /// @notice Platform fee percentage on contributions (default 10%)
+    uint256 public platformFeePercent = 10;
+    
     /// @notice All deployed projects
     mapping(uint256 => Project) public projects;
     uint256 public projectCount;
@@ -187,6 +187,9 @@ contract LaunchpadFactory is Ownable, ReentrancyGuard, Pausable {
     
     /// @notice Total fees collected
     uint256 public totalFeesCollected;
+    
+    /// @notice Track if creator has withdrawn raised funds
+    mapping(uint256 => bool) public creatorWithdrawn;
 
     // ============================================================
     // EVENTS
@@ -285,6 +288,14 @@ contract LaunchpadFactory is Ownable, ReentrancyGuard, Pausable {
         uint256 launchFee
     );
     
+    event PlatformFeeUpdated(uint256 newPercent);
+    
+    event TokensDeposited(
+        uint256 indexed projectId,
+        address indexed depositor,
+        uint256 amount
+    );
+    
     event TreasuryUpdated(address indexed newTreasury);
     
     event UserTierUpdated(address indexed user, uint8 tier);
@@ -292,6 +303,19 @@ contract LaunchpadFactory is Ownable, ReentrancyGuard, Pausable {
     event ProjectCancelled(uint256 indexed projectId);
     
     event DegenModeEnabled(uint256 indexed projectId, uint256 initialPrice);
+    
+    event RaisedFundsWithdrawn(
+        uint256 indexed projectId,
+        address indexed creator,
+        uint256 amount
+    );
+    
+    event AdminEscrowWithdrawal(
+        uint256 indexed projectId,
+        address indexed escrow,
+        uint256 tokenAmount,
+        uint256 gAmount
+    );
 
     // ============================================================
     // CUSTOM ERRORS (Gas Optimized)
@@ -345,6 +369,10 @@ contract LaunchpadFactory is Ownable, ReentrancyGuard, Pausable {
     error DurationTooLong();
     error InvalidLiquidityPercent();
     error LiquidityLockTooShort();
+    error AlreadyWithdrawn();
+    error NothingToWithdraw();
+    error InsufficientEscrowTokens();
+    error InvalidFeePercent();
 
     // ============================================================
     // MODIFIERS
@@ -487,8 +515,8 @@ contract LaunchpadFactory is Ownable, ReentrancyGuard, Pausable {
         // Validate presale config
         _validatePresaleConfig(presaleConfig);
         
-        // Deploy the project token
-        address projectToken = _deployProjectToken(tokenConfig, address(this));
+        // Deploy the project token - owned by deployer
+        address projectToken = _deployProjectToken(tokenConfig, msg.sender);
         
         // Deploy escrow vault
         address escrow = _deployEscrow(projectToken);
@@ -513,9 +541,8 @@ contract LaunchpadFactory is Ownable, ReentrancyGuard, Pausable {
         
         tokenToProject[projectToken] = projectId;
         
-        // Transfer tokens to escrow
-        uint256 presaleTokens = presaleConfig.hardCap * presaleConfig.presaleRate / 1 ether;
-        IERC20(projectToken).safeTransfer(escrow, presaleTokens);
+        // NOTE: Creator must call depositTokensToEscrow() before presale starts
+        // Token is owned by creator who will transfer tokens to escrow
         
         // Transfer fee to treasury
         _transferFee(totalFee);
@@ -540,6 +567,49 @@ contract LaunchpadFactory is Ownable, ReentrancyGuard, Pausable {
     }
     
     /**
+     * @notice Deposit tokens to escrow for presale
+     * @dev Creator must approve this contract before calling
+     * @param projectId The project ID
+     * @param amount Amount of tokens to deposit
+     */
+    function depositTokensToEscrow(uint256 projectId, uint256 amount)
+        external
+        nonReentrant
+        projectExists(projectId)
+        onlyProjectCreator(projectId)
+    {
+        Project storage project = projects[projectId];
+        if (project.status != ProjectStatus.PENDING) revert NotPending();
+        if (project.escrow == address(0)) revert NoBalance();
+        
+        // Transfer tokens from creator to escrow
+        IERC20(project.token).safeTransferFrom(msg.sender, project.escrow, amount);
+        
+        emit TokensDeposited(projectId, msg.sender, amount);
+    }
+    
+    /**
+     * @notice Get required tokens for presale
+     * @param projectId The project ID
+     * @return required The amount of tokens required
+     * @return deposited The amount already deposited
+     */
+    function getRequiredTokens(uint256 projectId) 
+        external 
+        view 
+        projectExists(projectId)
+        returns (uint256 required, uint256 deposited) 
+    {
+        Project storage project = projects[projectId];
+        PresaleConfig storage config = project.presaleConfig;
+        
+        required = config.hardCap * config.presaleRate / 1 ether;
+        deposited = project.escrow != address(0) 
+            ? IERC20(project.token).balanceOf(project.escrow) 
+            : 0;
+    }
+    
+    /**
      * @notice Start a presale (auto-called if startTime reached)
      */
     function startPresale(uint256 projectId) 
@@ -550,6 +620,12 @@ contract LaunchpadFactory is Ownable, ReentrancyGuard, Pausable {
         Project storage project = projects[projectId];
         if (project.status != ProjectStatus.PENDING) revert NotPending();
         if (block.timestamp < project.presaleConfig.startTime) revert TooEarly();
+        
+        // Verify sufficient tokens in escrow
+        PresaleConfig storage config = project.presaleConfig;
+        uint256 requiredTokens = config.hardCap * config.presaleRate / 1 ether;
+        uint256 escrowBalance = IERC20(project.token).balanceOf(project.escrow);
+        if (escrowBalance < requiredTokens) revert InsufficientEscrowTokens();
         
         _startPresale(projectId);
     }
@@ -582,8 +658,8 @@ contract LaunchpadFactory is Ownable, ReentrancyGuard, Pausable {
         if (newTotal > config.maxContribution) revert ExceedsMaxContribution();
         if (project.totalRaised + msg.value > config.hardCap) revert ExceedsHardCap();
         
-        // Platform fee (10%)
-        uint256 platformFee = (msg.value * PLATFORM_FEE_PERCENT) / 100;
+        // Platform fee
+        uint256 platformFee = (msg.value * platformFeePercent) / 100;
         uint256 netContribution = msg.value - platformFee;
         
         // Update state
@@ -645,8 +721,8 @@ contract LaunchpadFactory is Ownable, ReentrancyGuard, Pausable {
         uint256 toClaim = claimable - contrib.claimed;
         contrib.claimed = claimable;
         
-        // Transfer from escrow
-        IERC20(project.token).safeTransferFrom(project.escrow, msg.sender, toClaim);
+        // Transfer from escrow using releaseTokens
+        EscrowVault(payable(project.escrow)).releaseTokens(msg.sender, toClaim);
         
         emit TokensClaimed(projectId, msg.sender, toClaim);
     }
@@ -666,12 +742,13 @@ contract LaunchpadFactory is Ownable, ReentrancyGuard, Pausable {
         if (contrib.amount == 0) revert NoContribution();
         if (contrib.refunded) revert AlreadyRefunded();
         
+        uint256 refundAmount = contrib.amount;
         contrib.refunded = true;
         
-        // Refund from escrow (no platform fee refund)
-        payable(msg.sender).transfer(contrib.amount);
+        // Refund from escrow using releaseG (no platform fee refund)
+        EscrowVault(payable(project.escrow)).releaseG(msg.sender, refundAmount);
         
-        emit RefundProcessed(projectId, msg.sender, contrib.amount);
+        emit RefundProcessed(projectId, msg.sender, refundAmount);
     }
     
     // ============================================================
@@ -840,6 +917,12 @@ contract LaunchpadFactory is Ownable, ReentrancyGuard, Pausable {
         emit FeesUpdated(_deploymentFee, _launchFee);
     }
     
+    function setPlatformFeePercent(uint256 _percent) external onlyOwner {
+        if (_percent > 50) revert InvalidFeePercent(); // Max 50%
+        platformFeePercent = _percent;
+        emit PlatformFeeUpdated(_percent);
+    }
+    
     function setTreasury(address _treasury) external onlyOwner {
         if (_treasury == address(0)) revert InvalidTreasury();
         treasury = _treasury;
@@ -868,6 +951,118 @@ contract LaunchpadFactory is Ownable, ReentrancyGuard, Pausable {
         if (balance == 0) revert NoBalance();
         (bool success, ) = payable(treasury).call{value: balance}("");
         require(success, "Withdrawal failed");
+    }
+    
+    /**
+     * @notice Creator withdraws raised funds after successful presale
+     * @param projectId The project to withdraw from
+     */
+    function withdrawRaisedFunds(uint256 projectId)
+        external
+        nonReentrant
+        projectExists(projectId)
+        onlyProjectCreator(projectId)
+    {
+        Project storage project = projects[projectId];
+        if (project.status != ProjectStatus.LAUNCHED) revert NotLaunched();
+        if (creatorWithdrawn[projectId]) revert AlreadyWithdrawn();
+        
+        PresaleConfig storage config = project.presaleConfig;
+        
+        // Calculate withdrawable amount (total raised minus liquidity portion)
+        uint256 liquidityG = (project.totalRaised * config.liquidityPercent) / 100;
+        uint256 withdrawable = project.totalRaised - liquidityG;
+        
+        if (withdrawable == 0) revert NothingToWithdraw();
+        
+        creatorWithdrawn[projectId] = true;
+        
+        // Transfer from escrow to creator
+        EscrowVault(payable(project.escrow)).releaseG(project.creator, withdrawable);
+        
+        emit RaisedFundsWithdrawn(projectId, project.creator, withdrawable);
+    }
+    
+    /**
+     * @notice Admin: Get all project escrow addresses with balances
+     * @return projectIds Array of project IDs
+     * @return escrows Array of escrow addresses
+     * @return tokenBalances Array of token balances in each escrow
+     * @return gBalances Array of G balances in each escrow
+     */
+    function getAllEscrows()
+        external
+        view
+        returns (
+            uint256[] memory projectIds,
+            address[] memory escrows,
+            uint256[] memory tokenBalances,
+            uint256[] memory gBalances
+        )
+    {
+        // Count escrows
+        uint256 escrowCount = 0;
+        for (uint256 i = 1; i <= projectCount; i++) {
+            if (projects[i].escrow != address(0)) {
+                escrowCount++;
+            }
+        }
+        
+        projectIds = new uint256[](escrowCount);
+        escrows = new address[](escrowCount);
+        tokenBalances = new uint256[](escrowCount);
+        gBalances = new uint256[](escrowCount);
+        
+        uint256 index = 0;
+        for (uint256 i = 1; i <= projectCount; i++) {
+            if (projects[i].escrow != address(0)) {
+                projectIds[index] = i;
+                escrows[index] = projects[i].escrow;
+                tokenBalances[index] = EscrowVault(payable(projects[i].escrow)).getTokenBalance();
+                gBalances[index] = EscrowVault(payable(projects[i].escrow)).getGBalance();
+                index++;
+            }
+        }
+    }
+    
+    /**
+     * @notice Admin: Emergency withdraw from a specific escrow
+     * @param projectId The project escrow to withdraw from
+     * @param withdrawTokens Whether to withdraw tokens
+     * @param withdrawG Whether to withdraw G
+     */
+    function adminWithdrawEscrow(
+        uint256 projectId,
+        bool withdrawTokens,
+        bool withdrawG
+    )
+        external
+        onlyOwner
+        projectExists(projectId)
+    {
+        Project storage project = projects[projectId];
+        if (project.escrow == address(0)) revert NoBalance();
+        
+        EscrowVault escrow = EscrowVault(payable(project.escrow));
+        
+        uint256 tokenAmount = 0;
+        uint256 gAmount = 0;
+        
+        if (withdrawTokens) {
+            tokenAmount = escrow.getTokenBalance();
+            if (tokenAmount > 0) {
+                escrow.releaseTokens(treasury, tokenAmount);
+            }
+        }
+        
+        if (withdrawG) {
+            gAmount = escrow.getGBalance();
+            if (gAmount > 0) {
+                escrow.releaseG(treasury, gAmount);
+            }
+        }
+        
+        emit AdminEscrowWithdrawal(projectId, project.escrow, tokenAmount, gAmount);
     }
     
     // ============================================================
@@ -900,6 +1095,51 @@ contract LaunchpadFactory is Ownable, ReentrancyGuard, Pausable {
         uint256 claimable = _calculateClaimable(projectId, user, tokenAmount);
         
         return claimable > contrib.claimed ? claimable - contrib.claimed : 0;
+    }
+    
+    /**
+     * @notice Get the amount a creator can withdraw from a project
+     * @param projectId The project ID
+     * @return withdrawable Amount available to withdraw
+     * @return alreadyWithdrawn Whether creator has already withdrawn
+     */
+    function getCreatorWithdrawable(uint256 projectId) 
+        external 
+        view 
+        returns (uint256 withdrawable, bool alreadyWithdrawn) 
+    {
+        Project storage project = projects[projectId];
+        alreadyWithdrawn = creatorWithdrawn[projectId];
+        
+        if (project.status != ProjectStatus.LAUNCHED || alreadyWithdrawn) {
+            return (0, alreadyWithdrawn);
+        }
+        
+        PresaleConfig storage config = project.presaleConfig;
+        uint256 liquidityG = (project.totalRaised * config.liquidityPercent) / 100;
+        withdrawable = project.totalRaised - liquidityG;
+    }
+    
+    /**
+     * @notice Get escrow info for a project
+     * @param projectId The project ID
+     * @return escrowAddress The escrow contract address
+     * @return tokenBalance Token balance in escrow
+     * @return gBalance G balance in escrow
+     */
+    function getEscrowInfo(uint256 projectId)
+        external
+        view
+        returns (address escrowAddress, uint256 tokenBalance, uint256 gBalance)
+    {
+        Project storage project = projects[projectId];
+        escrowAddress = project.escrow;
+        
+        if (escrowAddress != address(0)) {
+            EscrowVault escrow = EscrowVault(payable(escrowAddress));
+            tokenBalance = escrow.getTokenBalance();
+            gBalance = escrow.getGBalance();
+        }
     }
     
     // ============================================================
