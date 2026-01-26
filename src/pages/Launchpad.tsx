@@ -257,25 +257,10 @@ const Launchpad = () => {
                     </div>
 
                     <div className="mt-8 pt-6 border-t border-border/50">
-                      <div className="flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-2">
-                          <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center">
-                            <Rocket className="h-4 w-4 text-primary" />
-                          </div>
-                          <span className="font-semibold">LUMIO</span>
-                        </div>
-                        {priceLoading ? (
-                          <Skeleton className="h-6 w-20" />
-                        ) : (
-                          <span className="text-lg font-bold text-primary">
-                            ${gPrice?.toFixed(4) || "0.0045"}
-                          </span>
-                        )}
-                      </div>
                       <Button 
                         variant="outline" 
                         className="w-full border-primary/30 text-primary hover:bg-primary/10"
-                        onClick={() => setActiveView("projects")}
+                        onClick={() => window.location.href = "/"}
                       >
                         Explore Lumio Ecosystem
                       </Button>
