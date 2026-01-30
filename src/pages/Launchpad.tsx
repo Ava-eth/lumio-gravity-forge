@@ -149,8 +149,8 @@ const Launchpad = () => {
             <div className="grid lg:grid-cols-5 gap-8">
               {/* Left - Hero Content */}
               <div className="lg:col-span-3 flex flex-col justify-center">
-                <h1 className="text-4xl md:text-5xl font-bold mb-6 leading-tight">
-                  The Launchpad Protocol<br />
+                <h1 className="text-4xl md:text-5xl font-bold mb-6 leading-tight">Initiate, Deploy
+for You<br />
                   <span className="text-primary">for You</span>
                 </h1>
                 <p className="text-lg text-muted-foreground mb-8 max-w-2xl leading-relaxed">Deploy token in seconds and start public sale in minutes.</p>
@@ -460,7 +460,7 @@ const Launchpad = () => {
             <div className="p-3 border-b border-border/50 flex items-center justify-between">
               {isSidebarOpen && <div className="flex items-center gap-2">
                   
-                  <span className="font-bold">Overview</span>
+                  <span className="font-bold">Dashboard</span>
                 </div>}
               <Button variant="ghost" size="sm" onClick={() => setIsSidebarOpen(!isSidebarOpen)} className={cn("h-8 w-8 p-0", !isSidebarOpen && "mx-auto")}>
                 {isSidebarOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
