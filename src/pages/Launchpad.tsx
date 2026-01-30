@@ -1,20 +1,22 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
 import { useAccount } from "wagmi";
 import { WalletSwitcher } from "@/components/ui/wallet-switcher";
 import { cn } from "@/lib/utils";
-import { Rocket, Coins, ArrowLeftRight, Users, Clock, ChevronRight, ChevronUp, ChevronDown, Search, TrendingUp, ExternalLink, Menu, X, Home, LayoutDashboard, Plus, History, Gift, Flame, Lock, Zap, Trophy, Send } from "lucide-react";
+import { Rocket, Coins, ArrowLeftRight, Users, Clock, ChevronRight, ChevronUp, ChevronDown, Search, TrendingUp, ExternalLink, Menu, X, Home, LayoutDashboard, Plus, History, Gift, Flame, Lock, Zap, Trophy, Send, Eye, Settings, AlertTriangle } from "lucide-react";
 import LaunchpadTokenDeploy from "@/components/launchpad/LaunchpadTokenDeploy";
 import LaunchpadFullLaunch from "@/components/launchpad/LaunchpadFullLaunch";
 import LaunchpadSwap from "@/components/launchpad/LaunchpadSwap";
 import LaunchpadProjects from "@/components/launchpad/LaunchpadProjects";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
-import { useLaunchpadStats, useLaunchpadProjects } from "@/hooks/useLaunchpadProjects";
+import { useLaunchpadStats, useLaunchpadProjects, useUserLaunchpadLaunches, useUserContributionsWithProjects, formatTimeRemaining } from "@/hooks/useLaunchpadProjects";
 import { useLaunchpadEventListener } from "@/hooks/useContractEventListeners";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
 import gravityLogo from "@/assets/gravity-logo.png";
@@ -38,7 +40,8 @@ type SidebarSection = {
 };
 const Launchpad = () => {
   const {
-    isConnected
+    isConnected,
+    address
   } = useAccount();
   const [activeView, setActiveView] = useState<LaunchpadView>('dashboard');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -63,6 +66,10 @@ const Launchpad = () => {
     usdPrice: gPrice,
     isLoading: priceLoading
   } = useGTokenPrice();
+  
+  // User-specific data
+  const { data: myLaunches, isLoading: launchesLoading } = useUserLaunchpadLaunches(address);
+  const { data: myContributions, isLoading: contributionsLoading } = useUserContributionsWithProjects(address);
 
   // Get trending projects (live or upcoming with most raised)
   const trendingProjects = projects?.filter(p => p.status === "live" || p.status === "upcoming")?.sort((a, b) => b.raised_amount - a.raised_amount)?.slice(0, 12) || [];
@@ -360,13 +367,41 @@ const Launchpad = () => {
           </div>;
       case 'my-launches':
         return <div className="space-y-6">
-            <div>
-              <h2 className="text-3xl font-bold">My Launches</h2>
-              <p className="text-muted-foreground mt-1">
-                Manage your token launches
-              </p>
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-3xl font-bold">My Launches</h2>
+                <p className="text-muted-foreground mt-1">
+                  Manage your token launches
+                </p>
+              </div>
+              {isConnected && (
+                <Button onClick={() => setActiveView("create-presale")}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Create Launch
+                </Button>
+              )}
             </div>
-            {isConnected ? <Card className="py-20 text-center">
+            {!isConnected ? (
+              <Card className="py-20 text-center">
+                <Gift className="h-12 w-12 text-primary mx-auto mb-4" />
+                <h3 className="text-2xl font-bold mb-3">Connect Wallet</h3>
+                <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+                  Connect your wallet to view your launches
+                </p>
+                <WalletSwitcher variant="default" size="lg" />
+              </Card>
+            ) : launchesLoading ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {[1, 2, 3].map((i) => (
+                  <Card key={i} className="p-6 animate-pulse">
+                    <div className="h-32 bg-muted rounded-lg mb-4" />
+                    <div className="h-4 bg-muted rounded w-3/4 mb-2" />
+                    <div className="h-3 bg-muted rounded w-1/2" />
+                  </Card>
+                ))}
+              </div>
+            ) : !myLaunches || myLaunches.length === 0 ? (
+              <Card className="py-20 text-center">
                 <Gift className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                 <h3 className="text-xl font-bold mb-2">No Launches Yet</h3>
                 <p className="text-muted-foreground mb-6">
@@ -376,14 +411,88 @@ const Launchpad = () => {
                   <Plus className="h-4 w-4 mr-2" />
                   Create Your First Launch
                 </Button>
-              </Card> : <Card className="py-20 text-center">
-                <Gift className="h-12 w-12 text-primary mx-auto mb-4" />
-                <h3 className="text-2xl font-bold mb-3">Connect Wallet</h3>
-                <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-                  Connect your wallet to view your launches
-                </p>
-                <WalletSwitcher variant="default" size="lg" />
-              </Card>}
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {myLaunches.map((project) => {
+                  const raised = parseFloat(project.amount_raised || '0');
+                  const target = parseFloat(project.funding_goal || '1');
+                  const progress = Math.min((raised / target) * 100, 100);
+                  const endTime = project.end_time ? new Date(project.end_time).getTime() : 0;
+                  const isEnded = endTime < Date.now();
+                  const isFunded = raised >= target;
+                  
+                  return (
+                    <Card key={project.id} className="overflow-hidden hover:shadow-lg transition-shadow">
+                      <div className="relative h-32 bg-gradient-to-br from-primary/20 to-purple-600/20">
+                        {project.logo_url && (
+                          <img
+                            src={project.logo_url}
+                            alt={project.token_name}
+                            className="absolute inset-0 w-full h-full object-cover"
+                          />
+                        )}
+                        <div className="absolute top-2 right-2">
+                          <Badge variant={project.status === 'live' ? 'default' : project.status === 'upcoming' ? 'secondary' : 'outline'}>
+                            {project.status}
+                          </Badge>
+                        </div>
+                        {project.is_verified && (
+                          <div className="absolute top-2 left-2">
+                            <Badge variant="secondary" className="bg-green-500/20 text-green-400">
+                              <CheckCircle className="h-3 w-3 mr-1" />
+                              Verified
+                            </Badge>
+                          </div>
+                        )}
+                      </div>
+                      <div className="p-4 space-y-4">
+                        <div>
+                          <h3 className="font-bold text-lg">{project.token_name}</h3>
+                          <p className="text-sm text-muted-foreground">${project.token_symbol}</p>
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Progress</span>
+                            <span className="font-medium">{progress.toFixed(1)}%</span>
+                          </div>
+                          <Progress value={progress} className="h-2" />
+                          <div className="flex justify-between text-xs text-muted-foreground">
+                            <span>{raised.toFixed(2)} G</span>
+                            <span>{target.toFixed(2)} G</span>
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="text-muted-foreground">
+                            {isEnded ? (isFunded ? 'Funded!' : 'Ended') : formatTimeRemaining(endTime)}
+                          </span>
+                          <span className="text-muted-foreground">
+                            {project.contributors_count || 0} contributors
+                          </span>
+                        </div>
+                        
+                        <div className="flex gap-2">
+                          <Button asChild variant="outline" size="sm" className="flex-1">
+                            <Link to={`/launchpad/project/${project.id}`}>
+                              <Eye className="h-4 w-4 mr-1" />
+                              View
+                            </Link>
+                          </Button>
+                          <Button asChild variant="outline" size="sm" className="flex-1">
+                            <Link to={`/launchpad/project/${project.id}`}>
+                              <Settings className="h-4 w-4 mr-1" />
+                              Manage
+                            </Link>
+                          </Button>
+                        </div>
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
           </div>;
       case 'my-contributions':
         return <div className="space-y-6">
@@ -393,7 +502,32 @@ const Launchpad = () => {
                 Track your investments in token launches
               </p>
             </div>
-            {isConnected ? <Card className="py-20 text-center">
+            {!isConnected ? (
+              <Card className="py-20 text-center">
+                <History className="h-12 w-12 text-primary mx-auto mb-4" />
+                <h3 className="text-2xl font-bold mb-3">Connect Wallet</h3>
+                <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+                  Connect your wallet to view your contributions
+                </p>
+                <WalletSwitcher variant="default" size="lg" />
+              </Card>
+            ) : contributionsLoading ? (
+              <div className="space-y-4">
+                {[1, 2, 3].map((i) => (
+                  <Card key={i} className="p-6 animate-pulse">
+                    <div className="flex items-center gap-4">
+                      <div className="h-16 w-16 bg-muted rounded-lg" />
+                      <div className="flex-1">
+                        <div className="h-4 bg-muted rounded w-1/4 mb-2" />
+                        <div className="h-3 bg-muted rounded w-1/3" />
+                      </div>
+                      <div className="h-8 bg-muted rounded w-24" />
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            ) : !myContributions || myContributions.length === 0 ? (
+              <Card className="py-20 text-center">
                 <History className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                 <h3 className="text-xl font-bold mb-2">No Contributions Yet</h3>
                 <p className="text-muted-foreground mb-6">
@@ -402,14 +536,97 @@ const Launchpad = () => {
                 <Button onClick={() => setActiveView("projects")}>
                   Browse Projects
                 </Button>
-              </Card> : <Card className="py-20 text-center">
-                <History className="h-12 w-12 text-primary mx-auto mb-4" />
-                <h3 className="text-2xl font-bold mb-3">Connect Wallet</h3>
-                <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-                  Connect your wallet to view your contributions
-                </p>
-                <WalletSwitcher variant="default" size="lg" />
-              </Card>}
+              </Card>
+            ) : (
+              <div className="space-y-4">
+                {myContributions.map((contribution) => {
+                  const project = contribution.launchpad_projects;
+                  if (!project) return null;
+                  
+                  const raised = parseFloat(project.amount_raised || '0');
+                  const target = parseFloat(project.funding_goal || '1');
+                  const progress = Math.min((raised / target) * 100, 100);
+                  const endTime = project.end_time ? new Date(project.end_time).getTime() : 0;
+                  const isEnded = endTime < Date.now();
+                  const isFunded = raised >= target;
+                  const contributedAmount = parseFloat(contribution.amount || '0');
+                  const tokensAllocated = parseFloat(contribution.tokens_allocated || '0');
+                  
+                  return (
+                    <Card key={contribution.id} className="p-4 hover:shadow-lg transition-shadow">
+                      <div className="flex items-center gap-4">
+                        {/* Project Logo */}
+                        <div className="h-16 w-16 rounded-lg bg-gradient-to-br from-primary/20 to-purple-600/20 flex-shrink-0 overflow-hidden">
+                          {project.logo_url ? (
+                            <img
+                              src={project.logo_url}
+                              alt={project.token_name}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-2xl font-bold text-primary">
+                              {project.token_symbol?.charAt(0) || '?'}
+                            </div>
+                          )}
+                        </div>
+                        
+                        {/* Project Info */}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <h3 className="font-bold truncate">{project.token_name}</h3>
+                            <Badge variant={project.status === 'live' ? 'default' : project.status === 'completed' ? 'secondary' : 'outline'}>
+                              {project.status}
+                            </Badge>
+                            {project.is_verified && (
+                              <CheckCircle className="h-4 w-4 text-green-500" />
+                            )}
+                          </div>
+                          <p className="text-sm text-muted-foreground">${project.token_symbol}</p>
+                          <div className="flex items-center gap-4 mt-1 text-sm">
+                            <span className="text-muted-foreground">
+                              Contributed: <span className="text-foreground font-medium">{contributedAmount.toFixed(4)} G</span>
+                            </span>
+                            {tokensAllocated > 0 && (
+                              <span className="text-muted-foreground">
+                                Allocated: <span className="text-foreground font-medium">{tokensAllocated.toLocaleString()} {project.token_symbol}</span>
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        
+                        {/* Progress & Actions */}
+                        <div className="flex flex-col items-end gap-2 text-right">
+                          <div className="text-sm">
+                            <span className="text-muted-foreground">{progress.toFixed(1)}% funded</span>
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {isEnded ? (isFunded ? 'Successfully Funded' : 'Not Funded') : formatTimeRemaining(endTime)}
+                          </div>
+                          <div className="flex gap-2">
+                            {isEnded && isFunded && !contribution.claimed && (
+                              <Button size="sm" variant="default">
+                                Claim Tokens
+                              </Button>
+                            )}
+                            {isEnded && !isFunded && !contribution.refunded && (
+                              <Button size="sm" variant="outline">
+                                <AlertTriangle className="h-4 w-4 mr-1" />
+                                Refund
+                              </Button>
+                            )}
+                            <Button asChild size="sm" variant="outline">
+                              <Link to={`/launchpad/project/${project.id}`}>
+                                <Eye className="h-4 w-4" />
+                              </Link>
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
           </div>;
       default:
         return null;

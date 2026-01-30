@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,11 +8,11 @@ import { Slider } from "@/components/ui/slider";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useAccount, useWriteContract, useWaitForTransactionReceipt } from "wagmi";
-import { parseEther } from "viem";
-import { Loader2, Coins, Info, CheckCircle2, AlertTriangle } from "lucide-react";
+import { useAccount } from "wagmi";
+import { Loader2, Coins, Info, CheckCircle2, AlertTriangle, ExternalLink } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { useLaunchpadFactory, useLaunchpadStats as useFactoryStats } from "@/hooks/useLaunchpadFactory";
 
 interface TokenConfig {
   name: string;
@@ -34,6 +34,11 @@ const LaunchpadTokenDeploy = () => {
   const { address } = useAccount();
   const { toast } = useToast();
   const [step, setStep] = useState(1);
+  const [deployedTokenAddress, setDeployedTokenAddress] = useState<string | null>(null);
+  
+  // Contract hooks
+  const { deployToken, isPending, isConfirming, isSuccess, hash, error } = useLaunchpadFactory();
+  const { deployFee } = useFactoryStats();
   
   const [config, setConfig] = useState<TokenConfig>({
     name: "",
@@ -51,36 +56,42 @@ const LaunchpadTokenDeploy = () => {
     reflectionBps: 0,
   });
 
-  const deploymentFee = "100"; // 100 G
-
-  const { writeContract, data: hash, isPending, error } = useWriteContract();
-  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
-
   const handleDeploy = async () => {
     if (!address) return;
 
-    try {
-      // TODO: Replace with actual LAUNCHPAD_FACTORY_CONFIG when contract is deployed
+    const txHash = await deployToken({
+      name: config.name,
+      symbol: config.symbol,
+      decimals: config.decimals,
+      totalSupply: config.totalSupply,
+      maxSupply: config.maxSupply || "0",
+      mintable: config.mintable,
+      burnable: config.burnable,
+      pausable: config.pausable,
+      burnOnTransferBps: config.burnOnTransferBps,
+      taxOnTransferBps: config.taxOnTransferBps,
+      taxReceiver: config.taxReceiver || address,
+      hasReflections: config.hasReflections,
+      reflectionBps: config.reflectionBps,
+    });
+    
+    if (txHash) {
       toast({
-        title: "Deployment Started",
-        description: "Please confirm the transaction in your wallet",
-      });
-      
-      // writeContract({
-      //   address: LAUNCHPAD_FACTORY_CONFIG.address as `0x${string}`,
-      //   abi: LAUNCHPAD_FACTORY_CONFIG.abi,
-      //   functionName: 'deployToken',
-      //   args: [config],
-      //   value: parseEther(deploymentFee),
-      // });
-    } catch (err) {
-      toast({
-        title: "Deployment Failed",
-        description: error?.message || "An error occurred",
-        variant: "destructive",
+        title: "Token Deployment Submitted",
+        description: "Transaction is being confirmed...",
       });
     }
   };
+  
+  // Show success message when confirmed
+  useEffect(() => {
+    if (isSuccess && hash) {
+      toast({
+        title: "Token Deployed Successfully!",
+        description: "Your token has been deployed to the blockchain.",
+      });
+    }
+  }, [isSuccess, hash, toast]);
 
   const updateConfig = (key: keyof TokenConfig, value: any) => {
     setConfig(prev => ({ ...prev, [key]: value }));
@@ -397,7 +408,7 @@ const LaunchpadTokenDeploy = () => {
             <Alert>
               <Info className="h-4 w-4" />
               <AlertDescription>
-                Deployment fee: <strong>{deploymentFee} G</strong>
+                Deployment fee: <strong>{deployFee} G</strong>
                 <br />
                 <span className="text-xs">
                   This fee is paid in G tokens and goes to the platform treasury.
@@ -415,11 +426,19 @@ const LaunchpadTokenDeploy = () => {
               </Alert>
             )}
 
-            {isSuccess && (
+            {isSuccess && hash && (
               <Alert className="border-green-500 bg-green-500/10">
                 <CheckCircle2 className="h-4 w-4 text-green-500" />
-                <AlertDescription>
-                  Token deployed successfully! View on explorer.
+                <AlertDescription className="flex items-center justify-between">
+                  <span>Token deployed successfully!</span>
+                  <a 
+                    href={`https://explorer.gravity.xyz/tx/${hash}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1 text-primary hover:underline"
+                  >
+                    View on Explorer <ExternalLink className="h-3 w-3" />
+                  </a>
                 </AlertDescription>
               </Alert>
             )}

@@ -9,6 +9,7 @@ export type LaunchStatus = "pending" | "upcoming" | "live" | "ended" | "cancelle
 
 export interface LaunchpadProject {
   id: string;
+  chain_project_id?: number; // On-chain project ID from LaunchpadFactory
   token_name: string;
   token_symbol: string;
   token_description: string | null;
@@ -17,8 +18,8 @@ export interface LaunchpadProject {
   token_address: string | null;
   total_supply: number;
   tokens_for_sale: number;
-  mode: LaunchMode;
-  status: LaunchStatus;
+  mode: string; // Database returns string, cast to LaunchMode when needed
+  status: string; // Database returns string, cast to LaunchStatus when needed
   soft_cap: number;
   hard_cap: number;
   min_contribution: number;
@@ -127,13 +128,13 @@ export function useLaunchpadProjects(options: UseLaunchpadProjectsOptions = {}) 
         throw error;
       }
 
-      // Add computed progress percentage
+      // Add computed progress percentage and cast to LaunchpadProject[]
       return (data || []).map(project => ({
         ...project,
         progress_percent: project.hard_cap > 0 
           ? Math.min((project.raised_amount / project.hard_cap) * 100, 100)
           : 0
-      }));
+      })) as LaunchpadProject[];
     },
     enabled,
     staleTime: 30000, // Cache for 30 seconds
@@ -211,7 +212,7 @@ export function useLaunchpadSpotlight() {
         progress_percent: data.hard_cap > 0 
           ? Math.min((data.raised_amount / data.hard_cap) * 100, 100)
           : 0
-      };
+      } as LaunchpadProject;
     },
     staleTime: 15000, // Refresh more frequently for spotlight
     refetchInterval: 30000,
@@ -243,7 +244,7 @@ export function useLaunchpadProject(id: string | undefined) {
         progress_percent: data.hard_cap > 0 
           ? Math.min((data.raised_amount / data.hard_cap) * 100, 100)
           : 0
-      } : null;
+      } as LaunchpadProject : null;
     },
     enabled: !!id,
     staleTime: 15000,
@@ -345,8 +346,8 @@ export function useContributeToProject() {
 
       if (error) throw error;
 
-      // Update project stats
-      const { error: updateError } = await supabase.rpc("increment_launchpad_stats", {
+      // Update project stats (RPC function may not be typed in Supabase client)
+      const { error: updateError } = await (supabase.rpc as any)("increment_launchpad_stats", {
         p_project_id: projectId,
         p_amount: amount,
       });
@@ -399,3 +400,80 @@ export const getTimeUntilStart = (startTime: string | null): string => {
   if (days > 0) return `${days}d ${hours}h`;
   return `${hours}h`;
 };
+
+/**
+ * Hook to get projects created by a specific wallet
+ */
+export function useUserLaunchpadLaunches(wallet: string | undefined) {
+  return useQuery({
+    queryKey: [...LAUNCHPAD_KEYS.all, "my-launches", wallet || ""],
+    queryFn: async (): Promise<LaunchpadProject[]> => {
+      if (!wallet) return [];
+
+      const { data, error } = await supabase
+        .from("launchpad_projects")
+        .select("*")
+        .eq("creator_wallet", wallet.toLowerCase())
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.error("Error fetching user launches:", error);
+        throw error;
+      }
+
+      return (data || []).map(project => ({
+        ...project,
+        progress_percent: project.hard_cap > 0 
+          ? Math.min((project.raised_amount / project.hard_cap) * 100, 100)
+          : 0
+      })) as LaunchpadProject[];
+    },
+    enabled: !!wallet,
+    staleTime: 30000,
+  });
+}
+
+/**
+ * Hook to get detailed contribution data with project info
+ */
+export function useUserContributionsWithProjects(wallet: string | undefined) {
+  return useQuery({
+    queryKey: [...LAUNCHPAD_KEYS.all, "contributions-detailed", wallet || ""],
+    queryFn: async () => {
+      if (!wallet) return [];
+
+      // First get contributions
+      const { data: contributions, error: contribError } = await supabase
+        .from("launchpad_contributions")
+        .select("*")
+        .eq("contributor_wallet", wallet.toLowerCase())
+        .order("created_at", { ascending: false });
+
+      if (contribError) {
+        console.error("Error fetching contributions:", contribError);
+        throw contribError;
+      }
+
+      if (!contributions || contributions.length === 0) return [];
+
+      // Then get associated projects
+      const projectIds = [...new Set(contributions.map(c => c.project_id))];
+      const { data: projects, error: projectError } = await supabase
+        .from("launchpad_projects")
+        .select("*")
+        .in("id", projectIds);
+
+      if (projectError) {
+        console.error("Error fetching projects:", projectError);
+      }
+
+      // Merge contribution with project data
+      return contributions.map(contribution => ({
+        ...contribution,
+        project: projects?.find(p => p.id === contribution.project_id) || null,
+      }));
+    },
+    enabled: !!wallet,
+    staleTime: 30000,
+  });
+}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,8 +11,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useAccount, useWriteContract, useWaitForTransactionReceipt } from "wagmi";
-import { parseEther } from "viem";
+import { useAccount, usePublicClient } from "wagmi";
+import { decodeEventLog } from "viem";
 import { 
   Loader2, 
   Rocket, 
@@ -29,16 +29,20 @@ import {
   Target,
   Globe,
   Image,
-  FileText
+  FileText,
+  ExternalLink
 } from "lucide-react";
 import { FaDiscord, FaTelegram, FaMedium, FaGithub, FaTwitter } from "react-icons/fa";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { useLaunchpadFactory, LaunchMode, LAUNCHPAD_FACTORY_ABI } from "@/hooks/useLaunchpadFactory";
+import { supabase } from "@/integrations/supabase/client";
+import { useNavigate } from "react-router-dom";
 
-type LaunchMode = "PRESALE" | "DEGEN" | "ICO" | "IDO" | "TGE" | "FAIR_LAUNCH";
+type LaunchModeType = "PRESALE" | "DEGEN" | "ICO" | "IDO" | "TGE" | "FAIR_LAUNCH";
 
 interface PresaleConfig {
-  mode: LaunchMode;
+  mode: LaunchModeType;
   tokenName: string;
   tokenSymbol: string;
   totalSupply: string;
@@ -78,8 +82,21 @@ interface PresaleConfig {
 
 const LaunchpadFullLaunch = () => {
   const { address } = useAccount();
+  const publicClient = usePublicClient();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [step, setStep] = useState(1);
+  const [deployedProjectId, setDeployedProjectId] = useState<string | null>(null);
+  
+  // Contract hooks
+  const { 
+    createPresale, 
+    isPending, 
+    isConfirming, 
+    isSuccess, 
+    hash,
+    error 
+  } = useLaunchpadFactory();
   
   const [config, setConfig] = useState<PresaleConfig>({
     mode: "PRESALE",
@@ -120,25 +137,161 @@ const LaunchpadFullLaunch = () => {
     tokenBanner: "",
   });
 
-  const launchFee = "250"; // 250 G
-
-  const { writeContract, data: hash, isPending, error } = useWriteContract();
-  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
+  const launchFee = "2000"; // 2000 G
 
   const updateConfig = (key: keyof PresaleConfig, value: any) => {
     setConfig(prev => ({ ...prev, [key]: value }));
   };
 
-  const handleLaunch = async () => {
-    if (!address) return;
-    toast({
-      title: "Launch Initiated",
-      description: "Please confirm the transaction in your wallet",
-    });
-    // TODO: Integrate with LAUNCHPAD_FACTORY_CONFIG
+  // Get launch mode enum value
+  const getLaunchModeValue = (mode: LaunchModeType): number => {
+    switch (mode) {
+      case "PRESALE": return LaunchMode.PRESALE;
+      case "DEGEN": return LaunchMode.DEGEN;
+      case "ICO": return LaunchMode.ICO;
+      case "IDO": return LaunchMode.IDO;
+      case "TGE": return LaunchMode.TGE;
+      case "FAIR_LAUNCH": return LaunchMode.FAIR_LAUNCH;
+      default: return LaunchMode.PRESALE;
+    }
   };
 
-  const modeInfo: Record<LaunchMode, { icon: any; description: string; color: string }> = {
+  const handleLaunch = async () => {
+    if (!address) return;
+    
+    // Convert datetime-local to Unix timestamp
+    const startTimestamp = config.startTime ? Math.floor(new Date(config.startTime).getTime() / 1000) : 0;
+    const endTimestamp = config.endTime ? Math.floor(new Date(config.endTime).getTime() / 1000) : 0;
+    
+    // Build token config
+    const tokenConfig = {
+      name: config.tokenName,
+      symbol: config.tokenSymbol,
+      decimals: 18,
+      totalSupply: config.totalSupply,
+      maxSupply: config.totalSupply, // Same as total for presale tokens
+      mintable: false,
+      burnable: true,
+      pausable: false,
+      burnOnTransferBps: 0,
+      taxOnTransferBps: 0,
+      taxReceiver: address,
+      hasReflections: false,
+      reflectionBps: 0,
+    };
+    
+    // Build presale config
+    const presaleConfigData = {
+      mode: getLaunchModeValue(config.mode),
+      softCap: config.softCap,
+      hardCap: config.hardCap,
+      minContribution: config.minContribution,
+      maxContribution: config.maxContribution,
+      tokenPrice: config.tokenPrice,
+      presaleSupply: config.presaleSupply,
+      startTime: startTimestamp,
+      endTime: endTimestamp,
+      whitelistEnabled: config.whitelistEnabled,
+      vestingCliff: config.vestingEnabled ? config.vestingCliff : 0,
+      vestingDuration: config.vestingEnabled ? config.vestingDuration : 0,
+      instantReleaseBps: config.vestingEnabled ? config.instantReleasePercent : 100,
+      degenMultiplier: config.mode === "DEGEN" ? config.degenMultiplier : 1,
+      burnUnsold: config.burnUnsold,
+    };
+    
+    const txHash = await createPresale(tokenConfig, presaleConfigData);
+    
+    if (txHash && publicClient) {
+      // Wait for transaction receipt and decode ProjectCreated event
+      try {
+        const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
+        
+        // Find and decode ProjectCreated event
+        let chainProjectId: number | undefined;
+        let tokenAddress: string | undefined;
+        
+        for (const log of receipt.logs) {
+          try {
+            const decoded = decodeEventLog({
+              abi: LAUNCHPAD_FACTORY_ABI,
+              data: log.data,
+              topics: log.topics,
+            });
+            
+            if (decoded.eventName === 'ProjectCreated') {
+              chainProjectId = Number((decoded.args as any).projectId);
+              tokenAddress = (decoded.args as any).token;
+              break;
+            }
+          } catch {
+            // Not our event, continue
+          }
+        }
+        
+        // Save project to Supabase with chain_project_id
+        const { data: project, error: dbError } = await supabase
+          .from('launchpad_projects')
+          .insert({
+            chain_project_id: chainProjectId,
+            token_name: config.tokenName,
+            token_symbol: config.tokenSymbol,
+            token_description: config.description,
+            token_logo_url: config.tokenLogo || null,
+            token_banner_url: config.tokenBanner || null,
+            token_address: tokenAddress || null,
+            total_supply: Number(config.totalSupply),
+            tokens_for_sale: Number(config.presaleSupply),
+            mode: config.mode,
+            status: 'pending',
+            soft_cap: Number(config.softCap),
+            hard_cap: Number(config.hardCap),
+            min_contribution: Number(config.minContribution),
+            max_contribution: Number(config.maxContribution),
+            token_price: Number(config.tokenPrice),
+            start_time: config.startTime ? new Date(config.startTime).toISOString() : null,
+            end_time: config.endTime ? new Date(config.endTime).toISOString() : null,
+            vesting_enabled: config.vestingEnabled,
+            vesting_cliff_days: config.vestingEnabled ? config.vestingCliff : null,
+            vesting_duration_days: config.vestingEnabled ? config.vestingDuration : null,
+            tge_unlock_percent: config.vestingEnabled ? config.instantReleasePercent : null,
+            whitelist_enabled: config.whitelistEnabled,
+            listing_price: config.autoListEnabled ? Number(config.listingPrice) : null,
+            liquidity_percent: config.autoListEnabled ? config.liquidityPercent : null,
+            website_url: config.website || null,
+            twitter_url: config.twitter || null,
+            telegram_url: config.telegram || null,
+            discord_url: config.discord || null,
+            creator_wallet: address.toLowerCase(),
+            tx_hash: txHash,
+          })
+          .select()
+          .single();
+          
+        if (dbError) {
+          console.error('Error saving project to database:', dbError);
+        } else if (project) {
+          setDeployedProjectId(project.id);
+          toast({
+            title: "Project Created!",
+            description: `Your presale has been created successfully. Project ID: ${chainProjectId}`,
+          });
+        }
+      } catch (err) {
+        console.error('Error processing transaction:', err);
+      }
+    }
+  };
+  
+  // Navigate to project page when successful
+  useEffect(() => {
+    if (isSuccess && deployedProjectId) {
+      setTimeout(() => {
+        navigate(`/launchpad/project/${deployedProjectId}`);
+      }, 2000);
+    }
+  }, [isSuccess, deployedProjectId, navigate]);
+
+  const modeInfo: Record<LaunchModeType, { icon: any; description: string; color: string }> = {
     PRESALE: { 
       icon: Rocket, 
       description: "Standard presale with soft/hard caps and optional vesting",
@@ -223,7 +376,7 @@ const LaunchpadFullLaunch = () => {
           <CardContent className="space-y-6">
             {/* Mode Selection */}
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-              {(Object.keys(modeInfo) as LaunchMode[]).map((mode) => {
+              {(Object.keys(modeInfo) as LaunchModeType[]).map((mode) => {
                 const { icon: Icon, description, color } = modeInfo[mode];
                 return (
                   <div

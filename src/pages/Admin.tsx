@@ -59,6 +59,7 @@ import { AdminMysteryBoxManagerV2 } from '@/components/admin/AdminMysteryBoxMana
 import { AdminRewardsManager } from '@/components/admin/AdminRewardsManager';
 import { AdminMessageComposer } from '@/components/admin/AdminMessageComposer';
 import { LaunchpadEscrowManager } from '@/components/admin/LaunchpadEscrowManager';
+import { LaunchpadVerificationManager } from '@/components/admin/LaunchpadVerificationManager';
 import { Rocket } from 'lucide-react';
 
 type AdminView = 
@@ -76,6 +77,7 @@ type AdminView =
   | 'fees'
   | 'treasury'
   | 'launchpad-escrows'
+  | 'launchpad-verification'
   | 'users'
   | 'analytics'
   | 'tracking'
@@ -162,6 +164,7 @@ export default function Admin() {
     { id: 'fees' as AdminView, label: 'Platform Fees', icon: DollarSign },
     { id: 'treasury' as AdminView, label: 'Treasury', icon: Wallet },
     { id: 'launchpad-escrows' as AdminView, label: 'Launchpad Escrows', icon: Rocket },
+    { id: 'launchpad-verification' as AdminView, label: 'Launchpad Verify', icon: Shield },
     { id: 'users' as AdminView, label: 'Users & Admins', icon: Users },
     { id: 'tracking' as AdminView, label: 'User Tracking', icon: BarChart3 },
     { id: 'verification' as AdminView, label: 'Lumio Verification', icon: CheckCircle2 },
@@ -355,6 +358,18 @@ export default function Admin() {
               </div>
             </div>
             <LaunchpadEscrowManager />
+          </div>
+        );
+      case 'launchpad-verification':
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">Launchpad Verification</h2>
+              <p className="text-muted-foreground mt-1">
+                Verify and feature launchpad projects. Verified projects get a badge and featured projects appear prominently.
+              </p>
+            </div>
+            <LaunchpadVerificationManager />
           </div>
         );
       case 'users':

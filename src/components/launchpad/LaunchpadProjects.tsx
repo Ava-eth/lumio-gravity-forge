@@ -68,7 +68,7 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
     return matchesSearch;
   });
 
-  const getStatusBadge = (status: LaunchStatus) => {
+  const getStatusBadge = (status: string) => {
     const config: Record<LaunchStatus, { color: string; label: string; pulse?: boolean }> = {
       live: { color: "bg-green-500/10 text-green-500 border-green-500/20", label: "Live", pulse: true },
       upcoming: { color: "bg-blue-500/10 text-blue-500 border-blue-500/20", label: "Upcoming" },
@@ -77,7 +77,7 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
       cancelled: { color: "bg-red-500/10 text-red-500 border-red-500/20", label: "Cancelled" },
       refunding: { color: "bg-orange-500/10 text-orange-500 border-orange-500/20", label: "Refunding" },
     };
-    const { color, label, pulse } = config[status];
+    const { color, label, pulse } = config[status as LaunchStatus] || { color: "bg-gray-500/10 text-gray-500 border-gray-500/20", label: status };
     return (
       <Badge variant="outline" className={cn("border transition-all", color)}>
         {pulse && <span className="h-1.5 w-1.5 rounded-full bg-current mr-1.5 animate-pulse" />}
@@ -86,7 +86,7 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
     );
   };
 
-  const getModeBadge = (mode: LaunchMode) => {
+  const getModeBadge = (mode: string) => {
     const colors: Record<LaunchMode, string> = {
       PRESALE: "bg-orange-500/10 text-orange-500 border-orange-500/20",
       DEGEN: "bg-orange-500/10 text-orange-500 border-orange-500/20",
@@ -96,7 +96,7 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
       FAIR_LAUNCH: "bg-orange-500/10 text-orange-500 border-orange-500/20",
     };
     return (
-      <Badge variant="outline" className={cn("border transition-all", colors[mode])}>
+      <Badge variant="outline" className={cn("border transition-all", colors[mode as LaunchMode] || "bg-gray-500/10 text-gray-500 border-gray-500/20")}>
         {mode === "DEGEN" && <Flame className="h-3 w-3 mr-1" />}
         {mode.replace("_", " ")}
       </Badge>

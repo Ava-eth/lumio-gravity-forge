@@ -33,7 +33,10 @@ import {
   Coins,
   Twitter,
   MessageCircle,
-  Share2
+  Share2,
+  Loader2,
+  Gift,
+  RefreshCw
 } from "lucide-react";
 import { FaDiscord, FaTelegram, FaMedium, FaGithub } from "react-icons/fa";
 import { Navbar } from "@/components/layout/navbar";
@@ -42,8 +45,10 @@ import { useLaunchpadProject, useUserLaunchpadContributions } from "@/hooks/useL
 import { useLaunchpadEventListener } from "@/hooks/useContractEventListeners";
 import { useGalxePassportCheck } from "@/hooks/useGalxePassportCheck";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
+import { useLaunchpadFactory, usePresaleContribution, usePresaleInfo } from "@/hooks/useLaunchpadFactory";
 import { formatDistanceToNow, format } from "date-fns";
 import { toast } from "sonner";
+import { parseEther } from "viem";
 
 const LaunchpadProjectDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -56,12 +61,100 @@ const LaunchpadProjectDetail = () => {
   // Enable launchpad event listeners for real-time updates
   useLaunchpadEventListener();
   
-  const { data: project, isLoading, error } = useLaunchpadProject(id);
+  const { data: project, isLoading, error, refetch: refetchProject } = useLaunchpadProject(id);
   const { data: galxeCheck } = useGalxePassportCheck(project?.creator_wallet);
-  const { data: userContributions } = useUserLaunchpadContributions(address);
+  const { data: userContributions, refetch: refetchContributions } = useUserLaunchpadContributions(address);
   const { usdPrice: gPrice } = useGTokenPrice();
   
+  // Contract hooks
+  const { 
+    contribute, 
+    claimTokens, 
+    refund,
+    isPending: isTransactionPending,
+    isConfirming: isTransactionConfirming,
+    isSuccess: transactionSuccess,
+    hash: transactionHash
+  } = useLaunchpadFactory();
+  
+  // Track which action is in progress
+  const [activeAction, setActiveAction] = useState<'contribute' | 'claim' | 'refund' | null>(null);
+  const isContributing = activeAction === 'contribute' && (isTransactionPending || isTransactionConfirming);
+  const isClaiming = activeAction === 'claim' && (isTransactionPending || isTransactionConfirming);
+  const isRefunding = activeAction === 'refund' && (isTransactionPending || isTransactionConfirming);
+  
+  // Get on-chain presale info and user contribution
+  const chainProjectId = project?.chain_project_id;
+  const { data: presaleInfo } = usePresaleInfo(chainProjectId !== undefined ? BigInt(chainProjectId) : undefined);
+  const { data: onChainContribution, refetch: refetchOnChainContribution } = usePresaleContribution(
+    chainProjectId !== undefined ? BigInt(chainProjectId) : undefined,
+    address as `0x${string}` | undefined
+  );
+  
   const userContribution = userContributions?.find(c => c.project_id === id);
+  
+  // Check if presale is funded (raised >= soft cap)
+  const isFunded = presaleInfo ? presaleInfo.raisedAmount >= presaleInfo.softCap : false;
+  const isPresaleEnded = presaleInfo ? presaleInfo.endTime <= BigInt(Math.floor(Date.now() / 1000)) : false;
+  const canClaim = isPresaleEnded && isFunded && onChainContribution && onChainContribution > 0n;
+  const canRefund = isPresaleEnded && !isFunded && onChainContribution && onChainContribution > 0n;
+  
+  // Handle contribution
+  const handleContribute = async () => {
+    if (chainProjectId === undefined || !contributionAmount) return;
+    
+    try {
+      setActiveAction('contribute');
+      await contribute(chainProjectId, contributionAmount);
+    } catch (err: any) {
+      console.error("Contribution error:", err);
+      toast.error(err?.message || "Failed to contribute");
+      setActiveAction(null);
+    }
+  };
+  
+  // Handle claim tokens
+  const handleClaim = async () => {
+    if (chainProjectId === undefined) return;
+    
+    try {
+      setActiveAction('claim');
+      await claimTokens(chainProjectId);
+    } catch (err: any) {
+      console.error("Claim error:", err);
+      toast.error(err?.message || "Failed to claim tokens");
+      setActiveAction(null);
+    }
+  };
+  
+  // Handle refund
+  const handleRefund = async () => {
+    if (chainProjectId === undefined) return;
+    
+    try {
+      setActiveAction('refund');
+      await refund(chainProjectId);
+    } catch (err: any) {
+      console.error("Refund error:", err);
+      toast.error(err?.message || "Failed to process refund");
+      setActiveAction(null);
+    }
+  };
+  
+  // Refetch data after successful transactions
+  useEffect(() => {
+    if (transactionSuccess && activeAction) {
+      refetchProject();
+      refetchContributions();
+      refetchOnChainContribution();
+      setActiveAction(null);
+      toast.success(
+        activeAction === 'contribute' ? "Contribution successful!" :
+        activeAction === 'claim' ? "Tokens claimed successfully!" :
+        "Refund processed successfully!"
+      );
+    }
+  }, [transactionSuccess, activeAction, refetchProject, refetchContributions, refetchOnChainContribution]);
   
   // Calculate time remaining
   const getTimeStatus = () => {
@@ -566,6 +659,7 @@ const LaunchpadProjectDetail = () => {
                             onChange={(e) => setContributionAmount(e.target.value)}
                             min={project.min_contribution}
                             max={project.max_contribution || undefined}
+                            disabled={isContributing}
                           />
                           {contributionAmount && (
                             <p className="text-sm text-muted-foreground">
@@ -574,11 +668,26 @@ const LaunchpadProjectDetail = () => {
                           )}
                         </div>
                         
-                        <Button className="w-full" size="lg">
-                          <Rocket className="h-4 w-4 mr-2" />
-                          Contribute
+                        <Button 
+                          className="w-full" 
+                          size="lg"
+                          onClick={handleContribute}
+                          disabled={isContributing || !contributionAmount || Number(contributionAmount) <= 0}
+                        >
+                          {isContributing ? (
+                            <>
+                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              Contributing...
+                            </>
+                          ) : (
+                            <>
+                              <Rocket className="h-4 w-4 mr-2" />
+                              Contribute
+                            </>
+                          )}
                         </Button>
                         
+                        {/* User's contribution from database */}
                         {userContribution && (
                           <div className="p-3 rounded-lg bg-primary/10 border border-primary/30">
                             <p className="text-sm font-medium">Your Contribution</p>
@@ -586,6 +695,14 @@ const LaunchpadProjectDetail = () => {
                             <p className="text-xs text-muted-foreground">
                               ≈ {formatValue(userContribution.tokens_allocated)} {project.token_symbol}
                             </p>
+                          </div>
+                        )}
+                        
+                        {/* On-chain contribution info */}
+                        {onChainContribution && onChainContribution > 0n && (
+                          <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/30">
+                            <p className="text-sm font-medium text-green-400">On-chain Contribution</p>
+                            <p className="text-lg font-bold">{(Number(onChainContribution) / 1e18).toFixed(4)} G</p>
                           </div>
                         )}
                       </>
@@ -608,12 +725,78 @@ const LaunchpadProjectDetail = () => {
                     </p>
                   </div>
                 ) : (
-                  <div className="text-center py-6">
-                    <Check className="h-12 w-12 text-muted-foreground mx-auto mb-3" />
-                    <p className="font-semibold">Sale Ended</p>
-                    <p className="text-sm text-muted-foreground">
-                      Final raise: {formatValue(project.raised_amount)} G
-                    </p>
+                  <div className="space-y-4">
+                    {/* Sale Ended Status */}
+                    <div className="text-center py-4">
+                      {isFunded ? (
+                        <>
+                          <Check className="h-12 w-12 text-green-500 mx-auto mb-3" />
+                          <p className="font-semibold text-green-500">Successfully Funded!</p>
+                        </>
+                      ) : (
+                        <>
+                          <AlertTriangle className="h-12 w-12 text-yellow-500 mx-auto mb-3" />
+                          <p className="font-semibold text-yellow-500">Funding Goal Not Reached</p>
+                        </>
+                      )}
+                      <p className="text-sm text-muted-foreground">
+                        Final raise: {formatValue(project.raised_amount)} G
+                      </p>
+                    </div>
+                    
+                    {/* Claim/Refund Actions */}
+                    {isConnected && onChainContribution && onChainContribution > 0n && (
+                      <div className="space-y-3">
+                        <Separator />
+                        <div className="p-3 rounded-lg bg-muted/50">
+                          <p className="text-sm font-medium mb-1">Your Contribution</p>
+                          <p className="text-lg font-bold">{(Number(onChainContribution) / 1e18).toFixed(4)} G</p>
+                        </div>
+                        
+                        {canClaim && (
+                          <Button 
+                            className="w-full" 
+                            size="lg"
+                            onClick={handleClaim}
+                            disabled={isClaiming}
+                          >
+                            {isClaiming ? (
+                              <>
+                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                Claiming...
+                              </>
+                            ) : (
+                              <>
+                                <Gift className="h-4 w-4 mr-2" />
+                                Claim Tokens
+                              </>
+                            )}
+                          </Button>
+                        )}
+                        
+                        {canRefund && (
+                          <Button 
+                            className="w-full" 
+                            size="lg"
+                            variant="outline"
+                            onClick={handleRefund}
+                            disabled={isRefunding}
+                          >
+                            {isRefunding ? (
+                              <>
+                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                Processing Refund...
+                              </>
+                            ) : (
+                              <>
+                                <RefreshCw className="h-4 w-4 mr-2" />
+                                Claim Refund
+                              </>
+                            )}
+                          </Button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
                 

@@ -4,7 +4,7 @@ import { parseEther, formatEther, decodeEventLog, type Address } from 'viem';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 
-// TODO: Replace with actual deployed address and ABI after deployment
+// LaunchpadFactory contract deployed on Gravity Chain (chainId: 1625)
 export const LAUNCHPAD_FACTORY_ADDRESS = '0xB112052cD8dFD98BC11beA0BF42f1edf1dA08225' as const;
 
 // Placeholder ABI - will be replaced with actual ABI after contract compilation
@@ -1135,6 +1135,72 @@ export function usePlatformFeePercent() {
 
   return {
     feePercent: data ? Number(data) : 10,
+    isLoading,
+    refetch,
+  };
+}
+
+/**
+ * Hook for reading presale configuration and status
+ */
+export function usePresaleInfo(presaleId: bigint | undefined) {
+  const { data: configData, isLoading: configLoading } = useReadContract({
+    address: LAUNCHPAD_FACTORY_ADDRESS,
+    abi: LAUNCHPAD_FACTORY_ABI,
+    functionName: 'getPresaleConfig',
+    args: presaleId !== undefined ? [presaleId] : undefined,
+    query: {
+      enabled: presaleId !== undefined && LAUNCHPAD_FACTORY_ADDRESS !== '0x0000000000000000000000000000000000000000',
+      refetchInterval: 15000,
+    },
+  });
+
+  const { data: projectData, isLoading: projectLoading } = useReadContract({
+    address: LAUNCHPAD_FACTORY_ADDRESS,
+    abi: LAUNCHPAD_FACTORY_ABI,
+    functionName: 'projects',
+    args: presaleId !== undefined ? [presaleId] : undefined,
+    query: {
+      enabled: presaleId !== undefined && LAUNCHPAD_FACTORY_ADDRESS !== '0x0000000000000000000000000000000000000000',
+      refetchInterval: 15000,
+    },
+  });
+
+  const data = configData && projectData ? {
+    softCap: configData[0] as bigint,
+    hardCap: configData[1] as bigint,
+    minContribution: configData[2] as bigint,
+    maxContribution: configData[3] as bigint,
+    tokenPrice: configData[4] as bigint,
+    startTime: configData[5] as bigint,
+    endTime: configData[6] as bigint,
+    raisedAmount: projectData[5] as bigint,
+    status: Number(projectData[4]),
+  } : undefined;
+
+  return {
+    data,
+    isLoading: configLoading || projectLoading,
+  };
+}
+
+/**
+ * Hook for reading user's contribution to a presale (returns raw bigint)
+ */
+export function usePresaleContribution(presaleId: bigint | undefined, userAddress: `0x${string}` | undefined) {
+  const { data, isLoading, refetch } = useReadContract({
+    address: LAUNCHPAD_FACTORY_ADDRESS,
+    abi: LAUNCHPAD_FACTORY_ABI,
+    functionName: 'getContribution',
+    args: presaleId !== undefined && userAddress ? [presaleId, userAddress] : undefined,
+    query: {
+      enabled: presaleId !== undefined && !!userAddress && LAUNCHPAD_FACTORY_ADDRESS !== '0x0000000000000000000000000000000000000000',
+      refetchInterval: 15000,
+    },
+  });
+
+  return {
+    data: data as bigint | undefined,
     isLoading,
     refetch,
   };
