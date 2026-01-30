@@ -149,7 +149,7 @@ const Launchpad = () => {
             <div className="grid lg:grid-cols-5 gap-8">
               {/* Left - Hero Content */}
               <div className="lg:col-span-3 flex flex-col justify-center">
-                <h1 className="text-4xl md:text-5xl font-bold mb-6 leading-tight">Initiate, Deploy
+                <h1 className="text-4xl md:text-5xl font-bold mb-6 leading-tight">Initiate, Deploy 
 Launch<br />
                   <span className="text-primary">for You</span>
                 </h1>
