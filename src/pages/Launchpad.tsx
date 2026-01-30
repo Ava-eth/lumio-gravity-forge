@@ -472,7 +472,7 @@ for You<br />
               {/* Dashboard - Always visible */}
               <button onClick={() => setActiveView('dashboard')} className={cn("w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all", activeView === 'dashboard' ? "bg-primary text-primary-foreground" : "hover:bg-accent text-muted-foreground hover:text-foreground")}>
                 <LayoutDashboard className="w-5 h-5 flex-shrink-0" />
-                {isSidebarOpen && <span className="text-sm font-medium truncate">Dashboard</span>}
+                {isSidebarOpen && <span className="text-sm font-medium truncate">Overview</span>}
               </button>
 
               {/* Collapsible Sections */}
