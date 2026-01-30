@@ -149,8 +149,7 @@ const Launchpad = () => {
             <div className="grid lg:grid-cols-5 gap-8">
               {/* Left - Hero Content */}
               <div className="lg:col-span-3 flex flex-col justify-center">
-                <h1 className="text-4xl md:text-5xl font-bold mb-6 leading-tight">Initiate, Deploy 
-Launch<br />
+                <h1 className="text-4xl md:text-5xl font-bold mb-6 leading-tight">Initiate, Deploy   <br />
                   <span className="text-primary">for You</span>
                 </h1>
                 <p className="text-lg text-muted-foreground mb-8 max-w-2xl leading-relaxed">Deploy token in seconds and start public sale in minutes.</p>
