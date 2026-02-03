@@ -8,6 +8,9 @@ import { useGDomain } from './useGDomain';
 // Debug mode - disabled in production
 const DEBUG = import.meta.env.DEV && false;
 
+// Discord API base for checking wallet-discord links
+const DISCORD_API_BASE = 'https://lumio-bot-production.up.railway.app';
+
 interface WalletContextType {
   isConnected: boolean;
   address: string | null;
@@ -80,6 +83,38 @@ export const useWalletConnection = () => {
         return;
       }
 
+      // If user exists but doesn't have Discord linked, check Bot API
+      // This handles users who linked Discord via bot but not through site OAuth
+      if (!data.discord_id) {
+        try {
+          const response = await fetch(`${DISCORD_API_BASE}/api/roles/user-roles?wallet=${walletAddress}`);
+          if (response.ok) {
+            const discordData = await response.json();
+            if (discordData.linked && discordData.discordId) {
+              // Update user with Discord info from bot
+              const { data: updatedUser } = await supabase
+                .from('users')
+                .update({
+                  discord_id: discordData.discordId,
+                  discord_username: discordData.discordUsername || null,
+                  updated_at: new Date().toISOString(),
+                })
+                .eq('wallet_address', walletAddress.toLowerCase())
+                .select('*')
+                .single();
+              
+              if (updatedUser) {
+                setUser(updatedUser);
+                return;
+              }
+            }
+          }
+        } catch (apiError) {
+          // Silently fail - Discord check is optional enhancement
+          if (DEBUG) console.warn('Discord API check failed:', apiError);
+        }
+      }
+
       setUser(data);
       
       // Fetch and update .g domain if user doesn't have one set or has default name
@@ -105,6 +140,24 @@ export const useWalletConnection = () => {
     try {
       const displayName = `User ${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}`;
       
+      // Check if user has Discord linked via bot before creating profile
+      let discordId: string | null = null;
+      let discordUsername: string | null = null;
+      
+      try {
+        const response = await fetch(`${DISCORD_API_BASE}/api/roles/user-roles?wallet=${walletAddress}`);
+        if (response.ok) {
+          const discordData = await response.json();
+          if (discordData.linked && discordData.discordId) {
+            discordId = discordData.discordId;
+            discordUsername = discordData.discordUsername || null;
+          }
+        }
+      } catch (apiError) {
+        // Silently fail - Discord check is optional
+        if (DEBUG) console.warn('Discord API check failed during profile creation:', apiError);
+      }
+      
       const { data, error } = await supabase
         .from('users')
         .insert([{
@@ -114,7 +167,9 @@ export const useWalletConnection = () => {
           avatar_url: '',
           is_verified_creator: false,
           galxe_passport_verified: false,
-          profile_completed: false
+          profile_completed: false,
+          discord_id: discordId,
+          discord_username: discordUsername,
         }])
         .select('*')
         .single();

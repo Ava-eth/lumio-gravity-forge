@@ -275,12 +275,16 @@ function ClaimSystemRow({
   );
 }
 
-// Hook to get user data from Supabase
+// Hook to get user data from Supabase, with fallback to Discord API
+const DISCORD_API_BASE = 'https://lumio-bot-production.up.railway.app';
+
 function useUserData(walletAddress: string | null) {
   return useQuery({
     queryKey: ['user-data-for-claims', walletAddress?.toLowerCase()],
     queryFn: async () => {
       if (!walletAddress) return null;
+      
+      // First try Supabase
       const { data, error } = await supabase
         .from('users')
         .select('discord_id, discord_username')
@@ -288,9 +292,52 @@ function useUserData(walletAddress: string | null) {
         .maybeSingle();
       
       if (error) throw error;
+      
+      // If user exists and has Discord linked, return it
+      if (data?.discord_id) {
+        return data;
+      }
+      
+      // Fallback: Check Discord API for linked wallet
+      // This handles cases where user linked Discord via bot but isn't in Supabase
+      try {
+        const response = await fetch(`${DISCORD_API_BASE}/api/roles/user-roles?wallet=${walletAddress}`);
+        if (response.ok) {
+          const discordData = await response.json();
+          if (discordData.linked && discordData.discordId) {
+            // User has Discord linked via bot but not in Supabase
+            // Create or update the user in Supabase with Discord info
+            const normalizedWallet = walletAddress.toLowerCase();
+            const displayName = `User ${normalizedWallet.slice(0, 6)}...${normalizedWallet.slice(-4)}`;
+            
+            // Upsert the user with Discord info
+            await supabase
+              .from('users')
+              .upsert({
+                wallet_address: normalizedWallet,
+                discord_id: discordData.discordId,
+                discord_username: discordData.discordUsername || null,
+                display_name: displayName,
+                updated_at: new Date().toISOString(),
+              }, { 
+                onConflict: 'wallet_address',
+                ignoreDuplicates: false 
+              });
+            
+            return {
+              discord_id: discordData.discordId,
+              discord_username: discordData.discordUsername || null
+            };
+          }
+        }
+      } catch (apiError) {
+        console.warn('Failed to fetch Discord data from API:', apiError);
+      }
+      
       return data;
     },
     enabled: !!walletAddress,
+    staleTime: 30000, // Cache for 30s to avoid hammering the API
   });
 }
 

@@ -13,8 +13,8 @@ import {
   NFT_COLLECTION_FACTORY_CONFIG, 
   NFT_COLLECTION_FACTORY_V1_CONFIG,
   NFT_COLLECTION_FACTORY_V3_CONFIG,
-  MARKETPLACE_CONTRACT_ADDRESS, 
-  MARKETPLACE_ABI, 
+  MARKETPLACE_V1_CONTRACT_ADDRESS, 
+  MARKETPLACE_V1_ABI, 
   MARKETPLACE_V2_CONFIG,
   OPEN_MARKET_CONFIG 
 } from '@/config/contracts';
@@ -292,9 +292,9 @@ export default function TreasuryManager() {
   });
 
   // Get Lumio Marketplace V1 treasury (not owner!)
-  const { data: lumioMarketTreasury } = useReadContract({
-    address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-    abi: MARKETPLACE_ABI,
+  const { data: lumioMarketV1Treasury } = useReadContract({
+    address: MARKETPLACE_V1_CONTRACT_ADDRESS as `0x${string}`,
+    abi: MARKETPLACE_V1_ABI,
     functionName: 'treasury',
   });
 
@@ -315,7 +315,7 @@ export default function TreasuryManager() {
   const isFactoryV1Owner = address && factoryV1Owner && address.toLowerCase() === (factoryV1Owner as string).toLowerCase();
   const isFactoryV2Owner = address && factoryV2Owner && address.toLowerCase() === (factoryV2Owner as string).toLowerCase();
   const isFactoryV3Owner = address && factoryV3Owner && address.toLowerCase() === (factoryV3Owner as string).toLowerCase();
-  const isLumioMarketTreasury = address && lumioMarketTreasury && address.toLowerCase() === (lumioMarketTreasury as string).toLowerCase();
+  const isLumioMarketV1Treasury = address && lumioMarketV1Treasury && address.toLowerCase() === (lumioMarketV1Treasury as string).toLowerCase();
   const isMarketplaceV2Owner = address && marketplaceV2Owner && address.toLowerCase() === (marketplaceV2Owner as string).toLowerCase();
   const isOpenMarketOwner = address && openMarketOwner && address.toLowerCase() === (openMarketOwner as string).toLowerCase();
 
@@ -377,11 +377,11 @@ export default function TreasuryManager() {
           title="Marketplace V1"
           description="2.5% sales fees from V1 collections"
           icon={<ShoppingCart className="w-6 h-6" />}
-          contractAddress={MARKETPLACE_CONTRACT_ADDRESS}
+          contractAddress={MARKETPLACE_V1_CONTRACT_ADDRESS}
           contractName="Lumio Marketplace V1"
           withdrawFunctionName="withdrawDust"
-          abi={MARKETPLACE_ABI}
-          isOwner={!!isLumioMarketTreasury}
+          abi={MARKETPLACE_V1_ABI}
+          isOwner={!!isLumioMarketV1Treasury}
           requiresRecipient={true}
         />
 
