@@ -16,7 +16,8 @@ import {
   MARKETPLACE_V1_CONTRACT_ADDRESS, 
   MARKETPLACE_V1_ABI, 
   MARKETPLACE_V2_CONFIG,
-  OPEN_MARKET_CONFIG 
+  OPEN_MARKET_CONFIG,
+  OPEN_MARKET_V1_CONFIG 
 } from '@/config/contracts';
 import { gravityChain } from '@/config/wagmi';
 
@@ -305,10 +306,17 @@ export default function TreasuryManager() {
     functionName: 'owner',
   });
 
-  // Get Open Market owner
-  const { data: openMarketOwner } = useReadContract({
+  // Get Open Market V2 owner
+  const { data: openMarketV2Owner } = useReadContract({
     address: OPEN_MARKET_CONFIG.address as `0x${string}`,
     abi: OPEN_MARKET_CONFIG.abi,
+    functionName: 'owner',
+  });
+
+  // Get Open Market V1 owner
+  const { data: openMarketV1Owner } = useReadContract({
+    address: OPEN_MARKET_V1_CONFIG.address as `0x${string}`,
+    abi: OPEN_MARKET_V1_CONFIG.abi,
     functionName: 'owner',
   });
 
@@ -317,7 +325,8 @@ export default function TreasuryManager() {
   const isFactoryV3Owner = address && factoryV3Owner && address.toLowerCase() === (factoryV3Owner as string).toLowerCase();
   const isLumioMarketV1Treasury = address && lumioMarketV1Treasury && address.toLowerCase() === (lumioMarketV1Treasury as string).toLowerCase();
   const isMarketplaceV2Owner = address && marketplaceV2Owner && address.toLowerCase() === (marketplaceV2Owner as string).toLowerCase();
-  const isOpenMarketOwner = address && openMarketOwner && address.toLowerCase() === (openMarketOwner as string).toLowerCase();
+  const isOpenMarketV2Owner = address && openMarketV2Owner && address.toLowerCase() === (openMarketV2Owner as string).toLowerCase();
+  const isOpenMarketV1Owner = address && openMarketV1Owner && address.toLowerCase() === (openMarketV1Owner as string).toLowerCase();
 
   return (
     <div className="space-y-6">
@@ -398,16 +407,28 @@ export default function TreasuryManager() {
           requiresRecipient={true}
         />
 
-        {/* Open Market - Sales Fees for External Collections */}
+        {/* Open Market V2 - Sales Fees for External Collections (with Collection Offers) */}
         <TreasuryCard
-          title="Open Market"
-          description="2.5% sales fees from external collections"
+          title="Open Market V2"
+          description="2.5% sales fees from external collections + collection offers"
           icon={<Globe className="w-6 h-6" />}
           contractAddress={OPEN_MARKET_CONFIG.address}
-          contractName="Open Market"
+          contractName="Open Market V2"
           withdrawFunctionName="withdraw"
           abi={OPEN_MARKET_CONFIG.abi}
-          isOwner={!!isOpenMarketOwner}
+          isOwner={!!isOpenMarketV2Owner}
+        />
+
+        {/* Open Market V1 - Legacy Sales Fees */}
+        <TreasuryCard
+          title="Open Market V1"
+          description="2.5% sales fees from legacy external listings"
+          icon={<Globe className="w-6 h-6" />}
+          contractAddress={OPEN_MARKET_V1_CONFIG.address}
+          contractName="Open Market V1"
+          withdrawFunctionName="withdraw"
+          abi={OPEN_MARKET_V1_CONFIG.abi}
+          isOwner={!!isOpenMarketV1Owner}
         />
       </div>
 
@@ -472,11 +493,22 @@ export default function TreasuryManager() {
             <div className="space-y-2">
               <h4 className="font-semibold flex items-center gap-2">
                 <Globe className="w-4 h-4" />
-                Open Market
+                Open Market V2
               </h4>
               <ul className="list-disc list-inside text-muted-foreground space-y-1">
                 <li>Sales Fee: 2.5% of sale price</li>
                 <li>External/public collections</li>
+                <li>Collection offers support</li>
+              </ul>
+            </div>
+            <div className="space-y-2">
+              <h4 className="font-semibold flex items-center gap-2">
+                <Globe className="w-4 h-4" />
+                Open Market V1 (Legacy)
+              </h4>
+              <ul className="list-disc list-inside text-muted-foreground space-y-1">
+                <li>Sales Fee: 2.5% of sale price</li>
+                <li>Legacy external listings</li>
               </ul>
             </div>
           </div>
