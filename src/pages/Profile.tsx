@@ -348,6 +348,9 @@ export default function Profile() {
             collection_name: nft.collection_name,
             attributes: nft.attributes,
             source: 'indexer',
+            // Include timestamp for proper sorting
+            last_transfer: nft.last_transfer,
+            acquired_at: nft.last_transfer?.timestamp || null,
           });
         }
       }
@@ -409,6 +412,22 @@ export default function Profile() {
     }
     
     // Apply sorting
+    // Helper to get acquisition timestamp from various sources
+    const getAcquisitionTime = (nft: any): number => {
+      // Priority: acquired_at > last_transfer.timestamp > created_at > 0
+      if (nft.acquired_at) {
+        return new Date(nft.acquired_at).getTime();
+      }
+      if (nft.last_transfer?.timestamp) {
+        return new Date(nft.last_transfer.timestamp).getTime();
+      }
+      if (nft.created_at) {
+        return new Date(nft.created_at).getTime();
+      }
+      // Fallback: use token_id as rough proxy (higher = newer within same collection)
+      return 0;
+    };
+    
     return [...filtered].sort((a: any, b: any) => {
       switch (sortOption) {
         case "name-asc":
@@ -416,9 +435,22 @@ export default function Profile() {
         case "name-desc":
           return (b.name || "").localeCompare(a.name || "");
         case "oldest":
+          // Sort by acquisition time ascending (oldest first)
+          const timeA = getAcquisitionTime(a);
+          const timeB = getAcquisitionTime(b);
+          // If both have timestamps, sort by time; otherwise fallback to token_id
+          if (timeA && timeB) return timeA - timeB;
+          if (timeA) return -1; // a has time, b doesn't - a comes first
+          if (timeB) return 1;  // b has time, a doesn't - b comes first
           return (a.token_id || 0) - (b.token_id || 0);
         case "newest":
         default:
+          // Sort by acquisition time descending (newest first)
+          const timeANew = getAcquisitionTime(a);
+          const timeBNew = getAcquisitionTime(b);
+          if (timeANew && timeBNew) return timeBNew - timeANew;
+          if (timeANew) return 1;  // a has time, b doesn't - b comes first (no time = unknown)
+          if (timeBNew) return -1; // b has time, a doesn't - a comes first
           return (b.token_id || 0) - (a.token_id || 0);
       }
     });
