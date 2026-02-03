@@ -12,6 +12,7 @@ import { Loader2, Wallet, ArrowDownToLine, Factory, ShoppingCart, Globe, Refresh
 import { 
   NFT_COLLECTION_FACTORY_CONFIG, 
   NFT_COLLECTION_FACTORY_V1_CONFIG,
+  NFT_COLLECTION_FACTORY_V3_CONFIG,
   MARKETPLACE_CONTRACT_ADDRESS, 
   MARKETPLACE_ABI, 
   MARKETPLACE_V2_CONFIG,
@@ -283,6 +284,13 @@ export default function TreasuryManager() {
     functionName: 'owner',
   });
 
+  // Get Factory V3 owner (multi-phase minting)
+  const { data: factoryV3Owner } = useReadContract({
+    address: NFT_COLLECTION_FACTORY_V3_CONFIG.address as `0x${string}`,
+    abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
+    functionName: 'owner',
+  });
+
   // Get Lumio Marketplace V1 treasury (not owner!)
   const { data: lumioMarketTreasury } = useReadContract({
     address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
@@ -306,6 +314,7 @@ export default function TreasuryManager() {
 
   const isFactoryV1Owner = address && factoryV1Owner && address.toLowerCase() === (factoryV1Owner as string).toLowerCase();
   const isFactoryV2Owner = address && factoryV2Owner && address.toLowerCase() === (factoryV2Owner as string).toLowerCase();
+  const isFactoryV3Owner = address && factoryV3Owner && address.toLowerCase() === (factoryV3Owner as string).toLowerCase();
   const isLumioMarketTreasury = address && lumioMarketTreasury && address.toLowerCase() === (lumioMarketTreasury as string).toLowerCase();
   const isMarketplaceV2Owner = address && marketplaceV2Owner && address.toLowerCase() === (marketplaceV2Owner as string).toLowerCase();
   const isOpenMarketOwner = address && openMarketOwner && address.toLowerCase() === (openMarketOwner as string).toLowerCase();
@@ -337,6 +346,18 @@ export default function TreasuryManager() {
           withdrawFunctionName="withdrawTreasury"
           abi={NFT_COLLECTION_FACTORY_CONFIG.abi}
           isOwner={!!isFactoryV2Owner}
+        />
+
+        {/* NFT Collection Factory V3 - Multi-phase minting */}
+        <TreasuryCard
+          title="Factory V3 (Multi-Phase)"
+          description="OG/WL/Public phase minting fees"
+          icon={<Factory className="w-6 h-6" />}
+          contractAddress={NFT_COLLECTION_FACTORY_V3_CONFIG.address}
+          contractName="NFT Collection Factory V3"
+          withdrawFunctionName="withdrawTreasury"
+          abi={NFT_COLLECTION_FACTORY_V3_CONFIG.abi}
+          isOwner={!!isFactoryV3Owner}
         />
 
         {/* NFT Collection Factory V1 - Deprecated but may have funds */}
@@ -405,6 +426,17 @@ export default function TreasuryManager() {
                 <li>Collection Deployment: 50 G</li>
                 <li>Mint Platform Fee: Variable %</li>
                 <li>Bulk whitelist support</li>
+              </ul>
+            </div>
+            <div className="space-y-2">
+              <h4 className="font-semibold flex items-center gap-2">
+                <Factory className="w-4 h-4" />
+                Factory V3 (Multi-Phase)
+              </h4>
+              <ul className="list-disc list-inside text-muted-foreground space-y-1">
+                <li>OG, WL, Public mint phases</li>
+                <li>Per-phase pricing & limits</li>
+                <li>Allowlist per phase</li>
               </ul>
             </div>
             <div className="space-y-2">

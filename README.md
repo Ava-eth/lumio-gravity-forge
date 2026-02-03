@@ -66,17 +66,26 @@ This project is built with:
 
 ## Smart Contracts
 
-### Deployed Contracts (Gravity Chain)
+### Deployed Contracts (Gravity Chain - chainId: 1625)
 
-- **NFT Factory**: `0xB1d1143d1b693b348c3b60936b27F4B24D68D131`
-- **Open Marketplace**: `0x8Aa4264b11dDceb272DE50CE5792D3B299845184`
-- **Collection Stats Helper**: Deploy using `npx hardhat run scripts/deploy-stats-helper.ts --network gravity`
+| Contract | Address | Notes |
+|----------|---------|-------|
+| Factory V1 | `0xB1d1143d1b693b348c3b60936b27F4B24D68D131` | Legacy - still works |
+| Factory V2 | `0xBB2ae18a5c1321B2952e8b0d80f927b9B5a67926` | Default for standard collections |
+| Factory V3 | `0x84dC5408d7f500821f5Ef6ca61d9f2bD0912935B` | **NEW** - Multi-phase minting (OG, WL, Public) |
+| Marketplace V1 | `0x15639Cf7ACbe8dc49B7B8d6595A10dfF2fd3F473` | Factory V1 collections only |
+| Marketplace V2 | `0x7626B51d7Dc02d4FFE15336fCF26BacEA2Ff6140` | **Primary** - all factory collections + offers |
+| TheOpenMarket V1 | `0x8Aa4264b11dDceb272DE50CE5792D3B299845184` | External NFTs (legacy) |
+| TheOpenMarket V2 | `0x041e455Ab27EDc47b46592dBCEF4f43415029daD` | **Primary** - External NFTs + Collection Offers |
+| StatsHelper | `0x59fa25258B7b45F6aE320a33c9E421A81EeD5444` | Batch stats aggregation |
+| SBT Factory | `0xcbE5ac297A0f2cF14D1D1587b887dd91b63ba748` | Soulbound token collections |
 
 ### Key Contracts
 
-1. **NFTsCollectionFactory** - Deploy and manage NFT collections
-2. **TheOpenMarket** - NFT marketplace with listings and auctions
-3. **CollectionStatsHelper** - Aggregates stats from factory and marketplace
+1. **NFTCollectionFactory V2/V3** - Deploy and manage NFT collections (V3 adds multi-phase minting)
+2. **LumioMarketplace V2** - NFT marketplace for factory collections with offers
+3. **TheOpenMarket V2** - External NFT marketplace with collection offers
+4. **CollectionStatsHelper** - Aggregates stats from factory and marketplace
 
 ### Documentation
 
