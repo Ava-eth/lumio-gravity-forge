@@ -401,14 +401,20 @@ export default function Profile() {
   const filteredAndSortedNFTs = useMemo(() => {
     let filtered = walletNFTs;
     
-    // Apply search filter
+    // Apply search filter - match the entire search query as a substring
     if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter((nft: any) => 
-        nft.name?.toLowerCase().includes(query) ||
-        nft.collection_name?.toLowerCase().includes(query) ||
-        nft.token_id?.toString().includes(query)
-      );
+      const query = searchQuery.trim().toLowerCase();
+      // Ensure we're matching the full query string, not individual characters
+      filtered = filtered.filter((nft: any) => {
+        const name = (nft.name || '').toLowerCase();
+        const collectionName = (nft.collection_name || '').toLowerCase();
+        const tokenId = String(nft.token_id || '');
+        
+        // Check if the entire query appears in any of these fields
+        return name.includes(query) || 
+               collectionName.includes(query) || 
+               tokenId.includes(query);
+      });
     }
     
     // Apply sorting
@@ -470,13 +476,16 @@ export default function Profile() {
   const filteredAndSortedCollections = useMemo(() => {
     let filtered = profileContracts;
     
+    // Apply search filter - match the entire search query as a substring
     if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter((contract: any) => 
-        contract.contract_name?.toLowerCase().includes(query) ||
-        contract.contract_symbol?.toLowerCase().includes(query) ||
-        contract.contract_address?.toLowerCase().includes(query)
-      );
+      const query = searchQuery.trim().toLowerCase();
+      filtered = filtered.filter((contract: any) => {
+        const name = (contract.contract_name || '').toLowerCase();
+        const symbol = (contract.contract_symbol || '').toLowerCase();
+        const address = (contract.contract_address || '').toLowerCase();
+        
+        return name.includes(query) || symbol.includes(query) || address.includes(query);
+      });
     }
     
     return [...filtered].sort((a: any, b: any) => {
