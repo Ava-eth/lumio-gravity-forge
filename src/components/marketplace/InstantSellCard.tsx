@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useAccount, useWriteContract, useReadContract } from 'wagmi';
+import { useAccount, useWriteContract, useReadContract, useConfig } from 'wagmi';
+import { getPublicClient } from 'wagmi/actions';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -32,6 +33,13 @@ interface InstantSellCardProps {
 
 // ABI for checking approval and approving
 const ERC721_ABI = [
+  {
+    inputs: [{ name: "tokenId", type: "uint256" }],
+    name: "ownerOf",
+    outputs: [{ name: "", type: "address" }],
+    stateMutability: "view",
+    type: "function",
+  },
   {
     inputs: [{ name: "tokenId", type: "uint256" }],
     name: "getApproved",
@@ -72,6 +80,7 @@ export function InstantSellCard({
   const { toast } = useToast();
   const { usdPrice } = useGTokenPrice();
   const { writeContractAsync } = useWriteContract();
+  const config = useConfig();
   
   // Use appropriate hook based on collection type
   const lumioOffers = useCollectionOffers(isLumioCollection ? collectionAddress : undefined);
@@ -124,10 +133,60 @@ export function InstantSellCard({
   });
 
   const handleInstantSell = async () => {
-    if (!bestOffer || !selectedNFT) return;
+    if (!bestOffer || !selectedNFT || !address) return;
 
     setIsSelling(true);
     try {
+      // Step 0: Verify real-time ownership on-chain before proceeding
+      const publicClient = getPublicClient(config, { chainId: gravityChain.id });
+      if (publicClient) {
+        const actualOwner = await publicClient.readContract({
+          address: collectionAddress as `0x${string}`,
+          abi: ERC721_ABI,
+          functionName: 'ownerOf',
+          args: [BigInt(selectedNFT)],
+        }) as string;
+        
+        if (actualOwner.toLowerCase() !== address.toLowerCase()) {
+          toast({
+            title: "Ownership Mismatch",
+            description: `You no longer own NFT #${selectedNFT}. The displayed data may be outdated.`,
+            variant: "destructive",
+          });
+          setIsSelling(false);
+          setIsDialogOpen(false);
+          return;
+        }
+
+        // Step 0.5: Verify contract has sufficient balance to pay out the offer
+        const offerPrice = isLumioCollection 
+          ? (bestOffer as any).pricePerItem 
+          : (bestOffer as any).offerPrice;
+        
+        if (offerPrice && typeof offerPrice === 'bigint') {
+          const contractBalance = await publicClient.getBalance({ 
+            address: marketplaceAddress as `0x${string}` 
+          });
+          
+          if (contractBalance < offerPrice) {
+            toast({
+              title: "Offer Temporarily Unavailable",
+              description: "This offer cannot be processed right now. Please contact the Lumio team on Discord for assistance.",
+              variant: "destructive",
+            });
+            setIsSelling(false);
+            setIsDialogOpen(false);
+            // Refetch offers to get updated state
+            if (isLumioCollection) {
+              lumioOffers.refetch();
+            } else {
+              openMarketOffers.refetch();
+            }
+            return;
+          }
+        }
+      }
+
       // Check and handle approval
       if (!isApproved) {
         toast({
