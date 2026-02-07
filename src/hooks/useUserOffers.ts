@@ -11,6 +11,8 @@ import { gravityChain } from '@/config/wagmi';
 
 const DEBUG = import.meta.env.DEV && false;
 
+export type OfferStatus = 'active' | 'expired' | 'cancelled' | 'accepted';
+
 export interface UserOffer {
   collection: string;
   tokenId: bigint;
@@ -20,6 +22,7 @@ export interface UserOffer {
   active: boolean;
   isExpired: boolean;
   canWithdraw: boolean; // expired + active = can withdraw
+  status: OfferStatus; // Final status of the offer
   txHash?: string;
   blockNumber?: bigint;
   marketplace: 'main' | 'open'; // Which marketplace
@@ -67,6 +70,46 @@ export function useUserOffers(walletAddress: string | undefined) {
       const userOffers: UserOffer[] = [];
       const now = BigInt(Math.floor(Date.now() / 1000));
 
+      // Pre-fetch cancellation and acceptance events for all NFTs
+      const cancelledOffersMap = new Map<string, boolean>();
+      const acceptedOffersMap = new Map<string, boolean>();
+
+      try {
+        // Get all OfferCancelled events for this user
+        const cancelledEvents = await publicClient.getLogs({
+          address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+          event: parseAbiItem('event OfferCancelled(address indexed collection, uint256 indexed tokenId, address indexed offeror)'),
+          args: { offeror: walletAddress as `0x${string}` },
+          fromBlock: BigInt(0),
+          toBlock: 'latest',
+        });
+
+        for (const ev of cancelledEvents) {
+          const col = (ev.args as any).collection?.toLowerCase();
+          const tid = (ev.args as any).tokenId?.toString();
+          cancelledOffersMap.set(`${col}-${tid}`, true);
+        }
+
+        // Get all OfferAccepted events where this user was buyer
+        const acceptedEvents = await publicClient.getLogs({
+          address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+          event: parseAbiItem('event OfferAccepted(address indexed collection, uint256 indexed tokenId, address indexed seller, address buyer, uint256 amount)'),
+          fromBlock: BigInt(0),
+          toBlock: 'latest',
+        });
+
+        for (const ev of acceptedEvents) {
+          const buyer = (ev.args as any).buyer?.toLowerCase();
+          if (buyer === walletAddress.toLowerCase()) {
+            const col = (ev.args as any).collection?.toLowerCase();
+            const tid = (ev.args as any).tokenId?.toString();
+            acceptedOffersMap.set(`${col}-${tid}`, true);
+          }
+        }
+      } catch (error) {
+        DEBUG && console.error('Error fetching cancel/accept events:', error);
+      }
+
       for (const [key, events] of offersByNFT) {
         const [collection, tokenIdStr] = key.split('-');
         const tokenId = BigInt(tokenIdStr);
@@ -87,6 +130,21 @@ export function useUserOffers(walletAddress: string | undefined) {
               const isExpired = now > offer.expiryTime;
               const canWithdraw = offer.active && isExpired; // Can cancel expired offers to get refund
 
+              // Determine final status
+              let status: OfferStatus = 'active';
+              if (!offer.active) {
+                // Check if cancelled or accepted
+                if (cancelledOffersMap.has(key)) {
+                  status = 'cancelled';
+                } else if (acceptedOffersMap.has(key)) {
+                  status = 'accepted';
+                } else {
+                  status = 'cancelled'; // Default to cancelled if inactive but no event found
+                }
+              } else if (isExpired) {
+                status = 'expired';
+              }
+
               // Find matching event for tx hash
               const matchingEvent = events.find(e => 
                 (e.args as any).amount?.toString() === offer.offerPrice?.toString()
@@ -101,6 +159,7 @@ export function useUserOffers(walletAddress: string | undefined) {
                 active: offer.active,
                 isExpired,
                 canWithdraw,
+                status,
                 txHash: matchingEvent?.transactionHash,
                 blockNumber: matchingEvent?.blockNumber,
                 marketplace: 'main',
@@ -222,6 +281,16 @@ export function useUserOffers(walletAddress: string | undefined) {
 
             const [, collectionAddr, tokenIdVal] = listing;
 
+            // Determine status for Open Market offers
+            let openStatus: OfferStatus = 'active';
+            if (accepted) {
+              openStatus = 'accepted';
+            } else if (canceled) {
+              openStatus = 'cancelled';
+            } else if (isExpired) {
+              openStatus = 'expired';
+            }
+
             userOffers.push({
               collection: collectionAddr.toLowerCase(),
               tokenId: tokenIdVal,
@@ -231,6 +300,7 @@ export function useUserOffers(walletAddress: string | undefined) {
               active: isActive,
               isExpired,
               canWithdraw,
+              status: openStatus,
               txHash: event.transactionHash,
               blockNumber: event.blockNumber,
               marketplace: 'open',

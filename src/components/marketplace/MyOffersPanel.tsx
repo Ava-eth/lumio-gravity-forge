@@ -11,14 +11,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useUserOffers, UserOffer } from '@/hooks/useUserOffers';
+import { useUserOffers, UserOffer, OfferStatus } from '@/hooks/useUserOffers';
 import { useMarketplace } from '@/hooks/useMarketplace';
 import { useOpenMarketplace } from '@/hooks/useOpenMarketplace';
 import { useWallet } from '@/hooks/useWallet';
 import { useReadContract } from 'wagmi';
 import { OPEN_MARKET_CONFIG } from '@/config/contracts';
 import { formatEther } from 'viem';
-import { Clock, AlertCircle, XCircle, ExternalLink, Loader2, DollarSign, CheckCircle, Store, Lock, Wallet } from 'lucide-react';
+import { Clock, AlertCircle, XCircle, ExternalLink, Loader2, DollarSign, CheckCircle, Store, Lock, Wallet, RefreshCw } from 'lucide-react';
 import { formatDistanceToNow, format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
@@ -330,6 +330,32 @@ export function MyOffersPanel() {
               const key = `${offer.marketplace}-${offer.collection}-${offer.tokenId}-${offer.offerIndex}`;
               const priceInG = formatEther(offer.offerPrice);
 
+              // Determine badge text and style based on status
+              const getStatusBadge = () => {
+                switch (offer.status) {
+                  case 'cancelled':
+                    return (
+                      <Badge variant="outline" className="text-xs text-green-500 border-green-500/50">
+                        <RefreshCw className="w-3 h-3 mr-1" />
+                        Refunded
+                      </Badge>
+                    );
+                  case 'accepted':
+                    return (
+                      <Badge variant="outline" className="text-xs text-blue-500 border-blue-500/50">
+                        <CheckCircle className="w-3 h-3 mr-1" />
+                        Accepted
+                      </Badge>
+                    );
+                  default:
+                    return (
+                      <Badge variant="outline" className="text-xs">
+                        Inactive
+                      </Badge>
+                    );
+                }
+              };
+
               return (
                 <div
                   key={key}
@@ -353,9 +379,7 @@ export function MyOffersPanel() {
                         {parseFloat(priceInG).toFixed(4)} G
                       </p>
                     </div>
-                    <Badge variant="outline" className="text-xs">
-                      Inactive
-                    </Badge>
+                    {getStatusBadge()}
                   </div>
                 </div>
               );
