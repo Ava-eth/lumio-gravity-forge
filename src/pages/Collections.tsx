@@ -5,8 +5,12 @@ import { useMarketplaceCollectionsInfinite } from "@/hooks/useMarketplaceCollect
 // Price changes now come from marketplace_collections.volume_change_24h/7d
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useNavigate } from "react-router-dom";
-import { Star, Trophy, Flame, ChevronUp, X, LayoutGrid, List, Loader2 } from "lucide-react";
+import { Star, Trophy, Flame, ChevronUp, ChevronDown, X, LayoutGrid, List, Loader2, SlidersHorizontal } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { formatGAmount } from "@/hooks/useGTokenPrice";
@@ -14,15 +18,15 @@ import { formatGAmount } from "@/hooks/useGTokenPrice";
 // Unique category names
 const CATEGORIES = [
   "All",
-  "Digital Art",
-  "GameFi",
-  "Access Passes",
-  "Audio",
-  "Avatars",
-  "Captures",
-  "Name Services",
-  "Sports",
-  "Metaverse",
+  "Art",
+  "Gaming",
+  "Memberships",
+  "Music",
+  "PFPs",
+  "Photography",
+  "Domain Names",
+  "Sports Collectibles",
+  "Virtual Worlds",
 ];
 
 // Time period filters - limited to what we have price change data for
@@ -51,6 +55,16 @@ const Collections = () => {
   const [timePeriod, setTimePeriod] = useState<string>("24h");
   const [viewMode, setViewMode] = useState<"table" | "grid">("table");
   const [watchlist, setWatchlist] = useState<Set<string>>(new Set());
+  
+  // Mobile filter state
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [floorPriceMin, setFloorPriceMin] = useState<string>("");
+  const [floorPriceMax, setFloorPriceMax] = useState<string>("");
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  
+  // Collapsible sections state
+  const [categoryOpen, setCategoryOpen] = useState(true);
+  const [floorPriceOpen, setFloorPriceOpen] = useState(false);
   
   // Ref for infinite scroll trigger
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -154,11 +168,39 @@ const Collections = () => {
         return c.category && selectedCategories.includes(c.category);
       });
     }
+    
+    // Filter by verified only
+    if (verifiedOnly) {
+      filtered = filtered.filter((c) => c.is_verified);
+    }
+    
+    // Filter by floor price range
+    const minPrice = floorPriceMin ? parseFloat(floorPriceMin) : null;
+    const maxPrice = floorPriceMax ? parseFloat(floorPriceMax) : null;
+    
+    if (minPrice !== null) {
+      filtered = filtered.filter((c) => (c.floor_price || 0) >= minPrice);
+    }
+    if (maxPrice !== null) {
+      filtered = filtered.filter((c) => (c.floor_price || 0) <= maxPrice);
+    }
 
     // Collections are already sorted by database with 3-tier system!
     // No need for expensive client-side sorting anymore 🎉
     return filtered;
-  }, [allCollections, selectedCategories, activeTab, watchlist]);
+  }, [allCollections, selectedCategories, activeTab, watchlist, verifiedOnly, floorPriceMin, floorPriceMax]);
+  
+  // Clear all filters
+  const clearAllFilters = () => {
+    setSelectedCategories([]);
+    setTimePeriod("24h");
+    setFloorPriceMin("");
+    setFloorPriceMax("");
+    setVerifiedOnly(false);
+  };
+  
+  // Check if any filters are active
+  const hasActiveFilters = selectedCategories.length > 0 || floorPriceMin || floorPriceMax || verifiedOnly;
 
   // Scroll to top on mount
   useEffect(() => {
@@ -205,6 +247,37 @@ const Collections = () => {
                       })}
                     </div>
                   </div>
+                  
+                  {/* Floor Price Filter */}
+                  <div className="space-y-3 pt-4 border-t border-border/20">
+                    <h4 className="font-semibold text-sm text-foreground">Floor Price</h4>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="number"
+                        placeholder="Min"
+                        value={floorPriceMin}
+                        onChange={(e) => setFloorPriceMin(e.target.value)}
+                        className="flex-1 h-9 text-sm"
+                      />
+                      <span className="text-xs text-muted-foreground">to</span>
+                      <Input
+                        type="number"
+                        placeholder="Max"
+                        value={floorPriceMax}
+                        onChange={(e) => setFloorPriceMax(e.target.value)}
+                        className="flex-1 h-9 text-sm"
+                      />
+                    </div>
+                  </div>
+                  
+                  {/* Verified Toggle */}
+                  <div className="flex items-center justify-between pt-4 border-t border-border/20">
+                    <span className="text-sm font-medium text-foreground">Verified Only</span>
+                    <Switch
+                      checked={verifiedOnly}
+                      onCheckedChange={setVerifiedOnly}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -234,9 +307,139 @@ const Collections = () => {
                     ))}
                   </div>
 
-                  {/* Time Period + View Toggle */}
-                  <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-1 bg-muted/50 rounded-lg p-1">
+                  {/* Time Period + View Toggle + Mobile Filter */}
+                  <div className="flex items-center gap-2 sm:gap-4">
+                    {/* Mobile Filter Button */}
+                    <Sheet open={filterOpen} onOpenChange={setFilterOpen}>
+                      <SheetTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="lg:hidden h-9 w-9 relative"
+                        >
+                          <SlidersHorizontal className="w-4 h-4" />
+                          {hasActiveFilters && (
+                            <span className="absolute -top-1 -right-1 w-2 h-2 bg-primary rounded-full" />
+                          )}
+                        </Button>
+                      </SheetTrigger>
+                      <SheetContent side="bottom" className="h-[85vh] rounded-t-2xl">
+                        <SheetHeader className="border-b border-border pb-4">
+                          <div className="flex items-center justify-between">
+                            <SheetTitle className="text-xl font-bold">Filters</SheetTitle>
+                          </div>
+                        </SheetHeader>
+                        
+                        <div className="overflow-y-auto flex-1 py-4 space-y-6">
+                          {/* Timeframe */}
+                          <div className="space-y-3">
+                            <h4 className="font-semibold text-sm">Timeframe</h4>
+                            <div className="flex flex-wrap gap-2">
+                              {TIME_PERIODS.map((period) => (
+                                <button
+                                  key={period.value}
+                                  className={cn(
+                                    "px-4 py-2 text-sm font-medium rounded-full transition-colors",
+                                    timePeriod === period.value
+                                      ? "bg-foreground text-background"
+                                      : "bg-muted/30 border border-border text-foreground hover:bg-muted/50"
+                                  )}
+                                  onClick={() => setTimePeriod(period.value)}
+                                >
+                                  {period.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                          
+                          {/* Category */}
+                          <Collapsible open={categoryOpen} onOpenChange={setCategoryOpen}>
+                            <CollapsibleTrigger className="flex items-center justify-between w-full py-2">
+                              <h4 className="font-semibold text-sm">Category</h4>
+                              {categoryOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                            </CollapsibleTrigger>
+                            <CollapsibleContent className="pt-2">
+                              <div className="flex flex-wrap gap-2">
+                                {CATEGORIES.map((category) => {
+                                  const isActive = (category === "All" && selectedCategories.length === 0) ||
+                                    selectedCategories.includes(category);
+                                  return (
+                                    <button
+                                      key={category}
+                                      className={cn(
+                                        "px-4 py-2 text-sm font-medium rounded-full transition-colors",
+                                        isActive
+                                          ? "bg-foreground text-background"
+                                          : "bg-muted/30 border border-border text-foreground hover:bg-muted/50"
+                                      )}
+                                      onClick={() => toggleCategory(category)}
+                                    >
+                                      {category}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </CollapsibleContent>
+                          </Collapsible>
+                          
+                          {/* Floor Price */}
+                          <Collapsible open={floorPriceOpen} onOpenChange={setFloorPriceOpen}>
+                            <CollapsibleTrigger className="flex items-center justify-between w-full py-2">
+                              <h4 className="font-semibold text-sm">Floor Price</h4>
+                              {floorPriceOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                            </CollapsibleTrigger>
+                            <CollapsibleContent className="pt-2">
+                              <div className="flex items-center gap-3">
+                                <Input
+                                  type="number"
+                                  placeholder="Min"
+                                  value={floorPriceMin}
+                                  onChange={(e) => setFloorPriceMin(e.target.value)}
+                                  className="flex-1"
+                                />
+                                <span className="text-muted-foreground">to</span>
+                                <Input
+                                  type="number"
+                                  placeholder="Max"
+                                  value={floorPriceMax}
+                                  onChange={(e) => setFloorPriceMax(e.target.value)}
+                                  className="flex-1"
+                                />
+                              </div>
+                            </CollapsibleContent>
+                          </Collapsible>
+                          
+                          {/* Is Verified */}
+                          <div className="flex items-center justify-between py-2">
+                            <h4 className="font-semibold text-sm">Verified Only</h4>
+                            <Switch
+                              checked={verifiedOnly}
+                              onCheckedChange={setVerifiedOnly}
+                            />
+                          </div>
+                        </div>
+                        
+                        {/* Footer Buttons */}
+                        <div className="border-t border-border pt-4 flex gap-3">
+                          <Button
+                            variant="outline"
+                            className="flex-1"
+                            onClick={clearAllFilters}
+                          >
+                            Clear all
+                          </Button>
+                          <Button
+                            className="flex-1"
+                            onClick={() => setFilterOpen(false)}
+                          >
+                            Done
+                          </Button>
+                        </div>
+                      </SheetContent>
+                    </Sheet>
+                    
+                    {/* Time Period - Hidden on mobile, shown on tablet+ */}
+                    <div className="hidden sm:flex items-center gap-1 bg-muted/50 rounded-lg p-1">
                       {TIME_PERIODS.map((period) => (
                         <button
                           key={period.value}
@@ -282,7 +485,7 @@ const Collections = () => {
                 </div>
 
                 {/* Active Filter Chips */}
-                {selectedCategories.length > 0 && (
+                {hasActiveFilters && (
                   <div className="flex items-center gap-2 flex-wrap">
                     {selectedCategories.map((category) => (
                       <Badge
@@ -295,13 +498,33 @@ const Collections = () => {
                         <X className="w-3 h-3" />
                       </Badge>
                     ))}
+                    {verifiedOnly && (
+                      <Badge
+                        variant="secondary"
+                        className="gap-1 pr-1 cursor-pointer"
+                        onClick={() => setVerifiedOnly(false)}
+                      >
+                        Verified
+                        <X className="w-3 h-3" />
+                      </Badge>
+                    )}
+                    {(floorPriceMin || floorPriceMax) && (
+                      <Badge
+                        variant="secondary"
+                        className="gap-1 pr-1 cursor-pointer"
+                        onClick={() => { setFloorPriceMin(""); setFloorPriceMax(""); }}
+                      >
+                        Floor: {floorPriceMin || "0"} - {floorPriceMax || "∞"}
+                        <X className="w-3 h-3" />
+                      </Badge>
+                    )}
                     <Button
                       variant="ghost"
                       size="sm"
                       className="h-6 text-xs text-muted-foreground"
-                      onClick={() => setSelectedCategories([])}
+                      onClick={clearAllFilters}
                     >
-                      Clear
+                      Clear all
                     </Button>
                   </div>
                 )}
@@ -309,36 +532,37 @@ const Collections = () => {
 
               {/* Collections Table */}
               {viewMode === "table" ? (
-                <div className="border border-border rounded-xl overflow-hidden bg-card">
+                <div className="border border-border rounded-xl overflow-hidden bg-transparent">
+                  <div className="overflow-x-auto">
                   {/* Table Header */}
-                  <div className="grid grid-cols-[40px_1fr_120px_100px_120px_100px_100px] gap-4 px-4 py-3 bg-muted/30 border-b border-border text-xs font-medium text-muted-foreground">
-                    <div></div>
-                    <div>COLLECTION</div>
-                    <div>FLOOR PRICE</div>
-                    <div className="text-center">{timePeriod.toUpperCase()} CHANGE</div>
-                    <div>{timePeriod.toUpperCase()} VOL</div>
-                    <div className="text-center">{timePeriod.toUpperCase()} SALES</div>
-                    <div>OWNERS</div>
+                  <div className="flex items-center min-w-max border-b border-border bg-transparent text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    <div className="w-[40px] py-3 px-3 text-center"></div>
+                    <div className="flex-[2.5] min-w-[180px] py-3 px-3">Collection</div>
+                    <div className="flex-1 min-w-[90px] py-3 px-3 text-right">Floor</div>
+                    <div className="flex-1 min-w-[80px] py-3 px-3 text-right">{timePeriod.toUpperCase()} Change</div>
+                    <div className="flex-1 min-w-[90px] py-3 px-3 text-right">{timePeriod.toUpperCase()} Vol</div>
+                    <div className="flex-[0.8] min-w-[60px] py-3 px-3 text-right">{timePeriod.toUpperCase()} Sales</div>
+                    <div className="flex-1 min-w-[80px] py-3 px-3 text-right">Owners</div>
                   </div>
 
                   {/* Table Body */}
                   {collectionsLoading ? (
-                    <div className="divide-y divide-border">
+                    <div>
                       {Array.from({ length: 10 }).map((_, i) => (
                         <div
                           key={i}
-                          className="grid grid-cols-[40px_1fr_120px_100px_120px_100px_100px] gap-4 px-4 py-4 items-center"
+                          className="flex items-center min-w-max border-b border-border/50 last:border-b-0"
                         >
-                          <Skeleton className="w-5 h-5" />
-                          <div className="flex items-center gap-3">
-                            <Skeleton className="w-10 h-10 rounded-lg" />
-                            <Skeleton className="w-32 h-4" />
+                          <div className="w-[40px] py-3 px-3"><Skeleton className="w-5 h-5" /></div>
+                          <div className="flex-[2.5] min-w-[180px] py-3 px-3 flex items-center gap-3">
+                            <Skeleton className="w-9 h-9 rounded-lg" />
+                            <Skeleton className="w-24 h-4" />
                           </div>
-                          <Skeleton className="w-16 h-4" />
-                          <Skeleton className="w-12 h-4 mx-auto" />
-                          <Skeleton className="w-16 h-4" />
-                          <Skeleton className="w-10 h-4 mx-auto" />
-                          <Skeleton className="w-14 h-4" />
+                          <div className="flex-1 min-w-[90px] py-3 px-3 text-right"><Skeleton className="w-16 h-4 ml-auto" /></div>
+                          <div className="flex-1 min-w-[80px] py-3 px-3 text-right"><Skeleton className="w-12 h-4 ml-auto" /></div>
+                          <div className="flex-1 min-w-[90px] py-3 px-3 text-right"><Skeleton className="w-16 h-4 ml-auto" /></div>
+                          <div className="flex-[0.8] min-w-[60px] py-3 px-3 text-right"><Skeleton className="w-10 h-4 ml-auto" /></div>
+                          <div className="flex-1 min-w-[80px] py-3 px-3 text-right"><Skeleton className="w-14 h-4 ml-auto" /></div>
                         </div>
                       ))}
                     </div>
@@ -366,124 +590,140 @@ const Collections = () => {
                           <div
                             key={collection.collection_address}
                             onClick={() => navigate(`/collection/${collection.collection_address}`)}
-                            className="grid grid-cols-[40px_1fr_120px_100px_120px_100px_100px] gap-4 px-4 py-3 items-center hover:bg-muted/30 transition-colors cursor-pointer group"
+                            className="flex items-center min-w-max border-b border-border/50 last:border-b-0 hover:bg-muted/30 cursor-pointer transition-colors"
                           >
                             {/* Watchlist Star */}
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleWatchlist(collection.collection_address);
-                              }}
-                              className="flex items-center justify-center"
-                            >
-                              <Star
-                                className={cn(
-                                  "w-4 h-4 transition-colors",
-                                  isWatchlisted
-                                    ? "fill-yellow-400 text-yellow-400"
-                                    : "text-muted-foreground hover:text-yellow-400"
-                                )}
-                              />
-                            </button>
+                            <div className="w-[40px] py-3 px-3 text-center">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleWatchlist(collection.collection_address);
+                                }}
+                                className="flex items-center justify-center"
+                              >
+                                <Star
+                                  className={cn(
+                                    "w-4 h-4 transition-colors",
+                                    isWatchlisted
+                                      ? "fill-yellow-400 text-yellow-400"
+                                      : "text-muted-foreground hover:text-yellow-400"
+                                  )}
+                                />
+                              </button>
+                            </div>
 
                             {/* Collection Info */}
-                            <div className="flex items-center gap-3 min-w-0">
-                              {collection.collection_image ? (
-                                <img
-                                  src={collection.collection_image}
-                                  alt={collection.collection_name}
-                                  className="w-10 h-10 rounded-lg object-cover"
-                                  loading="lazy"
-                                />
-                              ) : (
-                              <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
-                                  <LayoutGrid className="w-5 h-5 text-muted-foreground" />
-                                </div>
-                              )}
-                              <div className="flex items-center gap-2 min-w-0">
-                                <span className="font-medium truncate">{collection.collection_name}</span>
-                                {collection.is_verified && (
+                            <div className="flex-[2.5] min-w-[180px] py-3 px-3">
+                              <div className="flex items-center gap-2">
+                                {collection.collection_image ? (
                                   <img
-                                    src="https://imgur.com/2OGgRaf.png"
-                                    alt="Verified"
-                                    className="w-4 h-4 shrink-0"
+                                    src={collection.collection_image}
+                                    alt={collection.collection_name}
+                                    className="w-9 h-9 rounded-lg object-cover flex-shrink-0"
+                                    loading="lazy"
                                   />
+                                ) : (
+                                  <div className="w-9 h-9 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0">
+                                    <LayoutGrid className="w-5 h-5 text-muted-foreground" />
+                                  </div>
                                 )}
-                                {"collection_type" in collection && collection.collection_type === "external" && (
-                                  <Badge
-                                    variant="outline"
-                                    className="text-[8px] px-1.5 py-0 h-4 border-primary/30 bg-primary/10 text-primary"
-                                  >
-                                    Gravity
-                                  </Badge>
-                                )}
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1">
+                                    <span className="font-medium text-foreground text-sm truncate max-w-[120px]">{collection.collection_name}</span>
+                                    {collection.is_verified && (
+                                      <img
+                                        src="https://imgur.com/2OGgRaf.png"
+                                        alt="Verified"
+                                        className="w-3.5 h-3.5 flex-shrink-0"
+                                      />
+                                    )}
+                                  </div>
+                                  {"collection_type" in collection && collection.collection_type === "external" && (
+                                    <Badge
+                                      variant="outline"
+                                      className="text-[8px] px-1.5 py-0 h-4 border-primary/30 bg-primary/10 text-primary"
+                                    >
+                                      Gravity
+                                    </Badge>
+                                  )}
+                                </div>
                               </div>
                             </div>
 
                             {/* Floor Price */}
-                            <div className="font-medium">
-                              {collection.floor_price && collection.floor_price > 0
-                                ? formatGAmount(collection.floor_price)
-                                : "—"}
+                            <div className="flex-1 min-w-[90px] py-3 px-3 text-right">
+                              <span className="font-medium text-foreground text-sm">
+                                {collection.floor_price && collection.floor_price > 0
+                                  ? formatGAmount(collection.floor_price)
+                                  : "—"}
+                              </span>
                             </div>
 
                             {/* Volume Change */}
-                            <div
-                              className={cn(
-                                "text-center font-medium",
-                                volumeChange === 0 ? "text-muted-foreground" : isPositive ? "text-green-500" : "text-red-500"
-                              )}
-                            >
-                              {volumeChange === 0 ? "—" : `${isPositive ? "+" : ""}${volumeChange.toFixed(1)}%`}
+                            <div className="flex-1 min-w-[80px] py-3 px-3 text-right">
+                              <span
+                                className={cn(
+                                  "font-medium text-sm",
+                                  volumeChange === 0 ? "text-muted-foreground" : isPositive ? "text-green-500" : "text-red-500"
+                                )}
+                              >
+                                {volumeChange === 0 ? "—" : `${isPositive ? "+" : ""}${volumeChange.toFixed(1)}%`}
+                              </span>
                             </div>
 
                             {/* Volume */}
-                            <div className="font-medium">
-                              {(() => {
-                                let volume = 0;
-                                switch (timePeriod) {
-                                  case "1h":
-                                    volume = (collection as any).volume_1h || 0;
-                                    break;
-                                  case "24h":
-                                    volume = (collection as any).volume_24h || 0;
-                                    break;
-                                  case "7d":
-                                    volume = (collection as any).volume_7d || 0;
-                                    break;
-                                  default:
-                                    volume = collection.total_volume || 0;
-                                }
-                                return volume > 0 ? formatGAmount(volume) : "—";
-                              })()}
+                            <div className="flex-1 min-w-[90px] py-3 px-3 text-right">
+                              <span className="font-medium text-foreground text-sm">
+                                {(() => {
+                                  let volume = 0;
+                                  switch (timePeriod) {
+                                    case "1h":
+                                      volume = (collection as any).volume_1h || 0;
+                                      break;
+                                    case "24h":
+                                      volume = (collection as any).volume_24h || 0;
+                                      break;
+                                    case "7d":
+                                      volume = (collection as any).volume_7d || 0;
+                                      break;
+                                    default:
+                                      volume = collection.total_volume || 0;
+                                  }
+                                  return volume > 0 ? formatGAmount(volume) : "—";
+                                })()}
+                              </span>
                             </div>
 
                             {/* Sales */}
-                            <div className="text-center">
-                              {(() => {
-                                let salesCount = 0;
-                                switch (timePeriod) {
-                                  case "1h":
-                                    salesCount = (collection as any).sales_1h || 0;
-                                    break;
-                                  case "24h":
-                                    salesCount = (collection as any).sales_24h || 0;
-                                    break;
-                                  case "7d":
-                                    salesCount = (collection as any).sales_7d || 0;
-                                    break;
-                                  default:
-                                    salesCount = (collection as any).total_sales || 0;
-                                }
-                                return salesCount > 0 ? salesCount : "—";
-                              })()}
+                            <div className="flex-[0.8] min-w-[60px] py-3 px-3 text-right">
+                              <span className="font-medium text-foreground text-sm">
+                                {(() => {
+                                  let salesCount = 0;
+                                  switch (timePeriod) {
+                                    case "1h":
+                                      salesCount = (collection as any).sales_1h || 0;
+                                      break;
+                                    case "24h":
+                                      salesCount = (collection as any).sales_24h || 0;
+                                      break;
+                                    case "7d":
+                                      salesCount = (collection as any).sales_7d || 0;
+                                      break;
+                                    default:
+                                      salesCount = (collection as any).total_sales || 0;
+                                  }
+                                  return salesCount > 0 ? salesCount : "—";
+                                })()}
+                              </span>
                             </div>
 
                             {/* Owners */}
-                            <div>
-                              {collection.total_holders > 0
-                                ? collection.total_holders.toLocaleString()
-                                : "—"}
+                            <div className="flex-1 min-w-[80px] py-3 px-3 text-right">
+                              <span className="font-medium text-foreground text-sm">
+                                {collection.total_holders > 0
+                                  ? collection.total_holders.toLocaleString()
+                                  : "—"}
+                              </span>
                             </div>
                           </div>
                         );
@@ -505,6 +745,7 @@ const Collections = () => {
                         <span className="text-sm">Loading more collections...</span>
                       </div>
                     )}
+                  </div>
                   </div>
                 </div>
               ) : (

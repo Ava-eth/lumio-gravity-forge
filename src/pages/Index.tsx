@@ -1,6 +1,5 @@
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
-import { OnboardingDialog } from "@/components/onboarding/OnboardingDialog";
 import { useEffect, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useHomepageCollections } from "@/hooks/useHomepagePriority";
@@ -118,7 +117,6 @@ const Index = () => {
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
-      <OnboardingDialog />
 
       <main className="flex-1">
         {/* Hero Section */}
