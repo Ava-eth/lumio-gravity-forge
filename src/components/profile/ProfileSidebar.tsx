@@ -3,9 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useWallet } from '@/hooks/useWallet';
 import { useWalletBalance } from '@/hooks/useWalletBalance';
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader } from '@/components/ui/sidebar';
-import { Settings, Gavel, Zap, Plus, User, Package, BadgeCheck, Coins } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
-import { Badge } from '@/components/ui/badge';
+import { Settings, Gavel, Plus, User, Package, BadgeCheck, Coins } from 'lucide-react';
 import gravityLogo from '@/assets/gravity-logo.png';
 interface ProfileSidebarProps {
   activeView: string;
@@ -13,7 +11,6 @@ interface ProfileSidebarProps {
   isOwnProfile: boolean;
   contractsCount?: number;
   userAddress?: string;
-  hasGDomain?: boolean;
   hasDiscord?: boolean;
   hasGalxePassport?: boolean;
 }
@@ -23,7 +20,6 @@ export function ProfileSidebar({
   isOwnProfile,
   contractsCount = 0,
   userAddress,
-  hasGDomain = false,
   hasDiscord = false,
   hasGalxePassport = false
 }: ProfileSidebarProps) {
@@ -33,30 +29,6 @@ export function ProfileSidebar({
     loading
   } = useWalletBalance();
 
-  // Fetch .g domain from API if has_g_domain flag is true
-  const { data: gDomainName } = useQuery({
-    queryKey: ['g-domain-sidebar', userAddress, hasGDomain],
-    queryFn: async () => {
-      if (!userAddress || !hasGDomain) return null;
-      
-      try {
-        const res = await fetch(
-          `https://nameapi.space.id/getName?chainid=1625&address=${userAddress}`
-        );
-        if (!res.ok) return null;
-        
-        const data = await res.json();
-        if (data.code === 0 && data.data?.name && data.data.name.endsWith(".g")) {
-          return data.data.name;
-        }
-        return null;
-      } catch {
-        return null;
-      }
-    },
-    enabled: !!userAddress && hasGDomain,
-    staleTime: 1000 * 60 * 5, // Cache for 5 minutes
-  });
   const menuItems = [{
     id: 'overview',
     title: 'Overview',
@@ -98,47 +70,35 @@ export function ProfileSidebar({
     icon: BadgeCheck,
     description: 'Join our Creators'
   }] : [])];
-  return <Sidebar side="left" className="w-64 bg-transparent border-r border-sidebar-border/30 backdrop-blur-md h-screen overflow-y-scroll [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-      <SidebarHeader className="p-6 border-b border-sidebar-border/30 my-[45px]">
-        <div className="bg-transparent rounded-xl p-4 border border-sidebar-border/30 px-0 py-0">
-          <h2 className="text-lg font-semibold text-sidebar-foreground mb-4 px-[4px]">Profile Menu</h2>
-          
-          {/* .G Domain Display */}
-          {gDomainName && (
-            <div className="mb-3 px-[4px]">
-              <Badge variant="secondary" className="bg-purple-500/20 text-purple-300 border-purple-500/30 text-xs">
-                {gDomainName}
-              </Badge>
-            </div>
-          )}
-          
-          {isOwnProfile && <div className="bg-transparent backdrop-blur-sm p-4 rounded-lg border border-sidebar-border/30 shadow-sm px-[5px] py-[5px]">
-              <div className="flex items-center gap-3 mb-3">
-                <div className="relative">
+  return <Sidebar side="left" className="w-56 bg-transparent border-r border-sidebar-border/30 backdrop-blur-md h-screen overflow-y-scroll [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+      <SidebarHeader className="p-4 mt-[45px]">
+        <div className="bg-transparent rounded-xl">
+          {isOwnProfile && <div className="bg-transparent backdrop-blur-sm p-3 rounded-lg border border-sidebar-border/30 shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="relative shrink-0">
                   <img src={gravityLogo} alt="Gravity" className="w-8 h-8 rounded-full ring-2 ring-sidebar-primary/20" />
-                   <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-sidebar-background animate-pulse"></div>
+                   <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-sidebar-background animate-pulse"></div>
                 </div>
-                <div className="flex-1">
-                  <div className="text-xs text-sidebar-foreground/60 mb-1">G Token Balance</div>
-                  <div className="text-xl font-bold text-sidebar-primary">
-                    {loading ? <div className="w-16 h-6 bg-sidebar-accent animate-pulse rounded"></div> : `${gTokenBalance}G`}
+                <div>
+                  <div className="text-[11px] text-white/50 leading-tight">G Token Balance</div>
+                  <div className="text-lg font-bold text-white leading-tight">
+                    {loading ? <div className="w-14 h-5 bg-sidebar-accent animate-pulse rounded"></div> : `${gTokenBalance}G`}
                   </div>
                 </div>
               </div>
-              
-              <div className="flex items-center gap-2 text-xs text-sidebar-foreground/60">
-                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+              <div className="flex items-center gap-1.5 text-[10px] text-white/40 mt-2 pt-2 border-t border-sidebar-border/20">
+                <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></div>
                 <span>Gravity Chain Network</span>
               </div>
             </div>}
         </div>
       </SidebarHeader>
       
-      <SidebarContent className="bg-transparent p-3">
+      <SidebarContent className="bg-transparent p-2">
         <SidebarGroup>
-          <SidebarGroupLabel className="text-sidebar-foreground/60 font-medium px-3 py-2 text-sm uppercase tracking-wider">PROFILE</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-white/60 font-medium px-2 py-1.5 text-[10px] uppercase tracking-wider">PROFILE</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu className="space-y-2">
+            <SidebarMenu className="space-y-1">
               {menuItems.map(item => {
               const isActive = activeView === item.id;
               
@@ -158,20 +118,16 @@ export function ProfileSidebar({
               
               return <SidebarMenuItem key={item.id}>
                     <SidebarMenuButton onClick={handleClick} className={`
-                        group relative w-full justify-start rounded-lg transition-all duration-300 h-11 px-3
-                        ${isActive ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-lg border border-sidebar-primary/20' : 'text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent border border-transparent hover:border-sidebar-border'}
+                        group relative w-full justify-start rounded-none transition-all duration-200 h-8 px-2 bg-transparent border-none
+                        ${isActive ? 'text-white font-bold' : 'text-white/70 hover:text-white font-normal'}
                       `}>
                       <div className={`
-                        flex items-center gap-3 relative z-10
-                        ${isActive ? 'text-sidebar-primary-foreground' : ''}
+                        flex items-center gap-2 relative z-10
+                        ${isActive ? 'border-b-2 border-white pb-0.5' : ''}
                       `}>
-                        <item.icon className={`
-                          w-5 h-5 transition-all duration-300
-                          ${isActive ? 'text-sidebar-primary-foreground scale-110' : 'group-hover:scale-105'}
-                        `} />
-                        <span className="font-medium text-sm">{item.title}</span>
+                        <item.icon className="w-4 h-4" />
+                        <span className="text-xs">{item.title}</span>
                       </div>
-                      {isActive && <div className="absolute inset-0 bg-sidebar-primary/20 rounded-lg blur-sm"></div>}
                     </SidebarMenuButton>
                   </SidebarMenuItem>;
             })}
@@ -183,7 +139,7 @@ export function ProfileSidebar({
         <div className="mt-auto pt-6">
           <div className="h-px bg-sidebar-border"></div>
           <div className="mt-4 text-center">
-            <div className="text-xs text-sidebar-foreground/40">
+            <div className="text-xs text-white/40">
               Powered by Gravity Chain
             </div>
           </div>

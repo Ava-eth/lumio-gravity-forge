@@ -36,6 +36,7 @@ import {
   Twitter,
   MessageCircle,
   Link,
+  FileText,
 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -808,7 +809,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
 
         {/* Collection Details Tab */}
         <TabsContent value="details" className="mt-6">
-          <Accordion type="multiple" defaultValue={["basic-info"]} className="space-y-4">
+          <Accordion type="multiple" defaultValue={[]} className="space-y-4">
             {/* Basic Information Section */}
             <AccordionItem value="basic-info" className="border rounded-lg px-4">
               <AccordionTrigger className="hover:no-underline">
@@ -1570,34 +1571,45 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
 
         {/* Artwork & Metadata Tab */}
         <TabsContent value="artwork" className="mt-6 space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Upload className="w-5 h-5" />
-                Bulk Upload Metadata
-              </CardTitle>
-              <CardDescription>Upload artwork and metadata for your NFTs</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <MetadataFolderUpload
-                contractAddress={contract.contract_address}
-                contractName={contract.contract_name}
-              />
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Metadata Manager</CardTitle>
-              <CardDescription>View and manage individual NFT metadata</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ContractMetadataManager
-                contractAddress={contract.contract_address}
-                contractName={contract.contract_name}
-              />
-            </CardContent>
-          </Card>
+          <Accordion type="multiple" defaultValue={[]} className="space-y-4">
+            {/* Bulk Upload Section */}
+            <AccordionItem value="bulk-upload" className="border rounded-lg px-4">
+              <AccordionTrigger className="hover:no-underline">
+                <div className="flex items-center gap-3">
+                  <Upload className="w-5 h-5 text-muted-foreground" />
+                  <div className="text-left">
+                    <p className="font-semibold">Bulk Upload Metadata</p>
+                    <p className="text-sm text-muted-foreground font-normal">Upload artwork and metadata for your NFTs</p>
+                  </div>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="pb-4">
+                <MetadataFolderUpload
+                  contractAddress={contract.contract_address}
+                  contractName={contract.contract_name}
+                />
+              </AccordionContent>
+            </AccordionItem>
+            
+            {/* Metadata Manager Section */}
+            <AccordionItem value="metadata-manager" className="border rounded-lg px-4">
+              <AccordionTrigger className="hover:no-underline">
+                <div className="flex items-center gap-3">
+                  <FileText className="w-5 h-5 text-muted-foreground" />
+                  <div className="text-left">
+                    <p className="font-semibold">Metadata Manager</p>
+                    <p className="text-sm text-muted-foreground font-normal">View and manage individual NFT metadata</p>
+                  </div>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="pb-4">
+                <ContractMetadataManager
+                  contractAddress={contract.contract_address}
+                  contractName={contract.contract_name}
+                />
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
           
           <div className="flex gap-2">
             <SyncMetadataButton contractAddress={contract.contract_address} />

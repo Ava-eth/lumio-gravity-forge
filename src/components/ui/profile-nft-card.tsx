@@ -2,22 +2,24 @@ import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { DollarSign, Trash2, Tag, TrendingDown } from "lucide-react";
+import { DollarSign, Trash2, Loader2, BadgeCheck } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { useWallet } from "@/hooks/useWallet";
 import { useMarketplace } from "@/hooks/useMarketplace";
-import { useNFTLastSale } from "@/hooks/useNFTLastSale";
-import { parseEther, formatEther } from "viem";
+import { parseEther } from "viem";
 import { useWriteContract, useWaitForTransactionReceipt, useReadContract } from "wagmi";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from "@/config/contracts";
 import { gravityChain } from "@/config/wagmi";
+import { formatGAmount } from "@/hooks/useGTokenPrice";
+import { resolveUrl } from "@/lib/ipfs-resolver";
 
 // Standard ERC721 ABI for approval
 const ERC721_APPROVE_ABI = [
@@ -60,57 +62,54 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
   const [isUpdating, setIsUpdating] = useState(false);
   const [approvalStep, setApprovalStep] = useState<'idle' | 'approving' | 'approved' | 'listing'>('idle');
 
-  // Fetch last sale price
-  const { data: lastSale } = useNFTLastSale(nft?.contract_address || "", nft?.token_id?.toString() || "0");
-
-  // Fetch floor price from database (active listings)
-  const { data: dbFloorPrice } = useQuery({
-    queryKey: ['card-floor-price-db', nft?.contract_address?.toLowerCase()],
+  // Fetch collection info (name and verification status)
+  const { data: collectionInfo } = useQuery({
+    queryKey: ['collection-info', nft?.contract_address?.toLowerCase()],
     queryFn: async () => {
       if (!nft?.contract_address) return null;
       
-      const prices: number[] = [];
+      const contractAddr = nft.contract_address.toLowerCase();
       
-      // Check marketplace_items (Lumio Factory listings)
-      const { data: lumioListings } = await supabase
-        .from('marketplace_items')
-        .select('price')
-        .eq('contract_address', nft.contract_address.toLowerCase())
-        .eq('is_active', true)
-        .gt('price', 0)
-        .order('price', { ascending: true })
-        .limit(1);
+      // Try user_contracts first (Lumio Factory collections)
+      const { data: lumioCollection } = await supabase
+        .from('user_contracts')
+        .select('contract_name, contract_symbol, is_verified')
+        .eq('contract_address', contractAddr)
+        .maybeSingle();
       
-      if (lumioListings && lumioListings.length > 0 && lumioListings[0].price) {
-        prices.push(Number(lumioListings[0].price));
+      if (lumioCollection) {
+        return {
+          name: lumioCollection.contract_name || lumioCollection.contract_symbol,
+          isVerified: lumioCollection.is_verified || false
+        };
       }
       
-      // Check external_marketplace_items (Open Market listings)
-      const { data: externalListings } = await supabase
-        .from('external_marketplace_items')
-        .select('price')
-        .eq('collection_address', nft.contract_address.toLowerCase())
-        .eq('is_active', true)
-        .gt('price', 0)
-        .order('price', { ascending: true })
-        .limit(1);
+      // Try marketplace_collections (external and all collections)
+      const { data: marketplaceCollection } = await supabase
+        .from('marketplace_collections')
+        .select('collection_name, is_verified')
+        .eq('collection_address', contractAddr)
+        .maybeSingle();
       
-      if (externalListings && externalListings.length > 0 && externalListings[0].price) {
-        prices.push(Number(externalListings[0].price));
+      if (marketplaceCollection) {
+        return {
+          name: marketplaceCollection.collection_name,
+          isVerified: marketplaceCollection.is_verified || false
+        };
       }
       
-      // Return minimum floor from both sources
-      if (prices.length > 0) {
-        return Math.min(...prices);
-      }
-      
-      return null;
+      // Fallback - no collection name found
+      return {
+        name: null,
+        isVerified: false
+      };
     },
     enabled: !!nft?.contract_address,
-    staleTime: 60000,
+    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
   });
-  
-  const floorPrice = dbFloorPrice;
+
+  // Get collection name: priority is nft.collection_name > collectionInfo?.name > null (hide if no name)
+  const collectionName = nft?.collection_name || collectionInfo?.name;
 
   // Early return if nft is not provided
   if (!nft) {
@@ -306,213 +305,239 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
     }
   };
 
+  // Image loading state
+  const [imageLoading, setImageLoading] = useState(true);
+  const [imageError, setImageError] = useState(false);
+
+  // Optimize image for card display
+  const imageUrl = nft.image_url || nft.image;
+  const optimizedImage = imageUrl ? resolveUrl(imageUrl, { 
+    size: 'thumb',
+    format: 'webp',
+    quality: 85
+  }) : undefined;
+
+  // Get listing price if listed
+  const listingPrice = nft.listed_price || nft.listing_price || nft.price;
+
   return (
-    <div 
-      className="relative group w-full h-full rounded-2xl overflow-hidden border border-border shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer"
+    <Card
+      className="group w-full overflow-hidden border-border bg-card hover:border-primary/50 transition-all duration-200 cursor-pointer"
       onClick={handleCardClick}
     >
-      {/* NFT Image */}
-      {(nft.image_url || nft.image) ? (
+      {/* Image Container */}
+      <div className="relative aspect-square overflow-hidden">
         <img
-          src={nft.image_url || nft.image}
-          alt={nft.name}
-          className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+          src={imageError ? '/placeholder.svg' : (optimizedImage || '/placeholder.svg')}
+          alt={nft.name || 'NFT'}
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
           loading="lazy"
           decoding="async"
+          onLoad={() => setImageLoading(false)}
           onError={(e) => {
-            e.currentTarget.style.display = 'none';
-            e.currentTarget.nextElementSibling?.classList.remove('hidden');
+            const target = e.target as HTMLImageElement;
+            if (target.src !== '/placeholder.svg') {
+              setImageLoading(false);
+              setImageError(true);
+            }
           }}
         />
-      ) : null}
-      
-      {/* Fallback placeholder */}
-      <div className={`absolute inset-0 bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center ${(nft.image_url || nft.image) ? 'hidden' : ''}`}>
-        <div className="text-center p-4">
-          <div className="text-3xl font-bold text-muted-foreground/60">NFT</div>
-        </div>
+
+        {/* Loading spinner overlay */}
+        {imageLoading && !imageError && (
+          <div className="absolute inset-0 bg-card flex items-center justify-center z-10">
+            <Loader2 className="w-8 h-8 text-primary animate-spin" />
+          </div>
+        )}
+
+        {/* Listed badge */}
+        {nft.is_listed && (
+          <Badge className="absolute top-2 right-2 bg-green-500/90 text-white text-xs">
+            Listed
+          </Badge>
+        )}
       </div>
 
-      {/* Hover Overlay */}
-      <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4 text-white">
-        <div className="space-y-1">
-          <h3 className="text-lg font-semibold truncate">{nft.name}</h3>
-          <p className="text-xs text-gray-300 truncate">{nft.description}</p>
-          <p className="text-xs text-gray-400">
-            #{nft.token_id} • {nft.contract_address?.slice(0, 6)}...
-            {nft.contract_address?.slice(-4)}
-          </p>
-          {lastSale && (
-            <div className="flex items-center gap-1 mt-1">
-              <Tag className="w-3 h-3 text-gray-400" />
-              <span className="text-xs text-gray-300">
-                Last sold: {lastSale.price.toLocaleString()} {lastSale.currency}
-              </span>
-            </div>
-          )}
-          {floorPrice !== null && floorPrice > 0 && (
-            <div className="flex items-center gap-1 mt-1">
-              <TrendingDown className="w-3 h-3 text-blue-400" />
-              <span className="text-xs text-blue-300">
-                Floor: {floorPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })} G
-              </span>
-            </div>
-          )}
-        </div>
+      {/* Content below image - OpenSea style */}
+      <CardContent className="p-3 space-y-0.5">
+        {/* NFT Name */}
+        <h3 className="font-medium text-sm text-foreground truncate">{nft.name || `#${nft.token_id}`}</h3>
+        
+        {/* Collection name with verification badge - only show if name exists */}
+        {collectionName && (
+          <div className="flex items-center gap-1 text-xs text-muted-foreground truncate">
+            <span className="truncate">{collectionName}</span>
+            {collectionInfo?.isVerified && (
+              <BadgeCheck className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />
+            )}
+          </div>
+        )}
+        
+        {/* Price / Status row with hover List/Delist button */}
+        <div className="relative min-h-[24px] pt-1">
+          {/* Price info or Not listed - always visible */}
+          <div className="flex flex-col gap-0.5">
+            {nft.is_listed && listingPrice ? (
+              <div className="flex items-baseline gap-1.5">
+                <span className="font-mono font-semibold text-foreground">
+                  {formatGAmount(listingPrice, { showG: false })}
+                </span>
+                <span className="text-muted-foreground text-sm">G</span>
+              </div>
+            ) : (
+              <span className="text-xs text-muted-foreground">Not listed</span>
+            )}
+          </div>
 
-        {showActions && (
-          <div className="mt-4">
-            {!nft.is_listed && canSell && (
-              <>
-                {!isCollectionAllowed && nft.contract_address && (
-                  <div className="mb-2 text-xs text-yellow-400 bg-yellow-400/10 p-2 rounded">
-                    ⚠️ Collection not verified in marketplace yet
-                  </div>
-                )}
+          {/* List/Delist button - appears on hover, overlays price */}
+          {showActions && canSell && (
+            <div className="absolute inset-0 flex items-center opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+              {!nft.is_listed ? (
                 <Dialog open={isListingOpen} onOpenChange={setIsListingOpen}>
-                <DialogTrigger asChild>
-                  <Button
-                    variant="default"
-                    size="sm"
-                    className="w-full bg-lumio-primary hover:bg-lumio-secondary text-white transition-colors"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <DollarSign className="w-4 h-4 mr-1" /> List NFT
-                  </Button>
-                </DialogTrigger>
-
-                <DialogContent onClick={(e) => e.stopPropagation()}>
-                  <DialogHeader>
-                    <DialogTitle>List NFT for Sale</DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-4">
-                    <div>
-                      <label className="text-sm font-medium mb-2 block">Listing Type</label>
-                      <Select
-                        value={listingForm.listing_type}
-                        onValueChange={(value) => setListingForm({ ...listingForm, listing_type: value })}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="fixed_price">Fixed Price</SelectItem>
-                          <SelectItem value="auction">Auction</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div>
-                      <label className="text-sm font-medium mb-2 block">
-                        {listingForm.listing_type === "auction" ? "Starting Price (G)" : "Price (G)"}
-                      </label>
-                      <Input
-                        type="number"
-                        value={listingForm.price}
-                        onChange={(e) =>
-                          setListingForm({
-                            ...listingForm,
-                            price: e.target.value,
-                          })
-                        }
-                        placeholder="0.001"
-                        step="0.001"
-                        min="0"
-                        onClick={(e) => e.stopPropagation()}
-                      />
-                    </div>
-
-                    {listingForm.listing_type === "auction" && (
+                  <DialogTrigger asChild>
+                    <Button
+                      onClick={(e) => e.stopPropagation()}
+                      className="w-full h-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm rounded-none"
+                      size="sm"
+                    >
+                      <DollarSign className="w-4 h-4 mr-1" />
+                      List for sale
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent onClick={(e) => e.stopPropagation()}>
+                    <DialogHeader>
+                      <DialogTitle>List NFT for Sale</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4">
                       <div>
-                        <label className="text-sm font-medium mb-2 block">Auction Duration (hours)</label>
+                        <label className="text-sm font-medium mb-2 block">Listing Type</label>
                         <Select
-                          value={listingForm.auction_duration}
-                          onValueChange={(value) =>
-                            setListingForm({
-                              ...listingForm,
-                              auction_duration: value,
-                            })
-                          }
+                          value={listingForm.listing_type}
+                          onValueChange={(value) => setListingForm({ ...listingForm, listing_type: value })}
                         >
                           <SelectTrigger>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="1">1 hour</SelectItem>
-                            <SelectItem value="6">6 hours</SelectItem>
-                            <SelectItem value="24">24 hours</SelectItem>
-                            <SelectItem value="72">3 days</SelectItem>
-                            <SelectItem value="168">7 days</SelectItem>
+                            <SelectItem value="fixed_price">Fixed Price</SelectItem>
+                            <SelectItem value="auction">Auction</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
-                    )}
 
-                    <div className="flex items-center space-x-2">
-                      <Switch
-                        id="private-sale"
-                        checked={listingForm.isPrivate}
-                        onCheckedChange={(checked) =>
-                          setListingForm({
-                            ...listingForm,
-                            isPrivate: checked,
-                          })
-                        }
-                      />
-                      <Label htmlFor="private-sale">Private Sale</Label>
-                    </div>
-
-                    {listingForm.isPrivate && (
                       <div>
-                        <label className="text-sm font-medium mb-2 block">Allowed Address</label>
+                        <label className="text-sm font-medium mb-2 block">
+                          {listingForm.listing_type === "auction" ? "Starting Price (G)" : "Price (G)"}
+                        </label>
                         <Input
-                          type="text"
-                          value={listingForm.allowedAddress}
+                          type="number"
+                          value={listingForm.price}
                           onChange={(e) =>
                             setListingForm({
                               ...listingForm,
-                              allowedAddress: e.target.value,
+                              price: e.target.value,
                             })
                           }
-                          placeholder="0x..."
+                          placeholder="0.001"
+                          step="0.001"
+                          min="0"
                           onClick={(e) => e.stopPropagation()}
                         />
                       </div>
-                    )}
 
-                    <Button onClick={handleListNFT} disabled={isUpdating || approvalStep !== 'idle'} className="w-full">
-                      {approvalStep === 'approving' && "Approving..."}
-                      {approvalStep === 'approved' && "Approved ✓"}
-                      {approvalStep === 'listing' && "Listing..."}
-                      {approvalStep === 'idle' && !isUpdating && `List for ${listingForm.listing_type === "auction" ? "Auction" : "Sale"}`}
-                      {approvalStep === 'idle' && isUpdating && "Processing..."}
-                    </Button>
-                  </div>
-                </DialogContent>
-              </Dialog>
-              </>
-            )}
+                      {listingForm.listing_type === "auction" && (
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Auction Duration (hours)</label>
+                          <Select
+                            value={listingForm.auction_duration}
+                            onValueChange={(value) =>
+                              setListingForm({
+                                ...listingForm,
+                                auction_duration: value,
+                              })
+                            }
+                          >
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="1">1 hour</SelectItem>
+                              <SelectItem value="6">6 hours</SelectItem>
+                              <SelectItem value="24">24 hours</SelectItem>
+                              <SelectItem value="72">3 days</SelectItem>
+                              <SelectItem value="168">7 days</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      )}
 
-            {nft.is_listed && (
-              <Button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleRemoveListing();
-                }}
-                disabled={isUpdating}
-                variant="outline"
-                size="sm"
-                className="w-full mt-2"
-              >
-                <Trash2 className="w-4 h-4 mr-2" />
-                {isUpdating ? "Removing..." : "Remove Listing"}
-              </Button>
-            )}
+                      <div className="flex items-center space-x-2">
+                        <Switch
+                          id="private-sale"
+                          checked={listingForm.isPrivate}
+                          onCheckedChange={(checked) =>
+                            setListingForm({
+                              ...listingForm,
+                              isPrivate: checked,
+                            })
+                          }
+                        />
+                        <Label htmlFor="private-sale">Private Sale</Label>
+                      </div>
 
-            {!canSell && <div className="text-center text-sm text-gray-400 mt-2">Verification required to sell</div>}
-          </div>
-        )}
-      </div>
-    </div>
+                      {listingForm.isPrivate && (
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Allowed Address</label>
+                          <Input
+                            type="text"
+                            value={listingForm.allowedAddress}
+                            onChange={(e) =>
+                              setListingForm({
+                                ...listingForm,
+                                allowedAddress: e.target.value,
+                              })
+                            }
+                            placeholder="0x..."
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                        </div>
+                      )}
+
+                      {!isCollectionAllowed && nft.contract_address && (
+                        <div className="text-xs text-yellow-400 bg-yellow-400/10 p-2 rounded">
+                          ⚠️ Collection not verified in marketplace yet
+                        </div>
+                      )}
+
+                      <Button onClick={handleListNFT} disabled={isUpdating || approvalStep !== 'idle'} className="w-full">
+                        {approvalStep === 'approving' && "Approving..."}
+                        {approvalStep === 'approved' && "Approved ✓"}
+                        {approvalStep === 'listing' && "Listing..."}
+                        {approvalStep === 'idle' && !isUpdating && `List for ${listingForm.listing_type === "auction" ? "Auction" : "Sale"}`}
+                        {approvalStep === 'idle' && isUpdating && "Processing..."}
+                      </Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              ) : (
+                <Button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRemoveListing();
+                  }}
+                  disabled={isUpdating}
+                  variant="destructive"
+                  className="w-full h-full font-semibold text-sm rounded-none"
+                  size="sm"
+                >
+                  <Trash2 className="w-4 h-4 mr-1" />
+                  {isUpdating ? "Removing..." : "Delist"}
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
   );
 }

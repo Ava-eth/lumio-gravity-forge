@@ -14,8 +14,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['Quicksand', 'sans-serif'],
-        quicksand: ['Quicksand', 'sans-serif'],
+        sans: ['Realtime Text', 'system-ui', 'sans-serif'],
+        realtime: ['Realtime Text', 'system-ui', 'sans-serif'],
       },
       backgroundImage: {
         'gradient-orange-dark': 'radial-gradient(ellipse at top, hsl(30 85% 45% / 0.4) 0%, hsl(25 60% 25% / 0.2) 40%, transparent 70%)',

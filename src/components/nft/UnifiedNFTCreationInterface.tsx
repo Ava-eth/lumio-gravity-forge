@@ -2,25 +2,40 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Rocket, Coins, Plus, Settings } from "lucide-react";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Rocket, History, ExternalLink, Copy, CheckCircle } from "lucide-react";
 import { RealContractDeployment } from "@/components/contract/RealContractDeployment";
-import { CollectionMintingInterface } from "@/components/nft/CollectionMintingInterface";
-import { LiveNFTMintingInterface } from "@/components/nft/LiveNFTMintingInterface";
-import { CollectionAdminPanel } from "@/components/profile/CollectionAdminPanel";
 import { useUserContracts } from "@/hooks/useUserContracts";
 import { useWallet } from "@/hooks/useWallet";
 import { useUserData, useDeploymentRequirements } from "@/hooks/useUserData";
+import { formatGAmount } from "@/hooks/useGTokenPrice";
+import { toast } from "sonner";
 
 export const UnifiedNFTCreationInterface = () => {
-  const { address, user } = useWallet();
+  const { address } = useWallet();
   const { contracts, isLoading } = useUserContracts();
-  const [activeTab, setActiveTab] = useState("deploy");
-  const [selectedCollection, setSelectedCollection] = useState<string>("");
+  const [copiedAddress, setCopiedAddress] = useState<string | null>(null);
 
   // Use unified user data hook with auto-refresh
   const { data: userData } = useUserData(address);
   const { canDeploy, requirements } = useDeploymentRequirements(userData);
+
+  const copyAddress = (addr: string) => {
+    navigator.clipboard.writeText(addr);
+    setCopiedAddress(addr);
+    toast.success("Address copied!");
+    setTimeout(() => setCopiedAddress(null), 2000);
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
 
   if (!canDeploy) {
     return (
@@ -44,9 +59,6 @@ export const UnifiedNFTCreationInterface = () => {
     );
   }
 
-  // Get the first collection if available
-  const firstCollection = contracts?.[0];
-
   if (isLoading) {
     return (
       <Card>
@@ -62,198 +74,92 @@ export const UnifiedNFTCreationInterface = () => {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
-      {/* Collection Overview */}
-      {contracts && contracts.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Coins className="w-5 h-5" />
-              Your Collections
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {contracts.map((contract) => (
-                <Card
-                  key={contract.contract_id}
-                  className={`cursor-pointer transition-colors ${
-                    selectedCollection === contract.contract_address ? "ring-2 ring-primary" : "hover:bg-muted/50"
-                  }`}
-                  onClick={() => setSelectedCollection(contract.contract_address)}
-                >
-                  <CardContent className="p-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <h3 className="font-semibold">{contract.contract_name}</h3>
-                        <Badge variant="secondary">{contract.contract_symbol}</Badge>
-                      </div>
-                      <div className="text-sm text-muted-foreground">
-                        {contract.total_minted} / {contract.max_supply} minted
-                      </div>
-                      <div className="text-xs text-muted-foreground">Mint Price: {contract.mint_price} G</div>
-                      {contract.is_verified && (
-                        <Badge variant="default" className="text-xs">
-                          Verified
-                        </Badge>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-
-            {selectedCollection && (
-              <div className="mt-4 p-4 bg-muted rounded-lg">
-                <p className="text-sm text-muted-foreground">
-                  Selected: {contracts.find((c) => c.contract_address === selectedCollection)?.contract_name}
-                </p>
-                <p className="text-xs text-muted-foreground">Address: {selectedCollection}</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Main Interface */}
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-5">
-          <TabsTrigger value="deploy" className="flex items-center gap-2">
-            <Rocket className="w-4 h-4" />
-            Deploy Collection
-          </TabsTrigger>
-          <TabsTrigger value="mint" disabled={!selectedCollection} className="flex items-center gap-2">
-            <Plus className="w-4 h-4" />
-            Quick Mint
-          </TabsTrigger>
-          <TabsTrigger value="create" disabled={!selectedCollection} className="flex items-center gap-2">
-            <Plus className="w-4 h-4" />
-            Create NFT
-          </TabsTrigger>
-          <TabsTrigger value="manage" disabled={!selectedCollection} className="flex items-center gap-2">
-            <Settings className="w-4 h-4" />
-            Manage Collection
-          </TabsTrigger>
-          <TabsTrigger value="browse" className="flex items-center gap-2">
-            <Coins className="w-4 h-4" />
-            Browse Collections
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="deploy" className="space-y-6">
-          <div className="text-center space-y-2">
+    <div className="max-w-4xl mx-auto space-y-6">
+      {/* Deploy Collection Interface */}
+      <div className="space-y-4">
+        <div className="text-center space-y-2">
+          <div className="flex items-center justify-center gap-2">
+            <Rocket className="w-6 h-6 text-primary" />
             <h2 className="text-2xl font-bold">Deploy New Collection</h2>
-            <p className="text-muted-foreground">Create a new NFT collection with public minting capabilities</p>
           </div>
-          <RealContractDeployment />
-        </TabsContent>
+          <p className="text-muted-foreground">Create a new NFT collection with public minting capabilities</p>
+        </div>
+        <RealContractDeployment />
+      </div>
 
-        <TabsContent value="mint" className="space-y-6">
-          {selectedCollection ? (
-            <>
-              <div className="text-center space-y-2">
-                <h2 className="text-2xl font-bold">Quick Mint</h2>
-                <p className="text-muted-foreground">Mint directly from your collection (bulk minting)</p>
+      {/* Deployment History */}
+      {contracts && contracts.length > 0 && (
+        <Accordion type="single" collapsible defaultValue="history" className="border rounded-lg">
+          <AccordionItem value="history" className="border-0">
+            <AccordionTrigger className="px-4 hover:no-underline">
+              <div className="flex items-center gap-2">
+                <History className="h-5 w-5 text-primary" />
+                <span>Deployment History ({contracts.length} collection{contracts.length !== 1 ? 's' : ''})</span>
               </div>
-              <CollectionMintingInterface
-                collectionAddress={selectedCollection}
-                collectionName={contracts.find((c) => c.contract_address === selectedCollection)?.contract_name || ""}
-                collectionSymbol={
-                  contracts.find((c) => c.contract_address === selectedCollection)?.contract_symbol || ""
-                }
-              />
-            </>
-          ) : (
-            <Card>
-              <CardContent className="p-8 text-center">
-                <h3 className="text-lg font-semibold mb-2">No Collection Selected</h3>
-                <p className="text-muted-foreground mb-4">
-                  Please select a collection from above to start quick minting
-                </p>
-                <Button onClick={() => setActiveTab("deploy")} variant="outline">
-                  Deploy New Collection
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-        </TabsContent>
-
-        <TabsContent value="create" className="space-y-6">
-          {selectedCollection ? (
-            <>
-              <div className="text-center space-y-2">
-                <h2 className="text-2xl font-bold">Create NFT</h2>
-                <p className="text-muted-foreground">Create individual NFTs with metadata and IPFS storage</p>
+            </AccordionTrigger>
+            <AccordionContent className="px-4 pb-4">
+              <div className="space-y-3">
+                {contracts.map((contract) => (
+                  <div
+                    key={contract.contract_id}
+                    className="p-4 border rounded-lg bg-card/50 hover:bg-card/80 transition-colors"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="space-y-1 flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="font-semibold truncate">{contract.contract_name}</h3>
+                          <Badge variant="secondary" className="shrink-0">{contract.contract_symbol}</Badge>
+                          {contract.is_verified && (
+                            <Badge variant="default" className="text-xs shrink-0">
+                              <CheckCircle className="w-3 h-3 mr-1" />
+                              Verified
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <span className="truncate max-w-[200px]">{contract.contract_address}</span>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-5 w-5"
+                            onClick={() => copyAddress(contract.contract_address)}
+                          >
+                            {copiedAddress === contract.contract_address ? (
+                              <CheckCircle className="h-3 w-3 text-green-500" />
+                            ) : (
+                              <Copy className="h-3 w-3" />
+                            )}
+                          </Button>
+                          <a
+                            href={`https://explorer.gravity.xyz/address/${contract.contract_address}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:text-primary"
+                          >
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        </div>
+                      </div>
+                      <div className="flex flex-col sm:items-end gap-1 text-sm shrink-0">
+                        <div className="text-muted-foreground">
+                          {contract.total_minted} / {contract.max_supply} minted
+                        </div>
+                        <span className="text-xs text-muted-foreground">
+                          Mint Price: {formatGAmount(Number(contract.mint_price) || 0)} G
+                        </span>
+                        {contract.deployed_at && (
+                          <span className="text-xs text-muted-foreground">
+                            {formatDate(contract.deployed_at)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
-              <LiveNFTMintingInterface
-                collectionAddress={selectedCollection}
-                collectionName={contracts.find((c) => c.contract_address === selectedCollection)?.contract_name || ""}
-              />
-            </>
-          ) : (
-            <Card>
-              <CardContent className="p-8 text-center">
-                <h3 className="text-lg font-semibold mb-2">No Collection Selected</h3>
-                <p className="text-muted-foreground mb-4">Please select a collection from above to create NFTs</p>
-                <Button onClick={() => setActiveTab("deploy")} variant="outline">
-                  Deploy New Collection
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-        </TabsContent>
-
-        <TabsContent value="manage" className="space-y-6">
-          {selectedCollection ? (
-            <>
-              <div className="text-center space-y-2">
-                <h2 className="text-2xl font-bold">Manage Collection</h2>
-                <p className="text-muted-foreground">Configure minting settings and withdraw funds</p>
-              </div>
-              <CollectionAdminPanel
-                collectionAddress={selectedCollection}
-                collectionName={contracts.find((c) => c.contract_address === selectedCollection)?.contract_name || ""}
-              />
-            </>
-          ) : (
-            <Card>
-              <CardContent className="p-8 text-center">
-                <h3 className="text-lg font-semibold mb-2">No Collection Selected</h3>
-                <p className="text-muted-foreground">Please select a collection from above to manage its settings</p>
-              </CardContent>
-            </Card>
-          )}
-        </TabsContent>
-
-        <TabsContent value="browse" className="space-y-6">
-          <div className="text-center space-y-2">
-            <h2 className="text-2xl font-bold">Browse All Collections</h2>
-            <p className="text-muted-foreground">Explore and mint from other collections</p>
-          </div>
-
-          <Card>
-            <CardContent className="p-8 text-center">
-              <h3 className="text-lg font-semibold mb-2">Coming Soon</h3>
-              <p className="text-muted-foreground">
-                Collection browsing and marketplace features will be available soon
-              </p>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
-
-      {/* Quick Actions */}
-      {contracts && contracts.length === 0 && (
-        <Card className="border-2 border-dashed">
-          <CardContent className="p-8 text-center">
-            <Rocket className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-            <h3 className="text-lg font-semibold mb-2">Get Started</h3>
-            <p className="text-muted-foreground mb-4">
-              Deploy your first NFT collection to start creating and selling NFTs
-            </p>
-            <Button onClick={() => setActiveTab("deploy")}>Deploy Your First Collection</Button>
-          </CardContent>
-        </Card>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
       )}
     </div>
   );

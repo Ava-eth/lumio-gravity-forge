@@ -9,7 +9,6 @@ import { ChatBubble } from "@/components/chat/ChatBubble";
 import { AdminNotifications } from "@/components/notifications/AdminNotifications";
 import Index from "./pages/Index";
 import Profile from "./pages/Profile";
-import Create from "./pages/Create";
 import { VerifiedCreatorRoute } from "./components/auth/VerifiedCreatorRoute";
 import Creators from "./pages/Creators";
 import Live from "./pages/Live";
@@ -71,7 +70,7 @@ const App = () => {
                 path="/create"
                 element={
                   <VerifiedCreatorRoute>
-                    <Create />
+                    <Profile />
                   </VerifiedCreatorRoute>
                 }
               />

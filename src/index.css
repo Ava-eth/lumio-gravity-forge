@@ -2,6 +2,47 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Realtime Text Font Family */
+@font-face {
+  font-family: 'Realtime Text';
+  src: url('/fonts/realtimetexttest-light.otf') format('opentype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Realtime Text';
+  src: url('/fonts/realtimetexttest-regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Realtime Text';
+  src: url('/fonts/realtimetexttest-semibold.otf') format('opentype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Realtime Text';
+  src: url('/fonts/realtimetexttest-bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Realtime Text';
+  src: url('/fonts/realtimetexttest-black.otf') format('opentype');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
 All colors MUST be HSL.
 */
@@ -117,7 +158,7 @@ All colors MUST be HSL.
 
   body {
     @apply bg-background text-foreground font-sans;
-    font-family: 'Quicksand', sans-serif;
+    font-family: 'Realtime Text', system-ui, sans-serif;
   }
 
   /* Global focus ring styling - LUMIO orange only, no white */
