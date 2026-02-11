@@ -95,7 +95,7 @@ export function RecentListingsCarousel({ listings, isLoading }: RecentListingsCa
           {[...Array(6)].map((_, i) => (
             <div 
               key={i} 
-              className="flex-shrink-0 w-[180px] h-[260px] bg-card/50 rounded-xl animate-pulse" 
+              className="flex-shrink-0 w-[180px] h-[260px] border border-border/50 rounded-xl animate-pulse" 
             />
           ))}
         </div>
@@ -143,7 +143,7 @@ export function RecentListingsCarousel({ listings, isLoading }: RecentListingsCa
         {listings.map((listing) => (
           <div
             key={`${listing.collection_address}-${listing.token_id}`}
-            className="flex-shrink-0 w-[180px] bg-card rounded-xl overflow-hidden cursor-pointer group hover:ring-2 hover:ring-primary/50 transition-all relative"
+            className="flex-shrink-0 w-[180px] bg-transparent border border-border rounded-xl overflow-hidden cursor-pointer group hover:border-border/80 transition-all relative"
           >
             {/* NFT Image */}
             <div 

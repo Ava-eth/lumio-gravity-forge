@@ -239,12 +239,12 @@ export function InstantSellCard({
   if (isLoading) {
     return (
       <Card className={cn(
-        "overflow-hidden border-2 border-dashed border-primary/30 bg-gradient-to-br from-primary/5 via-accent/5 to-background",
-        "hover:border-primary/50 transition-all duration-300",
+        "overflow-hidden border-2 border-dashed border-border bg-transparent",
+        "hover:border-border/80 transition-all duration-300",
         className
       )}>
         {/* Image Area - Square aspect */}
-        <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-primary/5 via-accent/5 to-background">
+        <div className="relative aspect-square overflow-hidden">
           <div className="w-full h-full flex flex-col items-center justify-center">
             <Skeleton className="h-12 w-12 rounded-full mb-2" />
             <Skeleton className="h-5 w-20 mb-2" />
@@ -263,11 +263,11 @@ export function InstantSellCard({
   if (!bestOffer || bestOfferPrice <= 0) {
     return (
       <Card className={cn(
-        "overflow-hidden border-2 border-dashed border-muted-foreground/20 bg-gradient-to-br from-muted/20 via-background to-background",
+        "overflow-hidden border-2 border-dashed border-border bg-transparent",
         className
       )}>
         {/* Image Area - Square aspect */}
-        <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-muted/10 via-background to-background">
+        <div className="relative aspect-square overflow-hidden">
           <div className="w-full h-full flex flex-col items-center justify-center">
             <div className="w-12 h-12 rounded-full bg-muted/50 flex items-center justify-center mb-2">
               <Zap className="w-6 h-6 text-muted-foreground" />
@@ -287,17 +287,17 @@ export function InstantSellCard({
     <>
       <Card 
         className={cn(
-          "overflow-hidden border-2 border-primary/40 bg-card",
-          "hover:border-primary/50 hover:shadow-lg hover:shadow-primary/10 transition-all duration-300 cursor-pointer group",
+          "overflow-hidden border border-border bg-transparent",
+          "hover:border-border/80 hover:shadow-lg transition-all duration-300 cursor-pointer group",
           className
         )}
         onClick={() => isConnected && hasNFTsToSell && setIsDialogOpen(true)}
       >
         {/* Image Area - Square aspect, matches NFT card structure */}
-        <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-primary/10 via-accent/5 to-background">
+        <div className="relative aspect-square overflow-hidden">
           <div className="w-full h-full flex flex-col items-center justify-center p-4">
             {/* Lightning Icon */}
-            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+            <div className="w-12 h-12 rounded-full bg-muted/50 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
               <Zap className="w-6 h-6 text-primary" />
             </div>
             

@@ -177,7 +177,7 @@ function UserActivityList({ userAddress }: { userAddress: string }) {
       {activities.map((activity: any) => (
         <div
           key={activity.id}
-          className="flex items-center gap-3 p-3 rounded-lg bg-card/50 hover:bg-card/80 cursor-pointer transition-colors"
+          className="flex items-center gap-3 p-3 rounded-lg bg-transparent border border-border hover:bg-muted/30 cursor-pointer transition-colors"
           onClick={() => {
             if (activity.collection_address && activity.token_id) {
               navigate(`/nft/${activity.collection_address}/${activity.token_id}`);
@@ -936,10 +936,7 @@ export default function Profile() {
   // -------------------------
   if (loading) {
     return (
-      <div
-        className="min-h-screen flex flex-col bg-background bg-gradient-hero"
-        style={{ backgroundAttachment: 'fixed' }}
-      >
+      <div className="min-h-screen flex flex-col bg-background">
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="flex items-center justify-center h-64">
@@ -954,10 +951,7 @@ export default function Profile() {
   }
   if (!profileUser && targetAddress && targetAddress !== "undefined") {
     return (
-      <div
-        className="min-h-screen bg-background bg-gradient-hero"
-        style={{ backgroundAttachment: 'fixed' }}
-      >
+      <div className="min-h-screen bg-background">
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center py-16">
@@ -973,10 +967,7 @@ export default function Profile() {
   }
   if (!targetAddress || targetAddress === "undefined") {
     return (
-      <div
-        className="min-h-screen bg-background bg-gradient-hero"
-        style={{ backgroundAttachment: 'fixed' }}
-      >
+      <div className="min-h-screen bg-background">
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center py-16">
@@ -994,10 +985,7 @@ export default function Profile() {
   // private profile handling
   if (profileUser?.profile_visibility === "private" && !isOwnProfile) {
     return (
-      <div
-        className="min-h-screen bg-background bg-gradient-hero"
-        style={{ backgroundAttachment: 'fixed' }}
-      >
+      <div className="min-h-screen bg-background">
         <Navbar />
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
           <div className="text-center py-16">
@@ -1051,9 +1039,9 @@ export default function Profile() {
           </div>
           
           {/* Profile Info */}
-          <div className="mt-3 sm:mt-4 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
+          <div className="mt-3 sm:mt-4 flex flex-col md:flex-row md:items-start md:justify-between gap-3 sm:gap-4">
             {/* Left - Name, badges, bio */}
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 md:min-w-0">
               {/* Name + Verified + Separator + Social Links in same row */}
               <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
                 <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-white truncate">
@@ -1081,35 +1069,42 @@ export default function Profile() {
                 )}
               </div>
               
-              {/* Badges - smaller on mobile */}
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-2 sm:mt-3">
-                {profileUser?.wallet_address && (
-                  <Badge variant="secondary" className="bg-zinc-800/80 text-zinc-300 border-zinc-700 font-mono text-[10px] sm:text-xs px-2 sm:px-2.5 py-0.5 sm:py-1">
-                    {profileUser.wallet_address.substring(0, 6)}...{profileUser.wallet_address.substring(profileUser.wallet_address.length - 4)}
-                  </Badge>
-                )}
-                {gDomainName && (
-                  <Badge variant="secondary" className="bg-zinc-800/80 text-zinc-300 border-zinc-700 text-[10px] sm:text-xs px-2 sm:px-2.5 py-0.5 sm:py-1">
-                    {gDomainName}
-                  </Badge>
-                )}
-                {profileUser?.created_at && (
-                  <Badge variant="secondary" className="bg-zinc-800/80 text-zinc-400 border-zinc-700 text-[10px] sm:text-xs px-2 sm:px-2.5 py-0.5 sm:py-1">
-                    Joined {new Date(profileUser.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
-                  </Badge>
-                )}
-                {profileUser?.is_verified_creator && (
-                  <Badge variant="secondary" className="bg-zinc-800/80 text-zinc-300 border-zinc-700 text-[10px] sm:text-xs px-2 sm:px-2.5 py-0.5 sm:py-1">
-                    Verified Creator
-                  </Badge>
-                )}
+              {/* Badges - inline horizontal on all screens */}
+              <div className="mt-2 sm:mt-3">
+                <div className="inline-flex flex-wrap items-center gap-1 sm:gap-2">
+                  {profileUser?.wallet_address && (
+                    <Badge variant="secondary" className="bg-zinc-800/80 text-zinc-300 border-zinc-700 font-mono text-[9px] sm:text-xs px-1.5 sm:px-2.5 py-0.5 sm:py-1">
+                      {profileUser.wallet_address.substring(0, 6)}...{profileUser.wallet_address.substring(profileUser.wallet_address.length - 4)}
+                    </Badge>
+                  )}
+                  {gDomainName && (
+                    <Badge variant="secondary" className="bg-zinc-800/80 text-zinc-300 border-zinc-700 text-[9px] sm:text-xs px-1.5 sm:px-2.5 py-0.5 sm:py-1">
+                      {gDomainName}
+                    </Badge>
+                  )}
+                  {profileUser?.created_at && (
+                    <Badge variant="secondary" className="bg-zinc-800/80 text-zinc-400 border-zinc-700 text-[9px] sm:text-xs px-1.5 sm:px-2.5 py-0.5 sm:py-1">
+                      Joined {new Date(profileUser.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
+                    </Badge>
+                  )}
+                  {profileUser?.is_verified_creator && (
+                    <Badge variant="secondary" className="bg-zinc-800/80 text-zinc-300 border-zinc-700 text-[9px] sm:text-xs px-1.5 sm:px-2.5 py-0.5 sm:py-1">
+                      Verified Creator
+                    </Badge>
+                  )}
+                </div>
               </div>
               
-              {/* Mobile Stats - All 5 in a single compact row */}
-              <div className="flex sm:hidden items-start gap-4 mt-3 text-xs flex-wrap">
+              {/* Mobile/Tablet Stats - All 5 in a single compact row */}
+              <div className="flex md:hidden items-start gap-4 mt-3 text-xs flex-wrap">
                 <div className="text-left">
                   <p className="text-white/50 uppercase tracking-wide text-[10px]">Value</p>
-                  <p className="font-semibold text-white text-sm">{isLoadingPortfolio ? "..." : formatGAmount(portfolioValue)}</p>
+                  <p className="font-semibold text-white text-sm">
+                    {isLoadingPortfolio ? "..." : formatGAmount(portfolioValue)}
+                    {gTokenUsdPrice && portfolioValue > 0 && (
+                      <span className="text-[10px] text-muted-foreground ml-1">(${(portfolioValue * gTokenUsdPrice).toFixed(2)})</span>
+                    )}
+                  </p>
                 </div>
                 <div className="text-left">
                   <p className="text-white/50 uppercase tracking-wide text-[10px]">NFTs</p>
@@ -1132,11 +1127,16 @@ export default function Profile() {
               </div>
             </div>
             
-            {/* Right - Stats - Desktop only */}
-            <div className="hidden sm:flex items-center gap-6 text-center">
+            {/* Right - Stats - Desktop only (md: and up) */}
+            <div className="hidden md:flex items-center gap-6 text-center">
               <div className="shrink-0">
                 <p className="text-xs text-white/50 uppercase">Value</p>
-                <p className="text-xl font-bold text-white">{isLoadingPortfolio ? "..." : formatGAmount(portfolioValue)}</p>
+                <p className="text-xl font-bold text-white">
+                  {isLoadingPortfolio ? "..." : formatGAmount(portfolioValue)}
+                  {gTokenUsdPrice && portfolioValue > 0 && (
+                    <span className="text-sm font-normal text-muted-foreground ml-1">(${(portfolioValue * gTokenUsdPrice).toFixed(2)})</span>
+                  )}
+                </p>
               </div>
               <div className="shrink-0">
                 <p className="text-xs text-white/50 uppercase">Items</p>
@@ -1410,12 +1410,82 @@ export default function Profile() {
                       </div>
                     ) : filteredAndSortedNFTs.length > 0 ? (
                       <>
+                        {/* List View with Table Header */}
+                        {gridSize === "list" && (
+                          <div className="border border-border rounded-lg overflow-hidden mt-4">
+                            {/* Scrollable container for mobile */}
+                            <div className="overflow-x-auto">
+                              {/* Table Header */}
+                              <div className="flex items-center p-3 gap-4 border-b border-border bg-transparent min-w-max">
+                                <div className="w-[200px] flex-shrink-0">
+                                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Item</span>
+                                </div>
+                                <div className="w-[140px] flex-shrink-0">
+                                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Collection</span>
+                                </div>
+                                <div className="w-[80px] flex-shrink-0 text-center">
+                                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Status</span>
+                                </div>
+                                <div className="w-[120px] flex-shrink-0">
+                                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Price</span>
+                                </div>
+                                <div className="w-[120px] flex-shrink-0">
+                                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Contract</span>
+                                </div>
+                                <div className="w-[80px] flex-shrink-0 text-right">
+                                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Token ID</span>
+                                </div>
+                              </div>
+                              {/* Table Body */}
+                              <div className="[&>*:last-child>*]:border-b-0">
+                                {paginatedNFTs.map((walletNft: any) => (
+                                  <ProfileNFTCard
+                                    key={`${walletNft.contract_address}-${walletNft.token_id}`}
+                                    nft={{
+                                      id: `${walletNft.contract_address}-${walletNft.token_id}`,
+                                      name: walletNft.name,
+                                      description: walletNft.description,
+                                      image_url: walletNft.image_url || walletNft.image,
+                                      token_id: parseInt(walletNft.token_id),
+                                      contract_address: walletNft.contract_address || walletNft.collection_address,
+                                      collection_name: walletNft.collection_name || walletNft.collectionName,
+                                      owner_id: profileUser?.id || "",
+                                      creator_id: profileUser?.id || "",
+                                      attributes: walletNft.attributes,
+                                      price: null,
+                                      is_listed: false,
+                                      created_at: new Date().toISOString(),
+                                    }}
+                                    showActions={isOwnProfile}
+                                    canSell={isOwnProfile}
+                                    variant="list"
+                                    onUpdate={async () => {
+                                      await Promise.all([
+                                        refetchEnrichedFast(),
+                                        refetchIndexer(),
+                                        refreshListings(),
+                                      ]);
+                                    }}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                            {/* Load more trigger for list view */}
+                            <LoadMoreTrigger
+                              loadMoreRef={nftsLoadMoreRef}
+                              hasMore={hasMoreNFTs}
+                              loadingText="Loading more NFTs..."
+                            />
+                          </div>
+                        )}
+
+                        {/* Grid View */}
+                        {gridSize !== "list" && (
                         <div className={cn(
                           "grid gap-1 sm:gap-2 pt-4",
                           gridSize === "lg" && "grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7",
                           gridSize === "md" && "grid-cols-4 sm:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8",
-                          gridSize === "sm" && "grid-cols-5 sm:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 2xl:grid-cols-12",
-                          gridSize === "list" && "grid-cols-1"
+                          gridSize === "sm" && "grid-cols-5 sm:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 2xl:grid-cols-12"
                         )}>
                       {paginatedNFTs.map((walletNft: any) => (
                         <div key={`${walletNft.contract_address}-${walletNft.token_id}`} className="relative">
@@ -1437,6 +1507,7 @@ export default function Profile() {
                             }}
                             showActions={isOwnProfile}
                             canSell={isOwnProfile}
+                            variant="grid"
                             onUpdate={async () => {
                               // Refresh wallet NFTs and listings after listing/delisting
                               await Promise.all([
@@ -1463,6 +1534,7 @@ export default function Profile() {
                         loadingText="Loading more NFTs..."
                       />
                     </div>
+                        )}
                       </>
                     ) : walletNFTs.length > 0 && searchQuery ? (
                       <div className="text-center py-12 sm:py-16">
@@ -1651,7 +1723,7 @@ export default function Profile() {
                       return (
                         <Card 
                           key={contract.contract_id} 
-                          className="overflow-hidden bg-card/50 backdrop-blur-sm border-border/30 hover:border-border/60 transition-all cursor-pointer group"
+                          className="overflow-hidden bg-transparent border border-border hover:border-border/60 transition-all cursor-pointer group"
                           onClick={() => navigate(`/collection/${contract.contract_address}`)}
                         >
                           {/* Banner/Background - gradient or image */}
@@ -1787,23 +1859,26 @@ export default function Profile() {
                           created_at: listing.createdAt || new Date().toISOString(),
                         };
                         return (
-                          <div key={key} className="aspect-square relative group">
+                          <div key={key} className={cn(gridSize !== "list" && "aspect-square", "relative group")}>
                             <ProfileNFTCard
                               nft={nftForCard}
                               showActions={isOwner}
                               canSell={isOwner}
+                              variant={gridSize === "list" ? "list" : "grid"}
                               onUpdate={() => {}}
                             />
-                            {/* Price overlay */}
+                            {/* Price overlay - only show on grid view */}
+                            {gridSize !== "list" && (
                             <div className="absolute bottom-0 left-0 right-0 bg-black/70 px-2 py-1 text-xs">
                               <div className="flex items-center justify-between">
                                 <span className="text-white/60">Price</span>
                                 <span className="font-semibold text-lumio-primary">{formatGAmount(priceG)}</span>
                               </div>
                             </div>
+                            )}
 
-                            {/* Delist button on hover for owner */}
-                            {(isOwnProfile || isOwner) && (
+                            {/* Delist button on hover for owner - only on grid view */}
+                            {gridSize !== "list" && (isOwnProfile || isOwner) && (
                               <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                                 <Button
                                   variant="destructive"
@@ -1854,10 +1929,7 @@ export default function Profile() {
   };
 
   return (
-    <div
-      className="min-h-screen w-full flex flex-col bg-background bg-gradient-hero"
-      style={{ backgroundAttachment: 'fixed' }}
-    >
+    <div className="min-h-screen w-full flex flex-col bg-background">
       <Navbar />
 
       {/* Different layout based on whether viewing own profile or someone else's */}
@@ -1875,8 +1947,27 @@ export default function Profile() {
               hasGalxePassport={profileUser?.galxe_passport_verified || false}
             />
             <SidebarInset className="flex-1 w-full flex flex-col">
-              {/* Mobile sidebar trigger - floating on top of content */}
-              <SidebarTrigger className="md:hidden fixed top-20 left-4 z-50 bg-background/80 backdrop-blur-sm border border-border rounded-lg p-2" />
+              {/* Mobile sticky header with sidebar trigger */}
+              <div className="shrink-0 flex h-14 sm:h-16 items-center gap-3 border-b border-border/30 bg-transparent backdrop-blur-md px-3 sm:px-4 md:hidden">
+                <SidebarTrigger className="-ml-1 shrink-0" />
+                <div className="flex items-center gap-2 min-w-0">
+                  <h2 className="text-base sm:text-lg font-semibold text-white truncate">
+                    {activeView === "overview"
+                      ? "Profile"
+                      : activeView === "settings"
+                        ? "Settings"
+                        : activeView === "contracts"
+                          ? "Contracts"
+                          : activeView === "erc20"
+                            ? "ERC20 Tokens"
+                            : activeView === "verification"
+                              ? "Verification"
+                              : activeView === "auction"
+                                ? "Auctions"
+                                : "Profile"}
+                  </h2>
+                </div>
+              </div>
               {/* Banner - Edge to edge within sidebar content area */}
               {activeView === "overview" && (
                 <div className="relative h-40 md:h-48 w-full overflow-hidden shrink-0">

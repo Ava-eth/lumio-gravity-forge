@@ -69,7 +69,7 @@ export function FeaturedCollectionsGrid({ collections, isLoading }: FeaturedColl
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[...Array(8)].map((_, i) => (
-            <div key={i} className="h-16 bg-card/50 rounded-xl animate-pulse" />
+            <div key={i} className="h-16 border border-border/50 rounded-xl animate-pulse" />
           ))}
         </div>
       </div>
@@ -142,7 +142,7 @@ function CollectionCard({
   return (
     <div
       onClick={onClick}
-      className="flex items-center gap-3 p-3 rounded-xl bg-card hover:bg-card/80 transition-colors cursor-pointer w-[260px] sm:w-[280px] md:w-[300px]"
+      className="flex items-center gap-3 p-3 rounded-xl bg-transparent border border-border hover:border-border/80 transition-colors cursor-pointer w-[260px] sm:w-[280px] md:w-[300px]"
     >
       {/* Circular Image */}
       <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 bg-muted">

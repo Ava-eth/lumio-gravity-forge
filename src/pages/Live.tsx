@@ -261,10 +261,10 @@ function MintPhasesCard({
     if (isLPMint) return `${lpCost} LP`;
     return 'FREE';
   };
-  return <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
+  return <Card className="border-border bg-transparent">
       <CardContent className="p-4 space-y-3">
         {/* Whitelist Phase */}
-        <div className={cn("flex items-center justify-between p-3 rounded-lg transition-all", isWhitelistPhase ? "bg-primary/5 border border-primary/20" : "bg-muted/30 opacity-50")}>
+        <div className={cn("flex items-center justify-between p-3 rounded-lg transition-all", isWhitelistPhase ? "bg-transparent border border-primary/20" : "bg-transparent border border-border/50 opacity-50")}>
           <div className="flex items-center gap-3">
             {isWhitelistPhase ? userIsWhitelisted ? <Badge className="bg-green-500/20 text-green-400 border-0 text-xs">
                   <CheckCircle className="w-3 h-3 mr-1" />
@@ -297,7 +297,7 @@ function MintPhasesCard({
         </div>
         
         {/* Public Phase */}
-        <div className={cn("flex items-center justify-between p-3 rounded-lg transition-all", isPublicPhase ? "bg-primary/5 border border-primary/20" : "bg-muted/30 opacity-50")}>
+        <div className={cn("flex items-center justify-between p-3 rounded-lg transition-all", isPublicPhase ? "bg-transparent border border-primary/20" : "bg-transparent border border-border/50 opacity-50")}>
           <div className="flex items-center gap-3">
             {isPublicPhase ? <Badge className="bg-green-500/20 text-green-400 border-0 text-xs">
                 <CheckCircle className="w-3 h-3 mr-1" />
@@ -372,10 +372,10 @@ function EligibilityHeader({
   const isEligible = isPublicPhase || isWhitelistPhase && userIsWhitelisted;
   const currentPhase = isWhitelistPhase ? 'Whitelist' : isPublicPhase ? 'Public' : 'Inactive';
   const mintedPercent = maxSupply > 0 ? Math.round(totalMinted / maxSupply * 100) : 0;
-  return <Card className="border-border/50 bg-card/80 backdrop-blur-sm overflow-hidden">
+  return <Card className="border-border bg-transparent overflow-hidden">
       <CardContent className="p-0">
         {/* Header with Eligibility + Total Minted */}
-        <div className="flex items-center justify-between p-4 border-b border-border/30">
+        <div className="flex items-center justify-between p-4 border-b border-border">
           <div className="flex items-center gap-2">
             {isEligible ? <Badge className="bg-green-500/20 text-green-400 border border-green-500/30">
                 <CheckCircle className="w-3 h-3 mr-1" />
@@ -577,7 +577,7 @@ const Live = () => {
                 )}
 
                 {/* Creator Info */}
-                <Card className="border-border/50 bg-card/80 backdrop-blur-sm">
+                <Card className="border-border bg-transparent">
                   <CardContent className="p-4">
                     <div className="flex items-center gap-3">
                       {selectedContract.creator_avatar ? <img src={selectedContract.creator_avatar} alt={selectedContract.creator_name} className="w-10 h-10 rounded-full border-2 border-primary/30" /> : <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center text-white font-bold">
@@ -642,7 +642,7 @@ const Live = () => {
             const mintStatus = getMintStatus(contract);
             const mintedPercent = contract.max_supply > 0 ? Math.round(contract.total_minted / contract.max_supply * 100) : 0;
             const isDisabled = mintStatus.status === 'ended' || mintStatus.status === 'sold-out';
-            return <Card key={contract.contract_id} className={`group overflow-hidden transition-all border-border/40 bg-card/80 backdrop-blur-sm hover:border-primary/50 ${isDisabled ? 'opacity-60' : 'hover:shadow-xl hover:shadow-primary/10'}`}>
+            return <Card key={contract.contract_id} className={`group overflow-hidden transition-all border-border bg-transparent hover:border-primary/50 ${isDisabled ? 'opacity-60' : 'hover:shadow-xl hover:shadow-primary/10'}`}>
                     {/* Image Section */}
                     <div className="relative aspect-[4/3] bg-gradient-to-br from-primary/20 to-primary/5 overflow-hidden cursor-pointer" onClick={() => !isDisabled && navigate(`/live/${contract.contract_address}`)}>
                       {contract.display_image || contract.first_nft_image ? <img src={contract.display_image || contract.first_nft_image || ""} alt={contract.contract_name} className={`w-full h-full object-cover transition-transform duration-300 ${!isDisabled ? 'group-hover:scale-105' : ''}`} onError={e => {
@@ -673,7 +673,7 @@ const Live = () => {
                     </div>
 
                     {/* Content Section */}
-                    <CardContent className="p-4 bg-card/95">
+                    <CardContent className="p-4 bg-transparent">
                       {/* Collection Name */}
                       <div className="flex items-center gap-2 mb-4">
                         <h3 className="font-bold text-lg truncate">{contract.contract_name}</h3>
@@ -699,7 +699,7 @@ const Live = () => {
                       </div>
 
                       {/* Status Row + Mint Button */}
-                      <div className="flex items-center justify-between pt-3 border-t border-border/30">
+                      <div className="flex items-center justify-between pt-3 border-t border-border">
                         {/* Live/Status indicator */}
                         <div className="flex items-center gap-2">
                           {mintStatus.status === 'live' && <>

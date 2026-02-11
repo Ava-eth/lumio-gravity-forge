@@ -168,7 +168,7 @@ const Collections = () => {
   // No SortIcon needed - database handles all sorting
 
   return (
-    <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
+    <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
 
       <main className="flex-1">

@@ -82,7 +82,7 @@ export function CreatorsCarousel() {
               <div
                 key={collection.collection_address}
                 onClick={() => navigate(`/collection/${collection.collection_address}`)}
-                className="flex-shrink-0 w-[calc(33.333%-6px)] sm:w-[calc(33.333%-6px)] lg:w-[calc(33.333%-8px)] bg-card border border-border rounded-xl overflow-hidden hover:border-primary/50 transition-all cursor-pointer hover:shadow-lg group"
+                className="flex-shrink-0 w-[calc(33.333%-6px)] sm:w-[calc(33.333%-6px)] lg:w-[calc(33.333%-8px)] bg-transparent border border-border rounded-xl overflow-hidden hover:border-border/80 transition-all cursor-pointer group"
               >
                 {/* Two Column Layout */}
                 <div className="flex items-center p-4 gap-3">

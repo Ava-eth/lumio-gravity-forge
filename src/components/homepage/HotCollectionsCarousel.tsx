@@ -65,7 +65,7 @@ export function HotCollectionsCarousel({ collections, isLoading }: HotCollection
           {[...Array(5)].map((_, i) => (
             <div 
               key={i} 
-              className="flex-shrink-0 w-[220px] h-[280px] bg-card/50 rounded-xl animate-pulse" 
+              className="flex-shrink-0 w-[220px] h-[280px] border border-border/50 rounded-xl animate-pulse" 
             />
           ))}
         </div>
@@ -116,7 +116,7 @@ export function HotCollectionsCarousel({ collections, isLoading }: HotCollection
           <div
             key={collection.collection_address}
             onClick={() => navigate(`/collection/${collection.collection_address}`)}
-            className="flex-shrink-0 w-[220px] bg-card rounded-xl overflow-hidden cursor-pointer group hover:ring-2 hover:ring-primary/50 transition-all"
+            className="flex-shrink-0 w-[220px] bg-transparent border border-border rounded-xl overflow-hidden cursor-pointer group hover:border-border/80 transition-all"
           >
             {/* Collection Image */}
             <div className="relative aspect-square overflow-hidden">
@@ -145,7 +145,7 @@ export function HotCollectionsCarousel({ collections, isLoading }: HotCollection
             </div>
 
             {/* Stats */}
-            <div className="p-4 space-y-2 bg-card">
+            <div className="p-4 space-y-2">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs text-muted-foreground">Floor</p>

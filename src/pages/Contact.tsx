@@ -83,7 +83,7 @@ const Contact = () => {
     setActiveIndex(activeIndex === index ? null : index);
   };
   return (
-    <div className="min-h-screen bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
+    <div className="min-h-screen bg-background">
       <Navbar />
 
       <main className="container mx-auto px-4 py-12">

@@ -7,7 +7,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { DollarSign, Trash2, Loader2, BadgeCheck } from "lucide-react";
+import { DollarSign, Trash2, Loader2 } from "lucide-react";
+import verifiedBadge from "@/assets/verified.png";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { useWallet } from "@/hooks/useWallet";
@@ -40,9 +41,10 @@ interface ProfileNFTCardProps {
   showActions?: boolean;
   canSell?: boolean;
   onUpdate?: () => void;
+  variant?: "grid" | "list";
 }
 
-export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUpdate }: ProfileNFTCardProps) {
+export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUpdate, variant = "grid" }: ProfileNFTCardProps) {
   const { toast } = useToast();
   const { address } = useWallet();
   const marketplace = useMarketplace();
@@ -320,9 +322,104 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
   // Get listing price if listed
   const listingPrice = nft.listed_price || nft.listing_price || nft.price;
 
+  // Helper function to truncate address
+  const truncateAddress = (addr?: string) => {
+    if (!addr) return '\u2014';
+    return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
+  };
+
+  // List variant - OpenSea-style table row
+  if (variant === "list") {
+    return (
+      <div
+        className="group border-b border-border/50 hover:bg-muted/30 transition-all duration-200 cursor-pointer"
+        onClick={handleCardClick}
+      >
+        <div className="flex items-center p-3 gap-4 min-w-max">
+          {/* Item: Thumbnail + Name (fixed width) */}
+          <div className="flex items-center gap-3 w-[200px] flex-shrink-0">
+            <div className="relative w-12 h-12 flex-shrink-0 rounded-md overflow-hidden">
+              <img
+                src={imageError ? '/placeholder.svg' : (optimizedImage || '/placeholder.svg')}
+                alt={nft.name || 'NFT'}
+                className="w-full h-full object-cover"
+                loading="lazy"
+                decoding="async"
+                onLoad={() => setImageLoading(false)}
+                onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  if (target.src !== '/placeholder.svg') {
+                    setImageLoading(false);
+                    setImageError(true);
+                  }
+                }}
+              />
+              {imageLoading && !imageError && (
+                <div className="absolute inset-0 bg-background flex items-center justify-center">
+                  <Loader2 className="w-3 h-3 text-primary animate-spin" />
+                </div>
+              )}
+            </div>
+            <span className="font-medium text-sm text-foreground truncate">{nft.name || `#${nft.token_id}`}</span>
+          </div>
+
+          {/* Collection */}
+          <div className="w-[140px] flex-shrink-0">
+            {collectionName ? (
+              <div className="flex items-center gap-1">
+                <span className="text-sm text-muted-foreground truncate">{collectionName}</span>
+                {collectionInfo?.isVerified && (
+                  <img src={verifiedBadge} alt="" className="w-3.5 h-3.5 flex-shrink-0" />
+                )}
+              </div>
+            ) : (
+              <span className="text-sm text-muted-foreground">\u2014</span>
+            )}
+          </div>
+
+          {/* Status */}
+          <div className="w-[80px] flex-shrink-0 text-center">
+            {nft.is_listed ? (
+              <Badge className="bg-green-500/90 text-white text-xs">Listed</Badge>
+            ) : (
+              <span className="text-xs text-muted-foreground">Not listed</span>
+            )}
+          </div>
+
+          {/* Price */}
+          <div className="w-[120px] flex-shrink-0">
+            {nft.is_listed && listingPrice ? (
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono font-semibold text-sm text-foreground">
+                  {formatGAmount(listingPrice, { showG: false })}
+                </span>
+                <span className="text-xs text-muted-foreground px-1.5 py-0.5 bg-muted/50 rounded">G</span>
+              </div>
+            ) : (
+              <span className="text-sm text-muted-foreground">\u2014</span>
+            )}
+          </div>
+
+          {/* Contract */}
+          <div className="w-[120px] flex-shrink-0">
+            <span className="text-sm text-muted-foreground font-mono">
+              {truncateAddress(nft.contract_address)}
+            </span>
+          </div>
+
+          {/* Token ID */}
+          <div className="w-[80px] flex-shrink-0 text-right">
+            <span className="text-sm text-muted-foreground">#{nft.token_id}</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Grid variant - default
   return (
     <Card
-      className="group w-full overflow-hidden border-border bg-card hover:border-primary/50 transition-all duration-200 cursor-pointer"
+      className="group w-full overflow-hidden border-border bg-transparent hover:border-primary/50 transition-all duration-200 cursor-pointer"
       onClick={handleCardClick}
     >
       {/* Image Container */}
@@ -345,7 +442,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
 
         {/* Loading spinner overlay */}
         {imageLoading && !imageError && (
-          <div className="absolute inset-0 bg-card flex items-center justify-center z-10">
+          <div className="absolute inset-0 bg-background flex items-center justify-center z-10">
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
           </div>
         )}
@@ -368,7 +465,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
           <div className="flex items-center gap-1 text-xs text-muted-foreground truncate">
             <span className="truncate">{collectionName}</span>
             {collectionInfo?.isVerified && (
-              <BadgeCheck className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />
+              <img src={verifiedBadge} alt="" className="w-3.5 h-3.5 flex-shrink-0" />
             )}
           </div>
         )}
@@ -397,11 +494,12 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
                   <DialogTrigger asChild>
                     <Button
                       onClick={(e) => e.stopPropagation()}
-                      className="w-full h-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm rounded-none"
+                      className="w-full h-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs sm:text-sm rounded-none"
                       size="sm"
                     >
-                      <DollarSign className="w-4 h-4 mr-1" />
-                      List for sale
+                      <DollarSign className="w-4 h-4 sm:mr-1 shrink-0" />
+                      <span className="hidden sm:inline">List for sale</span>
+                      <span className="sm:hidden">List</span>
                     </Button>
                   </DialogTrigger>
                   <DialogContent onClick={(e) => e.stopPropagation()}>

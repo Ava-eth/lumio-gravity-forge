@@ -38,7 +38,23 @@ export default function Creators() {
       {/* Creators List */}
       <div className="container mx-auto px-4 py-12 flex-1">
         {isLoading ? (
-          <ShimmerGrid count={6} variant="creator" columns={1} />
+          <div className="max-w-4xl mx-auto">
+            <div className="border border-border rounded-lg overflow-hidden">
+              {[...Array(6)].map((_, i) => (
+                <div key={i} className="flex items-center gap-4 p-3 pr-4 border-b border-border/50 last:border-b-0 animate-pulse">
+                  <div className="w-12 h-12 rounded-full bg-muted" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-4 w-32 bg-muted rounded" />
+                    <div className="h-3 w-48 bg-muted rounded" />
+                  </div>
+                  <div className="flex flex-col items-end gap-1">
+                    <div className="h-3 w-16 bg-muted rounded" />
+                    <div className="h-4 w-8 bg-muted rounded" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         ) : creators.length === 0 ? (
           <div className="text-center py-12">
             <p className="text-muted-foreground">No verified creators found.</p>
@@ -55,7 +71,7 @@ export default function Creators() {
                 Creator Guide - Learn How to Deploy Collections
               </Button>
             </div>
-            <ul className="space-y-3">
+            <ul className="border border-border rounded-lg overflow-hidden">
               {paginatedCreators.map((c) => (
                 <CreatorListItem key={c.id} creator={c} />
               ))}

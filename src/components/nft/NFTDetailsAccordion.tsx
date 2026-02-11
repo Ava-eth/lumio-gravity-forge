@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, Sparkles, DollarSign, Info, Grid3X3, Hash } from "lucide-react";
+import { ChevronDown, Layers, DollarSign, Info, Grid3X3, Hash } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatGAmount } from "@/hooks/useGTokenPrice";
 import gravityLogo from "@/assets/gravity-logo.png";
@@ -65,12 +65,12 @@ export function NFTDetailsAccordion({
   totalSupply,
 }: NFTDetailsAccordionProps) {
   return (
-    <div className="border border-border rounded-lg overflow-hidden bg-card">
+    <div className="border border-border rounded-lg overflow-hidden bg-transparent">
       {/* Traits Section */}
       {traits.length > 0 && (
         <AccordionItem
           title={`Traits`}
-          icon={<Sparkles className="w-5 h-5 text-muted-foreground" />}
+          icon={<Layers className="w-5 h-5 text-muted-foreground" />}
           defaultOpen={true}
         >
           <div className="space-y-3">

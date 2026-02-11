@@ -25,7 +25,7 @@ export default function Games() {
   const filteredGames = selectedGenre === "all" ? demoGames : demoGames.filter((game) => game.genre === selectedGenre);
 
   return (
-    <div className="min-h-screen bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
+    <div className="min-h-screen bg-background">
       <Navbar />
 
       {/* Hero Section */}

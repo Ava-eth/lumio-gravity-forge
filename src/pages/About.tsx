@@ -435,14 +435,14 @@ const About = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="w-8 h-8 animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
+    <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
 
       {/* Dynamic Banner */}

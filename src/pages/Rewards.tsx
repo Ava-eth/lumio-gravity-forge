@@ -151,9 +151,7 @@ export default function Rewards() {
       section: slug
     });
   };
-  return <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{
-    backgroundAttachment: 'fixed'
-  }}>
+  return <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
       
       {/* LP Balance Banner - Top Right */}

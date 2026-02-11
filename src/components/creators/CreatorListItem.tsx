@@ -100,11 +100,11 @@ export default function CreatorListItem({ creator, onClick }: Props) {
   };
 
   return (
-    <li>
+    <li className="border-b border-border/50 last:border-b-0">
       <button
         onClick={handleActivate}
         onPointerDown={handlePointerDown}
-        className="group relative w-full text-left flex items-center gap-4 p-3 pr-4 rounded-lg hover:shadow-md transition-shadow bg-card/60 border border-border"
+        className="group relative w-full text-left flex items-center gap-4 p-3 pr-4 hover:bg-muted/50 transition-colors"
         aria-label={`Open profile for ${creator.display_name}`}
         type="button"
       >

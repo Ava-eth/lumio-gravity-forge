@@ -117,10 +117,7 @@ export default function Marketplace() {
   };
 
   return (
-    <div
-      className="min-h-screen flex flex-col bg-background bg-gradient-hero"
-      style={{ backgroundAttachment: 'fixed' }}
-    >
+    <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
       
       <main className="flex-1 container mx-auto px-4 py-12">

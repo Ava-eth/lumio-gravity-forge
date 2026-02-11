@@ -7,7 +7,6 @@ import {
   Rocket, 
   Package, 
   RefreshCw, 
-  Settings, 
   ExternalLink,
   Image as ImageIcon,
   ChevronRight
@@ -188,7 +187,7 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
   // Loading state
   if (isLoading) {
     return (
-      <Card>
+      <Card className="bg-transparent border border-border">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Package className="w-5 h-5" />
@@ -236,24 +235,24 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
       {/* Stats Summary */}
       {totalContracts > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Card>
+          <Card className="bg-transparent border border-border">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">Total Contracts</p>
-                  <p className="text-2xl font-bold text-primary">{totalContracts}</p>
+                  <p className="text-2xl font-bold text-white">{totalContracts}</p>
                 </div>
                 <Package className="w-8 h-8 text-muted-foreground" />
               </div>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="bg-transparent border border-border">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">Total Minted</p>
-                  <p className="text-2xl font-bold text-primary">{totalMinted}</p>
+                  <p className="text-2xl font-bold text-white">{totalMinted}</p>
                 </div>
                 <Rocket className="w-8 h-8 text-muted-foreground" />
               </div>
@@ -264,7 +263,7 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
 
       {/* Empty State */}
       {contracts.length === 0 ? (
-        <Card>
+        <Card className="bg-transparent border border-border">
           <CardContent className="p-8 text-center">
             <div className="flex flex-col items-center gap-4">
               <div className="p-4 rounded-full bg-muted">
@@ -284,80 +283,99 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
           </CardContent>
         </Card>
       ) : (
-        /* Collections List */
-        <div className="space-y-3">
-          {contracts.map((contract) => (
-            <Card 
-              key={contract.contract_address} 
-              className="hover:border-primary/50 transition-colors cursor-pointer group"
-              onClick={() => setSelectedContract(contract)}
-            >
-              <CardContent className="p-4">
-                <div className="flex items-center gap-4">
-                  {/* Collection Image */}
+        /* Collections List - Grid/Table Format */
+        <div className="border border-border rounded-lg overflow-hidden">
+          {/* Table Header */}
+          <div className="overflow-x-auto">
+            <div className="flex items-center p-3 gap-4 border-b border-border bg-transparent min-w-max">
+              <div className="flex-[2.5] min-w-[180px]">
+                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Collection</span>
+              </div>
+              <div className="flex-1 min-w-[80px]">
+                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Symbol</span>
+              </div>
+              <div className="flex-[1.5] min-w-[100px]">
+                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Minted</span>
+              </div>
+              <div className="flex-1 min-w-[70px]">
+                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Price</span>
+              </div>
+              <div className="flex-[1.5] min-w-[120px]">
+                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Status</span>
+              </div>
+              <div className="flex-1 min-w-[100px] text-right">
+                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Actions</span>
+              </div>
+            </div>
+            
+            {/* Table Rows */}
+            {contracts.map((contract) => (
+              <div 
+                key={contract.contract_address} 
+                className="flex items-center p-3 gap-4 border-b border-border/50 hover:bg-muted/30 transition-all cursor-pointer group min-w-max"
+                onClick={() => setSelectedContract(contract)}
+              >
+                {/* Collection Name + Image */}
+                <div className="flex items-center gap-3 flex-[2.5] min-w-[180px]">
                   {contract.display_image ? (
                     <img 
                       src={contract.display_image} 
                       alt={contract.contract_name}
-                      className="w-16 h-16 rounded-lg object-cover flex-shrink-0"
+                      className="w-10 h-10 rounded-md object-cover flex-shrink-0"
                     />
                   ) : (
-                    <div className="w-16 h-16 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
-                      <ImageIcon className="w-6 h-6 text-muted-foreground" />
+                    <div className="w-10 h-10 rounded-md bg-muted flex items-center justify-center flex-shrink-0">
+                      <ImageIcon className="w-4 h-4 text-muted-foreground" />
                     </div>
                   )}
-                  
-                  {/* Collection Info */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-semibold truncate">{contract.contract_name}</h3>
-                      <Badge variant="secondary" className="flex-shrink-0">{contract.contract_symbol}</Badge>
-                      {contract.is_verified && (
-                        <Badge variant="default" className="flex-shrink-0">Verified</Badge>
-                      )}
-                      {contract.is_public && (
-                        <Badge variant="outline" className="flex-shrink-0">Public</Badge>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                      <span>Minted: {contract.total_minted} / {contract.max_supply}</span>
-                      <span>•</span>
-                      <span>Price: {contract.mint_price}G</span>
-                    </div>
-                    <code className="text-xs text-muted-foreground/70 mt-1 block truncate">
-                      {contract.contract_address}
-                    </code>
-                  </div>
-                  
-                  {/* Actions */}
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        window.open(`https://explorer.gravity.xyz/address/${contract.contract_address}`, '_blank');
-                      }}
-                    >
-                      <ExternalLink className="w-4 h-4" />
-                    </Button>
-                    <Button 
-                      variant="default" 
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedContract(contract);
-                      }}
-                    >
-                      <Settings className="w-4 h-4 mr-2" />
-                      Configure
-                    </Button>
-                    <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
-                  </div>
+                  <span className="font-medium text-sm truncate">{contract.contract_name}</span>
                 </div>
-              </CardContent>
-            </Card>
-          ))}
+                
+                {/* Symbol */}
+                <div className="flex-1 min-w-[80px]">
+                  <Badge variant="secondary" className="text-xs">{contract.contract_symbol}</Badge>
+                </div>
+                
+                {/* Minted */}
+                <div className="flex-[1.5] min-w-[100px]">
+                  <span className="text-sm text-muted-foreground">{contract.total_minted} / {contract.max_supply}</span>
+                </div>
+                
+                {/* Price */}
+                <div className="flex-1 min-w-[70px]">
+                  <span className="text-sm font-medium text-white">{contract.mint_price}G</span>
+                </div>
+                
+                {/* Status */}
+                <div className="flex-[1.5] min-w-[120px] flex items-center gap-1">
+                  {contract.is_verified && (
+                    <Badge variant="default" className="text-xs">Verified</Badge>
+                  )}
+                  {contract.is_public && (
+                    <Badge variant="outline" className="text-xs">Public</Badge>
+                  )}
+                  {!contract.is_verified && !contract.is_public && (
+                    <span className="text-xs text-muted-foreground">—</span>
+                  )}
+                </div>
+                
+                {/* Actions */}
+                <div className="flex items-center gap-2 flex-1 min-w-[100px] justify-end">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      window.open(`https://explorer.gravity.xyz/address/${contract.contract_address}`, '_blank');
+                    }}
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                  </Button>
+                  <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

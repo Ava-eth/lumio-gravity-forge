@@ -783,12 +783,12 @@ export default function NFTProfile() {
               </div>
 
               {/* NFT Image */}
-              <div className="rounded-xl overflow-hidden bg-card border border-border">
+              <div className="rounded-xl overflow-hidden bg-transparent border border-border">
                 <div className="relative aspect-square">
                   <img
                     src={metadata.image}
                     alt={metadata.name}
-                    className="w-full h-full object-contain bg-muted/30"
+                    className="w-full h-full object-contain"
                     onError={(e) => {
                       (e.target as HTMLImageElement).src = "/placeholder.svg";
                     }}
@@ -1272,7 +1272,7 @@ export default function NFTProfile() {
           {bestOffer && (
             <div className="space-y-4 py-4">
               {/* Price Display - Handle both Lumio and Open Market offer formats */}
-              <div className="p-4 bg-lumio-primary/10 rounded-lg border border-lumio-primary/20">
+              <div className="p-4 bg-transparent rounded-lg border border-border">
                 <div className="text-sm text-muted-foreground mb-1">You will receive</div>
                 <div className="flex items-baseline gap-2">
                   <span className="text-3xl font-bold text-lumio-primary">
@@ -1296,7 +1296,7 @@ export default function NFTProfile() {
               </div>
 
               {/* NFT Preview */}
-              <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
+              <div className="flex items-center gap-3 p-3 bg-transparent rounded-lg border border-border">
                 {metadata?.image && (
                   <img 
                     src={metadata.image} 

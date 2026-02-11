@@ -85,7 +85,7 @@ export function HeroCarousel({ collections, isLoading }: HeroCarouselProps) {
 
   if (isLoading) {
     return (
-      <div className="relative w-full h-[260px] md:h-[320px] lg:h-[400px] bg-card/50 rounded-2xl animate-pulse" />
+      <div className="relative w-full h-[260px] md:h-[320px] lg:h-[400px] border border-border/50 rounded-2xl animate-pulse" />
     );
   }
 

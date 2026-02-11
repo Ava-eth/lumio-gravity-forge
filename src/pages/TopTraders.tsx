@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Trophy, TrendingUp, Users, Coins, ShoppingCart, Gavel, Layers, Crown, Medal, Award, User, ChevronRight, Gift, Sparkles, ArrowRight, Diamond } from 'lucide-react';
+import { Trophy, TrendingUp, Users, Coins, ShoppingCart, Gavel, Layers, Crown, Medal, Award, User, ChevronRight, Gift, ArrowRight, Diamond } from 'lucide-react';
 import { Navbar } from '@/components/layout/navbar';
 import { Footer } from '@/components/layout/footer';
 import { useMarketplaceStats, useMarketplaceLeaderboard, LeaderboardMetric, LeaderboardUser } from '@/hooks/useMarketplaceAPI';
@@ -13,6 +13,8 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { formatGAmount } from '@/hooks/useGTokenPrice';
+import { supabase } from '@/integrations/supabase/client';
+import { useQuery } from '@tanstack/react-query';
 const truncateAddress = (address: string) => `${address.slice(0, 6)}...${address.slice(-4)}`;
 const formatNumber = (num: number) => new Intl.NumberFormat('en-US').format(num);
 const metricConfig: Record<LeaderboardMetric, {
@@ -133,7 +135,7 @@ function MyStatsCard({ metric, leaderboardData }: { metric: LeaderboardMetric; l
   
   if (!address) {
     return (
-      <Card className="mb-6 bg-card/50 backdrop-blur border-border/50">
+      <Card className="mb-6 bg-transparent border-border">
         <CardContent className="py-6">
           <div className="text-center text-muted-foreground">
             <p>Connect your wallet to see your ranking</p>
@@ -145,7 +147,7 @@ function MyStatsCard({ metric, leaderboardData }: { metric: LeaderboardMetric; l
   
   if (!myData) {
     return (
-      <Card className="mb-6 bg-card/50 backdrop-blur border-border/50">
+      <Card className="mb-6 bg-transparent border-border">
         <CardContent className="py-4 sm:py-6">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
             <Avatar className="h-12 w-12 sm:h-14 sm:w-14 border-2 border-border">
@@ -188,8 +190,8 @@ function MyStatsCard({ metric, leaderboardData }: { metric: LeaderboardMetric; l
   
   return (
     <Card 
-      className={`mb-6 backdrop-blur border-border/50 cursor-pointer transition-all hover:scale-[1.01] ${
-        myData.lp_data?.level ? `${lpStyle.bg} ${lpStyle.border} ${lpStyle.glow}` : 'bg-card/50'
+      className={`mb-6 border-border cursor-pointer transition-all hover:scale-[1.01] ${
+        myData.lp_data?.level ? `${lpStyle.bg} ${lpStyle.border} ${lpStyle.glow}` : 'bg-transparent'
       }`}
       onClick={() => navigate(`/profile/${address}`)}
     >
@@ -235,9 +237,22 @@ function StatsOverview() {
     data: stats,
     isLoading
   } = useMarketplaceStats();
+  
+  // Fetch actual user count from database (not API)
+  const { data: activeUsersCount } = useQuery({
+    queryKey: ['active-users-count'],
+    queryFn: async () => {
+      const { count } = await supabase
+        .from('users')
+        .select('*', { count: 'exact', head: true });
+      return count || 0;
+    },
+    staleTime: 60000, // 1 minute
+  });
+  
   if (isLoading) {
     return <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-        {[...Array(4)].map((_, i) => <Card key={i} className="bg-card/50 backdrop-blur border-border/50">
+        {[...Array(4)].map((_, i) => <Card key={i} className="bg-transparent border-border">
             <CardContent className="p-6">
               <Skeleton className="h-8 w-24 mb-2" />
               <Skeleton className="h-4 w-16" />
@@ -258,7 +273,7 @@ function StatsOverview() {
     icon: <ShoppingCart className="h-5 w-5" />
   }, {
     label: 'Active Users',
-    value: formatNumber(stats.total_users),
+    value: formatNumber(activeUsersCount ?? stats.total_users),
     icon: <Users className="h-5 w-5" />
   }, {
     label: 'Collections',
@@ -266,7 +281,7 @@ function StatsOverview() {
     icon: <Layers className="h-5 w-5" />
   }];
   return <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-      {statCards.map((stat, i) => <Card key={i} className={`bg-card/50 backdrop-blur border-border/50 transition-all hover:scale-105 ${stat.highlight ? 'bg-gradient-to-br from-primary/20 to-primary/5 border-primary/30' : ''}`}>
+      {statCards.map((stat, i) => <Card key={i} className={`bg-transparent border-border transition-all hover:scale-105 ${stat.highlight ? 'border-primary/30' : ''}`}>
           <CardContent className="p-6">
             <div className="flex items-center gap-2 mb-2">
               {stat.icon}
@@ -348,7 +363,7 @@ function LeaderboardTable({
     }
     return formatNumber(user.metric_value);
   };
-  return <div className="rounded-lg border border-border/50 overflow-hidden">
+  return <div className="rounded-lg border border-border overflow-hidden">
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/30 hover:bg-muted/30">
@@ -405,7 +420,7 @@ function LeaderboardTable({
       </Table>
       
       {/* Pagination */}
-      {totalPages > 1 && <div className="flex items-center justify-between px-4 py-3 border-t border-border/50 bg-muted/20">
+      {totalPages > 1 && <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-transparent">
           <span className="text-sm text-muted-foreground">
             Showing {startIndex + 1}-{Math.min(endIndex, totalUsers)} of {totalUsers} users
           </span>
@@ -428,7 +443,7 @@ export default function TopTraders() {
   const { data: leaderboardData } = useMarketplaceLeaderboard(selectedMetric, 10000); // Get all users
   const { user } = useWallet();
   
-  return <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
+  return <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
       <div className="container mx-auto px-4 py-8 max-w-6xl">
         {/* My Stats Card */}
@@ -474,7 +489,7 @@ export default function TopTraders() {
         <StatsOverview />
 
         {/* Leaderboard Section */}
-        <Card className="bg-card/50 backdrop-blur border-border/50">
+        <Card className="bg-transparent border-border">
           <CardHeader className="pb-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <CardTitle className="flex items-center gap-2">

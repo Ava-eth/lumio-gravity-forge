@@ -49,7 +49,7 @@ All colors MUST be HSL.
 @layer base {
   :root {
     /* Ultra Dark Theme with Orange Accent */
-    --background: 210 14% 3%; /* #060708 - near black */
+    --background: 20 12% 4%; /* very dark warm brown - nearly black with orange undertone */
     --foreground: 0 0% 98%;
 
     --card: 20 15% 8%;
@@ -83,12 +83,12 @@ All colors MUST be HSL.
     --lumio-primary: 30 90% 50%;
     --lumio-secondary: 25 70% 35%;
     --lumio-accent: 35 95% 55%;
-    --lumio-surface: 210 14% 3%;
+    --lumio-surface: 20 12% 4%;
     --lumio-surface-hover: 20 15% 8%;
 
     /* Orange-Dark Gradients */
     --gradient-primary: linear-gradient(135deg, hsl(30 90% 50%), hsl(25 80% 35%));
-    --gradient-card: linear-gradient(145deg, hsl(25 30% 12%) 0%, hsl(210 14% 3%) 100%);
+    --gradient-card: linear-gradient(145deg, hsl(25 30% 12%) 0%, hsl(20 12% 4%) 100%);
     --gradient-orange-dark: radial-gradient(ellipse at top, hsl(30 85% 45% / 0.4) 0%, hsl(25 60% 25% / 0.2) 40%, transparent 70%);
     --gradient-hero: radial-gradient(ellipse at 30% 20%, hsl(30 90% 50% / 0.3) 0%, hsl(25 70% 35% / 0.15) 30%, transparent 60%), 
                      radial-gradient(ellipse at 80% 80%, hsl(35 80% 40% / 0.2) 0%, transparent 50%);
@@ -99,7 +99,7 @@ All colors MUST be HSL.
     --shadow-elevated: 0 15px 40px -15px hsl(0 0% 0% / 0.8);
 
     /* Sidebar */
-    --sidebar-background: 210 14% 3%;
+    --sidebar-background: 20 12% 4%;
     --sidebar-foreground: 0 0% 98%;
     --sidebar-primary: 30 90% 50%;
     --sidebar-primary-foreground: 0 0% 100%;
@@ -110,7 +110,7 @@ All colors MUST be HSL.
   }
 
   .dark {
-    --background: 210 14% 3%;
+    --background: 20 12% 4%;
     --foreground: 0 0% 100%;
 
     --card: 20 15% 8%;
@@ -136,7 +136,7 @@ All colors MUST be HSL.
     --ring: 30 90% 50%;
 
     /* Sidebar */
-    --sidebar-background: 210 14% 3%;
+    --sidebar-background: 20 12% 4%;
     --sidebar-foreground: 0 0% 100%;
     --sidebar-primary: 30 90% 50%;
     --sidebar-primary-foreground: 0 0% 100%;

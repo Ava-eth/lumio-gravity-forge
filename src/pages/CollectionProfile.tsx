@@ -677,7 +677,7 @@ const CollectionProfile = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
+      <div className="min-h-screen flex flex-col bg-background">
         <Navbar />
         <main className="flex-1">
           <Skeleton className="h-48 w-full" />
@@ -699,7 +699,7 @@ const CollectionProfile = () => {
 
   if (!collection) {
     return (
-      <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
+      <div className="min-h-screen flex flex-col bg-background">
         <Navbar />
         <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1">
           <div className="text-center py-12">
@@ -719,7 +719,7 @@ const CollectionProfile = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-background bg-gradient-hero" style={{ backgroundAttachment: 'fixed' }}>
+    <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
 
       <main className={cn(
@@ -1094,12 +1094,79 @@ const CollectionProfile = () => {
                     </div>
                   ) : (
                 <>
-                  <div className={viewMode === "grid" 
-                    ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2 sm:gap-3" 
-                    : "flex flex-col gap-2"
-                  }>
+                  {/* List View Container with Header */}
+                  {viewMode === "list" && (
+                    <div className="border border-border rounded-lg overflow-hidden">
+                      {/* Scrollable container for mobile */}
+                      <div className="overflow-x-auto">
+                        {/* Table Header */}
+                        <div className="flex items-center p-3 gap-4 border-b border-border bg-muted/30 min-w-max">
+                          <div className="w-[200px] flex-shrink-0">
+                            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Item</span>
+                          </div>
+                          <div className="w-[80px] flex-shrink-0 text-center">
+                            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Rarity</span>
+                          </div>
+                          <div className="w-[120px] flex-shrink-0">
+                            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Price</span>
+                          </div>
+                          <div className="w-[100px] flex-shrink-0">
+                            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Top Offer</span>
+                          </div>
+                          <div className="w-[100px] flex-shrink-0">
+                            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Last Sale</span>
+                          </div>
+                          <div className="w-[120px] flex-shrink-0">
+                            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Owner</span>
+                          </div>
+                          <div className="w-[80px] flex-shrink-0 text-right">
+                            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Listed</span>
+                          </div>
+                        </div>
+                        {/* Table Body */}
+                        <div className="[&>*:last-child>*]:border-b-0">
+                          {paginatedNFTs.map((nft) => (
+                            <NFTMarketplaceCard
+                              key={`${nft.collection_address}-${nft.token_id}`}
+                              listing={{
+                                collection: nft.collection_address,
+                                tokenId: BigInt(nft.token_id),
+                                seller: nft.externalListing?.seller_address || nft.seller || nft.owner_address,
+                                price: nft.listingPrice 
+                                  ? BigInt(Math.floor(parseFloat(nft.listingPrice) * 1e18))
+                                  : (nft.price || BigInt(0)),
+                                active: nft.hasActiveListing,
+                                isPrivate: nft.isPrivate || false,
+                                allowedBuyer: nft.allowedBuyer || "",
+                              }}
+                              collectionAddress={nft.collection_address}
+                              metadata={{
+                                name: nft.name || `NFT #${nft.token_id}`,
+                                description: nft.description || "",
+                                image: proxyImageUrl(nft.image_url || ""),
+                                attributes: Array.isArray(nft.attributes) ? nft.attributes : [],
+                              }}
+                              externalListing={nft.externalListing ? {
+                                ...nft.externalListing,
+                                price: String(nft.externalListing.price)
+                              } : undefined}
+                              variant="list"
+                              listData={{
+                                ownerAddress: nft.owner_address,
+                                listedAt: nft.externalListing?.created_at || nft.listed_at,
+                              }}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Grid View Container */}
+                  {viewMode === "grid" && (
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2 sm:gap-3">
                     {/* Instant Sell Card - First item in grid */}
-                    {viewMode === "grid" && filterMode !== "my" && (
+                    {filterMode !== "my" && (
                       <div className="relative">
                         <InstantSellCard
                           collectionAddress={collectionAddress!}
@@ -1143,11 +1210,13 @@ const CollectionProfile = () => {
                               ...nft.externalListing,
                               price: String(nft.externalListing.price)
                             } : undefined}
+                            variant="grid"
                           />
                         </div>
                       );
                     })}
                   </div>
+                  )}
 
                   {/* Load more trigger */}
                   <LoadMoreTrigger

@@ -31,9 +31,19 @@ interface NFTMarketplaceCardProps {
   };
   /** Skip fetching individual NFT stats for performance in grids (default: true) */
   disableStats?: boolean;
+  /** Display variant: grid (default) or list for compact horizontal layout */
+  variant?: "grid" | "list";
+  /** Additional data for list view */
+  listData?: {
+    ownerAddress?: string;
+    rarityRank?: number;
+    topOffer?: string;
+    lastSale?: string;
+    listedAt?: string;
+  };
 }
 
-export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage, metadata, externalListing, disableStats = true }: NFTMarketplaceCardProps) {
+export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage, metadata, externalListing, disableStats = true, variant = "grid", listData }: NFTMarketplaceCardProps) {
   const { buyNFT, delistNFT, isPending } = useMarketplace();
   const { isConnected, address } = useWallet();
   const navigate = useNavigate();
@@ -72,9 +82,137 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
     navigate(`/nft/${collectionAddress}/${listing.tokenId}`);
   };
 
+  // List variant - OpenSea-style table row
+  if (variant === "list") {
+    const truncateAddress = (addr?: string) => {
+      if (!addr) return '—';
+      return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
+    };
+
+    const formatTimeAgo = (dateStr?: string) => {
+      if (!dateStr) return '—';
+      const date = new Date(dateStr);
+      const now = new Date();
+      const diffMs = now.getTime() - date.getTime();
+      const diffMins = Math.floor(diffMs / 60000);
+      const diffHours = Math.floor(diffMs / 3600000);
+      const diffDays = Math.floor(diffMs / 86400000);
+      
+      if (diffMins < 60) return `${diffMins}m ago`;
+      if (diffHours < 24) return `${diffHours}h ago`;
+      if (diffDays < 30) return `${diffDays}d ago`;
+      return date.toLocaleDateString();
+    };
+
+    return (
+      <div
+        className="group border-b border-border/50 hover:bg-muted/30 transition-all duration-200 cursor-pointer"
+        onClick={handleCardClick}
+      >
+        <div className="flex items-center p-3 gap-4 min-w-max">
+          {/* Item: Thumbnail + Name (fixed width) */}
+          <div className="flex items-center gap-3 w-[200px] flex-shrink-0">
+            <div className="relative w-12 h-12 flex-shrink-0 rounded-md overflow-hidden">
+              {optimizedImage ? (
+                <img
+                  src={imageError ? '/placeholder.svg' : optimizedImage}
+                  alt={displayTitle}
+                  className="w-full h-full object-cover"
+                  loading="lazy"
+                  decoding="async"
+                  onLoad={() => setImageLoading(false)}
+                  onError={(e) => {
+                    const target = e.target as HTMLImageElement;
+                    if (target.src !== '/placeholder.svg') {
+                      setImageLoading(false);
+                      setImageError(true);
+                    }
+                  }}
+                />
+              ) : (
+                <div className="w-full h-full bg-muted/50 flex items-center justify-center">
+                  <div className="text-xs font-bold text-muted-foreground/60">NFT</div>
+                </div>
+              )}
+              {imageLoading && optimizedImage && !imageError && (
+                <div className="absolute inset-0 bg-background flex items-center justify-center">
+                  <Loader2 className="w-3 h-3 text-primary animate-spin" />
+                </div>
+              )}
+            </div>
+            <span className="font-medium text-sm text-foreground truncate">{displayTitle}</span>
+          </div>
+
+          {/* Rarity (show rank or dash) */}
+          <div className="w-[80px] flex-shrink-0 text-center">
+            {listData?.rarityRank ? (
+              <span className={`text-sm font-medium ${
+                listData.rarityRank <= 10 ? 'text-yellow-400' :
+                listData.rarityRank <= 100 ? 'text-purple-400' :
+                listData.rarityRank <= 500 ? 'text-blue-400' :
+                'text-muted-foreground'
+              }`}>
+                #{listData.rarityRank.toLocaleString()}
+              </span>
+            ) : (
+              <span className="text-sm text-muted-foreground">—</span>
+            )}
+          </div>
+
+          {/* Price */}
+          <div className="w-[120px] flex-shrink-0">
+            {listing.active ? (
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono font-semibold text-sm text-foreground">
+                  {formatGAmount(price, { showG: false })}
+                </span>
+                <span className="text-xs text-muted-foreground px-1.5 py-0.5 bg-muted/50 rounded">G</span>
+              </div>
+            ) : (
+              <span className="text-sm text-muted-foreground">—</span>
+            )}
+          </div>
+
+          {/* Top Offer */}
+          <div className="w-[100px] flex-shrink-0">
+            {listData?.topOffer ? (
+              <span className="text-sm text-muted-foreground">{listData.topOffer} G</span>
+            ) : (
+              <span className="text-sm text-muted-foreground">—</span>
+            )}
+          </div>
+
+          {/* Last Sale */}
+          <div className="w-[100px] flex-shrink-0">
+            {listData?.lastSale ? (
+              <span className="text-sm text-muted-foreground">{listData.lastSale} G</span>
+            ) : (
+              <span className="text-sm text-muted-foreground">—</span>
+            )}
+          </div>
+
+          {/* Owner */}
+          <div className="w-[120px] flex-shrink-0">
+            <span className="text-sm text-muted-foreground font-mono">
+              {truncateAddress(listData?.ownerAddress || listing.seller)}
+            </span>
+          </div>
+
+          {/* Listed */}
+          <div className="w-[80px] flex-shrink-0 text-right">
+            <span className="text-sm text-muted-foreground">
+              {formatTimeAgo(listData?.listedAt)}
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Grid variant - default
   return (
     <Card
-      className="group overflow-hidden border-border bg-card hover:border-primary/50 transition-all duration-200 cursor-pointer"
+      className="group overflow-hidden border-border bg-transparent hover:border-border/80 transition-all duration-200 cursor-pointer"
       onClick={handleCardClick}
     >
       {/* Image Container */}
@@ -103,7 +241,7 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
 
         {/* Loading spinner overlay */}
         {imageLoading && optimizedImage && !imageError && (
-          <div className="absolute inset-0 bg-card flex items-center justify-center z-10">
+          <div className="absolute inset-0 bg-background flex items-center justify-center z-10">
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
           </div>
         )}

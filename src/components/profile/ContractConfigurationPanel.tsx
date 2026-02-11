@@ -727,50 +727,70 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
       </div>
 
       {/* Collection Header Card */}
-      <Card>
+      <Card className="bg-transparent border border-border">
         <CardContent className="pt-6">
-          <div className="flex items-start gap-4">
-            {contract.display_image ? (
-              <img 
-                src={contract.display_image} 
-                alt={contract.contract_name}
-                className="w-20 h-20 rounded-lg object-cover"
-              />
-            ) : (
-              <div className="w-20 h-20 rounded-lg bg-muted flex items-center justify-center">
-                <ImageIcon className="w-8 h-8 text-muted-foreground" />
+          <div className="flex flex-col gap-4">
+            <div className="flex items-start gap-4">
+              {contract.display_image ? (
+                <img 
+                  src={contract.display_image} 
+                  alt={contract.contract_name}
+                  className="w-20 h-20 rounded-lg object-cover"
+                />
+              ) : (
+                <div className="w-20 h-20 rounded-lg bg-muted flex items-center justify-center">
+                  <ImageIcon className="w-8 h-8 text-muted-foreground" />
+                </div>
+              )}
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-1">
+                  <h2 className="text-xl font-bold">{contract.contract_name}</h2>
+                  <Badge variant="secondary">{contract.contract_symbol}</Badge>
+                  {contract.is_verified && (
+                    <Badge variant="default">Verified</Badge>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <code className="text-xs">{contract.contract_address.slice(0, 10)}...{contract.contract_address.slice(-8)}</code>
+                  <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={copyAddress}>
+                    <Copy className="w-3 h-3" />
+                  </Button>
+                  <a
+                    href={`https://explorer.gravity.xyz/address/${contract.contract_address}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
               </div>
-            )}
-            <div className="flex-1">
-              <div className="flex items-center gap-2 mb-1">
-                <h2 className="text-xl font-bold">{contract.contract_name}</h2>
-                <Badge variant="secondary">{contract.contract_symbol}</Badge>
-                {contract.is_verified && (
-                  <Badge variant="default">Verified</Badge>
-                )}
-              </div>
-              <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                <code className="text-xs">{contract.contract_address.slice(0, 10)}...{contract.contract_address.slice(-8)}</code>
-                <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={copyAddress}>
-                  <Copy className="w-3 h-3" />
-                </Button>
-                <a
-                  href={`https://explorer.gravity.xyz/address/${contract.contract_address}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline"
-                >
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
-              <div className="flex items-center gap-4 text-sm">
-                <span>Minted: <strong>{actualMintedCount}</strong> / {contract.max_supply}</span>
-                <span>Price: <strong>{contract.mint_price}G</strong></span>
+              <Button onClick={() => navigate(`/live/${contract.contract_address}`)}>
+                View Mint Page
+              </Button>
+            </div>
+            
+            {/* Stats Grid */}
+            <div className="border border-border rounded-lg overflow-hidden">
+              <div className="grid grid-cols-2 md:grid-cols-4">
+                <div className="p-4 text-center border-r border-b md:border-b-0 border-border">
+                  <p className="text-2xl font-bold text-white">{actualMintedCount}</p>
+                  <p className="text-sm text-muted-foreground">Minted</p>
+                </div>
+                <div className="p-4 text-center border-b md:border-b-0 md:border-r border-border">
+                  <p className="text-2xl font-bold text-white">{contract.max_supply}</p>
+                  <p className="text-sm text-muted-foreground">Max Supply</p>
+                </div>
+                <div className="p-4 text-center border-r border-border">
+                  <p className="text-2xl font-bold text-white">{contract.mint_price}G</p>
+                  <p className="text-sm text-muted-foreground">Mint Price</p>
+                </div>
+                <div className="p-4 text-center">
+                  <p className="text-2xl font-bold text-white">{mintingProgress.toFixed(0)}%</p>
+                  <p className="text-sm text-muted-foreground">Progress</p>
+                </div>
               </div>
             </div>
-            <Button onClick={() => navigate(`/live/${contract.contract_address}`)}>
-              View Mint Page
-            </Button>
           </div>
         </CardContent>
       </Card>
@@ -1552,7 +1572,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
 
         {/* Creator Earnings Tab */}
         <TabsContent value="earnings" className="mt-6">
-          <Card>
+          <Card className="bg-transparent border border-border">
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Wallet className="w-5 h-5" />
@@ -1627,7 +1647,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
 
         {/* Overview Tab */}
         <TabsContent value="overview" className="mt-6">
-          <Card>
+          <Card className="bg-transparent border border-border">
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Eye className="w-5 h-5" />
@@ -1654,22 +1674,24 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                 </div>
                 
                 {/* Preview Stats */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="bg-muted/50 p-4 rounded-lg text-center">
-                    <p className="text-2xl font-bold">{actualMintedCount}</p>
-                    <p className="text-sm text-muted-foreground">Minted</p>
-                  </div>
-                  <div className="bg-muted/50 p-4 rounded-lg text-center">
-                    <p className="text-2xl font-bold">{contract.max_supply}</p>
-                    <p className="text-sm text-muted-foreground">Total Supply</p>
-                  </div>
-                  <div className="bg-muted/50 p-4 rounded-lg text-center">
-                    <p className="text-2xl font-bold">{contract.mint_price}G</p>
-                    <p className="text-sm text-muted-foreground">Mint Price</p>
-                  </div>
-                  <div className="bg-muted/50 p-4 rounded-lg text-center">
-                    <p className="text-2xl font-bold">{mintingProgress.toFixed(0)}%</p>
-                    <p className="text-sm text-muted-foreground">Progress</p>
+                <div className="border border-border rounded-lg overflow-hidden">
+                  <div className="grid grid-cols-2 md:grid-cols-4">
+                    <div className="p-4 text-center border-r border-b md:border-b-0 border-border">
+                      <p className="text-2xl font-bold text-white">{actualMintedCount}</p>
+                      <p className="text-sm text-muted-foreground">Minted</p>
+                    </div>
+                    <div className="p-4 text-center border-b md:border-b-0 md:border-r border-border">
+                      <p className="text-2xl font-bold text-white">{contract.max_supply}</p>
+                      <p className="text-sm text-muted-foreground">Total Supply</p>
+                    </div>
+                    <div className="p-4 text-center border-r border-border">
+                      <p className="text-2xl font-bold text-white">{contract.mint_price}G</p>
+                      <p className="text-sm text-muted-foreground">Mint Price</p>
+                    </div>
+                    <div className="p-4 text-center">
+                      <p className="text-2xl font-bold text-white">{mintingProgress.toFixed(0)}%</p>
+                      <p className="text-sm text-muted-foreground">Progress</p>
+                    </div>
                   </div>
                 </div>
 
