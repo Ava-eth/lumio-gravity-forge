@@ -6,6 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { UserContract } from "@/hooks/useUserContracts";
@@ -32,6 +33,9 @@ import {
   Tag,
   Zap,
   Info,
+  Twitter,
+  MessageCircle,
+  Link,
 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -91,6 +95,15 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
   // Category state
   const [category, setCategory] = useState<string>((contract as any).category || '');
   const [isSavingCategory, setIsSavingCategory] = useState(false);
+  
+  // Social links state
+  const [socialLinks, setSocialLinks] = useState<{
+    twitter?: string;
+    discord?: string;
+    website?: string;
+    telegram?: string;
+  }>((contract as any).social_links || {});
+  const [isSavingSocialLinks, setIsSavingSocialLinks] = useState(false);
   
   // LP Minting state
   const [lpMintingEnabled, setLpMintingEnabled] = useState<boolean>((contract as any).lp_minting_enabled || false);
@@ -571,6 +584,39 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
     }
   };
 
+  const saveSocialLinks = async () => {
+    setIsSavingSocialLinks(true);
+    try {
+      // Clean up empty strings
+      const cleanedLinks = Object.fromEntries(
+        Object.entries(socialLinks).filter(([_, v]) => v && v.trim() !== '')
+      );
+      
+      const { error } = await supabase
+        .from('user_contracts')
+        .update({ social_links: cleanedLinks })
+        .eq('contract_address', contract.contract_address.toLowerCase());
+
+      if (error) throw error;
+
+      toast({
+        title: "Social Links Saved",
+        description: "Your collection's social links have been updated.",
+      });
+      
+      queryClient.invalidateQueries({ queryKey: ['user-contracts'] });
+      queryClient.invalidateQueries({ queryKey: ['collection-stats'] });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to save social links.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSavingSocialLinks(false);
+    }
+  };
+
   const saveLPConfig = async () => {
     const lpCostNum = parseInt(lpCost) || 0;
     
@@ -761,14 +807,20 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
         </TabsList>
 
         {/* Collection Details Tab */}
-        <TabsContent value="details" className="mt-6 space-y-6">
-          {/* Basic Details Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Basic Information</CardTitle>
-              <CardDescription>Update your collection's display name, symbol, and image</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+        <TabsContent value="details" className="mt-6">
+          <Accordion type="multiple" defaultValue={["basic-info"]} className="space-y-4">
+            {/* Basic Information Section */}
+            <AccordionItem value="basic-info" className="border rounded-lg px-4">
+              <AccordionTrigger className="hover:no-underline">
+                <div className="flex items-center gap-3">
+                  <Settings className="w-5 h-5 text-muted-foreground" />
+                  <div className="text-left">
+                    <p className="font-semibold">Basic Information</p>
+                    <p className="text-sm text-muted-foreground font-normal">Name, symbol, and display images</p>
+                  </div>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="space-y-4 pb-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="name">Collection Name</Label>
@@ -905,21 +957,27 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                 {(isSavingDetails || uploadingImage || uploadingBanner) && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                 Save Details
               </Button>
-            </CardContent>
-          </Card>
+              </AccordionContent>
+            </AccordionItem>
 
-          {/* Category Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Tag className="w-5 h-5" />
-                Collection Category
-              </CardTitle>
-              <CardDescription>
-                Select a category for your collection to help users discover it on the Collections page
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+            {/* Category & Social Links Section */}
+            <AccordionItem value="category-social" className="border rounded-lg px-4">
+              <AccordionTrigger className="hover:no-underline">
+                <div className="flex items-center gap-3">
+                  <Tag className="w-5 h-5 text-muted-foreground" />
+                  <div className="text-left">
+                    <p className="font-semibold">Category & Social Links</p>
+                    <p className="text-sm text-muted-foreground font-normal">Collection category and social media links</p>
+                  </div>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="space-y-6 pb-4">
+                {/* Category */}
+                <div className="space-y-3">
+                  <Label className="text-base font-medium">Collection Category</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Select a category to help users discover your collection
+                  </p>
               <div className="flex items-center gap-4">
                 <div className="flex-1">
                   <Select value={category} onValueChange={setCategory}>
@@ -951,22 +1009,94 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                   Your collection will appear in the "{category}" filter on the Collections page
                 </div>
               )}
-            </CardContent>
-          </Card>
+                </div>
 
-          {/* Mint Price Card - V2 Only (V3 uses per-phase pricing) */}
-          {!isV3 && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Coins className="w-5 h-5" />
-                  Mint Price
-                </CardTitle>
-                <CardDescription>
-                  Update the mint price for your collection (requires blockchain transaction)
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
+                {/* Social Links */}
+                <div className="border-t pt-4 space-y-4">
+                  <Label className="text-base font-medium">Social Links</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Add your project's social media links. Displayed on your collection profile.
+                  </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="twitter" className="flex items-center gap-2">
+                    <Twitter className="w-4 h-4" />
+                    X (Twitter)
+                  </Label>
+                  <Input
+                    id="twitter"
+                    value={socialLinks.twitter || ''}
+                    onChange={(e) => setSocialLinks({ ...socialLinks, twitter: e.target.value })}
+                    placeholder="https://x.com/yourproject"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="discord" className="flex items-center gap-2">
+                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+                    </svg>
+                    Discord
+                  </Label>
+                  <Input
+                    id="discord"
+                    value={socialLinks.discord || ''}
+                    onChange={(e) => setSocialLinks({ ...socialLinks, discord: e.target.value })}
+                    placeholder="https://discord.gg/yourserver"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="website" className="flex items-center gap-2">
+                    <Globe className="w-4 h-4" />
+                    Website
+                  </Label>
+                  <Input
+                    id="website"
+                    value={socialLinks.website || ''}
+                    onChange={(e) => setSocialLinks({ ...socialLinks, website: e.target.value })}
+                    placeholder="https://yourproject.com"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="telegram" className="flex items-center gap-2">
+                    <MessageCircle className="w-4 h-4" />
+                    Telegram
+                  </Label>
+                  <Input
+                    id="telegram"
+                    value={socialLinks.telegram || ''}
+                    onChange={(e) => setSocialLinks({ ...socialLinks, telegram: e.target.value })}
+                    placeholder="https://t.me/yourgroup"
+                  />
+                </div>
+              </div>
+              <Button 
+                onClick={saveSocialLinks} 
+                disabled={isSavingSocialLinks}
+                variant="outline"
+              >
+                {isSavingSocialLinks && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                Save Social Links
+              </Button>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            {/* Pricing & Payment Section - V2 Only */}
+            {!isV3 && (
+            <AccordionItem value="pricing" className="border rounded-lg px-4">
+              <AccordionTrigger className="hover:no-underline">
+                <div className="flex items-center gap-3">
+                  <Coins className="w-5 h-5 text-muted-foreground" />
+                  <div className="text-left">
+                    <p className="font-semibold">Pricing & Payment</p>
+                    <p className="text-sm text-muted-foreground font-normal">Mint price and LP minting settings</p>
+                  </div>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="space-y-6 pb-4">
+                {/* Mint Price */}
+                <div className="space-y-4">
+                  <Label className="text-base font-medium">Mint Price</Label>
                 <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
                   <div>
                     <Label className="text-sm text-muted-foreground">Current Mint Price</Label>
@@ -997,24 +1127,14 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                 <p className="text-xs text-muted-foreground">
                   This will require a transaction to be signed. The new price will apply to all future mints.
                 </p>
-              </CardContent>
-            </Card>
-          )}
+                </div>
 
-          {/* LP Minting Card - V2 Only (V3 doesn't support LP minting yet) */}
-          {!isV3 && (
-            <Card className={lpMintingEnabled ? "border-lumio-primary/50" : ""}>
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Zap className="w-5 h-5 text-lumio-primary" />
-                  LP Minting
-                  <Badge variant="secondary" className="text-xs">Beta</Badge>
-                </CardTitle>
-                <CardDescription>
-                  Enable minting with LP (Lumio Points) instead of G tokens
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
+                {/* LP Minting */}
+                <div className="border-t pt-4 space-y-4">
+                  <div className="flex items-center gap-2">
+                    <Label className="text-base font-medium">LP Minting</Label>
+                    <Badge variant="secondary" className="text-xs">Beta</Badge>
+                  </div>
                 <Alert className="bg-lumio-primary/5 border-lumio-primary/20">
                   <Info className="h-4 w-4 text-lumio-primary" />
                   <AlertDescription className="text-sm">
@@ -1069,22 +1189,25 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                 {(isSavingLPConfig || isContractLoading) && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                 {lpMintingEnabled ? "Enable LP Minting" : "Save LP Settings"}
               </Button>
-            </CardContent>
-          </Card>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
           )}
 
-          {/* Visibility & Minting Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Visibility & Minting</CardTitle>
-              <CardDescription>
-                {isV3 
-                  ? 'Control visibility and global minting settings. Phase-specific settings are in the Mint Phases tab.'
-                  : 'Control how your collection appears and who can mint'
-                }
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
+            {/* Minting Controls Section */}
+            <AccordionItem value="minting-controls" className="border rounded-lg px-4">
+              <AccordionTrigger className="hover:no-underline">
+                <div className="flex items-center gap-3">
+                  <Eye className="w-5 h-5 text-muted-foreground" />
+                  <div className="text-left">
+                    <p className="font-semibold">Visibility & Minting Controls</p>
+                    <p className="text-sm text-muted-foreground font-normal">
+                      {isV3 ? 'Global minting status and visibility' : 'Minting, whitelist, and visibility settings'}
+                    </p>
+                  </div>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="space-y-6 pb-4">
               {/* V3 Info Banner */}
               {isV3 && (
                 <Alert className="bg-purple-50 dark:bg-purple-950/30 border-purple-200 dark:border-purple-800">
@@ -1287,45 +1410,44 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                   </div>
                 </div>
               )}
-            </CardContent>
-          </Card>
+              </AccordionContent>
+            </AccordionItem>
 
-          {/* Whitelist Management Card - V2 Only (V3 uses PhaseWhitelistManager in Phases tab) */}
-          {!isV3 && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Users className="w-5 h-5" />
-                  Whitelist Management
-                </CardTitle>
-                <CardDescription>
-                  Add or remove addresses from your whitelist
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
+            {/* Whitelist Management Section - V2 Only */}
+            {!isV3 && (
+            <AccordionItem value="whitelist" className="border rounded-lg px-4">
+              <AccordionTrigger className="hover:no-underline">
+                <div className="flex items-center gap-3">
+                  <Users className="w-5 h-5 text-muted-foreground" />
+                  <div className="text-left">
+                    <p className="font-semibold">Whitelist Management</p>
+                    <p className="text-sm text-muted-foreground font-normal">Add or remove addresses from your whitelist</p>
+                  </div>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="pb-4">
                 <ContractWhitelistManager
                   contractAddress={contract.contract_address}
                   contractName={contract.contract_name}
                 />
-              </CardContent>
-          </Card>
+              </AccordionContent>
+            </AccordionItem>
           )}
 
-          {/* Mint Schedule Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Calendar className="w-5 h-5" />
-                Mint Schedule
-              </CardTitle>
-              <CardDescription>
-                {isV3 
-                  ? 'Display settings for your collection. Phase start/end times are set per-phase in the Mint Phases tab.'
-                  : 'Set when your collection mint starts and ends'
-                }
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+            {/* Mint Schedule Section */}
+            <AccordionItem value="schedule" className="border rounded-lg px-4">
+              <AccordionTrigger className="hover:no-underline">
+                <div className="flex items-center gap-3">
+                  <Calendar className="w-5 h-5 text-muted-foreground" />
+                  <div className="text-left">
+                    <p className="font-semibold">Mint Schedule</p>
+                    <p className="text-sm text-muted-foreground font-normal">
+                      {isV3 ? 'Display dates and featured status' : 'Start/end dates and featured status'}
+                    </p>
+                  </div>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="space-y-4 pb-4">
               {isV3 && (
                 <Alert className="bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800">
                   <Info className="h-4 w-4 text-blue-600" />
@@ -1373,16 +1495,21 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                 {isSavingSchedule && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                 Save Schedule
               </Button>
-            </CardContent>
-          </Card>
+              </AccordionContent>
+            </AccordionItem>
 
-          {/* Marketplace Verification Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Marketplace Verification</CardTitle>
-              <CardDescription>Enable marketplace listings for your collection</CardDescription>
-            </CardHeader>
-            <CardContent>
+            {/* Marketplace Verification Section */}
+            <AccordionItem value="verification" className="border rounded-lg px-4">
+              <AccordionTrigger className="hover:no-underline">
+                <div className="flex items-center gap-3">
+                  <CheckCircle className="w-5 h-5 text-muted-foreground" />
+                  <div className="text-left">
+                    <p className="font-semibold">Marketplace Verification</p>
+                    <p className="text-sm text-muted-foreground font-normal">Enable listings on the marketplace</p>
+                  </div>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="pb-4">
               <div className="flex items-center justify-between">
                 <div>
                   {isCollectionAllowed ? (
@@ -1417,8 +1544,9 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                   </Button>
                 )}
               </div>
-            </CardContent>
-          </Card>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
         </TabsContent>
 
         {/* Creator Earnings Tab */}

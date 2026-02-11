@@ -3081,6 +3081,7 @@ export type Database = {
           mint_start_date: string | null
           new_priority: number | null
           royalty_fee: number
+          social_links: { twitter?: string; discord?: string; website?: string; telegram?: string } | null
           spotlight_action: string | null
           spotlight_button_text: string | null
           spotlight_description: string | null
@@ -3127,6 +3128,7 @@ export type Database = {
           mint_start_date?: string | null
           new_priority?: number | null
           royalty_fee?: number
+          social_links?: { twitter?: string; discord?: string; website?: string; telegram?: string } | null
           spotlight_action?: string | null
           spotlight_button_text?: string | null
           spotlight_description?: string | null
@@ -3173,6 +3175,7 @@ export type Database = {
           mint_start_date?: string | null
           new_priority?: number | null
           royalty_fee?: number
+          social_links?: { twitter?: string; discord?: string; website?: string; telegram?: string } | null
           spotlight_action?: string | null
           spotlight_button_text?: string | null
           spotlight_description?: string | null

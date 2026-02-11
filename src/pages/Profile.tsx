@@ -82,6 +82,7 @@ import { MyOffersPanel } from "@/components/marketplace/MyOffersPanel";
 import { useUserOffers } from "@/hooks/useUserOffers";
 import { useSyncExternalNFTs } from "@/hooks/useSyncExternalNFTs";
 import { useGTokenPrice, formatGWithUSD, formatGAmount } from "@/hooks/useGTokenPrice";
+import { useLPBalance } from "@/hooks/useLPMint";
 
 const DEBUG = import.meta.env.DEV && false;
 
@@ -215,6 +216,9 @@ export default function Profile() {
 
   // G token USD price for conversions
   const { usdPrice: gTokenUsdPrice } = useGTokenPrice();
+
+  // LP Balance for profile display
+  const { data: lpBalanceData, isLoading: isLoadingLP } = useLPBalance(targetAddress);
 
   // External NFT sync - MANUAL ONLY (no auto-sync to reduce RPC calls)
   const { syncNFTs: syncExternalNFTs, isSyncing: isSyncingExternal, lastSync } = useSyncExternalNFTs(targetAddress);
@@ -455,8 +459,8 @@ export default function Profile() {
           const timeANew = getAcquisitionTime(a);
           const timeBNew = getAcquisitionTime(b);
           if (timeANew && timeBNew) return timeBNew - timeANew;
-          if (timeANew) return 1;  // a has time, b doesn't - b comes first (no time = unknown)
-          if (timeBNew) return -1; // b has time, a doesn't - a comes first
+          if (timeANew) return -1; // a has time, b doesn't - a comes first (known time > unknown)
+          if (timeBNew) return 1;  // b has time, a doesn't - b comes first
           return (b.token_id || 0) - (a.token_id || 0);
       }
     });
@@ -929,6 +933,13 @@ export default function Profile() {
                       <p className="text-xs text-muted-foreground h-4"></p>
                     </div>
                   </FollowersModal>
+                  <div className="flex flex-col items-center justify-between">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider">LP</p>
+                    <p className="text-lg sm:text-xl font-bold text-lumio-primary">
+                      {isLoadingLP ? "..." : lpBalanceData?.balance || 0}
+                    </p>
+                    <p className="text-xs text-muted-foreground h-4">Lumio Points</p>
+                  </div>
                 </div>
               </div>
 
@@ -1129,7 +1140,7 @@ export default function Profile() {
                   </div>
                 ) : filteredAndSortedNFTs.length > 0 ? (
                   <>
-                    <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 md:gap-4">
+                    <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-2 sm:gap-3 md:gap-4">
                       {paginatedNFTs.map((walletNft: any) => (
                         <div key={`${walletNft.contract_address}-${walletNft.token_id}`} className="aspect-square relative">
                           <ProfileNFTCard
@@ -1300,7 +1311,7 @@ export default function Profile() {
                   )}
                 </div>
                 {filteredAndSortedCollections.length > 0 ? (
-                  <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 md:gap-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 md:gap-4">
                     {filteredAndSortedCollections.map((contract: any) => {
                       const nftCount = nftCounts[contract.contract_address.toLowerCase()] || 0;
                       return (
@@ -1412,7 +1423,7 @@ export default function Profile() {
                   </div>
                 ) : localUserListings.filter((listing) => listing?.collection && listing?.tokenId !== undefined)
                     .length > 0 ? (
-                  <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 md:gap-4">
+                  <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-2 sm:gap-3 md:gap-4">
                     {localUserListings
                       .filter((listing) => listing?.collection && listing?.tokenId !== undefined)
                       .map((listing: any, idx: number) => {
@@ -1497,7 +1508,7 @@ export default function Profile() {
 
   return (
     <div
-      className="min-h-screen w-full bg-background bg-gradient-hero"
+      className="min-h-screen w-full flex flex-col bg-background bg-gradient-hero"
       style={{ backgroundAttachment: 'fixed' }}
     >
       <Navbar />
@@ -1505,8 +1516,8 @@ export default function Profile() {
       {/* Different layout based on whether viewing own profile or someone else's */}
       {isOwnProfile ? (
         // Own Profile: Sidebar layout with all features
-        <SidebarProvider>
-          <div className="flex w-full min-h-[calc(100vh-4rem)]">
+        <SidebarProvider className="flex-1">
+          <div className="flex w-full min-h-0">
             <ProfileSidebar
               activeView={activeView}
               onViewChange={setActiveView}
@@ -1517,7 +1528,7 @@ export default function Profile() {
               hasDiscord={!!(profileUser?.discord_id && profileUser?.discord_username)}
               hasGalxePassport={profileUser?.galxe_passport_verified || false}
             />
-            <SidebarInset className="flex-1 w-full overflow-x-hidden">
+            <SidebarInset className="flex-1 w-full overflow-x-hidden flex flex-col">
               {/* Mobile sticky header with sidebar trigger */}
               <div className="sticky top-0 z-50 flex h-14 sm:h-16 items-center gap-3 border-b border-border/30 bg-transparent backdrop-blur-md px-3 sm:px-4">
                 <SidebarTrigger className="md:hidden -ml-1 shrink-0" />
@@ -1560,7 +1571,7 @@ export default function Profile() {
         </SidebarProvider>
       ) : (
         // Public Profile: Edge-to-edge layout without sidebar
-        <main className="flex-1">
+        <main className="flex-1 flex flex-col">
           {/* Banner Section - Edge to edge, scrolls away */}
           <div className="relative h-40 md:h-48 w-full overflow-hidden">
             {profileUser?.banner_url ? (
@@ -1576,7 +1587,7 @@ export default function Profile() {
           </div>
           
           {/* Profile Content */}
-          <div className="px-4 sm:px-6 lg:px-8 py-6">{renderContent()}</div>
+          <div className="flex-1 px-4 sm:px-6 lg:px-8 py-6">{renderContent()}</div>
         </main>
       )}
 
