@@ -611,6 +611,25 @@ export function useLaunchpadFactory() {
   const { writeContractAsync, data: hash, isPending, error } = useWriteContract();
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
 
+  // Read fees from the contract
+  const { data: deployFeeData } = useReadContract({
+    address: LAUNCHPAD_FACTORY_ADDRESS,
+    abi: LAUNCHPAD_FACTORY_ABI,
+    functionName: 'deployFee',
+    query: {
+      enabled: LAUNCHPAD_FACTORY_ADDRESS !== ('0x0000000000000000000000000000000000000000' as `0x${string}`),
+    },
+  });
+
+  const { data: presaleFeeData } = useReadContract({
+    address: LAUNCHPAD_FACTORY_ADDRESS,
+    abi: LAUNCHPAD_FACTORY_ABI,
+    functionName: 'presaleFee',
+    query: {
+      enabled: LAUNCHPAD_FACTORY_ADDRESS !== ('0x0000000000000000000000000000000000000000' as `0x${string}`),
+    },
+  });
+
   const invalidateQueries = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: ['launchpad'] });
   }, [queryClient]);
@@ -651,7 +670,7 @@ export function useLaunchpadFactory() {
               reflectionBps: config.reflectionBps,
             },
           ],
-          value: parseEther('2000'), // Deploy fee (2000 G)
+          value: deployFeeData ?? parseEther('2000'), // Use on-chain deploy fee, fallback to 2000 G
         });
 
         toast({
@@ -725,7 +744,7 @@ export function useLaunchpadFactory() {
               burnUnsold: presaleConfig.burnUnsold,
             },
           ],
-          value: parseEther('2000'), // Launch fee (2000 G)
+          value: presaleFeeData ?? parseEther('2000'), // Use on-chain presale fee, fallback to 2000 G
         });
 
         toast({

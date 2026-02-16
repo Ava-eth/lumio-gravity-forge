@@ -35,7 +35,7 @@ import {
 import { FaDiscord, FaTelegram, FaMedium, FaGithub, FaTwitter } from "react-icons/fa";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { useLaunchpadFactory, LaunchMode, LAUNCHPAD_FACTORY_ABI } from "@/hooks/useLaunchpadFactory";
+import { useLaunchpadFactory, useLaunchpadStats, LaunchMode, LAUNCHPAD_FACTORY_ABI } from "@/hooks/useLaunchpadFactory";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 
@@ -137,7 +137,8 @@ const LaunchpadFullLaunch = () => {
     tokenBanner: "",
   });
 
-  const launchFee = "2000"; // 2000 G
+  const { presaleFee } = useLaunchpadStats();
+  const launchFee = presaleFee || "2000";
 
   const updateConfig = (key: keyof PresaleConfig, value: any) => {
     setConfig(prev => ({ ...prev, [key]: value }));
