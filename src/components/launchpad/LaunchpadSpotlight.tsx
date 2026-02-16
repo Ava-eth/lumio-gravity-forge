@@ -93,17 +93,17 @@ const LaunchpadSpotlight = ({ onViewProject, onContribute }: LaunchpadSpotlightP
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="text-lg font-bold">{project.token_name}</h3>
-                  <Badge variant="outline" className="border-green-500/30 text-green-500 text-xs">
+                  <Badge variant="outline" className="border-green-500/30 text-green-500 text-xs rounded-md">
                     LIVE
                   </Badge>
                   {project.mode === "DEGEN" && (
-                    <Badge variant="outline" className="border-primary/30 text-primary text-xs">
+                    <Badge variant="outline" className="border-primary/30 text-primary text-xs rounded-md">
                       <Flame className="h-3 w-3 mr-1" />
                       DEGEN
                     </Badge>
                   )}
                   {project.is_verified && (
-                    <Badge variant="outline" className="border-primary/30 text-primary text-xs">
+                    <Badge variant="outline" className="border-primary/30 text-primary text-xs rounded-md">
                       <Shield className="h-3 w-3 mr-1" />
                       Verified
                     </Badge>

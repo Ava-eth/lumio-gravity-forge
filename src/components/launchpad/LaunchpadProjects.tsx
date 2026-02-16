@@ -68,8 +68,9 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
     return matchesSearch;
   });
 
-  const getStatusBadge = (status: string) => {
-    const config: Record<LaunchStatus, { color: string; label: string; pulse?: boolean }> = {
+  const getStatusBadge = (project: LaunchpadProject) => {
+    const status = project.status;
+    const statusConfig: Record<LaunchStatus, { color: string; label: string; pulse?: boolean }> = {
       live: { color: "bg-green-500/10 text-green-500 border-green-500/20", label: "Live", pulse: true },
       upcoming: { color: "bg-blue-500/10 text-blue-500 border-blue-500/20", label: "Upcoming" },
       ended: { color: "bg-gray-500/10 text-gray-500 border-gray-500/20", label: "Ended" },
@@ -77,11 +78,17 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
       cancelled: { color: "bg-red-500/10 text-red-500 border-red-500/20", label: "Cancelled" },
       refunding: { color: "bg-orange-500/10 text-orange-500 border-orange-500/20", label: "Refunding" },
     };
-    const { color, label, pulse } = config[status as LaunchStatus] || { color: "bg-gray-500/10 text-gray-500 border-gray-500/20", label: status };
+    const { color, label: statusLabel, pulse } = statusConfig[status as LaunchStatus] || { color: "bg-gray-500/10 text-gray-500 border-gray-500/20", label: status };
+    
+    // Show countdown for upcoming projects instead of just "Upcoming"
+    const displayLabel = status === "upcoming" && project.start_time
+      ? `Starts in ${formatTimeRemaining(project.start_time)}`
+      : statusLabel;
+
     return (
-      <Badge variant="outline" className={cn("border transition-all", color)}>
+      <Badge variant="outline" className={cn("border transition-all rounded-md text-[10px] px-1.5 py-0.5", color)}>
         {pulse && <span className="h-1.5 w-1.5 rounded-full bg-current mr-1.5 animate-pulse" />}
-        {label}
+        {displayLabel}
       </Badge>
     );
   };
@@ -96,7 +103,7 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
       FAIR_LAUNCH: "bg-orange-500/10 text-orange-500 border-orange-500/20",
     };
     return (
-      <Badge variant="outline" className={cn("border transition-all", colors[mode as LaunchMode] || "bg-gray-500/10 text-gray-500 border-gray-500/20")}>
+      <Badge variant="outline" className={cn("border transition-all rounded-md text-[10px] px-1.5 py-0.5", colors[mode as LaunchMode] || "bg-gray-500/10 text-gray-500 border-gray-500/20")}>
         {mode === "DEGEN" && <Flame className="h-3 w-3 mr-1" />}
         {mode.replace("_", " ")}
       </Badge>
@@ -264,7 +271,7 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
                     </div>
                   </div>
                   <div className="flex flex-col items-end gap-1">
-                    {getStatusBadge(project.status)}
+                    {getStatusBadge(project)}
                     {getModeBadge(project.mode)}
                   </div>
                 </div>

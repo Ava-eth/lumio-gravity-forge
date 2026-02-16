@@ -290,7 +290,7 @@ const LaunchpadFullLaunch = () => {
             total_supply: Number(config.totalSupply),
             tokens_for_sale: Number(config.presaleSupply),
             mode: config.mode,
-            status: 'pending',
+            status: config.startTime && new Date(config.startTime).getTime() > Date.now() ? 'upcoming' : 'live',
             soft_cap: Number(config.softCap),
             hard_cap: Number(config.hardCap),
             min_contribution: Number(config.minContribution),
